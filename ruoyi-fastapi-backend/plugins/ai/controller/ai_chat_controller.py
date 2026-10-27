@@ -36,7 +36,6 @@ ai_chat_controller = APIRouterPro(
     dependencies=[PreAuthDependency(), UserInterfaceAuthDependency('ai:chat:list')],
 )
 
-
 @ai_chat_controller.post(
     '/send',
     summary='发送对话消息',

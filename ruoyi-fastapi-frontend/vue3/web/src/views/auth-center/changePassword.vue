@@ -1,3 +1,135 @@
+<style scoped>
+.auth-flow {
+  min-height: 410px;
+}
+
+.panel-kicker {
+  margin: 0 0 8px;
+  color: var(--el-color-warning-dark-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+h2 {
+  margin: 0;
+  color: var(--el-text-color-primary);
+  font-size: 25px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.panel-lead {
+  margin: 12px 0 18px;
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.panel-lead strong {
+  color: var(--el-text-color-primary);
+}
+
+.security-impact {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  color: var(--el-color-warning-dark-2);
+  background: var(--el-color-warning-light-9);
+  border: 1px solid var(--el-color-warning-light-7);
+  border-radius: 8px;
+}
+
+.security-impact > .el-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.security-impact strong,
+.security-impact small {
+  display: block;
+}
+
+.security-impact strong {
+  color: var(--el-text-color-primary);
+  font-size: 12px;
+}
+
+.security-impact small {
+  margin-top: 3px;
+  color: var(--el-text-color-regular);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.el-alert {
+  margin-bottom: 18px;
+}
+
+.password-meter {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.meter-heading {
+  display: flex;
+  justify-content: space-between;
+  color: var(--el-text-color-secondary);
+  font-size: 11px;
+}
+
+.meter-heading strong.is-0 {
+  color: var(--el-text-color-secondary);
+}
+
+.meter-heading strong.is-1 {
+  color: var(--el-color-danger);
+}
+
+.meter-heading strong.is-2 {
+  color: var(--el-color-warning-dark-2);
+}
+
+.meter-heading strong.is-3 {
+  color: var(--el-color-success);
+}
+
+.meter-bars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin: 6px 0;
+}
+
+.meter-bars i {
+  height: 3px;
+  background: var(--el-fill-color-dark);
+  border-radius: 3px;
+}
+
+.meter-bars i.active {
+  background: var(--el-color-warning);
+}
+
+.meter-bars i:nth-child(3).active {
+  background: var(--el-color-success);
+}
+
+.password-meter > small {
+  color: var(--el-text-color-secondary);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.primary-action {
+  width: 100%;
+  height: 44px;
+  margin-top: 10px;
+}
+</style>
+
 <template>
   <AuthCenterShell
     :current-step="0"
@@ -252,135 +384,3 @@ function fatal(message) {
 }
 initialize()
 </script>
-
-<style scoped>
-.auth-flow {
-  min-height: 410px;
-}
-
-.panel-kicker {
-  margin: 0 0 8px;
-  color: var(--el-color-warning-dark-2);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-}
-
-h2 {
-  margin: 0;
-  color: var(--el-text-color-primary);
-  font-size: 25px;
-  font-weight: 650;
-  line-height: 1.4;
-}
-
-.panel-lead {
-  margin: 12px 0 18px;
-  color: var(--el-text-color-regular);
-  font-size: 13px;
-  line-height: 1.7;
-}
-
-.panel-lead strong {
-  color: var(--el-text-color-primary);
-}
-
-.security-impact {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 18px;
-  padding: 12px 14px;
-  color: var(--el-color-warning-dark-2);
-  background: var(--el-color-warning-light-9);
-  border: 1px solid var(--el-color-warning-light-7);
-  border-radius: 8px;
-}
-
-.security-impact > .el-icon {
-  flex: 0 0 auto;
-  margin-top: 2px;
-}
-
-.security-impact strong,
-.security-impact small {
-  display: block;
-}
-
-.security-impact strong {
-  color: var(--el-text-color-primary);
-  font-size: 12px;
-}
-
-.security-impact small {
-  margin-top: 3px;
-  color: var(--el-text-color-regular);
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.el-alert {
-  margin-bottom: 18px;
-}
-
-.password-meter {
-  width: 100%;
-  margin-top: 8px;
-}
-
-.meter-heading {
-  display: flex;
-  justify-content: space-between;
-  color: var(--el-text-color-secondary);
-  font-size: 11px;
-}
-
-.meter-heading strong.is-0 {
-  color: var(--el-text-color-secondary);
-}
-
-.meter-heading strong.is-1 {
-  color: var(--el-color-danger);
-}
-
-.meter-heading strong.is-2 {
-  color: var(--el-color-warning-dark-2);
-}
-
-.meter-heading strong.is-3 {
-  color: var(--el-color-success);
-}
-
-.meter-bars {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
-  margin: 6px 0;
-}
-
-.meter-bars i {
-  height: 3px;
-  background: var(--el-fill-color-dark);
-  border-radius: 3px;
-}
-
-.meter-bars i.active {
-  background: var(--el-color-warning);
-}
-
-.meter-bars i:nth-child(3).active {
-  background: var(--el-color-success);
-}
-
-.password-meter > small {
-  color: var(--el-text-color-secondary);
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.primary-action {
-  width: 100%;
-  height: 44px;
-  margin-top: 10px;
-}
-</style>
