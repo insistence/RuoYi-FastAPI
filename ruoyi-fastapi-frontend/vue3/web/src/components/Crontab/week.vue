@@ -2,7 +2,8 @@
   <el-form>
     <el-form-item>
       <el-radio
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
         :value="1"
       >
         {{ $t('components:weekAllowedWildcardsL') }}</el-radio
@@ -11,7 +12,8 @@
 
     <el-form-item>
       <el-radio
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
         :value="2"
       >
         {{ $t('components:notSpecified') }}</el-radio
@@ -20,13 +22,15 @@
 
     <el-form-item>
       <el-radio
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
         :value="3"
       >
         {{ $t('components:rangeFrom')
         }}<el-select
           clearable
-          v-model="cycle01"
+          :model-value="cycle01"
+          @update:model-value="cycle01 = numericValue($event, cycle01)"
         >
           <el-option
             v-for="(item, index) of weekList"
@@ -40,7 +44,8 @@
         -
         <el-select
           clearable
-          v-model="cycle02"
+          :model-value="cycle02"
+          @update:model-value="cycle02 = numericValue($event, cycle02)"
         >
           <el-option
             v-for="(item, index) of weekList"
@@ -56,19 +61,22 @@
 
     <el-form-item>
       <el-radio
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
         :value="4"
       >
         {{ $t('components:number')
         }}<el-input-number
-          v-model="average01"
+          :model-value="average01"
+          @update:model-value="average01 = numericValue($event, average01)"
           :min="1"
           :max="4"
         />
         {{ $t('components:on')
         }}<el-select
           clearable
-          v-model="average02"
+          :model-value="average02"
+          @update:model-value="average02 = numericValue($event, average02)"
         >
           <el-option
             v-for="item in weekList"
@@ -82,13 +90,15 @@
 
     <el-form-item>
       <el-radio
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
         :value="5"
       >
         {{ $t('components:lastInTheMonth')
         }}<el-select
           clearable
-          v-model="weekday"
+          :model-value="weekday"
+          @update:model-value="weekday = numericValue($event, weekday)"
         >
           <el-option
             v-for="item in weekList"
@@ -102,7 +112,8 @@
 
     <el-form-item>
       <el-radio
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
         :value="6"
       >
         {{ $t('components:specify')
@@ -126,34 +137,19 @@
   </el-form>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import { t } from '@/i18n/adapter'
-const emit = defineEmits(['update'])
-const props = defineProps({
-  cron: {
-    type: Object,
-    default: {
-      second: '*',
-      min: '*',
-      hour: '*',
-      day: '*',
-      month: '*',
-      week: '?',
-      year: '',
-    },
-  },
-  check: {
-    type: Function,
-    default: () => {},
-  },
-})
+import { numericValue, type CronFieldEmits, type CronFieldProps } from './expression'
+
+const emit = defineEmits<CronFieldEmits>()
+const props = defineProps<CronFieldProps>()
 const radioValue = ref(2)
 const cycle01 = ref(2)
 const cycle02 = ref(3)
 const average01 = ref(1)
 const average02 = ref(2)
 const weekday = ref(2)
-const checkboxList = ref([])
+const checkboxList = ref<number[]>([])
 const checkCopy = ref([2])
 const weekList = computed(() => [
   {
@@ -221,7 +217,7 @@ watch(
   (value) => changeRadioValue(value)
 )
 watch([radioValue, cycleTotal, averageTotal, weekdayTotal, checkboxString], () => onRadioChange())
-function changeRadioValue(value) {
+function changeRadioValue(value: string) {
   if (value === '*') {
     radioValue.value = 1
   } else if (value === '?') {

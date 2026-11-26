@@ -6,7 +6,12 @@
   >
     <el-form-item :label="$t('system:timeDisplayMode')">
       <el-radio-group
-        v-model="mode"
+        :model-value="mode"
+        @update:model-value="
+          (value) => {
+            if (value === 'auto' || value === 'custom') mode = value
+          }
+        "
         :disabled="saving"
       >
         <el-radio value="auto">{{ $t('system:followDeviceAutomatically') }}</el-radio>
@@ -87,7 +92,10 @@
   </el-form>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { PropType } from 'vue'
+import type { User } from '@/types/api/system/user.types'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import { getTimezoneOptions, updateUserTimezone } from '@/api/system/user'
 import useUserStore from '@/store/modules/user'
@@ -99,9 +107,8 @@ import {
   getSupportedTimezones,
 } from '@/utils/time'
 
-const props = defineProps({ user: Object })
-const emit = defineEmits(['saved'])
-const { proxy } = getCurrentInstance()
+const props = defineProps({ user: Object as PropType<Partial<User>> })
+const emit = defineEmits<{ saved: [preference: string] }>()
 const userStore = useUserStore()
 const mode = ref(userStore.timeZone === 'auto' ? 'auto' : 'custom')
 const selectedZone = ref(getDisplayTimezone())
@@ -162,9 +169,10 @@ async function save() {
     userStore.applyTimezone(preference)
     emit('saved', preference)
     now.value = new Date()
-    proxy.$modal.msgSuccess(t('system:timeZoneSaved'))
+    modal.msgSuccess(t('system:timeZoneSaved'))
   } catch (error) {
-    saveError.value = error.message || t('system:couldNotSavePleaseTryAgain')
+    saveError.value =
+      (error instanceof Error && error.message) || t('system:couldNotSavePleaseTryAgain')
   } finally {
     saving.value = false
   }

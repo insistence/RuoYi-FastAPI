@@ -47,7 +47,7 @@
         </div>
         <div class="business-file-actions">
           <el-link
-            :underline="false"
+            underline="never"
             type="primary"
             @click="handleDownload(file)"
           >
@@ -55,7 +55,7 @@
           >
           <el-link
             v-if="!disabled"
-            :underline="false"
+            underline="never"
             type="danger"
             @click="handleDelete(file.fileId)"
           >
@@ -103,7 +103,7 @@
         >
           <el-link
             v-if="!disabled"
-            :underline="false"
+            underline="never"
             type="primary"
             @click="handleRetry(file)"
           >
@@ -111,7 +111,7 @@
           >
           <el-link
             v-if="!disabled"
-            :underline="false"
+            underline="never"
             type="danger"
             @click="handleRemoveFailed(file.uid)"
           >
@@ -123,14 +123,44 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
+import type { PropType } from 'vue'
+import type {
+  UploadInstance,
+  UploadProgressEvent,
+  UploadRawFile,
+  UploadRequestOptions,
+  UploadFile,
+} from 'element-plus'
+import type { UploadResponse } from '@/types/api/contracts'
+import download from '@/plugins/download'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import request from '@/utils/request'
 import Sortable from 'sortablejs'
 
+interface BusinessFile {
+  fileId: string
+  name: string
+  url: string
+}
+interface BusinessFileInput extends Partial<BusinessFile> {
+  originalFilename?: string | null
+  downloadUrl?: string | null
+  fileName?: string | null
+}
+interface PendingFile {
+  uid: number
+  name: string
+  raw: UploadRawFile
+  status: 'uploading' | 'failed'
+  error: string
+}
+type UploadField = string | number | boolean | Blob
+
 const props = defineProps({
   modelValue: {
-    type: Array,
+    type: Array as PropType<BusinessFileInput[]>,
     default: () => [],
   },
   // 上传接口必须返回fileId、originalFilename和downloadUrl
@@ -140,7 +170,7 @@ const props = defineProps({
   },
   // 上传携带的额外参数
   data: {
-    type: Object,
+    type: Object as PropType<Record<string, UploadField | UploadField[] | null | undefined>>,
     default: () => ({}),
   },
   // 文件数量限制
@@ -155,7 +185,7 @@ const props = defineProps({
   },
   // 文件类型，例如["doc", "docx", "pdf"]
   fileType: {
-    type: Array,
+    type: Array as PropType<string[]>,
     default: () => ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'pdf'],
   },
   // 是否显示上传提示
@@ -175,13 +205,15 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['update:modelValue', 'change'])
-const { proxy } = getCurrentInstance()
-const fileUploadRef = ref()
-const uploadFileListRef = ref()
-const fileList = ref([])
-const pendingFileList = ref([])
-let sortable
+const emit = defineEmits<{
+  'update:modelValue': [files: BusinessFile[]]
+  change: [files: BusinessFile[], fileIds: string[]]
+}>()
+const fileUploadRef = ref<UploadInstance>()
+const uploadFileListRef = ref<HTMLUListElement>()
+const fileList = ref<BusinessFile[]>([])
+const pendingFileList = ref<PendingFile[]>([])
+let sortable: Sortable | undefined
 
 const showTip = computed(() => props.isShowTip && (props.fileType.length > 0 || props.fileSize))
 
@@ -200,27 +232,25 @@ watch(
  * @param {File} file 待上传文件
  * @returns {boolean} 是否允许上传
  */
-function handleBeforeUpload(file) {
+function handleBeforeUpload(file: UploadRawFile) {
   if (fileList.value.length + uploadingCount() >= props.limit) {
-    proxy.$modal.msgError(t('components:youCanUploadUpToValueFiles', { limit: props.limit }))
+    modal.msgError(t('components:youCanUploadUpToValueFiles', { limit: props.limit }))
     return false
   }
   const extension = getFileExtension(file.name)
   const allowedTypes = props.fileType.map((type) => String(type).toLowerCase())
   if (allowedTypes.length && !allowedTypes.includes(extension)) {
-    proxy.$modal.msgError(
+    modal.msgError(
       t('components:invalidFileFormatUploadFilesInValueFormat', { arg0: props.fileType.join('/') })
     )
     return false
   }
   if (file.name.includes(',')) {
-    proxy.$modal.msgError(t('components:fileNamesCannotContainCommas'))
+    modal.msgError(t('components:fileNamesCannotContainCommas'))
     return false
   }
   if (props.fileSize && file.size / 1024 / 1024 > props.fileSize) {
-    proxy.$modal.msgError(
-      t('components:eachFileMustNotExceedValueMB', { fileSize: props.fileSize })
-    )
+    modal.msgError(t('components:eachFileMustNotExceedValueMB', { fileSize: props.fileSize }))
     return false
   }
   pendingFileList.value.push({
@@ -239,7 +269,7 @@ function handleBeforeUpload(file) {
  * @param {Object} options Element Plus上传参数
  * @returns {Promise<Object>} 上传响应
  */
-function handleUploadRequest(options) {
+function handleUploadRequest(options: UploadRequestOptions) {
   return uploadFile(options.file, options.onProgress)
 }
 
@@ -250,11 +280,11 @@ function handleUploadRequest(options) {
  * @param {Function} onProgress 上传进度回调
  * @returns {Promise<Object>} 上传响应
  */
-async function uploadFile(file, onProgress) {
+async function uploadFile(file: File, onProgress?: (event: UploadProgressEvent) => void) {
   const formData = new FormData()
   formData.append('file', file)
   appendUploadData(formData)
-  const response = await request({
+  const response = await request<UploadResponse>({
     url: props.action,
     method: 'post',
     data: formData,
@@ -265,7 +295,16 @@ async function uploadFile(file, onProgress) {
     },
     onUploadProgress: (event) => {
       if (onProgress && event.total) {
-        onProgress({ percent: Math.round((event.loaded * 100) / event.total) })
+        onProgress(
+          Object.assign(
+            new ProgressEvent('progress', {
+              lengthComputable: true,
+              loaded: event.loaded,
+              total: event.total,
+            }),
+            { percent: Math.round((event.loaded * 100) / event.total) }
+          )
+        )
       }
     },
   })
@@ -281,16 +320,16 @@ async function uploadFile(file, onProgress) {
  * @param {FormData} formData 表单数据
  * @returns {void}
  */
-function appendUploadData(formData) {
+function appendUploadData(formData: FormData) {
   Object.entries(props.data).forEach(([key, value]) => {
     if (value === undefined || value === null) {
       return
     }
     if (Array.isArray(value)) {
-      value.forEach((item) => formData.append(key, item))
+      value.forEach((item) => formData.append(key, item instanceof Blob ? item : String(item)))
       return
     }
-    formData.append(key, value)
+    formData.append(key, value instanceof Blob ? value : String(value))
   })
 }
 
@@ -301,7 +340,11 @@ function appendUploadData(formData) {
  * @param {Object} uploadFile Element Plus文件对象
  * @returns {void}
  */
-function handleUploadSuccess(response, uploadFile) {
+function handleUploadSuccess(
+  response: UploadResponse,
+  uploadFile: Pick<UploadFile, 'uid' | 'name'>
+) {
+  if (!response.fileId || !response.downloadUrl) return
   pendingFileList.value = pendingFileList.value.filter((item) => item.uid !== uploadFile.uid)
   const nextFile = {
     fileId: response.fileId,
@@ -319,7 +362,7 @@ function handleUploadSuccess(response, uploadFile) {
  * @param {Object} uploadFile Element Plus文件对象
  * @returns {void}
  */
-function handleUploadError(error, uploadFile) {
+function handleUploadError(error: unknown, uploadFile: Pick<UploadFile, 'uid'>) {
   const pendingFile = pendingFileList.value.find((item) => item.uid === uploadFile.uid)
   if (pendingFile) {
     pendingFile.status = 'failed'
@@ -334,7 +377,7 @@ function handleUploadError(error, uploadFile) {
  * @param {Object} file 失败文件
  * @returns {Promise<void>}
  */
-async function handleRetry(file) {
+async function handleRetry(file: PendingFile) {
   file.status = 'uploading'
   file.error = ''
   try {
@@ -351,8 +394,8 @@ async function handleRetry(file) {
  * @param {Object} file 文件信息
  * @returns {void}
  */
-function handleDownload(file) {
-  proxy.$download.file(file.url)
+function handleDownload(file: BusinessFile) {
+  download.file(file.url)
 }
 
 /**
@@ -361,7 +404,7 @@ function handleDownload(file) {
  * @param {string} fileId 文件ID
  * @returns {void}
  */
-function handleDelete(fileId) {
+function handleDelete(fileId: string) {
   updateModel(fileList.value.filter((item) => item.fileId !== fileId))
 }
 
@@ -371,7 +414,7 @@ function handleDelete(fileId) {
  * @param {string | number} uid 上传文件UID
  * @returns {void}
  */
-function handleRemoveFailed(uid) {
+function handleRemoveFailed(uid: number) {
   pendingFileList.value = pendingFileList.value.filter((item) => item.uid !== uid)
 }
 
@@ -381,7 +424,7 @@ function handleRemoveFailed(uid) {
  * @param {Array<Object>} value 文件列表
  * @returns {void}
  */
-function updateModel(value) {
+function updateModel(value: BusinessFile[]) {
   const modelValue = value.map(toModelFile)
   fileList.value = normalizeFileList(modelValue)
   emit('update:modelValue', modelValue)
@@ -418,8 +461,10 @@ function initSortable() {
   sortable = Sortable.create(uploadFileListRef.value, {
     ghostClass: 'business-file-drag',
     onEnd: (event) => {
+      if (event.oldIndex === undefined || event.newIndex === undefined) return
       const nextList = [...fileList.value]
       const movedFile = nextList.splice(event.oldIndex, 1)[0]
+      if (!movedFile) return
       nextList.splice(event.newIndex, 0, movedFile)
       updateModel(nextList)
     },
@@ -452,12 +497,12 @@ function uploadingCount() {
  * @param {Array<Object>} value 外部文件列表
  * @returns {Array<Object>} 标准化文件列表
  */
-function normalizeFileList(value) {
+function normalizeFileList(value: BusinessFileInput[]): BusinessFile[] {
   if (!Array.isArray(value)) {
     return []
   }
   return value
-    .filter((item) => item && typeof item === 'object' && item.fileId)
+    .filter((item): item is BusinessFileInput & { fileId: string } => Boolean(item?.fileId))
     .map((item) => ({
       fileId: item.fileId,
       name: item.name || item.originalFilename || getFileName(item.url || item.downloadUrl || ''),
@@ -472,7 +517,7 @@ function normalizeFileList(value) {
  * @param {Object} file 文件信息
  * @returns {Object} 业务文件信息
  */
-function toModelFile(file) {
+function toModelFile(file: BusinessFile): BusinessFile {
   return {
     fileId: file.fileId,
     name: file.name,
@@ -486,7 +531,7 @@ function toModelFile(file) {
  * @param {string} filename 文件名称
  * @returns {string} 小写扩展名
  */
-function getFileExtension(filename) {
+function getFileExtension(filename: string) {
   const index = filename.lastIndexOf('.')
   return index > -1 ? filename.slice(index + 1).toLowerCase() : ''
 }
@@ -497,7 +542,7 @@ function getFileExtension(filename) {
  * @param {string} value 文件路径
  * @returns {string} 文件名称
  */
-function getFileName(value) {
+function getFileName(value: string) {
   const path = value.split('?')[0]
   return decodeURIComponent(path.slice(path.lastIndexOf('/') + 1))
 }
@@ -508,8 +553,8 @@ function getFileName(value) {
  * @param {Error} error 上传错误
  * @returns {string} 错误信息
  */
-function getErrorMessage(error) {
-  return error?.message || t('components:uploadFailedPleaseTryAgain')
+function getErrorMessage(error: unknown) {
+  return (error instanceof Error && error.message) || t('components:uploadFailedPleaseTryAgain')
 }
 
 onMounted(() => nextTick(initSortable))

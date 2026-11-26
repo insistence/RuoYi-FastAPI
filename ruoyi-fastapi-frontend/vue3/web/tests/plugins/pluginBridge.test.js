@@ -9,7 +9,7 @@ import {
   validatePluginRoute,
   validatePluginSession,
 } from '../../src/utils/pluginBridge.js'
-import { normalizeTransportPath } from '../../src/utils/transportPath.js'
+import { normalizeTransportPath } from '../../src/utils/transportPath.ts'
 
 // 文件通过真实结构化克隆进入宿主，表单由宿主重建且仍使用受限会话。
 async function checkFileTransfers() {

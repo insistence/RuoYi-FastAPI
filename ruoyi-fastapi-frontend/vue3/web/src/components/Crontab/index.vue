@@ -201,7 +201,7 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import { t } from '@/i18n/adapter'
 import CrontabSecond from './second.vue'
 import CrontabMin from './min.vue'
@@ -211,11 +211,12 @@ import CrontabMonth from './month.vue'
 import CrontabWeek from './week.vue'
 import CrontabYear from './year.vue'
 import CrontabResult from './result.vue'
-const { proxy } = getCurrentInstance()
-const emit = defineEmits(['hide', 'fill'])
+import type { PropType } from 'vue'
+import { emptyExpression, type CronField } from './expression'
+const emit = defineEmits<{ hide: []; fill: [expression: string] }>()
 const props = defineProps({
   hideComponent: {
-    type: Array,
+    type: Array as PropType<CronField[]>,
     default: () => [],
   },
   expression: {
@@ -237,17 +238,9 @@ const tabTitles = computed(() => [
   t('components:year'),
 ])
 const tabActive = ref(0)
-const hideComponent = ref([])
+const hideComponent = ref<CronField[]>([])
 const expression = ref('')
-const crontabValueObj = ref({
-  second: '*',
-  min: '*',
-  hour: '*',
-  day: '*',
-  month: '*',
-  week: '?',
-  year: '',
-})
+const crontabValueObj = ref({ ...emptyExpression })
 const crontabValueString = computed(() => {
   const obj = crontabValueObj.value
   return (
@@ -266,7 +259,7 @@ const crontabValueString = computed(() => {
   )
 })
 watch(expression, () => resolveExp())
-function shouldHide(key) {
+function shouldHide(key: CronField) {
   return !(hideComponent.value && hideComponent.value.includes(key))
 }
 function resolveExp() {
@@ -275,7 +268,7 @@ function resolveExp() {
     const arr = expression.value.split(/\s+/)
     if (arr.length >= 6) {
       //6 位以上是合法表达式
-      let obj = {
+      const obj = {
         second: arr[0],
         min: arr[1],
         hour: arr[2],
@@ -294,15 +287,15 @@ function resolveExp() {
   }
 }
 // tab切换值
-function tabCheck(index) {
+function tabCheck(index: number) {
   tabActive.value = index
 }
 // 由子组件触发，更改表达式组成的字段值
-function updateCrontabValue(name, value, from) {
+function updateCrontabValue(name: CronField, value: string) {
   crontabValueObj.value[name] = value
 }
 // 表单选项的子组件校验数字格式（通过-props传递）
-function checkNumber(value, minLimit, maxLimit) {
+function checkNumber(value: number, minLimit: number, maxLimit: number) {
   // 检查必须为整数
   value = Math.floor(value)
   if (value < minLimit) {
@@ -323,15 +316,7 @@ function submitFill() {
 }
 function clearCron() {
   // 还原选择项
-  crontabValueObj.value = {
-    second: '*',
-    min: '*',
-    hour: '*',
-    day: '*',
-    month: '*',
-    week: '?',
-    year: '',
-  }
+  crontabValueObj.value = { ...emptyExpression }
 }
 onMounted(() => {
   expression.value = props.expression

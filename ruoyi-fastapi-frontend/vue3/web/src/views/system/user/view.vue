@@ -169,25 +169,32 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { EntityId } from '@/types/api/contracts'
+import type { User } from '@/types/api/system/user.types'
+import type { Post } from '@/types/api/system/post.types'
+import type { Role } from '@/types/api/system/role.types'
+import { useDict } from '@/utils/dict'
+import { selectDictLabel } from '@/utils/ruoyi'
 import { getUser } from '@/api/system/user'
 
 const visible = ref(false)
 const loading = ref(false)
-const info = reactive({})
-const postOptions = ref([])
-const roleOptions = ref([])
-const { proxy } = getCurrentInstance()
+const info = reactive<
+  Partial<Omit<User, 'roleIds' | 'postIds'>> & { postIds?: number[]; roleIds?: number[] }
+>({})
+const postOptions = ref<Post[]>([])
+const roleOptions = ref<Role[]>([])
 
-const { sys_user_sex } = proxy.useDict('sys_user_sex')
+const { sys_user_sex } = useDict('sys_user_sex')
 
-const sexLabel = computed(() => proxy.selectDictLabel(sys_user_sex.value, info.sex) || '-')
+const sexLabel = computed(() => selectDictLabel(sys_user_sex.value, info.sex) || '-')
 
 const postNames = computed(() => {
   if (!postOptions.value.length || !info.postIds) return ''
   return (
     postOptions.value
-      .filter((p) => info.postIds?.includes(p.postId))
+      .filter((p) => p.postId != null && info.postIds?.includes(p.postId))
       .map((p) => p.postName)
       .join('、') || ''
   )
@@ -197,20 +204,20 @@ const roleNames = computed(() => {
   if (!roleOptions.value.length || !info.roleIds) return ''
   return (
     roleOptions.value
-      .filter((r) => info.roleIds?.includes(r.roleId))
+      .filter((r) => r.roleId != null && info.roleIds?.includes(r.roleId))
       .map((r) => r.roleName)
       .join('、') || ''
   )
 })
 
-const open = async (userId) => {
+const open = async (userId: EntityId) => {
   visible.value = true
   loading.value = true
   try {
     const res = await getUser(userId)
     Object.assign(info, res.data || {})
-    postOptions.value = res.posts || []
-    roleOptions.value = res.roles || []
+    postOptions.value = res.posts.filter((post) => post !== null)
+    roleOptions.value = res.roles.filter((role) => role !== null)
     info.postIds = res.postIds || []
     info.roleIds = res.roleIds || []
   } catch (error) {

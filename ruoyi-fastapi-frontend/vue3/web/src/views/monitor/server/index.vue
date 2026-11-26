@@ -181,7 +181,7 @@
                     <div
                       class="cell"
                       v-if="server.mem"
-                      :class="{ 'text-danger': server.mem.usage > 80 }"
+                      :class="{ 'text-danger': Number(server.mem.usage) > 80 }"
                     >
                       {{ server.mem.usage }}%
                     </div>
@@ -190,7 +190,7 @@
                     <div
                       class="cell"
                       v-if="server.py"
-                      :class="{ 'text-danger': server.py.usage > 80 }"
+                      :class="{ 'text-danger': Number(server.py.usage) > 80 }"
                     >
                       {{ server.py.usage }}%
                     </div>
@@ -447,7 +447,7 @@
                   <td class="el-table__cell is-leaf">
                     <div
                       class="cell"
-                      :class="{ 'text-danger': sysFile.usage > 80 }"
+                      :class="{ 'text-danger': Number(sysFile.usage) > 80 }"
                     >
                       {{ sysFile.usage }}%
                     </div>
@@ -462,12 +462,13 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { ServerMonitor } from '@/types/api/monitor/server.types'
 import { t } from '@/i18n/adapter'
 import { getServer } from '@/api/monitor/server'
 
-const server = ref([])
-const { proxy } = getCurrentInstance()
+const server = ref<Partial<ServerMonitor>>({})
+const proxy = getCurrentInstance()!.proxy!
 
 function getList() {
   proxy.$modal.loading(t('monitor:loadingServerMonitoringDataPleaseWait'))

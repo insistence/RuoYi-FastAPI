@@ -201,7 +201,7 @@
             link
             type="primary"
             icon="Edit"
-            @click="handleUpdate(scope.row)"
+            @click="handleUpdate(scope.row as AiModel)"
             v-hasPermi="['ai:model:edit']"
             >{{ t('plugin.ai:edit') }}</el-button
           >
@@ -209,7 +209,7 @@
             link
             type="primary"
             icon="Delete"
-            @click="handleDelete(scope.row)"
+            @click="handleDelete(scope.row as AiModel)"
             v-hasPermi="['ai:model:remove']"
             >{{ t('plugin.ai:delete') }}</el-button
           >
@@ -349,7 +349,10 @@
               :label="t('plugin.ai:supportsReasoning')"
               prop="supportReasoning"
             >
-              <el-radio-group v-model="form.supportReasoning">
+              <el-radio-group
+                :model-value="form.supportReasoning ?? undefined"
+                @update:model-value="form.supportReasoning = $event === 'Y' ? 'Y' : 'N'"
+              >
                 <el-radio
                   v-for="dict in sys_yes_no"
                   :key="dict.value"
@@ -364,7 +367,10 @@
               :label="t('plugin.ai:supportsImages')"
               prop="supportImages"
             >
-              <el-radio-group v-model="form.supportImages">
+              <el-radio-group
+                :model-value="form.supportImages ?? undefined"
+                @update:model-value="form.supportImages = $event === 'Y' ? 'Y' : 'N'"
+              >
                 <el-radio
                   v-for="dict in sys_yes_no"
                   :key="dict.value"
@@ -390,7 +396,10 @@
               :label="t('plugin.ai:status')"
               prop="status"
             >
-              <el-radio-group v-model="form.status">
+              <el-radio-group
+                :model-value="form.status ?? undefined"
+                @update:model-value="form.status = $event === '1' ? '1' : '0'"
+              >
                 <el-radio
                   v-for="dict in sys_normal_disable"
                   :key="dict.value"
@@ -428,30 +437,37 @@
   </div>
 </template>
 
-<script setup name="AiModel">
+<script setup lang="ts" name="AiModel">
+import type { FormInstance, FormRules } from 'element-plus'
+import type { AiModel, AiModelPageQuery, AiModelWrite } from '../../api/types'
 import { useLocaleForm } from '@/composables/useLocaleForm'
 import { t } from '../../i18n'
 import { listModel, addModel, delModel, getModel, updateModel } from '../../api/model'
 
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.modelRef))
+const proxy = getCurrentInstance()!.proxy!
+const modelRef = ref<FormInstance>()
+useLocaleForm(modelRef)
 const { ai_provider_type, sys_normal_disable, sys_yes_no } = proxy.useDict(
   'ai_provider_type',
   'sys_normal_disable',
   'sys_yes_no'
 )
 
-const modelList = ref([])
+const modelList = ref<AiModel[]>([])
 const open = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
-const ids = ref([])
+const ids = ref<number[]>([])
 const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
-const title = ref('')
+const title = ref<string | (() => string)>('')
 
-const data = reactive({
+const data = reactive<{
+  form: AiModel
+  queryParams: AiModelPageQuery & { pageNum: number; pageSize: number }
+  rules: FormRules
+}>({
   form: {},
   queryParams: {
     pageNum: 1,
@@ -543,8 +559,8 @@ function resetQuery() {
 }
 
 /** 多选框选中数据 */
-function handleSelectionChange(selection) {
-  ids.value = selection.map((item) => item.modelId)
+function handleSelectionChange(selection: AiModel[]) {
+  ids.value = selection.flatMap((item) => (item.modelId == null ? [] : [item.modelId]))
   single.value = selection.length != 1
   multiple.value = !selection.length
 }
@@ -557,9 +573,10 @@ function handleAdd() {
 }
 
 /** 修改按钮操作 */
-function handleUpdate(row) {
+function handleUpdate(row: AiModel = {}) {
   reset()
-  const modelId = row.modelId || ids.value
+  const modelId = row.modelId ?? ids.value[0]
+  if (modelId == null) return
   getModel(modelId).then((response) => {
     form.value = response.data
     open.value = true
@@ -569,16 +586,18 @@ function handleUpdate(row) {
 
 /** 提交按钮 */
 function submitForm() {
-  proxy.$refs['modelRef'].validate((valid) => {
-    if (valid) {
+  modelRef.value?.validate((valid) => {
+    const { modelCode, baseUrl } = form.value
+    if (valid && modelCode && baseUrl) {
+      const payload: AiModelWrite = { ...form.value, modelCode, baseUrl }
       if (form.value.modelId != undefined) {
-        updateModel(form.value).then((response) => {
+        updateModel(payload).then((response) => {
           proxy.$modal.msgSuccess(t('plugin.ai:updated'))
           open.value = false
           getList()
         })
       } else {
-        addModel(form.value).then((response) => {
+        addModel(payload).then((response) => {
           proxy.$modal.msgSuccess(t('plugin.ai:added'))
           open.value = false
           getList()
@@ -589,7 +608,7 @@ function submitForm() {
 }
 
 /** 删除按钮操作 */
-function handleDelete(row) {
+function handleDelete(row: AiModel = {}) {
   const modelIds = row.modelId || ids.value
   proxy.$modal
     .confirm(t('plugin.ai:deleteModels', { ids: modelIds }))

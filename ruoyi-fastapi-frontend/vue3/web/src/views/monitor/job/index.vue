@@ -292,7 +292,7 @@
       :total="total"
       v-model:page="queryParams.pageNum"
       v-model:limit="queryParams.pageSize"
-      @pagination="getList"
+      @pagination="getList()"
     />
 
     <!-- 添加或修改定时任务对话框 -->
@@ -484,7 +484,10 @@
             v-if="form.jobId !== undefined"
           >
             <el-form-item :label="$t('system:status')">
-              <el-radio-group v-model="form.status">
+              <el-radio-group
+                :model-value="form.status"
+                @update:model-value="setJobStatus"
+              >
                 <el-radio
                   v-for="dict in sys_job_status"
                   :key="dict.value"
@@ -514,7 +517,8 @@
                 >{{ $t('components:seconds') }}</span
               >
               <el-switch
-                v-model="unlimitedDelay"
+                :model-value="unlimitedDelay"
+                @update:model-value="setUnlimitedDelay"
                 :active-text="$t('monitor:unlimitedDelay')"
                 :aria-label="$t('monitor:allowUnlimitedDelay')"
               />
@@ -528,7 +532,10 @@
               :label="$t('monitor:missedRuns')"
               prop="coalesce"
             >
-              <el-radio-group v-model="form.coalesce">
+              <el-radio-group
+                :model-value="form.coalesce"
+                @update:model-value="setCoalesce"
+              >
                 <el-radio-button :value="false">{{
                   $t('monitor:runEachOccurrence')
                 }}</el-radio-button>
@@ -586,7 +593,7 @@
       <crontab
         ref="crontabRef"
         :expression="expression"
-        :time-zone="form.timeZone"
+        :time-zone="form.timeZone ?? userStore.appTimezone"
         @hide="openCron = false"
         @fill="crontabFill"
       />
@@ -595,7 +602,7 @@
     <!-- 任务详细 -->
     <job-detail
       v-model:visible="openView"
-      :row="form"
+      :row="detailRow"
       type="job"
     />
     <job-runtime
@@ -608,13 +615,16 @@
   </div>
 </template>
 
-<script setup name="Job">
+<script setup lang="ts" name="Job">
 import { useLocaleForm } from '@/composables/useLocaleForm'
+import type { FormInstance, FormRules } from 'element-plus'
+import type { DataResponse } from '@/types/api/contracts'
+import type { Job, JobMutationResult, JobPageQuery } from '@/types/api/monitor/job.types'
 import { t } from '@/i18n/adapter'
-import Crontab from '@/components/Crontab'
-import JobDetail from './detail'
-import JobRuntime from './runtime'
-import JsonEditor from '@/components/JsonEditor'
+import Crontab from '@/components/Crontab/index.vue'
+import JobDetail from './detail.vue'
+import JobRuntime from './runtime.vue'
+import JsonEditor from '@/components/JsonEditor/index.vue'
 import { parseJobParameter, buildJobPayload, syncStates, notifyJobMutation } from '@/utils/job'
 import { checkPermi } from '@/utils/permission'
 import {
@@ -630,34 +640,40 @@ import useUserStore from '@/store/modules/user'
 
 const router = useRouter()
 const userStore = useUserStore()
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.jobRef))
+const proxy = getCurrentInstance()!.proxy!
+const jobRef = ref<FormInstance>()
+useLocaleForm(jobRef)
 const { sys_job_status, sys_job_executor, sys_job_store } = proxy.useDict(
   'sys_job_status',
   'sys_job_executor',
   'sys_job_store'
 )
 
-const jobList = ref([])
+type JobForm = Omit<Job, 'jobArgs' | 'jobKwargs'> & { jobArgs: string; jobKwargs: string }
+const jobList = ref<Job[]>([])
+const detailRow = ref<Job>({})
 const open = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
-const ids = ref([])
+const ids = ref<number[]>([])
 const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
-const title = ref('')
+const title = ref<() => string>(() => '')
 const openView = ref(false)
 const openCron = ref(false)
 const expression = ref('')
 const submitting = ref(false)
-const changingIds = reactive(new Set())
-const runningIds = reactive(new Set())
+const changingIds = reactive(new Set<number>())
+const runningIds = reactive(new Set<number>())
 const runtimeOpen = ref(false)
-const runtimeContext = ref({ tab: 'executions' })
+type RuntimeTab = 'executions' | 'sync'
+const runtimeContext = ref<{ tab: RuntimeTab; jobId?: number | null; executionId?: string }>({
+  tab: 'executions',
+})
 const canQueryRuntime = computed(() => checkPermi(['monitor:job:query']))
-let syncRefreshTimer
-let listController
+let syncRefreshTimer: ReturnType<typeof setTimeout> | undefined
+let listController: AbortController | undefined
 let listVersion = 0
 let pageActive = true
 const timeZoneOptions =
@@ -666,104 +682,109 @@ const timeZoneOptions =
     : [userStore.appTimezone]
 
 /** 显示对应参数字段的JSON格式错误 */
-function validateParameter(rule, value, callback) {
+function validateParameter(
+  rule: { field?: string },
+  value: string,
+  callback: (error?: Error) => void
+) {
   try {
-    parseJobParameter(value, rule.field)
+    if (rule.field === 'jobArgs') parseJobParameter(value, 'jobArgs')
+    if (rule.field === 'jobKwargs') parseJobParameter(value, 'jobKwargs')
     callback()
   } catch (error) {
-    callback(error)
+    callback(error instanceof Error ? error : new Error(String(error)))
   }
 }
 
 /** 校验允许延迟，空值表示不限延迟 */
-function validateGraceTime(_rule, value, callback) {
+function validateGraceTime(
+  _rule: unknown,
+  value: number | null,
+  callback: (error?: Error) => void
+) {
   const valid = value === null || (Number.isInteger(value) && value >= 1 && value <= 2147483647)
   callback(valid ? undefined : new Error(t('monitor:allowedDelayMustBeAPositiveIntegerInSeconds')))
 }
 
-const data = reactive({
-  form: {},
-  queryParams: {
-    pageNum: 1,
-    pageSize: 10,
-    jobName: undefined,
-    jobGroup: undefined,
-    status: undefined,
-  },
-  rules: {
-    jobName: [
-      {
-        required: true,
-        get message() {
-          return t('monitor:taskNameIsRequired')
-        },
-        trigger: 'blur',
-      },
-    ],
-    jobGroup: [
-      {
-        required: true,
-        whitespace: true,
-        get message() {
-          return t('monitor:businessGroupIsRequired')
-        },
-        trigger: 'blur',
-      },
-    ],
-    jobStore: [
-      {
-        required: true,
-        get message() {
-          return t('monitor:jobStoreIsRequired')
-        },
-        trigger: 'change',
-      },
-    ],
-    jobArgs: [{ validator: validateParameter, trigger: 'blur' }],
-    jobKwargs: [{ validator: validateParameter, trigger: 'blur' }],
-    maxInstances: [
-      {
-        required: true,
-        type: 'number',
-        min: 1,
-        get message() {
-          return t('monitor:maximumConcurrencyMustBeAPositiveInteger')
-        },
-        trigger: 'change',
-      },
-    ],
-    misfireGraceTime: [{ validator: validateGraceTime, trigger: 'change' }],
-    invokeTarget: [
-      {
-        required: true,
-        get message() {
-          return t('monitor:callTargetIsRequired')
-        },
-        trigger: 'blur',
-      },
-    ],
-    cronExpression: [
-      {
-        required: true,
-        get message() {
-          return t('monitor:cronExpressionIsRequired')
-        },
-        trigger: 'change',
-      },
-    ],
-    timeZone: [
-      {
-        required: true,
-        get message() {
-          return t('monitor:cronTimeZoneIsRequired')
-        },
-        trigger: 'blur',
-      },
-    ],
-  },
+const form = ref<JobForm>({ jobArgs: '[]', jobKwargs: '{}' })
+const queryParams = ref<JobPageQuery>({
+  pageNum: 1,
+  pageSize: 10,
+  jobName: undefined,
+  jobGroup: undefined,
+  status: undefined,
 })
-
-const { queryParams, form, rules } = toRefs(data)
+const rules: FormRules<JobForm> = {
+  jobName: [
+    {
+      required: true,
+      get message() {
+        return t('monitor:taskNameIsRequired')
+      },
+      trigger: 'blur',
+    },
+  ],
+  jobGroup: [
+    {
+      required: true,
+      whitespace: true,
+      get message() {
+        return t('monitor:businessGroupIsRequired')
+      },
+      trigger: 'blur',
+    },
+  ],
+  jobStore: [
+    {
+      required: true,
+      get message() {
+        return t('monitor:jobStoreIsRequired')
+      },
+      trigger: 'change',
+    },
+  ],
+  jobArgs: [{ validator: validateParameter, trigger: 'blur' }],
+  jobKwargs: [{ validator: validateParameter, trigger: 'blur' }],
+  maxInstances: [
+    {
+      required: true,
+      type: 'number',
+      min: 1,
+      get message() {
+        return t('monitor:maximumConcurrencyMustBeAPositiveInteger')
+      },
+      trigger: 'change',
+    },
+  ],
+  misfireGraceTime: [{ validator: validateGraceTime, trigger: 'change' }],
+  invokeTarget: [
+    {
+      required: true,
+      get message() {
+        return t('monitor:callTargetIsRequired')
+      },
+      trigger: 'blur',
+    },
+  ],
+  cronExpression: [
+    {
+      required: true,
+      get message() {
+        return t('monitor:cronExpressionIsRequired')
+      },
+      trigger: 'change',
+    },
+  ],
+  timeZone: [
+    {
+      required: true,
+      get message() {
+        return t('monitor:cronTimeZoneIsRequired')
+      },
+      trigger: 'blur',
+    },
+  ],
+}
 const unlimitedDelay = computed({
   get: () => form.value.misfireGraceTime === null,
   set: (value) => {
@@ -772,7 +793,7 @@ const unlimitedDelay = computed({
 })
 
 /** 查询定时任务列表 */
-async function getList(options = {}) {
+async function getList(options: { silent?: boolean } = {}) {
   const silent = options?.silent === true
   clearTimeout(syncRefreshTimer)
   listController?.abort()
@@ -795,7 +816,7 @@ async function getList(options = {}) {
       if (
         pageActive &&
         !document.hidden &&
-        jobList.value.some((job) => ['pending', 'failed'].includes(job.syncStatus))
+        jobList.value.some((job) => ['pending', 'failed'].includes(job.syncStatus ?? ''))
       ) {
         syncRefreshTimer = setTimeout(() => getList({ silent: true }), 3000)
       }
@@ -804,14 +825,14 @@ async function getList(options = {}) {
 }
 
 /** 打开任务运行记录 */
-function handleRuntime(tab, row, executionId) {
+function handleRuntime(tab: RuntimeTab, row?: { jobId?: number | null }, executionId?: string) {
   if (!canQueryRuntime.value) return
   runtimeContext.value = { tab, jobId: row?.jobId, executionId }
   runtimeOpen.value = true
 }
 
 /** 显示任务变更结果 */
-function showMutationResult(response) {
+function showMutationResult(response: DataResponse<JobMutationResult>) {
   notifyJobMutation(proxy.$modal, response)
   if (response.data?.syncStatus === 'failed') {
     const affected = response.data.jobs
@@ -854,14 +875,14 @@ function resetQuery() {
   handleQuery()
 }
 // 多选框选中数据
-function handleSelectionChange(selection) {
-  ids.value = selection.map((item) => item.jobId)
+function handleSelectionChange(selection: Job[]) {
+  ids.value = selection.map((item) => item.jobId).filter((id): id is number => id != null)
   single.value = selection.length != 1
   multiple.value = !selection.length
 }
 // 任务状态修改
-async function handleStatusChange(row) {
-  if (changingIds.has(row.jobId)) return
+async function handleStatusChange(row: Job) {
+  if (row.jobId == null || row.status == null || changingIds.has(row.jobId)) return
   changingIds.add(row.jobId)
   let text = row.status === '0' ? t('system:enable') : t('system:disabled')
   try {
@@ -876,8 +897,8 @@ async function handleStatusChange(row) {
   }
 }
 /* 立即执行一次 */
-async function handleRun(row) {
-  if (runningIds.has(row.jobId)) return
+async function handleRun(row: Job) {
+  if (row.jobId == null || runningIds.has(row.jobId)) return
   runningIds.add(row.jobId)
   try {
     await proxy.$modal.confirm(t('monitor:runTaskValueOnceNow', { jobName: row.jobName }))
@@ -891,24 +912,37 @@ async function handleRun(row) {
   }
 }
 /** 任务详细信息 */
-function handleView(row) {
+function handleView(row: Job) {
+  if (row.jobId == null) return
   getJob(row.jobId).then((response) => {
-    form.value = response.data
+    detailRow.value = response.data
     openView.value = true
   })
 }
 /** cron表达式按钮操作 */
 function handleShowCron() {
-  expression.value = form.value.cronExpression
+  expression.value = form.value.cronExpression ?? ''
   openCron.value = true
 }
 /** 确定后回传值 */
-function crontabFill(value) {
+function setJobStatus(value: string | number | boolean | undefined) {
+  if (value === '0' || value === '1') form.value.status = value
+}
+
+function setUnlimitedDelay(value: string | number | boolean) {
+  unlimitedDelay.value = value === true
+}
+
+function setCoalesce(value: string | number | boolean | undefined) {
+  if (typeof value === 'boolean') form.value.coalesce = value
+}
+
+function crontabFill(value: string) {
   form.value.cronExpression = value
 }
 /** 任务日志列表查询 */
-function handleJobLog(row) {
-  const jobId = row.jobId || 0
+function handleJobLog(row?: Job) {
+  const jobId = row?.jobId || 0
   router.push('/monitor/job-log/index/' + jobId)
 }
 /** 新增按钮操作 */
@@ -918,9 +952,10 @@ function handleAdd() {
   title.value = () => t('monitor:addTask')
 }
 /** 修改按钮操作 */
-function handleUpdate(row) {
+function handleUpdate(row?: Job) {
   reset()
-  const jobId = row.jobId || ids.value
+  const jobId = row?.jobId ?? ids.value[0]
+  if (jobId == null) return
   getJob(jobId).then((response) => {
     form.value = {
       ...response.data,
@@ -936,10 +971,12 @@ async function submitForm() {
   if (submitting.value) return
   submitting.value = true
   try {
-    const valid = await proxy.$refs['jobRef'].validate().catch(() => false)
+    const valid = await jobRef.value?.validate().catch(() => false)
     if (!valid) return
-    const save = form.value.jobId != undefined ? updateJob : addJob
-    const response = await save(buildJobPayload(form.value))
+    const payload = buildJobPayload(form.value)
+    const response = await (payload.jobId != null
+      ? updateJob({ ...payload, jobId: payload.jobId })
+      : addJob(payload))
     open.value = false
     showMutationResult(response)
     await getList()
@@ -950,8 +987,8 @@ async function submitForm() {
   }
 }
 /** 删除按钮操作 */
-function handleDelete(row) {
-  const jobIds = row.jobId || ids.value
+function handleDelete(row?: Job) {
+  const jobIds = row?.jobId || ids.value
   proxy.$modal
     .confirm(t('system:confirmation.deleteIds', { ids: jobIds }))
     .then(function () {

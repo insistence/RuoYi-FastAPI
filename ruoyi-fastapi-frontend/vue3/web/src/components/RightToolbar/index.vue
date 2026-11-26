@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="toolbarRef"
     class="top-right-btn"
     :style="style"
   >
@@ -58,7 +59,7 @@
               <el-dropdown-item>
                 <el-checkbox
                   :indeterminate="isIndeterminate"
-                  v-model="isChecked"
+                  :model-value="isChecked"
                   @change="toggleCheckAll"
                 >
                   {{ $t('components:columns') }}</el-checkbox
@@ -66,13 +67,14 @@
               </el-dropdown-item>
               <div class="check-line"></div>
               <template
-                v-for="(item, key) in columns"
-                :key="item.key"
+                v-for="[key, item] in columnEntries"
+                :key="key"
               >
                 <el-dropdown-item>
                   <el-checkbox
-                    v-model="item.visible"
-                    @change="checkboxChange($event, key)"
+                    :model-value="item.visible"
+                    @update:model-value="item.visible = $event === true"
+                    @change="saveStorage"
                     :label="item.label"
                   />
                 </el-dropdown-item>
@@ -97,9 +99,12 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
+import type { CSSProperties, PropType } from 'vue'
 import { t } from '@/i18n/adapter'
 import cache from '@/plugins/cache'
+
+type Column = { label: string; visible: boolean; key?: string | number }
 
 const props = defineProps({
   /* 是否显示检索条件 */
@@ -109,7 +114,7 @@ const props = defineProps({
   },
   /* 显隐列信息（数组格式、对象格式） */
   columns: {
-    type: [Array, Object],
+    type: [Array, Object] as PropType<Column[] | Record<string, Column>>,
     default: () => ({}),
   },
   /* 是否显示检索图标 */
@@ -134,17 +139,19 @@ const props = defineProps({
   },
 })
 
-const emits = defineEmits(['update:showSearch', 'queryTable'])
+const emits = defineEmits<{ 'update:showSearch': [visible: boolean]; queryTable: [] }>()
+const toolbarRef = ref<HTMLElement>()
+const columnEntries = computed(() => Object.entries(props.columns))
 
 // 显隐数据
-const value = ref([])
+const value = ref<(number | string)[]>([])
 // 弹出层标题
 const title = ref(t('components:showHide'))
 // 是否显示弹出层
 const open = ref(false)
 
 const style = computed(() => {
-  const ret = {}
+  const ret: CSSProperties = {}
   if (props.gutter) {
     ret.marginRight = `${props.gutter / 2}px`
   }
@@ -152,39 +159,25 @@ const style = computed(() => {
 })
 
 // 是否全选/半选 状态
-const isChecked = computed({
-  get: () =>
-    Array.isArray(props.columns)
-      ? props.columns.every((col) => col.visible)
-      : Object.values(props.columns).every((col) => col.visible),
-  set: () => {},
-})
-const isIndeterminate = computed(() =>
-  Array.isArray(props.columns)
-    ? props.columns.some((col) => col.visible) && !isChecked.value
-    : Object.values(props.columns).some((col) => col.visible) && !isChecked.value
+const isChecked = computed(() => columnEntries.value.every(([, column]) => column.visible))
+const isIndeterminate = computed(
+  () => columnEntries.value.some(([, column]) => column.visible) && !isChecked.value
 )
 const transferData = computed(() =>
-  Array.isArray(props.columns)
-    ? props.columns.map((item, index) => ({ key: index, label: item.label }))
-    : Object.keys(props.columns).map((key, index) => ({
-        key: index,
-        label: props.columns[key].label,
-      }))
+  columnEntries.value.map(([, column], index) => ({ key: index, label: column.label }))
 )
 
 // 搜索
-const { proxy } = getCurrentInstance()
 function toggleSearch() {
-  let el = proxy.$el
-  let formEl = null
-  while ((el = el.parentElement) && el !== document.body) {
-    if ((formEl = el.querySelector('.el-form'))) break
+  let ancestor = toolbarRef.value?.parentElement
+  while (ancestor && ancestor !== document.body) {
+    const form = ancestor.querySelector<HTMLElement>('.el-form')
+    if (form) return animateSearch(form, props.showSearch)
+    ancestor = ancestor.parentElement
   }
-  if (!formEl) return emits('update:showSearch', !props.showSearch)
-  animateSearch(formEl, props.showSearch)
+  emits('update:showSearch', !props.showSearch)
 }
-function animateSearch(el, isHide) {
+function animateSearch(el: HTMLElement, isHide: boolean) {
   const DURATION = 260
   const TRANSITION = 'max-height 0.25s ease, opacity 0.2s ease'
   const clear = () =>
@@ -225,17 +218,10 @@ function refresh() {
 }
 
 // 右侧列表元素变化
-function dataChange(data) {
-  if (Array.isArray(props.columns)) {
-    for (let item in props.columns) {
-      const key = props.columns[item].key
-      props.columns[item].visible = !data.includes(key)
-    }
-  } else {
-    Object.keys(props.columns).forEach((key, index) => {
-      props.columns[key].visible = !data.includes(index)
-    })
-  }
+function dataChange(data: (string | number)[]) {
+  columnEntries.value.forEach(([, column], index) => {
+    column.visible = !data.includes(index)
+  })
   saveStorage()
 }
 
@@ -244,58 +230,29 @@ function showColumn() {
   open.value = true
 }
 
-// 如果传入了 storageKey，从 localStorage 恢复列显隐状态
 if (props.storageKey) {
   try {
-    const saved = cache.local.getJSON(props.storageKey)
+    const saved: unknown = cache.local.getJSON(props.storageKey)
     if (saved && typeof saved === 'object') {
-      if (Array.isArray(props.columns)) {
-        props.columns.forEach((col, index) => {
-          if (saved[index] !== undefined) col.visible = saved[index]
-        })
-      } else {
-        Object.keys(props.columns).forEach((key) => {
-          if (saved[key] !== undefined) props.columns[key].visible = saved[key]
-        })
+      for (const [key, column] of columnEntries.value) {
+        const visible = (saved as Record<string, unknown>)[key]
+        if (typeof visible === 'boolean') column.visible = visible
       }
     }
-  } catch (e) {}
-}
-if (props.showColumnsType == 'transfer') {
-  // transfer穿梭显隐列初始默认隐藏列
-  if (Array.isArray(props.columns)) {
-    for (let item in props.columns) {
-      if (props.columns[item].visible === false) {
-        value.value.push(parseInt(item))
-      }
-    }
-  } else {
-    Object.keys(props.columns).forEach((key, index) => {
-      if (props.columns[key].visible === false) {
-        value.value.push(index)
-      }
-    })
+  } catch {
+    // 忽略无效或不可用的本地设置。
   }
 }
-
-// 单勾选
-function checkboxChange(event, key) {
-  if (Array.isArray(props.columns)) {
-    props.columns.filter((item) => item.key == key)[0].visible = event
-  } else {
-    props.columns[key].visible = event
-  }
-  saveStorage()
+if (props.showColumnsType === 'transfer') {
+  columnEntries.value.forEach(([, column], index) => {
+    if (!column.visible) value.value.push(index)
+  })
 }
 
 // 切换全选/反选
 function toggleCheckAll() {
   const newValue = !isChecked.value
-  if (Array.isArray(props.columns)) {
-    props.columns.forEach((col) => (col.visible = newValue))
-  } else {
-    Object.values(props.columns).forEach((col) => (col.visible = newValue))
-  }
+  for (const [, column] of columnEntries.value) column.visible = newValue
   saveStorage()
 }
 
@@ -303,18 +260,13 @@ function toggleCheckAll() {
 function saveStorage() {
   if (!props.storageKey) return
   try {
-    let state = {}
-    if (Array.isArray(props.columns)) {
-      props.columns.forEach((col, index) => {
-        state[index] = col.visible
-      })
-    } else {
-      Object.keys(props.columns).forEach((key) => {
-        state[key] = props.columns[key].visible
-      })
-    }
+    const state = Object.fromEntries(
+      columnEntries.value.map(([key, column]) => [key, column.visible])
+    )
     cache.local.setJSON(props.storageKey, state)
-  } catch (e) {}
+  } catch {
+    // 列显隐操作在本地存储不可用时仍然可用。
+  }
 }
 </script>
 

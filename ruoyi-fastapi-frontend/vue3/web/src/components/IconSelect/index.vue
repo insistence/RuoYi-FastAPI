@@ -32,7 +32,7 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import icons from './requireIcons'
 
 const props = defineProps({
@@ -43,7 +43,7 @@ const props = defineProps({
 
 const iconName = ref('')
 const iconList = ref(icons)
-const emit = defineEmits(['selected'])
+const emit = defineEmits<{ selected: [icon: string] }>()
 
 function filterIcons() {
   iconList.value = icons
@@ -52,7 +52,7 @@ function filterIcons() {
   }
 }
 
-function selectedIcon(name) {
+function selectedIcon(name: string) {
   emit('selected', name)
   document.body.click()
 }

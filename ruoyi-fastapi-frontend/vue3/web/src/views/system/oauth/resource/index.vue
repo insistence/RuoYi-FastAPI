@@ -156,6 +156,7 @@
             }}</el-tag>
           </template>
         </el-table-column>
+        <!-- @vue-generic {ResourceView} -->
         <el-table-column
           :label="$t('system:actions')"
           width="180"
@@ -417,8 +418,16 @@
   </div>
 </template>
 
-<script setup name="OAuthResource">
+<script setup lang="ts" name="OAuthResource">
 import { useLocaleForm } from '@/composables/useLocaleForm'
+import { reactive, ref, useTemplateRef } from 'vue'
+import type { FormInstance, FormRules } from 'element-plus'
+import type {
+  ResourceView,
+  ResourcePageQuery,
+  ResourceUpdate,
+} from '@/types/api/system/oauthResource.types'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import {
   addOAuthResource,
@@ -431,15 +440,16 @@ import {
 import FieldLabel from '@/components/OAuthWorkspace/FieldLabel.vue'
 import PageFrame from '@/components/OAuthWorkspace/PageFrame.vue'
 
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.formRef))
-const resourceList = ref([])
+const formRef = useTemplateRef<FormInstance>('formRef')
+const queryRef = useTemplateRef<FormInstance>('queryRef')
+useLocaleForm(formRef)
+const resourceList = ref<ResourceView[]>([])
 const total = ref(0)
 const loading = ref(false)
 const saving = ref(false)
 const showSearch = ref(true)
 const open = ref(false)
-const queryParams = reactive({
+const queryParams = reactive<ResourcePageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   resourceName: undefined,
@@ -490,7 +500,7 @@ const claimOptions = [
     },
   },
 ]
-const rules = {
+const rules: FormRules<EditorForm> = {
   resourceId: [
     {
       required: true,
@@ -532,7 +542,9 @@ const rules = {
 }
 
 /** 创建资源服务表单默认值 */
-function emptyForm() {
+type EditorForm = ResourceUpdate & { persisted: boolean; allowedClaims: string[] }
+
+function emptyForm(): EditorForm {
   return {
     persisted: false,
     resourceId: '',
@@ -551,7 +563,7 @@ function emptyForm() {
 /** 重置资源服务表单 */
 function resetForm() {
   Object.assign(form, emptyForm())
-  proxy.resetForm('formRef')
+  formRef.value?.resetFields()
 }
 
 /** 查询资源服务列表 */
@@ -574,7 +586,7 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
@@ -585,7 +597,7 @@ function handleAdd() {
 }
 
 /** 修改按钮操作 */
-async function handleUpdate(row) {
+async function handleUpdate(row: ResourceView) {
   resetForm()
   const response = await getOAuthResource(row.resourceId)
   Object.assign(form, response.data, {
@@ -597,7 +609,7 @@ async function handleUpdate(row) {
 
 /** 校验并保存资源服务配置 */
 async function submitForm() {
-  await proxy.$refs.formRef.validate()
+  if (!formRef.value || !(await formRef.value.validate())) return
   saving.value = true
   try {
     const { persisted, ...data } = form
@@ -606,7 +618,7 @@ async function submitForm() {
       delete data.status
     }
     await (persisted ? updateOAuthResource(data) : addOAuthResource(data))
-    proxy.$modal.msgSuccess(t('oauth:resource.resourceSettingsSaved'))
+    modal.msgSuccess(t('oauth:resource.resourceSettingsSaved'))
     open.value = false
     await getList()
   } finally {
@@ -615,9 +627,9 @@ async function submitForm() {
 }
 
 /** 修改资源服务状态 */
-async function changeStatus(row, status) {
+async function changeStatus(row: ResourceView, status: '0' | '1') {
   try {
-    await proxy.$modal.confirm(
+    await modal.confirm(
       t('oauth:resource.valueResourceValue', {
         arg0: status === '0' ? t('system:enable') : t('system:disabled'),
         resourceName: row.resourceName,
@@ -631,19 +643,19 @@ async function changeStatus(row, status) {
 }
 
 /** 删除按钮操作 */
-async function handleDelete(row) {
-  await proxy.$modal.confirm(
+async function handleDelete(row: ResourceView) {
+  await modal.confirm(
     t('oauth:resource.disablingValueWillStopIssuingAndRefreshingAccessTokensFor', {
       resourceName: row.resourceName,
     })
   )
   await deleteOAuthResources(row.resourceId)
-  proxy.$modal.msgSuccess(t('oauth:resource.resourceDisabled'))
+  modal.msgSuccess(t('oauth:resource.resourceDisabled'))
   await getList()
 }
 
 /** 处理资源服务行操作 */
-function handleRowCommand(command, row) {
+function handleRowCommand(command: unknown, row: ResourceView) {
   if (command === 'enable') {
     return changeStatus(row, '0')
   }
@@ -653,12 +665,12 @@ function handleRowCommand(command, row) {
 }
 
 /** 获取声明字段的展示名称 */
-function claimLabel(value) {
+function claimLabel(value: string) {
   return claimOptions.find((item) => item.value === value)?.label?.replace(/（.*）$/, '') || value
 }
 
 /** 显示访问令牌有效期 */
-function formatDuration(value) {
+function formatDuration(value: number | string | null | undefined) {
   const seconds = Number(value) || 0
   if (seconds >= 3600 && seconds % 3600 === 0) {
     return t('oauth:resource.valueHours', { arg0: seconds / 3600 })

@@ -88,26 +88,27 @@
   </div>
 </template>
 
-<script setup name="Profile">
-import userAvatar from './userAvatar'
-import userInfo from './userInfo'
-import resetPwd from './resetPwd'
+<script setup lang="ts" name="Profile">
+import userAvatar from './userAvatar.vue'
+import userInfo from './userInfo.vue'
+import resetPwd from './resetPwd.vue'
 import timezoneSettings from './timezoneSettings.vue'
 import useUserStore from '@/store/modules/user'
+import type { User } from '@/types/api/system/user.types'
 import { getUserProfile } from '@/api/system/user'
 
 const route = useRoute()
-const selectedTab = ref('userinfo')
+const selectedTab = ref<string | number>('userinfo')
 const state = reactive({
-  user: {},
-  roleGroup: {},
-  postGroup: {},
+  user: {} as Partial<User>,
+  roleGroup: null as string | null,
+  postGroup: null as string | null,
 })
 
 function getUser() {
   getUserProfile().then((response) => {
-    state.user = response.data
-    useUserStore().applyTimezone(response.data.timeZone)
+    state.user = response.data ?? {}
+    useUserStore().applyTimezone(response.data?.timeZone)
     state.roleGroup = response.roleGroup
     state.postGroup = response.postGroup
   })
@@ -115,7 +116,7 @@ function getUser() {
 
 onMounted(() => {
   const activeTab = route.params && route.params.activeTab
-  if (activeTab) {
+  if (typeof activeTab === 'string' && activeTab) {
     selectedTab.value = activeTab
   }
   getUser()

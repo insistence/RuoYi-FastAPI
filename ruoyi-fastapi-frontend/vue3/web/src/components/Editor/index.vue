@@ -24,7 +24,7 @@
         v-model:content="content"
         contentType="html"
         @ready="handleReady"
-        @textChange="(e) => $emit('update:modelValue', content)"
+        @textChange="emit('update:modelValue', content)"
         :options="options"
         :style="styles"
       />
@@ -32,16 +32,20 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
+import type { CSSProperties } from 'vue'
+import type { UploadResponse } from '@/types/api/contracts'
+import modal from '@/plugins/modal'
 import { t, localeState } from '@/i18n/adapter'
 import axios from 'axios'
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import { getUploadHeaders } from '@/utils/uploadHeaders'
 
-const { proxy } = getCurrentInstance()
-
-const quillEditorRef = ref()
+const quillEditorRef = ref<InstanceType<typeof QuillEditor>>()
+const uploadRef = ref<HTMLElement>()
+const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+type Quill = ReturnType<InstanceType<typeof QuillEditor>['getQuill']>
 const uploadUrl = ref(import.meta.env.VITE_APP_BASE_API + '/common/upload') // 上传的图片服务器地址
 const headers = computed(getUploadHeaders)
 
@@ -80,7 +84,7 @@ const props = defineProps({
 const options = ref({
   theme: 'snow',
   bounds: document.body,
-  debug: 'warn',
+  debug: 'warn' as const,
   modules: {
     // 工具栏配置
     toolbar: [
@@ -124,7 +128,7 @@ const editorLocaleStyles = computed(() => ({
 }))
 
 const styles = computed(() => {
-  let style = {}
+  const style: CSSProperties = {}
   if (props.minHeight) {
     style.minHeight = `${props.minHeight}px`
   }
@@ -154,12 +158,14 @@ watch(
 )
 
 // 如果设置了上传地址则自定义图片上传事件
-function handleReady(quill) {
+function handleReady(quill: Quill) {
   if (props.type == 'url') {
-    let toolbar = quill.getModule('toolbar')
+    const toolbar = quill.getModule('toolbar') as {
+      addHandler(name: string, handler: (value: boolean) => void): void
+    }
     toolbar.addHandler('image', (value) => {
       if (value) {
-        proxy.$refs.uploadRef.click()
+        uploadRef.value?.click()
       } else {
         quill.format('image', false)
       }
@@ -169,19 +175,19 @@ function handleReady(quill) {
 }
 
 // 上传前校检格式和大小
-function handleBeforeUpload(file) {
+function handleBeforeUpload(file: File) {
   const type = ['image/jpeg', 'image/jpg', 'image/png', 'image/svg']
   const isJPG = type.includes(file.type)
   //检验文件格式
   if (!isJPG) {
-    proxy.$modal.msgError(t('components:invalidImageFormat'))
+    modal.msgError(t('components:invalidImageFormat'))
     return false
   }
   // 校检文件大小
   if (props.fileSize) {
     const isLt = file.size / 1024 / 1024 < props.fileSize
     if (!isLt) {
-      proxy.$modal.msgError(
+      modal.msgError(
         t('components:eachFileMustNotExceedValueMBLabel', { fileSize: props.fileSize })
       )
       return false
@@ -191,47 +197,48 @@ function handleBeforeUpload(file) {
 }
 
 // 上传成功处理
-function handleUploadSuccess(res, file) {
+function handleUploadSuccess(res: UploadResponse) {
   // 如果上传成功
-  if (res.code == 200) {
+  if (res.code == 200 && res.fileName) {
     // 获取富文本实例
-    let quill = toRaw(quillEditorRef.value).getQuill()
+    const quill = quillEditorRef.value?.getQuill()
+    if (!quill) return
     // 获取光标位置
-    let length = quill.selection.savedRange.index
+    const length = quill.getSelection(true)?.index ?? 0
     // 插入图片，res.url为服务器返回的图片链接地址
     quill.insertEmbed(length, 'image', import.meta.env.VITE_APP_BASE_API + res.fileName)
     // 调整光标到最后
     quill.setSelection(length + 1)
   } else {
-    proxy.$modal.msgError(t('components:failedToInsertImage'))
+    modal.msgError(t('components:failedToInsertImage'))
   }
 }
 
 // 上传失败处理
 function handleUploadError() {
-  proxy.$modal.msgError(t('components:failedToInsertImage'))
+  modal.msgError(t('components:failedToInsertImage'))
 }
 
 // 复制粘贴图片处理
-function handlePasteCapture(e) {
-  const clipboard = e.clipboardData || window.clipboardData
+function handlePasteCapture(e: ClipboardEvent) {
+  const clipboard = e.clipboardData
   if (clipboard && clipboard.items) {
     for (let i = 0; i < clipboard.items.length; i++) {
       const item = clipboard.items[i]
       if (item.type.indexOf('image') !== -1) {
         e.preventDefault()
         const file = item.getAsFile()
-        insertImage(file)
+        if (file) insertImage(file)
       }
     }
   }
 }
 
-function insertImage(file) {
+function insertImage(file: File) {
   const formData = new FormData()
   formData.append('file', file)
   axios
-    .post(uploadUrl.value, formData, {
+    .post<UploadResponse>(uploadUrl.value, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
         ...getUploadHeaders(),

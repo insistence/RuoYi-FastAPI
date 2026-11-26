@@ -14,7 +14,7 @@
   </el-image>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import { isExternal } from '@/utils/validate'
 
 const props = defineProps({
@@ -48,7 +48,7 @@ const realSrcList = computed(() => {
     return
   }
   let real_src_list = props.src.split(',')
-  let srcList = []
+  const srcList: string[] = []
   real_src_list.forEach((item) => {
     if (isExternal(item)) {
       return srcList.push(item)

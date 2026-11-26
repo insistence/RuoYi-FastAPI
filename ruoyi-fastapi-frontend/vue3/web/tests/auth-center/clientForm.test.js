@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { stripTypeScriptTypes } from 'node:module'
 import { compileFunction } from 'node:vm'
 import { compileScript, parse } from 'vue/compiler-sfc'
-import { splitRegisteredUris } from '../../src/utils/oauthUri.js'
+import { splitRegisteredUris } from '../../src/utils/oauthUri.ts'
 
 // 执行真实组件的表单转换，覆盖从后台详情重新打开后切换授权方式的场景。
 const source = readFileSync(
@@ -20,7 +21,7 @@ const functions = scriptSetupAst
   .map((node) => descriptor.scriptSetup.content.slice(node.start, node.end))
   .join('\n')
 const { form, toEditor, payload } = compileFunction(
-  `${functions}\nconst form = emptyForm(); return { form, toEditor, payload };`,
+  `${stripTypeScriptTypes(functions)}\nconst form = emptyForm(); return { form, toEditor, payload };`,
   ['splitRegisteredUris']
 )(splitRegisteredUris)
 

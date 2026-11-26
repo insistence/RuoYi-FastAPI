@@ -116,7 +116,9 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { CropperInstance, CropperPreview } from 'vue-cropper'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import 'vue-cropper/dist/index.css'
 import { VueCropper } from 'vue-cropper'
@@ -124,7 +126,7 @@ import { uploadAvatar } from '@/api/system/user'
 import useUserStore from '@/store/modules/user'
 
 const userStore = useUserStore()
-const { proxy } = getCurrentInstance()
+const cropper = ref<CropperInstance>()
 
 const open = ref(false)
 const visible = ref(false)
@@ -139,7 +141,7 @@ const options = reactive({
   fixedBox: true, // 固定截图框大小 不允许改变
   outputType: 'png', // 默认生成截图为PNG格式
   filename: 'avatar', // 文件名称
-  previews: {}, //预览数据
+  previews: { url: '', img: {} } as CropperPreview, //预览数据
 })
 
 /** 编辑头像 */
@@ -151,28 +153,31 @@ function modalOpened() {
   visible.value = true
 }
 /** 覆盖默认上传行为 */
-function requestUpload() {}
+function requestUpload() {
+  return Promise.resolve()
+}
 /** 向左旋转 */
 function rotateLeft() {
-  proxy.$refs.cropper.rotateLeft()
+  cropper.value?.rotateLeft()
 }
 /** 向右旋转 */
 function rotateRight() {
-  proxy.$refs.cropper.rotateRight()
+  cropper.value?.rotateRight()
 }
 /** 图片缩放 */
-function changeScale(num) {
+function changeScale(num: number) {
   num = num || 1
-  proxy.$refs.cropper.changeScale(num)
+  cropper.value?.changeScale(num)
 }
 /** 上传预处理 */
-function beforeUpload(file) {
+function beforeUpload(file: File) {
   if (file.type.indexOf('image/') == -1) {
-    proxy.$modal.msgError(t('system:invalidFileFormatUploadAnImageSuchAsJPGOr'))
+    modal.msgError(t('system:invalidFileFormatUploadAnImageSuchAsJPGOr'))
   } else {
     const reader = new FileReader()
     reader.readAsDataURL(file)
     reader.onload = () => {
+      if (typeof reader.result !== 'string') return
       options.img = reader.result
       options.filename = file.name
     }
@@ -180,26 +185,26 @@ function beforeUpload(file) {
 }
 /** 上传图片 */
 function uploadImg() {
-  proxy.$refs.cropper.getCropBlob((data) => {
+  cropper.value?.getCropBlob((data) => {
     let formData = new FormData()
     formData.append('avatarfile', data, options.filename)
     uploadAvatar(formData).then((response) => {
       open.value = false
       options.img = import.meta.env.VITE_APP_BASE_API + response.imgUrl
       userStore.avatar = options.img
-      proxy.$modal.msgSuccess(t('system:updatedSuccessfully'))
+      modal.msgSuccess(t('system:updatedSuccessfully'))
       visible.value = false
     })
   })
 }
 /** 实时预览 */
-function realTime(data) {
+function realTime(data: CropperPreview) {
   options.previews = data
 }
 /** 关闭窗口 */
 function closeDialog() {
   options.img = userStore.avatar
-  options.visible = false
+  visible.value = false
 }
 </script>
 

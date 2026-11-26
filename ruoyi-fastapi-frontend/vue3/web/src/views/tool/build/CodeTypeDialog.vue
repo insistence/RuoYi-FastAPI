@@ -16,7 +16,10 @@
         :label="$t('tools:generationType')"
         prop="type"
       >
-        <el-radio-group v-model="formData.type">
+        <el-radio-group
+          :model-value="formData.type"
+          @update:model-value="formData.type = $event === 'dialog' ? 'dialog' : 'file'"
+        >
           <el-radio-button
             v-for="(item, index) in typeOptions"
             :key="index"
@@ -50,18 +53,20 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { FormInstance } from 'element-plus'
+import type { GenerationOptions } from '@/types/utils/generator/types'
 import { t } from '@/i18n/adapter'
-const open = defineModel()
+const open = defineModel<boolean>({ default: false })
 const props = defineProps({
   showFileName: Boolean,
 })
-const emit = defineEmits(['confirm'])
-const formData = ref({
+const emit = defineEmits<{ confirm: [options: GenerationOptions] }>()
+const formData = ref<GenerationOptions>({
   fileName: undefined,
   type: 'file',
 })
-const codeTypeForm = ref()
+const codeTypeForm = ref<FormInstance>()
 const rules = {
   fileName: [
     {
@@ -105,7 +110,7 @@ function onClose() {
   open.value = false
 }
 function handelConfirm() {
-  codeTypeForm.value.validate((valid) => {
+  codeTypeForm.value?.validate((valid) => {
     if (!valid) return
     emit('confirm', { ...formData.value })
     onClose()

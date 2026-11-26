@@ -97,7 +97,7 @@
           plain
           icon="Edit"
           :disabled="single"
-          @click="handleUpdate"
+          @click="handleUpdate()"
           v-hasPermi="['system:role:edit']"
           >{{ $t('system:edit') }}</el-button
         >
@@ -108,7 +108,7 @@
           plain
           icon="Delete"
           :disabled="multiple"
-          @click="handleDelete"
+          @click="handleDelete()"
           v-hasPermi="['system:role:remove']"
           >{{ $t('system:delete') }}</el-button
         >
@@ -314,7 +314,14 @@
           />
         </el-form-item>
         <el-form-item :label="$t('system:status')">
-          <el-radio-group v-model="form.status">
+          <el-radio-group
+            :model-value="form.status ?? undefined"
+            @update:model-value="
+              (value) => {
+                if (value === '0' || value === '1') form.status = value
+              }
+            "
+          >
             <el-radio
               v-for="dict in sys_normal_disable"
               :key="dict.value"
@@ -325,18 +332,21 @@
         </el-form-item>
         <el-form-item :label="$t('system:menuPermissions')">
           <el-checkbox
-            v-model="menuExpand"
-            @change="handleCheckedTreeExpand($event, 'menu')"
+            :model-value="menuExpand ?? undefined"
+            @update:model-value="menuExpand = $event === true"
+            @change="handleCheckedTreeExpand($event === true, 'menu')"
             >{{ $t('system:expandCollapse') }}</el-checkbox
           >
           <el-checkbox
-            v-model="menuNodeAll"
-            @change="handleCheckedTreeNodeAll($event, 'menu')"
+            :model-value="menuNodeAll ?? undefined"
+            @update:model-value="menuNodeAll = $event === true"
+            @change="handleCheckedTreeNodeAll($event === true, 'menu')"
             >{{ $t('system:selectDeselectAll') }}</el-checkbox
           >
           <el-checkbox
-            v-model="form.menuCheckStrictly"
-            @change="handleCheckedTreeConnect($event, 'menu')"
+            :model-value="form.menuCheckStrictly ?? undefined"
+            @update:model-value="form.menuCheckStrictly = $event === true"
+            @change="handleCheckedTreeConnect($event === true, 'menu')"
             >{{ $t('system:linkParentAndChildSelection') }}</el-checkbox
           >
           <el-tree
@@ -375,7 +385,7 @@
 
     <!-- 分配角色数据权限对话框 -->
     <el-dialog
-      :title="title"
+      :title="title()"
       v-model="openDataScope"
       width="500px"
       append-to-body
@@ -411,21 +421,24 @@
         </el-form-item>
         <el-form-item
           :label="$t('system:dataScope')"
-          v-show="form.dataScope == 2"
+          v-show="form.dataScope === '2'"
         >
           <el-checkbox
-            v-model="deptExpand"
-            @change="handleCheckedTreeExpand($event, 'dept')"
+            :model-value="deptExpand ?? undefined"
+            @update:model-value="deptExpand = $event === true"
+            @change="handleCheckedTreeExpand($event === true, 'dept')"
             >{{ $t('system:expandCollapse') }}</el-checkbox
           >
           <el-checkbox
-            v-model="deptNodeAll"
-            @change="handleCheckedTreeNodeAll($event, 'dept')"
+            :model-value="deptNodeAll ?? undefined"
+            @update:model-value="deptNodeAll = $event === true"
+            @change="handleCheckedTreeNodeAll($event === true, 'dept')"
             >{{ $t('system:selectDeselectAll') }}</el-checkbox
           >
           <el-checkbox
-            v-model="form.deptCheckStrictly"
-            @change="handleCheckedTreeConnect($event, 'dept')"
+            :model-value="form.deptCheckStrictly ?? undefined"
+            @update:model-value="form.deptCheckStrictly = $event === true"
+            @change="handleCheckedTreeConnect($event === true, 'dept')"
             >{{ $t('system:linkParentAndChildSelection') }}</el-checkbox
           >
           <el-tree
@@ -458,7 +471,16 @@
   </div>
 </template>
 
-<script setup name="Role">
+<script setup lang="ts" name="Role">
+import type { DatePickerProps, FormInstance, FormRules, TreeInstance } from 'element-plus'
+import type { EntityId } from '@/types/api/contracts'
+import type { AddRole, Role, RolePageQuery } from '@/types/api/system/role.types'
+import type { DeptTree } from '@/types/api/system/dept.types'
+import type { MenuTree } from '@/types/api/system/menu.types'
+import modal from '@/plugins/modal'
+import { useDict } from '@/utils/dict'
+import { addDateRange } from '@/utils/ruoyi'
+import { download } from '@/utils/request'
 import { t } from '@/i18n/adapter'
 import { useLocaleForm } from '@/composables/useLocaleForm'
 import { resolveText } from '@/i18n/adapter'
@@ -476,30 +498,31 @@ import {
 import { roleMenuTreeselect, treeselect as menuTreeselect } from '@/api/system/menu'
 
 const router = useRouter()
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.roleRef))
-const { sys_normal_disable } = proxy.useDict('sys_normal_disable')
+const roleRef = ref<FormInstance>()
+const queryRef = ref<FormInstance>()
+useLocaleForm(roleRef)
+const { sys_normal_disable } = useDict('sys_normal_disable')
 
-const roleList = ref([])
+const roleList = ref<Role[]>([])
 const pageActive = ref(true)
 const open = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
-const ids = ref([])
+const ids = ref<number[]>([])
 const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
-const title = ref('')
-const dateRange = ref([])
-const menuOptions = ref([])
+const title = ref<() => string>(() => '')
+const dateRange = ref<DatePickerProps['modelValue']>([])
+const menuOptions = ref<MenuTree[]>([])
 const menuExpand = ref(false)
 const menuNodeAll = ref(false)
 const deptExpand = ref(true)
 const deptNodeAll = ref(false)
-const deptOptions = ref([])
+const deptOptions = ref<DeptTree[]>([])
 const openDataScope = ref(false)
-const menuRef = ref(null)
-const deptRef = ref(null)
+const menuRef = ref<TreeInstance>()
+const deptRef = ref<TreeInstance>()
 
 // 缓存页离开或打开表单时关闭行操作提示，避免传送到 body 的浮层遮挡下一页。
 onActivated(() => {
@@ -543,7 +566,17 @@ const dataScopeOptions = ref([
   },
 ])
 
-const data = reactive({
+type RoleForm = Omit<AddRole, 'menuCheckStrictly' | 'deptCheckStrictly'> & {
+  menuCheckStrictly?: boolean
+  deptCheckStrictly?: boolean
+}
+type PermissionTree = 'menu' | 'dept'
+
+const data = reactive<{
+  form: RoleForm
+  queryParams: RolePageQuery & { pageNum: number; pageSize: number }
+  rules: FormRules<RoleForm>
+}>({
   form: {},
   queryParams: {
     pageNum: 1,
@@ -588,7 +621,9 @@ const { queryParams, form, rules } = toRefs(data)
 /** 查询角色列表 */
 function getList() {
   loading.value = true
-  listRole(proxy.addDateRange(queryParams.value, dateRange.value)).then((response) => {
+  listRole(
+    addDateRange(queryParams.value, Array.isArray(dateRange.value) ? dateRange.value : [])
+  ).then((response) => {
     roleList.value = response.rows
     total.value = response.total
     loading.value = false
@@ -602,26 +637,26 @@ function handleQuery() {
 /** 重置按钮操作 */
 function resetQuery() {
   dateRange.value = []
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 /** 删除按钮操作 */
-function handleDelete(row) {
-  const roleIds = row.roleId || ids.value
-  proxy.$modal
+function handleDelete(row?: Role) {
+  const roleIds = row?.roleId ?? ids.value
+  modal
     .confirm(t('system:confirmation.deleteIds', { ids: roleIds }))
     .then(function () {
       return delRole(roleIds)
     })
     .then(() => {
       getList()
-      proxy.$modal.msgSuccess(t('system:deletedSuccessfully'))
+      modal.msgSuccess(t('system:deletedSuccessfully'))
     })
     .catch(() => {})
 }
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download(
+  download(
     'system/role/export',
     {
       ...queryParams.value,
@@ -630,28 +665,30 @@ function handleExport() {
   )
 }
 /** 多选框选中数据 */
-function handleSelectionChange(selection) {
-  ids.value = selection.map((item) => item.roleId)
+function handleSelectionChange(selection: Role[]) {
+  ids.value = selection.map((item) => item.roleId).filter((id) => id != null)
   single.value = selection.length != 1
   multiple.value = !selection.length
 }
 /** 角色状态修改 */
-function handleStatusChange(row) {
-  let text = row.status === '0' ? t('system:enable') : t('system:disabled')
-  proxy.$modal
+function handleStatusChange(row: Role) {
+  const { roleId, status } = row
+  if (roleId == null || !status) return
+  const text = row.status === '0' ? t('system:enable') : t('system:disabled')
+  modal
     .confirm(t('system:confirmation.roleStatus', { action: text, name: row.roleName }))
     .then(function () {
-      return changeRoleStatus(row.roleId, row.status)
+      return changeRoleStatus(roleId, status)
     })
     .then(() => {
-      proxy.$modal.msgSuccess(t('system:updatedSuccessfully'))
+      modal.msgSuccess(t('system:updatedSuccessfully'))
     })
     .catch(function () {
       row.status = row.status === '0' ? '1' : '0'
     })
 }
 /** 更多操作 */
-function handleCommand(command, row) {
+function handleCommand(command: unknown, row: Role) {
   switch (command) {
     case 'handleDataScope':
       handleDataScope(row)
@@ -664,7 +701,8 @@ function handleCommand(command, row) {
   }
 }
 /** 分配用户 */
-function handleAuthUser(row) {
+function handleAuthUser(row: Role) {
+  if (row.roleId == null) return
   router.push('/system/role-auth/user/' + row.roleId)
 }
 /** 查询菜单树结构 */
@@ -675,17 +713,12 @@ function getMenuTreeselect() {
 }
 /** 所有部门节点数据 */
 function getDeptAllCheckedKeys() {
-  // 目前被选中的部门节点
-  let checkedKeys = deptRef.value.getCheckedKeys()
-  // 半选中的部门节点
-  let halfCheckedKeys = deptRef.value.getHalfCheckedKeys()
-  checkedKeys.unshift.apply(checkedKeys, halfCheckedKeys)
-  return checkedKeys
+  return getCheckedTreeIds(deptRef.value)
 }
 /** 重置新增的表单以及其他数据  */
 function reset() {
   if (menuRef.value != undefined) {
-    menuRef.value.setCheckedKeys([])
+    menuRef.value?.setCheckedKeys([])
   }
   menuExpand.value = false
   menuNodeAll.value = false
@@ -703,7 +736,7 @@ function reset() {
     deptCheckStrictly: true,
     remark: undefined,
   }
-  proxy.resetForm('roleRef')
+  roleRef.value?.resetFields()
 }
 /** 添加角色 */
 function handleAdd() {
@@ -713,20 +746,21 @@ function handleAdd() {
   title.value = () => t('system:addRole')
 }
 /** 修改角色 */
-function handleUpdate(row) {
+function handleUpdate(row?: Role) {
   reset()
-  const roleId = row.roleId || ids.value
+  const roleId = row?.roleId ?? ids.value[0]
+  if (roleId == null) return
   const roleMenu = getRoleMenuTreeselect(roleId)
   getRole(roleId).then((response) => {
-    form.value = response.data
+    form.value = toRoleForm(response.data)
     form.value.roleSort = Number(form.value.roleSort)
     open.value = true
     nextTick(() => {
       roleMenu.then((res) => {
-        let checkedKeys = res.checkedKeys
+        const checkedKeys = res.checkedKeys ?? []
         checkedKeys.forEach((v) => {
           nextTick(() => {
-            menuRef.value.setChecked(v, true, false)
+            menuRef.value?.setChecked(v, true, false)
           })
         })
       })
@@ -735,73 +769,67 @@ function handleUpdate(row) {
   title.value = () => t('system:editRole')
 }
 /** 根据角色ID查询菜单树结构 */
-function getRoleMenuTreeselect(roleId) {
+function getRoleMenuTreeselect(roleId: EntityId) {
   return roleMenuTreeselect(roleId).then((response) => {
-    menuOptions.value = response.menus
+    menuOptions.value = response.menus ?? []
     return response
   })
 }
 /** 根据角色ID查询部门树结构 */
-function getDeptTree(roleId) {
+function getDeptTree(roleId: EntityId) {
   return deptTreeSelect(roleId).then((response) => {
-    deptOptions.value = response.depts
+    deptOptions.value = response.depts ?? []
     return response
   })
 }
 /** 树权限（展开/折叠）*/
-function handleCheckedTreeExpand(value, type) {
-  if (type == 'menu') {
-    let treeList = menuOptions.value
-    for (let i = 0; i < treeList.length; i++) {
-      menuRef.value.store.nodesMap[treeList[i].id].expanded = value
-    }
-  } else if (type == 'dept') {
-    let treeList = deptOptions.value
-    for (let i = 0; i < treeList.length; i++) {
-      deptRef.value.store.nodesMap[treeList[i].id].expanded = value
-    }
+function handleCheckedTreeExpand(value: boolean, type: PermissionTree) {
+  const tree = type === 'menu' ? menuRef.value : deptRef.value
+  const options = type === 'menu' ? menuOptions.value : deptOptions.value
+  for (const { id } of options) {
+    const node = tree?.getNode(id)
+    if (node) node.expanded = value
   }
 }
 /** 树权限（全选/全不选） */
-function handleCheckedTreeNodeAll(value, type) {
-  if (type == 'menu') {
-    menuRef.value.setCheckedNodes(value ? menuOptions.value : [])
-  } else if (type == 'dept') {
-    deptRef.value.setCheckedNodes(value ? deptOptions.value : [])
+function handleCheckedTreeNodeAll(value: boolean, type: PermissionTree) {
+  if (type === 'menu') {
+    menuRef.value?.setCheckedKeys(value ? menuOptions.value.map(({ id }) => id) : [])
+  } else {
+    deptRef.value?.setCheckedKeys(value ? deptOptions.value.map(({ id }) => id) : [])
   }
 }
 /** 树权限（父子联动） */
-function handleCheckedTreeConnect(value, type) {
-  if (type == 'menu') {
-    form.value.menuCheckStrictly = value ? true : false
-  } else if (type == 'dept') {
-    form.value.deptCheckStrictly = value ? true : false
-  }
+function handleCheckedTreeConnect(value: boolean, type: PermissionTree) {
+  if (type === 'menu') form.value.menuCheckStrictly = value
+  else form.value.deptCheckStrictly = value
 }
-/** 所有菜单节点数据 */
-function getMenuAllCheckedKeys() {
-  // 目前被选中的菜单节点
-  let checkedKeys = menuRef.value.getCheckedKeys()
-  // 半选中的菜单节点
-  let halfCheckedKeys = menuRef.value.getHalfCheckedKeys()
-  checkedKeys.unshift.apply(checkedKeys, halfCheckedKeys)
-  return checkedKeys
+function getCheckedTreeIds(tree: TreeInstance | undefined): number[] {
+  if (!tree) return []
+  return [...tree.getHalfCheckedKeys(), ...tree.getCheckedKeys()].map(Number)
+}
+function toRoleForm(role: Role | null): RoleForm {
+  return {
+    ...role,
+    menuCheckStrictly: Boolean(role?.menuCheckStrictly),
+    deptCheckStrictly: Boolean(role?.deptCheckStrictly),
+  }
 }
 /** 提交按钮 */
 function submitForm() {
-  proxy.$refs['roleRef'].validate((valid) => {
+  roleRef.value?.validate((valid) => {
     if (valid) {
       if (form.value.roleId != undefined) {
-        form.value.menuIds = getMenuAllCheckedKeys()
+        form.value.menuIds = getCheckedTreeIds(menuRef.value)
         updateRole(form.value).then(() => {
-          proxy.$modal.msgSuccess(t('system:updatedSuccessfully'))
+          modal.msgSuccess(t('system:updatedSuccessfully'))
           open.value = false
           getList()
         })
       } else {
-        form.value.menuIds = getMenuAllCheckedKeys()
+        form.value.menuIds = getCheckedTreeIds(menuRef.value)
         addRole(form.value).then(() => {
-          proxy.$modal.msgSuccess(t('system:addedSuccessfully'))
+          modal.msgSuccess(t('system:addedSuccessfully'))
           open.value = false
           getList()
         })
@@ -815,23 +843,25 @@ function cancel() {
   reset()
 }
 /** 选择角色权限范围触发 */
-function dataScopeSelectChange(value) {
+function dataScopeSelectChange(value: unknown) {
   if (value !== '2') {
-    deptRef.value.setCheckedKeys([])
+    deptRef.value?.setCheckedKeys([])
   }
 }
 /** 分配数据权限操作 */
-function handleDataScope(row) {
+function handleDataScope(row: Role) {
+  const roleId = row.roleId
+  if (roleId == null) return
   reset()
-  const deptTreeSelect = getDeptTree(row.roleId)
-  getRole(row.roleId).then((response) => {
-    form.value = response.data
+  const deptTreeSelect = getDeptTree(roleId)
+  getRole(roleId).then((response) => {
+    form.value = toRoleForm(response.data)
     openDataScope.value = true
     nextTick(() => {
       deptTreeSelect.then((res) => {
         nextTick(() => {
           if (deptRef.value) {
-            deptRef.value.setCheckedKeys(res.checkedKeys)
+            deptRef.value.setCheckedKeys(res.checkedKeys ?? [])
           }
         })
       })
@@ -844,7 +874,7 @@ function submitDataScope() {
   if (form.value.roleId != undefined) {
     form.value.deptIds = getDeptAllCheckedKeys()
     dataScope(form.value).then(() => {
-      proxy.$modal.msgSuccess(t('system:updatedSuccessfully'))
+      modal.msgSuccess(t('system:updatedSuccessfully'))
       openDataScope.value = false
       getList()
     })
@@ -859,7 +889,7 @@ function cancelDataScope() {
 getList()
 // 时区变化后重新查询日期范围，保留正在编辑的表单。
 watch(getDisplayTimezone, () => {
-  if (dateRange.value?.length) {
+  if (Array.isArray(dateRange.value) && dateRange.value.length) {
     handleQuery()
   }
 })

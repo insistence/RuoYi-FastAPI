@@ -7,18 +7,20 @@
   </component>
 </template>
 
-<script setup>
+<script lang="ts" setup>
+import type { PropType } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 import { isExternal } from '@/utils/validate'
 
 const props = defineProps({
   to: {
-    type: [String, Object],
+    type: [String, Object] as PropType<RouteLocationRaw>,
     required: true,
   },
 })
 
 const isExt = computed(() => {
-  return isExternal(props.to)
+  return typeof props.to === 'string' && isExternal(props.to)
 })
 
 const type = computed(() => {

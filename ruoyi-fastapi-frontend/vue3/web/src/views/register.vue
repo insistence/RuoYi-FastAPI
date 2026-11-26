@@ -16,7 +16,7 @@
           v-model="registerForm.username"
           type="text"
           size="large"
-          auto-complete="off"
+          autocomplete="off"
           :placeholder="$t('auth:login.username')"
         >
           <template #prefix
@@ -34,7 +34,7 @@
           v-model="registerForm.password"
           type="password"
           size="large"
-          auto-complete="off"
+          autocomplete="off"
           :placeholder="$t('auth:login.password')"
           @keyup.enter="handleRegister"
         >
@@ -50,7 +50,7 @@
           v-model="registerForm.confirmPassword"
           type="password"
           size="large"
-          auto-complete="off"
+          autocomplete="off"
           :placeholder="$t('auth:register.confirmPassword')"
           @keyup.enter="handleRegister"
         >
@@ -68,7 +68,7 @@
         <el-input
           size="large"
           v-model="registerForm.code"
-          auto-complete="off"
+          autocomplete="off"
           :placeholder="$t('auth:login.code')"
           style="width: 63%"
           @keyup.enter="handleRegister"
@@ -115,10 +115,10 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import { t } from '@/i18n/adapter'
 import { useLocaleForm } from '@/composables/useLocaleForm'
-import { ElMessageBox } from 'element-plus'
+import { ElMessageBox, type FormInstance, type FormItemRule } from 'element-plus'
 import { getCodeImg, register } from '@/api/login'
 import defaultSettings from '@/settings'
 import { usePasswordRule } from '@/utils/passwordRule'
@@ -126,7 +126,7 @@ import { usePasswordRule } from '@/utils/passwordRule'
 const title = import.meta.env.VITE_APP_TITLE
 const footerContent = defaultSettings.footerContent
 const router = useRouter()
-const registerRef = ref(null)
+const registerRef = ref<FormInstance | null>(null)
 useLocaleForm(registerRef)
 const { registerPwdValidator } = usePasswordRule()
 
@@ -138,7 +138,7 @@ const registerForm = ref({
   uuid: '',
 })
 
-const equalToPassword = (rule, value, callback) => {
+const equalToPassword: FormItemRule['validator'] = (_rule, value, callback) => {
   if (registerForm.value.password !== value) {
     callback(new Error(t('auth:register.passwordMismatch')))
   } else {
@@ -168,11 +168,11 @@ const loading = ref(false)
 const captchaEnabled = ref(true)
 
 function handleRegister() {
-  registerRef.value.validate((valid) => {
+  registerRef.value?.validate((valid) => {
     if (valid) {
       loading.value = true
       register(registerForm.value)
-        .then((res) => {
+        .then(() => {
           const username = registerForm.value.username
           ElMessageBox.alert(t('auth:register.success', { username }), t('common:notice'), {
             confirmButtonText: t('common:confirm'),
@@ -198,7 +198,7 @@ function getCode() {
     captchaEnabled.value = res.captchaEnabled === undefined ? true : res.captchaEnabled
     if (captchaEnabled.value) {
       codeUrl.value = 'data:image/gif;base64,' + res.img
-      registerForm.value.uuid = res.uuid
+      registerForm.value.uuid = res.uuid ?? ''
     }
   })
 }

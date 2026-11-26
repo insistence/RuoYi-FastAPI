@@ -27,7 +27,12 @@
       <template #tip>
         <div class="el-upload__tip text-center">
           <div class="el-upload__tip">
-            <el-checkbox v-model="updateSupport"> {{ updateSupportLabel }} </el-checkbox>
+            <el-checkbox
+              :model-value="updateSupport"
+              @update:model-value="updateSupport = $event === true"
+            >
+              {{ updateSupportLabel }}
+            </el-checkbox>
           </div>
           <span>{{ $t('components:onlyXlsAndXlsxFilesCanBeImported') }}</span>
           <el-link
@@ -54,12 +59,14 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import { h } from 'vue'
+import { ElMessageBox, type UploadInstance, type UploadFile } from 'element-plus'
+import type { ApiResponse } from '@/types/api/contracts'
+import modal from '@/plugins/modal'
+import { download } from '@/utils/request'
 import { t } from '@/i18n/adapter'
 import { getUploadHeaders } from '@/utils/uploadHeaders'
-
-const { proxy } = getCurrentInstance()
 
 const props = defineProps({
   // 对话框标题
@@ -94,11 +101,11 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['success'])
+const emit = defineEmits<{ success: [] }>()
 
-const uploadRef = ref(null)
+const uploadRef = ref<UploadInstance>()
 const visible = ref(false)
-const selectedFile = ref(null)
+const selectedFile = ref<UploadFile | null>(null)
 const isUploading = ref(false)
 const updateSupport = ref(false)
 const headers = computed(getUploadHeaders)
@@ -134,7 +141,7 @@ function handleClose() {
 
 // 下载模板
 function handleDownloadTemplate() {
-  proxy.download(props.templateAction, {}, `${props.templateFileName}_${new Date().getTime()}.xlsx`)
+  download(props.templateAction, {}, `${props.templateFileName}_${new Date().getTime()}.xlsx`)
 }
 
 // 上传进度
@@ -143,12 +150,12 @@ function handleProgress() {
 }
 
 /** 文件选择处理 */
-const handleFileChange = (file, fileList) => {
+const handleFileChange = (file: UploadFile) => {
   selectedFile.value = file
 }
 
 /** 文件删除处理 */
-const handleFileRemove = (file, fileList) => {
+const handleFileRemove = () => {
   selectedFile.value = null
 }
 
@@ -157,12 +164,12 @@ const handleFileRemove = (file, fileList) => {
  *
  * @param {Object} response 上传接口响应
  */
-function handleSuccess(response) {
+function handleSuccess(response: ApiResponse) {
   visible.value = false
   isUploading.value = false
   selectedFile.value = null
   uploadRef.value?.clearFiles()
-  proxy.$alert(
+  ElMessageBox.alert(
     h('div', { class: 'excel-import-result' }, String(response.msg || '')),
     t('components:importResults')
   )
@@ -174,13 +181,12 @@ function handleSubmit() {
   const file = selectedFile.value
   if (
     !file ||
-    file.length === 0 ||
     (!file.name.toLowerCase().endsWith('.xls') && !file.name.toLowerCase().endsWith('.xlsx'))
   ) {
-    proxy.$modal.msgError(t('components:selectAFileWithAnXlsOrXlsxExtension'))
+    modal.msgError(t('components:selectAFileWithAnXlsOrXlsxExtension'))
     return
   }
-  uploadRef.value.submit()
+  uploadRef.value?.submit()
 }
 
 defineExpose({ open })

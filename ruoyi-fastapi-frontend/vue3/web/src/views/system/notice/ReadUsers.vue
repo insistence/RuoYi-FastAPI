@@ -103,28 +103,42 @@
   </el-dialog>
 </template>
 
-<script setup name="ReadUsers">
+<script setup lang="ts" name="ReadUsers">
+import { reactive, ref, useTemplateRef } from 'vue'
+import type { FormInstance } from 'element-plus'
+import type {
+  Notice,
+  NoticeReadUser,
+  NoticeReadUserPageQuery,
+} from '@/types/api/system/notice.types'
 import { Search } from '@element-plus/icons-vue'
 import { listNoticeReadUsers } from '@/api/system/notice'
 
-const { proxy } = getCurrentInstance()
+const queryRef = useTemplateRef<FormInstance>('queryRef')
 
 const visible = ref(false)
 const loading = ref(false)
 const noticeTitle = ref('')
 const total = ref(0)
-const userList = ref([])
+const userList = ref<NoticeReadUser[]>([])
 
-const queryParams = reactive({
+const queryParams = reactive<
+  Omit<NoticeReadUserPageQuery, 'noticeId'> & {
+    noticeId?: number
+    pageNum: number
+    pageSize: number
+  }
+>({
   pageNum: 1,
   pageSize: 10,
   noticeId: undefined,
   searchValue: undefined,
 })
 
-function open(row) {
+function open(row: Notice) {
+  if (row.noticeId == null) return
   queryParams.noticeId = row.noticeId
-  noticeTitle.value = row.noticeTitle
+  noticeTitle.value = row.noticeTitle ?? ''
   queryParams.searchValue = undefined
   queryParams.pageNum = 1
   visible.value = true
@@ -132,8 +146,10 @@ function open(row) {
 }
 
 function getList() {
+  const { noticeId } = queryParams
+  if (noticeId === undefined) return
   loading.value = true
-  listNoticeReadUsers(queryParams)
+  listNoticeReadUsers({ ...queryParams, noticeId })
     .then((res) => {
       userList.value = res.rows
       total.value = res.total
@@ -149,7 +165,7 @@ function handleQuery() {
 }
 
 function resetQuery() {
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 

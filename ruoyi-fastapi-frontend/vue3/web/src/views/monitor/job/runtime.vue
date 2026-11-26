@@ -6,7 +6,8 @@
     append-to-body
   >
     <el-tabs
-      v-model="activeTab"
+      :model-value="activeTab"
+      @update:model-value="setActiveTab"
       @tab-change="resetPage"
     >
       <el-tab-pane
@@ -230,7 +231,7 @@
             type="primary"
             :loading="retryingId === scope.row.jobId"
             :disabled="retryingId !== null && retryingId !== scope.row.jobId"
-            @click="retrySync(scope.row)"
+            @click="retrySync(scope.row.jobId)"
             >{{ $t('monitor:retrySynchronization') }}</el-button
           >
         </template>
@@ -249,40 +250,45 @@
   </el-dialog>
 </template>
 
-<script setup name="JobRuntime">
+<script setup lang="ts" name="JobRuntime">
+import { isCancel } from 'axios'
+import type { JobExecution, JobExecutionQuery, JobSync } from '@/types/api/monitor/job.types'
 import { t } from '@/i18n/adapter'
 import { listJobExecutions, listJobSync, retryJobSync } from '@/api/monitor/job'
 import { executionStates, syncStates, notifyJobMutation } from '@/utils/job'
 
-const props = defineProps({
-  visible: Boolean,
-  initialTab: { type: String, default: 'executions' },
-  jobId: { type: [Number, String], default: undefined },
-  executionId: { type: String, default: undefined },
-})
-const emit = defineEmits(['update:visible', 'sync-updated'])
-const { proxy } = getCurrentInstance()
+const props = withDefaults(
+  defineProps<{
+    visible?: boolean
+    initialTab?: 'executions' | 'sync'
+    jobId?: number | string | null
+    executionId?: string
+  }>(),
+  { visible: false, initialTab: 'executions' }
+)
+const emit = defineEmits<{ 'update:visible': [value: boolean]; 'sync-updated': [] }>()
+const proxy = getCurrentInstance()!.proxy!
 const dialogVisible = computed({
   get: () => props.visible,
   set: (value) => emit('update:visible', value),
 })
-const activeTab = ref('executions')
-const queryJobId = ref()
-const focusedExecutionId = ref()
-const rows = ref([])
+const activeTab = ref<'executions' | 'sync'>('executions')
+const queryJobId = ref<number>()
+const focusedExecutionId = ref<string>()
+const rows = ref<(JobExecution | JobSync)[]>([])
 const total = ref(0)
 const pageNum = ref(1)
 const pageSize = ref(10)
 const loading = ref(false)
 const loadError = ref('')
-const retryingId = ref(null)
-let timer
-let controller
+const retryingId = ref<number | null>(null)
+let timer: ReturnType<typeof setTimeout> | undefined
+let controller: AbortController | undefined
 let requestVersion = 0
 const processingCount = computed(
   () =>
     rows.value.filter((row) =>
-      activeTab.value === 'executions'
+      'status' in row
         ? ['pending', 'submitted', 'running'].includes(row.status)
         : row.syncStatus === 'pending'
     ).length
@@ -302,7 +308,8 @@ function scheduleRefresh() {
   const needsRefresh =
     processingCount.value > 0 ||
     loadError.value ||
-    (activeTab.value === 'sync' && rows.value.some((row) => row.syncStatus === 'failed'))
+    (activeTab.value === 'sync' &&
+      rows.value.some((row) => 'syncStatus' in row && row.syncStatus === 'failed'))
   if (props.visible && !document.hidden && needsRefresh) {
     timer = setTimeout(() => loadRecords(true), 3000)
   }
@@ -316,7 +323,7 @@ async function loadRecords(silent = false) {
   controller = new AbortController()
   const version = ++requestVersion
   if (!silent) loading.value = true
-  const query = {
+  const query: JobExecutionQuery = {
     jobId: queryJobId.value || undefined,
     pageNum: pageNum.value,
     pageSize: pageSize.value,
@@ -334,7 +341,7 @@ async function loadRecords(silent = false) {
     total.value = response.total
     loadError.value = ''
   } catch (error) {
-    if (version === requestVersion && error.code !== 'ERR_CANCELED') {
+    if (version === requestVersion && !isCancel(error)) {
       loadError.value = t('monitor:couldNotLoadRecordsRefreshAndTryAgain')
     }
   } finally {
@@ -343,6 +350,10 @@ async function loadRecords(silent = false) {
       scheduleRefresh()
     }
   }
+}
+
+function setActiveTab(value: string | number) {
+  if (value === 'executions' || value === 'sync') activeTab.value = value
 }
 
 /** 重置分页并重新查询 */
@@ -360,10 +371,10 @@ function showAllExecutions() {
 }
 
 /** 重试任务调度同步 */
-async function retrySync(row) {
-  retryingId.value = row.jobId
+async function retrySync(jobId: number) {
+  retryingId.value = jobId
   try {
-    const response = await retryJobSync(row.jobId)
+    const response = await retryJobSync(jobId)
     notifyJobMutation(proxy.$modal, response)
     emit('sync-updated')
     await loadRecords(true)

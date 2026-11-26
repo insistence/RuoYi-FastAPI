@@ -1,9 +1,9 @@
 <template>
   <AuthCenterShell
     :current-step="1"
-    :expires-in="interaction.expiresIn"
-    :application-name="interaction.client?.clientName"
-    :application-id="interaction.client?.clientId"
+    :expires-in="interaction?.expiresIn"
+    :application-name="interaction?.client?.clientName"
+    :application-id="interaction?.client?.clientId"
   >
     <div
       v-loading="initializing"
@@ -24,7 +24,10 @@
       />
 
       <el-checkbox-group
-        v-model="selectedScopes"
+        :model-value="selectedScopes"
+        @update:model-value="
+          selectedScopes = $event.filter((scope): scope is string => typeof scope === 'string')
+        "
         class="scope-selection"
       >
         <section
@@ -140,7 +143,10 @@
       </el-checkbox-group>
 
       <label class="remember-card">
-        <el-checkbox v-model="rememberConsent" />
+        <el-checkbox
+          :model-value="rememberConsent"
+          @update:model-value="rememberConsent = $event === true"
+        />
         <span>
           <strong>{{ $t('authCenter:consent.rememberMyChoices') }}</strong>
           <small>{{
@@ -185,7 +191,7 @@
   </AuthCenterShell>
 </template>
 
-<script setup name="AuthCenterConsent">
+<script lang="ts" setup name="AuthCenterConsent">
 import { t } from '@/i18n/adapter'
 import { getInteraction, submitInteractionConsent } from '@/api/authCenter'
 import AuthCenterShell from './AuthCenterShell.vue'
@@ -193,29 +199,29 @@ import { useInteractionContext } from './useInteraction'
 
 const { interactionId, csrfToken, goToAction, followServerRedirect } = useInteractionContext()
 const router = useRouter()
-const interaction = ref({})
-const selectedScopes = ref([])
+const interaction = ref<Awaited<ReturnType<typeof getInteraction>>['data']>()
+const selectedScopes = ref<string[]>([])
 const rememberConsent = ref(false)
 const initializing = ref(true)
 const submitting = ref(false)
 const errorMessage = ref('')
 
 const applicationName = computed(
-  () => interaction.value.client?.clientName || t('authCenter:shared.appRequestingSignIn')
+  () => interaction.value?.client?.clientName || t('authCenter:shared.appRequestingSignIn')
 )
 const requiredScopes = computed(() =>
-  (interaction.value.requestedScopes || []).filter((item) => item.required)
+  (interaction.value?.requestedScopes || []).filter((item) => item.required)
 )
 const optionalScopes = computed(() =>
-  (interaction.value.requestedScopes || []).filter((item) => !item.required)
+  (interaction.value?.requestedScopes || []).filter((item) => !item.required)
 )
 const selectedOptionalCount = computed(
   () => optionalScopes.value.filter((item) => selectedScopes.value.includes(item.scope)).length
 )
-const policyUri = computed(() => safeExternalUrl(interaction.value.client?.policyUri))
+const policyUri = computed(() => safeExternalUrl(interaction.value?.client?.policyUri))
 
 /** 校验可展示的客户端外部链接 */
-function safeExternalUrl(value) {
+function safeExternalUrl(value: string | null | undefined) {
   if (!value) {
     return ''
   }
@@ -234,20 +240,23 @@ async function initialize() {
   }
   try {
     const response = await getInteraction(interactionId.value, csrfToken())
-    interaction.value = response.data || {}
-    if (interaction.value.nextAction !== 'consent') {
-      return await goToAction(interaction.value.nextAction)
+    interaction.value = response.data
+    if (interaction.value?.nextAction !== 'consent') {
+      return await goToAction(interaction.value?.nextAction)
     }
     selectedScopes.value = requiredScopes.value.map((item) => item.scope)
   } catch (error) {
-    fatal(error?.message || t('authCenter:consent.theAuthorizationRequestHasExpired'))
+    fatal(
+      (error instanceof Error && error.message) ||
+        t('authCenter:consent.theAuthorizationRequestHasExpired')
+    )
   } finally {
     initializing.value = false
   }
 }
 
 /** 提交授权决定和记忆选择 */
-async function submit(approved) {
+async function submit(approved: boolean) {
   submitting.value = true
   errorMessage.value = ''
   try {
@@ -261,14 +270,15 @@ async function submit(approved) {
     await followServerRedirect(response.data?.redirectUrl)
   } catch (error) {
     errorMessage.value =
-      error?.message || t('authCenter:consent.couldNotSaveYourPermissionChoicesTryAgain')
+      (error instanceof Error && error.message) ||
+      t('authCenter:consent.couldNotSaveYourPermissionChoicesTryAgain')
   } finally {
     submitting.value = false
   }
 }
 
 /** 跳转到认证错误页面 */
-function fatal(message) {
+function fatal(message: string) {
   router.replace({ path: '/auth-center/error', query: { message } })
 }
 initialize()

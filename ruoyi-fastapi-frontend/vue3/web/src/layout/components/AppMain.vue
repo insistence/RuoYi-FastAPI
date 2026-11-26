@@ -19,9 +19,9 @@
   </section>
 </template>
 
-<script setup>
-import copyright from './Copyright/index'
-import iframeToggle from './IframeToggle/index'
+<script lang="ts" setup>
+import copyright from './Copyright/index.vue'
+import iframeToggle from './IframeToggle/index.vue'
 import useTagsViewStore from '@/store/modules/tagsView'
 
 const route = useRoute()

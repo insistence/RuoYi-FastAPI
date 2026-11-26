@@ -6,7 +6,7 @@
     <el-button
       link
       type="primary"
-      :aria-expanded="expanded.toString()"
+      :aria-expanded="expanded"
       @click="expanded = !expanded"
     >
       {{
@@ -39,29 +39,29 @@
   </div>
 </template>
 
-<script setup>
-import { computed, ref } from 'vue'
-import { updateTranslationPatch } from '@/i18n/names.mjs'
+<script lang="ts" setup>
+import { computed, ref, type PropType } from 'vue'
+import { updateTranslationPatch } from '@/i18n/names'
 import { meta } from '@/i18n/registry'
-import { DATA_SOURCE_LOCALE } from '@/i18n/runtime.mjs'
+import { DATA_SOURCE_LOCALE } from '@/i18n/runtime'
 
 const props = defineProps({
-  modelValue: { type: Object, default: () => ({}) },
-  original: { type: Object, default: () => ({}) },
+  modelValue: { type: Object as PropType<Record<string, string | null>>, default: () => ({}) },
+  original: { type: Object as PropType<Record<string, string | null>>, default: () => ({}) },
   maxlength: { type: Number, required: true },
 })
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits<{ 'update:modelValue': [values: Record<string, string | null>] }>()
 const locales = meta.locales.filter((entry) => entry.enabled && entry.code !== DATA_SOURCE_LOCALE)
 const hasTranslation = computed(() => locales.some((entry) => fieldValue(entry.code)))
 const expanded = ref(locales.some((entry) => props.original?.[entry.code]))
 
-function fieldValue(locale) {
+function fieldValue(locale: string) {
   return Object.prototype.hasOwnProperty.call(props.modelValue || {}, locale)
     ? props.modelValue[locale] || ''
     : props.original?.[locale] || ''
 }
 
-function update(locale, value) {
+function update(locale: string, value: string) {
   emit('update:modelValue', updateTranslationPatch(props.modelValue, props.original, locale, value))
 }
 </script>

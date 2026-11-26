@@ -4,7 +4,7 @@
       v-model="value"
       width="980px"
       :close-on-click-modal="false"
-      :modal-append-to-body="false"
+      :append-to-body="false"
       @open="onOpen"
       @close="onClose"
     >
@@ -37,17 +37,17 @@
     </el-dialog>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { t } from '@/i18n/adapter'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import { watch } from 'vue'
 
-const iconList = ref([])
-const originList = []
+const iconList = ref<string[]>([])
+const originList: string[] = []
 const key = ref('')
 const active = ref('')
-const emit = defineEmits(['select'])
-const value = defineModel()
+const emit = defineEmits<{ select: [icon: string] }>()
+const value = defineModel<boolean>({ default: false })
 for (const [key] of Object.entries(ElementPlusIconsVue)) {
   iconList.value.push(key)
   originList.push(key)
@@ -55,7 +55,7 @@ for (const [key] of Object.entries(ElementPlusIconsVue)) {
 
 function onOpen() {}
 function onClose() {}
-function onSelect(icon) {
+function onSelect(icon: string) {
   active.value = icon
   emit('select', icon)
   value.value = false

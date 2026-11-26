@@ -137,19 +137,20 @@
   </div>
 </template>
 
-<script setup name="Online">
+<script setup lang="ts" name="Online">
+import type { Online, OnlineQuery } from '@/types/api/monitor/online.types'
 import { t } from '@/i18n/adapter'
 import { forceLogout, list as initData } from '@/api/monitor/online'
 
-const { proxy } = getCurrentInstance()
+const proxy = getCurrentInstance()!.proxy!
 
-const onlineList = ref([])
+const onlineList = ref<Online[]>([])
 const loading = ref(true)
 const total = ref(0)
 const pageNum = ref(1)
 const pageSize = ref(10)
 
-const queryParams = ref({
+const queryParams = ref<OnlineQuery>({
   ipaddr: undefined,
   userName: undefined,
 })
@@ -174,11 +175,13 @@ function resetQuery() {
   handleQuery()
 }
 /** 强退按钮操作 */
-function handleForceLogout(row) {
+function handleForceLogout(row: Online) {
+  const tokenId = row.tokenId
+  if (!tokenId) return
   proxy.$modal
     .confirm(t('monitor:confirm.forceSignOut', { name: row.userName }))
     .then(function () {
-      return forceLogout(row.tokenId)
+      return forceLogout(tokenId)
     })
     .then(() => {
       getList()

@@ -25,7 +25,10 @@ export default {
       { callee: 'useI18n', factory: true, returns: ['t'] },
     ],
     regex: [
-      { extensions: ['js', 'vue'], patterns: [String.raw`\btitleKey\s*:\s*['"]([^'"]+)['"]`] },
+      {
+        extensions: ['js', 'ts', 'vue'],
+        patterns: [String.raw`\btitleKey\s*:\s*['"]([^'"]+)['"]`],
+      },
     ],
   },
   checks: {

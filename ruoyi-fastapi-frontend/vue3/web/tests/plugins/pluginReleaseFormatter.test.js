@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { compileScript, parse } from '@vue/compiler-sfc'
+import { transformSync } from 'esbuild'
 import { computed, reactive } from 'vue'
-import { getPluginReleaseView } from '../../src/utils/pluginReleaseFormatter.js'
+import { getPluginReleaseView } from '../../src/utils/pluginReleaseFormatter.ts'
 
 const plugin = reactive({
   source: 'artifact',
@@ -97,7 +98,9 @@ const gateSource = compiled.scriptSetupAst
   )
   .map((statement) => descriptor.scriptSetup.content.slice(statement.start, statement.end))
   .join('\n')
-const gates = new Function(`${gateSource}\nreturn {${gateNames.join(',')}}`)()
+const gates = new Function(
+  `${transformSync(gateSource, { loader: 'ts' }).code}\nreturn {${gateNames.join(',')}}`
+)()
 for (const status of ['discovered', 'installed', 'pending_upgrade', 'error']) {
   const artifact = { source: 'artifact', enabled: '0', installedVersion: '1.0.0', status }
   assert.equal(gates.canSelectForBatch(artifact), false)

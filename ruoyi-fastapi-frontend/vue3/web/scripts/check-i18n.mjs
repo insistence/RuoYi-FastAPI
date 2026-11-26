@@ -1,7 +1,7 @@
 import { access, readFile, readdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createLocaleRegistry } from '../src/i18n/runtime.mjs'
+import { createLocaleRegistry } from '../src/i18n/runtime.ts'
 import { checkMessageShapes } from './check-message-shapes.mjs'
 
 async function readJson(path) {

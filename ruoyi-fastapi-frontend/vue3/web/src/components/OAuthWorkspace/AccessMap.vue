@@ -32,13 +32,14 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
+import type { PropType } from 'vue'
 import { t } from '@/i18n/adapter'
 const props = defineProps({
   application: { type: String, default: '' },
   type: { type: String, default: 'confidential' },
-  permissions: { type: Array, default: () => [] },
-  resources: { type: Array, default: () => [] },
+  permissions: { type: Array as PropType<string[]>, default: () => [] },
+  resources: { type: Array as PropType<string[]>, default: () => [] },
 })
 
 const applicationType = computed(() =>

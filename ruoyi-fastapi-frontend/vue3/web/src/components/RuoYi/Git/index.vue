@@ -7,7 +7,7 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 const url = ref('https://gitee.com/insistence2022/RuoYi-FastAPI')
 
 function goto() {

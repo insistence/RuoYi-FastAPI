@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { transformSync } from 'esbuild'
 import { computed, reactive, watch, nextTick, effectScope } from 'vue'
 
-const read = (path) =>
-  readFileSync(new URL(`../../src/${path}`, import.meta.url), 'utf8').replace(/^import .*$/gm, '')
+function read(path) {
+  const source = readFileSync(new URL(`../../src/${path}`, import.meta.url), 'utf8')
+    .replace(/^import .*$/gm, '')
+    .replace(/^export default .*$/gm, '')
+    .replace(/^export /gm, '')
+  return transformSync(source, { loader: 'ts', target: 'es2022' }).code
+}
 
 test('dictionary invalidation updates held refs and rejects late requests across edits and logout', async () => {
   let token = 'account-one'
@@ -19,7 +25,7 @@ test('dictionary invalidation updates held refs and rejects late requests across
     'getDicts',
     'getToken',
     'defineStore',
-    read('store/modules/dict.js').replace('export default useDictStore', 'return useDictStore')
+    read('store/modules/dict.ts') + '; return useDictStore'
   )(getDicts, () => token, defineStore)
   const store = useStore()
   const useDict = new Function(
@@ -28,7 +34,7 @@ test('dictionary invalidation updates held refs and rejects late requests across
     'computed',
     'watch',
     'resolveText',
-    read('utils/dict.js').replace('export function', 'function') + '; return useDict'
+    read('utils/dict.ts') + '; return useDict'
   )(
     (rows) => rows,
     () => store,

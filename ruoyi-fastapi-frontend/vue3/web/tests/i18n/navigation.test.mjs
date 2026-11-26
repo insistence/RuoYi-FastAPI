@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { registerGeneratedResources } from '../../src/i18n/generated.mjs'
+import { registerGeneratedResources } from '../../src/i18n/generated.ts'
 import { after, test } from 'node:test'
 import { mkdtemp, mkdir, rm, writeFile, readdir, readFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { build } from 'esbuild'
 import { computed, effectScope, nextTick, reactive, shallowRef, watch } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { restoreVisitedViews, serializeVisitedViews } from '../../src/utils/tagsView.js'
+import { restoreVisitedViews, serializeVisitedViews } from '../../src/utils/tagsView.ts'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const cache = join(root, 'node_modules/.cache')
@@ -20,10 +20,10 @@ const output = join(temporary, 'application.mjs')
 await build({
   stdin: {
     contents: `
-      export { t, useI18n, resolveRouteTitle } from './src/i18n/adapter.js'
+      export { t, useI18n, resolveRouteTitle } from './src/i18n/adapter.ts'
       export { pluginI18n } from './plugins/ai/i18n.js'
-      export { useLocaleForm } from './src/composables/useLocaleForm.js'
-      export { usePasswordRule } from './src/utils/passwordRule.js'
+      export { useLocaleForm } from './src/composables/useLocaleForm.ts'
+      export { usePasswordRule } from './src/utils/passwordRule.ts'
     `,
     resolveDir: root,
   },

@@ -14,7 +14,7 @@ const source = await readFile(
 )
 const { descriptor } = parse(source)
 const compiled = compileScript(descriptor, { id: 'localized-message-test', inlineTemplate: true })
-const { code } = await transform(compiled.content, { format: 'cjs' })
+const { code } = await transform(compiled.content, { format: 'cjs', loader: 'ts' })
 const module = { exports: {} }
 new Function('require', 'module', 'exports', code)(
   createRequire(import.meta.url),

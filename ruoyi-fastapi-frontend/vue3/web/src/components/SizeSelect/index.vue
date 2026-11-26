@@ -26,23 +26,26 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import { t } from '@/i18n/adapter'
-import useAppStore from '@/store/modules/app'
+import modal from '@/plugins/modal'
+import useAppStore, { type AppSize } from '@/store/modules/app'
 
 const appStore = useAppStore()
 const size = computed(() => appStore.size)
-const { proxy } = getCurrentInstance()
-const sizeOptions = computed(() => [
-  { label: t('layout:size.large'), value: 'large' },
-  { label: t('layout:size.default'), value: 'default' },
-  { label: t('layout:size.small'), value: 'small' },
-])
+const sizeOptions = computed(
+  () =>
+    [
+      { label: t('layout:size.large'), value: 'large' },
+      { label: t('layout:size.default'), value: 'default' },
+      { label: t('layout:size.small'), value: 'small' },
+    ] as const
+)
 
-function handleSetSize(size) {
-  proxy.$modal.loading(t('layout:size.applying'))
+function handleSetSize(size: AppSize) {
+  modal.loading(t('layout:size.applying'))
   appStore.setSize(size)
-  setTimeout('window.location.reload()', 1000)
+  setTimeout(() => window.location.reload(), 1000)
 }
 </script>
 

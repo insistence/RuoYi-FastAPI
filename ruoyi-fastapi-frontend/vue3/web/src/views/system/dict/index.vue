@@ -98,7 +98,7 @@
           plain
           icon="Edit"
           :disabled="single"
-          @click="handleUpdate"
+          @click="handleUpdate()"
           v-hasPermi="['system:dict:edit']"
           >{{ $t('system:edit') }}</el-button
         >
@@ -109,7 +109,7 @@
           plain
           icon="Delete"
           :disabled="multiple"
-          @click="handleDelete"
+          @click="handleDelete()"
           v-hasPermi="['system:dict:remove']"
           >{{ $t('system:delete') }}</el-button
         >
@@ -301,7 +301,14 @@
           :label="$t('system:status')"
           prop="status"
         >
-          <el-radio-group v-model="form.status">
+          <el-radio-group
+            :model-value="form.status ?? undefined"
+            @update:model-value="
+              (value) => {
+                if (value === '0' || value === '1') form.status = value
+              }
+            "
+          >
             <el-radio
               v-for="dict in sys_normal_disable"
               :key="dict.value"
@@ -340,14 +347,22 @@
   </div>
 </template>
 
-<script setup name="Dict">
+<script setup lang="ts" name="Dict">
+import { reactive, ref, toRefs, useTemplateRef, watch } from 'vue'
+import type { FormInstance, FormRules } from 'element-plus'
+import type { DictType, DictTypePageQuery } from '@/types/api/system/dict.types'
+import tab from '@/plugins/tab'
+import { download } from '@/utils/request'
+import modal from '@/plugins/modal'
+import { useDict } from '@/utils/dict'
 import { t } from '@/i18n/adapter'
 import { sourceLanguage } from '@/i18n'
 import { useLocaleForm } from '@/composables/useLocaleForm'
 import { resolveText } from '@/i18n/adapter'
 import LocaleNameInput from '@/components/LocaleNameInput/index.vue'
+import { addDateRange } from '@/utils/ruoyi'
 import { getDisplayTimezone } from '@/utils/time'
-import DictDataDrawer from './detail'
+import DictDataDrawer from './detail.vue'
 import useDictStore from '@/store/modules/dict'
 import {
   listType,
@@ -358,26 +373,31 @@ import {
   refreshCache,
 } from '@/api/system/dict/type'
 
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.dictRef))
-const { sys_normal_disable } = proxy.useDict('sys_normal_disable')
+const formRef = useTemplateRef<FormInstance>('dictRef')
+const queryRef = useTemplateRef<FormInstance>('queryRef')
+useLocaleForm(formRef)
+const { sys_normal_disable } = useDict('sys_normal_disable')
 
-const typeList = ref([])
+const typeList = ref<DictType[]>([])
 const open = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
-const ids = ref([])
+const ids = ref<number[]>([])
 const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
-const title = ref('')
-const dateRange = ref([])
+const title = ref<string | (() => string)>('')
+const dateRange = ref<[string, string] | []>([])
 const drawerVisible = ref(false)
-const drawerRow = ref({})
+const drawerRow = ref<DictType>({})
 
-const originalTranslations = ref({})
+const originalTranslations = ref<Record<string, string | null>>({})
 
-const data = reactive({
+const data = reactive<{
+  form: DictType
+  queryParams: DictTypePageQuery & { pageNum: number; pageSize: number }
+  rules: FormRules<DictType>
+}>({
   form: {},
   queryParams: {
     pageNum: 1,
@@ -413,7 +433,7 @@ const { queryParams, form, rules } = toRefs(data)
 /** 查询字典类型列表 */
 function getList() {
   loading.value = true
-  listType(proxy.addDateRange(queryParams.value, dateRange.value)).then((response) => {
+  listType(addDateRange(queryParams.value, dateRange.value)).then((response) => {
     typeList.value = response.rows
     total.value = response.total
     loading.value = false
@@ -434,7 +454,7 @@ function reset() {
     status: '0',
     remark: undefined,
   }
-  proxy.resetForm('dictRef')
+  formRef.value?.resetFields()
 }
 /** 搜索按钮操作 */
 function handleQuery() {
@@ -444,7 +464,7 @@ function handleQuery() {
 /** 重置按钮操作 */
 function resetQuery() {
   dateRange.value = []
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 /** 新增按钮操作 */
@@ -454,24 +474,26 @@ function handleAdd() {
   title.value = () => t('system:addDictionaryType')
 }
 /** 多选框选中数据 */
-function handleSelectionChange(selection) {
-  ids.value = selection.map((item) => item.dictId)
+function handleSelectionChange(selection: DictType[]) {
+  ids.value = selection.flatMap((item) => (item.dictId == null ? [] : [item.dictId]))
   single.value = selection.length != 1
   multiple.value = !selection.length
 }
 /** 字典数据抽屉 */
-function handleViewData(row) {
+function handleViewData(row: DictType) {
   drawerRow.value = row
   drawerVisible.value = true
 }
 /** 字典数据列表页面 */
-function handleDataList(row) {
-  proxy.$tab.openPage(t('layout:routes.dictData'), '/system/dict-data/index/' + row.dictId)
+function handleDataList(row: DictType) {
+  if (row.dictId == null) return
+  tab.openPage(t('layout:routes.dictData'), '/system/dict-data/index/' + row.dictId)
 }
 /** 修改按钮操作 */
-function handleUpdate(row) {
+function handleUpdate(row?: DictType) {
   reset()
-  const dictId = row.dictId || ids.value
+  const dictId = row?.dictId ?? ids.value[0]
+  if (dictId === undefined) return
   getType(dictId).then((response) => {
     originalTranslations.value = response.data.dictNameI18n || {}
     form.value = { ...response.data, dictNameI18n: {} }
@@ -481,17 +503,17 @@ function handleUpdate(row) {
 }
 /** 提交按钮 */
 function submitForm() {
-  proxy.$refs['dictRef'].validate((valid) => {
+  formRef.value?.validate((valid) => {
     if (valid) {
       if (form.value.dictId != undefined) {
-        updateType(form.value).then((response) => {
-          proxy.$modal.msgSuccess(t('system:updatedSuccessfully'))
+        updateType(form.value).then(() => {
+          modal.msgSuccess(t('system:updatedSuccessfully'))
           open.value = false
           getList()
         })
       } else {
-        addType(form.value).then((response) => {
-          proxy.$modal.msgSuccess(t('system:addedSuccessfully'))
+        addType(form.value).then(() => {
+          modal.msgSuccess(t('system:addedSuccessfully'))
           open.value = false
           getList()
         })
@@ -500,22 +522,22 @@ function submitForm() {
   })
 }
 /** 删除按钮操作 */
-function handleDelete(row) {
-  const dictIds = row.dictId || ids.value
-  proxy.$modal
+function handleDelete(row?: DictType) {
+  const dictIds = row?.dictId ?? ids.value
+  modal
     .confirm(t('system:confirmation.deleteIds', { ids: dictIds }))
     .then(function () {
       return delType(dictIds)
     })
     .then(() => {
       getList()
-      proxy.$modal.msgSuccess(t('system:deletedSuccessfully'))
+      modal.msgSuccess(t('system:deletedSuccessfully'))
     })
     .catch(() => {})
 }
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download(
+  download(
     'system/dict/type/export',
     {
       ...queryParams.value,
@@ -526,7 +548,7 @@ function handleExport() {
 /** 刷新缓存按钮操作 */
 function handleRefreshCache() {
   refreshCache().then(() => {
-    proxy.$modal.msgSuccess(t('system:refreshedSuccessfully'))
+    modal.msgSuccess(t('system:refreshedSuccessfully'))
     useDictStore().cleanDict()
   })
 }

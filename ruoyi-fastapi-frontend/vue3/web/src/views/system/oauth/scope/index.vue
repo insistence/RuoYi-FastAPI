@@ -200,6 +200,7 @@
             }}</el-tag>
           </template>
         </el-table-column>
+        <!-- @vue-generic {Scope} -->
         <el-table-column
           :label="$t('system:actions')"
           width="180"
@@ -301,7 +302,12 @@
               "
           /></template>
           <el-radio-group
-            v-model="form.scopeType"
+            :model-value="form.scopeType"
+            @update:model-value="
+              (value) => {
+                if (value === 'identity' || value === 'resource') form.scopeType = value
+              }
+            "
             class="choice-grid"
             :disabled="form.scopeCode === 'openid'"
           >
@@ -416,12 +422,16 @@
               "
           /></template>
           <div class="policy-options">
-            <el-checkbox v-model="form.consentRequired">{{
-              $t('oauth:scope.askTheUserToConfirmBeforeUse')
-            }}</el-checkbox>
-            <el-checkbox v-model="form.sensitive">{{
-              $t('oauth:scope.markAsSensitivePermission')
-            }}</el-checkbox>
+            <el-checkbox
+              :model-value="form.consentRequired"
+              @update:model-value="form.consentRequired = $event === true"
+              >{{ $t('oauth:scope.askTheUserToConfirmBeforeUse') }}</el-checkbox
+            >
+            <el-checkbox
+              :model-value="form.sensitive"
+              @update:model-value="form.sensitive = $event === true"
+              >{{ $t('oauth:scope.markAsSensitivePermission') }}</el-checkbox
+            >
           </div>
         </el-form-item>
         <el-form-item>
@@ -453,8 +463,12 @@
   </div>
 </template>
 
-<script setup name="OAuthScope">
+<script setup lang="ts" name="OAuthScope">
 import { useLocaleForm } from '@/composables/useLocaleForm'
+import { reactive, ref, useTemplateRef } from 'vue'
+import type { FormInstance, FormRules } from 'element-plus'
+import type { Scope, ScopePageQuery, ResourceView } from '@/types/api/system/oauthResource.types'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import {
   addOAuthScope,
@@ -468,16 +482,17 @@ import {
 import FieldLabel from '@/components/OAuthWorkspace/FieldLabel.vue'
 import PageFrame from '@/components/OAuthWorkspace/PageFrame.vue'
 
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.formRef))
-const rows = ref([])
+const formRef = useTemplateRef<FormInstance>('formRef')
+const queryRef = useTemplateRef<FormInstance>('queryRef')
+useLocaleForm(formRef)
+const rows = ref<Scope[]>([])
 const total = ref(0)
 const loading = ref(false)
 const saving = ref(false)
 const showSearch = ref(true)
 const open = ref(false)
-const resourceOptions = ref([])
-const queryParams = reactive({
+const resourceOptions = ref<ResourceView[]>([])
+const queryParams = reactive<ScopePageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   scopeName: undefined,
@@ -517,7 +532,7 @@ const claimOptions = [
     },
   },
 ]
-const rules = {
+const rules: FormRules<EditorForm> = {
   scopeCode: [
     {
       required: true,
@@ -557,7 +572,9 @@ const rules = {
 }
 
 /** 创建权限表单默认值 */
-function emptyForm() {
+type EditorForm = Scope & { persisted: boolean; claims: string[] }
+
+function emptyForm(): EditorForm {
   return {
     persisted: false,
     scopeCode: '',
@@ -575,7 +592,7 @@ function emptyForm() {
 /** 重置权限表单 */
 function resetForm() {
   Object.assign(form, emptyForm())
-  proxy.resetForm('formRef')
+  formRef.value?.resetFields()
 }
 
 /** 查询权限列表 */
@@ -608,7 +625,7 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
@@ -620,7 +637,7 @@ function handleAdd() {
 }
 
 /** 修改按钮操作 */
-async function handleUpdate(row) {
+async function handleUpdate(row: Scope) {
   resetForm()
   const [response] = await Promise.all([
     getOAuthScope(row.scopeCode),
@@ -635,7 +652,7 @@ async function handleUpdate(row) {
 
 /** 校验并保存权限配置 */
 async function submitForm() {
-  await proxy.$refs.formRef.validate()
+  if (!formRef.value || !(await formRef.value.validate())) return
   saving.value = true
   try {
     const { persisted, ...data } = form
@@ -644,7 +661,7 @@ async function submitForm() {
       data.resourceId = null
     }
     await (persisted ? updateOAuthScope(data) : addOAuthScope(data))
-    proxy.$modal.msgSuccess(t('oauth:scope.permissionSaved'))
+    modal.msgSuccess(t('oauth:scope.permissionSaved'))
     open.value = false
     await getList()
   } finally {
@@ -653,9 +670,9 @@ async function submitForm() {
 }
 
 /** 修改权限状态 */
-async function changeStatus(row, status) {
+async function changeStatus(row: Scope, status: '0' | '1') {
   try {
-    await proxy.$modal.confirm(
+    await modal.confirm(
       t('oauth:scope.valueScopeValue', {
         arg0: status === '0' ? t('system:enable') : t('system:disabled'),
         scopeCode: row.scopeCode,
@@ -669,19 +686,19 @@ async function changeStatus(row, status) {
 }
 
 /** 删除按钮操作 */
-async function handleDelete(row) {
-  await proxy.$modal.confirm(
+async function handleDelete(row: Scope) {
+  await modal.confirm(
     t('oauth:scope.disablingPermissionValuePreventsAppsFromRequestingItContinue', {
       scopeName: row.scopeName,
     })
   )
   await deleteOAuthScopes(row.scopeCode)
-  proxy.$modal.msgSuccess(t('oauth:scope.permissionDisabled'))
+  modal.msgSuccess(t('oauth:scope.permissionDisabled'))
   await getList()
 }
 
 /** 处理权限行操作 */
-function handleRowCommand(command, row) {
+function handleRowCommand(command: unknown, row: Scope) {
   if (command === 'enable') {
     return changeStatus(row, '0')
   }
@@ -691,7 +708,7 @@ function handleRowCommand(command, row) {
 }
 
 /** 获取权限关联的资源服务名称 */
-function resourceName(resourceId) {
+function resourceName(resourceId: string | null | undefined) {
   if (!resourceId) {
     return t('oauth:scope.unifiedIdentityInformation')
   }
@@ -701,7 +718,7 @@ function resourceName(resourceId) {
 }
 
 /** 获取声明字段的展示名称 */
-function claimLabel(value) {
+function claimLabel(value: string) {
   return claimOptions.find((item) => item.value === value)?.label?.replace(/（.*）$/, '') || value
 }
 

@@ -47,7 +47,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { t } from '../../../i18n'
 import { computed, ref } from 'vue'
 import { MarkdownRender } from 'markstream-vue'

@@ -72,7 +72,7 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import { useRouter } from 'vue-router'
 import useUserStore from '@/store/modules/user'
 import useLockStore from '@/store/modules/lock'
@@ -101,15 +101,15 @@ const dateFormatter = computed(
     })
 )
 const currentDate = computed(() => dateFormatter.value.format(now.value))
-const passwordInput = ref(null)
-const particleCanvas = ref(null)
+const passwordInput = ref<HTMLInputElement | null>(null)
+const particleCanvas = ref<HTMLCanvasElement | null>(null)
 
-let timer = null
-let animationId = null
-let particles = []
+let timer: ReturnType<typeof setInterval> | undefined
+let animationId: number | undefined
+let resizeCanvas: (() => void) | undefined
 
-const onAvatarError = (e) => {
-  e.target.src = defAva
+const onAvatarError = (event: Event) => {
+  if (event.target instanceof HTMLImageElement) event.target.src = defAva
 }
 
 const startClock = () => {
@@ -135,7 +135,7 @@ const handleUnlock = async () => {
     lockStore.unlockScreen()
     router.replace(lockPath)
   } catch (err) {
-    const msg = err.message || err.toString()
+    const msg = err instanceof Error ? err.message : String(err)
     showError(msg)
     password.value = ''
     nextTick(() => passwordInput.value?.focus())
@@ -144,7 +144,7 @@ const handleUnlock = async () => {
   }
 }
 
-const showError = (msg) => {
+const showError = (msg: string) => {
   errorMsg.value = msg
   isShaking.value = true
   setTimeout(() => {
@@ -163,14 +163,15 @@ const initParticles = () => {
   const canvas = particleCanvas.value
   if (!canvas) return
   const ctx = canvas.getContext('2d')
-  const resize = () => {
+  if (!ctx) return
+  resizeCanvas = () => {
     canvas.width = window.innerWidth
     canvas.height = window.innerHeight
   }
-  resize()
-  window.addEventListener('resize', resize)
+  resizeCanvas()
+  window.addEventListener('resize', resizeCanvas)
 
-  particles = Array.from({ length: 80 }, () => ({
+  const particles = Array.from({ length: 80 }, () => ({
     x: Math.random() * canvas.width,
     y: Math.random() * canvas.height,
     r: Math.random() * 2 + 1,
@@ -219,7 +220,8 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   clearInterval(timer)
-  cancelAnimationFrame(animationId)
+  if (animationId !== undefined) cancelAnimationFrame(animationId)
+  if (resizeCanvas) window.removeEventListener('resize', resizeCanvas)
 })
 </script>
 

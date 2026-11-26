@@ -222,27 +222,30 @@
   </div>
 </template>
 
-<script setup name="Logininfor">
+<script setup lang="ts" name="Logininfor">
+import type { Logininfor, LoginLogPageQuery } from '@/types/api/monitor/log.types'
+import type { TableInstance } from 'element-plus'
 import { t } from '@/i18n/adapter'
 import { getDisplayTimezone } from '@/utils/time'
 import { list, delLogininfor, cleanLogininfor, unlockLogininfor } from '@/api/monitor/logininfor'
 
-const { proxy } = getCurrentInstance()
+const proxy = getCurrentInstance()!.proxy!
 const { sys_common_status } = proxy.useDict('sys_common_status')
 
-const logininforList = ref([])
+const logininforList = ref<Logininfor[]>([])
+const logininforRef = ref<TableInstance>()
 const loading = ref(true)
 const showSearch = ref(true)
-const ids = ref([])
+const ids = ref<number[]>([])
 const single = ref(true)
 const multiple = ref(true)
 const selectName = ref('')
 const total = ref(0)
-const dateRange = ref([])
-const defaultSort = ref({ prop: 'loginTime', order: 'descending' })
+const dateRange = ref<[string, string] | []>([])
+const defaultSort = ref({ prop: 'loginTime', order: 'descending' as const })
 
 // 查询参数
-const queryParams = ref({
+const queryParams = ref<LoginLogPageQuery>({
   pageNum: 1,
   pageSize: 10,
   ipaddr: undefined,
@@ -271,24 +274,25 @@ function resetQuery() {
   dateRange.value = []
   proxy.resetForm('queryRef')
   queryParams.value.pageNum = 1
-  proxy.$refs['logininforRef'].sort(defaultSort.value.prop, defaultSort.value.order)
+  logininforRef.value?.sort(defaultSort.value.prop, defaultSort.value.order)
 }
 /** 多选框选中数据 */
-function handleSelectionChange(selection) {
-  ids.value = selection.map((item) => item.infoId)
+function handleSelectionChange(selection: Logininfor[]) {
+  ids.value = selection.map((item) => item.infoId).filter((id): id is number => id != null)
   multiple.value = !selection.length
   single.value = selection.length != 1
-  selectName.value = selection.map((item) => item.userName)
+  selectName.value = selection[0]?.userName ?? ''
 }
 /** 排序触发事件 */
-function handleSortChange(column, prop, order) {
-  queryParams.value.orderByColumn = column.prop
-  queryParams.value.isAsc = column.order
+function handleSortChange(column: { prop: string | null; order: string | null }) {
+  queryParams.value.orderByColumn = column.prop ?? undefined
+  queryParams.value.isAsc =
+    column.order === 'ascending' || column.order === 'descending' ? column.order : undefined
   getList()
 }
 /** 删除按钮操作 */
-function handleDelete(row) {
-  const infoIds = row.infoId || ids.value
+function handleDelete(row?: Logininfor) {
+  const infoIds = row?.infoId || ids.value
   proxy.$modal
     .confirm(t('system:confirmation.deleteIds', { ids: infoIds }))
     .then(function () {

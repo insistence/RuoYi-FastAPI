@@ -24,7 +24,7 @@
               <div class="detail-item">
                 <span class="detail-label">{{ $t('monitor:executionStatus') }}</span>
                 <el-tag
-                  v-if="form.status == 0"
+                  v-if="form.status === '0'"
                   type="success"
                   size="small"
                   >{{ $t('layout:notices.active') }}</el-tag
@@ -139,7 +139,7 @@
                 <span class="detail-label">{{ $t('monitor:taskExecutor') }}</span>
                 <dict-tag
                   :options="sys_job_executor"
-                  :value="form.jobExecutor"
+                  :value="form.jobExecutor ?? undefined"
                 />
               </div>
             </el-col>
@@ -195,7 +195,7 @@
         <!-- 异常信息 -->
         <div
           class="detail-card"
-          v-if="form.status == 1"
+          v-if="form.status === '1'"
         >
           <div class="detail-card-title error-title">
             <el-icon><Warning /></el-icon> {{ $t('monitor:exceptionDetails') }}
@@ -237,7 +237,7 @@
               <div class="detail-item">
                 <span class="detail-label">{{ $t('monitor:executionStatus') }}</span>
                 <el-tag
-                  v-if="form.status == 0"
+                  v-if="form.status === '0'"
                   type="success"
                   size="small"
                   >{{ $t('layout:notices.active') }}</el-tag
@@ -257,7 +257,7 @@
                 <span class="detail-label">{{ $t('monitor:taskExecutor') }}</span>
                 <dict-tag
                   :options="sys_job_executor"
-                  :value="form.jobExecutor"
+                  :value="form.jobExecutor ?? undefined"
                 />
               </div>
             </el-col>
@@ -273,10 +273,12 @@
               <div class="detail-item">
                 <span class="detail-label">{{ $t('monitor:schedulerSynchronization') }}</span>
                 <el-tag
-                  :type="syncStates[form.syncStatus]?.type || 'warning'"
+                  :type="syncStates[form.syncStatus ?? '']?.type || 'warning'"
                   size="small"
                 >
-                  {{ syncStates[form.syncStatus]?.label || $t('plugins:pendingSynchronization') }}
+                  {{
+                    syncStates[form.syncStatus ?? '']?.label || $t('plugins:pendingSynchronization')
+                  }}
                 </el-tag>
               </div>
             </el-col>
@@ -473,27 +475,27 @@
   </el-dialog>
 </template>
 
-<script setup name="JobDetail">
+<script setup lang="ts" name="JobDetail">
+import type { Job, JobLog } from '@/types/api/monitor/job.types'
 import { syncStates } from '@/utils/job'
 
-const props = defineProps({
-  visible: { type: Boolean, default: false },
-  row: { type: Object, default: () => ({}) },
-  // 'job' 任务详细 | 'log' 调度日志详细
-  type: { type: String, default: 'job' },
-})
+type DetailFields = Omit<Job, keyof JobLog> & JobLog
+const props = withDefaults(
+  defineProps<{ visible?: boolean; row?: DetailFields; type?: 'job' | 'log' }>(),
+  { visible: false, row: () => ({}), type: 'job' }
+)
 
-const emit = defineEmits(['update:visible'])
+const emit = defineEmits<{ 'update:visible': [value: boolean] }>()
 
 const dialogVisible = computed({
   get: () => props.visible,
   set: (val) => emit('update:visible', val),
 })
 
-const { proxy } = getCurrentInstance()
+const proxy = getCurrentInstance()!.proxy!
 const { sys_job_executor, sys_job_store } = proxy.useDict('sys_job_executor', 'sys_job_store')
 
-const form = computed(() => props.row || {})
+const form = computed(() => props.row)
 </script>
 
 <style scoped>

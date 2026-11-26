@@ -83,7 +83,7 @@
           plain
           icon="Edit"
           :disabled="single"
-          @click="handleUpdate"
+          @click="handleUpdate()"
           v-hasPermi="['system:notice:edit']"
           >{{ $t('system:edit') }}</el-button
         >
@@ -94,7 +94,7 @@
           plain
           icon="Delete"
           :disabled="multiple"
-          @click="handleDelete"
+          @click="handleDelete()"
           v-hasPermi="['system:notice:remove']"
           >{{ $t('system:delete') }}</el-button
         >
@@ -265,7 +265,14 @@
           </el-col>
           <el-col :span="24">
             <el-form-item :label="$t('system:status')">
-              <el-radio-group v-model="form.status">
+              <el-radio-group
+                :model-value="form.status ?? undefined"
+                @update:model-value="
+                  (value) => {
+                    if (value === '0' || value === '1') form.status = value
+                  }
+                "
+              >
                 <el-radio
                   v-for="dict in sys_notice_status"
                   :key="dict.value"
@@ -278,7 +285,8 @@
           <el-col :span="24">
             <el-form-item :label="$t('system:content')">
               <editor
-                v-model="form.noticeContent"
+                :model-value="form.noticeContent ?? undefined"
+                @update:model-value="form.noticeContent = $event"
                 :min-height="192"
               />
             </el-form-item>
@@ -301,28 +309,40 @@
   </div>
 </template>
 
-<script setup name="Notice">
+<script setup lang="ts" name="Notice">
+import { reactive, ref, toRefs, useTemplateRef } from 'vue'
+import type { FormInstance, FormRules } from 'element-plus'
+import type { Notice, NoticePageQuery } from '@/types/api/system/notice.types'
+import modal from '@/plugins/modal'
+import { useDict } from '@/utils/dict'
 import { t } from '@/i18n/adapter'
 import { useLocaleForm } from '@/composables/useLocaleForm'
-import NoticeDetailView from '@/layout/components/HeaderNotice/DetailView'
-import ReadUsersDialog from './ReadUsers'
+import NoticeDetailView from '@/layout/components/HeaderNotice/DetailView.vue'
+import ReadUsersDialog from './ReadUsers.vue'
 import { listNotice, getNotice, delNotice, addNotice, updateNotice } from '@/api/system/notice'
 
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.noticeRef))
-const { sys_notice_status, sys_notice_type } = proxy.useDict('sys_notice_status', 'sys_notice_type')
+const formRef = useTemplateRef<FormInstance>('noticeRef')
+const queryRef = useTemplateRef<FormInstance>('queryRef')
+const noticeViewRef = useTemplateRef<InstanceType<typeof NoticeDetailView>>('noticeViewRef')
+const readUsersRef = useTemplateRef<InstanceType<typeof ReadUsersDialog>>('readUsersRef')
+useLocaleForm(formRef)
+const { sys_notice_status, sys_notice_type } = useDict('sys_notice_status', 'sys_notice_type')
 
-const noticeList = ref([])
+const noticeList = ref<Notice[]>([])
 const open = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
-const ids = ref([])
+const ids = ref<number[]>([])
 const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
-const title = ref('')
+const title = ref<string | (() => string)>('')
 
-const data = reactive({
+const data = reactive<{
+  form: Notice
+  queryParams: NoticePageQuery & { pageNum: number; pageSize: number }
+  rules: FormRules<Notice>
+}>({
   form: {},
   queryParams: {
     pageNum: 1,
@@ -378,7 +398,7 @@ function reset() {
     noticeContent: undefined,
     status: '0',
   }
-  proxy.resetForm('noticeRef')
+  formRef.value?.resetFields()
 }
 /** 搜索按钮操作 */
 function handleQuery() {
@@ -387,12 +407,12 @@ function handleQuery() {
 }
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 /** 多选框选中数据 */
-function handleSelectionChange(selection) {
-  ids.value = selection.map((item) => item.noticeId)
+function handleSelectionChange(selection: Notice[]) {
+  ids.value = selection.flatMap((item) => (item.noticeId == null ? [] : [item.noticeId]))
   single.value = selection.length != 1
   multiple.value = !selection.length
 }
@@ -403,9 +423,10 @@ function handleAdd() {
   title.value = () => t('system:addAnnouncement')
 }
 /**修改按钮操作 */
-function handleUpdate(row) {
+function handleUpdate(row?: Notice) {
   reset()
-  const noticeId = row.noticeId || ids.value
+  const noticeId = row?.noticeId ?? ids.value[0]
+  if (noticeId === undefined) return
   getNotice(noticeId).then((response) => {
     form.value = response.data
     open.value = true
@@ -414,17 +435,17 @@ function handleUpdate(row) {
 }
 /** 提交按钮 */
 function submitForm() {
-  proxy.$refs['noticeRef'].validate((valid) => {
+  formRef.value?.validate((valid) => {
     if (valid) {
       if (form.value.noticeId != undefined) {
-        updateNotice(form.value).then((response) => {
-          proxy.$modal.msgSuccess(t('system:updatedSuccessfully'))
+        updateNotice(form.value).then(() => {
+          modal.msgSuccess(t('system:updatedSuccessfully'))
           open.value = false
           getList()
         })
       } else {
-        addNotice(form.value).then((response) => {
-          proxy.$modal.msgSuccess(t('system:addedSuccessfully'))
+        addNotice(form.value).then(() => {
+          modal.msgSuccess(t('system:addedSuccessfully'))
           open.value = false
           getList()
         })
@@ -434,26 +455,26 @@ function submitForm() {
 }
 
 /** 查看公告详情 */
-function handleViewData(row) {
-  proxy.$refs['noticeViewRef'].open(row)
+function handleViewData(row: Notice) {
+  noticeViewRef.value?.open(row)
 }
 
 /** 查看已读用户 */
-function handleReadUsers(row) {
-  proxy.$refs['readUsersRef'].open(row)
+function handleReadUsers(row: Notice) {
+  readUsersRef.value?.open(row)
 }
 
 /** 删除按钮操作 */
-function handleDelete(row) {
-  const noticeIds = row.noticeId || ids.value
-  proxy.$modal
+function handleDelete(row?: Notice) {
+  const noticeIds = row?.noticeId ?? ids.value
+  modal
     .confirm(t('system:confirmation.deleteIds', { ids: noticeIds }))
     .then(function () {
       return delNotice(noticeIds)
     })
     .then(() => {
       getList()
-      proxy.$modal.msgSuccess(t('system:deletedSuccessfully'))
+      modal.msgSuccess(t('system:deletedSuccessfully'))
     })
     .catch(() => {})
 }
