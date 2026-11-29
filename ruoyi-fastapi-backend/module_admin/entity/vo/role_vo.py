@@ -105,11 +105,16 @@ class RoleModel(CamelModel):
         """
         return self.role_sort
 
+    @Size(field_name='remark', min_length=0, max_length=500, message='备注长度不能超过500个字符')
+    def get_remark(self) -> str | None:
+        return self.remark
+
     def validate_fields(self) -> None:
         """校验角色名称、角色权限字符串、显示顺序。"""
         self.get_role_name()
         self.get_role_key()
         self.get_role_sort()
+        self.get_remark()
 
 
 class RoleMenuModel(CamelModel):

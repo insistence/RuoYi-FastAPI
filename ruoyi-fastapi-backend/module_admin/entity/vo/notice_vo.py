@@ -59,9 +59,14 @@ class NoticeModel(CamelModel):
         """
         return self.notice_title
 
+    @Size(field_name='remark', min_length=0, max_length=255, message='备注长度不能超过255个字符')
+    def get_remark(self) -> str | None:
+        return self.remark
+
     def validate_fields(self) -> None:
         """校验公告标题。"""
         self.get_notice_title()
+        self.get_remark()
 
 
 class NoticeQueryModel(DateRangeQueryMixin, NoticeModel):

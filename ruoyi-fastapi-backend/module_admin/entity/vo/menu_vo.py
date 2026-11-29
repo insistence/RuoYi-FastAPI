@@ -111,6 +111,10 @@ class MenuBaseModel(CamelModel):
         """
         return self.perms
 
+    @Size(field_name='remark', min_length=0, max_length=500, message='备注长度不能超过500个字符')
+    def get_remark(self) -> str | None:
+        return self.remark
+
     def validate_fields(self) -> None:
         """校验代码生成所需的表名、模型命名、包名和作者等字段。"""
         self.get_menu_name()
@@ -119,6 +123,7 @@ class MenuBaseModel(CamelModel):
         self.get_component()
         self.get_menu_type()
         self.get_perms()
+        self.get_remark()
 
 
 class MenuModel(MenuBaseModel):
