@@ -11,7 +11,7 @@ from common.aspect.pre_auth import CurrentUserDependency, PreAuthDependency
 from common.constant import ApiNamespace
 from common.enums import BusinessType
 from common.router import APIRouterPro
-from common.vo import DataResponseModel, PageResponseModel, ResponseBaseModel
+from common.vo import DataResponseModel, ResponseBaseModel, RowsResponseModel
 from exceptions.exception import ServiceException
 from module_admin.entity.vo.user_vo import CurrentUserModel
 from module_identity.entity.vo.oauth_resource_vo import (
@@ -59,7 +59,7 @@ def _actor(current_user: CurrentUserModel) -> str:
     '/list',
     summary='获取 OAuth 资源分页列表接口',
     description='用于获取 OAuth 资源分页列表',
-    response_model=PageResponseModel[ResourceViewModel],
+    response_model=RowsResponseModel[ResourceViewModel],
     dependencies=[UserInterfaceAuthDependency('system:oauthResource:list')],
 )
 async def get_system_oauth_resource_list(
@@ -164,7 +164,7 @@ async def delete_system_oauth_resources(
     '/changeStatus',
     summary='启停 OAuth 资源接口',
     description='用于启用或停用 OAuth 资源',
-    response_model=ResponseBaseModel,
+    response_model=DataResponseModel[ResourceViewModel],
     dependencies=[UserInterfaceAuthDependency('system:oauthResource:edit')],
 )
 @ApiRateLimit(namespace=ApiNamespace.SYSTEM_OAUTH_RESOURCE_STATUS, preset=ApiRateLimitPreset.USER_SECURITY_MUTATION)
@@ -186,7 +186,7 @@ async def change_system_oauth_resource_status(
     '/list',
     summary='获取 OAuth 作用域分页列表接口',
     description='用于获取 OAuth 作用域分页列表',
-    response_model=PageResponseModel[ScopeModel],
+    response_model=RowsResponseModel[ScopeModel],
     dependencies=[UserInterfaceAuthDependency('system:oauthScope:list')],
 )
 async def get_system_oauth_scope_list(
@@ -290,7 +290,7 @@ async def delete_system_oauth_scopes(
     '/changeStatus',
     summary='启停 OAuth 作用域接口',
     description='用于启用或停用 OAuth 作用域',
-    response_model=ResponseBaseModel,
+    response_model=DataResponseModel[ScopeModel],
     dependencies=[UserInterfaceAuthDependency('system:oauthScope:edit')],
 )
 @ApiRateLimit(namespace=ApiNamespace.SYSTEM_OAUTH_SCOPE_STATUS, preset=ApiRateLimitPreset.USER_SECURITY_MUTATION)

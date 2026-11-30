@@ -21,9 +21,10 @@ class PluginVue2FrontendScaffoldTemplateBuilder:
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import Vue from 'vue'
 import {{ t }} from '../i18n'
-export default {{ methods: {{ t }} }}
+export default Vue.extend({{ methods: {{ t }} }})
 </script>
 """
 
@@ -53,13 +54,13 @@ export default {{ methods: {{ t }} }}
       <el-table-column :label=\"t('plugin.{plugin_id}:id')\" prop=\"itemId\" width=\"90\" align=\"center\" />
       <el-table-column :label=\"t('plugin.{plugin_id}:name')\" prop=\"itemName\" min-width=\"180\" />
       <el-table-column :label=\"t('plugin.{plugin_id}:status')\" prop=\"status\" width=\"90\" align=\"center\">
-        <template slot-scope=\"scope\">
+        <template #default=\"scope\">
           <el-tag :type=\"scope.row.status === '0' ? 'success' : 'info'\">{{{{ scope.row.status === '0' ? t('plugin.{plugin_id}:enabled') : t('plugin.{plugin_id}:disabled') }}}}</el-tag>
         </template>
       </el-table-column>
       <el-table-column :label=\"t('plugin.{plugin_id}:remark')\" prop=\"remark\" min-width=\"220\" />
       <el-table-column :label=\"t('plugin.{plugin_id}:actions')\" width=\"150\" align=\"center\">
-        <template slot-scope=\"scope\">
+        <template #default=\"scope\">
           <el-button type=\"text\" icon=\"el-icon-edit\" size=\"mini\" @click=\"handleUpdate(scope.row)\">{{{{ t('plugin.{plugin_id}:edit') }}}}</el-button>
           <el-button type=\"text\" icon=\"el-icon-delete\" size=\"mini\" @click=\"handleDelete(scope.row)\">{{{{ t('plugin.{plugin_id}:delete') }}}}</el-button>
         </template>
@@ -89,8 +90,11 @@ export default {{ methods: {{ t }} }}
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import Vue from 'vue'
 import {{ t }} from '../i18n'
+import type {{ ElForm }} from 'element-ui/types/form'
+import type {{ ItemForm, PluginItem }} from '../api/{plugin_id}.types'
 import {{
   add{class_name}Item,
   del{class_name}Item,
@@ -98,9 +102,17 @@ import {{
   update{class_name}Item
 }} from '../api/{plugin_id}'
 
-export default {{
+interface PageState {{
+  loading: boolean
+  open: boolean
+  itemList: PluginItem[]
+  queryParams: {{ keyword: string }}
+  form: ItemForm & {{ itemId?: number }}
+}}
+
+export default Vue.extend({{
   name: '{class_name}Plugin',
-  data() {{
+  data(): PageState {{
     return {{
       loading: false,
       open: false,
@@ -119,17 +131,11 @@ export default {{
   computed: {{
     dialogTitle() {{
       return this.form.itemId
-        ? this.t('plugin.{plugin_id}:editTitle', {{ pluginId: '{plugin_id}' }})
-        : this.t('plugin.{plugin_id}:addTitle', {{ pluginId: '{plugin_id}' }})
+        ? t('plugin.{plugin_id}:editTitle', {{ pluginId: '{plugin_id}' }})
+        : t('plugin.{plugin_id}:addTitle', {{ pluginId: '{plugin_id}' }})
     }},
     rules() {{
-      return {{ itemName: [{{ required: true, message: this.t('plugin.{plugin_id}:nameRequired'), trigger: 'blur' }}] }}
-    }}
-  }},
-  watch: {{
-    '$locale.locale'() {{
-      const fields = (this.$refs.itemForm?.fields || []).filter(field => field.validateState === 'error').map(field => field.prop)
-      this.$nextTick(() => {{ if (fields.length) this.$refs.itemForm?.validateField(fields, () => {{}}) }})
+      return {{ itemName: [{{ required: true, message: t('plugin.{plugin_id}:nameRequired'), trigger: 'blur' }}] }}
     }}
   }},
   created() {{
@@ -148,8 +154,7 @@ export default {{
     getList() {{
       this.loading = true
       list{class_name}Items(this.queryParams).then(response => {{
-        const data = response.data || response
-        this.itemList = data.rows || []
+        this.itemList = response.rows
       }}).finally(() => {{
         this.loading = false
       }})
@@ -162,7 +167,7 @@ export default {{
       this.resetFormData()
       this.open = true
     }},
-    handleUpdate(row) {{
+    handleUpdate(row: PluginItem) {{
       this.resetFormData()
       this.form = {{
         itemId: row.itemId,
@@ -173,7 +178,8 @@ export default {{
       this.open = true
     }},
     submitForm() {{
-      this.$refs.itemForm.validate(valid => {{
+      const form = this.$refs.itemForm as ElForm | undefined
+      form?.validate(valid => {{
         if (!valid) {{
           return
         }}
@@ -181,22 +187,22 @@ export default {{
           ? update{class_name}Item(this.form.itemId, this.form)
           : add{class_name}Item(this.form)
         request.then(() => {{
-          this.$modal.msgSuccess(this.t('plugin.{plugin_id}:saved'))
+          this.$modal.msgSuccess(t('plugin.{plugin_id}:saved'))
           this.open = false
           this.getList()
         }})
       }})
     }},
-    handleDelete(row) {{
-      this.$modal.confirm(this.t('plugin.{plugin_id}:deleteConfirm', {{ name: row.itemName }})).then(function () {{
+    handleDelete(row: PluginItem) {{
+      this.$modal.confirm(t('plugin.{plugin_id}:deleteConfirm', {{ name: row.itemName }})).then(function () {{
         return del{class_name}Item(row.itemId)
       }}).then(() => {{
-        this.$modal.msgSuccess(this.t('plugin.{plugin_id}:deleted'))
+        this.$modal.msgSuccess(t('plugin.{plugin_id}:deleted'))
         this.getList()
       }})
     }}
   }}
-}}
+}})
 </script>
 """
 

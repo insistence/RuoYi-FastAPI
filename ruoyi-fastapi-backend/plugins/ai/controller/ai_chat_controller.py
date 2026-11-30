@@ -94,7 +94,7 @@ async def get_user_chat_config(
     '/config',
     summary='保存用户对话配置',
     description='保存当前用户的AI对话配置',
-    response_model=DataResponseModel[AiChatConfigModel],
+    response_model=ResponseBaseModel,
 )
 @ApiCacheEvict(namespaces=ApiGroup.AI_CHAT_CONFIG_MUTATION)
 @Log(title='AI对话配置管理', business_type=BusinessType.INSERT)

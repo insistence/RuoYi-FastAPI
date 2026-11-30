@@ -25,6 +25,9 @@ msgstr "Complete the generation configuration first"
 msgid "generator.creationDateUnsupported"
 msgstr "PostgreSQL does not record table creation dates. Clear the creation date filter."
 
+msgid "generator.duplicateFieldAlias"
+msgstr "Duplicate field name %(field)s in %(table)s"
+
 msgid "generator.generated"
 msgstr "Code generated successfully"
 
@@ -42,6 +45,9 @@ msgstr "Import failed. Check the service logs"
 
 msgid "generator.invalidCreateStatement"
 msgstr "Invalid table creation statement"
+
+msgid "generator.invalidFieldAlias"
+msgstr "Invalid field name %(field)s for %(table)s.%(column)s"
 
 msgid "generator.mysqlTimeAmbiguous"
 msgstr ""

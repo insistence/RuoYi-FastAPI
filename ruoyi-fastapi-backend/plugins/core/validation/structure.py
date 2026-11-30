@@ -781,8 +781,8 @@ class PluginStructureChecker:
             )
 
         target = frontend_plugin_root / view_path
-        if frontend_framework == 'react' and target.with_suffix('.tsx').is_file():
-            target = target.with_suffix('.tsx')
+        if frontend_framework == 'react' and not target.is_file() and target.with_suffix('.jsx').is_file():
+            target = target.with_suffix('.jsx')
         return self._check_file('frontend_view', target)
 
     @staticmethod

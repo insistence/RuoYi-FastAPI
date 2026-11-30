@@ -118,7 +118,7 @@ ruoyi plugin install-deps ai --env=dev
 
 后端启动进程也需使用同一环境变量，插件详情、启动依赖门禁和依赖安装才会选择 React 分类。已安装并启用的 AI 后端无需重复安装；新环境仍按上面的安装/启用流程处理。React 前端在 ruoyi-fastapi-frontend/react/web 内执行 pnpm install --frozen-lockfile 和 pnpm build。
 
-菜单组件值保持 plugin/ai/model/index、plugin/ai/chat/index，后端结构检查根据宿主框架验证 React 的 .jsx 页面或 Vue 的 .vue 页面。依赖检查、安装计划和锁文件只使用所选框架的分类，React 不会安装 markstream-vue 或 Vue 专属构建插件。
+菜单组件值保持 plugin/ai/model/index、plugin/ai/chat/index，后端结构检查根据宿主框架验证 React 的 `.tsx` 页面（兼容已有 `.jsx` 页面）或 Vue 的 `.vue` 页面。依赖检查、安装计划和锁文件只使用所选框架的分类，React 不会安装 markstream-vue 或 Vue 专属构建插件。
 
 正文和思考过程继续通过 /ai/chat/send 返回逐行 JSON（响应媒体类型沿用 text/event-stream），事件包括 meta/session_id、run_info/run_id、content、reasoning、metrics 和 error。会话与配置接口使用 camelCase；Markdown/代码/公式原文交由前端渲染，markstream-react 不需要 Python 对应包或数据库变更。
 

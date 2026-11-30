@@ -49,12 +49,12 @@ def test_react_scaffold_generates_checkable_files_and_route_test(
 
     created = create()
     assert created['ok'] is True
-    view = frontend / 'plugins' / 'react_demo' / 'views' / 'index.jsx'
-    api = frontend / 'plugins' / 'react_demo' / 'api' / 'react_demo.js'
+    view = frontend / 'plugins' / 'react_demo' / 'views' / 'index.tsx'
+    api = frontend / 'plugins' / 'react_demo' / 'api' / 'react_demo.ts'
     assert view.is_file() and api.is_file()
     assert not view.with_suffix('.vue').exists()
     assert not (container / 'vue3' / 'web' / 'plugins' / 'react_demo').exists()
-    assert 'index.jsx' in (backend / 'plugins' / 'react_demo' / 'README.md').read_text(encoding='utf-8')
+    assert 'index.tsx' in (backend / 'plugins' / 'react_demo' / 'README.md').read_text(encoding='utf-8')
     assert 'React' in (frontend / 'plugins' / 'react_demo' / 'README.md').read_text(encoding='utf-8')
 
     # 检查命令使用选中的实际 React 工程。
@@ -83,10 +83,11 @@ def test_react_scaffold_generates_checkable_files_and_route_test(
         )
         assert result.returncode == 0, result.stdout + result.stderr
 
-    view.rename(view.with_suffix('.tsx'))
-    checked_tsx = react_runtime.core_runtime.check_plugin('react_demo')
-    assert checked_tsx['ok'] is True, checked_tsx
-    assert checked_tsx['checks'][0]['structureErrors'] == []
+    view.rename(view.with_suffix('.jsx'))
+    checked_jsx = react_runtime.core_runtime.check_plugin('react_demo')
+    assert checked_jsx['ok'] is True, checked_jsx
+    assert isinstance(checked_jsx['checks'], list)
+    assert checked_jsx['checks'][0]['structureErrors'] == []
 
 
 def test_react_frontend_only_respects_no_test_option(tmp_path: Path) -> None:
@@ -98,6 +99,6 @@ def test_react_frontend_only_respects_no_test_option(tmp_path: Path) -> None:
     )
     result = runtime.create_plugin('frontend_demo', template='crud-page', backend=False, test=False)
     assert result['ok'] is True
-    assert (frontend / 'plugins/frontend_demo/views/index.jsx').is_file()
+    assert (frontend / 'plugins/frontend_demo/views/index.tsx').is_file()
     assert not (backend / 'plugins').exists()
     assert not (frontend / 'tests').exists()

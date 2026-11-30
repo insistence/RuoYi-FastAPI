@@ -24,16 +24,16 @@
           <div class="info-item">
             <label class="info-label">{% raw %}{{{% endraw %} $t('{{ i18nText("detail.fieldCaption", "{{label}}：", "{{label}}:") }}', { label: $t('{{ i18nFieldKey(column) }}') }) {% raw %}}}{% endraw %}</label>
             <span class="info-value plaintext">
-              {% if dictType %}
+              {% if dictType and column.html_type in ["checkbox", "radio", "select"] %}
               {% if column.html_type == "checkbox" %}
               <dict-tag :options="dict.type.{{ dictType }}" :value="info.{{ pythonField }} ? info.{{ pythonField }}.split(',') : []" />
               {% else %}
-              <dict-tag :options="dict.type.{{ dictType }}" :value="info.{{ pythonField }}" />
+              <dict-tag :options="dict.type.{{ dictType }}" :value="info.{{ pythonField }} ?? undefined" />
               {% endif %}
               {% elif column.time_kind == "instant" %}
               {% raw %}{{{% endraw %} parseTime(info.{{ pythonField }}) {% raw %}}}{% endraw %}
               {% elif column.html_type == "imageUpload" %}
-              <image-preview :src="info.{{ pythonField }}" :width="60" :height="60" />
+              <image-preview :src="info.{{ pythonField }} || undefined" :width="60" :height="60" />
               {% else %}
               {% raw %}{{{% endraw %} info.{{ pythonField }} {% raw %}}}{% endraw %}
               {% endif %}
@@ -53,11 +53,13 @@
   </el-drawer>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from "vue";
+import type { {{ BusinessName }}Id, {{ BusinessName }}Detail } from "@/types/api/{{ moduleName }}/{{ businessName }}.types";
 import { get{{ BusinessName }} } from "@/api/{{ moduleName }}/{{ businessName }}";
 import { formatBusinessTime } from "@/utils/time";
 
-export default {
+export default defineComponent({
   name: "{{ BusinessName }}ViewDrawer",
   {% if dicts %}
   dicts: [{{ dicts }}],
@@ -66,12 +68,12 @@ export default {
     return {
       visible: false,
       loading: false,
-      info: {}
+      info: {} as {{ BusinessName }}Detail
     };
   },
   methods: {
     parseTime: formatBusinessTime,
-    open({{ pkColumn.python_field }}) {
+    open({{ pkColumn.python_field }}: {{ BusinessName }}Id) {
       this.visible = true;
       this.loading = true;
       get{{ BusinessName }}({{ pkColumn.python_field }}).then(response => {
@@ -80,10 +82,10 @@ export default {
         this.loading = false;
       });
     },
-    handleClose(done) {
+    handleClose(done: () => void) {
       this.info = {};
       done();
     }
   }
-};
+});
 </script>

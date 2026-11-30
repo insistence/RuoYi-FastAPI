@@ -2,7 +2,7 @@ import re
 from datetime import UTC, date, datetime, time
 from typing import Annotated, Any
 
-from pydantic import AfterValidator, AwareDatetime, BeforeValidator, PlainSerializer
+from pydantic import AfterValidator, AwareDatetime, BeforeValidator, PlainSerializer, WithJsonSchema
 from sqlalchemy import DateTime
 from sqlalchemy.dialects.mysql import DATETIME
 from sqlalchemy.dialects.postgresql import TIMESTAMP
@@ -27,6 +27,7 @@ ApiUtcDateTime = Annotated[
     BeforeValidator(validate_aware_datetime_input),
     AfterValidator(TimezoneUtil.to_utc_milliseconds),
     PlainSerializer(TimezoneUtil.format_rfc3339, return_type=str, when_used='json'),
+    WithJsonSchema({'type': 'string', 'format': 'date-time'}, mode='serialization'),
 ]
 
 

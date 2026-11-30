@@ -325,6 +325,7 @@ hljs.registerLanguage('py', require('highlight.js/lib/languages/python'))
 hljs.registerLanguage('html', require('highlight.js/lib/languages/xml'))
 hljs.registerLanguage('vue', require('highlight.js/lib/languages/xml'))
 hljs.registerLanguage('javascript', require('highlight.js/lib/languages/javascript'))
+hljs.registerLanguage('typescript', require('highlight.js/lib/languages/typescript'))
 hljs.registerLanguage('sql', require('highlight.js/lib/languages/sql'))
 hljs.registerLanguage('json', require('highlight.js/lib/languages/json'))
 

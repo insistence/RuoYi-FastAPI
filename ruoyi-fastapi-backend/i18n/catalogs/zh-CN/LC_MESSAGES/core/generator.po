@@ -25,6 +25,9 @@ msgstr "请先完善生成配置信息"
 msgid "generator.creationDateUnsupported"
 msgstr "PostgreSQL 系统目录不记录建表时间，请清除建表日期筛选"
 
+msgid "generator.duplicateFieldAlias"
+msgstr "%(table)s 的字段名 %(field)s 重复"
+
 msgid "generator.generated"
 msgstr "生成代码成功"
 
@@ -42,6 +45,9 @@ msgstr "导入失败，请查看服务日志"
 
 msgid "generator.invalidCreateStatement"
 msgstr "建表语句不合法"
+
+msgid "generator.invalidFieldAlias"
+msgstr "%(table)s.%(column)s 的字段名 %(field)s 无效"
 
 msgid "generator.mysqlTimeAmbiguous"
 msgstr "MySQL TIME 也可表示时长。确认字段表示一天内时间后，将显示类型设为“时间（一天内）”；时长请使用明确单位的数值列后重新导入"

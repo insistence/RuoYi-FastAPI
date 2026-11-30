@@ -150,9 +150,9 @@ def test_plugin_runtime_create_plugin_auto_detects_vue2_frontend(tmp_path: Path)
     test_content = (frontend_root / 'tests' / 'plugins' / 'demo' / 'pluginView.test.js').read_text(encoding='utf-8')
     assert payload['ok'] is True
     assert payload['frontendFramework'] == 'vue2'
-    assert '<script>' in view_content
-    assert 'export default {' in view_content
-    assert 'slot-scope="scope"' in view_content
+    assert '<script lang="ts">' in view_content
+    assert 'export default Vue.extend({' in view_content
+    assert '#default="scope"' in view_content
     assert '<script setup' not in view_content
     assert "require('../../../src/utils/pluginViewResolver')" in test_content
     assert "'./demo/views/index.vue'" in test_content
@@ -172,7 +172,7 @@ def test_plugin_runtime_create_plugin_auto_detects_vue3_frontend(tmp_path: Path)
     test_content = (frontend_root / 'tests' / 'plugins' / 'demo' / 'pluginView.test.js').read_text(encoding='utf-8')
     assert payload['ok'] is True
     assert payload['frontendFramework'] == 'vue3'
-    assert '<script setup' in view_content
+    assert '<script setup lang="ts"' in view_content
     assert '<template #default="scope">' in view_content
     assert 'export default {' not in view_content
     assert "from '../../../src/utils/pluginViewResolver.ts'" in test_content
@@ -198,7 +198,7 @@ def test_plugin_runtime_create_plugin_supports_frontend_framework_override(tmp_p
     view_payload = next(file for file in payload['files'] if str(file['path']).endswith('/views/index.vue'))
     assert payload['ok'] is True
     assert payload['frontendFramework'] == 'vue2'
-    assert 'export default {' in view_payload['content']
+    assert 'export default Vue.extend({' in view_payload['content']
 
 
 def test_plugin_create_preserves_independent_host_framework_context(tmp_path: Path) -> None:
@@ -433,7 +433,7 @@ def test_plugin_runtime_create_plugin_supports_crud_page_template(tmp_path: Path
     assert (backend_root / 'tests' / 'plugins' / 'demo' / 'test_ping.py').read_text(encoding='utf-8').find(
         'service_crud_flow'
     ) > -1
-    assert (project_root / 'ruoyi-fastapi-frontend' / 'vue3' / 'web' / 'plugins' / 'demo' / 'api' / 'demo.js').is_file()
+    assert (project_root / 'ruoyi-fastapi-frontend' / 'vue3' / 'web' / 'plugins' / 'demo' / 'api' / 'demo.ts').is_file()
     assert (
         project_root / 'ruoyi-fastapi-frontend' / 'vue3' / 'web' / 'plugins' / 'demo' / 'views' / 'index.vue'
     ).is_file()

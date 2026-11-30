@@ -301,7 +301,7 @@ class PluginScaffoldBuilder:
         """
         files = [
             (
-                plugin_root / 'api' / f'{plugin_id}.js',
+                plugin_root / 'api' / f'{plugin_id}.ts',
                 PluginFrontendScaffoldTemplateBuilder.build_crud_api(plugin_id)
                 if options.crud
                 else PluginFrontendScaffoldTemplateBuilder.build_api(plugin_id),
@@ -317,6 +317,13 @@ class PluginScaffoldBuilder:
                 PluginFrontendScaffoldTemplateBuilder.build_readme(plugin_id, frontend_framework),
             ),
         ]
+        if options.crud:
+            files.append(
+                (
+                    plugin_root / 'api' / f'{plugin_id}.types.ts',
+                    PluginFrontendScaffoldTemplateBuilder.build_crud_types(),
+                )
+            )
         files.extend(PluginLocaleScaffoldBuilder.build_files(plugin_id, plugin_root, plugin_root.parents[1]))
         if options.test:
             files.append(

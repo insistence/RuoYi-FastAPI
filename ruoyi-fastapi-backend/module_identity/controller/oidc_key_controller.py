@@ -1,6 +1,7 @@
 from typing import Annotated, Literal
 
 from fastapi import Path, Query, Request, Response
+from pydantic import AliasChoices
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from common.annotation.log_annotation import Log
@@ -11,10 +12,15 @@ from common.aspect.pre_auth import CurrentUserDependency, PreAuthDependency
 from common.constant import ApiNamespace
 from common.enums import BusinessType
 from common.router import APIRouterPro
-from common.vo import DataResponseModel, PageResponseModel, ResponseBaseModel
+from common.vo import DataResponseModel
 from exceptions.exception import ServiceException
 from module_admin.entity.vo.user_vo import CurrentUserModel
-from module_identity.entity.vo.oidc_key_vo import OidcKeyRotateModel, OidcKeyViewModel
+from module_identity.entity.vo.oidc_key_vo import (
+    OidcKeyChangeModel,
+    OidcKeyListResponseModel,
+    OidcKeyRotateModel,
+    OidcKeyViewModel,
+)
 from module_identity.service.key_service import OidcKeyManagementService
 from module_identity.service.runtime_service import OidcRuntimeService
 from utils.oidc_util import OidcUtil
@@ -45,14 +51,16 @@ def _actor(current_user: CurrentUserModel) -> str:
     '/list',
     summary='获取 OIDC 签名密钥分页列表接口',
     description='用于获取 OIDC 签名密钥分页列表',
-    response_model=PageResponseModel[OidcKeyViewModel],
+    response_model=OidcKeyListResponseModel,
     dependencies=[UserInterfaceAuthDependency('system:oauthKey:list')],
 )
 async def list_oidc_keys(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     status: Annotated[Literal['pending', 'active', 'retiring', 'retired', 'compromised'] | None, Query()] = None,
-    page_num: Annotated[int, Query(ge=1)] = 1,
-    page_size: Annotated[int, Query(ge=1, le=200)] = 10,
+    page_num: Annotated[int, Query(alias='pageNum', validation_alias=AliasChoices('pageNum', 'page_num'), ge=1)] = 1,
+    page_size: Annotated[
+        int, Query(alias='pageSize', validation_alias=AliasChoices('pageSize', 'page_size'), ge=1, le=200)
+    ] = 10,
 ) -> Response:
     rows, total = await OidcKeyManagementService.list_page(query_db, status, page_num, page_size)
     readiness = await OidcRuntimeService.inspect_readiness(query_db)
@@ -84,7 +92,7 @@ async def rotate_oidc_key(
     '/{kid}/activate',
     summary='激活 OIDC 签名密钥接口',
     description='用于激活 OIDC 签名密钥',
-    response_model=ResponseBaseModel,
+    response_model=DataResponseModel[OidcKeyChangeModel],
     dependencies=[UserInterfaceAuthDependency('system:oauthKey:activate')],
 )
 @Log(title='OIDC 签名密钥', business_type=BusinessType.UPDATE)
@@ -100,14 +108,14 @@ async def activate_oidc_key(
     )
     await OidcRuntimeService.refresh_readiness(request.app, query_db)
 
-    return ResponseUtil.success(msg_key='identity.key.activated', data={'changed': result})
+    return ResponseUtil.success(msg_key='identity.key.activated', data=OidcKeyChangeModel(changed=result))
 
 
 @oidc_key_controller.put(
     '/{kid}/retire',
     summary='退役 OIDC 签名密钥接口',
     description='用于退役 OIDC 签名密钥',
-    response_model=ResponseBaseModel,
+    response_model=DataResponseModel[OidcKeyChangeModel],
     dependencies=[UserInterfaceAuthDependency('system:oauthKey:retire')],
 )
 @Log(title='OIDC 签名密钥', business_type=BusinessType.UPDATE)
@@ -120,14 +128,14 @@ async def retire_oidc_key(
 ) -> Response:
     result = await OidcKeyManagementService.retire(query_db, kid, _actor(current_user))
 
-    return ResponseUtil.success(msg_key='identity.key.retired', data={'changed': result})
+    return ResponseUtil.success(msg_key='identity.key.retired', data=OidcKeyChangeModel(changed=result))
 
 
 @oidc_key_controller.delete(
     '/{kid}',
     summary='删除 OIDC 签名密钥接口',
     description='用于删除 OIDC 签名密钥',
-    response_model=ResponseBaseModel,
+    response_model=DataResponseModel[OidcKeyChangeModel],
     dependencies=[UserInterfaceAuthDependency('system:oauthKey:retire')],
 )
 @Log(title='OIDC 签名密钥', business_type=BusinessType.DELETE)
@@ -140,4 +148,4 @@ async def delete_oidc_key(
 ) -> Response:
     result = await OidcKeyManagementService.delete(query_db, kid, _actor(current_user))
 
-    return ResponseUtil.success(msg_key='identity.key.deleted', data={'changed': result})
+    return ResponseUtil.success(msg_key='identity.key.deleted', data=OidcKeyChangeModel(changed=result))

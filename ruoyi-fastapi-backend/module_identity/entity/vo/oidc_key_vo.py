@@ -3,7 +3,7 @@ from typing import Literal
 from pydantic import ConfigDict, Field, field_validator
 
 from common.types import ApiUtcDateTime
-from common.vo import CamelModel
+from common.vo import CamelModel, RowsResponseModel
 from module_identity.entity.vo.protocol_vo import Jwk
 from utils.oidc_util import OidcUtil
 
@@ -50,3 +50,18 @@ class OidcKeyViewModel(OidcKeyModel):
     signing_stop_at: ApiUtcDateTime | None = Field(default=None, description='停止签名的时间')
     remove_from_jwks_at: ApiUtcDateTime | None = Field(default=None, description='从JWKS移除的时间')
     create_time: ApiUtcDateTime | None = Field(default=None, description='创建时间')
+
+
+class OidcKeyListResponseModel(RowsResponseModel[OidcKeyViewModel]):
+    """管理端密钥列表及 OIDC 运行时就绪状态。"""
+
+    enabled: bool = Field(description='是否启用 OIDC')
+    ready: bool = Field(description='运行时是否已就绪')
+    readiness_reason: str = Field(description='就绪状态原因')
+    readiness_checked_at: ApiUtcDateTime = Field(description='最近检查时间')
+
+
+class OidcKeyChangeModel(CamelModel):
+    """密钥操作是否实际更改状态。"""
+
+    changed: bool = Field(description='本次操作是否更改了密钥')

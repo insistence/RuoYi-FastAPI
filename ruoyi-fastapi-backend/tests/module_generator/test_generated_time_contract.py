@@ -256,12 +256,13 @@ def test_generated_frontend_contains_business_files_and_reuses_project_time_modu
     assert '' not in files
     assert len(files) == len(rendered)
     assert {path for path in files if path.startswith('frontend/')} == {
-        'frontend/src/api/test/item.js',
+        'frontend/src/api/test/item.ts',
+        'frontend/src/types/api/test/item.types.ts',
         'frontend/src/views/test/item/index.vue',
         'frontend/src/views/test/item/view.vue',
     }
     page = files['frontend/src/views/test/item/index.vue']
-    assert 'from "@/components/BusinessDateTimePicker"' in page
+    assert 'from "@/components/BusinessDateTimePicker/index.vue"' in page
     assert 'serializeTimeFieldsForSubmit } from "@/utils/time"' in page
     assert 'initializeBusinessTimezone' not in page
     assert '@/api/login' not in page
@@ -438,6 +439,8 @@ async def test_generated_secondary_service_updates_children(tmp_path: Path, monk
             assert rows[0]['timedetailList'] == []
             await service.ItemService.delete_item_services(session, vo.DeleteItemModel(item_ids='A-01'))
             assert await service.ItemService.get_item_list_services(session, vo.ItemPageQueryModel()) == []
+            missing = await service.ItemService.item_detail_services(session, 'A-01')
+            assert missing.model_dump(by_alias=True)['itemId'] is None
     finally:
         await engine.dispose()
 
@@ -465,3 +468,21 @@ def test_mysql_time_requires_explicit_time_of_day_control() -> None:
             TemplateUtils.prepare_context(table)
         assert error.value.message is not None
         assert 'MySQL TIME' in error.value.message
+
+
+@pytest.mark.parametrize(
+    ('alias', 'key'),
+    [
+        ('not-valid', 'generator.invalidFieldAlias'),
+        ('class', 'generator.invalidFieldAlias'),
+        ('itemId', 'generator.duplicateFieldAlias'),
+    ],
+)
+def test_generator_reports_unusable_field_alias(alias: str, key: str) -> None:
+    """在生成 Python 和 TypeScript 文件之前报告无效或冲突的字段名。"""
+    table = make_table('mysql', 'crud', 'element-ui')
+    assert table.columns
+    table.columns[1].python_field = alias
+    with pytest.raises(ServiceWarning) as caught:
+        TemplateUtils.prepare_context(table)
+    assert caught.value.msg_key == key
