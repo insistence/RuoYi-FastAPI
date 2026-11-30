@@ -174,6 +174,7 @@ export default Vue.extend({
     getCode() {
       getCodeImg().then((res) => {
         this.captchaEnabled = res.captchaEnabled === undefined ? true : res.captchaEnabled
+        this.register = res.registerEnabled === true
         if (this.captchaEnabled) {
           this.codeUrl = 'data:image/gif;base64,' + res.img
           this.loginForm.uuid = res.uuid

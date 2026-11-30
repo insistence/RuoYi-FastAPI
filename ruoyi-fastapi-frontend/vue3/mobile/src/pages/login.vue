@@ -166,6 +166,7 @@ function handleUserAgrement() {
 function getCode() {
   getCodeImg().then((res) => {
     captchaEnabled.value = res.captchaEnabled === undefined ? true : res.captchaEnabled
+    register.value = res.registerEnabled === true
     if (captchaEnabled.value) {
       codeUrl.value = 'data:image/gif;base64,' + res.img
       loginForm.value.uuid = res.uuid ?? ''
