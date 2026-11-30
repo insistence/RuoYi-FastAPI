@@ -141,7 +141,7 @@
         <el-table-column
           type="selection"
           width="48"
-          :selectable="(row) => row.status === 'active'"
+          :selectable="selectable"
         />
         <el-table-column
           :label="$t('system:user.user')"
@@ -351,6 +351,7 @@
 
     <el-dialog
       custom-class="oauth-overlay"
+      v-if="accessTarget"
       :visible.sync="accessOpen"
       :title="
         accessBlocked
@@ -411,6 +412,7 @@
 
     <el-drawer
       custom-class="oauth-overlay"
+      v-if="detail"
       :visible.sync="detailOpen"
       :title="$t('oauth:grant.userGrantDetails')"
       size="min(640px, 92vw)"
@@ -494,13 +496,15 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import { t } from '@/i18n/adapter'
 
 export default { name: 'OAuthGrant' }
 </script>
 
-<script setup>
+<script setup lang="ts">
+import type { Grant, GrantPageQuery } from '@/types/api/system/oauthSession.types'
+import type { AuthorizationStatus } from '@/types/api/system/oauthTypes.types'
 import { getCurrentInstance, reactive, ref } from 'vue'
 import {
   getOAuthGrant,
@@ -511,26 +515,27 @@ import {
 import PageFrame from '@/components/OAuthWorkspace/PageFrame.vue'
 import AccessPolicyDrawer from './AccessPolicyDrawer.vue'
 
-const { proxy } = getCurrentInstance()
-const rows = ref([])
-const selected = ref([])
-const detail = ref({})
+type DisplayRow = Grant & { userName?: string }
+const { proxy } = getCurrentInstance()!
+const rows = ref<Grant[]>([])
+const selected = ref<Grant[]>([])
+const detail = ref<DisplayRow | null>(null)
 const total = ref(0)
 const loading = ref(false)
 const revoking = ref(false)
 const showSearch = ref(true)
 const revokeOpen = ref(false)
 const detailOpen = ref(false)
-const revokeIds = ref([])
+const revokeIds = ref<string[]>([])
 const reason = ref('')
 const revokeTargetCount = ref(0)
 const policyOpen = ref(false)
 const accessOpen = ref(false)
-const accessTarget = ref({})
+const accessTarget = ref<DisplayRow | null>(null)
 const accessBlocked = ref(true)
 const accessReason = ref('')
 const savingAccess = ref(false)
-const queryParams = reactive({
+const queryParams = reactive<GrantPageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   userId: undefined,
@@ -540,7 +545,7 @@ const queryParams = reactive({
 })
 
 /** 缩略显示授权标识 */
-function short(value) {
+function short(value: string | null | undefined) {
   if (!value) {
     return '—'
   }
@@ -548,7 +553,8 @@ function short(value) {
 }
 
 /** 获取授权状态名称 */
-function statusText(value) {
+function statusText(value: AuthorizationStatus | undefined) {
+  if (!value) return t('oauth:shared.unknownStatus')
   return (
     {
       active: t('oauth:grant.stillValid'),
@@ -559,8 +565,9 @@ function statusText(value) {
 }
 
 /** 获取授权状态标签类型 */
-function statusType(value) {
-  return { active: 'success', revoked: 'danger', expired: 'info' }[value] || 'info'
+function statusType(value: AuthorizationStatus | undefined) {
+  if (!value) return 'info'
+  return ({ active: 'success', revoked: 'danger', expired: 'info' } as const)[value] || 'info'
 }
 
 /** 查询用户授权列表 */
@@ -589,7 +596,11 @@ function resetQuery() {
 }
 
 /** 打开授权撤销对话框 */
-function openRevoke(row) {
+function selectable(row: Grant) {
+  return row.status === 'active'
+}
+
+function openRevoke(row?: Grant) {
   const targets = row ? [row] : selected.value
   revokeIds.value = targets.map((item) => item.grantId)
   revokeTargetCount.value = new Set(targets.map((item) => `${item.userId}:${item.clientId}`)).size
@@ -613,7 +624,7 @@ async function revoke() {
 }
 
 /** 打开用户应用访问控制对话框 */
-function openAccess(row) {
+function openAccess(row: Grant) {
   accessTarget.value = row
   accessBlocked.value = row.accessStatus !== 'blocked'
   accessReason.value = ''
@@ -622,6 +633,7 @@ function openAccess(row) {
 
 /** 保存访问策略并刷新授权状态 */
 async function saveAccess() {
+  if (accessTarget.value?.userId == null) return
   savingAccess.value = true
   try {
     await setOAuthClientAccess(accessTarget.value.userId, accessTarget.value.clientId, {
@@ -641,7 +653,7 @@ async function saveAccess() {
 }
 
 /** 查询并展示授权详情 */
-async function showDetail(row) {
+async function showDetail(row: Grant) {
   const response = await getOAuthGrant(row.grantId)
   detail.value = response.data
   detailOpen.value = true

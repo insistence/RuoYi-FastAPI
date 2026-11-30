@@ -172,7 +172,7 @@
         align="center"
         width="100"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-switch
             v-model="scope.row.status"
             active-value="0"
@@ -187,7 +187,7 @@
         prop="createTime"
         width="180"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
@@ -196,52 +196,51 @@
         align="center"
         class-name="small-padding fixed-width"
       >
-        <template
-          slot-scope="scope"
-          v-if="scope.row.roleId !== 1"
-        >
-          <el-button
-            size="mini"
-            type="text"
-            icon="el-icon-edit"
-            @click="handleUpdate(scope.row)"
-            v-hasPermi="['system:role:edit']"
-            >{{ $t('common:edit') }}</el-button
-          >
-          <el-button
-            size="mini"
-            type="text"
-            icon="el-icon-delete"
-            @click="handleDelete(scope.row)"
-            v-hasPermi="['system:role:remove']"
-            >{{ $t('common:delete') }}</el-button
-          >
-          <el-dropdown
-            size="mini"
-            @command="(command) => handleCommand(command, scope.row)"
-            v-hasPermi="['system:role:edit']"
-          >
+        <template #default="scope">
+          <template v-if="scope.row.roleId !== 1">
             <el-button
               size="mini"
               type="text"
-              icon="el-icon-d-arrow-right"
-              >{{ $t('common:more') }}</el-button
+              icon="el-icon-edit"
+              @click="handleUpdate(scope.row)"
+              v-hasPermi="['system:role:edit']"
+              >{{ $t('common:edit') }}</el-button
             >
-            <el-dropdown-menu slot="dropdown">
-              <el-dropdown-item
-                command="handleDataScope"
-                icon="el-icon-circle-check"
-                v-hasPermi="['system:role:edit']"
-                >{{ $t('system:role.dataScope') }}</el-dropdown-item
+            <el-button
+              size="mini"
+              type="text"
+              icon="el-icon-delete"
+              @click="handleDelete(scope.row)"
+              v-hasPermi="['system:role:remove']"
+              >{{ $t('common:delete') }}</el-button
+            >
+            <el-dropdown
+              size="mini"
+              @command="handleCommand($event, scope.row)"
+              v-hasPermi="['system:role:edit']"
+            >
+              <el-button
+                size="mini"
+                type="text"
+                icon="el-icon-d-arrow-right"
+                >{{ $t('common:more') }}</el-button
               >
-              <el-dropdown-item
-                command="handleAuthUser"
-                icon="el-icon-user"
-                v-hasPermi="['system:role:edit']"
-                >{{ $t('layout:routes.assignUser') }}</el-dropdown-item
-              >
-            </el-dropdown-menu>
-          </el-dropdown>
+              <el-dropdown-menu slot="dropdown">
+                <el-dropdown-item
+                  command="handleDataScope"
+                  icon="el-icon-circle-check"
+                  v-hasPermi="['system:role:edit']"
+                  >{{ $t('system:role.dataScope') }}</el-dropdown-item
+                >
+                <el-dropdown-item
+                  command="handleAuthUser"
+                  icon="el-icon-user"
+                  v-hasPermi="['system:role:edit']"
+                  >{{ $t('layout:routes.assignUser') }}</el-dropdown-item
+                >
+              </el-dropdown-menu>
+            </el-dropdown>
+          </template>
         </template>
       </el-table-column>
     </el-table>
@@ -401,7 +400,7 @@
         </el-form-item>
         <el-form-item
           :label="$t('system:role.dataScope')"
-          v-show="form.dataScope == 2"
+          v-show="String(form.dataScope) === '2'"
         >
           <el-checkbox
             v-model="deptExpand"
@@ -446,7 +445,25 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type Vue from 'vue'
+import type { ElForm } from 'element-ui/types/form'
+import type { Role, RolePageQuery, AddRole } from '@/types/api/system/role.types'
+import type { MenuTree } from '@/types/api/system/menu.types'
+import type { DeptTree } from '@/types/api/system/dept.types'
+import type { EntityId } from '@/types/api/contracts'
+type RoleForm = AddRole
+interface PermissionTreeInstance extends Vue {
+  getCheckedKeys(): number[]
+  getHalfCheckedKeys(): number[]
+  setCheckedKeys(keys: number[]): void
+  setChecked(id: number, checked: boolean, deep: boolean): void
+  setCheckedNodes(nodes: Array<MenuTree | DeptTree>): void
+  store: { nodesMap: Record<number, { expanded: boolean }> }
+}
+type PermissionTree = 'menu' | 'dept'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { getDisplayTimezone } from '@/utils/time'
@@ -462,7 +479,7 @@ import {
 } from '@/api/system/role'
 import { treeselect as menuTreeselect, roleMenuTreeselect } from '@/api/system/menu'
 
-export default {
+export default defineComponent({
   name: 'Role',
   dicts: ['sys_normal_disable'],
   data() {
@@ -470,7 +487,7 @@ export default {
       // 遮罩层
       loading: true,
       // 选中数组
-      ids: [],
+      ids: [] as number[],
       // 非单个禁用
       single: true,
       // 非多个禁用
@@ -480,7 +497,7 @@ export default {
       // 总条数
       total: 0,
       // 角色表格数据
-      roleList: [],
+      roleList: [] as Role[],
       // 弹出层标题
       titleKey: '',
       // 是否显示弹出层
@@ -492,7 +509,7 @@ export default {
       deptExpand: true,
       deptNodeAll: false,
       // 日期范围
-      dateRange: [],
+      dateRange: [] as string[],
       // 数据范围选项
       dataScopeOptions: [
         {
@@ -527,9 +544,9 @@ export default {
         },
       ],
       // 菜单列表
-      menuOptions: [],
+      menuOptions: [] as MenuTree[],
       // 部门列表
-      deptOptions: [],
+      deptOptions: [] as DeptTree[],
       // 查询参数
       queryParams: {
         pageNum: 1,
@@ -537,12 +554,12 @@ export default {
         roleName: undefined,
         roleKey: undefined,
         status: undefined,
-      },
+      } as RolePageQuery & { pageNum: number; pageSize: number },
       // 表单参数
-      form: {},
+      form: {} as RoleForm,
       defaultProps: {
         children: 'children',
-        label: (node) => this.$resolveText(node.label, node.labelI18n),
+        label: (node: MenuTree) => this.$resolveText(node.label, node.labelI18n),
       },
       // 表单校验
       rules: {
@@ -589,42 +606,44 @@ export default {
     // 所有菜单节点数据
     getMenuAllCheckedKeys() {
       // 目前被选中的菜单节点
-      let checkedKeys = this.$refs.menu.getCheckedKeys()
+      let checkedKeys = (this.$refs.menu as PermissionTreeInstance).getCheckedKeys()
       // 半选中的菜单节点
-      let halfCheckedKeys = this.$refs.menu.getHalfCheckedKeys()
+      let halfCheckedKeys = (this.$refs.menu as PermissionTreeInstance).getHalfCheckedKeys()
       checkedKeys.unshift.apply(checkedKeys, halfCheckedKeys)
       return checkedKeys
     },
     // 所有部门节点数据
     getDeptAllCheckedKeys() {
       // 目前被选中的部门节点
-      let checkedKeys = this.$refs.dept.getCheckedKeys()
+      let checkedKeys = (this.$refs.dept as PermissionTreeInstance).getCheckedKeys()
       // 半选中的部门节点
-      let halfCheckedKeys = this.$refs.dept.getHalfCheckedKeys()
+      let halfCheckedKeys = (this.$refs.dept as PermissionTreeInstance).getHalfCheckedKeys()
       checkedKeys.unshift.apply(checkedKeys, halfCheckedKeys)
       return checkedKeys
     },
     /** 根据角色ID查询菜单树结构 */
-    getRoleMenuTreeselect(roleId) {
+    getRoleMenuTreeselect(roleId: EntityId) {
       return roleMenuTreeselect(roleId).then((response) => {
-        this.menuOptions = response.menus
+        this.menuOptions = response.menus || []
         return response
       })
     },
     /** 根据角色ID查询部门树结构 */
-    getDeptTree(roleId) {
+    getDeptTree(roleId: EntityId) {
       return deptTreeSelect(roleId).then((response) => {
-        this.deptOptions = response.depts
+        this.deptOptions = response.depts || []
         return response
       })
     },
     // 角色状态修改
-    handleStatusChange(row) {
+    handleStatusChange(row: Role) {
+      const { roleId, status } = row
+      if (roleId == null || !status) return
       let text = row.status === '0' ? t('common:enable') : t('common:disable')
       this.$modal
         .confirm(t('system:confirmation.valueRoleValue', { value0: text, value1: row.roleName }))
         .then(function () {
-          return changeRoleStatus(row.roleId, row.status)
+          return changeRoleStatus(roleId, status)
         })
         .then(() => {
           this.$modal.msgSuccess(t('system:confirmation.valueSucceeded', { value0: text }))
@@ -646,7 +665,7 @@ export default {
     // 表单重置
     reset() {
       if (this.$refs.menu != undefined) {
-        this.$refs.menu.setCheckedKeys([])
+        ;(this.$refs.menu as PermissionTreeInstance).setCheckedKeys([])
       }
       ;((this.menuExpand = false),
         (this.menuNodeAll = false),
@@ -678,13 +697,13 @@ export default {
       this.handleQuery()
     },
     // 多选框选中数据
-    handleSelectionChange(selection) {
-      this.ids = selection.map((item) => item.roleId)
+    handleSelectionChange(selection: Role[]) {
+      this.ids = selection.map((item) => item.roleId).filter((id) => id != null)
       this.single = selection.length != 1
       this.multiple = !selection.length
     },
     // 更多操作触发
-    handleCommand(command, row) {
+    handleCommand(command: unknown, row: Role) {
       switch (command) {
         case 'handleDataScope':
           this.handleDataScope(row)
@@ -697,29 +716,31 @@ export default {
       }
     },
     // 树权限（展开/折叠）
-    handleCheckedTreeExpand(value, type) {
+    handleCheckedTreeExpand(value: boolean, type: PermissionTree) {
       if (type == 'menu') {
         let treeList = this.menuOptions
         for (let i = 0; i < treeList.length; i++) {
-          this.$refs.menu.store.nodesMap[treeList[i].id].expanded = value
+          ;(this.$refs.menu as PermissionTreeInstance).store.nodesMap[treeList[i].id].expanded =
+            value
         }
       } else if (type == 'dept') {
         let treeList = this.deptOptions
         for (let i = 0; i < treeList.length; i++) {
-          this.$refs.dept.store.nodesMap[treeList[i].id].expanded = value
+          ;(this.$refs.dept as PermissionTreeInstance).store.nodesMap[treeList[i].id].expanded =
+            value
         }
       }
     },
     // 树权限（全选/全不选）
-    handleCheckedTreeNodeAll(value, type) {
+    handleCheckedTreeNodeAll(value: boolean, type: PermissionTree) {
       if (type == 'menu') {
-        this.$refs.menu.setCheckedNodes(value ? this.menuOptions : [])
+        ;(this.$refs.menu as PermissionTreeInstance).setCheckedNodes(value ? this.menuOptions : [])
       } else if (type == 'dept') {
-        this.$refs.dept.setCheckedNodes(value ? this.deptOptions : [])
+        ;(this.$refs.dept as PermissionTreeInstance).setCheckedNodes(value ? this.deptOptions : [])
       }
     },
     // 树权限（父子联动）
-    handleCheckedTreeConnect(value, type) {
+    handleCheckedTreeConnect(value: boolean, type: PermissionTree) {
       if (type == 'menu') {
         this.form.menuCheckStrictly = value ? true : false
       } else if (type == 'dept') {
@@ -734,19 +755,20 @@ export default {
       this.titleKey = 'system:addRole'
     },
     /** 修改按钮操作 */
-    handleUpdate(row) {
+    handleUpdate(row?: Role) {
       this.reset()
-      const roleId = row.roleId || this.ids
+      const roleId = row?.roleId ?? this.ids[0]
+      if (roleId == null) return
       const roleMenu = this.getRoleMenuTreeselect(roleId)
       getRole(roleId).then((response) => {
         this.form = response.data
         this.open = true
         this.$nextTick(() => {
           roleMenu.then((res) => {
-            let checkedKeys = res.checkedKeys
+            let checkedKeys = res.checkedKeys || []
             checkedKeys.forEach((v) => {
               this.$nextTick(() => {
-                this.$refs.menu.setChecked(v, true, false)
+                ;(this.$refs.menu as PermissionTreeInstance).setChecked(v, true, false)
               })
             })
           })
@@ -755,13 +777,14 @@ export default {
       this.titleKey = 'system:editRole'
     },
     /** 选择角色权限范围触发 */
-    dataScopeSelectChange(value) {
+    dataScopeSelectChange(value: unknown) {
       if (value !== '2') {
-        this.$refs.dept.setCheckedKeys([])
+        ;(this.$refs.dept as PermissionTreeInstance).setCheckedKeys([])
       }
     },
     /** 分配数据权限操作 */
-    handleDataScope(row) {
+    handleDataScope(row: Role) {
+      if (row.roleId == null) return
       this.reset()
       const deptTreeSelect = this.getDeptTree(row.roleId)
       getRole(row.roleId).then((response) => {
@@ -769,20 +792,20 @@ export default {
         this.openDataScope = true
         this.$nextTick(() => {
           deptTreeSelect.then((res) => {
-            this.$refs.dept.setCheckedKeys(res.checkedKeys)
+            ;(this.$refs.dept as PermissionTreeInstance).setCheckedKeys(res.checkedKeys || [])
           })
         })
       })
       this.titleKey = 'system:assignDataScope'
     },
     /** 分配用户操作 */
-    handleAuthUser(row) {
+    handleAuthUser(row: Role) {
       const roleId = row.roleId
       this.$router.push('/system/role-auth/user/' + roleId)
     },
     /** 提交按钮 */
     submitForm() {
-      this.$refs['form'].validate((valid) => {
+      ;(this.$refs.form as ElForm).validate((valid) => {
         if (valid) {
           if (this.form.roleId != undefined) {
             this.form.menuIds = this.getMenuAllCheckedKeys()
@@ -814,8 +837,8 @@ export default {
       }
     },
     /** 删除按钮操作 */
-    handleDelete(row) {
-      const roleIds = row.roleId || this.ids
+    handleDelete(row?: Role) {
+      const roleIds = row?.roleId ?? this.ids
       this.$modal
         .confirm(t('system:confirmation.deleteRolesWithIDsValue', { value0: roleIds }))
         .then(function () {
@@ -838,5 +861,5 @@ export default {
       )
     },
   },
-}
+})
 </script>

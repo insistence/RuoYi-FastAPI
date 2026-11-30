@@ -59,13 +59,20 @@
   </el-dialog>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent, type VNode } from 'vue'
+import type Vue from 'vue'
+interface UploadPanel extends Vue {
+  clearFiles(): void
+  submit(): void
+  uploadFiles: File[]
+}
 import { t } from '@/i18n/adapter'
 import { i18n } from '@/i18n'
 
 import { getToken } from '@/utils/auth'
 
-export default {
+export default defineComponent({
   props: {
     // 对话框标题
     title: {
@@ -131,7 +138,7 @@ export default {
       this.visible = true
       this.$nextTick(() => {
         if (this.$refs.uploadRef) {
-          this.$refs.uploadRef.clearFiles()
+          ;(this.$refs.uploadRef as UploadPanel).clearFiles()
         }
       })
     },
@@ -139,7 +146,7 @@ export default {
     handleClose() {
       this.isUploading = false
       if (this.$refs.uploadRef) {
-        this.$refs.uploadRef.clearFiles()
+        ;(this.$refs.uploadRef as UploadPanel).clearFiles()
       }
     },
     // 下载模板
@@ -159,13 +166,13 @@ export default {
      *
      * @param {Object} response 上传接口响应
      */
-    handleSuccess(response) {
+    handleSuccess(response: { msg?: string }) {
       this.visible = false
       this.isUploading = false
       if (this.$refs.uploadRef) {
-        this.$refs.uploadRef.clearFiles()
+        ;(this.$refs.uploadRef as UploadPanel).clearFiles()
       }
-      this.$alert(
+      ;(this.$alert as (message: string | VNode, title: string) => Promise<unknown>)(
         this.$createElement('div', { class: 'excel-import-result' }, String(response.msg || '')),
         t('common:importResults')
       )
@@ -173,7 +180,7 @@ export default {
     },
     // 提交上传
     handleSubmit() {
-      const files = this.$refs.uploadRef.uploadFiles
+      const files = (this.$refs.uploadRef as UploadPanel).uploadFiles
       if (!files || files.length === 0) {
         this.$modal.msgError(t('file:interface.selectAFileToUpload'))
         return
@@ -183,10 +190,10 @@ export default {
         this.$modal.msgError(t('file:interface.selectAnXlsOrXlsxFile'))
         return
       }
-      this.$refs.uploadRef.submit()
+      ;(this.$refs.uploadRef as UploadPanel).submit()
     },
   },
-}
+})
 </script>
 
 <style>

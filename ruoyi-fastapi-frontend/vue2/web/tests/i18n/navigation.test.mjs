@@ -2,11 +2,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
-import { withLocalePatch } from '../../src/utils/localePayload.mjs'
-import { restoreVisitedViews, serializeVisitedViews } from '../../src/utils/tagsView.js'
-import { createPluginLocaleRuntime } from '../../src/i18n/plugin.mjs'
-import { createLocaleRuntime } from '../../src/i18n/runtime.mjs'
-import LocaleForms from '../../src/i18n/forms.js'
+import { withLocalePatch } from '../../src/utils/localePayload.ts'
+import { restoreVisitedViews, serializeVisitedViews } from '../../src/utils/tagsView.ts'
+import { createLocaleRuntime } from '../../src/i18n/runtime.ts'
+import LocaleForms from '../../src/i18n/forms.ts'
 
 const require = createRequire(import.meta.url)
 const Vue = require('vue')
@@ -23,19 +22,11 @@ const i18n = createLocaleRuntime({
   scope: 'test',
   deviceLocales: () => ['zh-CN'],
 })
-const source = readFileSync(new URL('../../src/i18n/adapter.js', import.meta.url), 'utf8')
-const adapter = new Function(
-  'Vue',
-  'i18n',
-  'createPluginLocaleRuntime',
-  source
-    .replace(/^import .*\r?\n/gm, '')
-    .replace(/export const /g, 'const ')
-    .replace(/export function /g, 'function ')
-    .replace('export default', 'const plugin =') +
-    '\nreturn { t, resolveRouteTitle, resolveText, localeState, plugin, createPluginI18n }'
-)(Vue, i18n, createPluginLocaleRuntime)
-Vue.use(adapter.plugin)
+const { createLoader } = require('../support/load-module.cjs')
+const { fileURLToPath } = require('node:url')
+const load = createLoader({ './index': { i18n } })
+const adapter = load(fileURLToPath(new URL('../../src/i18n/adapter.ts', import.meta.url)))
+Vue.use(adapter.default)
 
 function router() {
   return new VueRouter({
@@ -60,14 +51,9 @@ function router() {
 test('route and dictionary labels react without changing the route, input or values', async () => {
   await i18n.setPreference('zh-CN')
   const route = router().resolve('/menu/7?tab=profile#details').route
-  const dataSource = readFileSync(
-    new URL('../../src/utils/dict/DictData.js', import.meta.url),
-    'utf8'
-  )
-  const DictData = new Function(
-    'resolveText',
-    dataSource.replace(/^import .*\r?\n/gm, '').replace('export default class', 'return class')
-  )(adapter.resolveText)
+  const DictData = createLoader({ '@/i18n/adapter': adapter })(
+    fileURLToPath(new URL('../../src/utils/dict/DictData.ts', import.meta.url))
+  ).default
   const option = new DictData('正常', '0', { dictLabelI18n: { 'en-US': 'Active' } })
   const vm = new Vue({
     data: { input: '未保存', option },

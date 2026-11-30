@@ -348,6 +348,8 @@ module.exports = {
     ],
   },
   chainWebpack(config) {
+    // vue-tsc checks scripts and templates before production builds.
+    config.plugins.delete('fork-ts-checker')
     config.plugins.delete('preload') // TODO: need test
     config.plugins.delete('prefetch') // TODO: need test
 

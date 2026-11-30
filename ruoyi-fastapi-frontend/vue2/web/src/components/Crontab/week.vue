@@ -131,9 +131,11 @@
   </el-form>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+import { fieldProps } from './field'
 import { t } from '@/i18n/adapter'
-export default {
+export default defineComponent({
   data() {
     return {
       radioValue: 2,
@@ -142,7 +144,7 @@ export default {
       cycle02: 3,
       average01: 1,
       average02: 2,
-      checkboxList: [],
+      checkboxList: [] as (string | number)[],
       weekList: [
         {
           key: 2,
@@ -187,11 +189,10 @@ export default {
           },
         },
       ],
-      checkNum: this.$options.propsData.check,
     }
   },
   name: 'crontab-week',
-  props: ['check', 'cron'],
+  props: fieldProps,
   methods: {
     // 单选按钮值变化时
     radioChange() {
@@ -222,25 +223,25 @@ export default {
 
     // 周期两个值变化时
     cycleChange() {
-      if (this.radioValue == '3') {
+      if (this.radioValue === 3) {
         this.$emit('update', 'week', this.cycleTotal)
       }
     },
     // 平均两个值变化时
     averageChange() {
-      if (this.radioValue == '4') {
+      if (this.radioValue === 4) {
         this.$emit('update', 'week', this.averageTotal)
       }
     },
     // 最近工作日值变化时
     weekdayChange() {
-      if (this.radioValue == '5') {
+      if (this.radioValue === 5) {
         this.$emit('update', 'week', this.weekday + 'L')
       }
     },
     // checkbox值变化时
     checkboxChange() {
-      if (this.radioValue == '6') {
+      if (this.radioValue === 6) {
         this.$emit('update', 'week', this.checkboxString)
       }
     },
@@ -255,19 +256,19 @@ export default {
   computed: {
     // 计算两个周期值
     cycleTotal: function () {
-      this.cycle01 = this.checkNum(this.cycle01, 1, 7)
-      this.cycle02 = this.checkNum(this.cycle02, 1, 7)
+      this.cycle01 = this.check(this.cycle01, 1, 7)
+      this.cycle02 = this.check(this.cycle02, 1, 7)
       return this.cycle01 + '-' + this.cycle02
     },
     // 计算平均用到的值
     averageTotal: function () {
-      this.average01 = this.checkNum(this.average01, 1, 4)
-      this.average02 = this.checkNum(this.average02, 1, 7)
+      this.average01 = this.check(this.average01, 1, 4)
+      this.average02 = this.check(this.average02, 1, 7)
       return this.average02 + '#' + this.average01
     },
     // 最近的工作日（格式）
     weekdayCheck: function () {
-      this.weekday = this.checkNum(this.weekday, 1, 7)
+      this.weekday = this.check(this.weekday, 1, 7)
       return this.weekday
     },
     // 计算勾选的checkbox值合集
@@ -276,5 +277,5 @@ export default {
       return str == '' ? '*' : str
     },
   },
-}
+})
 </script>

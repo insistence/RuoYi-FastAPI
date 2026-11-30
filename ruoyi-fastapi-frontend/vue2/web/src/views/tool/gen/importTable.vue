@@ -98,7 +98,7 @@
           prop="createTime"
           :label="$t('common:createdTime')"
         >
-          <template slot-scope="scope">{{ parseTime(scope.row.createTime) || '-' }}</template>
+          <template #default="scope">{{ parseTime(scope.row.createTime) || '-' }}</template>
         </el-table-column>
         <el-table-column
           prop="updateTime"
@@ -127,14 +127,19 @@
   </el-dialog>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElTable } from 'element-ui/types/table'
+import type { GenTableDbRow, GenTablePageQuery } from '@/types/api/tool/gen.types'
+
+import { defineComponent, type PropType } from 'vue'
+import type { GenDataSource } from '@/types/api/tool/gen.types'
 import { t } from '@/i18n/adapter'
 
 import { listDbTable, importTable } from '@/api/tool/gen'
-export default {
+export default defineComponent({
   props: {
     dataSources: {
-      type: Array,
+      type: Array as PropType<GenDataSource[]>,
       default: () => [],
     },
   },
@@ -143,11 +148,11 @@ export default {
       // 遮罩层
       visible: false,
       // 选中数组值
-      tables: [],
+      tables: [] as string[],
       // 总条数
       total: 0,
       // 表数据
-      dbTableList: [],
+      dbTableList: [] as GenTableDbRow[],
       // 查询参数
       queryParams: {
         pageNum: 1,
@@ -155,7 +160,7 @@ export default {
         tableName: undefined,
         tableComment: undefined,
         dataSourceName: undefined,
-      },
+      } as GenTablePageQuery & { pageNum: number; pageSize: number },
     }
   },
   methods: {
@@ -175,7 +180,7 @@ export default {
     clearSelection() {
       this.$nextTick(() => {
         if (this.$refs.table) {
-          this.$refs.table.clearSelection()
+          ;(this.$refs.table as ElTable).clearSelection()
         }
       })
     },
@@ -186,12 +191,12 @@ export default {
       this.queryParams.pageNum = 1
       this.getList()
     },
-    clickRow(row) {
-      this.$refs.table.toggleRowSelection(row)
+    clickRow(row: GenTableDbRow) {
+      ;(this.$refs.table as ElTable).toggleRowSelection(row)
     },
     // 多选框选中数据
-    handleSelectionChange(selection) {
-      this.tables = selection.map((item) => item.tableName)
+    handleSelectionChange(selection: GenTableDbRow[]) {
+      this.tables = selection.map((item) => item.tableName).filter((name): name is string => !!name)
     },
     // 查询表数据
     getList() {
@@ -240,5 +245,5 @@ export default {
       )
     },
   },
-}
+})
 </script>

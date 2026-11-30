@@ -127,13 +127,16 @@
   </AuthCenterShell>
 </template>
 
-<script>
+<script lang="ts">
 import { t } from '@/i18n/adapter'
 
 export default { name: 'AuthCenterLogin' }
 </script>
 
-<script setup>
+<script setup lang="ts">
+import type { InteractionCaptcha } from '@/types/api/authCenter.types'
+import type { InteractionView } from '@/types/api/authCenter.types'
+import type { ElForm as FormInstance } from 'element-ui/types/form'
 import { computed, getCurrentInstance, reactive, ref } from 'vue'
 import {
   cancelInteraction,
@@ -145,13 +148,13 @@ import AuthCenterShell from './AuthCenterShell.vue'
 import { useInteractionContext } from './useInteraction'
 
 const { interactionId, csrfToken, goToAction, followServerRedirect } = useInteractionContext()
-const router = getCurrentInstance().proxy.$router
-const loginRef = ref()
+const router = getCurrentInstance()!.proxy.$router
+const loginRef = ref<FormInstance>()
 const initializing = ref(true)
 const submitting = ref(false)
 const errorMessage = ref('')
-const interaction = ref({})
-const captcha = ref({ captchaEnabled: false, uuid: '', img: '' })
+const interaction = ref<Partial<InteractionView>>({})
+const captcha = ref<InteractionCaptcha>({ captchaEnabled: false, uuid: '', img: '' })
 const form = reactive({
   userName: '',
   password: '',
@@ -167,7 +170,7 @@ const rules = {
   password: [{ required: true, message: () => t('auth:login.passwordRequired'), trigger: 'blur' }],
   code: [
     {
-      validator: (_rule, value, callback) =>
+      validator: (_rule: unknown, value: string, callback: (error?: Error) => void) =>
         captcha.value.captchaEnabled && !value
           ? callback(new Error(t('authCenter:login.enterTheVerificationCode')))
           : callback(),
@@ -194,7 +197,7 @@ async function initialize() {
     }
   } catch (error) {
     showFatal(
-      error?.message ||
+      (error instanceof Error && error.message) ||
         t('authCenter:shared.theAuthenticationRequestHasExpiredReturnToTheAppAndSignIn')
     )
   } finally {
@@ -228,7 +231,7 @@ async function submitLogin() {
   } catch (error) {
     form.password = ''
     errorMessage.value =
-      error?.message ||
+      (error instanceof Error && error.message) ||
       t('auth:interface.authenticationFailedCheckYourAccountAndPasswordThenTryAgain')
     if (captcha.value.captchaEnabled) {
       await loadCaptcha().catch(() => {})
@@ -247,12 +250,13 @@ async function cancel() {
     }
   } catch (error) {
     errorMessage.value =
-      error?.message || t('authCenter:login.theAuthenticationRequestCouldNotBeCancelled')
+      (error instanceof Error && error.message) ||
+      t('authCenter:login.theAuthenticationRequestCouldNotBeCancelled')
   }
 }
 
 /** 跳转到认证错误页面 */
-function showFatal(message) {
+function showFatal(message: string) {
   router.replace({ path: '/auth-center/error', query: { message } })
 }
 initialize()

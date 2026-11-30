@@ -145,7 +145,7 @@
             prop="action"
             width="105"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               {{ actionLabel(scope.row.action) }}
             </template>
           </el-table-column>
@@ -155,7 +155,7 @@
             prop="result"
             width="100"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag :type="resultTagType(scope.row.result)">
                 {{ resultLabel(scope.row.result) }}
               </el-tag>
@@ -181,7 +181,7 @@
             prop="bytesSent"
             width="110"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               {{ scope.row.bytesSent ? formatFileSize(scope.row.bytesSent) : '-' }}
             </template>
           </el-table-column>
@@ -198,7 +198,7 @@
             prop="accessTime"
             width="180"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               {{ parseTime(scope.row.accessTime) }}
             </template>
           </el-table-column>
@@ -207,7 +207,7 @@
             align="center"
             width="70"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tooltip
                 :content="$t('file:messages.viewAuditDetails')"
                 placement="top"
@@ -245,10 +245,10 @@
         border
       >
         <el-descriptions-item :label="$t('monitor:log.operationType')">
-          {{ actionLabel(detail.action) }}
+          {{ actionLabel(detail.action || '') }}
         </el-descriptions-item>
         <el-descriptions-item :label="$t('file:messages.operationResult')">
-          {{ resultLabel(detail.result) }}
+          {{ resultLabel(detail.result || '') }}
         </el-descriptions-item>
         <el-descriptions-item :label="$t('file:messages.actingUser')">
           {{ detail.actorName || '-' }}
@@ -313,7 +313,15 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type {
+  FileAccessLog,
+  FileAccessLogPageQuery,
+  FileInfoDisplay,
+} from '@/types/api/system/file.types'
+
+import { defineComponent } from 'vue'
 import { listFileAccessLog } from '@/api/system/file'
 import {
   actionLabel,
@@ -323,7 +331,7 @@ import {
   resultTagType,
 } from './fileFormatters'
 
-export default {
+export default defineComponent({
   name: 'FileAuditDrawer',
   data() {
     return {
@@ -331,18 +339,18 @@ export default {
       loading: false,
       fileId: '',
       fileName: '',
-      auditList: [],
+      auditList: [] as FileAccessLog[],
       total: 0,
-      dateRange: [],
+      dateRange: [] as string[],
       detailOpen: false,
-      detail: {},
+      detail: {} as Partial<FileAccessLog>,
       queryParams: {
         pageNum: 1,
         pageSize: 10,
         action: undefined,
         result: undefined,
         actorName: undefined,
-      },
+      } as FileAccessLogPageQuery & { pageNum: number; pageSize: number },
     }
   },
   computed: {
@@ -355,7 +363,7 @@ export default {
     formatFileSize,
     resultLabel,
     resultTagType,
-    open(row) {
+    open(row: FileInfoDisplay) {
       this.fileId = row.fileId
       this.fileName = row.originalName
       Object.assign(this.queryParams, {
@@ -385,16 +393,16 @@ export default {
     },
     resetQuery() {
       this.dateRange = []
-      this.$refs.queryForm.resetFields()
+      ;(this.$refs.queryForm as ElForm).resetFields()
       this.queryParams.pageNum = 1
       this.getList()
     },
-    handleDetail(row) {
+    handleDetail(row: FileAccessLog) {
       this.detail = row
       this.detailOpen = true
     },
   },
-}
+})
 </script>
 
 <style scoped>

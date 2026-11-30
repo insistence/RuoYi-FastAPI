@@ -68,7 +68,9 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElInput } from 'element-ui/types/input'
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { formatBusinessTime, getBusinessTimezone } from '@/utils/time'
@@ -76,7 +78,7 @@ import { mapGetters } from 'vuex'
 import { unlockScreen } from '@/api/login'
 import defAva from '@/assets/images/profile.jpg'
 
-export default {
+export default defineComponent({
   name: 'LockScreen',
   data() {
     return {
@@ -86,9 +88,16 @@ export default {
       isShaking: false,
       currentTime: '',
       currentDate: '',
-      timer: null,
-      animationId: null,
-      particles: [],
+      timer: undefined as number | undefined,
+      animationId: 0,
+      particles: [] as Array<{
+        x: number
+        y: number
+        r: number
+        dx: number
+        dy: number
+        alpha: number
+      }>,
     }
   },
   computed: {
@@ -98,7 +107,7 @@ export default {
     this.startClock()
     this.initParticles()
     this.$nextTick(() => {
-      this.$refs.passwordInput && this.$refs.passwordInput.focus()
+      this.$refs.passwordInput && (this.$refs.passwordInput as ElInput).focus()
     })
   },
   beforeDestroy() {
@@ -106,20 +115,21 @@ export default {
     cancelAnimationFrame(this.animationId)
   },
   methods: {
-    onAvatarError(e) {
+    onAvatarError(e: Event) {
+      if (!(e.target instanceof HTMLImageElement)) return
       e.target.src = defAva
     },
     startClock() {
       const update = () => {
         const now = new Date()
-        this.currentTime = formatBusinessTime(now, 'HH:mm:ss')
+        this.currentTime = formatBusinessTime(now, 'HH:mm:ss') || ''
         this.currentDate = new Intl.DateTimeFormat(this.$locale.locale, {
           timeZone: getBusinessTimezone(),
           dateStyle: 'full',
         }).format(now)
       }
       update()
-      this.timer = setInterval(update, 1000)
+      this.timer = window.setInterval(update, 1000)
     },
     async handleUnlock() {
       if (!this.password) {
@@ -134,15 +144,15 @@ export default {
         await this.$store.dispatch('lock/unlockScreen')
         this.$router.replace(lockPath)
       } catch (err) {
-        const msg = err.message || err.toString()
+        const msg = err instanceof Error ? err.message : String(err)
         this.showError(msg)
         this.password = ''
-        this.$refs.passwordInput && this.$refs.passwordInput.focus()
+        this.$refs.passwordInput && (this.$refs.passwordInput as ElInput).focus()
       } finally {
         this.loading = false
       }
     },
-    showError(msg) {
+    showError(msg: string) {
       this.errorMsg = msg
       this.isShaking = true
       setTimeout(() => {
@@ -158,8 +168,9 @@ export default {
     // 粒子背景
     initParticles() {
       const canvas = this.$refs.particleCanvas
-      if (!canvas) return
+      if (!(canvas instanceof HTMLCanvasElement)) return
       const ctx = canvas.getContext('2d')
+      if (!ctx) return
       const resize = () => {
         canvas.width = window.innerWidth
         canvas.height = window.innerHeight
@@ -210,7 +221,7 @@ export default {
       draw()
     },
   },
-}
+})
 </script>
 
 <style scoped>

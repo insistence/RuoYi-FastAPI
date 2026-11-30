@@ -18,10 +18,11 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import { scrollTo } from '@/utils/scroll-to'
 
-export default {
+export default defineComponent({
   name: 'Pagination',
   props: {
     total: {
@@ -38,9 +39,7 @@ export default {
     },
     pageSizes: {
       type: Array,
-      default() {
-        return [10, 20, 30, 50]
-      },
+      default: () => [10, 20, 30, 50],
     },
     // 移动端页码按钮的数量端默认值5
     pagerCount: {
@@ -69,24 +68,24 @@ export default {
   },
   computed: {
     currentPage: {
-      get() {
+      get(): number {
         return this.page
       },
-      set(val) {
+      set(val: number) {
         this.$emit('update:page', val)
       },
     },
     pageSize: {
-      get() {
+      get(): number {
         return this.limit
       },
-      set(val) {
+      set(val: number) {
         this.$emit('update:limit', val)
       },
     },
   },
   methods: {
-    handleSizeChange(val) {
+    handleSizeChange(val: number) {
       if (this.currentPage * val > this.total) {
         this.currentPage = 1
       }
@@ -95,14 +94,14 @@ export default {
         scrollTo(0, 800)
       }
     },
-    handleCurrentChange(val) {
+    handleCurrentChange(val: number) {
       this.$emit('pagination', { page: val, limit: this.pageSize })
       if (this.autoScroll) {
         scrollTo(0, 800)
       }
     },
   },
-}
+})
 </script>
 
 <style scoped>

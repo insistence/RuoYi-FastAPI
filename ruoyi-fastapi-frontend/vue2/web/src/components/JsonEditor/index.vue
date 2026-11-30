@@ -95,11 +95,20 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent, inject, markRaw } from 'vue'
+import type { editor, IDisposable } from 'monaco-editor'
+interface EditorState {
+  editor?: editor.IStandaloneCodeEditor
+  model?: editor.ITextModel
+  themeObserver?: MutationObserver
+  disposed: boolean
+  listeners: IDisposable[]
+}
 import { t } from '@/i18n/adapter'
 
 import { loadMonaco } from '@/utils/monaco'
-export default {
+export default defineComponent({
   name: 'JsonEditor',
   props: {
     value: {
@@ -116,21 +125,22 @@ export default {
     },
     validate: {
       type: Function,
-      default: (value) => JSON.parse(value),
+      default: (value: string) => JSON.parse(value),
     },
   },
-  inject: {
-    formItem: {
-      from: 'elFormItem',
-      default: null,
-    },
+  setup() {
+    const formItem = inject<{
+      validateState: string
+      validate(trigger: string, done: () => void): void
+    } | null>('elFormItem', null)
+    return { formItem, runtime: markRaw<EditorState>({ disposed: false, listeners: [] }) }
   },
   data() {
     return {
       editorReady: false,
       loadFailed: false,
       expanded: false,
-      firstMarker: undefined,
+      firstMarker: undefined as editor.IMarker | undefined,
     }
   },
   computed: {
@@ -146,7 +156,7 @@ export default {
       } catch (error) {
         return {
           valid: false,
-          message: error.message,
+          message: error instanceof Error ? error.message : String(error),
         }
       }
     },
@@ -160,30 +170,23 @@ export default {
     },
   },
   watch: {
-    value(value) {
-      if (this._model && this._model.getValue() !== value) {
-        this._model.setValue(value)
+    value(value: string) {
+      if (this.runtime.model && this.runtime.model.getValue() !== value) {
+        this.runtime.model.setValue(value)
       }
     },
-  },
-  beforeCreate() {
-    this._editor = undefined
-    this._model = undefined
-    this._themeObserver = undefined
-    this._disposed = false
-    this._listeners = []
   },
   async mounted() {
     try {
       const monaco = await loadMonaco()
-      if (this._disposed) return
-      this._model = monaco.editor.createModel(this.value, 'json')
-      this._model.updateOptions({
+      if (this.runtime.disposed) return
+      const model = (this.runtime.model = monaco.editor.createModel(this.value, 'json'))
+      this.runtime.model.updateOptions({
         tabSize: 2,
         insertSpaces: true,
       })
-      this._editor = monaco.editor.create(this.$refs.editorRef, {
-        model: this._model,
+      this.runtime.editor = monaco.editor.create(this.$refs.editorRef as HTMLElement, {
+        model: this.runtime.model,
         ariaLabel: this.displayLabel,
         automaticLayout: true,
         fontSize: 13,
@@ -211,16 +214,18 @@ export default {
           alwaysConsumeMouseWheel: false,
         },
       })
-      this._listeners.push(
-        this._editor.onDidChangeModelContent(() => this.updateValue(this._model.getValue()))
+      this.runtime.listeners.push(
+        this.runtime.editor.onDidChangeModelContent(() =>
+          this.updateValue(this.runtime.model?.getValue() ?? '')
+        )
       )
-      this._listeners.push(this._editor.onDidBlurEditorText(this.validateForm))
-      this._listeners.push(
+      this.runtime.listeners.push(this.runtime.editor.onDidBlurEditorText(this.validateForm))
+      this.runtime.listeners.push(
         monaco.editor.onDidChangeMarkers((resources) => {
-          if (resources.some((resource) => resource.toString() === this._model.uri.toString())) {
+          if (resources.some((resource) => resource.toString() === model.uri.toString())) {
             this.firstMarker = monaco.editor
               .getModelMarkers({
-                resource: this._model.uri,
+                resource: model.uri,
               })
               .filter((marker) => marker.severity === monaco.MarkerSeverity.Error)
               .sort(
@@ -232,26 +237,26 @@ export default {
         })
       )
       this.updateTheme()
-      this._themeObserver = new MutationObserver(this.updateTheme)
-      this._themeObserver.observe(document.documentElement, {
+      this.runtime.themeObserver = new MutationObserver(this.updateTheme)
+      this.runtime.themeObserver.observe(document.documentElement, {
         attributes: true,
         attributeFilter: ['class'],
       })
       this.editorReady = true
     } catch {
-      if (!this._disposed) this.loadFailed = true
+      if (!this.runtime.disposed) this.loadFailed = true
     }
   },
   beforeDestroy() {
-    this._disposed = true
-    this._themeObserver?.disconnect()
-    this._listeners.forEach((listener) => listener.dispose())
-    this._editor?.dispose()
-    this._model?.dispose()
+    this.runtime.disposed = true
+    this.runtime.themeObserver?.disconnect()
+    this.runtime.listeners.forEach((listener) => listener.dispose())
+    this.runtime.editor?.dispose()
+    this.runtime.model?.dispose()
   },
   methods: {
     /** 同步输入内容，修正后及时清除表单错误 */
-    updateValue(value) {
+    updateValue(value: string) {
       this.$emit('input', value)
       if (this.formItem?.validateState === 'error') {
         this.$nextTick(this.validateForm)
@@ -263,9 +268,9 @@ export default {
     },
     /** 格式化当前文档，保留编辑器撤销记录 */
     async formatDocument() {
-      if (!this._editor || !this.validation.valid) return
-      await this._editor.getAction('editor.action.formatDocument')?.run()
-      this._editor.focus()
+      if (!this.runtime.editor || !this.validation.valid) return
+      await this.runtime.editor.getAction('editor.action.formatDocument')?.run()
+      this.runtime.editor.focus()
     },
     /** 定位JSON语法错误，容器类型错误定位到文档开头 */
     revealError() {
@@ -274,18 +279,18 @@ export default {
         lineNumber: marker?.startLineNumber || 1,
         column: marker?.startColumn || 1,
       }
-      this._editor?.setPosition(position)
-      this._editor?.revealPositionInCenter(position)
-      this._editor?.focus()
+      this.runtime.editor?.setPosition(position)
+      this.runtime.editor?.revealPositionInCenter(position)
+      this.runtime.editor?.focus()
     },
     /** 跟随页面亮暗主题切换 */
     updateTheme() {
-      this._editor?.updateOptions({
+      this.runtime.editor?.updateOptions({
         theme: document.documentElement.classList.contains('dark') ? 'vs-dark' : 'vs',
       })
     },
   },
-}
+})
 </script>
 
 <style scoped>

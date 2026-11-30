@@ -53,7 +53,7 @@
     "unknown": "状态未知",
     "verificationFailed": "验证失败",
     "ready": "已就绪",
-    "workerSummary": "{{status}} {{count}} · 在线 {{live}} / 预期 {{expected}}"
+    "workerSummary": "{{status}} {{workers}} · 在线 {{live}} / 预期 {{expected}}"
   },
   "preparation": {
     "idle": "尚未准备",

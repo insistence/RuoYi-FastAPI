@@ -117,10 +117,10 @@
   </main>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { t } from '@/i18n/adapter'
-
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
 const props = defineProps({
   currentStep: { type: Number, default: 0 },
   steps: {
@@ -139,7 +139,7 @@ const props = defineProps({
 const productTitle = process.env.VUE_APP_TITLE
 const remainingSeconds = ref(0)
 const hasExpiry = ref(false)
-let countdownTimer
+let countdownTimer: number | undefined
 
 const applicationInitial = computed(() => {
   const name = String(props.applicationName || props.applicationId || t('common:apply')).trim()
@@ -147,13 +147,13 @@ const applicationInitial = computed(() => {
 })
 
 /** 将剩余秒数显示为分秒倒计时 */
-function formatTime(seconds) {
+function formatTime(seconds: number) {
   const value = Math.max(0, Number(seconds) || 0)
   return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`
 }
 
 /** 同步当前认证请求的剩余有效时间 */
-function resetCountdown(value) {
+function resetCountdown(value: number) {
   remainingSeconds.value = Math.max(0, Math.floor(Number(value) || 0))
   hasExpiry.value = remainingSeconds.value > 0
 }

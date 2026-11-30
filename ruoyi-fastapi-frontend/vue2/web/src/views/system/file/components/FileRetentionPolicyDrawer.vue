@@ -56,7 +56,7 @@
             prop="status"
             width="90"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag :type="scope.row.status === '0' ? 'success' : 'info'">
                 {{
                   scope.row.status === '0' ? $t('system:oauth.enable') : $t('system:oauth.disabled')
@@ -71,7 +71,7 @@
             min-width="160"
             :show-overflow-tooltip="true"
           >
-            <template slot-scope="scope">{{ scope.row.remark || '-' }}</template>
+            <template #default="scope">{{ scope.row.remark || '-' }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('common:updatedTime')"
@@ -79,7 +79,7 @@
             prop="updateTime"
             width="180"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               {{ parseTime(scope.row.updateTime) || '-' }}
             </template>
           </el-table-column>
@@ -89,7 +89,7 @@
             width="90"
             fixed="right"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tooltip
                 :content="$t('common:edit')"
                 placement="top"
@@ -194,7 +194,11 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type { FileRetentionPolicy } from '@/types/api/system/file.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import {
@@ -204,13 +208,13 @@ import {
   updateFileRetentionPolicy,
 } from '@/api/system/file'
 
-export default {
+export default defineComponent({
   name: 'FileRetentionPolicyDrawer',
   data() {
     return {
       visible: false,
       loading: false,
-      policyList: [],
+      policyList: [] as FileRetentionPolicy[],
       formOpen: false,
       editing: false,
       saving: false,
@@ -219,7 +223,7 @@ export default {
         retentionDays: 30,
         status: '0',
         remark: undefined,
-      },
+      } as Partial<FileRetentionPolicy>,
       rules: {
         businessType: [
           { required: true, message: () => t('file:messages.enterABusinessType'), trigger: 'blur' },
@@ -259,14 +263,14 @@ export default {
         status: '0',
         remark: undefined,
       })
-      this.$nextTick(() => this.$refs.form.clearValidate())
+      this.$nextTick(() => (this.$refs.form as ElForm).clearValidate())
     },
     handleAdd() {
       this.editing = false
       this.resetForm()
       this.formOpen = true
     },
-    handleEdit(row) {
+    handleEdit(row: FileRetentionPolicy) {
       this.editing = true
       Object.assign(this.form, {
         businessType: row.businessType,
@@ -275,17 +279,20 @@ export default {
         remark: row.remark,
       })
       this.formOpen = true
-      this.$nextTick(() => this.$refs.form.clearValidate())
+      this.$nextTick(() => (this.$refs.form as ElForm).clearValidate())
     },
     submit() {
-      this.$refs.form.validate((valid) => {
+      ;(this.$refs.form as ElForm).validate((valid) => {
         if (!valid) {
           return
         }
+        const { businessType, retentionDays } = this.form
+        if (!businessType || retentionDays == null) return
+        const values = { ...this.form, businessType, retentionDays }
         this.saving = true
         const submitRequest = this.editing
-          ? updateFileRetentionPolicy(this.form)
-          : addFileRetentionPolicy(this.form)
+          ? updateFileRetentionPolicy(values)
+          : addFileRetentionPolicy(values)
         submitRequest
           .then(() => {
             this.$modal.msgSuccess(
@@ -299,7 +306,7 @@ export default {
           })
       })
     },
-    handleDelete(row) {
+    handleDelete(row: FileRetentionPolicy) {
       this.$modal
         .confirm(
           t('file:messages.deleteTheRetentionPolicyForBusinessType', {
@@ -314,7 +321,7 @@ export default {
         .catch(() => {})
     },
   },
-}
+})
 </script>
 
 <style scoped>

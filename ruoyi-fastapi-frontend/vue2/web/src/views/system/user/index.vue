@@ -184,7 +184,7 @@
             v-if="columns.userName.visible"
             :show-overflow-tooltip="true"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <a
                 class="link-type"
                 style="cursor: pointer"
@@ -223,7 +223,7 @@
             key="status"
             v-if="columns.status.visible"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-switch
                 v-model="scope.row.status"
                 active-value="0"
@@ -239,7 +239,7 @@
             v-if="columns.createTime.visible"
             width="160"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <span>{{ parseTime(scope.row.createTime) }}</span>
             </template>
           </el-table-column>
@@ -249,52 +249,51 @@
             width="160"
             class-name="small-padding fixed-width"
           >
-            <template
-              slot-scope="scope"
-              v-if="scope.row.userId !== 1"
-            >
-              <el-button
-                size="mini"
-                type="text"
-                icon="el-icon-edit"
-                @click="handleUpdate(scope.row)"
-                v-hasPermi="['system:user:edit']"
-                >{{ $t('common:edit') }}</el-button
-              >
-              <el-button
-                size="mini"
-                type="text"
-                icon="el-icon-delete"
-                @click="handleDelete(scope.row)"
-                v-hasPermi="['system:user:remove']"
-                >{{ $t('common:delete') }}</el-button
-              >
-              <el-dropdown
-                size="mini"
-                @command="(command) => handleCommand(command, scope.row)"
-                v-hasPermi="['system:user:resetPwd', 'system:user:edit']"
-              >
+            <template #default="scope">
+              <template v-if="scope.row.userId !== 1">
                 <el-button
                   size="mini"
                   type="text"
-                  icon="el-icon-d-arrow-right"
-                  >{{ $t('common:more') }}</el-button
+                  icon="el-icon-edit"
+                  @click="handleUpdate(scope.row)"
+                  v-hasPermi="['system:user:edit']"
+                  >{{ $t('common:edit') }}</el-button
                 >
-                <el-dropdown-menu slot="dropdown">
-                  <el-dropdown-item
-                    command="handleResetPwd"
-                    icon="el-icon-key"
-                    v-hasPermi="['system:user:resetPwd']"
-                    >{{ $t('system:user.resetPassword') }}</el-dropdown-item
+                <el-button
+                  size="mini"
+                  type="text"
+                  icon="el-icon-delete"
+                  @click="handleDelete(scope.row)"
+                  v-hasPermi="['system:user:remove']"
+                  >{{ $t('common:delete') }}</el-button
+                >
+                <el-dropdown
+                  size="mini"
+                  @command="handleCommand($event, scope.row)"
+                  v-hasPermi="['system:user:resetPwd', 'system:user:edit']"
+                >
+                  <el-button
+                    size="mini"
+                    type="text"
+                    icon="el-icon-d-arrow-right"
+                    >{{ $t('common:more') }}</el-button
                   >
-                  <el-dropdown-item
-                    command="handleAuthRole"
-                    icon="el-icon-circle-check"
-                    v-hasPermi="['system:user:edit']"
-                    >{{ $t('layout:routes.assignRole') }}</el-dropdown-item
-                  >
-                </el-dropdown-menu>
-              </el-dropdown>
+                  <el-dropdown-menu slot="dropdown">
+                    <el-dropdown-item
+                      command="handleResetPwd"
+                      icon="el-icon-key"
+                      v-hasPermi="['system:user:resetPwd']"
+                      >{{ $t('system:user.resetPassword') }}</el-dropdown-item
+                    >
+                    <el-dropdown-item
+                      command="handleAuthRole"
+                      icon="el-icon-circle-check"
+                      v-hasPermi="['system:user:edit']"
+                      >{{ $t('layout:routes.assignRole') }}</el-dropdown-item
+                    >
+                  </el-dropdown-menu>
+                </el-dropdown>
+              </template>
             </template>
           </el-table-column>
         </el-table>
@@ -449,7 +448,7 @@
                   :key="item.postId"
                   :label="item.postName"
                   :value="item.postId"
-                  :disabled="item.status == 1"
+                  :disabled="String(item.status) === '1'"
                 ></el-option>
               </el-select>
             </el-form-item>
@@ -466,7 +465,7 @@
                   :key="item.roleId"
                   :label="item.roleName"
                   :value="item.roleId"
-                  :disabled="item.status == 1"
+                  :disabled="String(item.status) === '1'"
                 ></el-option>
               </el-select>
             </el-form-item>
@@ -512,7 +511,14 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type { UserRow, AddUser, UserPageQuery } from '@/types/api/system/user.types'
+import type { DeptTree } from '@/types/api/system/dept.types'
+import type { Post } from '@/types/api/system/post.types'
+import type { Role } from '@/types/api/system/role.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { getDisplayTimezone } from '@/utils/time'
@@ -528,12 +534,12 @@ import {
 } from '@/api/system/user'
 import Treeselect from '@riophae/vue-treeselect'
 import '@riophae/vue-treeselect/dist/vue-treeselect.css'
-import TreePanel from '@/components/TreePanel'
-import ExcelImportDialog from '@/components/ExcelImportDialog'
-import UserViewDrawer from './view'
+import TreePanel from '@/components/TreePanel/index.vue'
+import ExcelImportDialog from '@/components/ExcelImportDialog/index.vue'
+import UserViewDrawer from './view.vue'
 import passwordRule from '@/utils/passwordRule'
 
-export default {
+export default defineComponent({
   name: 'User',
   mixins: [passwordRule],
   dicts: ['sys_normal_disable', 'sys_user_sex'],
@@ -543,7 +549,7 @@ export default {
       // 遮罩层
       loading: true,
       // 选中数组
-      ids: [],
+      ids: [] as number[],
       // 非单个禁用
       single: true,
       // 非多个禁用
@@ -553,25 +559,25 @@ export default {
       // 总条数
       total: 0,
       // 用户表格数据
-      userList: null,
+      userList: null as UserRow[] | null,
       // 弹出层标题
       titleKey: '',
       // 所有部门树选项
-      deptOptions: undefined,
+      deptOptions: undefined as DeptTree[] | undefined,
       // 过滤掉已禁用部门树选项
-      enabledDeptOptions: undefined,
+      enabledDeptOptions: undefined as DeptTree[] | undefined,
       // 是否显示弹出层
       open: false,
       // 默认密码
-      initPassword: undefined,
+      initPassword: undefined as string | undefined,
       // 日期范围
-      dateRange: [],
+      dateRange: [] as string[],
       // 岗位选项
-      postOptions: [],
+      postOptions: [] as Post[],
       // 角色选项
-      roleOptions: [],
+      roleOptions: [] as Role[],
       // 表单参数
-      form: {},
+      form: {} as AddUser,
       // 查询参数
       queryParams: {
         pageNum: 1,
@@ -580,7 +586,7 @@ export default {
         phonenumber: undefined,
         status: undefined,
         deptId: undefined,
-      },
+      } as UserPageQuery & { pageNum: number; pageSize: number },
       // 列信息
       columns: {
         userId: {
@@ -687,9 +693,9 @@ export default {
       })
     },
     // 过滤禁用的部门
-    filterDisabledDept(deptList) {
+    filterDisabledDept(deptList: DeptTree[]): DeptTree[] {
       return deptList.filter((dept) => {
-        if (dept.disabled) {
+        if ('disabled' in dept && dept.disabled) {
           return false
         }
         if (dept.children && dept.children.length) {
@@ -699,17 +705,19 @@ export default {
       })
     },
     // 节点单击事件
-    handleNodeClick(data) {
+    handleNodeClick(data: DeptTree) {
       this.queryParams.deptId = data.id
       this.handleQuery()
     },
     // 用户状态修改
-    handleStatusChange(row) {
+    handleStatusChange(row: UserRow) {
+      const { userId, status } = row
+      if (userId == null || !status) return
       let text = row.status === '0' ? t('common:enable') : t('common:disable')
       this.$modal
         .confirm(t('system:confirmation.valueUserValue', { value0: text, value1: row.userName }))
         .then(function () {
-          return changeUserStatus(row.userId, row.status)
+          return changeUserStatus(userId, status)
         })
         .then(() => {
           this.$modal.msgSuccess(t('system:confirmation.valueSucceeded', { value0: text }))
@@ -751,17 +759,17 @@ export default {
       this.dateRange = []
       this.resetForm('queryForm')
       this.queryParams.deptId = undefined
-      this.$refs.deptTreeRef.setCurrentKey(null)
+      ;(this.$refs.deptTreeRef as InstanceType<typeof TreePanel>).setCurrentKey(null)
       this.handleQuery()
     },
     // 多选框选中数据
-    handleSelectionChange(selection) {
-      this.ids = selection.map((item) => item.userId)
+    handleSelectionChange(selection: UserRow[]) {
+      this.ids = selection.map((item) => item.userId).filter((id) => id != null)
       this.single = selection.length != 1
       this.multiple = !selection.length
     },
     // 更多操作触发
-    handleCommand(command, row) {
+    handleCommand(command: unknown, row: UserRow) {
       switch (command) {
         case 'handleResetPwd':
           this.handleResetPwd(row)
@@ -777,30 +785,35 @@ export default {
     handleAdd() {
       this.reset()
       getUser().then((response) => {
-        this.postOptions = response.posts
-        this.roleOptions = response.roles
+        this.postOptions = response.posts.filter((entry) => entry != null)
+        this.roleOptions = response.roles.filter((entry) => entry != null)
         this.open = true
         this.titleKey = 'system:addUser'
         this.form.password = this.initPassword
       })
     },
     /** 修改按钮操作 */
-    handleUpdate(row) {
+    handleUpdate(row?: UserRow) {
       this.reset()
-      const userId = row.userId || this.ids
+      const userId = row?.userId ?? this.ids[0]
+      if (userId == null) return
       getUser(userId).then((response) => {
-        this.form = response.data
-        this.postOptions = response.posts
-        this.roleOptions = response.roles
-        this.$set(this.form, 'postIds', response.postIds)
-        this.$set(this.form, 'roleIds', response.roleIds)
+        this.form = {
+          ...response.data,
+          postIds: response.postIds || [],
+          roleIds: response.roleIds || [],
+        }
+        this.postOptions = response.posts.filter((entry) => entry != null)
+        this.roleOptions = response.roles.filter((entry) => entry != null)
         this.open = true
         this.titleKey = 'system:editUser'
         this.form.password = undefined
       })
     },
     /** 重置密码按钮操作 */
-    handleResetPwd(row) {
+    handleResetPwd(row: UserRow) {
+      const { userId } = row
+      if (userId == null) return
       this.$prompt(
         t('system:interface.enterANewPasswordForValue', { value0: row.userName }),
         t('system:user.resetPassword'),
@@ -808,11 +821,13 @@ export default {
           confirmButtonText: t('common:confirm'),
           cancelButtonText: t('common:cancel'),
           closeOnClickModal: false,
-          inputValidator: this.pwdPromptValidator,
+          inputValidator: (value) => this.pwdPromptValidator(value) ?? true,
         }
       )
-        .then(({ value }) => {
-          resetUserPwd(row.userId, value).then(() => {
+        .then((result) => {
+          if (typeof result !== 'object') return
+          const { value } = result
+          resetUserPwd(userId, value).then(() => {
             this.$modal.msgSuccess(
               t('system:confirmation.passwordUpdatedTheNewPasswordIsValue', { value0: value })
             )
@@ -821,13 +836,13 @@ export default {
         .catch(() => {})
     },
     /** 分配角色操作 */
-    handleAuthRole(row) {
+    handleAuthRole(row: UserRow) {
       const userId = row.userId
       this.$router.push('/system/user-auth/role/' + userId)
     },
     /** 提交按钮 */
     submitForm() {
-      this.$refs['form'].validate((valid) => {
+      ;(this.$refs.form as ElForm).validate((valid) => {
         if (valid) {
           if (this.form.userId != undefined) {
             updateUser(this.form).then(() => {
@@ -846,8 +861,8 @@ export default {
       })
     },
     /** 删除按钮操作 */
-    handleDelete(row) {
-      const userIds = row.userId || this.ids
+    handleDelete(row?: UserRow) {
+      const userIds = row?.userId ?? this.ids
       this.$modal
         .confirm(t('system:confirmation.deleteUsersWithIDsValue', { value0: userIds }))
         .then(function () {
@@ -870,13 +885,14 @@ export default {
       )
     },
     /** 详情按钮操作 */
-    handleViewData(row) {
-      this.$refs.userViewRef.open(row.userId)
+    handleViewData(row: UserRow) {
+      if (row.userId != null)
+        (this.$refs.userViewRef as InstanceType<typeof UserViewDrawer>).open(row.userId)
     },
     /** 导入按钮操作 */
     handleImport() {
-      this.$refs.importUserRef.open()
+      ;(this.$refs.importUserRef as InstanceType<typeof ExcelImportDialog>).open()
     },
   },
-}
+})
 </script>

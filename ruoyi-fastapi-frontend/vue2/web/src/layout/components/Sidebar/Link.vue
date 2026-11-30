@@ -7,10 +7,11 @@
   </component>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import { isExternal } from '@/utils/validate'
 
-export default {
+export default defineComponent({
   props: {
     to: {
       type: [String, Object],
@@ -19,7 +20,7 @@ export default {
   },
   computed: {
     isExternal() {
-      return isExternal(this.to)
+      return typeof this.to === 'string' && isExternal(this.to)
     },
     type() {
       if (this.isExternal) {
@@ -29,7 +30,7 @@ export default {
     },
   },
   methods: {
-    linkProps(to) {
+    linkProps(to: string | object) {
       if (this.isExternal) {
         return {
           href: to,
@@ -42,5 +43,5 @@ export default {
       }
     },
   },
-}
+})
 </script>

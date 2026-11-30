@@ -1,17 +1,36 @@
-<script>
+<script lang="tsx">
+import Vue, { type CreateElement, type PropType, type VNode, type VNodeChildren } from 'vue'
+import type { FieldConfig, FormConfig, Layout } from '@/types/utils/generator/types'
+
+interface DrawingItem extends Vue {
+  activeId?: number
+  formConf: FormConfig
+}
+type Draw = (
+  this: DrawingItem,
+  h: CreateElement,
+  element: FieldConfig,
+  index: number,
+  parent: FieldConfig[]
+) => VNode
 import draggable from 'vuedraggable'
 import { t } from '@/i18n/adapter'
 import render from '@/utils/generator/render'
 
 const components = {
-  itemBtns(h, element, index, parent) {
-    const { copyItem, deleteItem } = this.$listeners
+  itemBtns(
+    this: DrawingItem,
+    h: CreateElement,
+    element: FieldConfig,
+    index: number,
+    parent: FieldConfig[]
+  ) {
     return [
       <span
         class="drawing-item-copy"
         title={t('common:action.copy')}
-        onClick={(event) => {
-          copyItem(element, parent)
+        onClick={(event: MouseEvent) => {
+          this.$emit('copyItem', element, parent)
           event.stopPropagation()
         }}
       >
@@ -20,8 +39,8 @@ const components = {
       <span
         class="drawing-item-delete"
         title={t('common:action.delete')}
-        onClick={(event) => {
-          deleteItem(index, parent)
+        onClick={(event: MouseEvent) => {
+          this.$emit('deleteItem', index, parent)
           event.stopPropagation()
         }}
       >
@@ -30,9 +49,8 @@ const components = {
     ]
   },
 }
-const layouts = {
+const layouts: Record<Layout, Draw> = {
   colFormItem(h, element, index, parent) {
-    const { activeItem } = this.$listeners
     let className =
       this.activeId === element.formId ? 'drawing-item active-from-item' : 'drawing-item'
     if (this.formConf.unFocusedComponentBorder) className += ' unfocus-bordered'
@@ -40,8 +58,8 @@ const layouts = {
       <el-col
         span={element.span}
         class={className}
-        nativeOnClick={(event) => {
-          activeItem(element)
+        nativeOnClick={(event: MouseEvent) => {
+          this.$emit('activeItem', element)
           event.stopPropagation()
         }}
       >
@@ -53,20 +71,19 @@ const layouts = {
           <render
             key={element.renderKey}
             conf={element}
-            onInput={(event) => {
+            onInput={(event: FieldConfig['defaultValue']) => {
               this.$set(element, 'defaultValue', event)
             }}
           />
         </el-form-item>
-        {components.itemBtns.apply(this, arguments)}
+        {components.itemBtns.call(this, h, element, index, parent)}
       </el-col>
     )
   },
   rowFormItem(h, element, index, parent) {
-    const { activeItem } = this.$listeners
     const className =
       this.activeId === element.formId ? 'drawing-row-item active-from-item' : 'drawing-row-item'
-    let child = renderChildren.apply(this, arguments)
+    let child: VNode | VNodeChildren = renderChildren.call(this, h, element)
     if (element.type === 'flex') {
       child = (
         <el-row
@@ -83,8 +100,8 @@ const layouts = {
         <el-row
           gutter={element.gutter}
           class={className}
-          nativeOnClick={(event) => {
-            activeItem(element)
+          nativeOnClick={(event: MouseEvent) => {
+            this.$emit('activeItem', element)
             event.stopPropagation()
           }}
         >
@@ -97,41 +114,48 @@ const layouts = {
           >
             {child}
           </draggable>
-          {components.itemBtns.apply(this, arguments)}
+          {components.itemBtns.call(this, h, element, index, parent)}
         </el-row>
       </el-col>
     )
   },
 }
 
-function renderChildren(h, element, index, parent) {
+function renderChildren(this: DrawingItem, h: CreateElement, element: FieldConfig): VNode[] | null {
   if (!Array.isArray(element.children)) return null
-  return element.children.map((el, i) => {
-    const layout = layouts[el.layout]
+  const children = element.children
+  return children.map((el, i) => {
+    const layout = layouts[el.layout ?? 'colFormItem']
     if (layout) {
-      return layout.call(this, h, el, i, element.children)
+      return layout.call(this, h, el, i, children)
     }
-    return layoutIsNotFound()
+    return layoutIsNotFound(el.layout)
   })
 }
 
-function layoutIsNotFound() {
-  throw new Error(`没有与${this.element.layout}匹配的layout`)
+function layoutIsNotFound(layout?: string): never {
+  throw new Error(`没有与${layout}匹配的layout`)
 }
 
-export default {
+export default Vue.extend({
   components: {
     render,
     draggable,
   },
-  props: ['element', 'index', 'drawingList', 'activeId', 'formConf'],
+  props: {
+    element: { type: Object as PropType<FieldConfig>, required: true },
+    index: { type: Number, required: true },
+    drawingList: { type: Array as PropType<FieldConfig[]>, required: true },
+    activeId: Number,
+    formConf: { type: Object as PropType<FormConfig>, required: true },
+  },
   render(h) {
-    const layout = layouts[this.element.layout]
+    const layout = layouts[this.element.layout ?? 'colFormItem']
 
     if (layout) {
       return layout.call(this, h, this.element, this.index, this.drawingList)
     }
-    return layoutIsNotFound()
+    return layoutIsNotFound(this.element.layout)
   },
-}
+})
 </script>

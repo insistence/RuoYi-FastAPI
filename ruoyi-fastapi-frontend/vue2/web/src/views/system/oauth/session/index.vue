@@ -110,7 +110,7 @@
         <el-table-column
           type="selection"
           width="48"
-          :selectable="(row) => row.status !== 'revoked'"
+          :selectable="selectable"
         />
         <el-table-column
           :label="$t('system:user.user')"
@@ -288,6 +288,7 @@
 
     <el-drawer
       custom-class="oauth-overlay"
+      v-if="detail"
       :visible.sync="detailOpen"
       :title="$t('oauth:session.signInSessionDetails')"
       size="min(640px, 92vw)"
@@ -364,30 +365,33 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import { t } from '@/i18n/adapter'
 
 export default { name: 'OAuthSession' }
 </script>
 
-<script setup>
+<script setup lang="ts">
+import type { SsoSession, SessionPageQuery } from '@/types/api/system/oauthSession.types'
+import type { AuthorizationStatus } from '@/types/api/system/oauthTypes.types'
 import { getCurrentInstance, reactive, ref } from 'vue'
 import { getOAuthSession, listOAuthSessions, revokeOAuthSessions } from '@/api/system/oauthSession'
 import PageFrame from '@/components/OAuthWorkspace/PageFrame.vue'
 
-const { proxy } = getCurrentInstance()
-const rows = ref([])
-const selected = ref([])
+type DisplayRow = SsoSession & { userName?: string }
+const { proxy } = getCurrentInstance()!
+const rows = ref<SsoSession[]>([])
+const selected = ref<SsoSession[]>([])
 const total = ref(0)
 const loading = ref(false)
 const revoking = ref(false)
 const showSearch = ref(true)
 const revokeOpen = ref(false)
 const detailOpen = ref(false)
-const revokeIds = ref([])
+const revokeIds = ref<string[]>([])
 const reason = ref('')
-const detail = ref({})
-const queryParams = reactive({
+const detail = ref<DisplayRow | null>(null)
+const queryParams = reactive<SessionPageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   userId: undefined,
@@ -396,7 +400,7 @@ const queryParams = reactive({
 })
 
 /** 缩略显示会话标识 */
-function shortId(value, size = 12) {
+function shortId(value: string | null | undefined, size = 12) {
   if (!value) {
     return '—'
   }
@@ -404,7 +408,8 @@ function shortId(value, size = 12) {
 }
 
 /** 获取会话状态名称 */
-function statusText(value) {
+function statusText(value: AuthorizationStatus | undefined) {
+  if (!value) return t('oauth:shared.unknownStatus')
   return (
     {
       active: t('oauth:session.online'),
@@ -415,13 +420,14 @@ function statusText(value) {
 }
 
 /** 获取会话状态标签类型 */
-function statusType(value) {
-  return { active: 'success', revoked: 'danger', expired: 'info' }[value] || 'info'
+function statusType(value: AuthorizationStatus | undefined) {
+  if (!value) return 'info'
+  return ({ active: 'success', revoked: 'danger', expired: 'info' } as const)[value] || 'info'
 }
 
 /** 获取认证方式的展示名称 */
-function authMethodText(methods = []) {
-  const labels = {
+function authMethodText(methods: string[] = []) {
+  const labels: Record<string, string> = {
     pwd: t('oauth:session.passwordSignIn'),
     password: t('oauth:session.passwordSignIn'),
     otp: t('oauth:session.oneTimeCode'),
@@ -459,7 +465,11 @@ function resetQuery() {
 }
 
 /** 打开会话下线对话框 */
-function openRevoke(row) {
+function selectable(row: SsoSession) {
+  return row.status !== 'revoked'
+}
+
+function openRevoke(row?: SsoSession) {
   revokeIds.value = row ? [row.sid] : selected.value.map((item) => item.sid)
   reason.value = ''
   revokeOpen.value = true
@@ -481,7 +491,7 @@ async function revoke() {
 }
 
 /** 查询并展示会话详情 */
-async function showDetail(row) {
+async function showDetail(row: SsoSession) {
   const response = await getOAuthSession(row.sid)
   detail.value = response.data
   detailOpen.value = true

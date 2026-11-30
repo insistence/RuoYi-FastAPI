@@ -5,13 +5,16 @@
   </div>
 </template>
 
-<script setup name="PluginReleaseStatus">
+<script setup name="PluginReleaseStatus" lang="ts">
+import type { PropType } from 'vue'
+import type { Plugin } from '@/types/api/system/plugin.types'
+
 import { computed } from 'vue'
 import { getPluginReleaseView } from '@/utils/pluginReleaseDisplay'
 
 const props = defineProps({
   plugin: {
-    type: Object,
+    type: Object as PropType<Partial<Plugin>>,
     required: true,
   },
 })

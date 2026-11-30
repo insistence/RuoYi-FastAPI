@@ -1029,8 +1029,9 @@
   </div>
 </template>
 
-<script>
-export default {
+<script lang="ts">
+import { defineComponent } from 'vue'
+export default defineComponent({
   name: 'Index',
   data() {
     return {
@@ -1039,11 +1040,11 @@ export default {
     }
   },
   methods: {
-    goTarget(href) {
+    goTarget(href: string) {
       window.open(href, '_blank')
     },
   },
-}
+})
 </script>
 
 <style scoped lang="scss">

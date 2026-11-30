@@ -106,14 +106,14 @@
             min-width="130"
             :show-overflow-tooltip="true"
           >
-            <template slot-scope="scope">{{ scope.row.installedVersion || '-' }}</template>
+            <template #default="scope">{{ scope.row.installedVersion || '-' }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('pluginAdmin:messages.installationStatus')"
             width="100"
             align="center"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag :type="getDependencyTagType(scope.row)">{{
                 formatDependencyInstalled(scope.row)
               }}</el-tag>
@@ -124,7 +124,7 @@
             width="100"
             align="center"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag :type="getDependencyTagType(scope.row)">{{
                 formatDependencyVersionSatisfied(scope.row)
               }}</el-tag>
@@ -167,7 +167,7 @@
             :label="$t('monitor:messages.command')"
             min-width="300"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <div class="dependency-command-cell">
                 <span class="dependency-command-text">{{ scope.row.commandText || '-' }}</span>
                 <el-tooltip
@@ -237,7 +237,7 @@
             width="90"
             align="center"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag :type="scope.row.allowed ? 'success' : 'danger'">{{
                 scope.row.allowed ? $t('common:allow') : $t('pluginAdmin:expression.blocked')
               }}</el-tag>
@@ -248,21 +248,21 @@
             min-width="120"
             :show-overflow-tooltip="true"
           >
-            <template slot-scope="scope">{{ scope.row.lockedVersion || '-' }}</template>
+            <template #default="scope">{{ scope.row.lockedVersion || '-' }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('pluginAdmin:messages.offlineArtifacts')"
             min-width="220"
             :show-overflow-tooltip="true"
           >
-            <template slot-scope="scope">{{ scope.row.artifactPath || '-' }}</template>
+            <template #default="scope">{{ scope.row.artifactPath || '-' }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('common:description')"
             min-width="260"
             :show-overflow-tooltip="true"
           >
-            <template slot-scope="scope">{{ formatPolicyItemMessage(scope.row) }}</template>
+            <template #default="scope">{{ formatPolicyItemMessage(scope.row) }}</template>
           </el-table-column>
         </el-table>
       </el-tab-pane>
@@ -291,9 +291,16 @@
   </el-dialog>
 </template>
 
-<script setup name="PluginDependencyDialog">
-import { t } from '@/i18n/adapter'
+<script setup name="PluginDependencyDialog" lang="ts">
+import type { PropType } from 'vue'
+import type {
+  PluginDependencyPayload,
+  PluginCapability,
+  PluginDependencyItem,
+} from '@/types/api/system/plugin.operations'
 
+import type { PluginDependencyPolicyItem } from '@/types/api/system/plugin.operations'
+import { t } from '@/i18n/adapter'
 import { computed } from 'vue'
 import { Message } from 'element-ui'
 
@@ -303,7 +310,7 @@ const props = defineProps({
     default: false,
   },
   result: {
-    type: Object,
+    type: Object as PropType<PluginDependencyPayload>,
     default: () => ({}),
   },
   loading: {
@@ -311,23 +318,25 @@ const props = defineProps({
     default: false,
   },
   isCapabilityOperationBlocked: {
-    type: Function,
+    type: Function as PropType<
+      (capability: PluginCapability | null | undefined, operation: string) => boolean
+    >,
     required: true,
   },
   formatBoolean: {
-    type: Function,
+    type: Function as PropType<(value?: boolean | null) => string>,
     required: true,
   },
   getDependencyTagType: {
-    type: Function,
+    type: Function as PropType<(row: PluginDependencyItem) => 'info' | 'success' | 'danger'>,
     required: true,
   },
   formatDependencyInstalled: {
-    type: Function,
+    type: Function as PropType<(row: PluginDependencyItem) => string>,
     required: true,
   },
   formatDependencyVersionSatisfied: {
-    type: Function,
+    type: Function as PropType<(row: PluginDependencyItem) => string>,
     required: true,
   },
 })
@@ -388,11 +397,11 @@ const canInstall = computed(() => {
   )
 })
 
-function formatPolicyList(items) {
+function formatPolicyList(items: string[] | null | undefined) {
   return Array.isArray(items) && items.length ? items.join('；') : '-'
 }
 
-function formatPlanCount(result) {
+function formatPlanCount(result: { planCount?: number | null; plan?: unknown[] }) {
   return result.planCount === null || result.planCount === undefined
     ? Array.isArray(result.plan)
       ? result.plan.length
@@ -400,7 +409,7 @@ function formatPlanCount(result) {
     : result.planCount
 }
 
-function formatPolicyItemMessage(item) {
+function formatPolicyItemMessage(item: PluginDependencyPolicyItem) {
   return formatPolicyList([
     ...(Array.isArray(item.reasons) ? item.reasons : []),
     ...(Array.isArray(item.requirements) ? item.requirements : []),
@@ -408,7 +417,7 @@ function formatPolicyItemMessage(item) {
   ])
 }
 
-function copyDependencyCommand(commandText) {
+function copyDependencyCommand(commandText: string | null | undefined) {
   if (!commandText) {
     return
   }
@@ -421,7 +430,7 @@ function copyDependencyCommand(commandText) {
     })
 }
 
-async function copyText(text) {
+async function copyText(text: string) {
   if (navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(text)
     return

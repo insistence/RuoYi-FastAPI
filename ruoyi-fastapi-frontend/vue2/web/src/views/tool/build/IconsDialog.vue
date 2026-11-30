@@ -33,18 +33,19 @@
     </el-dialog>
   </div>
 </template>
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import iconList from '@/utils/generator/icon.json'
 
 const originList = iconList.map((name) => `el-icon-${name}`)
 
-export default {
+export default defineComponent({
   inheritAttrs: false,
-  props: ['current'],
+  props: { current: String },
   data() {
     return {
-      iconList: originList,
-      active: null,
+      iconList: originList as string[],
+      active: undefined as string | undefined,
       key: '',
     }
   },
@@ -63,13 +64,13 @@ export default {
       this.key = ''
     },
     onClose() {},
-    onSelect(icon) {
+    onSelect(icon: string) {
       this.active = icon
       this.$emit('select', icon)
       this.$emit('update:visible', false)
     },
   },
-}
+})
 </script>
 <style lang="scss" scoped>
 .icon-ul {

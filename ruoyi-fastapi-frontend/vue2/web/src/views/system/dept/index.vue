@@ -113,7 +113,7 @@
         :label="$t('common:sort')"
         width="200"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-input-number
             v-model="scope.row.orderNum"
             controls-position="right"
@@ -128,7 +128,7 @@
         :label="$t('common:status')"
         width="100"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <dict-tag
             :options="dict.type.sys_normal_disable"
             :value="scope.row.status"
@@ -141,7 +141,7 @@
         prop="createTime"
         width="200"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
@@ -150,7 +150,7 @@
         align="center"
         class-name="small-padding fixed-width"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-button
             size="mini"
             type="text"
@@ -305,7 +305,12 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type { Dept, DeptQuery } from '@/types/api/system/dept.types'
+type DeptNode = Dept & { children?: DeptNode[] }
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import {
@@ -320,7 +325,7 @@ import {
 import Treeselect from '@riophae/vue-treeselect'
 import '@riophae/vue-treeselect/dist/vue-treeselect.css'
 
-export default {
+export default defineComponent({
   name: 'Dept',
   dicts: ['sys_normal_disable'],
   components: { Treeselect },
@@ -331,9 +336,9 @@ export default {
       // 显示搜索条件
       showSearch: true,
       // 表格树数据
-      deptList: [],
+      deptList: [] as DeptNode[],
       // 部门树选项
-      deptOptions: [],
+      deptOptions: [] as DeptNode[],
       // 弹出层标题
       titleKey: '',
       // 是否显示弹出层
@@ -343,14 +348,14 @@ export default {
       // 重新渲染表格状态
       refreshTable: true,
       // 记录原始排序，用于对比变更
-      originalOrders: {},
+      originalOrders: {} as Record<number, number | null | undefined>,
       // 查询参数
       queryParams: {
         deptName: undefined,
         status: undefined,
-      },
+      } as DeptQuery,
       // 表单参数
-      form: {},
+      form: {} as Dept & { parentName?: string | null },
       // 表单校验
       rules: {
         parentId: [
@@ -398,7 +403,7 @@ export default {
       })
     },
     /** 转换部门数据结构 */
-    normalizer(node) {
+    normalizer(node: DeptNode) {
       if (node.children && !node.children.length) {
         delete node.children
       }
@@ -437,7 +442,7 @@ export default {
       this.handleQuery()
     },
     /** 新增按钮操作 */
-    handleAdd(row) {
+    handleAdd(row?: Dept) {
       this.reset()
       if (row != undefined) {
         this.form.parentId = row.deptId
@@ -457,13 +462,15 @@ export default {
       })
     },
     /** 修改按钮操作 */
-    handleUpdate(row) {
+    handleUpdate(row: Dept) {
+      const { deptId } = row
+      if (deptId == null) return
       this.reset()
-      getDept(row.deptId).then((response) => {
+      getDept(deptId).then((response) => {
         this.form = response.data
         this.open = true
         this.titleKey = 'system:editDepartment'
-        listDeptExcludeChild(row.deptId).then((response) => {
+        listDeptExcludeChild(deptId).then((response) => {
           this.deptOptions = this.handleTree(response.data, 'deptId')
           if (this.deptOptions.length == 0) {
             const noResultsOptions = {
@@ -478,7 +485,7 @@ export default {
     },
     /** 提交按钮 */
     submitForm() {
-      this.$refs['form'].validate((valid) => {
+      ;(this.$refs.form as ElForm).validate((valid) => {
         if (valid) {
           if (this.form.deptId != undefined) {
             updateDept(this.form).then(() => {
@@ -497,9 +504,9 @@ export default {
       })
     },
     /** 递归记录原始排序 */
-    recordOriginalOrders(list) {
+    recordOriginalOrders(list: DeptNode[]) {
       list.forEach((item) => {
-        this.originalOrders[item.deptId] = item.orderNum
+        if (item.deptId != null) this.originalOrders[item.deptId] = item.orderNum
         if (item.children && item.children.length) {
           this.recordOriginalOrders(item.children)
         }
@@ -507,11 +514,15 @@ export default {
     },
     /** 保存排序 */
     handleSaveSort() {
-      const changedDeptIds = []
-      const changedOrderNums = []
-      const collectChanged = (list) => {
+      const changedDeptIds: number[] = []
+      const changedOrderNums: number[] = []
+      const collectChanged = (list: DeptNode[]) => {
         list.forEach((item) => {
-          if (String(this.originalOrders[item.deptId]) !== String(item.orderNum)) {
+          if (
+            item.deptId != null &&
+            item.orderNum != null &&
+            String(this.originalOrders[item.deptId]) !== String(item.orderNum)
+          ) {
             changedDeptIds.push(item.deptId)
             changedOrderNums.push(item.orderNum)
           }
@@ -534,11 +545,13 @@ export default {
       })
     },
     /** 删除按钮操作 */
-    handleDelete(row) {
+    handleDelete(row: Dept) {
+      const { deptId } = row
+      if (deptId == null) return
       this.$modal
         .confirm(t('system:confirmation.deleteValue', { value0: row.deptName }))
         .then(function () {
-          return delDept(row.deptId)
+          return delDept(deptId)
         })
         .then(() => {
           this.getList()
@@ -547,5 +560,5 @@ export default {
         .catch(() => {})
     },
   },
-}
+})
 </script>

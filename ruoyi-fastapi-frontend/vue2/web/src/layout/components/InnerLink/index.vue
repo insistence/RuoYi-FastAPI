@@ -13,8 +13,9 @@
   </div>
 </template>
 
-<script>
-export default {
+<script lang="ts">
+import { defineComponent } from 'vue'
+export default defineComponent({
   props: {
     src: {
       type: String,
@@ -31,21 +32,12 @@ export default {
     }
   },
   mounted() {
-    var _this = this
-    const iframeId = ('#' + this.iframeId).replace(/\//g, '\\/')
-    const iframe = document.querySelector(iframeId)
-    // iframe页面loading控制
-    if (iframe.attachEvent) {
-      this.loading = true
-      iframe.attachEvent('onload', function () {
-        _this.loading = false
-      })
-    } else {
-      this.loading = true
-      iframe.onload = function () {
-        _this.loading = false
-      }
+    const iframe = document.getElementById(this.iframeId ?? '')
+    if (!(iframe instanceof HTMLIFrameElement)) return
+    this.loading = true
+    iframe.onload = () => {
+      this.loading = false
     }
   },
-}
+})
 </script>

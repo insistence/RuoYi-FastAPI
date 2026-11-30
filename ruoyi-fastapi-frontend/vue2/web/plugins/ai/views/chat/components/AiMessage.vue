@@ -47,7 +47,7 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import { t } from '../../../i18n'
 import { defineComponent, ref, computed } from 'vue'
 

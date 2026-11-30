@@ -119,9 +119,9 @@
   </section>
 </template>
 
-<script setup name="PluginConfigStatus">
+<script setup name="PluginConfigStatus" lang="ts">
+import type { PluginConfigStatus } from '@/types/api/system/plugin.types'
 import { t } from '@/i18n/adapter'
-
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { getPluginConfigStatus } from '@/api/system/plugin'
 
@@ -129,11 +129,11 @@ const props = defineProps({
   pluginId: { type: String, required: true },
   refreshKey: { type: Number, default: 0 },
 })
-const data = ref(null)
+const data = ref<PluginConfigStatus | null>(null)
 const loading = ref(false)
 const error = ref('')
 let revision = 0
-let controller
+let controller: AbortController | undefined
 const statusText = computed(() => {
   if (data.value?.state === 'restart_required')
     return t(

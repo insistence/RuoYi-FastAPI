@@ -87,34 +87,36 @@
   </el-drawer>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { Notice } from '@/types/api/system/notice.types'
 import { getNotice } from '@/api/system/notice'
 import { sanitizeNoticeHtml } from '@/utils/noticeHtml'
 
-export default {
+export default defineComponent({
   name: 'NoticeDetailView',
   data() {
     return {
       visible: false,
       loading: false,
-      detail: null,
+      detail: null as Notice | null,
     }
   },
   computed: {
     safeContent() {
-      return sanitizeNoticeHtml(this.detail && this.detail.noticeContent)
+      return sanitizeNoticeHtml(this.detail?.noticeContent ?? '')
     },
     isStatusNormal() {
       const s = this.detail && this.detail.status
-      return s === '0' || s === 0
+      return String(s) === '0'
     },
     hasContent() {
-      const c = this.detail && this.detail.noticeContent
+      const c = this.detail?.noticeContent ?? ''
       return c != null && String(c).trim() !== ''
     },
   },
   methods: {
-    open(payload) {
+    open(payload: Notice | number) {
       let id = null
       let preset = null
       if (payload != null && typeof payload === 'object') {
@@ -130,7 +132,7 @@ export default {
         this.detail = preset
         return
       }
-      if (id == null || id === '') {
+      if (id == null) {
         this.detail = null
         return
       }
@@ -153,7 +155,7 @@ export default {
       this.loading = false
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

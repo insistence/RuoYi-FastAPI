@@ -191,7 +191,7 @@
         align="center"
         prop="status"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <dict-tag
             :options="dict.type.sys_common_status"
             :value="scope.row.status"
@@ -212,7 +212,7 @@
         :sort-orders="['descending', 'ascending']"
         width="180"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ parseTime(scope.row.loginTime) }}</span>
         </template>
       </el-table-column>
@@ -228,13 +228,17 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElTable } from 'element-ui/types/table'
+import type { LoginLogPageQuery, Logininfor } from '@/types/api/monitor/log.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { getDisplayTimezone } from '@/utils/time'
 import { list, delLogininfor, cleanLogininfor, unlockLogininfor } from '@/api/monitor/logininfor'
 
-export default {
+export default defineComponent({
   name: 'Logininfor',
   dicts: ['sys_common_status'],
   data() {
@@ -242,7 +246,7 @@ export default {
       // 遮罩层
       loading: true,
       // 选中数组
-      ids: [],
+      ids: [] as number[],
       // 非单个禁用
       single: true,
       // 非多个禁用
@@ -254,9 +258,9 @@ export default {
       // 总条数
       total: 0,
       // 表格数据
-      list: [],
+      list: [] as Logininfor[],
       // 日期范围
-      dateRange: [],
+      dateRange: [] as string[],
       // 默认排序
       defaultSort: { prop: 'loginTime', order: 'descending' },
       // 查询参数
@@ -266,7 +270,7 @@ export default {
         ipaddr: undefined,
         userName: undefined,
         status: undefined,
-      },
+      } as LoginLogPageQuery,
     }
   },
   created() {
@@ -297,24 +301,24 @@ export default {
       this.dateRange = []
       this.resetForm('queryForm')
       this.queryParams.pageNum = 1
-      this.$refs.tables.sort(this.defaultSort.prop, this.defaultSort.order)
+      ;(this.$refs.tables as ElTable).sort(this.defaultSort.prop, this.defaultSort.order)
     },
     /** 多选框选中数据 */
-    handleSelectionChange(selection) {
-      this.ids = selection.map((item) => item.infoId)
+    handleSelectionChange(selection: Logininfor[]) {
+      this.ids = selection.map((item) => item.infoId).filter((id) => id != null)
       this.single = selection.length != 1
       this.multiple = !selection.length
-      this.selectName = selection.map((item) => item.userName)
+      this.selectName = selection[0]?.userName ?? ''
     },
     /** 排序触发事件 */
-    handleSortChange(column, prop, order) {
+    handleSortChange(column: { prop: string | null; order: 'ascending' | 'descending' | null }) {
       this.queryParams.orderByColumn = column.prop
       this.queryParams.isAsc = column.order
       this.getList()
     },
     /** 删除按钮操作 */
-    handleDelete(row) {
-      const infoIds = row.infoId || this.ids
+    handleDelete(row?: Logininfor) {
+      const infoIds = row?.infoId ?? this.ids
       this.$modal
         .confirm(t('monitor:confirmation.deleteSignInRecordsWithIDsValue', { value0: infoIds }))
         .then(function () {
@@ -363,5 +367,5 @@ export default {
       )
     },
   },
-}
+})
 </script>

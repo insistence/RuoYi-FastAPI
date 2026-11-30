@@ -143,13 +143,15 @@
   </AuthCenterShell>
 </template>
 
-<script>
+<script lang="ts">
 import { t } from '@/i18n/adapter'
 
 export default { name: 'AuthCenterChangePassword' }
 </script>
 
-<script setup>
+<script setup lang="ts">
+import type { InteractionView } from '@/types/api/authCenter.types'
+import type { ElForm as FormInstance } from 'element-ui/types/form'
 import { computed, getCurrentInstance, reactive, ref } from 'vue'
 import { getInteraction, submitInteractionPasswordChange } from '@/api/authCenter'
 import { usePasswordRule } from '@/utils/passwordRule'
@@ -158,9 +160,9 @@ import { useInteractionContext } from './useInteraction'
 
 const { interactionId, csrfToken, goToAction, followServerRedirect } = useInteractionContext()
 const { pwdChrType, infoPwdValidator } = usePasswordRule()
-const router = getCurrentInstance().proxy.$router
-const passwordRef = ref()
-const interaction = ref({})
+const router = getCurrentInstance()!.proxy.$router
+const passwordRef = ref<FormInstance>()
+const interaction = ref<Partial<InteractionView>>({})
 const initializing = ref(true)
 const submitting = ref(false)
 const errorMessage = ref('')
@@ -211,7 +213,7 @@ const strengthLabel = computed(
     ][strengthLevel.value]
 )
 
-const validateNewPassword = (_rule, value, callback) => {
+const validateNewPassword = (_rule: unknown, value: string, callback: (error?: Error) => void) => {
   if (value && value === form.oldPassword) {
     return callback(
       new Error(t('authCenter:password.theNewPasswordMustDifferFromTheCurrentPassword'))
@@ -219,7 +221,7 @@ const validateNewPassword = (_rule, value, callback) => {
   }
   callback()
 }
-const validateConfirmation = (_rule, value, callback) => {
+const validateConfirmation = (_rule: unknown, value: string, callback: (error?: Error) => void) => {
   if (!value) {
     return callback(new Error(t('authCenter:password.enterTheNewPasswordAgain')))
   }
@@ -253,7 +255,7 @@ async function initialize() {
     }
   } catch (error) {
     fatal(
-      error?.message ||
+      (error instanceof Error && error.message) ||
         t('authCenter:shared.theAuthenticationRequestHasExpiredReturnToTheAppAndSignIn')
     )
   } finally {
@@ -287,14 +289,15 @@ async function submit() {
   } catch (error) {
     form.oldPassword = ''
     errorMessage.value =
-      error?.message || t('auth:interface.passwordUpdateFailedCheckTheFormAndTryAgain')
+      (error instanceof Error && error.message) ||
+      t('auth:interface.passwordUpdateFailedCheckTheFormAndTryAgain')
   } finally {
     submitting.value = false
   }
 }
 
 /** 跳转到认证错误页面 */
-function fatal(message) {
+function fatal(message: string) {
   router.replace({ path: '/auth-center/error', query: { message } })
 }
 initialize()

@@ -97,14 +97,23 @@
   </el-dialog>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type {
+  FileAclSubjectOption,
+  TransferFile,
+  FileInfoDisplay,
+} from '@/types/api/system/file.types'
+import type { DeptTree } from '@/types/api/system/dept.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import Treeselect from '@riophae/vue-treeselect'
 import '@riophae/vue-treeselect/dist/vue-treeselect.css'
 import { getFileAclDeptTree, searchFileAclSubjects, transferFile } from '@/api/system/file'
 
-export default {
+export default defineComponent({
   name: 'FileTransferDialog',
   components: { Treeselect },
   data() {
@@ -114,14 +123,14 @@ export default {
       userLoading: false,
       fileIds: '',
       fileName: '',
-      userOptions: [],
-      deptOptions: [],
+      userOptions: [] as FileAclSubjectOption[],
+      deptOptions: [] as DeptTree[],
       form: {
         ownerUserId: undefined,
         deptId: undefined,
         retainUploaderAccess: true,
         reason: undefined,
-      },
+      } as Partial<TransferFile>,
       rules: {
         ownerUserId: [
           { required: true, message: () => t('file:messages.selectANewOwner'), trigger: 'change' },
@@ -144,14 +153,14 @@ export default {
     }
   },
   methods: {
-    normalizer(node) {
+    normalizer(node: DeptTree) {
       return {
         id: node.id,
         label: node.label,
         children: node.children,
       }
     },
-    open(row, selectedIds) {
+    open(row: FileInfoDisplay | undefined, selectedIds: string[]) {
       const isSingle = row && row.fileId
       this.fileIds = isSingle ? row.fileId : selectedIds.join(',')
       this.fileName = isSingle
@@ -165,13 +174,13 @@ export default {
       })
       this.userOptions = []
       this.visible = true
-      this.$nextTick(() => this.$refs.form.clearValidate())
+      this.$nextTick(() => (this.$refs.form as ElForm).clearValidate())
       getFileAclDeptTree().then((response) => {
         this.deptOptions = response.data
       })
       this.searchUsers('')
     },
-    searchUsers(keyword) {
+    searchUsers(keyword: string) {
       this.userLoading = true
       searchFileAclSubjects({ subjectType: 'user', keyword })
         .then((response) => {
@@ -181,24 +190,26 @@ export default {
           this.userLoading = false
         })
     },
-    handleUserVisible(visible) {
+    handleUserVisible(visible: boolean) {
       if (visible) {
         this.searchUsers('')
       }
     },
-    handleUserChange(userId) {
+    handleUserChange(userId: number | undefined) {
       const targetUser = this.userOptions.find((item) => item.subjectId === userId)
       if (targetUser && targetUser.deptId) {
         this.form.deptId = targetUser.deptId
       }
     },
     submit() {
-      this.$refs.form.validate((valid) => {
+      ;(this.$refs.form as ElForm).validate((valid) => {
         if (!valid) {
           return
         }
+        const { ownerUserId, deptId, reason } = this.form
+        if (ownerUserId == null || deptId == null || !reason) return
         this.saving = true
-        transferFile(this.fileIds, this.form)
+        transferFile(this.fileIds, { ...this.form, ownerUserId, deptId, reason })
           .then(() => {
             this.visible = false
             this.$emit('refresh')
@@ -210,7 +221,7 @@ export default {
       })
     },
   },
-}
+})
 </script>
 
 <style scoped>

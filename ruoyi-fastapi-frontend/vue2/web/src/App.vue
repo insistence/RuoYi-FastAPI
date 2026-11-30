@@ -5,28 +5,29 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import { componentLocales } from '@/i18n/components'
 import { localeState, resolveRouteTitle } from '@/i18n/adapter'
 import { ConfigProvider as AConfigProvider } from 'ant-design-vue'
 
 import { refreshDeviceTimezone } from '@/utils/time'
-import ThemePicker from '@/components/ThemePicker'
+import ThemePicker from '@/components/ThemePicker/index.vue'
 
-export default {
+export default defineComponent({
   name: 'App',
   computed: {
     pageTitle() {
       return resolveRouteTitle(this.$route)
     },
     componentLocale() {
-      return componentLocales[localeState.locale]
+      return componentLocales[localeState.locale] ?? componentLocales['zh-CN']
     },
   },
   watch: {
     pageTitle: {
       immediate: true,
-      handler(title) {
+      handler(title: string) {
         this.$store.dispatch('settings/setTitle', title)
       },
     },
@@ -45,7 +46,7 @@ export default {
       if (document.visibilityState === 'visible') refreshDeviceTimezone()
     },
   },
-}
+})
 </script>
 <style scoped>
 #app .theme-picker {

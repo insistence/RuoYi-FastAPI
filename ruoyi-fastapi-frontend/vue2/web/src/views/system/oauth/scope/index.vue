@@ -225,7 +225,7 @@
               <el-dropdown
                 v-if="scope.row.scopeCode !== 'openid'"
                 trigger="click"
-                @command="(command) => handleRowCommand(command, scope.row)"
+                @command="handleRowCommand($event, scope.row)"
               >
                 <el-button
                   type="text"
@@ -473,13 +473,15 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import { t } from '@/i18n/adapter'
 
 export default { name: 'OAuthScope' }
 </script>
 
-<script setup>
+<script setup lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type { Scope, ResourceView, ScopePageQuery } from '@/types/api/system/oauthResource.types'
 import { getCurrentInstance, reactive, ref } from 'vue'
 import {
   addOAuthScope,
@@ -493,15 +495,17 @@ import {
 import FieldLabel from '@/components/OAuthWorkspace/FieldLabel.vue'
 import PageFrame from '@/components/OAuthWorkspace/PageFrame.vue'
 
-const { proxy } = getCurrentInstance()
-const rows = ref([])
+type EditorForm = Scope & { persisted: boolean; claims: string[] }
+
+const { proxy } = getCurrentInstance()!
+const rows = ref<Scope[]>([])
 const total = ref(0)
 const loading = ref(false)
 const saving = ref(false)
 const showSearch = ref(true)
 const open = ref(false)
-const resourceOptions = ref([])
-const queryParams = reactive({
+const resourceOptions = ref<ResourceView[]>([])
+const queryParams = reactive<ScopePageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   scopeName: undefined,
@@ -579,7 +583,7 @@ const rules = {
 }
 
 /** 创建权限表单默认值 */
-function emptyForm() {
+function emptyForm(): EditorForm {
   return {
     persisted: false,
     scopeCode: '',
@@ -642,7 +646,7 @@ function handleAdd() {
 }
 
 /** 修改按钮操作 */
-async function handleUpdate(row) {
+async function handleUpdate(row: Scope) {
   resetForm()
   const [response] = await Promise.all([
     getOAuthScope(row.scopeCode),
@@ -657,7 +661,7 @@ async function handleUpdate(row) {
 
 /** 校验并保存权限配置 */
 async function submitForm() {
-  await proxy.$refs.formRef.validate()
+  await (proxy.$refs.formRef as ElForm).validate()
   saving.value = true
   try {
     const { persisted, ...data } = form
@@ -675,7 +679,7 @@ async function submitForm() {
 }
 
 /** 修改权限状态 */
-async function changeStatus(row, status) {
+async function changeStatus(row: Scope, status: '0' | '1') {
   try {
     await proxy.$modal.confirm(
       t('oauth:scope.confirmStatus', {
@@ -691,7 +695,7 @@ async function changeStatus(row, status) {
 }
 
 /** 删除按钮操作 */
-async function handleDelete(row) {
+async function handleDelete(row: Scope) {
   await proxy.$modal.confirm(
     t('oauth:scope.disablingPermissionValuePreventsApplicationsFromRequestingItContinue', {
       value0: row.scopeName,
@@ -703,7 +707,7 @@ async function handleDelete(row) {
 }
 
 /** 处理权限行操作 */
-function handleRowCommand(command, row) {
+function handleRowCommand(command: unknown, row: Scope) {
   if (command === 'enable') {
     return changeStatus(row, '0')
   }
@@ -713,7 +717,7 @@ function handleRowCommand(command, row) {
 }
 
 /** 获取权限关联的资源服务名称 */
-function resourceName(resourceId) {
+function resourceName(resourceId: string | null | undefined) {
   if (!resourceId) {
     return t('oauth:scope.unifiedIdentityInformation')
   }
@@ -723,7 +727,7 @@ function resourceName(resourceId) {
 }
 
 /** 获取声明字段的展示名称 */
-function claimLabel(value) {
+function claimLabel(value: string) {
   return claimOptions.find((item) => item.value === value)?.label?.replace(/（.*）$/, '') || value
 }
 

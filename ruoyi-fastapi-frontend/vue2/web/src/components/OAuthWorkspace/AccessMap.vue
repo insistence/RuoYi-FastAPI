@@ -38,7 +38,7 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import { t } from '@/i18n/adapter'
 
 import { computed } from 'vue'

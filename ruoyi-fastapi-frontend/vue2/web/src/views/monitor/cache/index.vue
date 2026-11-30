@@ -96,7 +96,7 @@
                       class="cell"
                       v-if="cache.info"
                     >
-                      {{ parseFloat(cache.info.used_cpu_user_children).toFixed(2) }}
+                      {{ Number.parseFloat(String(cache.info.used_cpu_user_children)).toFixed(2) }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
@@ -207,22 +207,25 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { CacheMonitor } from '@/types/api/monitor/cache.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { getCache } from '@/api/monitor/cache'
 import * as echarts from 'echarts'
 
-export default {
+export default defineComponent({
   name: 'Cache',
   data() {
     return {
       // 统计命令信息
-      commandstats: null,
+      commandstats: null as echarts.ECharts | null,
       // 使用内存
-      usedmemory: null,
+      usedmemory: null as echarts.ECharts | null,
       // cache信息
-      cache: [],
+      cache: {} as CacheMonitor,
     }
   },
   created() {
@@ -236,7 +239,7 @@ export default {
         this.cache = response.data
         this.$modal.closeLoading()
 
-        this.commandstats = echarts.init(this.$refs.commandstats, 'macarons')
+        this.commandstats = echarts.init(this.$refs.commandstats as HTMLElement, 'macarons')
         this.commandstats.setOption({
           tooltip: {
             trigger: 'item',
@@ -255,10 +258,10 @@ export default {
             },
           ],
         })
-        this.usedmemory = echarts.init(this.$refs.usedmemory, 'macarons')
+        this.usedmemory = echarts.init(this.$refs.usedmemory as HTMLElement, 'macarons')
         this.usedmemory.setOption({
           tooltip: {
-            formatter: '{b} <br/>{a} : ' + this.cache.info.used_memory_human,
+            formatter: '{b} <br/>{a} : ' + String(this.cache.info?.used_memory_human || '0'),
           },
           series: [
             {
@@ -267,11 +270,11 @@ export default {
               min: 0,
               max: 1000,
               detail: {
-                formatter: this.cache.info.used_memory_human,
+                formatter: String(this.cache.info?.used_memory_human || '0'),
               },
               data: [
                 {
-                  value: parseFloat(this.cache.info.used_memory_human),
+                  value: parseFloat(String(this.cache.info?.used_memory_human || '0')),
                   name: t('monitor:messages.memoryUsage'),
                 },
               ],
@@ -279,8 +282,8 @@ export default {
           ],
         })
         window.addEventListener('resize', () => {
-          this.commandstats.resize()
-          this.usedmemory.resize()
+          this.commandstats?.resize()
+          this.usedmemory?.resize()
         })
       })
     },
@@ -289,5 +292,5 @@ export default {
       this.$modal.loading(t('monitor:messages.loadingCacheMonitoringDataPleaseWait'))
     },
   },
-}
+})
 </script>

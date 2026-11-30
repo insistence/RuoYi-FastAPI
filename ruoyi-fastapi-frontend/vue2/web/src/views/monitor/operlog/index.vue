@@ -183,7 +183,7 @@
         align="center"
         prop="businessType"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <dict-tag
             :options="dict.type.sys_oper_type"
             :value="scope.row.businessType"
@@ -217,7 +217,7 @@
         align="center"
         prop="status"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <dict-tag
             :options="dict.type.sys_common_status"
             :value="scope.row.status"
@@ -232,7 +232,7 @@
         sortable="custom"
         :sort-orders="['descending', 'ascending']"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ parseTime(scope.row.operTime) }}</span>
         </template>
       </el-table-column>
@@ -245,7 +245,7 @@
         sortable="custom"
         :sort-orders="['descending', 'ascending']"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ scope.row.costTime }}{{ $t('common:milliseconds') }}</span>
         </template>
       </el-table-column>
@@ -254,12 +254,12 @@
         align="center"
         class-name="small-padding fixed-width"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-button
             size="mini"
             type="text"
             icon="el-icon-view"
-            @click="handleDetail(scope.row, scope.index)"
+            @click="handleDetail(scope.row)"
             v-hasPermi="['monitor:operlog:query']"
             >{{ $t('common:detail') }}</el-button
           >
@@ -282,14 +282,18 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElTable } from 'element-ui/types/table'
+import type { OperLog, OperLogPageQuery } from '@/types/api/monitor/log.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { getDisplayTimezone } from '@/utils/time'
-import OperlogDetail from './detail'
+import OperlogDetail from './detail.vue'
 import { list, delOperlog, cleanOperlog } from '@/api/monitor/operlog'
 
-export default {
+export default defineComponent({
   name: 'Operlog',
   components: { OperlogDetail },
   dicts: ['sys_oper_type', 'sys_common_status'],
@@ -298,7 +302,7 @@ export default {
       // 遮罩层
       loading: true,
       // 选中数组
-      ids: [],
+      ids: [] as number[],
       // 非多个禁用
       multiple: true,
       // 显示搜索条件
@@ -306,12 +310,12 @@ export default {
       // 总条数
       total: 0,
       // 表格数据
-      list: [],
+      list: [] as OperLog[],
       // 是否显示弹出层
       detailVisible: false,
-      detailRow: {},
+      detailRow: {} as OperLog,
       // 日期范围
-      dateRange: [],
+      dateRange: [] as string[],
       // 默认排序
       defaultSort: { prop: 'operTime', order: 'descending' },
       // 表单参数
@@ -325,7 +329,7 @@ export default {
         operName: undefined,
         businessType: undefined,
         status: undefined,
-      },
+      } as OperLogPageQuery,
     }
   },
   created() {
@@ -347,7 +351,7 @@ export default {
       })
     },
     // 详细按钮操作
-    handleDetail(row) {
+    handleDetail(row: OperLog) {
       this.detailRow = row
       this.detailVisible = true
     },
@@ -361,22 +365,22 @@ export default {
       this.dateRange = []
       this.resetForm('queryForm')
       this.queryParams.pageNum = 1
-      this.$refs.tables.sort(this.defaultSort.prop, this.defaultSort.order)
+      ;(this.$refs.tables as ElTable).sort(this.defaultSort.prop, this.defaultSort.order)
     },
     /** 多选框选中数据 */
-    handleSelectionChange(selection) {
-      this.ids = selection.map((item) => item.operId)
+    handleSelectionChange(selection: OperLog[]) {
+      this.ids = selection.map((item) => item.operId).filter((id) => id != null)
       this.multiple = !selection.length
     },
     /** 排序触发事件 */
-    handleSortChange(column, prop, order) {
+    handleSortChange(column: { prop: string | null; order: 'ascending' | 'descending' | null }) {
       this.queryParams.orderByColumn = column.prop
       this.queryParams.isAsc = column.order
       this.getList()
     },
     /** 删除按钮操作 */
-    handleDelete(row) {
-      const operIds = row.operId || this.ids
+    handleDelete(row?: OperLog) {
+      const operIds = row?.operId ?? this.ids
       this.$modal
         .confirm(t('monitor:confirmation.deleteLogsWithIDsValue', { value0: operIds }))
         .then(function () {
@@ -412,5 +416,5 @@ export default {
       )
     },
   },
-}
+})
 </script>

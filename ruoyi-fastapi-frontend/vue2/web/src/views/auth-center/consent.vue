@@ -186,22 +186,23 @@
   </AuthCenterShell>
 </template>
 
-<script>
+<script lang="ts">
 import { t } from '@/i18n/adapter'
 
 export default { name: 'AuthCenterConsent' }
 </script>
 
-<script setup>
+<script setup lang="ts">
+import type { InteractionView } from '@/types/api/authCenter.types'
 import { computed, getCurrentInstance, ref } from 'vue'
 import { getInteraction, submitInteractionConsent } from '@/api/authCenter'
 import AuthCenterShell from './AuthCenterShell.vue'
 import { useInteractionContext } from './useInteraction'
 
 const { interactionId, csrfToken, goToAction, followServerRedirect } = useInteractionContext()
-const router = getCurrentInstance().proxy.$router
-const interaction = ref({})
-const selectedScopes = ref([])
+const router = getCurrentInstance()!.proxy.$router
+const interaction = ref<Partial<InteractionView>>({})
+const selectedScopes = ref<string[]>([])
 const rememberConsent = ref(false)
 const initializing = ref(true)
 const submitting = ref(false)
@@ -222,7 +223,7 @@ const selectedOptionalCount = computed(
 const policyUri = computed(() => safeExternalUrl(interaction.value.client?.policyUri))
 
 /** 校验可展示的客户端外部链接 */
-function safeExternalUrl(value) {
+function safeExternalUrl(value: string | null | undefined) {
   if (!value) {
     return ''
   }
@@ -247,14 +248,17 @@ async function initialize() {
     }
     selectedScopes.value = requiredScopes.value.map((item) => item.scope)
   } catch (error) {
-    fatal(error?.message || t('authCenter:consent.theAuthorizationRequestHasExpired'))
+    fatal(
+      (error instanceof Error && error.message) ||
+        t('authCenter:consent.theAuthorizationRequestHasExpired')
+    )
   } finally {
     initializing.value = false
   }
 }
 
 /** 提交授权决定和记忆选择 */
-async function submit(approved) {
+async function submit(approved: boolean) {
   submitting.value = true
   errorMessage.value = ''
   try {
@@ -268,14 +272,15 @@ async function submit(approved) {
     await followServerRedirect(response.data?.redirectUrl)
   } catch (error) {
     errorMessage.value =
-      error?.message || t('authCenter:consent.couldNotSaveYourPermissionChoicesTryAgain')
+      (error instanceof Error && error.message) ||
+      t('authCenter:consent.couldNotSaveYourPermissionChoicesTryAgain')
   } finally {
     submitting.value = false
   }
 }
 
 /** 跳转到认证错误页面 */
-function fatal(message) {
+function fatal(message: string) {
   router.replace({ path: '/auth-center/error', query: { message } })
 }
 initialize()

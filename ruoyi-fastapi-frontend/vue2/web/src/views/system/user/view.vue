@@ -173,19 +173,27 @@
   </el-drawer>
 </template>
 
-<script>
+<script lang="ts">
+import type { User } from '@/types/api/system/user.types'
+import type { Post } from '@/types/api/system/post.types'
+import type { Role } from '@/types/api/system/role.types'
+
+import { defineComponent } from 'vue'
 import { getUser } from '@/api/system/user'
 
-export default {
+export default defineComponent({
   name: 'UserViewDrawer',
   dicts: ['sys_user_sex'],
   data() {
     return {
       visible: false,
       loading: false,
-      info: {},
-      postOptions: [],
-      roleOptions: [],
+      info: {} as Partial<Omit<User, 'roleIds' | 'postIds'>> & {
+        postIds?: number[]
+        roleIds?: number[]
+      },
+      postOptions: [] as Post[],
+      roleOptions: [] as Role[],
     }
   },
   computed: {
@@ -197,7 +205,7 @@ export default {
       const ids = this.info.postIds || []
       return (
         this.postOptions
-          .filter((p) => ids.includes(p.postId))
+          .filter((p) => p.postId != null && ids.includes(p.postId))
           .map((p) => p.postName)
           .join('、') || ''
       )
@@ -207,23 +215,21 @@ export default {
       const ids = this.info.roleIds || []
       return (
         this.roleOptions
-          .filter((r) => ids.includes(r.roleId))
+          .filter((r) => r.roleId != null && ids.includes(r.roleId))
           .map((r) => r.roleName)
           .join('、') || ''
       )
     },
   },
   methods: {
-    open(userId) {
+    open(userId: number) {
       this.visible = true
       this.loading = true
       getUser(userId)
         .then((res) => {
-          this.info = res.data || {}
-          this.postOptions = res.posts || []
-          this.roleOptions = res.roles || []
-          this.info.postIds = res.postIds || []
-          this.info.roleIds = res.roleIds || []
+          this.info = { ...res.data, postIds: res.postIds || [], roleIds: res.roleIds || [] }
+          this.postOptions = (res.posts || []).filter((post) => post != null)
+          this.roleOptions = (res.roles || []).filter((role) => role != null)
         })
         .finally(() => {
           this.loading = false
@@ -233,5 +239,5 @@ export default {
       this.visible = false
     },
   },
-}
+})
 </script>

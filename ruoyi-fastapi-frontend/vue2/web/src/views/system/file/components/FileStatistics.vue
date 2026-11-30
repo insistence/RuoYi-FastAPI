@@ -97,10 +97,11 @@
   </section>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import { formatFileSize } from './fileFormatters'
 
-export default {
+export default defineComponent({
   name: 'FileStatistics',
   props: {
     stats: {
@@ -110,7 +111,7 @@ export default {
   },
   methods: {
     formatFileSize,
-    formatPercentage(size) {
+    formatPercentage(size: number | null | undefined) {
       const totalSize = Number(this.stats.totalSize || 0)
       if (!totalSize) {
         return '0%'
@@ -119,7 +120,7 @@ export default {
       return `${percentage >= 10 ? percentage.toFixed(0) : percentage.toFixed(1)}%`
     },
   },
-}
+})
 </script>
 
 <style scoped>

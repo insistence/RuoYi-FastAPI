@@ -20,7 +20,10 @@ export default {
     include: ['src/**/*.{js,jsx,ts,tsx,vue,mjs}'],
     exclude: ['src/vendor/**', 'src/uni_modules/**', 'src/i18n/locales/**'],
     regex: [
-      { extensions: ['js', 'vue'], patterns: [String.raw`\btitleKey\s*:\s*['"]([^'"]+)['"]`] },
+      {
+        extensions: ['js', 'ts', 'vue'],
+        patterns: [String.raw`\btitleKey\s*:\s*['"]([^'"]+)['"]`],
+      },
     ],
     calls: [{ callee: '$t' }, { callee: 'useI18n', factory: true, returns: ['t'] }],
   },

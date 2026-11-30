@@ -9,10 +9,11 @@
   </el-scrollbar>
 </template>
 
-<script>
+<script lang="ts">
+import Vue, { defineComponent } from 'vue'
 const tagAndTagSpacing = 4
 
-export default {
+export default defineComponent({
   name: 'ScrollPane',
   data() {
     return {
@@ -20,8 +21,8 @@ export default {
     }
   },
   computed: {
-    scrollWrapper() {
-      return this.$refs.scrollContainer.$refs.wrap
+    scrollWrapper(): HTMLElement {
+      return (this.$refs.scrollContainer as Vue & { $refs: { wrap: HTMLElement } }).$refs.wrap
     },
   },
   mounted() {
@@ -31,14 +32,14 @@ export default {
     this.scrollWrapper.removeEventListener('scroll', this.emitScroll)
   },
   methods: {
-    smoothScrollTo(target) {
+    smoothScrollTo(target: number) {
       const $scrollWrapper = this.scrollWrapper
       const start = $scrollWrapper.scrollLeft
       const distance = target - start
       const duration = 300
-      let startTime = null
+      let startTime: number | null = null
 
-      function ease(t, b, c, d) {
+      function ease(t: number, b: number, c: number, d: number) {
         t /= d / 2
         if (t < 1) return (c / 2) * t * t + b
         t--
@@ -46,7 +47,7 @@ export default {
       }
 
       const emit = this.$emit.bind(this)
-      function step(timestamp) {
+      function step(timestamp: number) {
         if (!startTime) startTime = timestamp
         const elapsed = timestamp - startTime
         $scrollWrapper.scrollLeft = ease(elapsed, start, distance, duration)
@@ -60,7 +61,7 @@ export default {
 
       requestAnimationFrame(step)
     },
-    handleScroll(e) {
+    handleScroll(e: WheelEvent & { wheelDelta?: number }) {
       const eventDelta = e.wheelDelta || -e.deltaY * 40
       const $scrollWrapper = this.scrollWrapper
       $scrollWrapper.scrollLeft = $scrollWrapper.scrollLeft + eventDelta / 4
@@ -70,11 +71,11 @@ export default {
       this.$emit('scroll')
       this.$emit('updateArrows')
     },
-    moveToTarget(currentTag) {
-      const $container = this.$refs.scrollContainer.$el
+    moveToTarget(currentTag: { $el: HTMLElement }) {
+      const $container = (this.$refs.scrollContainer as Vue & { $el: HTMLElement }).$el
       const $containerWidth = $container.offsetWidth
       const $scrollWrapper = this.scrollWrapper
-      const tagList = this.$parent.$refs.tag
+      const tagList = (this.$parent?.$refs.tag ?? []) as (Vue & { $el: HTMLElement })[]
 
       let firstTag = null
       let lastTag = null
@@ -90,6 +91,7 @@ export default {
         this.smoothScrollTo($scrollWrapper.scrollWidth - $containerWidth)
       } else {
         const currentIndex = tagList.findIndex((item) => item === currentTag)
+        if (currentIndex < 1 || currentIndex >= tagList.length - 1) return
         const prevTag = tagList[currentIndex - 1]
         const nextTag = tagList[currentIndex + 1]
         const afterNextTagOffsetLeft =
@@ -133,7 +135,7 @@ export default {
       }
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

@@ -100,14 +100,16 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 import { getCodeImg } from '@/api/login'
 import Cookies from 'js-cookie'
 import { encrypt, decrypt } from '@/utils/jsencrypt'
 import defaultSettings from '@/settings'
 
-export default {
+export default defineComponent({
   name: 'Login',
   data() {
     return {
@@ -177,7 +179,7 @@ export default {
         this.register = res.registerEnabled === undefined ? false : res.registerEnabled
         if (this.captchaEnabled) {
           this.codeUrl = 'data:image/gif;base64,' + res.img
-          this.loginForm.uuid = res.uuid
+          this.loginForm.uuid = res.uuid || ''
         }
       })
     },
@@ -187,18 +189,25 @@ export default {
       const rememberMe = Cookies.get('rememberMe')
       this.loginForm = {
         username: username === undefined ? this.loginForm.username : username,
-        password: password === undefined ? this.loginForm.password : decrypt(password),
+        code: this.loginForm.code,
+        uuid: this.loginForm.uuid,
+        password: password === undefined ? this.loginForm.password : decrypt(password) || '',
         rememberMe: rememberMe === undefined ? false : Boolean(rememberMe),
       }
     },
     handleLogin() {
-      this.$refs.loginForm.validate((valid) => {
+      ;(this.$refs.loginForm as ElForm).validate((valid) => {
         if (valid) {
           this.loading = true
           if (this.loginForm.rememberMe) {
             Cookies.set('username', this.loginForm.username, { expires: 30 })
-            Cookies.set('password', encrypt(this.loginForm.password), { expires: 30 })
-            Cookies.set('rememberMe', this.loginForm.rememberMe, { expires: 30 })
+            const encrypted = encrypt(this.loginForm.password)
+            if (encrypted) {
+              Cookies.set('password', encrypted, { expires: 30 })
+            } else {
+              Cookies.remove('password')
+            }
+            Cookies.set('rememberMe', String(this.loginForm.rememberMe), { expires: 30 })
           } else {
             Cookies.remove('username')
             Cookies.remove('password')
@@ -219,7 +228,7 @@ export default {
       })
     },
   },
-}
+})
 </script>
 
 <style rel="stylesheet/scss" lang="scss" scoped>

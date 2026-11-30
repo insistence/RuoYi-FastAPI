@@ -160,11 +160,14 @@
   </el-form>
 </template>
 
-<script>
+<script lang="ts">
+import type { DeptTree } from '@/types/api/system/dept.types'
+import type { ElForm } from 'element-ui/types/form'
+import { defineComponent } from 'vue'
 import Treeselect from '@riophae/vue-treeselect'
 import '@riophae/vue-treeselect/dist/vue-treeselect.css'
 
-export default {
+export default defineComponent({
   name: 'FileSearchForm',
   components: { Treeselect },
   props: {
@@ -186,7 +189,7 @@ export default {
     },
   },
   methods: {
-    normalizer(node) {
+    normalizer(node: DeptTree) {
       return {
         id: node.id,
         label: node.label,
@@ -195,9 +198,9 @@ export default {
     },
     handleReset() {
       this.$emit('update:dateRange', [])
-      this.$refs.queryForm.resetFields()
+      ;(this.$refs.queryForm as ElForm).resetFields()
       this.$emit('reset')
     },
   },
-}
+})
 </script>

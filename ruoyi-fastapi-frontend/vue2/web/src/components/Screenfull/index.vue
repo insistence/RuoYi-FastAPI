@@ -7,12 +7,14 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+import { Message } from 'element-ui'
 import { t } from '@/i18n/adapter'
 
 import screenfull from 'screenfull'
 
-export default {
+export default defineComponent({
   name: 'Screenfull',
   data() {
     return {
@@ -28,7 +30,7 @@ export default {
   methods: {
     click() {
       if (!screenfull.isEnabled) {
-        this.$message({
+        Message({
           message: t('system:interface.yourBrowserDoesNotSupportFullscreen'),
           type: 'warning',
         })
@@ -50,7 +52,7 @@ export default {
       }
     },
   },
-}
+})
 </script>
 
 <style scoped>

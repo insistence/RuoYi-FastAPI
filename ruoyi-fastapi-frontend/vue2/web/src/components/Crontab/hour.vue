@@ -79,8 +79,10 @@
   </el-form>
 </template>
 
-<script>
-export default {
+<script lang="ts">
+import { defineComponent } from 'vue'
+import { fieldProps } from './field'
+export default defineComponent({
   data() {
     return {
       radioValue: 1,
@@ -88,12 +90,11 @@ export default {
       cycle02: 1,
       average01: 0,
       average02: 1,
-      checkboxList: [],
-      checkNum: this.$options.propsData.check,
+      checkboxList: [] as (string | number)[],
     }
   },
   name: 'crontab-hour',
-  props: ['check', 'cron'],
+  props: fieldProps,
   methods: {
     // 单选按钮值变化时
     radioChange() {
@@ -120,19 +121,19 @@ export default {
     },
     // 周期两个值变化时
     cycleChange() {
-      if (this.radioValue == '2') {
+      if (this.radioValue === 2) {
         this.$emit('update', 'hour', this.cycleTotal)
       }
     },
     // 平均两个值变化时
     averageChange() {
-      if (this.radioValue == '3') {
+      if (this.radioValue === 3) {
         this.$emit('update', 'hour', this.averageTotal)
       }
     },
     // checkbox值变化时
     checkboxChange() {
-      if (this.radioValue == '4') {
+      if (this.radioValue === 4) {
         this.$emit('update', 'hour', this.checkboxString)
       }
     },
@@ -146,14 +147,14 @@ export default {
   computed: {
     // 计算两个周期值
     cycleTotal: function () {
-      const cycle01 = this.checkNum(this.cycle01, 0, 22)
-      const cycle02 = this.checkNum(this.cycle02, cycle01 ? cycle01 + 1 : 1, 23)
+      const cycle01 = this.check(this.cycle01, 0, 22)
+      const cycle02 = this.check(this.cycle02, cycle01 ? cycle01 + 1 : 1, 23)
       return cycle01 + '-' + cycle02
     },
     // 计算平均用到的值
     averageTotal: function () {
-      const average01 = this.checkNum(this.average01, 0, 22)
-      const average02 = this.checkNum(this.average02, 1, 23 - average01 || 0)
+      const average01 = this.check(this.average01, 0, 22)
+      const average02 = this.check(this.average02, 1, 23 - average01 || 0)
       return average01 + '/' + average02
     },
     // 计算勾选的checkbox值合集
@@ -162,5 +163,5 @@ export default {
       return str == '' ? '*' : str
     },
   },
-}
+})
 </script>

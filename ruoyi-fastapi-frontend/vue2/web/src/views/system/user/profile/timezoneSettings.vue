@@ -86,7 +86,8 @@
   </el-form>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { getTimezoneOptions, updateUserTimezone } from '@/api/system/user'
@@ -97,7 +98,7 @@ import {
   getDisplayTimezone,
   getSupportedTimezones,
 } from '@/utils/time'
-export default {
+export default defineComponent({
   name: 'TimezoneSettings',
   props: {
     user: Object,
@@ -177,13 +178,13 @@ export default {
         this.now = new Date()
         this.$modal.msgSuccess(t('system:user.timeZoneSaved'))
       } catch (error) {
-        this.saveError = error.message || t('common:saveFailed')
+        this.saveError = (error instanceof Error && error.message) || t('common:saveFailed')
       } finally {
         this.saving = false
       }
     },
   },
-}
+})
 </script>
 
 <style scoped>

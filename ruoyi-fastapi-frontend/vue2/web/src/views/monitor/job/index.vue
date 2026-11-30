@@ -165,7 +165,7 @@
         align="center"
         :show-overflow-tooltip="true"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <a
             class="link-type"
             style="cursor: pointer"
@@ -206,7 +206,7 @@
         align="center"
         width="80"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-switch
             v-model="scope.row.status"
             active-value="0"
@@ -222,7 +222,7 @@
         align="center"
         width="100"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-button
             v-if="canQueryRuntime"
             size="mini"
@@ -247,7 +247,7 @@
         width="180"
         class-name="small-padding fixed-width"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-button
             size="mini"
             type="text"
@@ -266,7 +266,7 @@
           >
           <el-dropdown
             size="mini"
-            @command="(command) => handleCommand(command, scope.row)"
+            @command="handleCommand($event, scope.row)"
             v-hasPermi="['monitor:job:changeStatus', 'monitor:job:query']"
           >
             <el-button
@@ -440,7 +440,7 @@
                 v-model="form.jobArgs"
                 :label="$t('monitor:job.args')"
                 value-type="array"
-                :validate="(value) => parseJobParameter(value, 'jobArgs')"
+                :validate="validateArgs"
               />
               <div class="form-help">
                 {{ $t('monitor:interface.useAJSONArrayEnterWhenNoArgumentsAreNeeded') }}
@@ -456,7 +456,7 @@
                 v-model="form.jobKwargs"
                 :label="$t('monitor:job.kwargs')"
                 value-type="object"
-                :validate="(value) => parseJobParameter(value, 'jobKwargs')"
+                :validate="validateKwargs"
               />
               <div class="form-help">
                 {{ $t('monitor:interface.useAJSONObjectEnterWhenNoArgumentsAreNeeded') }}
@@ -604,27 +604,34 @@
         @hide="openCron = false"
         @fill="crontabFill"
         :expression="expression"
-        :time-zone="form.timeZone"
+        :time-zone="form.timeZone || $store.state.user.appTimezone"
       ></crontab>
     </el-dialog>
 
     <!-- 任务详细 -->
     <job-detail
       :visible.sync="openView"
-      :row="form"
+      :row="detail"
       type="job"
     />
     <job-runtime
       :visible.sync="runtimeOpen"
       :initial-tab="runtimeContext.tab"
-      :job-id="runtimeContext.jobId"
+      :job-id="runtimeContext.jobId ?? undefined"
       :execution-id="runtimeContext.executionId"
       @sync-updated="getList"
     />
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type { Job, JobPageQuery, JobMutationResult } from '@/types/api/monitor/job.types'
+import type { DataResponse } from '@/types/api/contracts'
+type RuntimeTab = 'executions' | 'sync'
+type JobForm = Omit<Job, 'jobArgs' | 'jobKwargs'> & { jobArgs: string; jobKwargs: string }
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import {
@@ -636,10 +643,10 @@ import {
   runJob,
   changeJobStatus,
 } from '@/api/monitor/job'
-import JobDetail from './detail'
-import Crontab from '@/components/Crontab'
-import JobRuntime from './runtime'
-import JsonEditor from '@/components/JsonEditor'
+import JobDetail from './detail.vue'
+import Crontab from '@/components/Crontab/index.vue'
+import JobRuntime from './runtime.vue'
+import JsonEditor from '@/components/JsonEditor/index.vue'
 import {
   parseJobParameter,
   buildJobPayload,
@@ -648,16 +655,44 @@ import {
 } from '@/utils/jobDisplay'
 import { checkPermi } from '@/utils/permission'
 
-export default {
+function validateParameter(
+  rule: { field?: string },
+  value: string,
+  callback: (error?: Error) => void
+) {
+  try {
+    if (rule.field === 'jobArgs') parseJobParameter(value, 'jobArgs')
+    else parseJobParameter(value, 'jobKwargs')
+    callback()
+  } catch (error) {
+    callback(error instanceof Error ? error : new Error(String(error)))
+  }
+}
+function validateGraceTime(
+  _rule: unknown,
+  value: number | null,
+  callback: (error?: Error) => void
+) {
+  const valid = value === null || (Number.isInteger(value) && value >= 1 && value <= 2147483647)
+  callback(
+    valid ? undefined : new Error(t('monitor:messages.allowedDelayMustBeAPositiveIntegerInSeconds'))
+  )
+}
+
+export default defineComponent({
   components: { Crontab, JobDetail, JobRuntime, JsonEditor },
   name: 'Job',
   dicts: ['sys_job_status', 'sys_job_executor', 'sys_job_store'],
   data() {
     return {
+      syncRefreshTimer: undefined as ReturnType<typeof setTimeout> | undefined,
+      listController: undefined as AbortController | undefined,
+      listVersion: 0,
+      pageActive: true,
       // 遮罩层
       loading: true,
       // 选中数组
-      ids: [],
+      ids: [] as number[],
       // 非单个禁用
       single: true,
       // 非多个禁用
@@ -667,29 +702,30 @@ export default {
       // 总条数
       total: 0,
       // 定时任务表格数据
-      jobList: [],
+      jobList: [] as Omit<Job, 'jobArgs' | 'jobKwargs'>[],
       // 弹出层标题
       titleKey: '',
       // 是否显示弹出层
       open: false,
       // 是否显示详细弹出层
       openView: false,
+      detail: {} as Omit<Job, 'jobArgs' | 'jobKwargs'> & { jobArgs?: unknown; jobKwargs?: unknown },
       // 是否显示Cron表达式弹出层
       openCron: false,
       // 传入的表达式
       expression: '',
       submitting: false,
-      changingIds: [],
-      runningIds: [],
+      changingIds: [] as number[],
+      runningIds: [] as number[],
       runtimeOpen: false,
       runtimeContext: {
         tab: 'executions',
-      },
+      } as { tab: RuntimeTab; jobId?: number | null; executionId?: string },
       timeZoneOptions:
         typeof Intl.supportedValuesOf === 'function'
           ? Intl.supportedValuesOf('timeZone')
           : [this.$store.state.user.appTimezone],
-      syncStates: syncStates,
+      syncStates: syncStates as Record<string, { label: string; type: string }>,
       // 查询参数
       queryParams: {
         pageNum: 1,
@@ -697,9 +733,9 @@ export default {
         jobName: undefined,
         jobGroup: undefined,
         status: undefined,
-      },
+      } as JobPageQuery,
       // 表单参数
-      form: {},
+      form: {} as JobForm,
       // 表单校验
       rules: {
         timeZone: [
@@ -711,7 +747,7 @@ export default {
         ],
         misfireGraceTime: [
           {
-            validator: this.validateGraceTime,
+            validator: validateGraceTime,
             trigger: 'change',
           },
         ],
@@ -726,13 +762,13 @@ export default {
         ],
         jobKwargs: [
           {
-            validator: this.validateParameter,
+            validator: validateParameter,
             trigger: 'blur',
           },
         ],
         jobArgs: [
           {
-            validator: this.validateParameter,
+            validator: validateParameter,
             trigger: 'blur',
           },
         ],
@@ -783,16 +819,10 @@ export default {
       get() {
         return this.form.misfireGraceTime === null
       },
-      set(value) {
+      set(value: boolean) {
         this.form.misfireGraceTime = value ? null : 1
       },
     },
-  },
-  beforeCreate() {
-    this._syncRefreshTimer = undefined
-    this._listController = undefined
-    this._listVersion = 0
-    this._pageActive = true
   },
   created() {
     this.getList()
@@ -801,39 +831,29 @@ export default {
     document.addEventListener('visibilitychange', this.handlePageVisibility)
   },
   activated() {
-    if (!this._pageActive) {
-      this._pageActive = true
+    if (!this.pageActive) {
+      this.pageActive = true
       this.getList()
     }
   },
   deactivated() {
-    this._pageActive = false
+    this.pageActive = false
     this.stopListRefresh()
   },
   beforeDestroy() {
-    this._pageActive = false
+    this.pageActive = false
     this.stopListRefresh()
     document.removeEventListener('visibilitychange', this.handlePageVisibility)
   },
   methods: {
     parseJobParameter,
-    validateParameter(rule, value, callback) {
-      try {
-        parseJobParameter(value, rule.field)
-        callback()
-      } catch (error) {
-        callback(error)
-      }
+    validateArgs(value: string) {
+      return parseJobParameter(value, 'jobArgs')
     },
-    validateGraceTime(_rule, value, callback) {
-      const valid = value === null || (Number.isInteger(value) && value >= 1 && value <= 2147483647)
-      callback(
-        valid
-          ? undefined
-          : new Error(t('monitor:messages.allowedDelayMustBeAPositiveIntegerInSeconds'))
-      )
+    validateKwargs(value: string) {
+      return parseJobParameter(value, 'jobKwargs')
     },
-    handleRuntime(tab, row, executionId) {
+    handleRuntime(tab: RuntimeTab, row?: { jobId?: number | null }, executionId?: string) {
       if (!this.canQueryRuntime) return
       this.runtimeContext = {
         tab,
@@ -842,7 +862,7 @@ export default {
       }
       this.runtimeOpen = true
     },
-    showMutationResult(response) {
+    showMutationResult(response: DataResponse<JobMutationResult>) {
       notifyJobMutation(this.$modal, response)
       if (response.data?.syncStatus === 'failed') {
         const affected = response.data.jobs
@@ -850,25 +870,25 @@ export default {
       }
     },
     stopListRefresh() {
-      clearTimeout(this._syncRefreshTimer)
-      this._listController?.abort()
-      this._listVersion++
+      clearTimeout(this.syncRefreshTimer)
+      this.listController?.abort()
+      this.listVersion++
       this.loading = false
     },
     handlePageVisibility() {
       if (document.hidden) this.stopListRefresh()
-      else if (this._pageActive)
+      else if (this.pageActive)
         this.getList({
           silent: true,
         })
     },
     /** 查询定时任务列表 */
-    async getList(options = {}) {
+    async getList(options: { silent?: boolean } = {}): Promise<void> {
       const silent = options?.silent === true
-      clearTimeout(this._syncRefreshTimer)
-      this._listController?.abort()
-      this._listController = new AbortController()
-      const version = ++this._listVersion
+      clearTimeout(this.syncRefreshTimer)
+      this.listController?.abort()
+      this.listController = new AbortController()
+      const version = ++this.listVersion
       if (!silent) this.loading = true
       try {
         const response = await listJob(
@@ -876,24 +896,24 @@ export default {
             ...this.queryParams,
           },
           {
-            signal: this._listController.signal,
+            signal: this.listController.signal,
             skipErrorMessage: silent,
           }
         )
-        if (version !== this._listVersion) return
+        if (version !== this.listVersion) return
         this.jobList = response.rows
         this.total = response.total
       } catch {
         // 保留当前列表；主动请求的失败信息由请求层显示。
       } finally {
-        if (version === this._listVersion) {
+        if (version === this.listVersion) {
           this.loading = false
           if (
-            this._pageActive &&
+            this.pageActive &&
             !document.hidden &&
-            this.jobList.some((job) => ['pending', 'failed'].includes(job.syncStatus))
+            this.jobList.some((job) => job.syncStatus === 'failed' || job.syncStatus === 'pending')
           ) {
-            this._syncRefreshTimer = setTimeout(
+            this.syncRefreshTimer = setTimeout(
               () =>
                 this.getList({
                   silent: true,
@@ -905,7 +925,7 @@ export default {
       }
     },
     // 任务执行器名字典翻译
-    jobExecutorFormat(row, column) {
+    jobExecutorFormat(row: Job) {
       return this.selectDictLabel(this.dict.type.sys_job_executor, row.jobExecutor)
     },
     // 取消按钮
@@ -944,13 +964,13 @@ export default {
       this.handleQuery()
     },
     // 多选框选中数据
-    handleSelectionChange(selection) {
-      this.ids = selection.map((item) => item.jobId)
+    handleSelectionChange(selection: Job[]) {
+      this.ids = selection.map((item) => item.jobId).filter((id) => id != null)
       this.single = selection.length != 1
       this.multiple = !selection.length
     },
     // 更多操作触发
-    handleCommand(command, row) {
+    handleCommand(command: string, row: Job) {
       switch (command) {
         case 'handleRun':
           this.handleRun(row)
@@ -972,8 +992,8 @@ export default {
       }
     },
     // 任务状态修改
-    async handleStatusChange(row) {
-      if (this.changingIds.includes(row.jobId)) return
+    async handleStatusChange(row: Job) {
+      if (row.jobId == null || !row.status || this.changingIds.includes(row.jobId)) return
       this.changingIds.push(row.jobId)
       let text = row.status === '0' ? t('common:enable') : t('common:disable')
       try {
@@ -988,8 +1008,8 @@ export default {
       }
     },
     /* 立即执行一次 */
-    async handleRun(row) {
-      if (this.runningIds.includes(row.jobId)) return
+    async handleRun(row: Job) {
+      if (row.jobId == null || this.runningIds.includes(row.jobId)) return
       this.runningIds.push(row.jobId)
       try {
         await this.$modal.confirm(t('monitor:messages.runTaskOnceNow', { jobName: row.jobName }))
@@ -1003,24 +1023,25 @@ export default {
       }
     },
     /** 任务详细信息 */
-    handleView(row) {
+    handleView(row: Job) {
+      if (row.jobId == null) return
       getJob(row.jobId).then((response) => {
-        this.form = response.data
+        this.detail = response.data
         this.openView = true
       })
     },
     /** cron表达式按钮操作 */
     handleShowCron() {
-      this.expression = this.form.cronExpression
+      this.expression = this.form.cronExpression ?? ''
       this.openCron = true
     },
     /** 确定后回传值 */
-    crontabFill(value) {
+    crontabFill(value: string) {
       this.form.cronExpression = value
     },
     /** 任务日志列表查询 */
-    handleJobLog(row) {
-      const jobId = row.jobId || 0
+    handleJobLog(row: Job | undefined) {
+      const jobId = row?.jobId ?? 0
       this.$router.push('/monitor/job-log/index/' + jobId)
     },
     /** 新增按钮操作 */
@@ -1030,9 +1051,10 @@ export default {
       this.titleKey = 'monitor:messages.addTask'
     },
     /** 修改按钮操作 */
-    handleUpdate(row) {
+    handleUpdate(row?: Job) {
       this.reset()
-      const jobId = row.jobId || this.ids
+      const jobId = row?.jobId ?? this.ids[0]
+      if (jobId == null) return
       getJob(jobId).then((response) => {
         this.form = {
           ...response.data,
@@ -1046,12 +1068,15 @@ export default {
     /** 提交按钮 */
     submitForm() {
       if (this.submitting) return
-      this.$refs['form'].validate(async (valid) => {
+      ;(this.$refs.form as ElForm).validate(async (valid) => {
         if (!valid || this.submitting) return
         this.submitting = true
         try {
-          const save = this.form.jobId != undefined ? updateJob : addJob
-          const response = await save(buildJobPayload(this.form))
+          const payload = buildJobPayload(this.form)
+          const response =
+            payload.jobId == null
+              ? await addJob(payload)
+              : await updateJob({ ...payload, jobId: payload.jobId })
           this.open = false
           this.showMutationResult(response)
           this.getList()
@@ -1063,8 +1088,8 @@ export default {
       })
     },
     /** 删除按钮操作 */
-    handleDelete(row) {
-      const jobIds = row.jobId || this.ids
+    handleDelete(row?: Job) {
+      const jobIds = row?.jobId ?? this.ids
       this.$modal
         .confirm(t('monitor:confirmation.deleteScheduledTasksWithIDsValue', { value0: jobIds }))
         .then(function () {
@@ -1087,7 +1112,7 @@ export default {
       )
     },
   },
-}
+})
 </script>
 
 <style scoped>

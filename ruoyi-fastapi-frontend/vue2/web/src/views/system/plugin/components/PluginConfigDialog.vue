@@ -160,9 +160,13 @@
   </el-dialog>
 </template>
 
-<script setup name="PluginConfigDialog">
-import { t } from '@/i18n/adapter'
+<script setup name="PluginConfigDialog" lang="ts">
+import type { PropType } from 'vue'
 
+import type { ElForm as FormInstance } from 'element-ui/types/form'
+import type { JsonValue } from '@/types/api/contracts'
+import type { PluginConfigItem } from '@/types/api/system/plugin.operations'
+import { t } from '@/i18n/adapter'
 import { computed, reactive, ref, watch } from 'vue'
 import { Message } from 'element-ui'
 import PluginConfigStatus from './PluginConfigStatus.vue'
@@ -181,7 +185,7 @@ const props = defineProps({
     },
   },
   items: {
-    type: Array,
+    type: Array as PropType<PluginConfigItem[]>,
     default: () => [],
   },
   loading: {
@@ -189,18 +193,18 @@ const props = defineProps({
     default: false,
   },
   formatConfigDefaultValue: {
-    type: Function,
+    type: Function as PropType<(item: PluginConfigItem) => string>,
     required: true,
   },
   formatConfigConstraint: {
-    type: Function,
+    type: Function as PropType<(item: PluginConfigItem) => string>,
     required: true,
   },
 })
 
 const emit = defineEmits(['update:visible', 'submit'])
-const configRef = ref(null)
-const configForm = reactive({
+const configRef = ref<FormInstance | null>(null)
+const configForm = reactive<{ values: Record<string, JsonValue | undefined> }>({
   values: {},
 })
 
@@ -232,7 +236,7 @@ const configGroups = computed(() => {
 watch(
   () => props.items,
   (items) => {
-    const values = {}
+    const values: Record<string, JsonValue | undefined> = {}
     items.forEach((item) => {
       values[item.key] = normalizeConfigValueForForm(item)
     })
@@ -250,14 +254,17 @@ function submit() {
     try {
       values = buildConfigSubmitValues()
     } catch (error) {
-      Message.error(error.message || t('pluginAdmin:messages.invalidConfigurationFormat'))
+      Message.error(
+        (error instanceof Error && error.message) ||
+          t('pluginAdmin:messages.invalidConfigurationFormat')
+      )
       return
     }
     emit('submit', values)
   })
 }
 
-function normalizeConfigValueForForm(item) {
+function normalizeConfigValueForForm(item: PluginConfigItem) {
   if (item.type !== 'json') {
     return item.value
   }
@@ -271,11 +278,11 @@ function normalizeConfigValueForForm(item) {
 }
 
 function buildConfigSubmitValues() {
-  return props.items.reduce((values, item) => {
+  return props.items.reduce<Record<string, JsonValue | undefined>>((values, item) => {
     const value = configForm.values[item.key]
     if (item.type === 'json' && typeof value === 'string' && value.trim()) {
       try {
-        values[item.key] = JSON.parse(value)
+        values[item.key] = JSON.parse(String(value))
       } catch {
         throw new Error(
           t('pluginAdmin:confirmation.valueIsNotValidJSON', { value0: item.label || item.key })
@@ -288,7 +295,7 @@ function buildConfigSubmitValues() {
   }, {})
 }
 
-function getConfigItemRules(item) {
+function getConfigItemRules(item: PluginConfigItem) {
   const rules = []
   if (item.required) {
     rules.push({
@@ -300,7 +307,7 @@ function getConfigItemRules(item) {
   if (item.type === 'number') {
     rules.push({ validator: buildNumberConfigValidator(item), trigger: 'change' })
   }
-  if (item.pattern && ['string', 'textarea', 'password'].includes(item.type)) {
+  if (item.pattern && ['string', 'textarea', 'password'].includes(item.type || '')) {
     rules.push({ validator: buildPatternConfigValidator(item), trigger: 'blur' })
   }
   if (item.type === 'json') {
@@ -309,12 +316,12 @@ function getConfigItemRules(item) {
   return rules
 }
 
-function isSecretConfigItem(item) {
+function isSecretConfigItem(item: PluginConfigItem) {
   return item.type === 'password' || item.secret
 }
 
-function buildNumberConfigValidator(item) {
-  return (_rule, value, callback) => {
+function buildNumberConfigValidator(item: PluginConfigItem) {
+  return (_rule: unknown, value: string, callback: (error?: Error) => void) => {
     if (value === undefined || value === null || value === '') {
       callback()
       return
@@ -336,14 +343,14 @@ function buildNumberConfigValidator(item) {
   }
 }
 
-function buildPatternConfigValidator(item) {
-  return (_rule, value, callback) => {
+function buildPatternConfigValidator(item: PluginConfigItem) {
+  return (_rule: unknown, value: string, callback: (error?: Error) => void) => {
     if (value === undefined || value === null || value === '') {
       callback()
       return
     }
     try {
-      if (!new RegExp(item.pattern).test(String(value))) {
+      if (item.pattern && !new RegExp(item.pattern).test(String(value))) {
         callback(new Error(t('pluginAdmin:messages.invalidFormat')))
         return
       }
@@ -355,27 +362,27 @@ function buildPatternConfigValidator(item) {
   }
 }
 
-function validateJsonConfig(_rule, value, callback) {
+function validateJsonConfig(_rule: unknown, value: unknown, callback: (error?: Error) => void) {
   if (value === undefined || value === null || value === '') {
     callback()
     return
   }
   try {
-    JSON.parse(value)
+    JSON.parse(String(value))
     callback()
   } catch {
     callback(new Error(t('pluginAdmin:messages.enterValidJSON')))
   }
 }
 
-function formatConfigJsonValue(item) {
+function formatConfigJsonValue(item: PluginConfigItem) {
   const value = configForm.values[item.key]
   if (value === undefined || value === null || value === '') {
     return
   }
   try {
     configForm.values[item.key] = JSON.stringify(
-      typeof value === 'string' ? JSON.parse(value) : value,
+      typeof value === 'string' ? JSON.parse(String(value)) : value,
       null,
       2
     )
@@ -386,15 +393,15 @@ function formatConfigJsonValue(item) {
   }
 }
 
-function getConfigInputPlaceholder(item) {
+function getConfigInputPlaceholder(item: PluginConfigItem) {
   return item.placeholder || item.description || ''
 }
 
-function normalizeConfigBound(value) {
+function normalizeConfigBound(value: unknown) {
   return value === null || value === undefined ? undefined : value
 }
 
-function hasConfigMeta(item) {
+function hasConfigMeta(item: PluginConfigItem) {
   return Boolean(
     item.key ||
     item.required ||
@@ -404,8 +411,8 @@ function hasConfigMeta(item) {
   )
 }
 
-function formatConfigGroupLabel(groupName) {
-  const groupMap = {
+function formatConfigGroupLabel(groupName: string) {
+  const groupMap: Record<string, string> = {
     default: t('pluginAdmin:messages.basicConfiguration'),
     model: t('pluginAdmin:messages.modelConfiguration'),
     security: t('pluginAdmin:messages.securityConfiguration'),

@@ -131,7 +131,7 @@
         align="center"
         :show-overflow-tooltip="true"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <a
             class="link-type"
             style="cursor: pointer"
@@ -146,7 +146,7 @@
         prop="noticeType"
         width="100"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <dict-tag
             :options="dict.type.sys_notice_type"
             :value="scope.row.noticeType"
@@ -159,7 +159,7 @@
         prop="status"
         width="100"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <dict-tag
             :options="dict.type.sys_notice_status"
             :value="scope.row.status"
@@ -178,7 +178,7 @@
         prop="createTime"
         width="100"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ parseTime(scope.row.createTime, '{y}-{m}-{d}') }}</span>
         </template>
       </el-table-column>
@@ -187,7 +187,7 @@
         align="center"
         class-name="small-padding fixed-width"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-button
             size="mini"
             type="text"
@@ -308,14 +308,18 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type { Notice, NoticePageQuery } from '@/types/api/system/notice.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
-import NoticeDetailView from '@/layout/components/HeaderNotice/DetailView'
-import ReadUsersDialog from './ReadUsers'
+import NoticeDetailView from '@/layout/components/HeaderNotice/DetailView.vue'
+import ReadUsersDialog from './ReadUsers.vue'
 import { listNotice, getNotice, delNotice, addNotice, updateNotice } from '@/api/system/notice'
 
-export default {
+export default defineComponent({
   name: 'Notice',
   components: { NoticeDetailView, ReadUsersDialog },
   dicts: ['sys_notice_status', 'sys_notice_type'],
@@ -324,7 +328,7 @@ export default {
       // 遮罩层
       loading: true,
       // 选中数组
-      ids: [],
+      ids: [] as number[],
       // 非单个禁用
       single: true,
       // 非多个禁用
@@ -334,7 +338,7 @@ export default {
       // 总条数
       total: 0,
       // 公告表格数据
-      noticeList: [],
+      noticeList: [] as Notice[],
       // 弹出层标题
       titleKey: '',
       // 是否显示弹出层
@@ -346,9 +350,9 @@ export default {
         noticeTitle: undefined,
         createBy: undefined,
         status: undefined,
-      },
+      } as NoticePageQuery & { pageNum: number; pageSize: number },
       // 表单参数
-      form: {},
+      form: {} as Notice & { noticeContent?: string },
       // 表单校验
       rules: {
         noticeTitle: [
@@ -408,8 +412,8 @@ export default {
       this.handleQuery()
     },
     // 多选框选中数据
-    handleSelectionChange(selection) {
-      this.ids = selection.map((item) => item.noticeId)
+    handleSelectionChange(selection: Notice[]) {
+      this.ids = selection.map((item) => item.noticeId).filter((id) => id != null)
       this.single = selection.length != 1
       this.multiple = !selection.length
     },
@@ -420,18 +424,19 @@ export default {
       this.titleKey = 'system:addAnnouncement'
     },
     /** 修改按钮操作 */
-    handleUpdate(row) {
+    handleUpdate(row?: Notice) {
       this.reset()
-      const noticeId = row.noticeId || this.ids
+      const noticeId = row?.noticeId ?? this.ids[0]
+      if (noticeId == null) return
       getNotice(noticeId).then((response) => {
-        this.form = response.data
+        this.form = { ...response.data, noticeContent: response.data.noticeContent ?? '' }
         this.open = true
         this.titleKey = 'system:editAnnouncement'
       })
     },
     /** 提交按钮 */
     submitForm() {
-      this.$refs['form'].validate((valid) => {
+      ;(this.$refs.form as ElForm).validate((valid) => {
         if (valid) {
           if (this.form.noticeId != undefined) {
             updateNotice(this.form).then(() => {
@@ -450,16 +455,16 @@ export default {
       })
     },
     /** 查看公告详情 */
-    handleViewData(row) {
-      this.$refs.noticeViewRef.open(row)
+    handleViewData(row: Notice) {
+      ;(this.$refs.noticeViewRef as InstanceType<typeof NoticeDetailView>).open(row)
     },
     /** 查看已读用户 */
-    handleReadUsers(row) {
-      this.$refs.readUsersRef.open(row)
+    handleReadUsers(row: Notice) {
+      ;(this.$refs.readUsersRef as InstanceType<typeof ReadUsersDialog>).open(row)
     },
     /** 删除按钮操作 */
-    handleDelete(row) {
-      const noticeIds = row.noticeId || this.ids
+    handleDelete(row?: Notice) {
+      const noticeIds = row?.noticeId ?? this.ids
       this.$modal
         .confirm(t('system:confirmation.deleteAnnouncementsWithIDsValue', { value0: noticeIds }))
         .then(function () {
@@ -472,5 +477,5 @@ export default {
         .catch(() => {})
     },
   },
-}
+})
 </script>

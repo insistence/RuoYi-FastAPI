@@ -27,7 +27,6 @@
                   v-for="(item, index) in typeOptions"
                   :key="index"
                   :label="item.value"
-                  :disabled="item.disabled"
                 >
                   {{ item.label }}
                 </el-radio-button>
@@ -60,18 +59,22 @@
     </el-dialog>
   </div>
 </template>
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type { GenerationOptions } from '@/types/utils/generator/types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
-export default {
+export default defineComponent({
   inheritAttrs: false,
-  props: ['showFileName'],
+  props: { showFileName: Boolean },
   data() {
     return {
       formData: {
         fileName: undefined,
         type: 'file',
-      },
+      } as GenerationOptions,
       rules: {
         fileName: [
           {
@@ -114,16 +117,16 @@ export default {
       }
     },
     onClose() {},
-    close(e) {
+    close() {
       this.$emit('update:visible', false)
     },
     handleConfirm() {
-      this.$refs.elForm.validate((valid) => {
+      ;(this.$refs.elForm as ElForm).validate((valid) => {
         if (!valid) return
         this.$emit('confirm', { ...this.formData })
         this.close()
       })
     },
   },
-}
+})
 </script>
