@@ -228,7 +228,7 @@ RuoYi-FastAPI/
 | 业务页面与可复用组件 | 菜单、字典等归 `system`；编辑器、Cron 选择器等归 `components`；移动端首页、个人资料等在 `mobile` 下按页面分组 |
 | 插件自有文案 | Web 源码插件在自己的 `plugins/<id>/locales` 中维护；宿主的插件管理页面使用宿主词库 |
 
-在对应前端目录运行 `pnpm run i18n:check` 和 `pnpm run test:i18n`。新增命名空间时，请在该应用的 `src/i18n/registry` 模块中载入新文件。Vue 3 使用 `registry.ts`。
+在对应前端目录运行 `pnpm run i18n:check` 和 `pnpm run test:i18n`。新增命名空间时，请在该应用的 `src/i18n/registry` 模块中载入新文件。Vue 3 和 React Web 使用 `registry.ts`。
 
 后端 API 消息使用 gettext。宿主词库源文件位于 `i18n/catalogs/<语言>/LC_MESSAGES/core/<模块>.po`。例如，用户和角色消息放在 `system.po`，文件服务消息放在 `file.po`，插件运行时消息放在 `plugin_runtime.po`。新增业务模块时，在每个已启用语言下添加同名 PO，保持消息标识、上下文和复数标识一致。代码生成器按业务表输出独立的 `generated.<模块>.<业务>.po`。
 

@@ -994,11 +994,11 @@ plugin/demo/index -> ruoyi-fastapi-frontend/<framework>/web/plugins/demo/views/i
 plugin/demo/report/list -> ruoyi-fastapi-frontend/<framework>/web/plugins/demo/views/report/list.vue
 ```
 
-React 宿主使用相同的菜单组件值，页面后缀为 .jsx：
+React 宿主使用相同的菜单组件值。路由和后端结构检查优先查找 `.tsx`，同时支持脚手架和已有插件的 `.jsx` 入口。
 
 ~~~text
 plugin/demo/index -> ruoyi-fastapi-frontend/react/web/plugins/demo/views/index.jsx
-plugin/demo/report/list -> ruoyi-fastapi-frontend/react/web/plugins/demo/views/report/list.jsx
+plugin/demo/report/list -> ruoyi-fastapi-frontend/react/web/plugins/demo/views/report/list.tsx
 ~~~
 
 后端源码结构检查按所选宿主框架验证对应文件；切换宿主使用 RUOYI_PLUGIN_FRONTEND_FRAMEWORK=react（或指定 RUOYI_PLUGIN_FRONTEND_ROOT）。新建插件脚手架的 `full-stack`、`crud-page` 及 `--frontend-only` 均支持 React 模板。内置 AI 插件提供 React 页面及对应依赖分类。

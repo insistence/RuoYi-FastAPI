@@ -26,9 +26,10 @@ def test_react_scaffold_generates_checkable_files_and_route_test(
     (frontend / 'package.json').write_text(
         json.dumps({'type': 'module', 'dependencies': {'react': '19.2.0', 'antd': '6.6.5'}}), encoding='utf-8'
     )
-    resolver = frontend / 'src' / 'utils' / 'pluginViewResolver.js'
-    resolver.parent.mkdir(parents=True)
-    resolver.write_bytes((REACT_ROOT / 'src' / 'utils' / 'pluginViewResolver.js').read_bytes())
+    utils = frontend / 'src' / 'utils'
+    utils.mkdir(parents=True)
+    for name in ('pluginViewResolver.js', 'pluginViewResolver.ts'):
+        shutil.copyfile(REACT_ROOT / 'src' / 'utils' / name, utils / name)
     for name in ('RUOYI_PLUGIN_FRONTEND_FRAMEWORK', 'RUOYI_FRONTEND_FRAMEWORK'):
         monkeypatch.delenv(name, raising=False)
     if selection == 'environment':
@@ -81,6 +82,11 @@ def test_react_scaffold_generates_checkable_files_and_route_test(
             timeout=30,
         )
         assert result.returncode == 0, result.stdout + result.stderr
+
+    view.rename(view.with_suffix('.tsx'))
+    checked_tsx = react_runtime.core_runtime.check_plugin('react_demo')
+    assert checked_tsx['ok'] is True, checked_tsx
+    assert checked_tsx['checks'][0]['structureErrors'] == []
 
 
 def test_react_frontend_only_respects_no_test_option(tmp_path: Path) -> None:

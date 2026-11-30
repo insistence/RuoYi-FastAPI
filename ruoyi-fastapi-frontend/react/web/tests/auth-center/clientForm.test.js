@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { toEditor, clientPayload } from '../../src/views/system/oauth/client/form.js'
+import { toEditor, clientPayload } from '../../src/views/system/oauth/client/form.ts'
 test('重新打开服务应用后切换用户登录，响应类型随授权方式更新', () => {
   const values = toEditor({
     clientId: 'machine',

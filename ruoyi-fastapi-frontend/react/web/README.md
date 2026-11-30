@@ -1,6 +1,6 @@
 # React Web
 
-React 19 + Ant Design 6 + Ant Design X + Vite。业务目录、接口参数、后端菜单路径与 Vue3 Web 对应。
+React 19 + TypeScript + Ant Design 6 + Ant Design X + Vite。业务目录、接口参数、后端菜单路径与 Vue3 Web 对应。
 
 ## 安装与启动
 
@@ -39,6 +39,7 @@ VITE_APP_PLUGIN_BASE=/dev-api
 
 ```sh
 pnpm test
+pnpm typecheck      # 检查应用、内置插件与构建配置
 pnpm build          # .env.production，输出 dist/
 pnpm build:stage    # .env.staging
 pnpm build:docker   # .env.docker
@@ -58,11 +59,13 @@ docker build --build-arg NGINX_CONFIG=bin/nginx.dockerpg.conf -t ruoyi-react-web
 
 ## 开发约定
 
+- React 组件使用 TSX，API、状态和工具模块使用 TS。构建前会执行严格类型检查。
+- 接口类型按 Vue 3 Web 的目录分层：通用响应与分页在 `src/types/api/contracts.ts`，领域类型在 `src/types/api/{system,monitor,tool}`，路由和表单生成器的类型分别在 `src/types/router` 和 `src/types/utils/generator`。组件专用的 props 和表单状态就近定义。
 - 页面放在与 Vue 对应的 `src/views/...` 中，公共组件按原职责放在 `src/components`。
 - `api` 保留后端契约；`store/modules` 使用 Zustand，动态菜单经 `router` 映射到页面模块。
 - 权限按钮使用 `Permission`/权限工具；路由访问同样校验权限，不能只隐藏菜单。
 - 时间显示及提交使用 `utils/time` 和 `BusinessDateTimePicker`；编辑时保留原始值和 DST 选择信息。
-- 插件页面可使用 `plugins/<插件标识>/views` 下的 React 组件，或后端提供的隔离 iframe。桥接协议与 SSE 逻辑沿用原项目的边界检查。
+- 插件页面可使用 `plugins/<插件标识>/views` 下的 TSX 或 JSX 组件，或后端提供的隔离 iframe。桥接协议与 SSE 逻辑沿用原项目的边界检查。
 - 在线表单构建器输出 React/Ant Design JSX，后端代码生成器选择 `react-antd` 模板。
 - 业务附件使用 `BusinessFileUpload` 的 `value/onChange`，值为 `{fileId, name, url}[]`；不要与普通 `FileUpload` 的 URL 字符串混用。`ref.getFileIds()` 返回业务关联需要的文件 ID。
 - `JsonEditor` 使用受控文本值，支持 `valueType="array"/"object"`、`validate` 和 `readOnly`，Monaco 与 Worker 按需加载。
@@ -73,20 +76,21 @@ docker build --build-arg NGINX_CONFIG=bin/nginx.dockerpg.conf -t ruoyi-react-web
 
 ## 测试
 
-测试分组与执行顺序和 Vue3 Web 对齐。`pnpm test` 先执行 `test:unit`（认证中心 → 插件 → 定时任务），再执行 `test:contract`（共享时间契约）。当前共有 13 个 Node 测试文件和 3 个 React 组件测试文件。
+`pnpm test` 先执行单元及组件测试，再执行共享时间契约。
 
 | 命令                    | 范围                                                |
 | ----------------------- | --------------------------------------------------- |
 | `pnpm test`             | 顺序运行全部单元测试和时间契约                      |
-| `pnpm test:unit`        | 认证中心、插件、定时任务，包含对应的 React 组件测试 |
+| `pnpm test:unit`        | 认证中心、插件、定时任务、安全、会话和角色授权      |
 | `pnpm test:contract`    | 共享时间契约，调用 `test:time`                      |
+| `pnpm test:role`        | 跨页选择角色并提交授权                              |
 | `pnpm test:job`         | 定时任务表单参数                                    |
 | `pnpm test:plugin`      | 插件桥接、代理、SSE、兼容性、配置状态及组件生命周期 |
 | `pnpm test:auth-center` | 认证中心基础逻辑及认证交互 hook                     |
 | `pnpm test:time`        | 单独运行共享时间契约                                |
 | `pnpm test:components`  | 单独运行全部 React 组件与 hook 测试                 |
 
-组件测试使用 Vitest / React Testing Library，已归入认证和插件分组；执行 `pnpm test` 时每个测试文件只运行一次。
+组件测试使用 Vitest 和 React Testing Library。运行 `pnpm test:components` 可执行完整组件测试集，包括国际化与代码预览。
 
 CI 按 React Web 的变更选中本工程，安装使用 `pnpm install --frozen-lockfile`，执行格式检查、单元/组件测试、三时区契约及生产/Docker 模式构建。插件网络验收覆盖真实 HTTPS 代理、会话 Cookie、CSRF、SSE 和 WebSocket。隔离的 MySQL/PostgreSQL E2E 与 Vue 共用完整的 109 项用例，覆盖登录、29 个菜单页面与权限、用户时区、系统管理 CRUD 与授权、文件、插件、OAuth、监控、任务执行和日志、代码生成及表单构建；React 导出校验 JSX 内容。详见[CI 与本地复现说明](../../../ruoyi-fastapi-test/README.md#ci-分类与触发)。
 

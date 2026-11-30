@@ -15,7 +15,7 @@ const proxy = () => ({
 })
 const server = await createServer({
   root,
-  configFile: resolve(root, 'vite.config.js'),
+  configFile: resolve(root, 'vite.config.ts'),
   server: {
     host: '127.0.0.1',
     port: 0,

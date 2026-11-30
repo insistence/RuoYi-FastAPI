@@ -122,7 +122,8 @@ def test_shared_mobile_harness_runs_all_mobile_projects(path: str) -> None:
 @pytest.mark.parametrize('framework', ci.FRAMEWORKS)
 def test_web_change_selects_matching_framework_and_both_databases(framework: str) -> None:
     """Web 变更使用对应框架并覆盖两类数据库。"""
-    plan = ci.build_plan([f'ruoyi-fastapi-frontend/{framework}/web/src/views/login.jsx'])
+    extension = 'tsx' if framework == 'react' else 'vue'
+    plan = ci.build_plan([f'ruoyi-fastapi-frontend/{framework}/web/src/views/login.{extension}'])
     assert plan['frontend_matrix'] == {'include': [{'framework': framework, 'target': 'web'}]}
     assert plan['network_frameworks'] == [framework]
     assert {(row['framework'], row['database'], row['python']) for row in plan['e2e_matrix']['include']} == {

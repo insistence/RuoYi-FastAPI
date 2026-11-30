@@ -4,7 +4,7 @@ import {
   interactionRouteLocation,
   readInteractionCsrf,
   trustedCompletionUrl,
-} from '../../src/views/auth-center/interactionSecurity.js'
+} from '../../src/views/auth-center/interactionSecurity.ts'
 
 assert.equal(readInteractionCsrf('#csrf=token%2Bvalue&ignored=1'), 'token+value')
 assert.equal(readInteractionCsrf('#ignored=1'), '')

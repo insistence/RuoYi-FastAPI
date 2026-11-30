@@ -6,7 +6,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
 
 async function readStoreModule(root, framework, file) {
-  if (framework === "vue3" || framework === "vue3-mobile") {
+  if (framework === "vue3" || framework === "vue3-mobile" || framework === "react-web") {
     const source = await readFile(new URL(`${file}.ts`, root), "utf8");
     return stripTypeScriptTypes(source);
   }
