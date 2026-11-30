@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { stripTypeScriptTypes } from 'node:module'
 import { test } from 'node:test'
 
-const source = readFileSync(new URL('../../src/i18n/navigation.js', import.meta.url), 'utf8')
+const source = stripTypeScriptTypes(
+  readFileSync(new URL('../../src/i18n/navigation.ts', import.meta.url), 'utf8')
+)
 
 test('native titles and tab labels follow the active page and language', () => {
   let locale = 'zh-CN'

@@ -137,7 +137,7 @@ export async function createMobileHarness(
       { context, identifier: key }
     )
   }
-  async function getModule(specifier, parent = resolve(project, 'src', 'index.js')) {
+  async function getModule(specifier, parent = resolve(project, 'src', 'main.ts')) {
     if (Object.hasOwn(mocks, specifier)) {
       if (!modules.has(specifier)) modules.set(specifier, synthetic(specifier, mocks[specifier]))
       return modules.get(specifier)
@@ -162,8 +162,7 @@ export async function createMobileHarness(
       ? resolve(project, 'src', specifier.slice(2))
       : resolve(dirname(parent), specifier)
     if (!extname(filename)) {
-      const extension = framework === 'vue3' ? '.ts' : '.js'
-      filename = [filename + extension, resolve(filename, 'index' + extension)].find(existsSync)
+      filename = [filename + '.ts', resolve(filename, 'index.ts')].find(existsSync)
     }
     if (!filename) throw new Error(`Cannot resolve ${specifier} from ${parent}`)
     if (!modules.has(filename)) {

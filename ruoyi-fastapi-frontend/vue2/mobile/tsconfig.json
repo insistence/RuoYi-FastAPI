@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "target": "esnext",
+    "target": "ES2022",
     "module": "esnext",
     "strict": true,
     "jsx": "preserve",
@@ -14,9 +14,19 @@
     "baseUrl": ".",
     "types": ["webpack-env", "@dcloudio/types", "miniprogram-api-typings", "mini-types"],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "vuex": ["./node_modules/vuex/types/index.d.ts"]
     },
-    "lib": ["esnext", "dom", "dom.iterable", "scripthost"]
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "verbatimModuleSyntax": true
   },
-  "exclude": ["node_modules", "unpackage", "dist", "src/**/*.nvue"]
+  "exclude": ["node_modules", "unpackage", "dist", "src/**/*.nvue"],
+  "include": ["src/**/*.ts", "src/**/*.vue"],
+  "vueCompilerOptions": {
+    "target": 2,
+    "strictTemplates": true
+  }
 }

@@ -27,10 +27,11 @@
   </view>
 </template>
 
-<script>
+<script lang="ts">
+import Vue from 'vue'
 import { t } from '@/i18n/adapter'
 
-export default {
+export default Vue.extend({
   computed: {
     list() {
       return [
@@ -78,13 +79,13 @@ export default {
     },
   },
   methods: {
-    handleText(item) {
+    handleText(item: { title: string; content: string }) {
       this.$tab.navigateTo(
         `/pages/common/textview/index?title=${encodeURIComponent(item.title)}&content=${encodeURIComponent(item.content)}`
       )
     },
   },
-}
+})
 </script>
 
 <style>

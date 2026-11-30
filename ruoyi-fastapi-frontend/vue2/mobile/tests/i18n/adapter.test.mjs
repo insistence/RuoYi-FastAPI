@@ -7,11 +7,12 @@ import Vue from 'vue'
 export const i18n = { locale: 'zh-CN', preference: 'zh-CN', engine: new EventEmitter() }
 
 test('the adapter tracks language changes without claiming the uni-app instance locale', async () => {
-  const adapter = new URL('../../src/i18n/adapter.js', import.meta.url).href
+  const adapter = new URL('../../src/i18n/adapter.ts', import.meta.url).href
   // 仅替换依赖 webpack 词库的入口，实际加载适配器和 Vue。
   const hook = registerHooks({
     resolve(specifier, context, nextResolve) {
-      if (specifier === adapter) return { url: adapter, format: 'module', shortCircuit: true }
+      if (specifier === adapter)
+        return { url: adapter, format: 'module-typescript', shortCircuit: true }
       return specifier === './index' && context.parentURL === adapter
         ? { url: import.meta.url, shortCircuit: true }
         : nextResolve(specifier, context)

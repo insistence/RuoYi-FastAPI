@@ -102,16 +102,18 @@
   </view>
 </template>
 
-<script>
+<script lang="ts">
+import Vue from 'vue'
 import { localeState } from '@/i18n/adapter'
 import { formatDisplayTime } from '@/utils/time'
+import type { User } from '@/types/api/system/user.types'
 import { getUserProfile } from '@/api/system/user'
 
-export default {
+export default Vue.extend({
   data() {
     return {
       localeState,
-      user: {},
+      user: {} as Partial<User>,
       roleGroup: '',
       postGroup: '',
     }
@@ -124,15 +126,15 @@ export default {
     async getUser() {
       try {
         const [, response] = await Promise.all([this.$store.dispatch('GetInfo'), getUserProfile()])
-        this.user = response.data
-        this.roleGroup = response.roleGroup
-        this.postGroup = response.postGroup
+        this.user = response.data ?? {}
+        this.roleGroup = response.roleGroup ?? ''
+        this.postGroup = response.postGroup ?? ''
       } catch {
         // 请求工具已展示错误，保留空状态。
       }
     },
   },
-}
+})
 </script>
 
 <style>

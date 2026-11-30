@@ -11,22 +11,23 @@
   </view>
 </template>
 
-<script>
-export default {
+<script lang="ts">
+import Vue from 'vue'
+export default Vue.extend({
   data() {
     return {
       title: '',
       content: '',
     }
   },
-  onLoad(options) {
-    this.title = options.title
-    this.content = options.content
+  onLoad(options: { title?: string; content?: string } = {}) {
+    this.title = options.title ?? ''
+    this.content = options.content ?? ''
     uni.setNavigationBarTitle({
-      title: options.title,
+      title: this.title,
     })
   },
-}
+})
 </script>
 
 <style>

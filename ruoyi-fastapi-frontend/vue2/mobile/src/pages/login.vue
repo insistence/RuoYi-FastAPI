@@ -124,19 +124,21 @@
   </view>
 </template>
 
-<script>
+<script lang="ts">
+import Vue from 'vue'
+import config from '@/config'
 import { t } from '@/i18n/adapter'
 import { getCodeImg } from '@/api/login'
 import { getToken } from '@/utils/auth'
 
-export default {
+export default Vue.extend({
   data() {
     return {
       codeUrl: '',
       captchaEnabled: true,
       // 用户注册开关
       register: false,
-      globalConfig: getApp().globalData.config,
+      globalConfig: config,
       loginForm: {
         username: 'admin',
         password: 'admin123',
@@ -206,7 +208,7 @@ export default {
         })
     },
     // 登录成功后，处理函数
-    loginSuccess(result) {
+    loginSuccess() {
       // 设置用户信息
       this.$store
         .dispatch('GetInfo')
@@ -216,7 +218,7 @@ export default {
         .catch(() => {})
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

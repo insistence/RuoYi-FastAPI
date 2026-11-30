@@ -44,15 +44,17 @@
   </view>
 </template>
 
-<script>
-export default {
+<script lang="ts">
+import Vue from 'vue'
+import config from '@/config'
+export default Vue.extend({
   data() {
     return {
-      url: getApp().globalData.config.appInfo.site_url,
-      version: getApp().globalData.config.appInfo.version,
+      url: config.appInfo.site_url,
+      version: config.appInfo.version,
     }
   },
-}
+})
 </script>
 
 <style>

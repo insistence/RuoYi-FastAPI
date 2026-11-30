@@ -23,7 +23,7 @@ for (const mode of ['development', 'production']) {
         mode,
         context: appRoot,
         target: 'web',
-        entry: path.join(appRoot, 'src/utils/time.js'),
+        entry: path.join(appRoot, 'src/utils/time.ts'),
         devtool: false,
         output: {
           path: outputPath,
@@ -31,8 +31,14 @@ for (const mode of ['development', 'production']) {
           library: { name: 'TimeBundle', type: 'var' },
         },
         optimization: { minimize: false },
+        resolve: { extensions: ['.ts', '.js', '.mjs', '.json'] },
         module: {
           rules: [
+            {
+              test: /\.ts$/,
+              include: path.join(appRoot, 'src'),
+              use: { loader: require.resolve('ts-loader'), options: { transpileOnly: true } },
+            },
             {
               test: /\.m?js$/,
               include: /[/\\]node_modules[/\\]@formatjs[/\\]/,

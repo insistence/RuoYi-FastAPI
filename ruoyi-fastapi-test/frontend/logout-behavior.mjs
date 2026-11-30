@@ -5,12 +5,8 @@ import test from "node:test";
 import { stripTypeScriptTypes } from "node:module";
 import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
 
-async function readStoreModule(root, framework, file) {
-  if (["vue2", "vue3", "vue3-mobile", "react-web", "react-mobile"].includes(framework)) {
-    const source = await readFile(new URL(`${file}.ts`, root), "utf8");
-    return stripTypeScriptTypes(source);
-  }
-  return readFile(new URL(`${file}.js`, root), "utf8");
+async function readStoreModule(root, file) {
+  return stripTypeScriptTypes(await readFile(new URL(`${file}.ts`, root), "utf8"));
 }
 
 // 加载真实状态模块和状态库，仅隔离后端接口、浏览器资源及持久化存储。
@@ -111,7 +107,7 @@ async function createLogoutHarness(root, framework) {
   }
   const context = createContext(globals);
   const module = new SourceTextModule(
-    await readStoreModule(root, framework, "src/store/modules/user"),
+    await readStoreModule(root, "src/store/modules/user"),
     { context },
   );
   await module.link((specifier) => {
@@ -304,7 +300,7 @@ async function loadPermissionGuard(root, framework, app) {
   };
   const context = createContext({ console });
   const module = new SourceTextModule(
-    await readStoreModule(root, framework, "src/permission"),
+    await readStoreModule(root, "src/permission"),
     { context },
   );
   await module.link((specifier) => {

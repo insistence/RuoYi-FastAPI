@@ -1,38 +1,24 @@
-<script>
+<script lang="ts">
+import type Vue from 'vue'
+import type { ComponentOptions } from 'vue'
 import { i18n, refreshDeviceLocale } from '@/i18n'
 import { refreshDeviceTimezone } from '@/utils/time'
 import config from './config'
 import { getToken } from '@/utils/auth'
 
 export default {
-  onLaunch: function () {
+  globalData: { config },
+  onLaunch(this: Vue) {
     i18n.initialize(Boolean(getToken()))
-    this.initApp()
+    //#ifdef H5
+    if (!getToken()) this.$tab.reLaunch('/pages/login')
+    //#endif
   },
   onShow() {
     refreshDeviceTimezone()
     refreshDeviceLocale()
   },
-  methods: {
-    // 初始化应用
-    initApp() {
-      // 初始化应用配置
-      this.initConfig()
-      // 检查用户登录状态
-      //#ifdef H5
-      this.checkLogin()
-      //#endif
-    },
-    initConfig() {
-      this.globalData.config = config
-    },
-    checkLogin() {
-      if (!getToken()) {
-        this.$tab.reLaunch('/pages/login')
-      }
-    },
-  },
-}
+} satisfies ComponentOptions<Vue>
 </script>
 
 <style>
