@@ -1,7 +1,7 @@
 import { defineComponent, h, resolveComponent } from 'vue'
 import type { PropType, VNode, VNodeChild } from 'vue'
 import type { FieldConfig } from '@/types/utils/generator/types'
-import { makeMap } from '@/utils/index'
+import { deepClone, makeMap } from '@/utils/index'
 
 const isAttr = makeMap(
   'accept,accept-charset,accesskey,action,align,alt,async,autocomplete,' +
@@ -131,7 +131,7 @@ export default defineComponent({
       on: {},
       style: {},
     }
-    const confClone: FieldConfig = JSON.parse(JSON.stringify(this.conf))
+    const confClone = deepClone(this.conf)
     const children: VNodeChild[] = []
     const slot: Record<string, () => VNodeChild> = {}
     const childObjs = componentChild[confClone.tag ?? '']
@@ -155,6 +155,7 @@ export default defineComponent({
     }
     Object.keys(confClone).forEach((key) => {
       const val = confClone[key]
+      if (val === undefined) return
       if (dataObject[key] && val && typeof val === 'object' && !Array.isArray(val)) {
         dataObject[key] = val as Record<string, unknown>
       } else if (isAttr(key)) {

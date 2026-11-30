@@ -6,7 +6,14 @@ import type {
   FlatResponse,
   IdBatch,
 } from '@/types/api/contracts'
-import type { Menu, MenuQuery, MenuSort, MenuTree } from '@/types/api/system/menu.types'
+import type {
+  CreateMenu,
+  Menu,
+  MenuQuery,
+  MenuSort,
+  MenuTree,
+  UpdateMenu,
+} from '@/types/api/system/menu.types'
 import type { RoleMenuQuery } from '@/types/api/system/role.types'
 
 // 查询菜单列表
@@ -43,7 +50,7 @@ export function roleMenuTreeselect(roleId: EntityId) {
 }
 
 // 新增菜单
-export function addMenu(data: Menu) {
+export function addMenu(data: CreateMenu) {
   return request<ApiResponse>({
     url: '/system/menu',
     method: 'post',
@@ -52,7 +59,7 @@ export function addMenu(data: Menu) {
 }
 
 // 修改菜单
-export function updateMenu(data: Menu) {
+export function updateMenu(data: UpdateMenu) {
   return request<ApiResponse>({
     url: '/system/menu',
     method: 'put',

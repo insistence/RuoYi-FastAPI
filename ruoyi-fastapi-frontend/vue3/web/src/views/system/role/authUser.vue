@@ -181,6 +181,7 @@ import tab from '@/plugins/tab'
 import { allocatedUserList, authUserCancel, authUserCancelAll } from '@/api/system/role'
 
 const route = useRoute()
+const roleIdParam = route.params.roleId
 const { sys_normal_disable } = useDict('sys_normal_disable')
 
 const selectRef = ref<InstanceType<typeof selectUser>>()
@@ -195,14 +196,14 @@ const userIds = ref<number[]>([])
 const queryParams = reactive<UserRolePageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
-  roleId: typeof route.params.roleId === 'string' ? Number(route.params.roleId) : undefined,
+  roleId: typeof roleIdParam === 'string' && /^\d+$/.test(roleIdParam) ? roleIdParam : undefined,
   userName: undefined,
   phonenumber: undefined,
 })
 
 /** 查询授权用户列表 */
 function getList() {
-  if (!Number.isFinite(queryParams.roleId)) return
+  if (queryParams.roleId == null) return
   loading.value = true
   allocatedUserList(queryParams).then((response) => {
     userList.value = response.rows
@@ -238,7 +239,7 @@ function openSelectUser() {
 function cancelAuthUser(row: UserRow) {
   const roleId = queryParams.roleId
   const userId = row.userId
-  if (userId == null || roleId == null || !Number.isFinite(roleId)) return
+  if (userId == null || roleId == null) return
   modal
     .confirm(t('system:confirmation.revokeUser', { name: row.userName }))
     .then(function () {
@@ -253,7 +254,7 @@ function cancelAuthUser(row: UserRow) {
 /** 批量取消授权按钮操作 */
 function cancelAuthUserAll() {
   const roleId = queryParams.roleId
-  if (roleId == null || !Number.isFinite(roleId)) return
+  if (roleId == null) return
   const uIds = userIds.value.join(',')
   modal
     .confirm(t('system:revokeAuthorizationForTheSelectedUsers'))

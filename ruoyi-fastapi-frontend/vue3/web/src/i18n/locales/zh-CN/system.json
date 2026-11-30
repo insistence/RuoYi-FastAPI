@@ -107,6 +107,7 @@
   "list": "列表",
   "storageKeyForExampleSysUserSex": "数据存储中的Key值，如：sys_user_sex",
   "menuNameIsRequired": "菜单名称不能为空",
+  "menuTypeIsRequired": "请选择菜单类型",
   "menuOrderIsRequired": "菜单顺序不能为空",
   "routePathIsRequired": "路由地址不能为空",
   "root": "主类目",

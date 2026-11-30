@@ -130,7 +130,7 @@
 </template>
 
 <script lang="ts" setup generic="TreeItem extends object">
-import type { Component, PropType } from 'vue'
+import type { Component, ComponentInternalInstance, PropType } from 'vue'
 import type {
   CheckedInfo,
   TreeInstance,
@@ -140,6 +140,7 @@ import type {
 } from 'element-plus'
 import { t } from '@/i18n/adapter'
 type TreeNode = TreeInstance['root']
+type NodeInstance = ComponentInternalInstance | null
 
 const props = defineProps({
   // 树形数据
@@ -251,10 +252,10 @@ const emit = defineEmits<{
   'collapsed-change': [collapsed: boolean]
   'expanded-all-change': [expanded: boolean]
   refresh: []
-  'node-click': [data: TreeItem, node: TreeNode, event: MouseEvent]
+  'node-click': [data: TreeItem, node: TreeNode, instance: NodeInstance, event: MouseEvent]
   check: [data: TreeItem, checked: CheckedInfo]
-  'node-expand': [data: TreeItem, node: TreeNode]
-  'node-collapse': [data: TreeItem, node: TreeNode]
+  'node-expand': [data: TreeItem, node: TreeNode, instance: NodeInstance]
+  'node-collapse': [data: TreeItem, node: TreeNode, instance: NodeInstance]
   search: [keyword: string]
 }>()
 
@@ -419,10 +420,10 @@ const handleRefresh = () => {
 const onNodeClick = (
   data: TreeNodeData,
   node: TreeNode,
-  _component: unknown,
+  instance: NodeInstance,
   event: MouseEvent
 ) => {
-  emit('node-click', data as TreeItem, node, event)
+  emit('node-click', data as TreeItem, node, instance, event)
 }
 
 // 复选框选中事件
@@ -431,13 +432,13 @@ const onCheck = (data: TreeNodeData, checkedInfo: CheckedInfo) => {
 }
 
 // 节点展开事件
-const onNodeExpand = (data: TreeNodeData, node: TreeNode) => {
-  emit('node-expand', data as TreeItem, node)
+const onNodeExpand = (data: TreeNodeData, node: TreeNode, instance: NodeInstance) => {
+  emit('node-expand', data as TreeItem, node, instance)
 }
 
 // 节点折叠事件
-const onNodeCollapse = (data: TreeNodeData, node: TreeNode) => {
-  emit('node-collapse', data as TreeItem, node)
+const onNodeCollapse = (data: TreeNodeData, node: TreeNode, instance: NodeInstance) => {
+  emit('node-collapse', data as TreeItem, node, instance)
 }
 
 const setCurrentKey = (key: TreeKey | null) => {

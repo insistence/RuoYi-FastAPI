@@ -233,7 +233,7 @@ import {{ existsSync }} from 'node:fs'
 import {{ dirname, resolve }} from 'node:path'
 import {{ fileURLToPath }} from 'node:url'
 
-import {{ resolvePluginViewPath }} from '../../../src/utils/pluginViewResolver.js'
+import {{ resolvePluginViewPath }} from '../../../src/utils/pluginViewResolver.ts'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)

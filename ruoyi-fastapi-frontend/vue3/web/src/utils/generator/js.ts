@@ -16,7 +16,6 @@ const units = {
  * @return {*}
  */
 export function makeUpJs(conf: GenerationConfig, type: GenerationType) {
-  conf = JSON.parse(JSON.stringify(conf))
   const dataList: string[] = []
   const ruleList: string[] = []
   const optionsList: string[] = []
@@ -155,10 +154,8 @@ function buildRules(conf: FieldConfig, ruleList: string[]) {
  */
 function buildOptions(conf: FieldConfig, optionsList: string[]) {
   if (conf.vModel === undefined) return
-  if (conf.dataType === 'dynamic') {
-    conf.options = []
-  }
-  const str = `const ${conf.vModel}Options = ref(${JSON.stringify(conf.options)})`
+  const options = conf.dataType === 'dynamic' ? [] : conf.options
+  const str = `const ${conf.vModel}Options = ref(${JSON.stringify(options)})`
   optionsList.push(str)
 }
 /**
@@ -185,14 +182,15 @@ function buildOptionMethod(methodName: string, model: string, methodList: string
  */
 function buildProps(conf: FieldConfig, propsList: string[]) {
   if (!conf.props) return
+  const props = { ...conf.props.props }
   if (conf.dataType === 'dynamic') {
-    conf.valueKey !== 'value' && (conf.props.props.value = conf.valueKey)
-    conf.labelKey !== 'label' && (conf.props.props.label = conf.labelKey)
-    conf.childrenKey !== 'children' && (conf.props.props.children = conf.childrenKey)
+    if (conf.valueKey !== 'value') props.value = conf.valueKey
+    if (conf.labelKey !== 'label') props.label = conf.labelKey
+    if (conf.childrenKey !== 'children') props.children = conf.childrenKey
   }
   const str = `
   // props设置
-  const ${conf.vModel}Props = ref(${JSON.stringify(conf.props.props)})`
+  const ${conf.vModel}Props = ref(${JSON.stringify(props)})`
   propsList.push(str)
 }
 /**

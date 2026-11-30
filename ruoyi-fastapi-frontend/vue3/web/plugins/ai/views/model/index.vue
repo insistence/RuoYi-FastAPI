@@ -441,13 +441,15 @@
 import type { FormInstance, FormRules } from 'element-plus'
 import type { AiModel, AiModelPageQuery, AiModelWrite } from '../../api/types'
 import { useLocaleForm } from '@/composables/useLocaleForm'
+import { useDict } from '@/utils/dict'
+import modal from '@/plugins/modal'
 import { t } from '../../i18n'
 import { listModel, addModel, delModel, getModel, updateModel } from '../../api/model'
 
-const proxy = getCurrentInstance()!.proxy!
+const queryRef = ref<FormInstance>()
 const modelRef = ref<FormInstance>()
 useLocaleForm(modelRef)
-const { ai_provider_type, sys_normal_disable, sys_yes_no } = proxy.useDict(
+const { ai_provider_type, sys_normal_disable, sys_yes_no } = useDict(
   'ai_provider_type',
   'sys_normal_disable',
   'sys_yes_no'
@@ -493,6 +495,16 @@ const data = reactive<{
           return t('plugin.ai:providerIsRequired')
         },
         trigger: 'change',
+      },
+    ],
+    baseUrl: [
+      {
+        required: true,
+        whitespace: true,
+        get message() {
+          return t('plugin.ai:baseUrlIsRequired')
+        },
+        trigger: 'blur',
       },
     ],
     modelSort: [
@@ -543,7 +555,7 @@ function reset() {
     status: '0',
     remark: undefined,
   }
-  proxy.resetForm('modelRef')
+  modelRef.value?.resetFields()
 }
 
 /** 搜索按钮操作 */
@@ -554,7 +566,7 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
@@ -592,13 +604,13 @@ function submitForm() {
       const payload: AiModelWrite = { ...form.value, modelCode, baseUrl }
       if (form.value.modelId != undefined) {
         updateModel(payload).then((response) => {
-          proxy.$modal.msgSuccess(t('plugin.ai:updated'))
+          modal.msgSuccess(t('plugin.ai:updated'))
           open.value = false
           getList()
         })
       } else {
         addModel(payload).then((response) => {
-          proxy.$modal.msgSuccess(t('plugin.ai:added'))
+          modal.msgSuccess(t('plugin.ai:added'))
           open.value = false
           getList()
         })
@@ -610,14 +622,14 @@ function submitForm() {
 /** 删除按钮操作 */
 function handleDelete(row: AiModel = {}) {
   const modelIds = row.modelId || ids.value
-  proxy.$modal
+  modal
     .confirm(t('plugin.ai:deleteModels', { ids: modelIds }))
     .then(function () {
       return delModel(modelIds)
     })
     .then(() => {
       getList()
-      proxy.$modal.msgSuccess(t('plugin.ai:deletedSuccessfully'))
+      modal.msgSuccess(t('plugin.ai:deletedSuccessfully'))
     })
     .catch(() => {})
 }

@@ -37,6 +37,7 @@
   "cancel": "取 消",
   "save": "保存",
   "modelCodeIsRequired": "模型编码不能为空",
+  "baseUrlIsRequired": "Base URL 不能为空",
   "providerIsRequired": "提供商不能为空",
   "modelSortOrderIsRequired": "模型排序不能为空",
   "addModel": "添加模型",

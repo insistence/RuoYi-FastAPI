@@ -200,7 +200,7 @@ import {
   layoutComponents,
   formConf as formConfData,
 } from '@/utils/generator/config'
-import { beautifierConf } from '@/utils/index'
+import { beautifierConf, deepClone } from '@/utils/index'
 import {
   drawingDefaultValue,
   initDrawingDefaultValue,
@@ -210,6 +210,7 @@ import { makeUpHtml, vueTemplate, vueScript, cssStyle } from '@/utils/generator/
 import { makeUpJs } from '@/utils/generator/js'
 import { makeUpCss } from '@/utils/generator/css'
 import Download from '@/plugins/download'
+import modal from '@/plugins/modal'
 import { ElNotification } from 'element-plus'
 import DraggableItem from './DraggableItem.vue'
 import RightPanel from './RightPanel.vue'
@@ -219,7 +220,6 @@ import { onMounted, watch } from 'vue'
 initDrawingDefaultValue()
 
 const drawingList = ref(drawingDefaultValue)
-const proxy = getCurrentInstance()!.proxy!
 const dialogVisible = ref(false)
 const showFileName = ref(false)
 const operationType = ref('')
@@ -227,7 +227,6 @@ const idGlobal = ref(100)
 const activeData = ref(drawingDefaultValue[0])
 const activeId = ref(drawingDefaultValue[0].formId)
 const generateConf = ref<GenerationOptions>()
-const formData = ref<GenerationConfig>({ ...formConfData, fields: [] })
 const formConf = ref(formConfData)
 let oldActiveId: number | undefined
 let tempActiveData: FieldConfig | undefined
@@ -247,7 +246,7 @@ function download() {
   operationType.value = 'download'
 }
 function empty() {
-  proxy.$modal.confirm(t('tools:builder.clearConfirm')).then(() => {
+  modal.confirm(t('tools:builder.clearConfirm')).then(() => {
     idGlobal.value = 100
     drawingList.value = []
     cleanDrawingDefaultValue()
@@ -268,7 +267,7 @@ function addComponent(item: FieldConfig) {
 }
 
 function cloneComponent(origin: FieldConfig): FieldConfig {
-  const clone: FieldConfig = JSON.parse(JSON.stringify(origin))
+  const clone = deepClone(origin)
   clone.formId = ++idGlobal.value
   clone.span = formConf.value.span
   clone.renderKey = +new Date() // 改变renderKey后可以实现强制更新组件
@@ -291,8 +290,7 @@ function cloneComponent(origin: FieldConfig): FieldConfig {
 }
 
 function drawingItemCopy(item: FieldConfig, parent: FieldConfig[]) {
-  let clone = JSON.parse(JSON.stringify(item))
-  clone = createIdAndKey(clone)
+  const clone = createIdAndKey(deepClone(item))
   parent.push(clone)
   activeFormItem(clone)
 }
@@ -376,15 +374,12 @@ function execDownload(data: GenerationOptions) {
 function execCopy() {
   document.getElementById('copyNode')?.click()
 }
-function AssembleFormData() {
-  formData.value = { fields: JSON.parse(JSON.stringify(drawingList.value)), ...formConf.value }
-}
 function generateCode() {
   const type = generateConf.value?.type ?? 'file'
-  AssembleFormData()
-  const script = vueScript(makeUpJs(formData.value, type))
-  const html = vueTemplate(makeUpHtml(formData.value, type))
-  const css = cssStyle(makeUpCss(formData.value))
+  const formData: GenerationConfig = { ...formConf.value, fields: drawingList.value }
+  const script = vueScript(makeUpJs(formData, type))
+  const html = vueTemplate(makeUpHtml(formData, type))
+  const css = cssStyle(makeUpCss(formData))
   return beautifier.html(html + script + css, beautifierConf.html)
 }
 watch(
@@ -427,7 +422,7 @@ onMounted(() => {
     },
   })
   clipboard.on('error', (e) => {
-    proxy.$modal.msgError(t('tools:builder.copyFailed'))
+    modal.msgError(t('tools:builder.copyFailed'))
   })
 })
 onUnmounted(() => {

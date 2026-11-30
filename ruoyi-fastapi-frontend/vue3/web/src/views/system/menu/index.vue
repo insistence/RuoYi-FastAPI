@@ -599,7 +599,7 @@
 <script setup lang="ts" name="Menu">
 import { nextTick, reactive, ref, toRefs, useTemplateRef } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
-import type { Menu, MenuQuery } from '@/types/api/system/menu.types'
+import type { Menu, MenuDraft, MenuQuery } from '@/types/api/system/menu.types'
 import modal from '@/plugins/modal'
 import { useDict } from '@/utils/dict'
 import { handleTree } from '@/utils/ruoyi'
@@ -631,8 +631,9 @@ const iconSelectRef = useTemplateRef<InstanceType<typeof IconSelect>>('iconSelec
 const originalOrders = new Map<number, number | null | undefined>()
 
 const originalTranslations = ref<Record<string, string | null>>({})
+const editingMenuId = ref<number>()
 
-const data = reactive<{ form: Menu; queryParams: MenuQuery; rules: FormRules<Menu> }>({
+const data = reactive<{ form: MenuDraft; queryParams: MenuQuery; rules: FormRules<MenuDraft> }>({
   form: {},
   queryParams: {
     menuName: undefined,
@@ -641,11 +642,24 @@ const data = reactive<{ form: Menu; queryParams: MenuQuery; rules: FormRules<Men
   rules: {
     menuName: [
       {
+        type: 'string',
         required: true,
+        whitespace: true,
         get message() {
           return t('system:menuNameIsRequired')
         },
         trigger: 'blur',
+      },
+    ],
+    menuType: [
+      {
+        type: 'enum',
+        enum: ['M', 'C', 'F'],
+        required: true,
+        get message() {
+          return t('system:menuTypeIsRequired')
+        },
+        trigger: 'change',
       },
     ],
     orderNum: [
@@ -702,9 +716,9 @@ function cancel() {
 }
 /** 表单重置 */
 function reset() {
+  editingMenuId.value = undefined
   originalTranslations.value = {}
   form.value = {
-    menuId: undefined,
     parentId: 0,
     menuName: undefined,
     routeName: undefined,
@@ -716,7 +730,7 @@ function reset() {
     visible: '0',
     status: '0',
   }
-  formRef.value?.resetFields()
+  formRef.value?.clearValidate()
 }
 /** 展示下拉图标 */
 function showSelectIcon() {
@@ -756,36 +770,53 @@ function toggleExpandAll() {
   })
 }
 /** 修改按钮操作 */
-async function handleUpdate(row: Menu) {
+function handleUpdate(row: Menu) {
   if (row.menuId == null) return
   const id = row.menuId
   reset()
   void getTreeselect()
   getMenu(id).then((response) => {
-    originalTranslations.value = response.data.menuNameI18n || {}
-    form.value = { ...response.data, menuNameI18n: {} }
+    const menu = response.data
+    editingMenuId.value = id
+    originalTranslations.value = menu.menuNameI18n ?? {}
+    form.value = {
+      menuName: menu.menuName,
+      menuNameI18n: {},
+      parentId: menu.parentId,
+      orderNum: menu.orderNum,
+      path: menu.path,
+      component: menu.component,
+      query: menu.query,
+      routeName: menu.routeName,
+      isFrame: menu.isFrame,
+      isCache: menu.isCache,
+      menuType: menu.menuType,
+      visible: menu.visible,
+      status: menu.status,
+      perms: menu.perms,
+      icon: menu.icon,
+      remark: menu.remark,
+    }
     open.value = true
     title.value = () => t('system:editMenu')
   })
 }
 /** 提交按钮 */
 function submitForm() {
-  formRef.value?.validate((valid) => {
-    if (valid) {
-      if (form.value.menuId != undefined) {
-        updateMenu(form.value).then(() => {
-          modal.msgSuccess(t('system:updatedSuccessfully'))
-          open.value = false
-          getList()
-        })
-      } else {
-        addMenu(form.value).then(() => {
-          modal.msgSuccess(t('system:addedSuccessfully'))
-          open.value = false
-          getList()
-        })
-      }
+  formRef.value?.validate(async (valid) => {
+    const { menuName, menuType, orderNum } = form.value
+    if (!valid || !menuName?.trim() || !menuType || orderNum == null) return
+    const payload = { ...form.value, menuName, menuType, orderNum }
+    const menuId = editingMenuId.value
+    if (menuId === undefined) {
+      await addMenu(payload)
+      modal.msgSuccess(t('system:addedSuccessfully'))
+    } else {
+      await updateMenu({ ...payload, menuId })
+      modal.msgSuccess(t('system:updatedSuccessfully'))
     }
+    open.value = false
+    getList()
   })
 }
 

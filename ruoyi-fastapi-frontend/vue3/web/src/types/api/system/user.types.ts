@@ -1,4 +1,4 @@
-import type { DateRangeQuery, IsoTimestamp, PageQuery } from '../contracts'
+import type { DateRangeQuery, EntityId, IsoTimestamp, PageQuery } from '../contracts'
 import type { Dept } from './dept.types'
 import type { Post } from './post.types'
 import type { Role } from './role.types'
@@ -69,7 +69,7 @@ export type UserQuery = DateRangeQuery & UserFields
 export type UserRolePageQuery = UserRoleQuery & PageQuery
 
 export interface UserRoleQuery extends UserFields {
-  roleId?: number | null
+  roleId?: EntityId | null
   roleName?: string | null
   roleKey?: string | null
 }

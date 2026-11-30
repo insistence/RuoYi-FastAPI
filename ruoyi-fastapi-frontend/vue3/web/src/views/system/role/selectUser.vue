@@ -135,7 +135,7 @@ import { t } from '@/i18n/adapter'
 import { authUserSelectAll, unallocatedUserList } from '@/api/system/role'
 
 const props = defineProps({
-  roleId: Number,
+  roleId: [String, Number],
 })
 
 const { sys_normal_disable } = useDict('sys_normal_disable')
@@ -157,7 +157,7 @@ const queryParams = reactive<UserRolePageQuery & { pageNum: number; pageSize: nu
 
 // 显示弹框
 function show() {
-  if (!Number.isFinite(props.roleId)) return
+  if (props.roleId == null) return
   queryParams.roleId = props.roleId
   getList()
   visible.value = true
@@ -191,7 +191,7 @@ const emit = defineEmits<{ ok: [] }>()
 /** 选择授权用户操作 */
 function handleSelectUser() {
   const roleId = queryParams.roleId
-  if (roleId == null || !Number.isFinite(roleId)) return
+  if (roleId == null) return
   const uIds = userIds.value.join(',')
   if (uIds == '') {
     modal.msgError(t('system:selectUsersToAssign'))

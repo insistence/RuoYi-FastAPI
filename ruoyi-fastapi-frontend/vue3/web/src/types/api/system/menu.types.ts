@@ -1,12 +1,10 @@
 import type { DateRangeQuery, IsoTimestamp } from '../contracts'
 
-export interface Menu extends MenuBase {
-  menuNameI18n?: Record<string, string | null>
-}
+export type MenuType = 'M' | 'C' | 'F'
 
-export interface MenuBase {
-  menuId?: number | null
+export interface MenuDraft {
   menuName?: string | null
+  menuNameI18n?: Record<string, string | null>
   parentId?: number | null
   orderNum?: number | null
   path?: string | null
@@ -15,18 +13,33 @@ export interface MenuBase {
   routeName?: string | null
   isFrame?: 0 | 1 | null
   isCache?: 0 | 1 | null
-  menuType?: 'M' | 'C' | 'F' | null
+  menuType?: MenuType | null
   visible?: '0' | '1' | null
   status?: '0' | '1' | null
   perms?: string | null
   icon?: string | null
+  remark?: string | null
+}
+
+export interface Menu extends MenuDraft {
+  menuId?: number | null
   createBy?: string | null
   createTime?: IsoTimestamp | null
   updateBy?: string | null
   updateTime?: IsoTimestamp | null
-  remark?: string | null
 }
 
+export interface CreateMenu extends MenuDraft {
+  menuName: string
+  orderNum: number
+  menuType: MenuType
+}
+
+export interface UpdateMenu extends CreateMenu {
+  menuId: number
+}
+
+export type MenuBase = Omit<Menu, 'menuNameI18n'>
 export type MenuQuery = DateRangeQuery & MenuBase
 
 export interface MenuSort {

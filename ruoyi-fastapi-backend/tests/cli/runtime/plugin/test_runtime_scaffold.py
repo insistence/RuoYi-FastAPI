@@ -175,7 +175,7 @@ def test_plugin_runtime_create_plugin_auto_detects_vue3_frontend(tmp_path: Path)
     assert '<script setup' in view_content
     assert '<template #default="scope">' in view_content
     assert 'export default {' not in view_content
-    assert "from '../../../src/utils/pluginViewResolver.js'" in test_content
+    assert "from '../../../src/utils/pluginViewResolver.ts'" in test_content
     assert "'../../../plugins/demo/views/index.vue'" in test_content
 
 
