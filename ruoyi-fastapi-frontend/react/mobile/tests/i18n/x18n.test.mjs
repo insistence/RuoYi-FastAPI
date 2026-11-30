@@ -34,13 +34,13 @@ test('the pinned x18n CLI scans framework calls and fails on broken catalogs', a
         presets: ['react-i18next'],
         resources: [{ pattern: 'locales/{locale}/{namespace}.json' }],
         namespace: { separator: ':', default: 'common' },
-        usage: { include: ['src/**/*.{js,jsx,vue}'], calls: [{ callee: '$t' }] },
+        usage: { include: ['src/**/*.{ts,tsx}'], calls: [{ callee: '$t' }] },
         checks: { 'missing-translation': 'error', 'empty-translation': 'error' },
       })
     )
     await mkdir(join(root, 'src'))
     await writeFile(
-      join(root, 'src/usage.jsx'),
+      join(root, 'src/usage.tsx'),
       "import { useTranslation } from 'react-i18next'; export function Example() { const { t } = useTranslation(); return <div>{t('common:greeting', { name: 'Ada' })}{t('common:items', { count: 2 })}</div> }"
     )
     await catalog('zh-CN', source)
@@ -61,7 +61,7 @@ test('the pinned x18n CLI scans framework calls and fails on broken catalogs', a
     result = check()
     assert.equal(result.status, 1)
     assert.ok(result.report.diagnostics.some((item) => item.code === 'placeholder-mismatch'))
-    await writeFile(join(root, 'src/missing.js'), "t('common:missing')")
+    await writeFile(join(root, 'src/missing.ts'), "t('common:missing')")
     result = check()
     assert.ok(result.report.diagnostics.some((item) => item.code === 'missing-key'))
   } finally {

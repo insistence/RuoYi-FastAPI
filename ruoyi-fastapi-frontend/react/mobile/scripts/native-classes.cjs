@@ -5,7 +5,7 @@ module.exports = ({ types: t }) => ({
     Program: {
       enter(program, state) {
         if (!/[\\/]src[\\/]/.test(state.filename || '')) return
-        if (!/[\\/]primitives\.rn\.jsx$/.test(state.filename || '')) {
+        if (!/[\\/]primitives\.rn\.[jt]sx$/.test(state.filename || '')) {
           for (const statement of program.get('body')) {
             if (
               statement.isImportDeclaration() &&
