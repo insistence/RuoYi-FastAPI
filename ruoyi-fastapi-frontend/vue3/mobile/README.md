@@ -28,7 +28,9 @@ pnpm dev:h5
 pnpm dev:mp-weixin
 ```
 
-后续命令均在本工程目录执行。
+后续命令均在本工程目录执行。运行 `pnpm typecheck` 可检查 TypeScript 源码、Vue 模板和构建配置。各平台的生产构建会先执行同一项检查。
+
+API 类型沿用 Vue 3 Web 的目录结构。通用响应和分页类型在 `src/types/api/contracts.ts`，登录、用户、字典等接口的数据结构在 `src/types/api` 下对应的 `*.types.ts`。Vue 应用的全局属性在 `src/types/vue.d.ts`，uni-app 组件的属性和事件在 `src/types/uni-app.d.ts`。
 
 > [!IMPORTANT]
 > Node.js 使用 22.x（最低 22.22.2）或 24.x（最低 24.15.0），推荐对应版本线的最新补丁。CI 分别验证两条版本线。包管理器版本以 `package.json` 的 `packageManager` 为准。
@@ -58,7 +60,7 @@ pnpm format       # 格式化源码、测试、工程配置和文档
 pnpm format:check # 只检查，不修改文件
 ```
 
-`.prettierignore` 排除依赖、构建产物、缓存、锁文件和 `src/auto-imports.d.ts` 等自动生成的类型声明。CI 的 Quality 工作流执行同版本检查，格式不符合规范会失败。
+`.prettierignore` 排除依赖、构建产物、缓存、锁文件和 `src/types/auto-imports.d.ts` 等自动生成的类型声明。CI 的 Quality 工作流执行同版本检查，格式不符合规范会失败。
 
 ## 升级依赖
 

@@ -1,22 +1,23 @@
 {
   "compilerOptions": {
-    "target": "esnext",
-    "outDir": "true",
-    "jsx": "preserve",
-    "lib": ["esnext", "dom"],
-    "useDefineForClassFields": true,
-    "baseUrl": ".",
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "paths": {
-      "@/*": ["src/*"]
-    },
-    "resolveJsonModule": true,
-    "types": ["@dcloudio/types"],
-    "allowJs": true,
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
     "strict": true,
-    "sourceMap": true,
-    "esModuleInterop": true
+    "noEmit": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "types": ["vite/client", "@dcloudio/types"],
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue"]
+  "vueCompilerOptions": {
+    "strictTemplates": true,
+    "target": 3.4
+  },
+  "include": ["src/**/*.ts", "src/**/*.vue"]
 }

@@ -5,8 +5,8 @@ import test from "node:test";
 import { stripTypeScriptTypes } from "node:module";
 import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
 
-async function readWebModule(root, framework, file) {
-  if (framework === "vue3" && root.pathname.endsWith("/web/")) {
+async function readStoreModule(root, framework, file) {
+  if (framework === "vue3" || framework === "vue3-mobile") {
     const source = await readFile(new URL(`${file}.ts`, root), "utf8");
     return stripTypeScriptTypes(source);
   }
@@ -111,7 +111,7 @@ async function createLogoutHarness(root, framework) {
   }
   const context = createContext(globals);
   const module = new SourceTextModule(
-    await readWebModule(root, framework, "src/store/modules/user"),
+    await readStoreModule(root, framework, "src/store/modules/user"),
     { context },
   );
   await module.link((specifier) => {
@@ -304,7 +304,7 @@ async function loadPermissionGuard(root, framework, app) {
   };
   const context = createContext({ console });
   const module = new SourceTextModule(
-    await readWebModule(root, framework, "src/permission"),
+    await readStoreModule(root, framework, "src/permission"),
     { context },
   );
   await module.link((specifier) => {

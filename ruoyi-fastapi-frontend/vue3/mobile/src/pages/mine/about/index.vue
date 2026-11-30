@@ -44,7 +44,7 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { useConfigStore } from '@/store'
 
 const url = useConfigStore().config.appInfo.site_url

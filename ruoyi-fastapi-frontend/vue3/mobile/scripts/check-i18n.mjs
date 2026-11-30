@@ -1,6 +1,6 @@
 // 此处仅校验项目的语言注册约定，词条、占位符和翻译诊断交由 x18n。
 import { readFile, readdir } from 'node:fs/promises'
-import { createLocaleRegistry } from '../src/i18n/runtime.mjs'
+import { createLocaleRegistry } from '../src/i18n/runtime.ts'
 
 const meta = JSON.parse(await readFile(new URL('../src/i18n/locale-meta.json', import.meta.url)))
 const resources = {}

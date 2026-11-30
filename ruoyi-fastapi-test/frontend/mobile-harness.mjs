@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { createRequire, stripTypeScriptTypes } from 'node:module'
 import { dirname, extname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createContext, SourceTextModule, SyntheticModule } from 'node:vm'
@@ -19,6 +19,7 @@ export async function createMobileHarness(
     confirm = true,
     decryptResponse,
     logoutError,
+    logoutResponse,
     confirmResponses = [],
   } = {}
 ) {
@@ -101,6 +102,7 @@ export async function createMobileHarness(
       logout: async (value) => {
         calls.logout.push(value)
         if (logoutError) throw logoutError
+        return logoutResponse
       },
       getInfo: async () => ({
         appTimezone: 'Asia/Shanghai',
@@ -159,15 +161,18 @@ export async function createMobileHarness(
     let filename = specifier.startsWith('@/')
       ? resolve(project, 'src', specifier.slice(2))
       : resolve(dirname(parent), specifier)
-    if (!extname(filename))
-      filename = [filename + '.js', resolve(filename, 'index.js')].find(existsSync)
+    if (!extname(filename)) {
+      const extension = framework === 'vue3' ? '.ts' : '.js'
+      filename = [filename + extension, resolve(filename, 'index' + extension)].find(existsSync)
+    }
     if (!filename) throw new Error(`Cannot resolve ${specifier} from ${parent}`)
     if (!modules.has(filename)) {
       modules.set(
         filename,
-        readFile(filename, 'utf8').then(
-          (source) => new SourceTextModule(source, { context, identifier: filename })
-        )
+        readFile(filename, 'utf8').then((source) => {
+          const code = filename.endsWith('.ts') ? stripTypeScriptTypes(source) : source
+          return new SourceTextModule(code, { context, identifier: filename })
+        })
       )
     }
     return modules.get(filename)

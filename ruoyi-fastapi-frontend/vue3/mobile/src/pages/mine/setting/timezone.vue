@@ -9,7 +9,7 @@
           :disabled="saving || initializing"
           color="#3b82f6"
           :aria-label="$t('mobile:timezone.automatic')"
-          @change="followDevice = $event.detail.value"
+          @change="changeFollowDevice"
         />
       </label>
       <!-- 显示时区 -->
@@ -113,10 +113,11 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import modal from '@/plugins/modal'
 import { localeState, t } from '@/i18n/adapter'
 import { useUserStore } from '@/store'
-import { computed, getCurrentInstance, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { getTimezoneOptions, updateUserTimezone } from '@/api/system/user'
 import {
@@ -127,7 +128,6 @@ import {
   getSupportedTimezones,
 } from '@/utils/time'
 
-const { proxy } = getCurrentInstance()
 const userStore = useUserStore()
 const followDevice = ref(userStore.timeZone === 'auto')
 const selectedZone = ref(getDisplayTimezone())
@@ -155,9 +155,14 @@ const selectedIndex = computed(() =>
   Math.max(0, filteredTimezones.value.indexOf(selectedZone.value))
 )
 
+function changeFollowDevice(event: Event | { detail: { value: boolean } }) {
+  if ('detail' in event) followDevice.value = event.detail.value
+}
+
 /** 选择筛选结果中的时区。 */
-function selectTimezone(event) {
-  selectedZone.value = filteredTimezones.value[Number(event.detail.value)]
+function selectTimezone(event: { detail: { value: number | string } }) {
+  const zone = filteredTimezones.value[Number(event.detail.value)]
+  if (zone) selectedZone.value = zone
 }
 
 /** 加载当前运行时支持的时区选项。 */
@@ -186,9 +191,10 @@ async function saveTimezone() {
     await updateUserTimezone(preference)
     userStore.applyTimezone(preference)
     now.value = new Date()
-    proxy.$modal.showToast(t('mobile:timezone.saved'))
+    modal.showToast(t('mobile:timezone.saved'))
   } catch (error) {
-    saveError.value = error.message || t('mobile:actions.saveFailed')
+    saveError.value =
+      error instanceof Error && error.message ? error.message : t('mobile:actions.saveFailed')
   } finally {
     saving.value = false
   }

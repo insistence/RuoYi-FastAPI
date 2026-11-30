@@ -7,7 +7,7 @@ import {
   createLocaleRuntime,
   createLocaleRegistry,
   normalizeLocale,
-} from '../../src/i18n/runtime.mjs'
+} from '../../src/i18n/runtime.ts'
 const meta = JSON.parse(readFileSync(new URL('../../src/i18n/locale-meta.json', import.meta.url)))
 
 test('the bundled registry includes every enabled locale and namespace', async () => {
@@ -19,7 +19,7 @@ test('the bundled registry includes every enabled locale and namespace', async (
     optimizeDeps: { noDiscovery: true },
   })
   try {
-    const { resources } = await server.ssrLoadModule('/src/i18n/registry.js')
+    const { resources } = await server.ssrLoadModule('/src/i18n/registry.ts')
     for (const { code } of meta.locales.filter((entry) => entry.enabled)) {
       const dir = new URL(`../../src/i18n/locales/${code}/`, import.meta.url)
       const files = readdirSync(dir).filter((name) => name.endsWith('.json'))

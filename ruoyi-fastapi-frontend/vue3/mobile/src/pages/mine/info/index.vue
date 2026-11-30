@@ -15,7 +15,7 @@
             $t('mobile:profile.shortNickname')
           }}</text>
         </view>
-        <text class="text-sm text-gray-500">{{ user.nickName }}</text>
+        <text class="text-sm text-gray-500">{{ user?.nickName }}</text>
       </view>
 
       <!-- Phone -->
@@ -32,7 +32,7 @@
             $t('mobile:profile.phone')
           }}</text>
         </view>
-        <text class="text-sm text-gray-500">{{ user.phonenumber }}</text>
+        <text class="text-sm text-gray-500">{{ user?.phonenumber }}</text>
       </view>
 
       <!-- Email -->
@@ -49,7 +49,7 @@
             $t('mobile:profile.email')
           }}</text>
         </view>
-        <text class="text-sm text-gray-500">{{ user.email }}</text>
+        <text class="text-sm text-gray-500">{{ user?.email }}</text>
       </view>
 
       <!-- Post -->
@@ -99,21 +99,22 @@
           }}</text>
         </view>
         <text class="text-sm text-gray-500">{{
-          formatDisplayTime(user.createTime, localeState.locale) || '-'
+          formatDisplayTime(user?.createTime, localeState.locale) || '-'
         }}</text>
       </view>
     </view>
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { User } from '@/types/api/system/user.types'
 import { getUserProfile } from '@/api/system/user'
 import { localeState } from '@/i18n/adapter'
 import { ref } from 'vue'
 import { formatDisplayTime } from '@/utils/time'
 import { useUserStore } from '@/store/modules/user'
 
-const user = ref({})
+const user = ref<User | null>(null)
 const roleGroup = ref('')
 const postGroup = ref('')
 
@@ -122,8 +123,8 @@ async function getUser() {
     // 冷启动或直接进入资料页时，先获取服务器业务时区再展示时间。
     const [, response] = await Promise.all([useUserStore().getInfo(), getUserProfile()])
     user.value = response.data
-    roleGroup.value = response.roleGroup
-    postGroup.value = response.postGroup
+    roleGroup.value = response.roleGroup ?? ''
+    postGroup.value = response.postGroup ?? ''
   } catch {
     // 请求工具已展示错误，保留空状态。
   }

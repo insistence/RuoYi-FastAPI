@@ -160,51 +160,51 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import tab from '@/plugins/tab'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import { useUserStore } from '@/store'
-import { computed, getCurrentInstance } from 'vue'
+import { computed } from 'vue'
 
-const { proxy } = getCurrentInstance()
 const userStore = useUserStore()
 
 const name = computed(() => userStore.name)
 const avatar = computed(() => userStore.avatar)
-const windowHeight = computed(() => uni.getSystemInfoSync().windowHeight - 50)
 
 function handleToInfo() {
-  proxy.$tab.navigateTo('/pages/mine/info/index')
+  tab.navigateTo('/pages/mine/info/index')
 }
 
 function handleToEditInfo() {
-  proxy.$tab.navigateTo('/pages/mine/info/edit')
+  tab.navigateTo('/pages/mine/info/edit')
 }
 
 function handleToSetting() {
-  proxy.$tab.navigateTo('/pages/mine/setting/index')
+  tab.navigateTo('/pages/mine/setting/index')
 }
 
 function handleToLogin() {
-  proxy.$tab.reLaunch('/pages/login')
+  tab.reLaunch('/pages/login')
 }
 
 function handleToAvatar() {
-  proxy.$tab.navigateTo('/pages/mine/avatar/index')
+  tab.navigateTo('/pages/mine/avatar/index')
 }
 
 function handleHelp() {
-  proxy.$tab.navigateTo('/pages/mine/help/index')
+  tab.navigateTo('/pages/mine/help/index')
 }
 
 function handleAbout() {
-  proxy.$tab.navigateTo('/pages/mine/about/index')
+  tab.navigateTo('/pages/mine/about/index')
 }
 
 function handleJiaoLiuQun() {
-  proxy.$modal.showToast(t('mobile:app.comingSoon'))
+  modal.showToast(t('mobile:app.comingSoon'))
 }
 
 function handleBuilding() {
-  proxy.$modal.showToast(t('mobile:app.comingSoon'))
+  modal.showToast(t('mobile:app.comingSoon'))
 }
 </script>

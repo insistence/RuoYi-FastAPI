@@ -1,13 +1,13 @@
 import uniPackage from '@dcloudio/vite-plugin-uni'
 import { fileURLToPath } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin, type UserConfig } from 'vite'
 import { WeappTailwindcss } from 'weapp-tailwindcss/vite'
 import postcssPlugins from './postcss.config.ts'
 
 // 当前 uni 插件以 CommonJS 导出 default；ESM 配置需解开这一层。
 const uni = (uniPackage as unknown as { default?: typeof uniPackage }).default || uniPackage
 
-function patchNodeForgeMiniProgramRuntime() {
+function patchNodeForgeMiniProgramRuntime(): Plugin {
   return {
     name: 'patch-node-forge-mini-program-runtime',
     enforce: 'pre',
@@ -38,7 +38,7 @@ function patchNodeForgeMiniProgramRuntime() {
 }
 
 // https://vitejs.dev/config/
-export default defineConfig(async () => {
+export default defineConfig(async (): Promise<UserConfig> => {
   // 新版本的 unplugin-auto-import 改成了只有 esm 格式的产物，而 uni-app 目前必须 cjs 格式
   // 所以需要改成动态 import 的写法来进行引入
   // 详见 https://github.com/sonofmagic/uni-app-vite-vue3-tailwind-vscode-template/issues/29
@@ -55,7 +55,7 @@ export default defineConfig(async () => {
       }),
       AutoImport({
         imports: ['vue', 'uni-app', 'pinia'],
-        dts: './src/auto-imports.d.ts',
+        dts: 'src/types/auto-imports.d.ts',
       }),
     ],
     // Tailwind 由 WeappTailwindcss 生成，这里只保留其他 PostCSS 处理。
