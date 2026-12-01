@@ -366,7 +366,7 @@ export default function AiChat() {
           url: '/common/upload',
           method: 'post',
           data: body,
-          headers: { repeatSubmit: false },
+          headers: { 'Content-Type': 'multipart/form-data', repeatSubmit: false },
         })
         const fileName = result.fileName
         if (!fileName) throw new Error(t('plugin.ai:theServerDidNotReturnAnImageUrl'))

@@ -19,7 +19,7 @@
     "test:security": "node --test tests/security/*.test.cjs",
     "test:contract": "pnpm test:time",
     "test:job": "node --test tests/job/*.test.js",
-    "test:plugin": "node --test tests/plugins/*.test.js && pnpm test:components tests/react/pluginFrame.test.jsx tests/react/plugin-status.test.jsx",
+    "test:plugin": "node --test tests/plugins/*.test.js && pnpm test:components tests/react/pluginFrame.test.jsx tests/react/plugin-status.test.jsx tests/react/aiChatUpload.test.jsx",
     "test:auth-center": "node --test tests/auth-center/*.test.js && pnpm test:components tests/react/useInteraction.test.jsx",
     "test:time": "node --test tests/time/time.test.js",
     "test:components": "vitest run --config vitest.config.ts",
