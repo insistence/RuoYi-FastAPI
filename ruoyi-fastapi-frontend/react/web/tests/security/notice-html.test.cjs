@@ -8,12 +8,11 @@ const { JSDOM } = require('jsdom')
 
 for (const framework of ['vue2', 'vue3', 'react']) {
   test(`${framework} notice HTML removes active content and keeps rich text`, () => {
-    const extension = framework === 'vue2' ? 'js' : 'ts'
     const raw = readFileSync(
-      resolve(__dirname, `../../../../${framework}/web/src/utils/noticeHtml.${extension}`),
+      resolve(__dirname, `../../../../${framework}/web/src/utils/noticeHtml.ts`),
       'utf8'
     )
-    const source = (extension === 'ts' ? stripTypeScriptTypes(raw) : raw)
+    const source = stripTypeScriptTypes(raw)
       .replace("import createDOMPurify from 'dompurify'", '')
       .replace('export function', 'function')
     const window = new JSDOM('').window
