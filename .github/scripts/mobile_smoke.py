@@ -112,7 +112,13 @@ def create_api_handler(
 
 
 async def check_registration_entry(page: Page, login_url: str, captcha_response: dict[str, Any]) -> None:
-    """验证注册开关及缺少开关的旧响应，最后保留登录页供账号登录测试使用。"""
+    """
+    验证注册开关及缺少开关的旧响应，最后保留登录页供账号登录测试使用。
+
+    :param page: 用于验证注册入口和注册表单的浏览器页面
+    :param login_url: 每次切换注册开关后重新访问的登录页地址
+    :param captcha_response: 验证码接口的模拟响应，测试会修改其中的注册开关
+    """
     registration_link = page.get_by_text('立即注册', exact=True)
     for enabled in (True, False, None):
         if enabled is None:

@@ -223,7 +223,7 @@ jobs:
           key: ${{ runner.os }}-network-${{ matrix.framework }}-${{ hashFiles(format('ruoyi-fastapi-frontend/{0}/web/pnpm-lock.yaml', matrix.framework)) }}
       - run: python -m pip install -r requirements.txt -r requirements-test.txt playwright==1.65.2
       - run: python scripts/compile_i18n.py
-      - run: python -m playwright install --with-deps chromium
+      - run: bash "$GITHUB_WORKSPACE/.github/scripts/install_ci_chromium.sh"
       - name: Install Web dependencies
         working-directory: ruoyi-fastapi-frontend/${{ matrix.framework }}/web
         run: pnpm install --frozen-lockfile
