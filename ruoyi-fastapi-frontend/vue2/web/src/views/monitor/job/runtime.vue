@@ -95,7 +95,7 @@
       max-height="460"
     >
       <el-table-column type="expand">
-        <template slot-scope="scope">
+        <template #default="scope">
           <div class="execution-details">
             <p>
               <strong>{{ $t('monitor:messages.executionID') }}</strong
@@ -138,7 +138,7 @@
         :label="$t('common:source')"
         width="75"
       >
-        <template slot-scope="scope">{{
+        <template #default="scope">{{
           scope.row.source === 'manual'
             ? $t('monitor:expression.manual')
             : $t('monitor:expression.scheduled')
@@ -149,7 +149,7 @@
         :label="$t('monitor:job.executionStatus')"
         width="140"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tag
             size="small"
             :type="executionStates[scope.row.status]?.type || 'info'"
@@ -163,14 +163,14 @@
         :label="$t('monitor:messages.submittedAt')"
         width="175"
       >
-        <template slot-scope="scope">{{ parseTime(scope.row.createTime) }}</template>
+        <template #default="scope">{{ parseTime(scope.row.createTime) }}</template>
       </el-table-column>
       <el-table-column
         align="center"
         :label="$t('monitor:job.duration')"
         width="105"
       >
-        <template slot-scope="scope">{{
+        <template #default="scope">{{
           scope.row.runDurationMs == null
             ? '—'
             : $t('common:time.milliseconds', { value: scope.row.runDurationMs })
@@ -202,7 +202,7 @@
         :label="$t('monitor:messages.configurationType')"
         width="100"
       >
-        <template slot-scope="scope">{{
+        <template #default="scope">{{
           scope.row.deleted ? $t('common:deleteRecord') : $t('monitor:messages.taskConfiguration')
         }}</template>
       </el-table-column>
@@ -223,7 +223,7 @@
         :label="$t('common:syncStatus')"
         width="115"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tag
             size="small"
             :type="syncStates[scope.row.syncStatus]?.type || 'info'"
@@ -237,7 +237,7 @@
         :label="$t('monitor:messages.lastAppliedAt')"
         width="175"
       >
-        <template slot-scope="scope">{{ parseTime(scope.row.appliedTime) || '—' }}</template>
+        <template #default="scope">{{ parseTime(scope.row.appliedTime) || '—' }}</template>
       </el-table-column>
       <el-table-column
         align="center"
@@ -251,7 +251,7 @@
         :label="$t('common:actions')"
         width="100"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-button
             size="mini"
             v-if="scope.row.syncStatus !== 'applied'"
@@ -281,12 +281,15 @@
   </el-dialog>
 </template>
 
-<script>
+<script lang="ts">
+import type { JobExecution, JobSync, JobExecutionQuery } from '@/types/api/monitor/job.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { listJobExecutions, listJobSync, retryJobSync } from '@/api/monitor/job'
 import { executionStates, syncStates, notifyJobMutation } from '@/utils/jobDisplay'
-export default {
+export default defineComponent({
   name: 'JobRuntime',
   props: {
     visible: Boolean,
@@ -305,18 +308,21 @@ export default {
   },
   data() {
     return {
-      activeTab: 'executions',
-      queryJobId: undefined,
-      focusedExecutionId: undefined,
-      rows: [],
+      timer: undefined as ReturnType<typeof setTimeout> | undefined,
+      controller: undefined as AbortController | undefined,
+      requestVersion: 0,
+      activeTab: 'executions' as 'executions' | 'sync',
+      queryJobId: undefined as number | undefined,
+      focusedExecutionId: undefined as string | undefined,
+      rows: [] as (JobExecution | JobSync)[],
       total: 0,
       pageNum: 1,
       pageSize: 10,
       loading: false,
       loadError: '',
-      retryingId: null,
-      executionStates: executionStates,
-      syncStates: syncStates,
+      retryingId: null as number | null,
+      executionStates: executionStates as Record<string, { label: string; type: string }>,
+      syncStates: syncStates as Record<string, { label: string; type: string }>,
     }
   },
   computed: {
@@ -324,15 +330,15 @@ export default {
       get() {
         return this.visible
       },
-      set(value) {
+      set(value: boolean) {
         return this.$emit('update:visible', value)
       },
     },
     processingCount() {
       return this.rows.filter((row) =>
         this.activeTab === 'executions'
-          ? ['pending', 'submitted', 'running'].includes(row.status)
-          : row.syncStatus === 'pending'
+          ? 'status' in row && ['pending', 'submitted', 'running'].includes(row.status)
+          : 'syncStatus' in row && row.syncStatus === 'pending'
       ).length
     },
     runtimeQuery() {
@@ -344,7 +350,7 @@ export default {
       handler() {
         this.stopRequests()
         if (!this.visible) return
-        this.activeTab = this.initialTab
+        this.activeTab = this.initialTab === 'sync' ? 'sync' : 'executions'
         this.queryJobId = this.jobId == null ? undefined : Number(this.jobId)
         this.focusedExecutionId = this.executionId
         this.loadError = ''
@@ -352,11 +358,6 @@ export default {
       },
       immediate: true,
     },
-  },
-  beforeCreate() {
-    this._timer = undefined
-    this._controller = undefined
-    this._requestVersion = 0
   },
   mounted() {
     document.addEventListener('visibilitychange', this.handleVisibility)
@@ -372,31 +373,32 @@ export default {
   methods: {
     /** 停止自动刷新并取消未完成的请求 */
     stopRequests() {
-      clearTimeout(this._timer)
-      this._controller?.abort()
-      this._requestVersion++
+      clearTimeout(this.timer)
+      this.controller?.abort()
+      this.requestVersion++
       this.loading = false
     },
     /** 根据执行和同步状态安排下一次刷新 */
     scheduleRefresh() {
-      clearTimeout(this._timer)
+      clearTimeout(this.timer)
       const needsRefresh =
         this.processingCount > 0 ||
         this.loadError ||
-        (this.activeTab === 'sync' && this.rows.some((row) => row.syncStatus === 'failed'))
+        (this.activeTab === 'sync' &&
+          this.rows.some((row) => 'syncStatus' in row && row.syncStatus === 'failed'))
       if (this.visible && !document.hidden && needsRefresh) {
-        this._timer = setTimeout(() => this.loadRecords(true), 3000)
+        this.timer = setTimeout(() => this.loadRecords(true), 3000)
       }
     },
     /** 查询任务运行记录 */
     async loadRecords(silent = false) {
       if (!this.visible) return
-      clearTimeout(this._timer)
-      this._controller?.abort()
-      this._controller = new AbortController()
-      const version = ++this._requestVersion
+      clearTimeout(this.timer)
+      this.controller?.abort()
+      this.controller = new AbortController()
+      const version = ++this.requestVersion
       if (!silent) this.loading = true
-      const query = {
+      const query: JobExecutionQuery = {
         jobId: this.queryJobId || undefined,
         pageNum: this.pageNum,
         pageSize: this.pageSize,
@@ -406,19 +408,27 @@ export default {
       const fetchRecords = this.activeTab === 'executions' ? listJobExecutions : listJobSync
       try {
         const response = await fetchRecords(query, {
-          signal: this._controller.signal,
+          signal: this.controller.signal,
           skipErrorMessage: true,
         })
-        if (version !== this._requestVersion || !this.visible) return
+        if (version !== this.requestVersion || !this.visible) return
         this.rows = response.rows
         this.total = response.total
         this.loadError = ''
       } catch (error) {
-        if (version === this._requestVersion && error.code !== 'ERR_CANCELED') {
+        if (
+          version === this.requestVersion &&
+          !(
+            typeof error === 'object' &&
+            error !== null &&
+            'code' in error &&
+            error.code === 'ERR_CANCELED'
+          )
+        ) {
           this.loadError = t('monitor:messages.couldNotLoadRecordsRefreshAndTryAgain')
         }
       } finally {
-        if (version === this._requestVersion) {
+        if (version === this.requestVersion) {
           this.loading = false
           this.scheduleRefresh()
         }
@@ -437,7 +447,7 @@ export default {
       this.resetPage()
     },
     /** 重试任务调度同步 */
-    async retrySync(row) {
+    async retrySync(row: JobSync) {
       this.retryingId = row.jobId
       try {
         const response = await retryJobSync(row.jobId)
@@ -456,7 +466,7 @@ export default {
       else if (this.visible) this.loadRecords(true)
     },
   },
-}
+})
 </script>
 
 <style scoped>

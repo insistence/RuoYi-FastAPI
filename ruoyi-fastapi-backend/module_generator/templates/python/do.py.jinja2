@@ -1,17 +1,43 @@
+{% macro orm_column(column, foreign_key=false) %}
+{% set field = column.python_field | camel_to_snake %}
+    {{ field }}: Mapped[{{ column.python_type }}{% if not (column.pk or column.required) %} | None{% endif %}] = mapped_column(
+        {% if field != column.column_name %}
+        {{ column.column_name | python_literal }},
+        {% endif %}
+        {{ 'DbUtcDateTime()' if column.time_kind == 'instant' else column.column_type | get_sqlalchemy_type(dataSourceName) }},
+        {% if foreign_key %}
+        ForeignKey('{{ tableName }}.{{ pkColumn.column_name }}'),
+        {% endif %}
+        {% if column.column_name in ['create_time', 'update_time'] and column.time_kind == 'instant' %}
+        default=TimezoneUtil.utc_now,
+        {% if column.column_name == 'update_time' %}
+        onupdate=TimezoneUtil.utc_now,
+        {% endif %}
+        {% endif %}
+        {% if column.pk %}
+        primary_key=True,
+        {% endif %}
+        {% if column.increment %}
+        autoincrement=True,
+        {% endif %}
+        nullable={{ 'False' if column.required or column.pk else 'True' }},
+        comment={{ column.column_comment | model_field_label | python_literal }},
+    )
+{%- endmacro %}
 {% set main_time = namespace(create=None, update=None) %}
 {% for column in columns %}
-{% if column.column_name == "create_time" and column.time_kind == "instant" %}
+{% if column.column_name == "create_time" and column.python_field == "createTime" and column.time_kind == "instant" %}
 {% set main_time.create = column %}
-{% elif column.column_name == "update_time" and column.time_kind == "instant" %}
+{% elif column.column_name == "update_time" and column.python_field == "updateTime" and column.time_kind == "instant" %}
 {% set main_time.update = column %}
 {% endif %}
 {% endfor %}
 {% set sub_time = namespace(create=None, update=None) %}
 {% if table.sub %}
 {% for column in subTable.columns %}
-{% if column.column_name == "create_time" and column.time_kind == "instant" %}
+{% if column.column_name == "create_time" and column.python_field == "createTime" and column.time_kind == "instant" %}
 {% set sub_time.create = column %}
-{% elif column.column_name == "update_time" and column.time_kind == "instant" %}
+{% elif column.column_name == "update_time" and column.python_field == "updateTime" and column.time_kind == "instant" %}
 {% set sub_time.update = column %}
 {% endif %}
 {% endfor %}
@@ -51,7 +77,11 @@ from common.mixin import {{ time_mixin_imports.names | join(', ') }}
 {% endfor %}
 {% if dataSourceName == defaultDataSourceName %}
 from config.database import Base
-{% else %}
+{% endif %}
+{% if 'from utils.time_util import TimezoneUtil' in doImportList %}
+from utils.time_util import TimezoneUtil
+{% endif %}
+{% if dataSourceName != defaultDataSourceName %}
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import DeclarativeBase as DataSourceBase
@@ -81,8 +111,8 @@ class {{ ClassName }}({% if main_time.create and main_time.update %}AuditTimeMix
     {% endif %}
 
     {% for column in columns %}
-    {% if not (column.column_name in ["create_time", "update_time"] and column.time_kind == "instant") %}
-    {{ column.column_name }}: Mapped[{{ column.python_type }}{% if not (column.pk or column.required) %} | None{% endif %}] = mapped_column({% if column.time_kind == "instant" %}DbUtcDateTime(){% else %}{{ column.column_type | get_sqlalchemy_type(dataSourceName) }}{% endif %}, {% if column.pk %}primary_key=True, {% endif %}{% if column.increment %}autoincrement=True, {% endif %}{% if column.required or column.pk %}nullable=False{% else %}nullable=True{% endif %}, comment={{ column.column_comment | model_field_label | python_literal }})
+    {% if column != main_time.create and column != main_time.update %}
+{{ orm_column(column) }}
     {% endif %}
     {% endfor %}
 
@@ -110,8 +140,8 @@ class {{ subClassName }}({% if sub_time.create and sub_time.update %}AuditTimeMi
     {% endif %}
 
     {% for column in subTable.columns %}
-    {% if not (column.column_name in ["create_time", "update_time"] and column.time_kind == "instant") %}
-    {{ column.column_name }}: Mapped[{{ column.python_type }}{% if not (column.pk or column.required) %} | None{% endif %}] = mapped_column({% if column.time_kind == "instant" %}DbUtcDateTime(){% else %}{{ column.column_type | get_sqlalchemy_type(dataSourceName) }}{% endif %}, {% if column.column_name == subTableFkName %}ForeignKey('{{ tableName }}.{{ pkColumn.column_name }}'), {% endif %}{% if column.pk %}primary_key=True, {% endif %}{% if column.increment %}autoincrement=True, {% endif %}{% if column.required or column.pk %}nullable=False{% else %}nullable=True{% endif %}, comment={{ column.column_comment | model_field_label | python_literal }})
+    {% if column != sub_time.create and column != sub_time.update %}
+{{ orm_column(column, column.column_name == subTableFkName) }}
     {% endif %}
     {% endfor %}
 

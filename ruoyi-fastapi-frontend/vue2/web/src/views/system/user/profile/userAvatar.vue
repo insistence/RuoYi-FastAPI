@@ -130,7 +130,9 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type Vue from 'vue'
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import store from '@/store'
@@ -138,7 +140,19 @@ import { VueCropper } from 'vue-cropper'
 import { uploadAvatar } from '@/api/system/user'
 import { debounce } from '@/utils'
 
-export default {
+interface CropperPreview {
+  url: string
+  img: Record<string, string>
+  div: Record<string, string>
+}
+interface AvatarCropper extends Vue {
+  refresh(): void
+  rotateLeft(): void
+  rotateRight(): void
+  changeScale(value: number): void
+  getCropBlob(callback: (blob: Blob) => void): void
+}
+export default defineComponent({
   components: { VueCropper },
   data() {
     return {
@@ -159,8 +173,8 @@ export default {
         outputType: 'png', // 默认生成截图为PNG格式
         filename: 'avatar', // 文件名称
       },
-      previews: {},
-      resizeHandler: null,
+      previews: {} as Partial<CropperPreview>,
+      resizeHandler: null as (() => void) | null,
     }
   },
   methods: {
@@ -180,31 +194,32 @@ export default {
     },
     // 刷新组件
     refresh() {
-      this.$refs.cropper.refresh()
+      ;(this.$refs.cropper as AvatarCropper).refresh()
     },
     // 覆盖默认的上传行为
     requestUpload() {},
     // 向左旋转
     rotateLeft() {
-      this.$refs.cropper.rotateLeft()
+      ;(this.$refs.cropper as AvatarCropper).rotateLeft()
     },
     // 向右旋转
     rotateRight() {
-      this.$refs.cropper.rotateRight()
+      ;(this.$refs.cropper as AvatarCropper).rotateRight()
     },
     // 图片缩放
-    changeScale(num) {
+    changeScale(num: number) {
       num = num || 1
-      this.$refs.cropper.changeScale(num)
+      ;(this.$refs.cropper as AvatarCropper).changeScale(num)
     },
     // 上传预处理
-    beforeUpload(file) {
+    beforeUpload(file: File) {
       if (file.type.indexOf('image/') == -1) {
         this.$modal.msgError(t('system:invalidFileFormatUploadAnImageSuchAsJPGOr'))
       } else {
         const reader = new FileReader()
         reader.readAsDataURL(file)
         reader.onload = () => {
+          if (typeof reader.result !== 'string') return
           this.options.img = reader.result
           this.options.filename = file.name
         }
@@ -212,7 +227,7 @@ export default {
     },
     // 上传图片
     uploadImg() {
-      this.$refs.cropper.getCropBlob((data) => {
+      ;(this.$refs.cropper as AvatarCropper).getCropBlob((data) => {
         let formData = new FormData()
         formData.append('avatarfile', data, this.options.filename)
         uploadAvatar(formData).then((response) => {
@@ -225,17 +240,17 @@ export default {
       })
     },
     // 实时预览
-    realTime(data) {
+    realTime(data: CropperPreview) {
       this.previews = data
     },
     // 关闭窗口
     closeDialog() {
       this.options.img = store.getters.avatar
       this.visible = false
-      window.removeEventListener('resize', this.resizeHandler)
+      if (this.resizeHandler) window.removeEventListener('resize', this.resizeHandler)
     },
   },
-}
+})
 </script>
 <style scoped lang="scss">
 .user-info-head {

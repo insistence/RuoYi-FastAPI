@@ -156,7 +156,22 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+import { t } from '@/i18n/adapter'
+
+import type { CronField } from './field'
+interface CronEditor {
+  cycle01: number
+  cycle02: number
+  average01: number
+  average02: number
+  workday: number
+  weekday: number
+  checkboxList: string[]
+  radioValue: number
+}
+
 import CrontabSecond from './second.vue'
 import CrontabMin from './min.vue'
 import CrontabHour from './hour.vue'
@@ -166,7 +181,7 @@ import CrontabWeek from './week.vue'
 import CrontabYear from './year.vue'
 import CrontabResult from './result.vue'
 
-export default {
+export default defineComponent({
   data() {
     return {
       tabActive: 0,
@@ -189,7 +204,7 @@ export default {
     timeZone: { type: String, required: true },
   },
   methods: {
-    shouldHide(key) {
+    shouldHide(key: string) {
       if (this.hideComponent && this.hideComponent.includes(key)) return false
       return true
     },
@@ -211,7 +226,7 @@ export default {
           this.crontabValueObj = {
             ...obj,
           }
-          for (let i in obj) {
+          for (const i of Object.keys(obj) as CronField[]) {
             if (obj[i]) this.changeRadio(i, obj[i])
           }
         }
@@ -221,12 +236,11 @@ export default {
       }
     },
     // tab切换值
-    tabCheck(index) {
+    tabCheck(index: number) {
       this.tabActive = index
     },
     // 由子组件触发，更改表达式组成的字段值
-    updateCrontabValue(name, value, from) {
-      ;('updateCrontabValue', name, value, from)
+    updateCrontabValue(name: CronField, value: string, from?: CronField) {
       this.crontabValueObj[name] = value
       if (from && from !== name) {
         console.log(`来自组件 ${from} 改变了 ${name} ${value}`)
@@ -234,33 +248,32 @@ export default {
       }
     },
     // 赋值到组件
-    changeRadio(name, value) {
+    changeRadio(name: CronField, value: string) {
       let arr = ['second', 'min', 'hour', 'month'],
         refName = 'cron' + name,
         insValue
 
-      if (!this.$refs[refName]) return
+      const editor = this.$refs[refName] as CronEditor | undefined
+      if (!editor) return
 
       if (arr.includes(name)) {
         if (value === '*') {
           insValue = 1
         } else if (value.indexOf('-') > -1) {
           let indexArr = value.split('-')
-          isNaN(indexArr[0])
-            ? (this.$refs[refName].cycle01 = 0)
-            : (this.$refs[refName].cycle01 = indexArr[0])
-          this.$refs[refName].cycle02 = indexArr[1]
+          isNaN(Number(indexArr[0])) ? (editor.cycle01 = 0) : (editor.cycle01 = Number(indexArr[0]))
+          editor.cycle02 = Number(indexArr[1])
           insValue = 2
         } else if (value.indexOf('/') > -1) {
           let indexArr = value.split('/')
-          isNaN(indexArr[0])
-            ? (this.$refs[refName].average01 = 0)
-            : (this.$refs[refName].average01 = indexArr[0])
-          this.$refs[refName].average02 = indexArr[1]
+          isNaN(Number(indexArr[0]))
+            ? (editor.average01 = 0)
+            : (editor.average01 = Number(indexArr[0]))
+          editor.average02 = Number(indexArr[1])
           insValue = 3
         } else {
           insValue = 4
-          this.$refs[refName].checkboxList = value.split(',')
+          editor.checkboxList = value.split(',')
         }
       } else if (name == 'day') {
         if (value === '*') {
@@ -269,28 +282,24 @@ export default {
           insValue = 2
         } else if (value.indexOf('-') > -1) {
           let indexArr = value.split('-')
-          isNaN(indexArr[0])
-            ? (this.$refs[refName].cycle01 = 0)
-            : (this.$refs[refName].cycle01 = indexArr[0])
-          this.$refs[refName].cycle02 = indexArr[1]
+          isNaN(Number(indexArr[0])) ? (editor.cycle01 = 0) : (editor.cycle01 = Number(indexArr[0]))
+          editor.cycle02 = Number(indexArr[1])
           insValue = 3
         } else if (value.indexOf('/') > -1) {
           let indexArr = value.split('/')
-          isNaN(indexArr[0])
-            ? (this.$refs[refName].average01 = 0)
-            : (this.$refs[refName].average01 = indexArr[0])
-          this.$refs[refName].average02 = indexArr[1]
+          isNaN(Number(indexArr[0]))
+            ? (editor.average01 = 0)
+            : (editor.average01 = Number(indexArr[0]))
+          editor.average02 = Number(indexArr[1])
           insValue = 4
         } else if (value.indexOf('W') > -1) {
           let indexArr = value.split('W')
-          isNaN(indexArr[0])
-            ? (this.$refs[refName].workday = 0)
-            : (this.$refs[refName].workday = indexArr[0])
+          isNaN(Number(indexArr[0])) ? (editor.workday = 0) : (editor.workday = Number(indexArr[0]))
           insValue = 5
         } else if (value === 'L') {
           insValue = 6
         } else {
-          this.$refs[refName].checkboxList = value.split(',')
+          editor.checkboxList = value.split(',')
           insValue = 7
         }
       } else if (name == 'week') {
@@ -300,26 +309,22 @@ export default {
           insValue = 2
         } else if (value.indexOf('-') > -1) {
           let indexArr = value.split('-')
-          isNaN(indexArr[0])
-            ? (this.$refs[refName].cycle01 = 0)
-            : (this.$refs[refName].cycle01 = indexArr[0])
-          this.$refs[refName].cycle02 = indexArr[1]
+          isNaN(Number(indexArr[0])) ? (editor.cycle01 = 0) : (editor.cycle01 = Number(indexArr[0]))
+          editor.cycle02 = Number(indexArr[1])
           insValue = 3
         } else if (value.indexOf('#') > -1) {
           let indexArr = value.split('#')
-          isNaN(indexArr[0])
-            ? (this.$refs[refName].average01 = 1)
-            : (this.$refs[refName].average01 = indexArr[0])
-          this.$refs[refName].average02 = indexArr[1]
+          isNaN(Number(indexArr[0]))
+            ? (editor.average01 = 1)
+            : (editor.average01 = Number(indexArr[0]))
+          editor.average02 = Number(indexArr[1])
           insValue = 4
         } else if (value.indexOf('L') > -1) {
           let indexArr = value.split('L')
-          isNaN(indexArr[0])
-            ? (this.$refs[refName].weekday = 1)
-            : (this.$refs[refName].weekday = indexArr[0])
+          isNaN(Number(indexArr[0])) ? (editor.weekday = 1) : (editor.weekday = Number(indexArr[0]))
           insValue = 5
         } else {
-          this.$refs[refName].checkboxList = value.split(',')
+          editor.checkboxList = value.split(',')
           insValue = 6
         }
       } else if (name == 'year') {
@@ -332,14 +337,14 @@ export default {
         } else if (value.indexOf('/') > -1) {
           insValue = 4
         } else {
-          this.$refs[refName].checkboxList = value.split(',')
+          editor.checkboxList = value.split(',')
           insValue = 5
         }
       }
-      this.$refs[refName].radioValue = insValue
+      if (insValue !== undefined) editor.radioValue = insValue
     },
     // 表单选项的子组件校验数字格式（通过-props传递）
-    checkNumber(value, minLimit, maxLimit) {
+    checkNumber(value: number, minLimit: number, maxLimit: number) {
       // 检查必须为整数
       value = Math.floor(value)
       if (value < minLimit) {
@@ -360,7 +365,7 @@ export default {
     },
     clearCron() {
       // 还原选择项
-      ;('准备还原')
+
       this.crontabValueObj = {
         second: '*',
         min: '*',
@@ -370,7 +375,7 @@ export default {
         week: '?',
         year: '',
       }
-      for (let j in this.crontabValueObj) {
+      for (const j of Object.keys(this.crontabValueObj) as CronField[]) {
         this.changeRadio(j, this.crontabValueObj[j])
       }
     },
@@ -418,14 +423,14 @@ export default {
   },
   watch: {
     expression: 'resolveExp',
-    hideComponent(value) {
+    hideComponent() {
       // 隐藏部分组件
     },
   },
   mounted: function () {
     this.resolveExp()
   },
-}
+})
 </script>
 <style scoped>
 .pop_btn {

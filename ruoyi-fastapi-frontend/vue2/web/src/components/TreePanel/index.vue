@@ -101,35 +101,53 @@
         @node-expand="onNodeExpand"
         @node-collapse="onNodeCollapse"
       >
-        <span
-          class="tree-node"
-          slot-scope="{ node, data }"
-        >
-          <slot
-            name="node"
-            :node="node"
-            :data="data"
-          >
-            <i
-              :class="data.children && data.children.length ? 'el-icon-folder' : 'el-icon-document'"
-              class="node-icon"
-            />
-            <span
-              class="node-label"
-              :title="node.label"
-              >{{ node.label }}</span
+        <template #default="{ node, data }"
+          ><span class="tree-node">
+            <slot
+              name="node"
+              :node="node"
+              :data="data"
             >
-          </slot>
-        </span>
+              <i
+                :class="
+                  data.children && data.children.length ? 'el-icon-folder' : 'el-icon-document'
+                "
+                class="node-icon"
+              />
+              <span
+                class="node-label"
+                :title="node.label"
+                >{{ node.label }}</span
+              >
+            </slot>
+          </span></template
+        >
       </el-tree>
     </div>
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+type TreeKey = string | number
+interface TreeNode {
+  expanded?: boolean
+  childNodes?: TreeNode[]
+}
+import type Vue from 'vue'
+interface TreeControl extends Vue {
+  root: TreeNode
+  filter(value: string): void
+  getCurrentKey(): TreeKey
+  setCurrentKey(key: TreeKey | null): void
+  getCurrentNode(): unknown
+  setCheckedKeys(keys: TreeKey[]): void
+  getCheckedKeys(): TreeKey[]
+  getCheckedNodes(): unknown[]
+}
 import { t } from '@/i18n/adapter'
 
-export default {
+export default defineComponent({
   name: 'TreeSidebar',
   props: {
     // 树形数据
@@ -244,8 +262,8 @@ export default {
       isResizing: false,
       startX: 0,
       startWidth: 0,
-      saveWidthTimer: null,
-      rafId: null,
+      saveWidthTimer: null as ReturnType<typeof setTimeout> | null,
+      rafId: null as number | null,
       isLoadingFromStorage: false,
       expandedAll: this.defaultExpandAll,
     }
@@ -253,23 +271,23 @@ export default {
   computed: {
     // 计算当前是否全部展开
     isExpandedAll: {
-      get() {
+      get(): boolean {
         return this.expandedAll
       },
-      set(val) {
+      set(val: boolean) {
         this.expandedAll = val
       },
     },
   },
   watch: {
-    collapsed(newVal, oldVal) {
+    collapsed(newVal: boolean, oldVal: boolean) {
       if (newVal !== oldVal) {
         this.handleCollapseChange(newVal)
         this.$emit('collapsed-change', newVal)
       }
     },
     // 监听内部展开状态变化，触发实际树的展开/收起
-    expandedAll(newVal) {
+    expandedAll(newVal: boolean) {
       this.$nextTick(() => {
         if (newVal) {
           this.expandAllNodes()
@@ -280,9 +298,9 @@ export default {
       this.$emit('expanded-all-change', newVal)
     },
     // 监听搜索关键词
-    searchKeyword(val) {
+    searchKeyword(val: string) {
       if (this.$refs.treeRef) {
-        this.$refs.treeRef.filter(val)
+        ;(this.$refs.treeRef as TreeControl).filter(val)
         this.$emit('search', val)
       }
     },
@@ -309,7 +327,7 @@ export default {
   },
   methods: {
     // 节点过滤方法
-    filterNodeMethod(value, data) {
+    filterNodeMethod(value: string, data: { label?: string }) {
       if (this.filterMethod) {
         return this.filterMethod(value, data)
       }
@@ -328,7 +346,7 @@ export default {
       }
     },
     // 处理收起/展开状态变化
-    handleCollapseChange(isCollapsed) {
+    handleCollapseChange(isCollapsed: boolean) {
       if (isCollapsed) {
         this.saveWidthToStorage()
         this.sidebarWidth = this.collapsedWidth
@@ -378,7 +396,7 @@ export default {
     // 展开所有节点
     expandAllNodes() {
       if (!this.$refs.treeRef) return
-      const allNodes = this.getAllNodes(this.$refs.treeRef.root)
+      const allNodes = this.getAllNodes((this.$refs.treeRef as TreeControl).root)
       allNodes.forEach((node) => {
         if (node.expanded !== undefined && !node.expanded) {
           node.expanded = true
@@ -386,9 +404,9 @@ export default {
       })
     },
     // 获取所有节点
-    getAllNodes(rootNode) {
-      const nodes = []
-      const traverse = (node) => {
+    getAllNodes(rootNode: TreeNode) {
+      const nodes: TreeNode[] = []
+      const traverse = (node: TreeNode) => {
         if (!node) return
         nodes.push(node)
         if (node.childNodes && node.childNodes.length) {
@@ -401,7 +419,7 @@ export default {
     // 收起所有节点
     collapseAllNodes() {
       if (!this.$refs.treeRef) return
-      const allNodes = this.getAllNodes(this.$refs.treeRef.root)
+      const allNodes = this.getAllNodes((this.$refs.treeRef as TreeControl).root)
       allNodes.forEach((node) => {
         if (node.expanded !== undefined && node.expanded) {
           node.expanded = false
@@ -413,19 +431,19 @@ export default {
       this.$emit('refresh')
     },
     // 节点点击事件
-    onNodeClick(data, node, e) {
+    onNodeClick(data: unknown, node: TreeNode, e: unknown) {
       this.$emit('node-click', data, node, e)
     },
     // 复选框选中事件
-    onCheck(data, checkedInfo) {
+    onCheck(data: unknown, checkedInfo: unknown) {
       this.$emit('check', data, checkedInfo)
     },
     // 节点展开事件
-    onNodeExpand(data, node, e) {
+    onNodeExpand(data: unknown, node: TreeNode, e: unknown) {
       this.$emit('node-expand', data, node, e)
     },
     // 节点折叠事件
-    onNodeCollapse(data, node, e) {
+    onNodeCollapse(data: unknown, node: TreeNode, e: unknown) {
       this.$emit('node-collapse', data, node, e)
     },
     // 搜索处理
@@ -433,42 +451,42 @@ export default {
       // 搜索逻辑已在 watch 中处理
     },
     // 设置当前选中的节点
-    setCurrentKey(key) {
+    setCurrentKey(key: TreeKey | null) {
       if (this.$refs.treeRef) {
-        this.$refs.treeRef.setCurrentKey(key)
+        ;(this.$refs.treeRef as TreeControl).setCurrentKey(key)
       }
     },
     // 获取当前选中的节点
     getCurrentNode() {
       if (this.$refs.treeRef) {
-        return this.$refs.treeRef.getCurrentNode()
+        return (this.$refs.treeRef as TreeControl).getCurrentNode()
       }
       return null
     },
     // 获取当前选中的节点的key
     getCurrentKey() {
       if (this.$refs.treeRef) {
-        return this.$refs.treeRef.getCurrentKey()
+        return (this.$refs.treeRef as TreeControl).getCurrentKey()
       }
       return null
     },
     // 设置选中的节点keys（复选框）
-    setCheckedKeys(keys) {
+    setCheckedKeys(keys: TreeKey[]) {
       if (this.$refs.treeRef && this.showCheckbox) {
-        this.$refs.treeRef.setCheckedKeys(keys)
+        ;(this.$refs.treeRef as TreeControl).setCheckedKeys(keys)
       }
     },
     // 获取选中的节点keys（复选框）
     getCheckedKeys() {
       if (this.$refs.treeRef && this.showCheckbox) {
-        return this.$refs.treeRef.getCheckedKeys()
+        return (this.$refs.treeRef as TreeControl).getCheckedKeys()
       }
       return []
     },
     // 获取选中的节点（复选框）
     getCheckedNodes() {
       if (this.$refs.treeRef && this.showCheckbox) {
-        return this.$refs.treeRef.getCheckedNodes()
+        return (this.$refs.treeRef as TreeControl).getCheckedNodes()
       }
       return []
     },
@@ -476,19 +494,19 @@ export default {
     clearSearch() {
       this.searchKeyword = ''
       if (this.$refs.treeRef) {
-        this.$refs.treeRef.filter('')
+        ;(this.$refs.treeRef as TreeControl).filter('')
       }
     },
     // 过滤树
-    filter(value) {
+    filter(value: string) {
       this.searchKeyword = value
     },
     // 开始调整大小
-    startResize(e) {
+    startResize(e: MouseEvent | TouchEvent) {
       e.preventDefault()
       e.stopPropagation()
       this.isResizing = true
-      this.startX = e.type === 'mousedown' ? e.clientX : e.touches[0].clientX
+      this.startX = 'clientX' in e ? e.clientX : e.touches[0].clientX
       this.startWidth = this.sidebarWidth
 
       if (e.type === 'mousedown') {
@@ -501,7 +519,7 @@ export default {
       this.disableUserSelect()
     },
     // 处理调整大小移动
-    handleResizeMove(e) {
+    handleResizeMove(e: MouseEvent | TouchEvent) {
       if (!this.isResizing) return
       if (this.rafId) {
         cancelAnimationFrame(this.rafId)
@@ -509,7 +527,7 @@ export default {
       this.rafId = requestAnimationFrame(() => {
         e.preventDefault()
         e.stopPropagation()
-        const clientX = e.type === 'mousemove' ? e.clientX : e.touches[0].clientX
+        const clientX = 'clientX' in e ? e.clientX : e.touches[0].clientX
         const deltaX = clientX - this.startX
         const newWidth = this.startWidth + deltaX
         const clampedWidth = Math.max(this.minWidth, Math.min(this.maxWidth, newWidth))
@@ -539,15 +557,11 @@ export default {
     disableUserSelect() {
       document.body.style.userSelect = 'none'
       document.body.style.webkitUserSelect = 'none'
-      document.body.style.mozUserSelect = 'none'
-      document.body.style.msUserSelect = 'none'
     },
     // 启用用户选择
     enableUserSelect() {
       document.body.style.userSelect = ''
       document.body.style.webkitUserSelect = ''
-      document.body.style.mozUserSelect = ''
-      document.body.style.msUserSelect = ''
     },
     // 重置宽度到默认值
     resetWidth() {
@@ -559,7 +573,7 @@ export default {
       return this.sidebarWidth
     },
     // 设置宽度
-    setWidth(width) {
+    setWidth(width: number) {
       if (typeof width === 'number' && width >= this.minWidth && width <= this.maxWidth) {
         this.sidebarWidth = width
         if (!this.collapsed) {
@@ -568,7 +582,7 @@ export default {
       }
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

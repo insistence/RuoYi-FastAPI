@@ -38,7 +38,7 @@
           >
             <view
               v-for="(item, index) in data"
-              :key="index"
+              :key="item.image"
               class="h-1.5 rounded-full transition-all duration-300"
               :class="current === index ? 'bg-white w-4' : 'bg-white/50 w-1.5'"
             >
@@ -211,11 +211,11 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
-import { ref, getCurrentInstance } from 'vue'
+import { ref } from 'vue'
 
-const { proxy } = getCurrentInstance()
 const current = ref(0)
 const swiperDotIndex = ref(0)
 const data = ref([
@@ -224,11 +224,11 @@ const data = ref([
   { image: '/static/images/banner/banner03.jpg' },
 ])
 
-function clickBannerItem(item) {
+function clickBannerItem(item: { image: string }) {
   console.info(item)
 }
 
-function changeSwiper(e) {
+function changeSwiper(e: { detail: { current: number } }) {
   current.value = e.detail.current
 }
 
@@ -241,6 +241,6 @@ function handleToUserList() {
 }
 
 function handleBuilding() {
-  proxy.$modal.msg(t('mobile:app.comingSoon'))
+  modal.msg(t('mobile:app.comingSoon'))
 }
 </script>

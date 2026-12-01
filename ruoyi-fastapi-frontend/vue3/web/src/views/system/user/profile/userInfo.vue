@@ -34,7 +34,14 @@
       />
     </el-form-item>
     <el-form-item :label="$t('system:genderLabel')">
-      <el-radio-group v-model="form.sex">
+      <el-radio-group
+        :model-value="form.sex ?? undefined"
+        @update:model-value="
+          (value) => {
+            if (value === '0' || value === '1' || value === '2') form.sex = value
+          }
+        "
+      >
         <el-radio value="0">{{ $t('system:male') }}</el-radio>
         <el-radio value="1">{{ $t('system:female') }}</el-radio>
       </el-radio-group>
@@ -54,22 +61,27 @@
   </el-form>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { useLocaleForm } from '@/composables/useLocaleForm'
+import type { PropType } from 'vue'
+import type { FormInstance, FormRules } from 'element-plus'
+import type { User, UpdateUserProfile } from '@/types/api/system/user.types'
+import modal from '@/plugins/modal'
+import tab from '@/plugins/tab'
 import { t } from '@/i18n/adapter'
 import { updateUserProfile } from '@/api/system/user'
 
 const props = defineProps({
   user: {
-    type: Object,
+    type: Object as PropType<Partial<User>>,
   },
 })
 
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.userRef))
+const userRef = ref<FormInstance>()
+useLocaleForm(userRef)
 
-const form = ref({})
-const rules = ref({
+const form = ref<UpdateUserProfile>({})
+const rules = ref<FormRules<UpdateUserProfile>>({
   nickName: [
     {
       required: true,
@@ -115,12 +127,11 @@ const rules = ref({
 
 /** 提交按钮 */
 function submit() {
-  proxy.$refs.userRef.validate((valid) => {
+  userRef.value?.validate((valid) => {
     if (valid) {
       updateUserProfile(form.value).then(() => {
-        proxy.$modal.msgSuccess(t('system:updatedSuccessfully'))
-        props.user.phonenumber = form.value.phonenumber
-        props.user.email = form.value.email
+        modal.msgSuccess(t('system:updatedSuccessfully'))
+        if (props.user) Object.assign(props.user, form.value)
       })
     }
   })
@@ -128,7 +139,7 @@ function submit() {
 
 /** 关闭按钮 */
 function close() {
-  proxy.$tab.closePage()
+  tab.closePage()
 }
 
 // 回显当前登录用户信息

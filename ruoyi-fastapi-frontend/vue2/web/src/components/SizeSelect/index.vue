@@ -22,8 +22,11 @@
   </el-dropdown>
 </template>
 
-<script>
-export default {
+<script lang="ts">
+import { defineComponent } from 'vue'
+import { Message } from 'element-ui'
+import store from '@/store'
+export default defineComponent({
   computed: {
     sizeOptions() {
       return [
@@ -34,22 +37,22 @@ export default {
       ]
     },
     size() {
-      return this.$store.getters.size
+      return store.getters.size
     },
   },
   methods: {
-    handleSetSize(size) {
-      this.$ELEMENT.size = size
-      this.$store.dispatch('app/setSize', size)
+    handleSetSize(size: string) {
+      ;(this as typeof this & { $ELEMENT: { size: string } }).$ELEMENT.size = size
+      store.dispatch('app/setSize', size)
       this.refreshView()
-      this.$message({
+      Message({
         message: this.$t('system:display.sizeChanged'),
         type: 'success',
       })
     },
     refreshView() {
       // In order to make the cached page re-rendered
-      this.$store.dispatch('tagsView/delAllCachedViews', this.$route)
+      store.dispatch('tagsView/delAllCachedViews', this.$route)
 
       const { fullPath } = this.$route
 
@@ -60,5 +63,5 @@ export default {
       })
     },
   },
-}
+})
 </script>

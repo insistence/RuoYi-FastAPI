@@ -112,7 +112,7 @@ class {{ BusinessName }}Service:
             {% if table.sub %}
             parent = await {{ BusinessName }}Dao.add_{{ businessName }}_dao(query_db, page_object)
             for sub_table in page_object.{{ subclassName }}_list or []:
-                sub_table.{{ subTableFkName }} = parent.{{ pk_field }}
+                sub_table.{{ subTableFkclassName | camel_to_snake }} = parent.{{ pk_field }}
                 await {{ BusinessName }}Dao.add_{{ subTable.business_name }}_dao(query_db, sub_table)
             {% else %}
             await {{ BusinessName }}Dao.add_{{ businessName }}_dao(query_db, page_object)
@@ -164,7 +164,7 @@ class {{ BusinessName }}Service:
                     for sub_table in {{ businessName }}_info.{{ subclassName }}_list or []:
                         await {{ BusinessName }}Dao.delete_{{ subTable.business_name }}_dao(query_db, sub_table)
                     for sub_table in page_object.{{ subclassName }}_list:
-                        sub_table.{{ subTableFkName }} = {{ businessName }}_info.{{ pk_field }}
+                        sub_table.{{ subTableFkclassName | camel_to_snake }} = {{ businessName }}_info.{{ pk_field }}
                         await {{ BusinessName }}Dao.add_{{ subTable.business_name }}_dao(query_db, sub_table)
                 {% endif %}
                 await query_db.commit()

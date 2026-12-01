@@ -7,17 +7,19 @@
   </footer>
 </template>
 
-<script>
-export default {
+<script lang="ts">
+import { defineComponent } from 'vue'
+import store from '@/store'
+export default defineComponent({
   computed: {
     visible() {
-      return this.$store.state.settings.footerVisible
+      return store.state.settings.footerVisible
     },
     content() {
-      return this.$store.state.settings.footerContent
+      return store.state.settings.footerContent
     },
   },
-}
+})
 </script>
 
 <style scoped>

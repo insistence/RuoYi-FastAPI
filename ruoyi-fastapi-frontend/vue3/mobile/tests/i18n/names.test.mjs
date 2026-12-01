@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { localizeDictionary } from '../../src/i18n/names.mjs'
-import { createLocaleRuntime } from '../../src/i18n/runtime.mjs'
+import { localizeDictionary } from '../../src/i18n/names.ts'
+import { createLocaleRuntime } from '../../src/i18n/runtime.ts'
 
 test('cached dictionaries switch through a third language without changing business values', async () => {
   const locale = createLocaleRuntime({

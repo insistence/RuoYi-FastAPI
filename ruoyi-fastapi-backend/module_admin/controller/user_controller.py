@@ -36,6 +36,7 @@ from module_admin.entity.vo.user_vo import (
     UpdateUserProfileModel,
     UserDetailModel,
     UserLocaleModel,
+    UserLocalePreferenceModel,
     UserModel,
     UserPageQueryModel,
     UserProfileModel,
@@ -425,7 +426,7 @@ async def get_system_user_timezones(request: Request) -> Response:
     '/profile/locale',
     summary='修改当前用户语言偏好',
     description='保存当前账号的界面语言，可选择受支持的语言或使用 auto 跟随设备设置。',
-    response_model=ResponseBaseModel,
+    response_model=DataResponseModel[UserLocalePreferenceModel],
 )
 @ApiCacheEvict(namespaces=ApiGroup.USER_INFO_MUTATION)
 @Log(title='语言设置', business_type=BusinessType.UPDATE)
@@ -438,7 +439,7 @@ async def change_system_user_locale(
     result = await UserService.update_user_locale_services(
         query_db, current_user.user.user_id, current_user.user.user_name, preference.locale
     )
-    return ResponseUtil.success(msg=result.message, data=result.result)
+    return ResponseUtil.success(msg=result.message, data=UserLocalePreferenceModel.model_validate(result.result))
 
 
 @user_controller.put(

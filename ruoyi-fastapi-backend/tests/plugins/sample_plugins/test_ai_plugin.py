@@ -127,7 +127,7 @@ def test_ai_plugin_runtime_paths_exist(frontend_framework: str) -> None:
     assert (BACKEND_ROOT / 'plugins' / 'ai' / 'controller').is_dir()
     assert (BACKEND_ROOT / 'plugins' / 'ai' / 'entity' / 'do').is_dir()
     frontend_root = PROJECT_ROOT / 'ruoyi-fastapi-frontend' / frontend_framework / 'web'
-    suffix = '.jsx' if frontend_framework == 'react' else '.vue'
+    suffix = '.tsx' if frontend_framework == 'react' else '.vue'
     assert (frontend_root / 'plugins' / 'ai' / 'views' / 'model' / f'index{suffix}').is_file()
     assert (frontend_root / 'plugins' / 'ai' / 'views' / 'chat' / f'index{suffix}').is_file()
     assert not (frontend_root / 'src' / 'api' / 'ai').exists()

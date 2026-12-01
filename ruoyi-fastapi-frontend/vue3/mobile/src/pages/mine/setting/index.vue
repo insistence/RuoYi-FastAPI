@@ -62,36 +62,35 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import tab from '@/plugins/tab'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import { useUserStore } from '@/store'
-import { getCurrentInstance } from 'vue'
-
-const { proxy } = getCurrentInstance()
 
 function handleToPwd() {
-  proxy.$tab.navigateTo('/pages/mine/pwd/index')
+  tab.navigateTo('/pages/mine/pwd/index')
 }
 
 function handleToTimezone() {
-  proxy.$tab.navigateTo('/pages/mine/setting/timezone')
+  tab.navigateTo('/pages/mine/setting/timezone')
 }
 
 function handleToUpgrade() {
-  proxy.$modal.showToast(t('mobile:app.comingSoon'))
+  modal.showToast(t('mobile:app.comingSoon'))
 }
 
 function handleCleanTmp() {
-  proxy.$modal.showToast(t('mobile:app.comingSoon'))
+  modal.showToast(t('mobile:app.comingSoon'))
 }
 
 function handleLogout() {
-  proxy.$modal.confirm(t('mobile:settings.signOutConfirm')).then(() => {
+  modal.confirm(t('mobile:settings.signOutConfirm')).then(() => {
     useUserStore()
       .logOut()
       .then(() => {})
       .finally(() => {
-        proxy.$tab.reLaunch('/pages/index')
+        tab.reLaunch('/pages/index')
       })
   })
 }

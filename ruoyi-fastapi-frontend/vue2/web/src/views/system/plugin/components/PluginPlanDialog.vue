@@ -89,7 +89,7 @@
             width="90"
             align="center"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag :type="scope.row.requested ? 'success' : 'info'">{{
                 scope.row.requested ? $t('common:yes') : $t('pluginAdmin:dependencies')
               }}</el-tag>
@@ -100,7 +100,7 @@
             width="90"
             align="center"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag :type="getPlanReadyTagType(scope.row.ready)">{{
                 scope.row.ready ? $t('common:yes') : $t('common:no')
               }}</el-tag>
@@ -111,7 +111,7 @@
             min-width="180"
             :show-overflow-tooltip="true"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <span>{{ formatPlanDependencies(scope.row.dependencies) }}</span>
             </template>
           </el-table-column>
@@ -120,7 +120,7 @@
             width="90"
             align="center"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag :type="getBlockerCount(scope.row) ? 'danger' : 'success'">{{
                 getBlockerCount(scope.row)
               }}</el-tag>
@@ -152,7 +152,7 @@
             width="150"
             align="center"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag type="danger">{{ getPlanBlockerStatusLabel(scope.row.status) }}</el-tag>
             </template>
           </el-table-column>
@@ -200,14 +200,14 @@
             width="90"
             align="center"
           >
-            <template slot-scope="scope">{{ formatPluginOperation(scope.row.operation) }}</template>
+            <template #default="scope">{{ formatPluginOperation(scope.row.operation) }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('common:status')"
             width="90"
             align="center"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag :type="scope.row.ok ? 'success' : 'danger'">{{
                 scope.row.status || '-'
               }}</el-tag>
@@ -219,7 +219,7 @@
             width="90"
             align="center"
           >
-            <template slot-scope="scope">{{ formatDuration(scope.row.durationMs) }}ms</template>
+            <template #default="scope">{{ formatDuration(scope.row.durationMs) }}ms</template>
           </el-table-column>
           <el-table-column
             :label="$t('common:description')"
@@ -262,9 +262,14 @@
   </el-dialog>
 </template>
 
-<script setup name="PluginPlanDialog">
-import { t } from '@/i18n/adapter'
+<script setup name="PluginPlanDialog" lang="ts">
+import type {
+  normalizePluginPlanResponse,
+  normalizePluginBatchResponse,
+} from '@/utils/pluginPlanFormatter'
+import type { PropType } from 'vue'
 
+import { t } from '@/i18n/adapter'
 import { computed } from 'vue'
 
 const props = defineProps({
@@ -279,11 +284,11 @@ const props = defineProps({
     },
   },
   planResult: {
-    type: Object,
+    type: Object as PropType<ReturnType<typeof normalizePluginPlanResponse>>,
     required: true,
   },
   batchResult: {
-    type: Object,
+    type: Object as PropType<ReturnType<typeof normalizePluginBatchResponse>>,
     required: true,
   },
   continueOnError: {
@@ -295,23 +300,23 @@ const props = defineProps({
     default: false,
   },
   formatPluginOperation: {
-    type: Function,
+    type: Function as PropType<(operation?: string | null) => string>,
     required: true,
   },
   formatPluginIdsForDisplay: {
-    type: Function,
+    type: Function as PropType<(pluginIds: string[]) => string>,
     required: true,
   },
   formatPlanDependencies: {
-    type: Function,
+    type: Function as PropType<(dependencies?: string[]) => string>,
     required: true,
   },
   getPlanReadyTagType: {
-    type: Function,
+    type: Function as PropType<(ready?: boolean | null) => 'success' | 'danger'>,
     required: true,
   },
   getPlanBlockerStatusLabel: {
-    type: Function,
+    type: Function as PropType<(status?: string | null) => string>,
     required: true,
   },
 })
@@ -322,11 +327,11 @@ const canExecuteBatchPlan = computed(() => {
   return props.planResult.ok && props.planResult.executablePluginIds.length > 0
 })
 
-function getBlockerCount(row) {
+function getBlockerCount(row: { blockers?: unknown[]; dependents?: unknown[] }) {
   return Array.isArray(row.blockers) ? row.blockers.length : 0
 }
 
-function formatDuration(value) {
+function formatDuration(value: unknown) {
   return value === null || value === undefined ? '-' : value
 }
 </script>

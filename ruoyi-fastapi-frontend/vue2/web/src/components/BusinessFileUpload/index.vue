@@ -127,17 +127,43 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue'
+type UploadRawFile = File & { uid: number }
+type Progress = (event: { percent: number }) => void
+interface BusinessFile {
+  fileId: string
+  name: string
+  url: string
+}
+interface FileInput extends Partial<BusinessFile> {
+  originalFilename?: string
+  downloadUrl?: string
+  fileName?: string
+}
+interface PendingFile {
+  uid: number
+  name: string
+  raw: UploadRawFile
+  status: 'uploading' | 'failed'
+  error: string
+}
+type UploadField = string | number | boolean | Blob
+interface UploadedFile {
+  fileId: string
+  downloadUrl: string
+  originalFilename?: string
+}
 import { t } from '@/i18n/adapter'
 
 import request from '@/utils/request'
 import Sortable from 'sortablejs'
 
-export default {
+export default defineComponent({
   name: 'BusinessFileUpload',
   props: {
     value: {
-      type: Array,
+      type: Array as PropType<FileInput[]>,
       default: () => [],
     },
     // 上传接口必须返回fileId、originalFilename和downloadUrl
@@ -147,7 +173,7 @@ export default {
     },
     // 上传携带的额外参数
     data: {
-      type: Object,
+      type: Object as PropType<Record<string, UploadField | UploadField[] | undefined>>,
       default: () => ({}),
     },
     // 文件数量限制
@@ -162,7 +188,7 @@ export default {
     },
     // 文件类型，例如["doc", "docx", "pdf"]
     fileType: {
-      type: Array,
+      type: Array as PropType<string[]>,
       default: () => ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'pdf'],
     },
     // 是否显示上传提示
@@ -183,9 +209,9 @@ export default {
   },
   data() {
     return {
-      fileList: [],
-      pendingFileList: [],
-      sortable: undefined,
+      fileList: [] as BusinessFile[],
+      pendingFileList: [] as PendingFile[],
+      sortable: undefined as Sortable | undefined,
     }
   },
   computed: {
@@ -195,7 +221,7 @@ export default {
   },
   watch: {
     value: {
-      handler(value) {
+      handler(value: FileInput[]) {
         this.fileList = this.normalizeFileList(value)
         this.$nextTick(this.initSortable)
       },
@@ -215,7 +241,7 @@ export default {
      * @param {File} file 待上传文件
      * @returns {boolean} 是否允许上传
      */
-    handleBeforeUpload(file) {
+    handleBeforeUpload(file: UploadRawFile) {
       if (this.fileList.length + this.uploadingCount() >= this.limit) {
         this.$modal.msgError(t('file:interface.youCanUploadUpToValueFiles', { value0: this.limit }))
         return false
@@ -253,7 +279,7 @@ export default {
      * @param {Object} options Element UI上传参数
      * @returns {Promise<Object>} 上传响应
      */
-    handleUploadRequest(options) {
+    handleUploadRequest(options: { file: UploadRawFile; onProgress?: Progress }) {
       return this.uploadFile(options.file, options.onProgress)
     },
     /**
@@ -263,11 +289,11 @@ export default {
      * @param {Function} onProgress 上传进度回调
      * @returns {Promise<Object>} 上传响应
      */
-    async uploadFile(file, onProgress) {
+    async uploadFile(file: UploadRawFile, onProgress?: Progress) {
       const formData = new FormData()
       formData.append('file', file)
       this.appendUploadData(formData)
-      const response = await request({
+      const response = await request<UploadedFile>({
         url: this.action,
         method: 'post',
         data: formData,
@@ -295,16 +321,16 @@ export default {
      * @param {FormData} formData 表单数据
      * @returns {void}
      */
-    appendUploadData(formData) {
+    appendUploadData(formData: FormData) {
       Object.entries(this.data).forEach(([key, value]) => {
         if (value === undefined || value === null) {
           return
         }
         if (Array.isArray(value)) {
-          value.forEach((item) => formData.append(key, item))
+          value.forEach((item) => formData.append(key, item instanceof Blob ? item : String(item)))
           return
         }
-        formData.append(key, value)
+        formData.append(key, value instanceof Blob ? value : String(value))
       })
     },
     /**
@@ -314,7 +340,7 @@ export default {
      * @param {Object} uploadFile Element UI文件对象
      * @returns {void}
      */
-    handleUploadSuccess(response, uploadFile) {
+    handleUploadSuccess(response: UploadedFile, uploadFile: { uid: number; name: string }) {
       this.pendingFileList = this.pendingFileList.filter((item) => item.uid !== uploadFile.uid)
       const nextFile = {
         fileId: response.fileId,
@@ -334,7 +360,7 @@ export default {
      * @param {Object} uploadFile Element UI文件对象
      * @returns {void}
      */
-    handleUploadError(error, uploadFile) {
+    handleUploadError(error: unknown, uploadFile: { uid: number }) {
       const pendingFile = this.pendingFileList.find((item) => item.uid === uploadFile.uid)
       if (pendingFile) {
         pendingFile.status = 'failed'
@@ -348,7 +374,7 @@ export default {
      * @param {Object} file 失败文件
      * @returns {Promise<void>}
      */
-    async handleRetry(file) {
+    async handleRetry(file: PendingFile) {
       file.status = 'uploading'
       file.error = ''
       try {
@@ -364,7 +390,7 @@ export default {
      * @param {Object} file 文件信息
      * @returns {void}
      */
-    handleDownload(file) {
+    handleDownload(file: BusinessFile) {
       this.$download.file(file.url)
     },
     /**
@@ -373,7 +399,7 @@ export default {
      * @param {string} fileId 文件ID
      * @returns {void}
      */
-    handleDelete(fileId) {
+    handleDelete(fileId: string) {
       this.updateModel(this.fileList.filter((item) => item.fileId !== fileId))
     },
     /**
@@ -382,7 +408,7 @@ export default {
      * @param {string | number} uid 上传文件UID
      * @returns {void}
      */
-    handleRemoveFailed(uid) {
+    handleRemoveFailed(uid: number) {
       this.pendingFileList = this.pendingFileList.filter((item) => item.uid !== uid)
     },
     /**
@@ -391,7 +417,7 @@ export default {
      * @param {Array<Object>} value 文件列表
      * @returns {void}
      */
-    updateModel(value) {
+    updateModel(value: BusinessFile[]) {
       const modelValue = value.map(this.toModelFile)
       this.fileList = this.normalizeFileList(modelValue)
       this.$emit('input', modelValue)
@@ -420,12 +446,13 @@ export default {
         this.sortable.destroy()
         this.sortable = undefined
       }
-      if (!this.drag || this.disabled || !this.$refs.uploadFileList) {
+      if (!this.drag || this.disabled || !(this.$refs.uploadFileList instanceof HTMLElement)) {
         return
       }
       this.sortable = Sortable.create(this.$refs.uploadFileList, {
         ghostClass: 'business-file-drag',
         onEnd: (event) => {
+          if (event.oldIndex == null || event.newIndex == null) return
           const nextList = [...this.fileList]
           const movedFile = nextList.splice(event.oldIndex, 1)[0]
           nextList.splice(event.newIndex, 0, movedFile)
@@ -442,7 +469,7 @@ export default {
       if (this.uploadingCount() === 0) {
         this.$nextTick(() => {
           if (this.$refs.fileUpload) {
-            this.$refs.fileUpload.clearFiles()
+            ;(this.$refs.fileUpload as import('vue').default & { clearFiles(): void }).clearFiles()
           }
         })
       }
@@ -461,14 +488,14 @@ export default {
      * @param {Array<Object>} value 外部文件列表
      * @returns {Array<Object>} 标准化文件列表
      */
-    normalizeFileList(value) {
+    normalizeFileList(value: FileInput[]) {
       if (!Array.isArray(value)) {
         return []
       }
       return value
         .filter((item) => item && typeof item === 'object' && item.fileId)
         .map((item) => ({
-          fileId: item.fileId,
+          fileId: item.fileId!,
           name:
             item.name ||
             item.originalFilename ||
@@ -483,7 +510,7 @@ export default {
      * @param {Object} file 文件信息
      * @returns {Object} 业务文件信息
      */
-    toModelFile(file) {
+    toModelFile(file: BusinessFile) {
       return {
         fileId: file.fileId,
         name: file.name,
@@ -496,7 +523,7 @@ export default {
      * @param {string} filename 文件名称
      * @returns {string} 小写扩展名
      */
-    getFileExtension(filename) {
+    getFileExtension(filename: string) {
       const index = filename.lastIndexOf('.')
       return index > -1 ? filename.slice(index + 1).toLowerCase() : ''
     },
@@ -506,7 +533,7 @@ export default {
      * @param {string} value 文件路径
      * @returns {string} 文件名称
      */
-    getFileName(value) {
+    getFileName(value: string) {
       const path = value.split('?')[0]
       return decodeURIComponent(path.slice(path.lastIndexOf('/') + 1))
     },
@@ -516,11 +543,13 @@ export default {
      * @param {Error} error 上传错误
      * @returns {string} 错误信息
      */
-    getErrorMessage(error) {
-      return (error && error.message) || t('file:interface.uploadFailedPleaseTryAgain')
+    getErrorMessage(error: unknown) {
+      return (
+        (error instanceof Error && error.message) || t('file:interface.uploadFailedPleaseTryAgain')
+      )
     },
   },
-}
+})
 </script>
 
 <style scoped lang="scss">

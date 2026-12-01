@@ -27,13 +27,14 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { formatBusinessTime, getDisplayTimezone, getWallTimeCandidates } from '@/utils/time'
 
 // 日期和时间分别保存为字符串，避免 Date 控件先按宿主机时区修正不存在的时间。
-export default {
+export default defineComponent({
   name: 'BusinessDateTimePicker',
   props: {
     value: {
@@ -62,18 +63,18 @@ export default {
       return this.timezone || getDisplayTimezone()
     },
     dateInput: {
-      get() {
+      get(): string {
         return this.wallValue?.slice(0, 10) || ''
       },
-      set(value) {
+      set(value: string) {
         this.updateValue(value ? `${value} ${this.timeInput || '00:00:00'}` : null)
       },
     },
     timeInput: {
-      get() {
+      get(): string {
         return this.wallValue?.slice(11, 19) || ''
       },
-      set(value) {
+      set(value: string) {
         const date =
           this.dateInput || formatBusinessTime(new Date(), 'YYYY-MM-DD', this.timezoneName)
         const time = value.length === 5 ? value + ':00' : value
@@ -99,11 +100,11 @@ export default {
      *
      * @param {string|null} value 业务时间，清空时为 null
      */
-    updateValue(value) {
+    updateValue(value: string | null) {
       this.$emit('input', value)
     },
   },
-}
+})
 </script>
 
 <style scoped>

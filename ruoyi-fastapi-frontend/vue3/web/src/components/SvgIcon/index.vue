@@ -4,13 +4,13 @@
     aria-hidden="true"
   >
     <use
-      :xlink:href="iconName"
+      :href="iconName"
       :fill="color"
     />
   </svg>
 </template>
 
-<script>
+<script lang="ts">
 export default defineComponent({
   props: {
     iconClass: {

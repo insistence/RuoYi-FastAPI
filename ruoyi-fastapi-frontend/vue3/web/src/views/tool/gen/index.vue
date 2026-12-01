@@ -314,7 +314,8 @@
   </div>
 </template>
 
-<script setup name="Gen">
+<script setup lang="ts" name="Gen">
+import type { GenDataSource, GenTableRow, GenTablePageQuery } from '@/types/api/tool/gen.types'
 import { t } from '@/i18n/adapter'
 import {
   listDataSources,
@@ -324,28 +325,37 @@ import {
   genCode,
   synchDb,
 } from '@/api/tool/gen'
-import router from '@/router'
-import importTable from './importTable'
-import createTable from './createTable'
+import importTable from './importTable.vue'
+import createTable from './createTable.vue'
 import { initialPreviewFile, previewFileLabel } from './preview'
 
 const route = useRoute()
-const { proxy } = getCurrentInstance()
+const importRef = ref<InstanceType<typeof importTable>>()
+const createRef = ref<InstanceType<typeof createTable>>()
+const proxy = getCurrentInstance()!.proxy!
 
-const tableList = ref([])
+const tableList = ref<GenTableRow[]>([])
 const loading = ref(true)
 const showSearch = ref(true)
-const ids = ref([])
+const ids = ref<number[]>([])
 const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
-const tableNames = ref([])
-const selectedSourceNames = ref([])
-const dateRange = ref([])
+const tableNames = ref<string[]>([])
+const selectedSourceNames = ref<(string | null | undefined)[]>([])
+const dateRange = ref<string[]>([])
 const uniqueId = ref('')
-const dataSources = ref([])
+const dataSources = ref<GenDataSource[]>([])
 
-const data = reactive({
+const data = reactive<{
+  queryParams: GenTablePageQuery & { pageNum: number; pageSize: number }
+  preview: {
+    open: boolean
+    title: string
+    data: Record<string, string>
+    activeName: string | number
+  }
+}>({
   queryParams: {
     pageNum: 1,
     pageSize: 10,
@@ -367,7 +377,7 @@ const { queryParams, preview } = toRefs(data)
 
 onActivated(() => {
   const time = route.query.t
-  if (time != null && time != uniqueId.value) {
+  if (typeof time === 'string' && time !== uniqueId.value) {
     uniqueId.value = time
     queryParams.value.pageNum = Number(route.query.pageNum)
     dateRange.value = []
@@ -400,21 +410,23 @@ function handleQuery() {
 }
 
 /** 生成代码操作 */
-function handleGenTable(row) {
+function handleGenTable(row: GenTableRow = {}) {
   const tbNames = row.tableName || tableNames.value
-  if (tbNames == '') {
+  if (!tbNames.length) {
     proxy.$modal.msgError(t('tools:selectItemsToGenerate'))
     return
   }
   const sourceNames = row.tableName ? [row.dataSourceName] : selectedSourceNames.value
-  const uniqueSourceNames = [...new Set(sourceNames.filter(Boolean))]
+  const uniqueSourceNames = [
+    ...new Set(sourceNames.filter((source): source is string => Boolean(source))),
+  ]
   if (uniqueSourceNames.length !== 1) {
     proxy.$modal.msgError(t('tools:selectGenerationConfigurationsFromTheSameDataSource'))
     return
   }
   const dataSourceName = uniqueSourceNames[0]
-  if (row.genType === '1') {
-    genCode(row.tableName, dataSourceName).then((response) => {
+  if (row.genType === '1' && row.tableName) {
+    genCode(row.tableName, dataSourceName).then(() => {
       proxy.$modal.msgSuccess(t('tools:generatedAt', { path: row.genPath }))
     })
   } else {
@@ -431,8 +443,9 @@ function handleGenTable(row) {
 }
 
 /** 同步数据库操作 */
-function handleSynchDb(row) {
+function handleSynchDb(row: GenTableRow) {
   const tableName = row.tableName
+  if (!tableName) return
   proxy.$modal
     .confirm(t('tools:confirm.syncTable', { name: tableName }))
     .then(function () {
@@ -446,12 +459,12 @@ function handleSynchDb(row) {
 
 /** 打开导入表弹窗 */
 function openImportTable() {
-  proxy.$refs['importRef'].show()
+  importRef.value?.show()
 }
 
 /** 打开创建表弹窗 */
 function openCreateTable() {
-  proxy.$refs['createRef'].show()
+  createRef.value?.show()
 }
 
 /** 重置按钮操作 */
@@ -462,7 +475,8 @@ function resetQuery() {
 }
 
 /** 预览按钮 */
-function handlePreview(row) {
+function handlePreview(row: GenTableRow) {
+  if (row.tableId == null) return
   previewTable(row.tableId).then((response) => {
     preview.value.data = response.data
     preview.value.open = true
@@ -476,16 +490,16 @@ function copyTextSuccess() {
 }
 
 // 多选框选中数据
-function handleSelectionChange(selection) {
-  ids.value = selection.map((item) => item.tableId)
-  tableNames.value = selection.map((item) => item.tableName)
+function handleSelectionChange(selection: GenTableRow[]) {
+  ids.value = selection.flatMap((item) => (item.tableId == null ? [] : [item.tableId]))
+  tableNames.value = selection.flatMap((item) => (item.tableName ? [item.tableName] : []))
   selectedSourceNames.value = selection.map((item) => item.dataSourceName)
   single.value = selection.length != 1
   multiple.value = !selection.length
 }
 
 /** 修改按钮操作 */
-function handleEditTable(row) {
+function handleEditTable(row: GenTableRow = {}) {
   const tableId = row.tableId || ids.value[0]
   const tableName = row.tableName || tableNames.value[0]
   const params = { pageNum: queryParams.value.pageNum }
@@ -497,7 +511,7 @@ function handleEditTable(row) {
 }
 
 /** 删除按钮操作 */
-function handleDelete(row) {
+function handleDelete(row: GenTableRow = {}) {
   const tableIds = row.tableId || ids.value
   proxy.$modal
     .confirm(t('system:confirmation.deleteIds', { ids: tableIds }))

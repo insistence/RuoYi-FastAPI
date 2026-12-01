@@ -113,7 +113,9 @@
   </view>
 </template>
 
-<script>
+<script lang="ts">
+import Vue from 'vue'
+import store from '@/store'
 import { localeState, t } from '@/i18n/adapter'
 
 import { getTimezoneOptions, updateUserTimezone } from '@/api/system/user'
@@ -125,10 +127,10 @@ import {
   getSupportedTimezones,
 } from '@/utils/time'
 
-export default {
+export default Vue.extend({
   data() {
     return {
-      followDevice: this.$store.state.user.timeZone === 'auto',
+      followDevice: store.state.user.timeZone === 'auto',
       selectedZone: getDisplayTimezone(),
       timezones: getSupportedTimezones(),
       zoneSearch: '',
@@ -142,28 +144,28 @@ export default {
   },
   computed: {
     deviceZone: getDeviceTimezone,
-    previewZone() {
+    previewZone(): string {
       return this.followDevice ? this.deviceZone || getBusinessTimezone() : this.selectedZone
     },
-    previewTime() {
+    previewTime(): string | null {
       return formatDisplayTime(this.now, localeState.locale, this.previewZone)
     },
-    filteredTimezones() {
+    filteredTimezones(): string[] {
       return this.timezones.filter((zone) =>
         zone.toLowerCase().includes(this.zoneSearch.trim().toLowerCase())
       )
     },
-    selectedIndex() {
+    selectedIndex(): number {
       return Math.max(0, this.filteredTimezones.indexOf(this.selectedZone))
     },
   },
   async onLoad() {
     await Promise.all([
       this.loadOptions(),
-      this.$store
+      store
         .dispatch('GetInfo')
         .then(() => {
-          this.followDevice = this.$store.state.user.timeZone === 'auto'
+          this.followDevice = store.state.user.timeZone === 'auto'
           this.selectedZone = getDisplayTimezone()
         })
         .catch(() => {
@@ -173,8 +175,9 @@ export default {
     this.initializing = false
   },
   methods: {
-    selectTimezone(event) {
-      this.selectedZone = this.filteredTimezones[Number(event.detail.value)]
+    selectTimezone(event: { detail: { value: number | string } }) {
+      const zone = this.filteredTimezones[Number(event.detail.value)]
+      if (zone) this.selectedZone = zone
     },
     async loadOptions() {
       this.loading = true
@@ -195,17 +198,17 @@ export default {
       const preference = this.followDevice ? 'auto' : this.selectedZone
       try {
         await updateUserTimezone(preference)
-        await this.$store.dispatch('ApplyTimezone', preference)
+        await store.dispatch('ApplyTimezone', preference)
         this.now = new Date()
         this.$modal.showToast(t('mobile:timezone.saved'))
       } catch (error) {
-        this.saveError = error.message || t('common:saveFailed')
+        this.saveError = (error instanceof Error && error.message) || t('common:saveFailed')
       } finally {
         this.saving = false
       }
     },
   },
-}
+})
 </script>
 
 <style>

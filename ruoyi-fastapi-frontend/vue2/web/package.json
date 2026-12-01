@@ -6,9 +6,9 @@
   "license": "MIT",
   "scripts": {
     "dev": "vue-cli-service serve",
-    "build:prod": "vue-cli-service build",
-    "build:docker": "vue-cli-service build --mode docker",
-    "build:stage": "vue-cli-service build --mode staging",
+    "build:prod": "pnpm run typecheck && vue-cli-service build",
+    "build:docker": "pnpm run typecheck && vue-cli-service build --mode docker",
+    "build:stage": "pnpm run typecheck && vue-cli-service build --mode staging",
     "test:plugin": "node tests/plugins/run-plugin-tests.js",
     "preview": "node build/index.js --preview",
     "test:time": "node --test tests/time/time.test.mjs",
@@ -21,7 +21,8 @@
     "test": "pnpm run test:unit && pnpm run test:contract",
     "test:session": "node --experimental-vm-modules --test tests/security/logout.test.mjs",
     "i18n:check": "node scripts/check-i18n.mjs && x18n --root . check --json",
-    "test:i18n": "node --test tests/i18n/*.test.mjs"
+    "test:i18n": "node --test tests/i18n/*.test.mjs",
+    "typecheck": "vue-tsc --noEmit"
   },
   "keywords": [
     "vue",
@@ -78,7 +79,15 @@
     "vuex": "3.6.2"
   },
   "devDependencies": {
+    "@types/file-saver": "^2.0.7",
+    "@types/js-beautify": "^1.14.3",
+    "@types/js-cookie": "^3.0.6",
+    "@types/node": "26.6.5",
+    "@types/nprogress": "^0.2.3",
+    "@types/sortablejs": "^1.15.9",
+    "@types/webpack-env": "1.18.8",
     "@vue/cli-plugin-babel": "5.0.9",
+    "@vue/cli-plugin-typescript": "5.0.9",
     "@vue/cli-service": "5.0.9",
     "@x18n/builtins": "0.1.14",
     "@x18n/cli": "0.1.14",
@@ -94,7 +103,9 @@
     "sass": "1.105.2",
     "sass-loader": "17.0.1",
     "svg-sprite-loader": "6.0.11",
+    "typescript": "5.9.3",
     "vue-template-compiler": "2.7.16",
+    "vue-tsc": "3.0.8",
     "webpack-theme-color-replacer": "1.5.10"
   },
   "engines": {

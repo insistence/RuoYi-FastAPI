@@ -105,7 +105,7 @@
                   link
                   type="primary"
                   icon="Delete"
-                  @click="handleClearCacheKey(scope.row)"
+                  @click="handleClearCacheKey(scope.row.key)"
                 ></el-button>
               </template>
             </el-table-column>
@@ -114,10 +114,7 @@
       </el-col>
 
       <el-col :span="8">
-        <el-card
-          :bordered="false"
-          style="height: calc(100vh - 125px)"
-        >
+        <el-card style="height: calc(100vh - 125px)">
           <template #header>
             <Document style="width: 1em; height: 1em; vertical-align: middle" />
             <span style="vertical-align: middle">{{ $t('monitor:cacheContent') }}</span>
@@ -141,8 +138,8 @@
                   prop="cacheName"
                 >
                   <el-input
-                    v-model="cacheForm.cacheName"
-                    :readOnly="true"
+                    :model-value="cacheForm.cacheName ?? ''"
+                    readonly
                   />
                 </el-form-item>
               </el-col>
@@ -155,8 +152,8 @@
                   prop="cacheKey"
                 >
                   <el-input
-                    v-model="cacheForm.cacheKey"
-                    :readOnly="true"
+                    :model-value="cacheForm.cacheKey ?? ''"
+                    readonly
                   />
                 </el-form-item>
               </el-col>
@@ -169,10 +166,10 @@
                   prop="cacheValue"
                 >
                   <el-input
-                    v-model="cacheForm.cacheValue"
+                    :model-value="cacheForm.cacheValue ?? ''"
                     type="textarea"
                     :rows="8"
-                    :readOnly="true"
+                    readonly
                   />
                 </el-form-item>
               </el-col>
@@ -184,7 +181,8 @@
   </div>
 </template>
 
-<script setup name="CacheList">
+<script setup lang="ts" name="CacheList">
+import type { CacheInfo } from '@/types/api/monitor/cache.types'
 import { t } from '@/i18n/adapter'
 import {
   listCacheName,
@@ -195,11 +193,14 @@ import {
   clearCacheAll,
 } from '@/api/monitor/cache'
 
-const { proxy } = getCurrentInstance()
+const proxy = getCurrentInstance()!.proxy!
 
-const cacheNames = ref([])
-const cacheKeys = ref([])
-const cacheForm = ref({})
+const cacheNames = ref<CacheInfo[]>([])
+interface CacheKeyRow {
+  key: string
+}
+const cacheKeys = ref<CacheKeyRow[]>([])
+const cacheForm = ref<CacheInfo>({})
 const loading = ref(true)
 const subLoading = ref(false)
 const nowCacheName = ref('')
@@ -221,7 +222,8 @@ function refreshCacheNames() {
 }
 
 /** 清理指定名称缓存 */
-function handleClearCacheName(row) {
+function handleClearCacheName(row: CacheInfo) {
+  if (!row.cacheName) return
   clearCacheName(row.cacheName).then((response) => {
     proxy.$modal.msgSuccess(t('monitor:cache.nameCleared', { name: row.cacheName }))
     getCacheKeys()
@@ -229,14 +231,14 @@ function handleClearCacheName(row) {
 }
 
 /** 查询缓存键名列表 */
-function getCacheKeys(row) {
-  const cacheName = row !== undefined ? row.cacheName : nowCacheName.value
+function getCacheKeys(row?: CacheInfo) {
+  const cacheName = row?.cacheName ?? nowCacheName.value
   if (cacheName === '') {
     return
   }
   subLoading.value = true
   listCacheKey(cacheName).then((response) => {
-    cacheKeys.value = response.data
+    cacheKeys.value = response.data.map((key) => ({ key }))
     subLoading.value = false
     nowCacheName.value = cacheName
   })
@@ -249,7 +251,7 @@ function refreshCacheKeys() {
 }
 
 /** 清理指定键名缓存 */
-function handleClearCacheKey(cacheKey) {
+function handleClearCacheKey(cacheKey: string) {
   clearCacheKey(cacheKey).then((response) => {
     proxy.$modal.msgSuccess(t('monitor:cache.keyCleared', { key: cacheKey }))
     getCacheKeys()
@@ -257,18 +259,18 @@ function handleClearCacheKey(cacheKey) {
 }
 
 /** 列表前缀去除 */
-function nameFormatter(row) {
-  return row.cacheName.replace(':', '')
+function nameFormatter(row: CacheInfo) {
+  return row.cacheName?.replace(':', '') ?? ''
 }
 
 /** 键名前缀去除 */
-function keyFormatter(cacheKey) {
-  return cacheKey.replace(nowCacheName.value, '')
+function keyFormatter(row: CacheKeyRow) {
+  return row.key.replace(nowCacheName.value, '')
 }
 
 /** 查询缓存内容详细 */
-function handleCacheValue(cacheKey) {
-  getCacheValue(nowCacheName.value, cacheKey).then((response) => {
+function handleCacheValue(row: CacheKeyRow) {
+  getCacheValue(nowCacheName.value, row.key).then((response) => {
     cacheForm.value = response.data
   })
 }

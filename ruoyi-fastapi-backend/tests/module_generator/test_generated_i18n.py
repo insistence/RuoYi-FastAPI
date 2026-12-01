@@ -87,7 +87,7 @@ def test_generated_sources_register_literal_module_keys_and_compile(
     referenced = set()
     source_files = {}
     for name, content in files.items():
-        if name.endswith(('.vue', '.jsx')):
+        if name.endswith(('.vue', '.tsx')):
             referenced.update(re.findall(r"(?:\$t|\bt)\(['\"](generated\.[^'\"]+)['\"]", content))
             source_files[name] = content
         if name.endswith('.py'):
@@ -108,20 +108,20 @@ const load = createRequire(process.argv[1] + '/package.json');
 const files = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 (async () => {
 for (const [name, source] of Object.entries(files)) {
-  if (name.endsWith('.jsx')) {
-    await load('vite').transformWithOxc(source, name, {lang:'jsx'});
+  if (name.endsWith('.tsx')) {
+    await load('vite').transformWithOxc(source, name, {lang:'tsx'});
   } else if (process.argv[3] === 'vue2') {
     const compiler = load('vue-template-compiler');
     const parsed = compiler.parseComponent(source);
     const result = compiler.compile(parsed.template.content);
     if (result.errors.length) throw Error(JSON.stringify(result.errors));
-    load('@babel/parser').parse(parsed.script.content, {sourceType:'module'});
+    load('@babel/parser').parse(parsed.script.content, {sourceType:'module',plugins:['typescript']});
   } else {
     const compiler = load('@vue/compiler-sfc');
     const parsed = compiler.parse(source);
     if (parsed.errors.length) throw Error(JSON.stringify(parsed.errors));
     compiler.compileScript(parsed.descriptor, {id:'generated'});
-    const result = compiler.compileTemplate({source:parsed.descriptor.template.content, filename:name, id:'generated'});
+    const result = compiler.compileTemplate({source:parsed.descriptor.template.content, filename:name, id:'generated', compilerOptions:{expressionPlugins:['typescript']}});
     if (result.errors.length) throw Error(JSON.stringify(result.errors));
   }
 }
@@ -439,7 +439,7 @@ def test_pinned_x18n_rejects_pending_translations_and_accepts_reviewed_generated
     (tmp_path / 'x18n.config.mjs').write_text(
         "export default {sourceLocale:'zh-CN', locales:['zh-CN','en-US'], presets:['i18next'], "
         "resources:[{pattern:'src/i18n/locales/{locale}/{namespace}.json'}], "
-        "namespace:{separator:':',default:'common'}, usage:{include:['src/**/*.{vue,jsx}'], "
+        "namespace:{separator:':',default:'common'}, usage:{include:['src/**/*.{vue,ts,tsx}'], "
         "calls:[{callee:'t'},{callee:'$t'}]}, checks:{'empty-translation':'error','missing-key':'error'}}",
         encoding='utf-8',
     )

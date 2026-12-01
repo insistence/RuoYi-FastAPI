@@ -107,6 +107,7 @@
   "list": "List",
   "storageKeyForExampleSysUserSex": "Storage key, for example: sys_user_sex",
   "menuNameIsRequired": "Menu name is required",
+  "menuTypeIsRequired": "Select a menu type",
   "menuOrderIsRequired": "Menu order is required",
   "routePathIsRequired": "Route path is required",
   "root": "Root",

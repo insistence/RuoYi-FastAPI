@@ -109,7 +109,7 @@
         :show-overflow-tooltip="true"
         width="220"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <svg-icon :icon-class="scope.row.icon" />
           <span class="ml5">{{ $resolveText(scope.row.menuName, scope.row.menuNameI18n) }}</span>
         </template>
@@ -120,7 +120,7 @@
         :show-overflow-tooltip="true"
         width="100"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tag
             v-if="scope.row.menuType === 'M' && scope.row.isFrame === 0"
             type="danger"
@@ -158,7 +158,7 @@
         :label="$t('common:sort')"
         width="200"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-input-number
             v-model="scope.row.orderNum"
             controls-position="right"
@@ -183,7 +183,7 @@
         :label="$t('common:status')"
         width="80"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <dict-tag
             :options="dict.type.sys_normal_disable"
             :value="scope.row.status"
@@ -195,7 +195,7 @@
         align="center"
         class-name="small-padding fixed-width"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-button
             size="mini"
             type="text"
@@ -281,12 +281,12 @@
                 placement="bottom-start"
                 width="460"
                 trigger="click"
-                @show="$refs['iconSelect'].reset()"
+                @show="resetIconSelect"
               >
                 <IconSelect
                   ref="iconSelect"
                   @selected="selected"
-                  :active-icon="form.icon"
+                  :active-icon="form.icon || undefined"
                 />
                 <el-input
                   slot="reference"
@@ -399,7 +399,7 @@
                   :content="$t('system:defaultsToTheRoutePathWithItsFirstLetterCapitalized')"
                   placement="top"
                 >
-                  <el-icon><question-filled /></el-icon>
+                  <i class="el-icon-question" />
                 </el-tooltip>
                 {{ $t('system:menu.routeName') }}
               </span>
@@ -563,16 +563,21 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type { Menu, MenuQuery } from '@/types/api/system/menu.types'
+type MenuNode = Menu & { children?: MenuNode[] }
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 import { sourceLanguage } from '@/i18n'
 
 import { listMenu, getMenu, delMenu, addMenu, updateMenu, updateMenuSort } from '@/api/system/menu'
 import Treeselect from '@riophae/vue-treeselect'
 import '@riophae/vue-treeselect/dist/vue-treeselect.css'
-import IconSelect from '@/components/IconSelect'
+import IconSelect from '@/components/IconSelect/index.vue'
 
-export default {
+export default defineComponent({
   name: 'Menu',
   dicts: ['sys_show_hide', 'sys_normal_disable'],
   components: { Treeselect, IconSelect },
@@ -584,9 +589,9 @@ export default {
       // 显示搜索条件
       showSearch: true,
       // 菜单表格树数据
-      menuList: [],
+      menuList: [] as MenuNode[],
       // 菜单树选项
-      menuOptions: [],
+      menuOptions: [] as MenuNode[],
       // 弹出层标题
       titleKey: '',
       // 是否显示弹出层
@@ -596,14 +601,14 @@ export default {
       // 重新渲染表格状态
       refreshTable: true,
       // 记录原始排序，用于对比变更
-      originalOrders: {},
+      originalOrders: {} as Record<number, number | null | undefined>,
       // 查询参数
       queryParams: {
         menuName: undefined,
         visible: undefined,
-      },
+      } as MenuQuery,
       // 表单参数
-      form: {},
+      form: {} as Menu & { menuNameI18nPatch?: Menu['menuNameI18n'] },
       // 表单校验
       rules: {
         menuName: [
@@ -620,8 +625,11 @@ export default {
     this.getList()
   },
   methods: {
+    resetIconSelect() {
+      ;(this.$refs.iconSelect as InstanceType<typeof IconSelect>).reset()
+    },
     // 选择图标
-    selected(name) {
+    selected(name: string) {
       this.form.icon = name
     },
     /** 查询菜单列表 */
@@ -635,7 +643,7 @@ export default {
       })
     },
     /** 转换菜单数据结构 */
-    normalizer(node) {
+    normalizer(node: MenuNode) {
       if (node.children && !node.children.length) {
         delete node.children
       }
@@ -649,7 +657,7 @@ export default {
     getTreeselect() {
       listMenu().then((response) => {
         this.menuOptions = []
-        const menu = { menuId: 0, menuName: t('system:menu.root'), children: [] }
+        const menu: MenuNode = { menuId: 0, menuName: t('system:menu.root'), children: [] }
         menu.children = this.handleTree(response.data, 'menuId')
         this.menuOptions.push(menu)
       })
@@ -686,7 +694,7 @@ export default {
       this.handleQuery()
     },
     /** 新增按钮操作 */
-    handleAdd(row) {
+    handleAdd(row?: Menu) {
       this.reset()
       this.getTreeselect()
       if (row != null && row.menuId) {
@@ -706,10 +714,12 @@ export default {
       })
     },
     /** 修改按钮操作 */
-    handleUpdate(row) {
+    handleUpdate(row: Menu) {
+      const { menuId } = row
+      if (menuId == null) return
       this.reset()
       this.getTreeselect()
-      getMenu(row.menuId).then((response) => {
+      getMenu(menuId).then((response) => {
         this.form = response.data
         this.open = true
         this.titleKey = 'system:menu.edit'
@@ -717,16 +727,19 @@ export default {
     },
     /** 提交按钮 */
     submitForm() {
-      this.$refs['form'].validate((valid) => {
+      ;(this.$refs.form as ElForm).validate((valid) => {
         if (valid) {
-          if (this.form.menuId != undefined) {
-            updateMenu(this.form).then(() => {
+          const { menuName, menuType, orderNum, menuId } = this.form
+          if (!menuName || !menuType || orderNum == null) return
+          const values = { ...this.form, menuName, menuType, orderNum }
+          if (menuId != undefined) {
+            updateMenu({ ...values, menuId }).then(() => {
               this.$modal.msgSuccess(t('common:updateSuccess'))
               this.open = false
               this.getList()
             })
           } else {
-            addMenu(this.form).then(() => {
+            addMenu(values).then(() => {
               this.$modal.msgSuccess(t('common:addSuccess'))
               this.open = false
               this.getList()
@@ -736,9 +749,9 @@ export default {
       })
     },
     /** 递归记录原始排序 */
-    recordOriginalOrders(list) {
+    recordOriginalOrders(list: MenuNode[]) {
       list.forEach((item) => {
-        this.originalOrders[item.menuId] = item.orderNum
+        if (item.menuId != null) this.originalOrders[item.menuId] = item.orderNum
         if (item.children && item.children.length) {
           this.recordOriginalOrders(item.children)
         }
@@ -746,11 +759,15 @@ export default {
     },
     /** 保存排序 */
     handleSaveSort() {
-      const changedMenuIds = []
-      const changedOrderNums = []
-      const collectChanged = (list) => {
+      const changedMenuIds: number[] = []
+      const changedOrderNums: number[] = []
+      const collectChanged = (list: MenuNode[]) => {
         list.forEach((item) => {
-          if (String(this.originalOrders[item.menuId]) !== String(item.orderNum)) {
+          if (
+            item.menuId != null &&
+            item.orderNum != null &&
+            String(this.originalOrders[item.menuId]) !== String(item.orderNum)
+          ) {
             changedMenuIds.push(item.menuId)
             changedOrderNums.push(item.orderNum)
           }
@@ -773,7 +790,9 @@ export default {
       })
     },
     /** 删除按钮操作 */
-    handleDelete(row) {
+    handleDelete(row: Menu) {
+      const { menuId } = row
+      if (menuId == null) return
       this.$modal
         .confirm(
           t('system:confirmation.deleteValue', {
@@ -781,7 +800,7 @@ export default {
           })
         )
         .then(function () {
-          return delMenu(row.menuId)
+          return delMenu(menuId)
         })
         .then(() => {
           this.getList()
@@ -790,5 +809,5 @@ export default {
         .catch(() => {})
     },
   },
-}
+})
 </script>

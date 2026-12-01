@@ -24,16 +24,16 @@
           <div class="info-item">
             <label class="info-label">{% raw %}{{{% endraw %} t('{{ i18nText("detail.fieldCaption", "{{label}}：", "{{label}}:") }}', { label: t('{{ i18nFieldKey(column) }}') }) {% raw %}}}{% endraw %}</label>
             <span class="info-value plaintext">
-              {% if dictType %}
+              {% if dictType and column.html_type in ["checkbox", "radio", "select"] %}
               {% if column.html_type == "checkbox" %}
               <dict-tag :options="{{ dictType }}" :value="info.{{ pythonField }} ? info.{{ pythonField }}.split(',') : []" />
               {% else %}
-              <dict-tag :options="{{ dictType }}" :value="info.{{ pythonField }}" />
+              <dict-tag :options="{{ dictType }}" :value="info.{{ pythonField }} ?? undefined" />
               {% endif %}
               {% elif column.time_kind == "instant" %}
               {% raw %}{{{% endraw %} parseTime(info.{{ pythonField }}) {% raw %}}}{% endraw %}
               {% elif column.html_type == "imageUpload" %}
-              <image-preview :src="info.{{ pythonField }}" :width="60" :height="60" />
+              <image-preview :src="info.{{ pythonField }} || undefined" :width="60" :height="60" />
               {% else %}
               {% raw %}{{{% endraw %} info.{{ pythonField }} {% raw %}}}{% endraw %}
               {% endif %}
@@ -53,33 +53,38 @@
   </el-drawer>
 </template>
 
-<script setup name="{{ BusinessName }}ViewDrawer">
+<script setup lang="ts" name="{{ BusinessName }}ViewDrawer">
+import type { {{ BusinessName }}Id, {{ BusinessName }}Detail } from "@/types/api/{{ moduleName }}/{{ businessName }}.types";
+{% if dicts %}
+import { useDict } from "@/utils/dict";
+{% endif %}
+import { ref } from "vue";
 import { t } from "@/i18n/adapter";
 import { get{{ BusinessName }} } from "@/api/{{ moduleName }}/{{ businessName }}";
 
-const { proxy } = getCurrentInstance();
+
 {% if dicts %}
 {% set dictsNoSymbol = dicts.replace("'", "") %}
-const { {{ dictsNoSymbol }} } = proxy.useDict({{ dicts }});
+const { {{ dictsNoSymbol }} } = useDict({{ dicts }});
 {% endif %}
 
 const visible = ref(false);
 const loading = ref(false);
-const info = reactive({});
+const info = ref<{{ BusinessName }}Detail>({});
 
-async function open({{ pkColumn.python_field }}) {
+async function open({{ pkColumn.python_field }}: {{ BusinessName }}Id) {
   visible.value = true;
   loading.value = true;
   try {
     const response = await get{{ BusinessName }}({{ pkColumn.python_field }});
-    Object.assign(info, response.data || {});
+    info.value = response.data;
   } finally {
     loading.value = false;
   }
 }
 
-function handleClose(done) {
-  Object.keys(info).forEach(key => delete info[key]);
+function handleClose(done: () => void) {
+  info.value = {};
   done();
 }
 

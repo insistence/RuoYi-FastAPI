@@ -2,7 +2,8 @@
   <el-form>
     <el-form-item>
       <el-radio
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
         :value="1"
       >
         {{ $t('components:dayAllowedWildcardsLW') }}</el-radio
@@ -11,7 +12,8 @@
 
     <el-form-item>
       <el-radio
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
         :value="2"
       >
         {{ $t('components:notSpecified') }}</el-radio
@@ -20,19 +22,22 @@
 
     <el-form-item>
       <el-radio
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
         :value="3"
       >
         <LocalizedMessage
           :message="$t('components:cron.range.days', { start: '{start}', end: '{end}' })"
           ><template #start
             ><el-input-number
-              v-model="cycle01"
+              :model-value="cycle01"
+              @update:model-value="cycle01 = numericValue($event, cycle01)"
               :min="1"
               :max="30" /></template
           ><template #end
             ><el-input-number
-              v-model="cycle02"
+              :model-value="cycle02"
+              @update:model-value="cycle02 = numericValue($event, cycle02)"
               :min="cycle01 + 1"
               :max="31" /></template
         ></LocalizedMessage>
@@ -41,19 +46,22 @@
 
     <el-form-item>
       <el-radio
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
         :value="4"
       >
         <LocalizedMessage
           :message="$t('components:cron.every.days', { start: '{start}', step: '{step}' })"
           ><template #start
             ><el-input-number
-              v-model="average01"
+              :model-value="average01"
+              @update:model-value="average01 = numericValue($event, average01)"
               :min="1"
               :max="30" /></template
           ><template #step
             ><el-input-number
-              v-model="average02"
+              :model-value="average02"
+              @update:model-value="average02 = numericValue($event, average02)"
               :min="1"
               :max="31 - average01" /></template
         ></LocalizedMessage>
@@ -62,12 +70,14 @@
 
     <el-form-item>
       <el-radio
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
         :value="5"
       >
         {{ $t('components:everyMonth')
         }}<el-input-number
-          v-model="workday"
+          :model-value="workday"
+          @update:model-value="workday = numericValue($event, workday)"
           :min="1"
           :max="31"
         />
@@ -77,7 +87,8 @@
 
     <el-form-item>
       <el-radio
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
         :value="6"
       >
         {{ $t('components:lastDayOfTheMonth') }}</el-radio
@@ -86,7 +97,8 @@
 
     <el-form-item>
       <el-radio
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
         :value="7"
       >
         {{ $t('components:specify')
@@ -108,34 +120,19 @@
     </el-form-item>
   </el-form>
 </template>
-<script setup>
+<script lang="ts" setup>
 import LocalizedMessage from '@/components/LocalizedMessage/index.vue'
-const emit = defineEmits(['update'])
-const props = defineProps({
-  cron: {
-    type: Object,
-    default: {
-      second: '*',
-      min: '*',
-      hour: '*',
-      day: '*',
-      month: '*',
-      week: '?',
-      year: '',
-    },
-  },
-  check: {
-    type: Function,
-    default: () => {},
-  },
-})
+import { numericValue, type CronFieldEmits, type CronFieldProps } from './expression'
+
+const emit = defineEmits<CronFieldEmits>()
+const props = defineProps<CronFieldProps>()
 const radioValue = ref(1)
 const cycle01 = ref(1)
 const cycle02 = ref(2)
 const average01 = ref(1)
 const average02 = ref(1)
 const workday = ref(1)
-const checkboxList = ref([])
+const checkboxList = ref<number[]>([])
 const checkCopy = ref([1])
 const cycleTotal = computed(() => {
   cycle01.value = props.check(cycle01.value, 1, 30)
@@ -159,7 +156,7 @@ watch(
   (value) => changeRadioValue(value)
 )
 watch([radioValue, cycleTotal, averageTotal, workdayTotal, checkboxString], () => onRadioChange())
-function changeRadioValue(value) {
+function changeRadioValue(value: string) {
   if (value === '*') {
     radioValue.value = 1
   } else if (value === '?') {

@@ -12,7 +12,7 @@ from common.aspect.pre_auth import PreAuthDependency
 from common.constant import ApiNamespace
 from common.enums import BusinessType
 from common.router import APIRouterPro
-from common.vo import PageResponseModel
+from common.vo import RowsResponseModel
 from module_identity.entity.vo.oauth_session_vo import AuditModel, AuditPageQueryModel
 from module_identity.service.audit_service import AuditService
 from utils.common_util import bytes2file_response
@@ -27,7 +27,7 @@ oauth_audit_controller = APIRouterPro(
     '/list',
     summary='获取 OAuth 审计分页列表接口',
     description='用于获取 OAuth 审计分页列表',
-    response_model=PageResponseModel[AuditModel],
+    response_model=RowsResponseModel[AuditModel],
     dependencies=[UserInterfaceAuthDependency('monitor:oauthAudit:list')],
 )
 async def list_oauth_audit(

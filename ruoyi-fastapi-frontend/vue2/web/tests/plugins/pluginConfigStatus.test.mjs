@@ -1,3 +1,4 @@
+import { stripTypeScriptTypes } from 'node:module'
 import locale from '../i18n/test-runtime.cjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -22,7 +23,7 @@ const setup = new Function(
   'onBeforeUnmount',
   'defineProps',
   'getPluginConfigStatus',
-  `${script}\nreturn { data, loading, error, refresh, statusText }`
+  `${stripTypeScriptTypes(script)}\nreturn { data, loading, error, refresh, statusText }`
 )
 const props = reactive({ pluginId: 'first_plugin', refreshKey: 0 })
 const calls = []

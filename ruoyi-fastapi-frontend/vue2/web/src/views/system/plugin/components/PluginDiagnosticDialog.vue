@@ -128,7 +128,7 @@
               width="90"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag :type="getValidationLevelTagType(scope.row.level)">{{
                   getValidationLevelLabel(scope.row.level)
                 }}</el-tag>
@@ -187,10 +187,12 @@
   </el-dialog>
 </template>
 
-<script setup name="PluginDiagnosticDialog">
+<script setup name="PluginDiagnosticDialog" lang="ts">
+import type { PropType } from 'vue'
+import type { PluginDiagnosticPayload } from '@/types/api/system/plugin.operations'
+
 import { t } from '@/i18n/adapter'
 import { buildOperationValidationItems } from '@/utils/pluginPlanFormatter'
-
 import { computed } from 'vue'
 
 const props = defineProps({
@@ -205,7 +207,7 @@ const props = defineProps({
     },
   },
   result: {
-    type: Object,
+    type: Object as PropType<PluginDiagnosticPayload>,
     default: () => ({}),
   },
   loading: {
@@ -213,19 +215,19 @@ const props = defineProps({
     default: false,
   },
   formatJson: {
-    type: Function,
+    type: Function as PropType<(value: unknown) => string>,
     required: true,
   },
   formatBoolean: {
-    type: Function,
+    type: Function as PropType<(value?: boolean | null) => string>,
     required: true,
   },
   getValidationLevelLabel: {
-    type: Function,
+    type: Function as PropType<(level?: string | null) => string>,
     required: true,
   },
   getValidationLevelTagType: {
-    type: Function,
+    type: Function as PropType<(level?: string | null) => 'danger' | 'warning' | 'info'>,
     required: true,
   },
 })
@@ -245,7 +247,7 @@ const diagnoseConfigTotal = computed(() => {
 
 const validationItems = computed(() => buildOperationValidationItems(diagnose.value?.check || {}))
 
-function formatDuration(value) {
+function formatDuration(value: unknown) {
   return value === null || value === undefined ? '-' : value
 }
 </script>

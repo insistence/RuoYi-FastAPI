@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const { loadModule } = require('../support/load-module.cjs')
 
 const { splitRegisteredUris, validateRegisteredUri, validateRegisteredUriList } = loadModule(
-  require('node:path').resolve(__dirname, '../../src/utils/oauthUri.js')
+  require('node:path').resolve(__dirname, '../../src/utils/oauthUri.ts')
 )
 
 assert.deepEqual(splitRegisteredUris('https://one.example/cb,\nhttps://two.example/cb'), [

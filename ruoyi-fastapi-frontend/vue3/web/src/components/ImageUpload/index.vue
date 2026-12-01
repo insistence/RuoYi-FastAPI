@@ -46,14 +46,20 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
+import type { PropType } from 'vue'
+import type { UploadInstance, UploadUserFile, UploadFile } from 'element-plus'
+import type { UploadResponse } from '@/types/api/contracts'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import { getUploadHeaders } from '@/utils/uploadHeaders'
 import { isExternal } from '@/utils/validate'
 import Sortable from 'sortablejs'
 
 const props = defineProps({
-  modelValue: [String, Object, Array],
+  modelValue: [String, Object, Array] as PropType<
+    string | UploadUserFile | (string | UploadUserFile)[]
+  >,
   // 上传接口地址
   action: {
     type: String,
@@ -61,7 +67,7 @@ const props = defineProps({
   },
   // 上传携带的参数
   data: {
-    type: Object,
+    type: Object as PropType<Record<string, unknown>>,
   },
   // 图片数量限制
   limit: {
@@ -75,7 +81,7 @@ const props = defineProps({
   },
   // 文件类型, 例如['png', 'jpg', 'jpeg']
   fileType: {
-    type: Array,
+    type: Array as PropType<string[]>,
     default: () => ['png', 'jpg', 'jpeg'],
   },
   // 是否显示提示
@@ -95,16 +101,17 @@ const props = defineProps({
   },
 })
 
-const { proxy } = getCurrentInstance()
-const emit = defineEmits()
+const emit = defineEmits<{ 'update:modelValue': [paths: string] }>()
+let sortable: Sortable | undefined
+const imageUpload = ref<UploadInstance>()
 const number = ref(0)
-const uploadList = ref([])
+const uploadList = ref<UploadUserFile[]>([])
 const dialogImageUrl = ref('')
 const dialogVisible = ref(false)
 const baseUrl = import.meta.env.VITE_APP_BASE_API
 const uploadImgUrl = ref(import.meta.env.VITE_APP_BASE_API + props.action) // 上传的图片服务器地址
 const headers = computed(getUploadHeaders)
-const fileList = ref([])
+const fileList = ref<UploadUserFile[]>([])
 const showTip = computed(() => props.isShowTip && (props.fileType || props.fileSize))
 
 watch(
@@ -112,7 +119,7 @@ watch(
   (val) => {
     if (val) {
       // 首先将值转为数组
-      const list = Array.isArray(val) ? val : props.modelValue.split(',')
+      const list = Array.isArray(val) ? val : typeof val === 'string' ? val.split(',') : [val]
       // 然后将数组转为对象数组
       fileList.value = list.map((item) => {
         if (typeof item === 'string') {
@@ -133,7 +140,7 @@ watch(
 )
 
 // 上传前loading加载
-function handleBeforeUpload(file) {
+function handleBeforeUpload(file: File) {
   let isImg = false
   if (props.fileType.length) {
     let fileExtension = ''
@@ -149,7 +156,7 @@ function handleBeforeUpload(file) {
     isImg = file.type.indexOf('image') > -1
   }
   if (!isImg) {
-    proxy.$modal.msgError(
+    modal.msgError(
       t('components:invalidImageFormatUploadImagesInValueFormat', {
         arg0: props.fileType.join('/'),
       })
@@ -157,49 +164,48 @@ function handleBeforeUpload(file) {
     return false
   }
   if (file.name.includes(',')) {
-    proxy.$modal.msgError(t('components:fileNamesCannotContainCommasLabel'))
+    modal.msgError(t('components:fileNamesCannotContainCommasLabel'))
     return false
   }
   if (props.fileSize) {
     const isLt = file.size / 1024 / 1024 < props.fileSize
     if (!isLt) {
-      proxy.$modal.msgError(
-        t('components:avatarImagesMustNotExceedValueMB', { fileSize: props.fileSize })
-      )
+      modal.msgError(t('components:avatarImagesMustNotExceedValueMB', { fileSize: props.fileSize }))
       return false
     }
   }
-  proxy.$modal.loading(t('components:uploadingImagesPleaseWait'))
+  modal.loading(t('components:uploadingImagesPleaseWait'))
   number.value++
 }
 
 // 文件个数超出
 function handleExceed() {
-  proxy.$modal.msgError(t('components:youCanUploadUpToValueFilesLabel', { limit: props.limit }))
+  modal.msgError(t('components:youCanUploadUpToValueFilesLabel', { limit: props.limit }))
 }
 
 // 上传成功回调
-function handleUploadSuccess(res, file) {
-  if (res.code === 200) {
+function handleUploadSuccess(res: UploadResponse, file: UploadFile) {
+  if (res.code === 200 && res.fileName) {
     uploadList.value.push({ name: res.fileName, url: res.fileName })
     uploadedSuccessfully()
   } else {
     number.value--
-    proxy.$modal.closeLoading()
-    proxy.$modal.msgError(res.msg)
-    proxy.$refs.imageUpload.handleRemove(file)
+    modal.closeLoading()
+    modal.msgError(res.msg || t('components:fileUploadFailed'))
+    imageUpload.value?.handleRemove(file)
     uploadedSuccessfully()
   }
 }
 
 // 删除图片
-function handleDelete(file) {
+function handleDelete(file: UploadFile) {
   const findex = fileList.value.map((f) => f.name).indexOf(file.name)
   if (findex > -1 && uploadList.value.length === number.value) {
     fileList.value.splice(findex, 1)
     emit('update:modelValue', listToString(fileList.value))
     return false
   }
+  return true
 }
 
 // 上传结束处理
@@ -209,29 +215,28 @@ function uploadedSuccessfully() {
     uploadList.value = []
     number.value = 0
     emit('update:modelValue', listToString(fileList.value))
-    proxy.$modal.closeLoading()
+    modal.closeLoading()
   }
 }
 
 // 上传失败
 function handleUploadError() {
-  proxy.$modal.msgError(t('components:imageUploadFailed'))
-  proxy.$modal.closeLoading()
+  modal.msgError(t('components:imageUploadFailed'))
+  modal.closeLoading()
 }
 
 // 预览
-function handlePictureCardPreview(file) {
-  dialogImageUrl.value = file.url
+function handlePictureCardPreview(file: UploadFile) {
+  dialogImageUrl.value = file.url ?? ''
   dialogVisible.value = true
 }
 
 // 对象转成指定字符串分隔
-function listToString(list, separator) {
+function listToString(list: UploadUserFile[], separator = ',') {
   let strs = ''
-  separator = separator || ','
-  for (let i in list) {
-    if (undefined !== list[i].url && list[i].url.indexOf('blob:') !== 0) {
-      strs += list[i].url.replace(baseUrl, '') + separator
+  for (const { url } of list) {
+    if (undefined !== url && url.indexOf('blob:') !== 0) {
+      strs += url.replace(baseUrl, '') + separator
     }
   }
   return strs != '' ? strs.substr(0, strs.length - 1) : ''
@@ -241,10 +246,15 @@ function listToString(list, separator) {
 onMounted(() => {
   if (props.drag && !props.disabled) {
     nextTick(() => {
-      const element = proxy.$refs.imageUpload?.$el?.querySelector('.el-upload-list')
-      Sortable.create(element, {
+      const uploadRoot: unknown = imageUpload.value?.$el
+      const element =
+        uploadRoot instanceof HTMLElement ? uploadRoot.querySelector('.el-upload-list') : null
+      if (!(element instanceof HTMLElement)) return
+      sortable = Sortable.create(element, {
         onEnd: (evt) => {
+          if (evt.oldIndex === undefined || evt.newIndex === undefined) return
           const movedItem = fileList.value.splice(evt.oldIndex, 1)[0]
+          if (!movedItem) return
           fileList.value.splice(evt.newIndex, 0, movedItem)
           emit('update:modelValue', listToString(fileList.value))
         },
@@ -252,6 +262,7 @@ onMounted(() => {
     })
   }
 })
+onBeforeUnmount(() => sortable?.destroy())
 </script>
 
 <style scoped lang="scss">

@@ -9,7 +9,7 @@ export default {
   resources: [{ pattern: 'locales/{locale}.json', namespace: 'plugin.ai' }],
   namespace: { separator: ':', default: 'plugin.ai' },
   usage: {
-    include: ['views/**/*.{vue,jsx,js}', 'api/**/*.js'],
+    include: ['views/**/*.vue', 'api/**/*.ts'],
     calls: [{ callee: '$t' }, { callee: 'useI18n', factory: true, returns: ['t'] }],
   },
   checks: {

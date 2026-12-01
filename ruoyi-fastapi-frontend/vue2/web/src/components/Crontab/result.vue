@@ -29,13 +29,14 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { previewJob } from '@/api/monitor/job'
 import { formatBusinessTime } from '@/utils/time'
 
-export default {
+export default defineComponent({
   name: 'crontab-result',
   props: {
     ex: { type: String, default: '' },
@@ -43,7 +44,10 @@ export default {
   },
   data() {
     return {
-      resultList: [],
+      resultList: [] as string[],
+      previewTimer: undefined as ReturnType<typeof setTimeout> | undefined,
+      previewController: null as AbortController | null,
+      previewRequestSequence: 0,
       resultTimeZone: this.timeZone,
       loading: false,
       errorMessage: '',
@@ -60,11 +64,6 @@ export default {
       immediate: true,
     },
   },
-  beforeCreate() {
-    this._previewTimer = null
-    this._previewController = null
-    this._previewRequestSequence = 0
-  },
   beforeDestroy() {
     this.cancelPreview()
   },
@@ -72,40 +71,41 @@ export default {
     formatBusinessTime,
     /** 取消防抖计时和请求，让过期响应不再更新组件。 */
     cancelPreview() {
-      clearTimeout(this._previewTimer)
-      if (this._previewController) this._previewController.abort()
-      this._previewRequestSequence++
+      clearTimeout(this.previewTimer)
+      if (this.previewController) this.previewController.abort()
+      this.previewRequestSequence++
     },
     /** 表达式或时区变化后重新预览，销毁时释放请求。 */
-    loadPreview([expression, timeZone]) {
+    loadPreview([expression, timeZone]: string[]) {
       this.cancelPreview()
-      const requestId = this._previewRequestSequence
+      const requestId = this.previewRequestSequence
       const controller = new AbortController()
-      this._previewController = controller
+      this.previewController = controller
       this.loading = true
       this.errorMessage = ''
       this.resultList = []
       this.resultTimeZone = timeZone
-      this._previewTimer = setTimeout(async () => {
+      this.previewTimer = setTimeout(async () => {
         try {
           const response = await previewJob(
             { cronExpression: expression, timeZone, count: 5 },
             controller.signal
           )
-          if (requestId !== this._previewRequestSequence) return
+          if (requestId !== this.previewRequestSequence) return
           this.resultList = response.data.nextRunTimes
           this.resultTimeZone = response.data.timeZone
         } catch (error) {
-          if (requestId !== this._previewRequestSequence || controller.signal.aborted) return
+          if (requestId !== this.previewRequestSequence || controller.signal.aborted) return
           this.errorMessage =
-            error.message || t('components:cron.unableToGetScheduledTimesTryAgainLater')
+            (error instanceof Error && error.message) ||
+            t('components:cron.unableToGetScheduledTimesTryAgainLater')
         } finally {
-          if (requestId === this._previewRequestSequence) this.loading = false
+          if (requestId === this.previewRequestSequence) this.loading = false
         }
       }, 300)
     },
   },
-}
+})
 </script>
 
 <style scoped>

@@ -1,9 +1,10 @@
 <template>
   <i-frame :src="url" />
 </template>
-<script>
-import iFrame from '@/components/iFrame/index'
-export default {
+<script lang="ts">
+import { defineComponent } from 'vue'
+import iFrame from '@/components/iFrame/index.vue'
+export default defineComponent({
   name: 'Swagger',
   components: { iFrame },
   data() {
@@ -11,5 +12,5 @@ export default {
       url: process.env.VUE_APP_BASE_API + '/proxy-docs',
     }
   },
-}
+})
 </script>

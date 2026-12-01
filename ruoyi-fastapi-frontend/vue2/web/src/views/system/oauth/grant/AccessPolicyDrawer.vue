@@ -271,13 +271,15 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import { t } from '@/i18n/adapter'
 
 export default { name: 'OAuthAccessPolicyDrawer' }
 </script>
 
-<script setup>
+<script setup lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type { AccessPolicy, AccessPolicyPageQuery } from '@/types/api/system/oauthSession.types'
 import { computed, getCurrentInstance, nextTick, reactive, ref } from 'vue'
 import { listOAuthAccessPolicies, setOAuthClientAccess } from '@/api/system/oauthSession'
 
@@ -287,15 +289,15 @@ const visible = computed({
   get: () => props.value,
   set: (value) => emit('input', value),
 })
-const { proxy } = getCurrentInstance()
-const rows = ref([])
+const { proxy } = getCurrentInstance()!
+const rows = ref<AccessPolicy[]>([])
 const total = ref(0)
 const loading = ref(false)
 const accessOpen = ref(false)
 const accessBlocked = ref(true)
 const creating = ref(false)
 const saving = ref(false)
-const queryParams = reactive({
+const queryParams = reactive<AccessPolicyPageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   userId: undefined,
@@ -355,7 +357,7 @@ function resetQuery() {
 }
 
 /** 打开新增或变更访问策略的确认表单 */
-function openAccess(row) {
+function openAccess(row?: AccessPolicy) {
   creating.value = !row
   accessBlocked.value = !row || row.accessStatus !== 'blocked'
   Object.assign(accessForm, {
@@ -364,12 +366,12 @@ function openAccess(row) {
     reason: '',
   })
   accessOpen.value = true
-  nextTick(() => proxy.$refs.accessRef?.clearValidate())
+  nextTick(() => (proxy.$refs.accessRef as ElForm | undefined)?.clearValidate())
 }
 
 /** 提交独立访问策略并同步授权列表 */
 async function saveAccess() {
-  if (saving.value || !(await proxy.$refs.accessRef.validate().catch(() => false))) {
+  if (saving.value || !(await (proxy.$refs.accessRef as ElForm).validate().catch(() => false))) {
     return
   }
   saving.value = true

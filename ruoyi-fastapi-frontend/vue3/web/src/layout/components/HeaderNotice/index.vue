@@ -1,59 +1,63 @@
 <template>
   <div>
     <el-popover
-      ref="noticePopover"
       placement="bottom-end"
       :width="320"
-      trigger="manual"
       v-model:visible="noticeVisible"
       popper-class="notice-popover"
     >
       <!-- 弹出内容 -->
-      <div class="notice-header">
-        <span class="notice-title">{{ $t('layout:notices.title') }}</span>
-        <span
-          class="notice-mark-all"
-          @click="markAllRead"
-          >{{ $t('layout:notices.readAll') }}</span
-        >
-      </div>
       <div
-        v-if="noticeLoading"
-        class="notice-loading"
+        @mouseenter="clearNoticeLeaveTimer"
+        @mouseleave="onNoticeLeave"
       >
-        <el-icon class="is-loading"><Loading /></el-icon> {{ $t('common:loading') }}
-      </div>
-      <div
-        v-else-if="noticeList.length === 0"
-        class="notice-empty"
-      >
-        <el-icon style="font-size: 24px; display: block; margin-bottom: 6px"><Postcard /></el-icon>
-        {{ $t('layout:notices.empty') }}
-      </div>
-      <div v-else>
-        <div
-          v-for="item in noticeList"
-          :key="item.noticeId"
-          class="notice-item"
-          :class="{ 'is-read': item.isRead }"
-          @click="previewNotice(item)"
-        >
-          <el-tag
-            size="small"
-            :type="item.noticeType === '1' ? 'warning' : 'success'"
-            class="notice-tag"
+        <div class="notice-header">
+          <span class="notice-title">{{ $t('layout:notices.title') }}</span>
+          <span
+            class="notice-mark-all"
+            @click="markAllRead"
+            >{{ $t('layout:notices.readAll') }}</span
           >
-            {{
-              item.noticeType === '1'
-                ? $t('layout:notices.notification')
-                : $t('layout:notices.announcement')
-            }}
-          </el-tag>
-          <span class="notice-item-title">{{ item.noticeTitle }}</span>
-          <span class="notice-item-date">{{ parseTime(item.createTime) || '-' }}</span>
+        </div>
+        <div
+          v-if="noticeLoading"
+          class="notice-loading"
+        >
+          <el-icon class="is-loading"><Loading /></el-icon> {{ $t('common:loading') }}
+        </div>
+        <div
+          v-else-if="noticeList.length === 0"
+          class="notice-empty"
+        >
+          <el-icon style="font-size: 24px; display: block; margin-bottom: 6px"
+            ><Postcard
+          /></el-icon>
+          {{ $t('layout:notices.empty') }}
+        </div>
+        <div v-else>
+          <div
+            v-for="item in noticeList"
+            :key="item.noticeId"
+            class="notice-item"
+            :class="{ 'is-read': item.isRead }"
+            @click="previewNotice(item)"
+          >
+            <el-tag
+              size="small"
+              :type="item.noticeType === '1' ? 'warning' : 'success'"
+              class="notice-tag"
+            >
+              {{
+                item.noticeType === '1'
+                  ? $t('layout:notices.notification')
+                  : $t('layout:notices.announcement')
+              }}
+            </el-tag>
+            <span class="notice-item-title">{{ item.noticeTitle }}</span>
+            <span class="notice-item-date">{{ parseTime(item.createTime) || '-' }}</span>
+          </div>
         </div>
       </div>
-
       <!-- 触发器 -->
       <template #reference>
         <div
@@ -76,17 +80,17 @@
   </div>
 </template>
 
-<script setup>
-import NoticeDetailView from './DetailView'
+<script lang="ts" setup>
+import NoticeDetailView from './DetailView.vue'
 import { listNoticeTop, markNoticeRead, markNoticeReadAll } from '@/api/system/notice'
 
-const noticePopover = ref(null)
-const noticeList = ref([])
+type NoticeItem = Awaited<ReturnType<typeof listNoticeTop>>['data'][number]
+const noticeViewRef = ref<InstanceType<typeof NoticeDetailView>>()
+const noticeList = ref<NoticeItem[]>([])
 const unreadCount = ref(0)
 const noticeLoading = ref(false)
 const noticeVisible = ref(false)
-const noticeLeaveTimer = ref(null)
-const { proxy } = getCurrentInstance()
+let noticeLeaveTimer: ReturnType<typeof setTimeout> | undefined
 
 // 加载顶部公告列表
 function loadNoticeTop() {
@@ -106,40 +110,34 @@ function loadNoticeTop() {
 
 onMounted(() => loadNoticeTop())
 
+function clearNoticeLeaveTimer() {
+  clearTimeout(noticeLeaveTimer)
+}
+onBeforeUnmount(clearNoticeLeaveTimer)
+
 // 鼠标移入铃铛区域
 function onNoticeEnter() {
-  clearTimeout(noticeLeaveTimer.value)
+  clearNoticeLeaveTimer()
   noticeVisible.value = true
-  nextTick(() => {
-    const popper = noticePopover.value?.popperRef?.contentRef
-    if (popper && !popper._noticeBound) {
-      popper._noticeBound = true
-      popper.addEventListener('mouseenter', () => clearTimeout(noticeLeaveTimer.value))
-      popper.addEventListener('mouseleave', () => {
-        noticeLeaveTimer.value = setTimeout(() => {
-          noticeVisible.value = false
-        }, 100)
-      })
-    }
-  })
 }
 
 // 鼠标离开铃铛区域
 function onNoticeLeave() {
-  noticeLeaveTimer.value = setTimeout(() => {
+  clearNoticeLeaveTimer()
+  noticeLeaveTimer = setTimeout(() => {
     noticeVisible.value = false
   }, 150)
 }
 
 // 预览公告详情
-function previewNotice(item) {
+function previewNotice(item: NoticeItem) {
   if (!item.isRead) {
     markNoticeRead(item.noticeId).catch(() => {})
     const idx = noticeList.value.indexOf(item)
     if (idx !== -1) noticeList.value[idx] = { ...item, isRead: true }
     unreadCount.value = Math.max(0, unreadCount.value - 1)
   }
-  proxy.$refs['noticeViewRef'].open(item.noticeId)
+  if (item.noticeId != null) noticeViewRef.value?.open(item.noticeId)
 }
 
 // {{ $t('layout:notices.readAll') }}

@@ -116,7 +116,7 @@
         <template #default="scope">
           <el-select
             v-model="scope.row.subjectType"
-            @change="handleSubjectTypeChange(scope.row)"
+            @change="handleSubjectTypeChange(scope.row as EditableAcl)"
           >
             <el-option
               :label="$t('monitor:user')"
@@ -143,7 +143,7 @@
             v-if="scope.row.subjectType === 'dept'"
             v-model="scope.row.subjectId"
             :data="deptOptions"
-            :props="{ value: 'id', label: 'label', children: 'children' }"
+            :props="departmentTreeProps"
             value-key="id"
             :placeholder="$t('files:selectADepartment')"
             filterable
@@ -159,8 +159,8 @@
             remote
             clearable
             :loading="scope.row.subjectLoading"
-            :remote-method="(keyword) => searchSubjectOptions(scope.row, keyword)"
-            @visible-change="(visible) => handleSubjectVisible(scope.row, visible)"
+            :remote-method="(keyword) => searchSubjectOptions(scope.row as EditableAcl, keyword)"
+            @visible-change="(visible) => handleSubjectVisible(scope.row as EditableAcl, visible)"
             :placeholder="$t('files:searchByName')"
             style="width: 100%"
           >
@@ -251,7 +251,20 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type {
+  FileInfoDisplay,
+  FileAclItem,
+  FileAclSubjectOption,
+  FileAclBuiltinPermission,
+} from '@/types/api/system/file.types'
+import type { DeptTree } from '@/types/api/system/dept.types'
+
+type EditableAcl = Omit<FileAclItem, 'subjectId'> & {
+  subjectId?: number
+  subjectOptions: FileAclSubjectOption[]
+  subjectLoading: boolean
+}
 import { t } from '@/i18n/adapter'
 import {
   batchSaveFileAcl,
@@ -261,10 +274,10 @@ import {
   searchFileAclSubjects,
 } from '@/api/system/file'
 import { prepareTimeFields, serializeTimeFieldsForSubmit } from '@/utils/time'
-import BusinessDateTimePicker from '@/components/BusinessDateTimePicker'
+import BusinessDateTimePicker from '@/components/BusinessDateTimePicker/index.vue'
 
-const emit = defineEmits(['refresh'])
-const { proxy } = getCurrentInstance()
+const emit = defineEmits<{ refresh: [] }>()
+const proxy = getCurrentInstance()!.proxy!
 const visible = ref(false)
 const loading = ref(false)
 const saving = ref(false)
@@ -274,23 +287,27 @@ const fileIds = ref('')
 const batchMode = ref(false)
 const batchCount = ref(0)
 const aclVersion = ref(0)
-const builtinPermissions = ref([])
-const entries = ref([])
-const deptOptions = ref([])
+const builtinPermissions = ref<FileAclBuiltinPermission[]>([])
+const entries = ref<EditableAcl[]>([])
+const deptOptions = ref<DeptTree[]>([])
 const drawerTitle = computed(() =>
   batchMode.value
     ? t('files:batchPermissionsValueFiles', { value: batchCount.value })
     : t('files:accessPermissionsValue', { value: fileName.value })
 )
 
-function open(row, selectedIds, selectedPrivateIds) {
+function open(
+  row: FileInfoDisplay | undefined,
+  selectedIds: string[],
+  selectedPrivateIds: string[]
+) {
   batchMode.value = !row?.fileId
   if (batchMode.value && !selectedPrivateIds.length) {
     proxy.$modal.msgWarning(t('files:selectActiveProtectedFiles'))
     return
   }
   fileId.value = row?.fileId || ''
-  fileIds.value = batchMode.value ? selectedPrivateIds.join(',') : row.fileId
+  fileIds.value = batchMode.value ? selectedPrivateIds.join(',') : fileId.value
   batchCount.value = batchMode.value ? selectedPrivateIds.length : 0
   fileName.value = row?.originalName || ''
   if (batchMode.value && selectedPrivateIds.length < selectedIds.length) {
@@ -315,12 +332,12 @@ function open(row, selectedIds, selectedPrivateIds) {
       })
     return
   }
-  Promise.all([listFileAcl(row.fileId), getFileAclDeptTree()])
+  Promise.all([listFileAcl(fileId.value), getFileAclDeptTree()])
     .then(([aclResponse, deptResponse]) => {
       deptOptions.value = deptResponse.data
       aclVersion.value = aclResponse.data.aclVersion
       builtinPermissions.value = aclResponse.data.builtinPermissions || []
-      entries.value = aclResponse.data.entries.map((item) =>
+      entries.value = (aclResponse.data.entries ?? []).map((item) =>
         prepareTimeFields(
           {
             subjectType: item.subjectType,
@@ -329,7 +346,12 @@ function open(row, selectedIds, selectedPrivateIds) {
             includeChildren: item.includeChildren,
             expireTime: item.expireTime,
             subjectLoading: false,
-            subjectOptions: [{ subjectId: item.subjectId, subjectName: item.subjectName }],
+            subjectOptions: [
+              {
+                subjectId: item.subjectId,
+                subjectName: item.subjectName ?? String(item.subjectId),
+              },
+            ],
           },
           ['expireTime']
         )
@@ -340,7 +362,7 @@ function open(row, selectedIds, selectedPrivateIds) {
     })
 }
 
-function builtinSourceLabel(source) {
+function builtinSourceLabel(source: FileAclBuiltinPermission['source']) {
   return (
     {
       get admin() {
@@ -356,14 +378,8 @@ function builtinSourceLabel(source) {
   )
 }
 
-function builtinSourceType(source) {
-  return (
-    {
-      admin: 'danger',
-      owner: 'primary',
-      uploader: 'warning',
-    }[source] || 'info'
-  )
+function builtinSourceType(source: FileAclBuiltinPermission['source']) {
+  return ({ admin: 'danger', owner: 'primary', uploader: 'warning' } as const)[source]
 }
 
 function addEntry() {
@@ -378,23 +394,23 @@ function addEntry() {
   })
 }
 
-function removeEntry(index) {
+function removeEntry(index: number) {
   entries.value.splice(index, 1)
 }
 
-function handleSubjectTypeChange(row) {
+function handleSubjectTypeChange(row: EditableAcl) {
   row.subjectId = undefined
   row.includeChildren = false
   row.subjectOptions = []
 }
 
-function handleSubjectVisible(row, visible) {
+function handleSubjectVisible(row: EditableAcl, visible: boolean) {
   if (visible && !row.subjectOptions.length) {
     searchSubjectOptions(row, '')
   }
 }
 
-function searchSubjectOptions(row, keyword) {
+function searchSubjectOptions(row: EditableAcl, keyword: string) {
   const subjectType = row.subjectType
   row.subjectLoading = true
   searchFileAclSubjects({ subjectType, keyword })
@@ -414,19 +430,18 @@ async function submit() {
     proxy.$modal.msgError(t('files:selectACompletePermissionPrincipal'))
     return
   }
-  const convertedEntries = []
+  const aclEntries: FileAclItem[] = []
   for (const item of entries.value) {
     const converted = await serializeTimeFieldsForSubmit(item, ['expireTime'])
-    if (!converted) return
-    convertedEntries.push(converted)
+    if (!converted || converted.subjectId == null) return
+    aclEntries.push({
+      subjectType: converted.subjectType,
+      subjectId: converted.subjectId,
+      effect: converted.effect,
+      includeChildren: converted.subjectType === 'dept' && converted.includeChildren,
+      expireTime: converted.expireTime,
+    })
   }
-  const aclEntries = convertedEntries.map((item) => ({
-    subjectType: item.subjectType,
-    subjectId: item.subjectId,
-    effect: item.effect,
-    includeChildren: item.subjectType === 'dept' && item.includeChildren,
-    expireTime: item.expireTime,
-  }))
   const saveAcl = () => {
     saving.value = true
     const saveRequest = batchMode.value
@@ -462,6 +477,7 @@ async function submit() {
 }
 
 defineExpose({ open })
+const departmentTreeProps = { label: 'label', value: 'id', children: 'children' }
 </script>
 
 <style scoped>

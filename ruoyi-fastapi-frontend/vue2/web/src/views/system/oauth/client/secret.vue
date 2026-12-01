@@ -61,9 +61,8 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { t } from '@/i18n/adapter'
-
 import { computed, getCurrentInstance, ref, watch } from 'vue'
 import FieldLabel from '@/components/OAuthWorkspace/FieldLabel.vue'
 
@@ -72,7 +71,7 @@ const props = defineProps({
   secret: { type: Object, default: () => ({}) },
 })
 const emit = defineEmits(['input'])
-const { proxy } = getCurrentInstance()
+const { proxy } = getCurrentInstance()!
 const confirmed = ref(false)
 const visible = computed({
   get: () => props.value,

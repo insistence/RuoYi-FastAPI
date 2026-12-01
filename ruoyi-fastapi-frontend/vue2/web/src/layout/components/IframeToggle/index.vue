@@ -13,18 +13,20 @@
   </transition-group>
 </template>
 
-<script>
-import InnerLink from '../InnerLink/index'
+<script lang="ts">
+import { defineComponent } from 'vue'
+import store from '@/store'
+import InnerLink from '../InnerLink/index.vue'
 
-export default {
+export default defineComponent({
   components: { InnerLink },
   computed: {
     iframeViews() {
-      return this.$store.state.tagsView.iframeViews
+      return store.state.tagsView.iframeViews
     },
   },
   methods: {
-    iframeUrl(url, query) {
+    iframeUrl(url: string, query: Record<string, unknown>) {
       if (Object.keys(query).length > 0) {
         let params = Object.keys(query)
           .map((key) => key + '=' + query[key])
@@ -34,5 +36,5 @@ export default {
       return url
     },
   },
-}
+})
 </script>

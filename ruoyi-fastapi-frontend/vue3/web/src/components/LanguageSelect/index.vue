@@ -31,25 +31,25 @@
   </el-dropdown>
 </template>
 
-<script setup name="LanguageSelect">
+<script lang="ts" setup name="LanguageSelect">
+import { ElMessage } from 'element-plus'
 import { i18n } from '@/i18n'
 import { localeState, t } from '@/i18n/adapter'
 import { saveLocale } from '@/i18n/preference'
 
-const { proxy } = getCurrentInstance()
 const busy = ref(false)
 const options = computed(() => [
   { value: 'auto', label: t('common:followDevice') },
   ...i18n.registry.entries.map((item) => ({ value: item.code, label: item.nativeName })),
 ])
 
-async function handleLanguageChange(value) {
+async function handleLanguageChange(value: string) {
   if (busy.value || (i18n.accountId !== null && value === localeState.preference)) return
   busy.value = true
   try {
     await saveLocale(value)
   } catch {
-    proxy.$message.error(t('common:languageFailed'))
+    ElMessage.error(t('common:languageFailed'))
   } finally {
     busy.value = false
   }

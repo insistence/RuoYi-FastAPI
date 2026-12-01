@@ -11,18 +11,18 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 
 const title = ref('')
 const content = ref('')
 
-onLoad((options) => {
-  title.value = decodeURIComponent(options.title || '')
-  content.value = decodeURIComponent(options.content || '')
+onLoad((options?: { title?: string; content?: string }) => {
+  title.value = decodeURIComponent(options?.title || '')
+  content.value = decodeURIComponent(options?.content || '')
   uni.setNavigationBarTitle({
-    title: options.title,
+    title: options?.title || '',
   })
 })
 </script>

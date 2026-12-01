@@ -5,12 +5,17 @@
   />
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue'
 import * as echarts from 'echarts'
 require('echarts/theme/macarons') // echarts theme
+interface ChartData {
+  expectedData?: number[]
+  actualData?: number[]
+}
 import resize from './mixins/resize'
 
-export default {
+export default defineComponent({
   mixins: [resize],
   props: {
     className: {
@@ -30,14 +35,9 @@ export default {
       default: true,
     },
     chartData: {
-      type: Object,
+      type: Object as PropType<ChartData>,
       required: true,
     },
-  },
-  data() {
-    return {
-      chart: null,
-    }
   },
   watch: {
     '$locale.locale'() {
@@ -64,11 +64,11 @@ export default {
   },
   methods: {
     initChart() {
-      this.chart = echarts.init(this.$el, 'macarons')
+      this.chart = echarts.init(this.$el as HTMLElement, 'macarons')
       this.setOptions(this.chartData)
     },
-    setOptions({ expectedData, actualData } = {}) {
-      this.chart.setOption({
+    setOptions({ expectedData, actualData }: ChartData = {}) {
+      this.chart?.setOption({
         xAxis: {
           data: [
             this.$t('layout:dashboard.monday'),
@@ -148,5 +148,5 @@ export default {
       })
     },
   },
-}
+})
 </script>

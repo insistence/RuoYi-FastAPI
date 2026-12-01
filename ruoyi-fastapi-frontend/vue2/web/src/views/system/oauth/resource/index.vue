@@ -183,7 +183,7 @@
               >
               <el-dropdown
                 trigger="click"
-                @command="(command) => handleRowCommand(command, scope.row)"
+                @command="handleRowCommand($event, scope.row)"
               >
                 <el-button
                   type="text"
@@ -437,13 +437,19 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import { t } from '@/i18n/adapter'
 
 export default { name: 'OAuthResource' }
 </script>
 
-<script setup>
+<script setup lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type {
+  ResourceView,
+  ResourcePageQuery,
+  ResourceUpdate,
+} from '@/types/api/system/oauthResource.types'
 import { getCurrentInstance, reactive, ref } from 'vue'
 import {
   addOAuthResource,
@@ -456,14 +462,16 @@ import {
 import FieldLabel from '@/components/OAuthWorkspace/FieldLabel.vue'
 import PageFrame from '@/components/OAuthWorkspace/PageFrame.vue'
 
-const { proxy } = getCurrentInstance()
-const resourceList = ref([])
+type EditorForm = ResourceUpdate & { persisted: boolean; allowedClaims: string[] }
+
+const { proxy } = getCurrentInstance()!
+const resourceList = ref<ResourceView[]>([])
 const total = ref(0)
 const loading = ref(false)
 const saving = ref(false)
 const showSearch = ref(true)
 const open = ref(false)
-const queryParams = reactive({
+const queryParams = reactive<ResourcePageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   resourceName: undefined,
@@ -554,7 +562,7 @@ const rules = {
 }
 
 /** 创建资源服务表单默认值 */
-function emptyForm() {
+function emptyForm(): EditorForm {
   return {
     persisted: false,
     resourceId: '',
@@ -607,7 +615,7 @@ function handleAdd() {
 }
 
 /** 修改按钮操作 */
-async function handleUpdate(row) {
+async function handleUpdate(row: ResourceView) {
   resetForm()
   const response = await getOAuthResource(row.resourceId)
   Object.assign(form, response.data, {
@@ -619,7 +627,7 @@ async function handleUpdate(row) {
 
 /** 校验并保存资源服务配置 */
 async function submitForm() {
-  await proxy.$refs.formRef.validate()
+  await (proxy.$refs.formRef as ElForm).validate()
   saving.value = true
   try {
     const { persisted, ...data } = form
@@ -637,7 +645,7 @@ async function submitForm() {
 }
 
 /** 修改资源服务状态 */
-async function changeStatus(row, status) {
+async function changeStatus(row: ResourceView, status: '0' | '1') {
   try {
     await proxy.$modal.confirm(
       t('oauth:resource.valueResourceValue', {
@@ -653,7 +661,7 @@ async function changeStatus(row, status) {
 }
 
 /** 删除按钮操作 */
-async function handleDelete(row) {
+async function handleDelete(row: ResourceView) {
   await proxy.$modal.confirm(
     t('oauth:resource.disablingValueStopsIssuanceAndRefreshOfAccessTokensForThisServiceContinue', {
       value0: row.resourceName,
@@ -665,7 +673,7 @@ async function handleDelete(row) {
 }
 
 /** 处理资源服务行操作 */
-function handleRowCommand(command, row) {
+function handleRowCommand(command: unknown, row: ResourceView) {
   if (command === 'enable') {
     return changeStatus(row, '0')
   }
@@ -675,12 +683,12 @@ function handleRowCommand(command, row) {
 }
 
 /** 获取声明字段的展示名称 */
-function claimLabel(value) {
+function claimLabel(value: string) {
   return claimOptions.find((item) => item.value === value)?.label?.replace(/（.*）$/, '') || value
 }
 
 /** 显示访问令牌有效期 */
-function formatDuration(value) {
+function formatDuration(value: number | string | null | undefined) {
   const seconds = Number(value) || 0
   if (seconds >= 3600 && seconds % 3600 === 0) {
     return t('oauth:resource.valueHours', { value0: seconds / 3600 })

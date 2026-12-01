@@ -50,7 +50,7 @@
         </el-row>
         <div
           v-for="item in dataList"
-          :key="item.dictCode"
+          :key="item.dictCode ?? undefined"
           class="dict-item"
         >
           <div class="dict-cell">
@@ -88,10 +88,13 @@
   </el-drawer>
 </template>
 
-<script>
+<script lang="ts">
+import type { DictData } from '@/types/api/system/dict.types'
+
+import { defineComponent } from 'vue'
 import { listData } from '@/api/system/dict/data'
 
-export default {
+export default defineComponent({
   props: {
     visible: { type: Boolean, default: false },
     row: { type: Object, default: () => ({}) },
@@ -100,7 +103,7 @@ export default {
     return {
       localVisible: false,
       loading: false,
-      dataList: [],
+      dataList: [] as DictData[],
     }
   },
   computed: {
@@ -146,7 +149,7 @@ export default {
         })
     },
   },
-}
+})
 </script>
 
 <style scoped>

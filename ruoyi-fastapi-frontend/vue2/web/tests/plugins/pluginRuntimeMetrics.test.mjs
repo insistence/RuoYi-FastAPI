@@ -1,3 +1,4 @@
+import { stripTypeScriptTypes } from 'node:module'
 import locale from '../i18n/test-runtime.cjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -23,7 +24,7 @@ const setup = new Function(
   'onBeforeUnmount',
   'defineProps',
   'getPluginRuntimeMetrics',
-  `${script}\nreturn { data, loading, error, refresh }`
+  `${stripTypeScriptTypes(script)}\nreturn { data, loading, error, refresh }`
 )
 const props = reactive({ pluginId: 'first_plugin' })
 const requests = []

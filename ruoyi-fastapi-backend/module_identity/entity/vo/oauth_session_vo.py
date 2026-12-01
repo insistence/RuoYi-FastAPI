@@ -71,6 +71,18 @@ class GrantAccessModel(SessionRevokeModel):
     blocked: bool = Field(strict=True, description='是否禁止用户访问应用')
 
 
+class RevocationCountModel(SessionModel):
+    """本次操作撤销的记录数量。"""
+
+    count: int = Field(ge=0, description='本次撤销的记录数')
+
+
+class GrantAccessResultModel(RevocationCountModel):
+    """更改应用访问策略后的状态与撤销数量。"""
+
+    access_status: AccessStatus = Field(description='用户对应用的访问策略')
+
+
 class SessionPageQueryModel(SessionModel):
     """SSO Session 分页查询模型。"""
 

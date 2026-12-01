@@ -219,7 +219,7 @@
               >
               <el-dropdown
                 trigger="click"
-                @command="(command) => handleRowCommand(command, scope.row)"
+                @command="handleRowCommand($event, scope.row)"
               >
                 <el-button
                   type="text"
@@ -775,13 +775,22 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
 import { t } from '@/i18n/adapter'
 
 export default { name: 'OAuthClient' }
 </script>
 
-<script setup>
+<script setup lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type {
+  ClientView,
+  ClientSecretResponse,
+  ClientPageQuery,
+  ClientCreate,
+} from '@/types/api/system/oauthClient.types'
+import type { Scope, ResourceView } from '@/types/api/system/oauthResource.types'
+import type { ClientUriType } from '@/types/api/system/oauthTypes.types'
 import { computed, getCurrentInstance, reactive, ref, watch } from 'vue'
 import {
   addOAuthClient,
@@ -800,19 +809,21 @@ import PageFrame from '@/components/OAuthWorkspace/PageFrame.vue'
 import StringListInput from '@/components/OAuthWorkspace/StringListInput.vue'
 import SecretDialog from './secret.vue'
 
-const { proxy } = getCurrentInstance()
+type EditorForm = Required<ClientCreate> & { clientId?: string }
+
+const { proxy } = getCurrentInstance()!
 const loading = ref(false)
 const submitting = ref(false)
 const showSearch = ref(true)
 const editorOpen = ref(false)
 const activeEditorSection = ref('basic')
 const secretOpen = ref(false)
-const rows = ref([])
-const scopeOptions = ref([])
-const resourceOptions = ref([])
+const rows = ref<ClientView[]>([])
+const scopeOptions = ref<Scope[]>([])
+const resourceOptions = ref<ResourceView[]>([])
 const total = ref(0)
-const secret = ref({})
-const queryParams = reactive({
+const secret = ref<Partial<ClientSecretResponse>>({})
+const queryParams = reactive<ClientPageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   clientName: undefined,
@@ -868,7 +879,7 @@ const rules = {
 }
 
 /** 创建客户端表单默认值 */
-function emptyForm() {
+function emptyForm(): EditorForm {
   return {
     clientId: undefined,
     clientName: '',
@@ -898,10 +909,10 @@ function emptyForm() {
 }
 
 /** 生成注册地址的表单校验规则 */
-function registeredUriRule(uriType, required = false) {
+function registeredUriRule(uriType: ClientUriType, required: boolean | (() => boolean) = false) {
   return {
     trigger: 'blur',
-    validator: (_rule, value, callback) => {
+    validator: (_rule: unknown, value: string[], callback: (error?: Error) => void) => {
       try {
         validateRegisteredUriList(
           (value || []).join('\n'),
@@ -910,7 +921,7 @@ function registeredUriRule(uriType, required = false) {
         )
         callback()
       } catch (error) {
-        callback(error)
+        callback(error instanceof Error ? error : new Error(String(error)))
       }
     },
   }
@@ -942,7 +953,7 @@ async function loadAccessOptions() {
 }
 
 /** 将客户端详情转换为编辑表单 */
-function toEditor(data) {
+function toEditor(data: ClientView): EditorForm {
   return {
     ...emptyForm(),
     ...data,
@@ -958,9 +969,8 @@ function toEditor(data) {
 }
 
 /** 构造客户端保存请求 */
-function payload() {
-  const values = {
-    clientId: form.clientId,
+function payload(): ClientCreate {
+  const values: ClientCreate = {
     clientName: form.clientName,
     clientType: form.clientType,
     tokenEndpointAuthMethod: form.tokenEndpointAuthMethod,
@@ -984,9 +994,6 @@ function payload() {
     policyUri: form.policyUri,
     tosUri: form.tosUri,
     remark: form.remark,
-  }
-  if (!values.clientId) {
-    delete values.clientId
   }
   return values
 }
@@ -1023,7 +1030,7 @@ function handleAdd() {
 }
 
 /** 修改按钮操作 */
-async function handleUpdate(row) {
+async function handleUpdate(row: ClientView) {
   resetForm()
   const [response] = await Promise.all([
     getOAuthClient(row.clientId),
@@ -1034,8 +1041,8 @@ async function handleUpdate(row) {
 }
 
 /** 获取授权类型名称 */
-function grantTypeText(types = []) {
-  const labels = {
+function grantTypeText(types: string[] = []) {
+  const labels: Record<string, string> = {
     authorization_code: t('oauth:client.userSignIn'),
     refresh_token: t('oauth:client.staySignedIn'),
     client_credentials: t('oauth:client.serviceToServiceCalls'),
@@ -1044,7 +1051,7 @@ function grantTypeText(types = []) {
 }
 
 /** 处理客户端行操作 */
-function handleRowCommand(command, row) {
+function handleRowCommand(command: unknown, row: ClientView) {
   if (command === 'rotate') {
     return rotateSecret(row)
   }
@@ -1059,10 +1066,10 @@ function handleRowCommand(command, row) {
 /** 校验并保存客户端配置 */
 async function submit() {
   try {
-    await proxy.$refs.formRef.validate()
+    await (proxy.$refs.formRef as ElForm).validate()
   } catch (fields) {
     const firstField = Object.keys(fields || {})[0]
-    const sectionByField = {
+    const sectionByField: Record<string, string> = {
       clientName: 'basic',
       clientType: 'basic',
       grantTypes: 'login',
@@ -1077,8 +1084,9 @@ async function submit() {
   }
   submitting.value = true
   try {
-    const action = form.clientId ? updateOAuthClient : addOAuthClient
-    await action(payload())
+    const data = payload()
+    if (form.clientId) await updateOAuthClient({ ...data, clientId: form.clientId })
+    else await addOAuthClient(data)
     proxy.$modal.msgSuccess(t('oauth:client.applicationSettingsSaved'))
     editorOpen.value = false
     await getList()
@@ -1088,7 +1096,7 @@ async function submit() {
 }
 
 /** 修改客户端状态 */
-async function changeStatus(row, status) {
+async function changeStatus(row: ClientView, status: '0' | '1') {
   const verb = status === '0' ? t('system:oauth.enable') : t('system:oauth.disabled')
   try {
     await proxy.$modal.confirm(
@@ -1104,7 +1112,7 @@ async function changeStatus(row, status) {
 }
 
 /** 删除按钮操作 */
-async function handleDelete(row) {
+async function handleDelete(row: ClientView) {
   await proxy.$modal.confirm(
     t('oauth:client.disablingValueAlsoRevokesItsGrantsAndRefreshCredentialsContinue', {
       value0: row.clientName,
@@ -1116,7 +1124,7 @@ async function handleDelete(row) {
 }
 
 /** 轮换客户端密钥并显示一次性明文 */
-async function rotateSecret(row) {
+async function rotateSecret(row: ClientView) {
   await proxy.$modal.confirm(
     t('oauth:client.generateANewSecretForValueTheOldSecretWillEnterALimitedRetirement', {
       value0: row.clientName,

@@ -70,7 +70,7 @@
               </el-checkbox>
             </el-dropdown-item>
             <div class="check-line"></div>
-            <template v-for="(item, key) in columns">
+            <template v-for="[key, item] in columnEntries">
               <el-dropdown-item :key="key">
                 <el-checkbox
                   v-model="item.visible"
@@ -98,15 +98,21 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue'
+interface Column {
+  key?: string | number
+  label: string
+  visible: boolean
+}
 import { t } from '@/i18n/adapter'
 
-export default {
+export default defineComponent({
   name: 'RightToolbar',
   data() {
     return {
       // 显隐数据
-      value: [],
+      value: [] as (number | string)[],
       // 弹出层标题
       get title() {
         return t('common:showHide')
@@ -123,7 +129,7 @@ export default {
     },
     /* 显隐列信息（数组格式、对象格式） */
     columns: {
-      type: [Array, Object],
+      type: [Array, Object] as PropType<Column[] | Record<string, Column>>,
       default: () => ({}),
     },
     /* 是否显示检索图标 */
@@ -143,15 +149,20 @@ export default {
     },
   },
   computed: {
+    columnEntries(): [string | number, Column][] {
+      return Array.isArray(this.columns)
+        ? this.columns.map((column, index) => [column.key ?? index, column])
+        : Object.entries(this.columns)
+    },
     style() {
-      const ret = {}
+      const ret: { marginRight?: string } = {}
       if (this.gutter) {
         ret.marginRight = `${this.gutter / 2}px`
       }
       return ret
     },
     isChecked: {
-      get() {
+      get(): boolean {
         return Array.isArray(this.columns)
           ? this.columns.every((col) => col.visible)
           : Object.values(this.columns).every((col) => col.visible)
@@ -167,9 +178,9 @@ export default {
       if (Array.isArray(this.columns)) {
         return this.columns.map((item, index) => ({ key: index, label: item.label }))
       } else {
-        return Object.keys(this.columns).map((key, index) => ({
+        return Object.values(this.columns).map((column, index) => ({
           key: index,
-          label: this.columns[key].label,
+          label: column.label,
         }))
       }
     },
@@ -184,8 +195,8 @@ export default {
           }
         }
       } else {
-        Object.keys(this.columns).forEach((key, index) => {
-          if (this.columns[key].visible === false) {
+        Object.entries(this.columns).forEach(([key, column], index) => {
+          if (column.visible === false) {
             this.value.push(index)
           }
         })
@@ -195,16 +206,16 @@ export default {
   methods: {
     // 搜索
     toggleSearch() {
-      let el = this.$el
+      let el: Element | null = this.$el
       let formEl = null
       while ((el = el.parentElement) && el !== document.body) {
-        if ((formEl = el.querySelector('.el-form'))) break
+        if ((formEl = el.querySelector<HTMLElement>('.el-form'))) break
       }
       if (!formEl) return this.$emit('update:showSearch', !this.showSearch)
       this._animateSearch(formEl, this.showSearch)
     },
     // 搜索栏动画
-    _animateSearch(el, isHide) {
+    _animateSearch(el: HTMLElement, isHide: boolean) {
       const DURATION = 260
       const TRANSITION = 'max-height 0.25s ease, opacity 0.2s ease'
       const clear = () =>
@@ -243,15 +254,15 @@ export default {
       this.$emit('queryTable')
     },
     // 右侧列表元素变化
-    dataChange(data) {
+    dataChange(data: (string | number)[]) {
       if (Array.isArray(this.columns)) {
         for (let item in this.columns) {
-          const key = this.columns[item].key
+          const key = this.columns[item].key ?? Number(item)
           this.columns[item].visible = !data.includes(key)
         }
       } else {
-        Object.keys(this.columns).forEach((key, index) => {
-          this.columns[key].visible = !data.includes(index)
+        Object.entries(this.columns).forEach(([key, column], index) => {
+          column.visible = !data.includes(index)
         })
       }
     },
@@ -260,7 +271,7 @@ export default {
       this.open = true
     },
     // 单勾选
-    checkboxChange(event, key) {
+    checkboxChange(event: boolean, key: string | number) {
       if (Array.isArray(this.columns)) {
         this.columns.filter((item) => item.key == key)[0].visible = event
       } else {
@@ -277,7 +288,7 @@ export default {
       }
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

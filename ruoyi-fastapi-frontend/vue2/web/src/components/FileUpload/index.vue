@@ -69,18 +69,30 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue'
+interface FileItem {
+  name: string
+  url: string
+  uid?: number
+}
+type FileValue = string | FileItem | (string | FileItem)[]
+import type Vue from 'vue'
+interface UploadControl extends Vue {
+  $el: HTMLElement
+  handleRemove(file: FileItem): void
+}
 import { t } from '@/i18n/adapter'
 import { i18n } from '@/i18n'
 
 import { getToken } from '@/utils/auth'
 import Sortable from 'sortablejs'
 
-export default {
+export default defineComponent({
   name: 'FileUpload',
   props: {
     // 值
-    value: [String, Object, Array],
+    value: [String, Object, Array] as PropType<FileValue>,
     // 上传接口地址
     action: {
       type: String,
@@ -107,7 +119,7 @@ export default {
     },
     // 文件类型, 例如['png', 'jpg', 'jpeg']
     fileType: {
-      type: Array,
+      type: Array as PropType<string[]>,
       default: () => ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'pdf'],
     },
     // 是否显示提示
@@ -131,19 +143,23 @@ export default {
       this.isPrivate && this.action === '/common/upload' ? '/common/files/upload' : this.action
     return {
       number: 0,
-      uploadList: [],
-      baseUrl: process.env.VUE_APP_BASE_API,
+      uploadList: [] as FileItem[],
+      baseUrl: process.env.VUE_APP_BASE_API ?? '',
       uploadFileUrl: process.env.VUE_APP_BASE_API + uploadAction, // 上传文件服务器地址
-      fileList: [],
+      fileList: [] as FileItem[],
     }
   },
   mounted() {
     if (this.drag && !this.disabled) {
       this.$nextTick(() => {
-        const element = this.$refs.uploadFileList?.$el || this.$refs.uploadFileList
+        const list = this.$refs.uploadFileList
+        const element =
+          list instanceof HTMLElement ? list : (list as UploadControl | undefined)?.$el
+        if (!element) return
         Sortable.create(element, {
           ghostClass: 'file-upload-darg',
           onEnd: (evt) => {
+            if (evt.oldIndex == null || evt.newIndex == null) return
             const movedItem = this.fileList.splice(evt.oldIndex, 1)[0]
             this.fileList.splice(evt.newIndex, 0, movedItem)
             this.$emit('input', this.listToString(this.fileList))
@@ -154,11 +170,11 @@ export default {
   },
   watch: {
     value: {
-      handler(val) {
+      handler(val: FileValue | undefined) {
         if (val) {
           let temp = 1
           // 首先将值转为数组
-          const list = Array.isArray(val) ? val : this.value.split(',')
+          const list = Array.isArray(val) ? val : typeof val === 'string' ? val.split(',') : [val]
           // 然后将数组转为对象数组
           this.fileList = list.map((item) => {
             if (typeof item === 'string') {
@@ -189,7 +205,7 @@ export default {
   },
   methods: {
     // 上传前校检格式和大小
-    handleBeforeUpload(file) {
+    handleBeforeUpload(file: File) {
       // 校检文件类型
       if (this.fileType) {
         const fileName = file.name.split('.')
@@ -230,12 +246,12 @@ export default {
       )
     },
     // 上传失败
-    handleUploadError(err) {
+    handleUploadError() {
       this.$modal.msgError(t('file:interface.fileUploadFailedTryAgain'))
       this.$modal.closeLoading()
     },
     // 上传成功回调
-    handleUploadSuccess(res, file) {
+    handleUploadSuccess(res: { code: number; fileName: string; msg: string }, file: FileItem) {
       if (res.code === 200) {
         this.uploadList.push({ name: res.fileName, url: res.fileName })
         this.uploadedSuccessfully()
@@ -243,19 +259,19 @@ export default {
         this.number--
         this.$modal.closeLoading()
         this.$modal.msgError(res.msg)
-        this.$refs.fileUpload.handleRemove(file)
+        ;(this.$refs.fileUpload as UploadControl).handleRemove(file)
         this.uploadedSuccessfully()
       }
     },
     // 下载受保护文件
-    handleFileDownload(event, file) {
+    handleFileDownload(event: MouseEvent, file: FileItem) {
       if (typeof file.url === 'string' && file.url.startsWith('/common/files/')) {
         event.preventDefault()
         this.$download.file(file.url)
       }
     },
     // 删除文件
-    handleDelete(index) {
+    handleDelete(index: number) {
       this.fileList.splice(index, 1)
       this.$emit('input', this.listToString(this.fileList))
     },
@@ -270,7 +286,7 @@ export default {
       }
     },
     // 获取文件名称
-    getFileName(name) {
+    getFileName(name: string) {
       // 如果是url那么取最后的名字 如果不是直接返回
       if (name.lastIndexOf('/') > -1) {
         return name.slice(name.lastIndexOf('/') + 1)
@@ -279,7 +295,7 @@ export default {
       }
     },
     // 对象转成指定字符串分隔
-    listToString(list, separator) {
+    listToString(list: FileItem[], separator = ',') {
       let strs = ''
       separator = separator || ','
       for (let i in list) {
@@ -288,7 +304,7 @@ export default {
       return strs != '' ? strs.substr(0, strs.length - 1) : ''
     },
   },
-}
+})
 </script>
 
 <style scoped lang="scss">

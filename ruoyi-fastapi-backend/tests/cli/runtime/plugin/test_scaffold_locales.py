@@ -24,7 +24,8 @@ def test_source_plugin_views_use_local_namespace_and_reactive_host_adapter(frame
         assert 'useLocalizedFormErrors(form)' in view
     else:
         assert ':validate-on-rule-change="false"' in view
-        assert "validateState === 'error'" in view
+        if framework == 'vue3':
+            assert 'useLocaleForm(itemRef)' in view
         assert 'dialogTitle =' not in view or 'computed(' in view
 
 
@@ -44,11 +45,11 @@ def test_plugin_locale_scaffold_keeps_future_languages_pending_in_its_own_direct
     ja = json.loads(generated[root / 'locales' / 'ja-JP.json'])
     assert zh.keys() == en.keys() == ja.keys()
     assert all(value == '' for value in ja.values())
-    assert "const namespace = 'plugin.demo'" in generated[root / 'i18n.js']
-    assert 'createPluginI18n(meta, resources, namespace)' in generated[root / 'i18n.js']
+    assert "const namespace = 'plugin.demo'" in generated[root / 'i18n.ts']
+    assert 'createPluginI18n(meta, resources, namespace)' in generated[root / 'i18n.ts']
     assert json.loads(generated[root / 'locale-meta.json']) == meta
     assert "new URL('./locale-meta.json', import.meta.url)" in generated[root / 'x18n.config.mjs']
-    assert 'src/i18n/locale-meta.json' not in generated[root / 'i18n.js']
+    assert 'src/i18n/locale-meta.json' not in generated[root / 'i18n.ts']
     bundle = dict(PluginLocaleScaffoldBuilder.build_bundle_files(tmp_path / 'bundle', frontend))
     assert json.loads(bundle[tmp_path / 'bundle' / 'src' / 'locale-meta.json']) == meta
     assert all(value == '' for value in json.loads(bundle[tmp_path / 'bundle' / 'locales' / 'ja-JP.json']).values())

@@ -89,7 +89,7 @@
           align="center"
           prop="status"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             <dict-tag
               :options="dict.type.sys_normal_disable"
               :value="scope.row.status"
@@ -102,7 +102,7 @@
           prop="createTime"
           width="180"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             <span>{{ parseTime(scope.row.createTime) }}</span>
           </template>
         </el-table-column>
@@ -129,11 +129,15 @@
   </el-dialog>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElTable } from 'element-ui/types/table'
+import type { User, UserRolePageQuery } from '@/types/api/system/user.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { unallocatedUserList, authUserSelectAll } from '@/api/system/role'
-export default {
+export default defineComponent({
   dicts: ['sys_normal_disable'],
   props: {
     // 角色编号
@@ -146,11 +150,11 @@ export default {
       // 遮罩层
       visible: false,
       // 选中数组值
-      userIds: [],
+      userIds: [] as number[],
       // 总条数
       total: 0,
       // 未授权用户数据
-      userList: [],
+      userList: [] as User[],
       // 查询参数
       queryParams: {
         pageNum: 1,
@@ -158,7 +162,7 @@ export default {
         roleId: undefined,
         userName: undefined,
         phonenumber: undefined,
-      },
+      } as UserRolePageQuery & { pageNum: number; pageSize: number },
     }
   },
   methods: {
@@ -168,11 +172,11 @@ export default {
       this.getList()
       this.visible = true
     },
-    clickRow(row) {
-      this.$refs.table.toggleRowSelection(row)
+    clickRow(row: User) {
+      ;(this.$refs.table as ElTable).toggleRowSelection(row)
     },
     // 多选框选中数据
-    handleSelectionChange(selection) {
+    handleSelectionChange(selection: User[]) {
       this.userIds = selection.map((item) => item.userId)
     },
     // 查询表数据
@@ -195,6 +199,7 @@ export default {
     /** 选择授权用户操作 */
     handleSelectUser() {
       const roleId = this.queryParams.roleId
+      if (roleId == null) return
       const userIds = this.userIds.join(',')
       if (userIds == '') {
         this.$modal.msgError(t('system:selectUsersToAssign'))
@@ -207,5 +212,5 @@ export default {
       })
     },
   },
-}
+})
 </script>

@@ -1,6 +1,6 @@
 # React / Taro 移动端
 
-以 Vue3 移动端的 17 个页面为基础，采用 Taro 4.3、React 18.2、Vite 4.5.14、Tailwind CSS 4.3.3 和 weapp-tailwindcss 5.6.3。页面路径、接口和 `store/modules` 的职责保持对应关系。
+以 Vue3 移动端的 17 个页面为基础，采用 Taro 4.3、React 18.2、TypeScript、Vite 4.5.14、Tailwind CSS 4.3.3 和 weapp-tailwindcss 5.6.3。页面路径、接口和 `store/modules` 的职责保持对应关系。
 
 ## 启动与接口地址
 
@@ -76,12 +76,18 @@ CI 为两种 bundle 命令追加 `--reset-cache`，分别从干净的 Metro 缓�
 
 本工程的 RN 构建命令只输出 JS bundle 和资源。生成 APK/IPA 需要在原生壳工程中配置 Android SDK/Gradle 或 Xcode 工具链，完成原生编译、签名及设备测试。
 
-平台差异集中在 `.rn.js/.rn.jsx` 文件：
+平台差异集中在 `.rn.ts/.rn.tsx` 文件：
 
 - 同步存储调用通过内存缓存适配 AsyncStorage，先恢复账户数据再挂载页面，写入按顺序执行。
 - 传输加密使用 Expo Crypto 的安全随机数，头像使用 Expo Image Manipulator 裁剪。
-- `components/primitives.rn.jsx` 实现当前页面所用的原生网格、文本继承、SVG 图标、滚动及样式；H5/小程序继续使用 Taro 组件和 weapp-tailwindcss。
+- `components/primitives.rn.tsx` 实现当前页面所用的原生网格、文本继承、SVG 图标、滚动及样式；H5/小程序继续使用 Taro 组件和 weapp-tailwindcss。
 - RN 0.73 不支持 CSS 的模糊、backdrop 和部分过渡效果；这些装饰效果在原生端降级。
+
+## TypeScript 约定
+
+页面和组件使用 TSX，API、状态和平台适配使用 TS。与 Vue 3 移动端相同，通用响应和分页定义在 `src/types/api/contracts.ts`，登录、用户和字典接口按业务域放在 `src/types/api`。传输协议和跨平台图像处理类型放在 `src/types/utils`。单个组件的 props 和表单状态就近定义。
+
+运行 `pnpm typecheck` 会分别检查 H5/小程序源码、React Native 平台变体和 Taro 构建配置。各平台的正式构建命令会先执行这项检查。
 
 ## 验证与维护
 
@@ -106,7 +112,7 @@ PR 中验证 H5/微信构建、H5 登录与资料页，以及 Android/iOS JS bun
 
 构建矩阵日志在 `.cache/platform-check`，脚本同时检查 H5 产物是否包含应用入口。`src/index.html` 的模板脚本必须保留为一行，以匹配 Taro 4.3 的入口替换规则，已加入格式化忽略列表。
 
-时区表以压缩数据打包，测试验证所有 IANA 时区记录和转换与原始 FormatJS 数据完全一致。新增图标时修改 `scripts/generate-icons.cjs` 并重新生成 CSS/原生 SVG 数据。新增页面样式时同步更新 `utils/nativeStyles.js`，测试会检查页面中的静态类名是否均有原生对应项。
+时区表以压缩数据打包，测试验证所有 IANA 时区记录和转换与原始 FormatJS 数据完全一致。新增图标时修改 `scripts/generate-icons.cjs` 并重新生成 CSS/原生 SVG 数据。新增页面样式时同步更新 `utils/nativeStyles.ts`，测试会检查页面中的静态类名是否均有原生对应项。
 
 加密随机数只使用 Web Crypto、平台安全 API 或原生 Expo Crypto；平台缺少安全随机源时会明确报错，不回退到 `Math.random`。生产上线前应验证目标平台是否提供所需随机数能力。
 

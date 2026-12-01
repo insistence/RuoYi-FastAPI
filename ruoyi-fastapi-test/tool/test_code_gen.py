@@ -163,12 +163,19 @@ class GenTableTest(SystemPage):
         assert payload['code'] == HTTPStatus.OK, payload
         code = payload['data']
         assert any(name.endswith('do.py.jinja2') for name in code), code.keys()
+        assert 'typescript/api.ts.jinja2' in code and 'typescript/types.ts.jinja2' in code
         if self.is_react:
-            assert any('jsx' in name for name in code), code.keys()
+            assert any(name.endswith('.tsx.jinja2') for name in code), code.keys()
         assert any(self.table_comment in source for source in code.values())
         dialog = self.page.get_by_role('dialog', name='代码预览', exact=True)
         await expect(dialog.locator('pre:visible').first).to_contain_text('class')
         await expect(dialog.locator('pre:visible').first).to_contain_text(self.table_comment)
+        for filename in ('api.ts', 'types.ts'):
+            await self.select_preview_file(dialog, filename)
+            preview = dialog.locator('pre:visible').first
+            await expect(preview).to_have_text(code[f'typescript/{filename}.jinja2'])
+            if Config.frontend_framework == 'vue2':
+                await expect(preview.locator('.hljs-keyword').first).to_be_visible()
         locale_files = {
             name: source for name, source in code.items() if '/i18n/locales/' in name and name.endswith('.json')
         }
@@ -198,7 +205,9 @@ class GenTableTest(SystemPage):
                 return names, '\n'.join(archive.read(name).decode('utf-8') for name in names if name.endswith('.py'))
 
         names, generated = await asyncio.to_thread(read_generated_code)
-        assert any(name.endswith('.jsx' if self.is_react else '.vue') for name in names), names
+        assert any(name.startswith('frontend/src/api/') and name.endswith('.ts') for name in names), names
+        assert any(name.startswith('frontend/src/types/api/') and name.endswith('.types.ts') for name in names), names
+        assert any(name.endswith('.tsx' if self.is_react else '.vue') for name in names), names
         if self.is_react:
             assert not any(name.endswith('.vue') for name in names), names
         assert any(name.endswith('.py') for name in names), names

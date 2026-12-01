@@ -45,7 +45,7 @@
   </section>
 </template>
 
-<script setup name="PluginFrame">
+<script lang="ts" setup name="PluginFrame">
 import { localeState, t } from '@/i18n/adapter'
 
 import {
@@ -75,27 +75,27 @@ import {
   validatePluginSession,
 } from '@/utils/pluginBridge'
 
-const { proxy } = getCurrentInstance()
+const { proxy } = getCurrentInstance()!
 const route = computed(() => proxy.$route)
 const router = proxy.$router
 const userStore = proxy.$store.state.user
 const settingsStore = proxy.$store.state.settings
-const frameRef = ref(null)
+const frameRef = ref<HTMLIFrameElement | null>(null)
 const frameSrc = ref('')
 const frameKey = ref(0)
 const loading = ref(false)
 const error = ref('')
 const title = computed(() =>
-  String(route.value.meta.title || t('pluginAdmin:interface.pluginApplication'))
+  String(route.value.meta?.title || t('pluginAdmin:interface.pluginApplication'))
 )
-let bridge = null
-let session = null
+let bridge: ReturnType<typeof createPluginHostBridge> | null = null
+let session: ReturnType<typeof validatePluginSession> | null = null
 let generation = 0
 let active = false
-let renewalTimer = null
-let expiryTimer = null
-let handshakeTimer = null
-let sessionRequest = null
+let renewalTimer: ReturnType<typeof setTimeout> | undefined
+let expiryTimer: ReturnType<typeof setTimeout> | undefined
+let handshakeTimer: ReturnType<typeof setTimeout> | undefined
+let sessionRequest: AbortController | null = null
 
 function preferences() {
   return {
@@ -114,7 +114,8 @@ function preferences() {
 
 function currentPluginRoute() {
   try {
-    return validatePluginRoute(route.value.query.pluginRoute || '/')
+    const routeParam = route.value.query.pluginRoute
+    return validatePluginRoute(typeof routeParam === 'string' ? routeParam : '/')
   } catch {
     return '/'
   }
@@ -134,7 +135,7 @@ function cleanup(logout = false) {
   loading.value = false
 }
 
-function translateBridgeMessage(code, fallback) {
+function translateBridgeMessage(code: string, fallback: string) {
   switch (code) {
     case 'notReady':
       return t('pluginAdmin:bridge.notReady')
@@ -167,14 +168,15 @@ function translateBridgeMessage(code, fallback) {
   }
 }
 
-function fail(message) {
+function fail(message: string) {
   cleanup()
   error.value = message
 }
 
-function scheduleRenewal(ticket) {
+function scheduleRenewal(ticket: number) {
   clearTimeout(renewalTimer)
   clearTimeout(expiryTimer)
+  if (!session) return
   const remaining = session.expiresAt - Date.now()
   // 续期请求挂起或标签页休眠时，仍按会话过期时间销毁页面。
   expiryTimer = setTimeout(
@@ -192,13 +194,13 @@ function scheduleRenewal(ticket) {
   )
 }
 
-async function loadSession(ticket, renew = false) {
+async function loadSession(ticket: number, renew = false) {
   const controller = new AbortController()
   sessionRequest = controller
   try {
-    const pluginId = validatePluginId(route.value.meta.pluginId)
+    const pluginId = validatePluginId(route.value.meta?.pluginId)
     const base = normalizePluginBase(process.env.VUE_APP_PLUGIN_BASE || '')
-    const response = await request({
+    const response = await request<{ data: unknown }>({
       url: `${base}/plugin/runtime/${pluginId}/session`,
       baseURL: '',
       method: 'post',
@@ -225,7 +227,7 @@ async function loadSession(ticket, renew = false) {
         pluginId,
         session,
         translate: translateBridgeMessage,
-        getTarget: () => frameRef.value?.contentWindow,
+        getTarget: () => frameRef.value?.contentWindow ?? null,
         request,
         stream: createPluginSseTransport({
           loadPolicy: ensureTransportCryptoPolicyLoaded,
@@ -286,7 +288,7 @@ function refreshPlugin() {
   bridge?.refresh()
 }
 
-watch([() => route.value.meta.pluginId, () => userStore.token], () => {
+watch([() => route.value.meta?.pluginId, () => userStore.token], () => {
   if (!userStore.token) {
     cleanup(true)
     error.value = t('pluginAdmin:interface.yourSessionHasExpiredSignInAgain')
@@ -299,7 +301,7 @@ watch(
 )
 
 // 主题状态保存在根元素的属性中，变更时通知插件。
-let themeObserver
+let themeObserver: MutationObserver | undefined
 function activate() {
   if (active) return
   active = true

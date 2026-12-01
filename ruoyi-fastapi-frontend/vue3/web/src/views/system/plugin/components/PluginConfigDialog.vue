@@ -42,11 +42,13 @@
         >
           <el-switch
             v-if="item.type === 'boolean'"
-            v-model="configForm.values[item.key]"
+            :model-value="configForm.values[item.key] === true"
+            @update:model-value="setConfigValue(item.key, $event)"
           />
           <el-input-number
             v-else-if="item.type === 'number'"
-            v-model="configForm.values[item.key]"
+            :model-value="getNumberValue(item.key)"
+            @update:model-value="setConfigValue(item.key, $event)"
             :min="item.min ?? undefined"
             :max="item.max ?? undefined"
             :placeholder="getConfigInputPlaceholder(item)"
@@ -54,20 +56,22 @@
           />
           <el-select
             v-else-if="item.type === 'select'"
-            v-model="configForm.values[item.key]"
+            :model-value="getSelectValue(item.key)"
+            @update:model-value="setConfigValue(item.key, $event)"
             :placeholder="getConfigInputPlaceholder(item)"
             class="plugin-config-control"
           >
             <el-option
               v-for="option in item.options || []"
               :key="String(option.value)"
-              :label="option.label"
-              :value="option.value"
+              :label="option.label ?? undefined"
+              :value="option.value as NonNullable<JsonValue>"
             />
           </el-select>
           <template v-else-if="item.type === 'textarea' || item.type === 'json'">
             <el-input
-              v-model="configForm.values[item.key]"
+              :model-value="getTextValue(item.key)"
+              @update:model-value="setConfigValue(item.key, $event)"
               type="textarea"
               :rows="4"
               :placeholder="getConfigInputPlaceholder(item)"
@@ -88,7 +92,8 @@
           </template>
           <el-input
             v-else
-            v-model="configForm.values[item.key]"
+            :model-value="getTextValue(item.key)"
+            @update:model-value="setConfigValue(item.key, $event)"
             :type="isSecretConfigItem(item) ? 'password' : 'text'"
             :show-password="isSecretConfigItem(item)"
             :placeholder="getConfigInputPlaceholder(item)"
@@ -159,51 +164,46 @@
   </el-dialog>
 </template>
 
-<script setup name="PluginConfigDialog">
+<script setup lang="ts" name="PluginConfigDialog">
 import { t } from '@/i18n/adapter'
 import { useLocaleForm } from '@/composables/useLocaleForm'
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import type { FormInstance, FormItemRule } from 'element-plus'
+import type { JsonObject, JsonValue } from '@/types/api/contracts'
+import type { PluginConfigItem } from '@/types/api/system/plugin.operations'
 import PluginConfigStatus from './PluginConfigStatus.vue'
 
-const props = defineProps({
-  pluginId: { type: String, default: '' },
-  refreshKey: { type: Number, default: 0 },
-  modelValue: {
-    type: Boolean,
-    default: false,
-  },
-  title: {
-    type: String,
-    default: () => t('plugins:pluginConfiguration'),
-  },
-  items: {
-    type: Array,
-    default: () => [],
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-  formatConfigDefaultValue: {
-    type: Function,
-    required: true,
-  },
-  formatConfigConstraint: {
-    type: Function,
-    required: true,
-  },
-})
+const props = withDefaults(
+  defineProps<{
+    pluginId?: string
+    refreshKey?: number
+    modelValue?: boolean
+    title?: string
+    items?: PluginConfigItem[]
+    loading?: boolean
+    formatConfigDefaultValue: (item: PluginConfigItem) => string
+    formatConfigConstraint: (item: PluginConfigItem) => string
+  }>(),
+  {
+    pluginId: '',
+    refreshKey: 0,
+    modelValue: false,
+    title: () => t('plugins:pluginConfiguration'),
+    items: () => [],
+    loading: false,
+  }
+)
 
-const emit = defineEmits(['update:modelValue', 'submit'])
-const configRef = ref(null)
+const emit = defineEmits<{ 'update:modelValue': [value: boolean]; save: [values: JsonObject] }>()
+const configRef = ref<FormInstance>()
 useLocaleForm(configRef)
-const configForm = reactive({
+const configForm = reactive<{ values: Record<string, JsonValue | undefined> }>({
   values: {},
 })
 
 const configGroups = computed(() => {
-  const groups = new Map()
+  const groups = new Map<string, PluginConfigItem[]>()
   const sortedItems = [...props.items].sort((left, right) => {
     const leftGroup = left.group || 'default'
     const rightGroup = right.group || 'default'
@@ -222,7 +222,7 @@ const configGroups = computed(() => {
     if (!groups.has(groupName)) {
       groups.set(groupName, [])
     }
-    groups.get(groupName).push(item)
+    groups.get(groupName)?.push(item)
   })
   return Array.from(groups, ([name, items]) => ({ name, items }))
 })
@@ -238,6 +238,24 @@ watch(
   { immediate: true }
 )
 
+function setConfigValue(key: string, value: JsonValue | undefined) {
+  configForm.values[key] = value
+}
+
+function getNumberValue(key: string) {
+  const value = configForm.values[key]
+  return typeof value === 'number' ? value : undefined
+}
+
+function getTextValue(key: string) {
+  const value = configForm.values[key]
+  return typeof value === 'string' || typeof value === 'number' ? value : undefined
+}
+
+function getSelectValue(key: string) {
+  return configForm.values[key] ?? undefined
+}
+
 function submit() {
   configRef.value?.validate((valid) => {
     if (!valid) {
@@ -247,14 +265,16 @@ function submit() {
     try {
       values = buildConfigSubmitValues()
     } catch (error) {
-      ElMessage.error(error.message || t('plugins:invalidConfigurationFormat'))
+      ElMessage.error(
+        (error instanceof Error && error.message) || t('plugins:invalidConfigurationFormat')
+      )
       return
     }
-    emit('submit', values)
+    emit('save', values)
   })
 }
 
-function normalizeConfigValueForForm(item) {
+function normalizeConfigValueForForm(item: PluginConfigItem) {
   if (item.type !== 'json') {
     return item.value
   }
@@ -268,7 +288,7 @@ function normalizeConfigValueForForm(item) {
 }
 
 function buildConfigSubmitValues() {
-  return props.items.reduce((values, item) => {
+  return props.items.reduce<JsonObject>((values, item) => {
     const value = configForm.values[item.key]
     if (item.type === 'json' && typeof value === 'string' && value.trim()) {
       try {
@@ -278,13 +298,13 @@ function buildConfigSubmitValues() {
       }
       return values
     }
-    values[item.key] = value
+    if (value !== undefined) values[item.key] = value
     return values
   }, {})
 }
 
-function getConfigItemRules(item) {
-  const rules = []
+function getConfigItemRules(item: PluginConfigItem) {
+  const rules: FormItemRule[] = []
   if (item.required) {
     rules.push({
       required: true,
@@ -297,7 +317,7 @@ function getConfigItemRules(item) {
   if (item.type === 'number') {
     rules.push({ validator: buildNumberConfigValidator(item), trigger: 'change' })
   }
-  if (item.pattern && ['string', 'textarea', 'password'].includes(item.type)) {
+  if (item.pattern && ['string', 'textarea', 'password'].includes(item.type ?? '')) {
     rules.push({ validator: buildPatternConfigValidator(item), trigger: 'blur' })
   }
   if (item.type === 'json') {
@@ -306,12 +326,12 @@ function getConfigItemRules(item) {
   return rules
 }
 
-function isSecretConfigItem(item) {
-  return item.type === 'password' || item.secret
+function isSecretConfigItem(item: PluginConfigItem) {
+  return item.type === 'password' || item.secret === true
 }
 
-function buildNumberConfigValidator(item) {
-  return (_rule, value, callback) => {
+function buildNumberConfigValidator(item: PluginConfigItem) {
+  return (_rule: unknown, value: unknown, callback: (error?: Error) => void) => {
     if (value === undefined || value === null || value === '') {
       callback()
       return
@@ -333,14 +353,14 @@ function buildNumberConfigValidator(item) {
   }
 }
 
-function buildPatternConfigValidator(item) {
-  return (_rule, value, callback) => {
+function buildPatternConfigValidator(item: PluginConfigItem) {
+  return (_rule: unknown, value: unknown, callback: (error?: Error) => void) => {
     if (value === undefined || value === null || value === '') {
       callback()
       return
     }
     try {
-      if (!new RegExp(item.pattern).test(String(value))) {
+      if (!new RegExp(item.pattern ?? '').test(String(value))) {
         callback(new Error(t('plugins:invalidFormat')))
         return
       }
@@ -352,20 +372,20 @@ function buildPatternConfigValidator(item) {
   }
 }
 
-function validateJsonConfig(_rule, value, callback) {
+function validateJsonConfig(_rule: unknown, value: unknown, callback: (error?: Error) => void) {
   if (value === undefined || value === null || value === '') {
     callback()
     return
   }
   try {
-    JSON.parse(value)
+    JSON.parse(String(value))
     callback()
   } catch {
     callback(new Error(t('plugins:enterValidJSON')))
   }
 }
 
-function formatConfigJsonValue(item) {
+function formatConfigJsonValue(item: PluginConfigItem) {
   const value = configForm.values[item.key]
   if (value === undefined || value === null || value === '') {
     return
@@ -381,11 +401,11 @@ function formatConfigJsonValue(item) {
   }
 }
 
-function getConfigInputPlaceholder(item) {
+function getConfigInputPlaceholder(item: PluginConfigItem) {
   return item.placeholder || item.description || ''
 }
 
-function hasConfigMeta(item) {
+function hasConfigMeta(item: PluginConfigItem) {
   return Boolean(
     item.key ||
     item.required ||
@@ -395,9 +415,11 @@ function hasConfigMeta(item) {
   )
 }
 
-function formatConfigGroupLabel(groupName) {
-  const groupMap = {
-    default: () => t('plugins:basicConfiguration'),
+function formatConfigGroupLabel(groupName: string) {
+  const groupMap: Record<string, string> = {
+    get default() {
+      return t('plugins:basicConfiguration')
+    },
     get model() {
       return t('plugins:modelConfiguration')
     },

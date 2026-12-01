@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
-import { translationPatch, localizeOptions } from '../../src/i18n/entities.mjs'
-import { createLocaleRuntime } from '../../src/i18n/runtime.mjs'
-import { registerGeneratedResources } from '../../src/i18n/generated.mjs'
+import { translationPatch, localizeOptions } from '../../src/i18n/entities.ts'
+import { createLocaleRuntime } from '../../src/i18n/runtime.ts'
+import { registerGeneratedResources } from '../../src/i18n/generated.ts'
 
 const meta = JSON.parse(readFileSync(new URL('../../src/i18n/locale-meta.json', import.meta.url)))
 

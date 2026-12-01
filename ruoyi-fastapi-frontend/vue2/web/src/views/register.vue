@@ -107,14 +107,16 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { getCodeImg, register } from '@/api/login'
 import passwordRule from '@/utils/passwordRule'
 import defaultSettings from '@/settings'
 
-export default {
+export default defineComponent({
   mixins: [passwordRule],
   data() {
     return {
@@ -147,7 +149,7 @@ export default {
         confirmPassword: [
           { required: true, message: () => t('auth:register.confirmRequired'), trigger: 'blur' },
           {
-            validator: (rule, value, callback) => {
+            validator: (rule: unknown, value: string, callback: (error?: Error) => void) => {
               if (this.registerForm.password !== value) {
                 callback(new Error(t('auth:register.passwordMismatch')))
               } else {
@@ -170,12 +172,12 @@ export default {
         this.captchaEnabled = res.captchaEnabled === undefined ? true : res.captchaEnabled
         if (this.captchaEnabled) {
           this.codeUrl = 'data:image/gif;base64,' + res.img
-          this.registerForm.uuid = res.uuid
+          this.registerForm.uuid = res.uuid || ''
         }
       })
     },
     handleRegister() {
-      this.$refs.registerForm.validate((valid) => {
+      ;(this.$refs.registerForm as ElForm).validate((valid) => {
         if (valid) {
           this.loading = true
           register(this.registerForm)
@@ -199,7 +201,7 @@ export default {
       })
     },
   },
-}
+})
 </script>
 
 <style rel="stylesheet/scss" lang="scss" scoped>

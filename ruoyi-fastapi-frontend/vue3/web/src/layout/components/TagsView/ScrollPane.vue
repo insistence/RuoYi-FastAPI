@@ -1,7 +1,6 @@
 <template>
   <el-scrollbar
     ref="scrollContainer"
-    :vertical="false"
     class="scroll-container"
     @wheel.prevent="handleScroll"
   >
@@ -9,20 +8,21 @@
   </el-scrollbar>
 </template>
 
-<script setup>
+<script lang="ts" setup>
+import type { ScrollbarInstance } from 'element-plus'
+import type { VisitedView } from '@/types/router/types'
 import useTagsViewStore from '@/store/modules/tagsView'
 
 const tagAndTagSpacing = ref(4)
-const { proxy } = getCurrentInstance()
-
-const scrollWrapper = computed(() => proxy.$refs.scrollContainer.$refs.wrapRef)
-const emits = defineEmits(['scroll', 'updateArrows'])
+const scrollContainer = ref<ScrollbarInstance>()
+const scrollWrapper = computed(() => scrollContainer.value?.wrapRef)
+const emits = defineEmits<{ scroll: []; updateArrows: [] }>()
 
 onMounted(() => {
-  scrollWrapper.value.addEventListener('scroll', emitScroll, true)
+  scrollWrapper.value?.addEventListener('scroll', emitScroll, true)
 })
 onBeforeUnmount(() => {
-  scrollWrapper.value.removeEventListener('scroll', emitScroll)
+  scrollWrapper.value?.removeEventListener('scroll', emitScroll, true)
 })
 
 const emitScroll = () => {
@@ -30,21 +30,23 @@ const emitScroll = () => {
   emits('updateArrows')
 }
 
-function smoothScrollTo(target) {
-  const $scrollWrapper = scrollWrapper.value
+function smoothScrollTo(target: number) {
+  const wrap = scrollWrapper.value
+  if (!wrap) return
+  const $scrollWrapper: HTMLDivElement = wrap
   const start = $scrollWrapper.scrollLeft
   const distance = target - start
   const duration = 300
-  let startTime = null
+  let startTime: number | undefined
 
-  function ease(t, b, c, d) {
+  function ease(t: number, b: number, c: number, d: number) {
     t /= d / 2
     if (t < 1) return (c / 2) * t * t + b
     t--
     return (-c / 2) * (t * (t - 2) - 1) + b
   }
 
-  function step(timestamp) {
+  function step(timestamp: number) {
     if (!startTime) startTime = timestamp
     const elapsed = timestamp - startTime
     $scrollWrapper.scrollLeft = ease(elapsed, start, distance, duration)
@@ -59,20 +61,23 @@ function smoothScrollTo(target) {
   requestAnimationFrame(step)
 }
 
-function handleScroll(e) {
-  const eventDelta = e.wheelDelta || -e.deltaY * 40
+function handleScroll(e: WheelEvent) {
+  const legacyDelta = 'wheelDelta' in e && typeof e.wheelDelta === 'number' ? e.wheelDelta : 0
+  const eventDelta = legacyDelta || -e.deltaY * 40
   const $scrollWrapper = scrollWrapper.value
-  $scrollWrapper.scrollLeft = $scrollWrapper.scrollLeft + eventDelta / 4
+  if (!$scrollWrapper) return
+  $scrollWrapper.scrollLeft += eventDelta / 4
   emits('updateArrows')
 }
 
 const tagsViewStore = useTagsViewStore()
 const visitedViews = computed(() => tagsViewStore.visitedViews)
 
-function moveToTarget(currentTag) {
-  const $container = proxy.$refs.scrollContainer.$el
-  const $containerWidth = $container.offsetWidth
+function moveToTarget(currentTag: VisitedView) {
+  const container: unknown = scrollContainer.value?.$el
   const $scrollWrapper = scrollWrapper.value
+  if (!(container instanceof HTMLElement) || !$scrollWrapper) return
+  const $containerWidth = container.offsetWidth
 
   let firstTag = null
   let lastTag = null
@@ -87,20 +92,15 @@ function moveToTarget(currentTag) {
   } else if (lastTag === currentTag) {
     smoothScrollTo($scrollWrapper.scrollWidth - $containerWidth)
   } else {
-    const tagListDom = document.getElementsByClassName('tags-view-item')
+    const tagElements = [...container.querySelectorAll<HTMLElement>('.tags-view-item')]
     const currentIndex = visitedViews.value.findIndex((item) => item === currentTag)
-    let prevTag = null
-    let nextTag = null
-    for (const k in tagListDom) {
-      if (k !== 'length' && Object.hasOwnProperty.call(tagListDom, k)) {
-        if (tagListDom[k].dataset.path === visitedViews.value[currentIndex - 1].path) {
-          prevTag = tagListDom[k]
-        }
-        if (tagListDom[k].dataset.path === visitedViews.value[currentIndex + 1].path) {
-          nextTag = tagListDom[k]
-        }
-      }
-    }
+    const prevTag = tagElements.find(
+      (element) => element.dataset.path === visitedViews.value[currentIndex - 1]?.path
+    )
+    const nextTag = tagElements.find(
+      (element) => element.dataset.path === visitedViews.value[currentIndex + 1]?.path
+    )
+    if (!prevTag || !nextTag) return
 
     const afterNextTagOffsetLeft = nextTag.offsetLeft + nextTag.offsetWidth + tagAndTagSpacing.value
 
@@ -119,11 +119,13 @@ function scrollToStart() {
 
 function scrollToEnd() {
   const $scrollWrapper = scrollWrapper.value
+  if (!$scrollWrapper) return
   smoothScrollTo($scrollWrapper.scrollWidth - $scrollWrapper.clientWidth)
 }
 
 function getScrollState() {
   const $scrollWrapper = scrollWrapper.value
+  if (!$scrollWrapper) return { canLeft: false, canRight: false }
   return {
     canLeft: $scrollWrapper.scrollLeft > 0,
     canRight:

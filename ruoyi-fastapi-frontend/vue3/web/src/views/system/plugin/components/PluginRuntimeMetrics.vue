@@ -48,7 +48,8 @@
       </p>
       <el-alert
         v-if="
-          data.workerLimitReached || data.invalidSnapshots || data.staleSnapshots || droppedSeries
+          data.supported &&
+          (data.workerLimitReached || data.invalidSnapshots || data.staleSnapshots || droppedSeries)
         "
         :title="$t('plugins:someSamplesWereExcludedFromTheStatistics')"
         :description="
@@ -107,17 +108,18 @@
   </section>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { PluginMetricSeries, PluginRuntimeReport } from '@/types/api/system/plugin.types'
 import { t } from '@/i18n/adapter'
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { getPluginRuntimeMetrics } from '@/api/system/plugin'
 
 const props = defineProps({ pluginId: { type: String, default: '' } })
-const data = ref(null)
+const data = ref<PluginRuntimeReport | null>(null)
 const loading = ref(false)
 const error = ref('')
 const updatedAt = ref('')
-let controller
+let controller: AbortController | undefined
 let revision = 0
 const droppedSeries = computed(() =>
   (data.value?.workers || []).reduce((total, worker) => total + (worker.droppedSeries || 0), 0)
@@ -145,7 +147,7 @@ async function refresh() {
 }
 
 /** 将同一版本的调用计数与耗时展示为带文字标签的指标。 */
-function counters(row) {
+function counters(row: PluginMetricSeries) {
   return [
     {
       get label() {

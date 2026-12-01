@@ -42,17 +42,18 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
-export default {
+export default defineComponent({
   name: 'Page404',
   computed: {
     message() {
       return t('layout:error.notFound')
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

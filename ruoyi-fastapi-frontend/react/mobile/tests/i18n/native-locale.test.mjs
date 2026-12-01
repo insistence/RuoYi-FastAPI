@@ -1,18 +1,20 @@
+import { stripTypeScriptTypes } from 'node:module'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { createLocaleRuntime } from '../../src/i18n/runtime.mjs'
+import { createLocaleRuntime } from '../../src/i18n/runtime.ts'
 
 test('RN auto reads native language priority and rereads it after foregrounding', async () => {
   let nativeLocales = [{ languageTag: 'ja-JP' }, { languageTag: 'en-US' }]
   const source = readFileSync(
-    new URL('../../src/utils/deviceLocale.rn.js', import.meta.url),
+    new URL('../../src/utils/deviceLocale.rn.ts', import.meta.url),
     'utf8'
   )
   const getDeviceLocales = new Function(
     'getLocales',
-    source.replace(/^import .*\n/gm, '').replace('export function', 'function') +
-      '\nreturn getDeviceLocales'
+    stripTypeScriptTypes(source)
+      .replace(/^import .*\n/gm, '')
+      .replace('export function', 'function') + '\nreturn getDeviceLocales'
   )(() => {
     if (nativeLocales instanceof Error) throw nativeLocales
     return nativeLocales
@@ -40,9 +42,9 @@ test('RN auto reads native language priority and rereads it after foregrounding'
 })
 
 test('login validation retains the key instead of capturing an old fixed translator', async () => {
-  const source = readFileSync(new URL('../../src/pages/login.jsx', import.meta.url), 'utf8')
+  const source = readFileSync(new URL('../../src/pages/login.tsx', import.meta.url), 'utf8')
   const body = source.slice(
-    source.indexOf('  async function submit() {'),
+    source.indexOf('  async function submit('),
     source.indexOf('  return (')
   )
   const engine = createLocaleRuntime({
@@ -64,7 +66,14 @@ test('login validation retains the key instead of capturing an old fixed transla
     storage: { get() {}, set() {} },
   }).engine
   let error
-  const submit = new Function('lock', 'form', 'captcha', 'setError', 't', body + '\nreturn submit')(
+  const submit = new Function(
+    'lock',
+    'form',
+    'captcha',
+    'setError',
+    't',
+    stripTypeScriptTypes(body) + '\nreturn submit'
+  )(
     { current: false },
     { username: '', password: '', code: '' },
     { enabled: true },

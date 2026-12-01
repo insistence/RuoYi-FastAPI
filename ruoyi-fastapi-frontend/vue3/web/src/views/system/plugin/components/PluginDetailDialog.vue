@@ -6,7 +6,10 @@
     append-to-body
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <el-tabs v-model="activeTab">
+    <el-tabs
+      :model-value="activeTab"
+      @update:model-value="activeTab = String($event)"
+    >
       <el-tab-pane
         :label="$t('plugins:overview')"
         name="overview"
@@ -679,7 +682,9 @@
   </el-dialog>
 </template>
 
-<script setup name="PluginDetailDialog">
+<script setup lang="ts" name="PluginDetailDialog">
+import type { Plugin } from '@/types/api/system/plugin.types'
+import type { PluginConfigItem, PluginMigrationEntry } from '@/types/api/system/plugin.operations'
 import { t } from '@/i18n/adapter'
 import { computed, ref } from 'vue'
 import { getPluginReleaseView } from '@/utils/pluginReleaseFormatter'
@@ -687,47 +692,26 @@ import PluginRuntimeMetrics from './PluginRuntimeMetrics.vue'
 
 const activeTab = ref('overview')
 
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false,
-  },
-  detail: {
-    type: Object,
-    default: () => ({}),
-  },
-  getStatusLabel: {
-    type: Function,
-    required: true,
-  },
-  formatPluginTime: {
-    type: Function,
-    required: true,
-  },
-  formatConfigDefaultValue: {
-    type: Function,
-    required: true,
-  },
-  formatConfigConstraint: {
-    type: Function,
-    required: true,
-  },
-  migrationHistory: {
-    type: Array,
-    default: () => [],
-  },
-  migrationLoading: {
-    type: Boolean,
-    default: false,
-  },
-})
+const props = withDefaults(
+  defineProps<{
+    modelValue?: boolean
+    detail?: Partial<Plugin>
+    getStatusLabel: (status?: string | null) => string
+    formatPluginTime: (value?: string | null) => string
+    formatConfigDefaultValue: (item: Partial<PluginConfigItem>) => string
+    formatConfigConstraint: (item: Partial<PluginConfigItem>) => string
+    migrationHistory?: PluginMigrationEntry[]
+    migrationLoading?: boolean
+  }>(),
+  { modelValue: false, detail: () => ({}), migrationHistory: () => [], migrationLoading: false }
+)
 
-const emit = defineEmits([
-  'update:modelValue',
-  'repair',
-  'mark-migration-success',
-  'mark-migration-failed',
-])
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean]
+  repair: []
+  'mark-migration-success': [row: PluginMigrationEntry]
+  'mark-migration-failed': [row: PluginMigrationEntry]
+}>()
 
 const releaseView = computed(() => getPluginReleaseView(props.detail))
 
@@ -737,19 +721,19 @@ const detailDependencyRows = computed(() => {
     {
       kind: 'python',
       label: 'Python',
-      tagType: 'success',
+      tagType: 'success' as const,
       items: normalizeDetailItems(dependencies.python),
     },
     {
       kind: 'npm',
       label: 'npm',
-      tagType: 'primary',
+      tagType: 'primary' as const,
       items: normalizeDetailItems(dependencies.npm),
     },
     {
       kind: 'npmDev',
       label: 'npmDev',
-      tagType: 'warning',
+      tagType: 'warning' as const,
       items: normalizeDetailItems(dependencies.npmDev),
     },
   ]
@@ -771,22 +755,22 @@ const detailScriptRows = computed(() => {
   ]
 })
 
-function formatYesNo(value) {
+function formatYesNo(value?: boolean | null) {
   if (value === undefined || value === null) {
     return '-'
   }
   return value ? t('system:yes') : t('system:no')
 }
 
-function formatDetailTags(tags) {
+function formatDetailTags(tags?: string[] | null) {
   return Array.isArray(tags) && tags.length ? tags.join(', ') : '-'
 }
 
-function getFrontendDeliveryLabel(delivery) {
+function getFrontendDeliveryLabel(delivery?: { type?: string | null } | null) {
   if (!delivery) {
     return '-'
   }
-  const typeMap = {
+  const typeMap: Record<string, string> = {
     get none() {
       return t('plugins:noFrontendResources')
     },
@@ -797,15 +781,15 @@ function getFrontendDeliveryLabel(delivery) {
       return t('plugins:standaloneFrontendArtifact')
     },
   }
-  return typeMap[delivery.type] || delivery.type || '-'
+  return typeMap[delivery.type ?? ''] || delivery.type || '-'
 }
 
-function normalizeDetailItems(items) {
+function normalizeDetailItems(items?: string[] | null) {
   return Array.isArray(items) ? items.filter(Boolean) : []
 }
 
-function getMigrationStatusLabel(status) {
-  const statusMap = {
+function getMigrationStatusLabel(status?: string | null) {
+  const statusMap: Record<string, string> = {
     get running() {
       return t('plugins:runningInterrupted')
     },
@@ -819,24 +803,24 @@ function getMigrationStatusLabel(status) {
       return t('components:unknown')
     },
   }
-  return statusMap[status] || status || '-'
+  return statusMap[status ?? ''] || status || '-'
 }
 
-function getMigrationStatusTagType(status) {
-  const statusMap = {
+function getMigrationStatusTagType(status?: string | null) {
+  const statusMap: Record<string, 'warning' | 'success' | 'danger' | 'info'> = {
     running: 'warning',
     success: 'success',
     failed: 'danger',
     unknown: 'info',
   }
-  return statusMap[status] || 'info'
+  return statusMap[status ?? ''] || 'info'
 }
 
-function canMarkMigrationSuccess(row) {
-  return props.detail.source !== 'artifact' && ['running', 'failed'].includes(row?.status)
+function canMarkMigrationSuccess(row: PluginMigrationEntry) {
+  return props.detail.source !== 'artifact' && ['running', 'failed'].includes(row.status ?? '')
 }
 
-function canMarkMigrationFailed(row) {
+function canMarkMigrationFailed(row: PluginMigrationEntry) {
   return props.detail.source !== 'artifact' && row?.status === 'running'
 }
 </script>

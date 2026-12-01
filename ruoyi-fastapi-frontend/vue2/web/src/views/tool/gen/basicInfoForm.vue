@@ -67,14 +67,16 @@
   </el-form>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue'
+import type { GenTable } from '@/types/api/tool/gen.types'
 import { t } from '@/i18n/adapter'
 
-export default {
+export default defineComponent({
   props: {
     info: {
-      type: Object,
-      default: null,
+      type: Object as PropType<GenTable>,
+      required: true,
     },
   },
   data() {
@@ -103,5 +105,5 @@ export default {
       },
     }
   },
-}
+})
 </script>

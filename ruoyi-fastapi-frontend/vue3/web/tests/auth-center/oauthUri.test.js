@@ -4,7 +4,7 @@ import {
   splitRegisteredUris,
   validateRegisteredUri,
   validateRegisteredUriList,
-} from '../../src/utils/oauthUri.js'
+} from '../../src/utils/oauthUri.ts'
 
 assert.deepEqual(splitRegisteredUris('https://one.example/cb,\nhttps://two.example/cb'), [
   'https://one.example/cb',

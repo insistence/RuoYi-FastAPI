@@ -5,7 +5,7 @@
       v-model="open"
       width="800px"
       :close-on-click-modal="false"
-      :modal-append-to-body="false"
+      :append-to-body="false"
       @open="onOpen"
       @close="onClose"
     >
@@ -39,7 +39,8 @@
             >
               <template #append>
                 <el-select
-                  v-model="dataType"
+                  :model-value="dataType"
+                  @update:model-value="dataType = $event === 'number' ? 'number' : 'string'"
                   :style="{ width: '100px' }"
                 >
                   <el-option
@@ -47,7 +48,6 @@
                     :key="index"
                     :label="item.label"
                     :value="item.value"
-                    :disabled="item.disabled"
                   />
                 </el-select>
               </template>
@@ -68,11 +68,13 @@
     </el-dialog>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
+import type { FormInstance } from 'element-plus'
+import type { FieldOption } from '@/types/utils/generator/types'
 import { t } from '@/i18n/adapter'
-const open = defineModel()
-const emit = defineEmits(['confirm'])
-const formData = ref({
+const open = defineModel<boolean>({ default: false })
+const emit = defineEmits<{ commit: [item: FieldOption] }>()
+const formData = ref<{ label?: string; value?: string | number; id?: number }>({
   label: undefined,
   value: undefined,
 })
@@ -112,7 +114,7 @@ const dataTypeOptions = ref([
   },
 ])
 const id = ref(100)
-const treeNodeForm = ref()
+const treeNodeForm = ref<FormInstance>()
 
 function onOpen() {
   formData.value = {
@@ -126,10 +128,10 @@ function onClose() {
 }
 
 function handelConfirm() {
-  treeNodeForm.value.validate((valid) => {
+  treeNodeForm.value?.validate((valid) => {
     if (!valid) return
     if (dataType.value === 'number') {
-      formData.value.value = parseFloat(formData.value.value)
+      formData.value.value = Number.parseFloat(String(formData.value.value ?? ''))
     }
     formData.value.id = id.value++
     emit('commit', formData.value)

@@ -121,7 +121,8 @@
             :label="$t('tools:formGrid')"
           >
             <el-slider
-              v-model="activeData.span"
+              :model-value="activeData.span"
+              @update:model-value="updateSpan"
               :max="24"
               :min="1"
               :marks="{ 12: '' }"
@@ -160,7 +161,10 @@
             v-if="activeData.align !== undefined"
             :label="$t('tools:verticalAlignment')"
           >
-            <el-radio-group v-model="activeData.align">
+            <el-radio-group
+              :model-value="activeData.align"
+              @update:model-value="updateAlignment"
+            >
               <el-radio-button label="top" />
               <el-radio-button label="middle" />
               <el-radio-button label="bottom" />
@@ -171,7 +175,8 @@
             :label="$t('tools:labelWidth')"
           >
             <el-input
-              v-model.number="activeData.labelWidth"
+              :model-value="activeData.labelWidth"
+              @update:model-value="activeData.labelWidth = $event === '' ? null : Number($event)"
               type="number"
               :placeholder="$t('tools:enterLabelWidth')"
             />
@@ -191,7 +196,7 @@
             :label="$t('tools:defaultValue')"
           >
             <el-input
-              :value="setDefaultValue(activeData.defaultValue)"
+              :model-value="setDefaultValue(activeData.defaultValue)"
               :placeholder="$t('tools:enterDefaultValue')"
               @input="onDefaultValueInput"
             />
@@ -201,10 +206,10 @@
             :label="$t('tools:minimumSelections')"
           >
             <el-input-number
-              :value="activeData.min"
+              :model-value="activeData.min"
               :min="0"
               :placeholder="$t('tools:minimumSelections')"
-              @input="$set(activeData, 'min', $event ? $event : undefined)"
+              @update:model-value="activeData.min = $event ?? undefined"
             />
           </el-form-item>
           <el-form-item
@@ -212,10 +217,10 @@
             :label="$t('tools:maximumSelections')"
           >
             <el-input-number
-              :value="activeData.max"
+              :model-value="activeData.max"
               :min="0"
               :placeholder="$t('tools:maximumSelections')"
-              @input="$set(activeData, 'max', $event ? $event : undefined)"
+              @update:model-value="activeData.max = $event ?? undefined"
             />
           </el-form-item>
           <el-form-item
@@ -340,7 +345,12 @@
             v-if="activeData.tag === 'el-input-number'"
             :label="$t('tools:buttonPosition')"
           >
-            <el-radio-group v-model="activeData['controls-position']">
+            <el-radio-group
+              :model-value="activeData['controls-position']"
+              @update:model-value="
+                activeData['controls-position'] = typeof $event === 'string' ? $event : undefined
+              "
+            >
               <el-radio-button label="">{{ $t('layout:size.default') }}</el-radio-button>
               <el-radio-button label="right">{{ $t('tools:right') }}</el-radio-button>
             </el-radio-group>
@@ -350,10 +360,11 @@
             :label="$t('tools:maximumInputLength')"
           >
             <el-input
-              v-model="activeData.maxlength"
+              :model-value="activeData.maxlength"
+              @update:model-value="activeData.maxlength = $event === '' ? null : Number($event)"
               :placeholder="$t('tools:enterCharacterLimit')"
             >
-              <template slot="append">{{ $t('tools:characters') }}</template>
+              <template #append>{{ $t('tools:characters') }}</template>
             </el-input>
           </el-form-item>
           <el-form-item
@@ -379,7 +390,7 @@
             :label="$t('tools:onValue')"
           >
             <el-input
-              :value="setDefaultValue(activeData['active-value'])"
+              :model-value="setDefaultValue(activeData['active-value'])"
               :placeholder="$t('tools:enterOnValue')"
               @input="onSwitchValueInput($event, 'active-value')"
             />
@@ -389,7 +400,7 @@
             :label="$t('tools:offValue')"
           >
             <el-input
-              :value="setDefaultValue(activeData['inactive-value'])"
+              :model-value="setDefaultValue(activeData['inactive-value'])"
               :placeholder="$t('tools:enterOffValue')"
               @input="onSwitchValueInput($event, 'inactive-value')"
             />
@@ -466,27 +477,28 @@
             :label="$t('tools:fileSize')"
           >
             <el-input
-              v-model.number="activeData.fileSize"
+              :model-value="activeData.fileSize"
+              @update:model-value="activeData.fileSize = $event === '' ? undefined : Number($event)"
               :placeholder="$t('tools:enterFileSize')"
             >
-              <el-select
-                slot="append"
-                v-model="activeData.sizeUnit"
-                :style="{ width: '66px' }"
-              >
-                <el-option
-                  label="KB"
-                  value="KB"
-                />
-                <el-option
-                  label="MB"
-                  value="MB"
-                />
-                <el-option
-                  label="GB"
-                  value="GB"
-                />
-              </el-select>
+              <template #append
+                ><el-select
+                  v-model="activeData.sizeUnit"
+                  :style="{ width: '66px' }"
+                >
+                  <el-option
+                    label="KB"
+                    value="KB"
+                  />
+                  <el-option
+                    label="MB"
+                    value="MB"
+                  />
+                  <el-option
+                    label="GB"
+                    value="GB"
+                  /> </el-select
+              ></template>
             </el-input>
           </el-form-item>
           <el-form-item
@@ -504,7 +516,10 @@
             :label="$t('tools:listType')"
           >
             <el-radio-group
-              v-model="activeData['list-type']"
+              :model-value="activeData['list-type']"
+              @update:model-value="
+                activeData['list-type'] = typeof $event === 'string' ? $event : undefined
+              "
               size="small"
             >
               <el-radio-button label="text"> text </el-radio-button>
@@ -532,7 +547,7 @@
             />
           </el-form-item>
           <el-form-item
-            v-if="activeData['picker-options'] !== undefined"
+            v-if="activeData['picker-options']"
             :label="$t('tools:timeRange')"
           >
             <el-input
@@ -545,13 +560,16 @@
             :label="$t('tools:timeFormat')"
           >
             <el-input
-              :value="activeData.format"
+              :model-value="activeData.format"
               :placeholder="$t('tools:enterTimeFormat')"
               @input="setTimeValue($event)"
             />
           </el-form-item>
           <template
-            v-if="['el-checkbox-group', 'el-radio-group', 'el-select'].indexOf(activeData.tag) > -1"
+            v-if="
+              ['el-checkbox-group', 'el-radio-group', 'el-select'].indexOf(activeData.tag ?? '') >
+              -1
+            "
           >
             <el-divider>{{ $t('tools:options') }}</el-divider>
             <draggable
@@ -577,12 +595,12 @@
                   <el-input
                     :placeholder="$t('tools:optionValue')"
                     size="small"
-                    :value="element.value"
+                    :model-value="setDefaultValue(element.value)"
                     @input="setOptionValue(element, $event)"
                   />
                   <div
                     class="close-btn select-line-icon"
-                    @click="activeData.options.splice(index, 1)"
+                    @click="activeData.options?.splice(index, 1)"
                   >
                     <el-icon>
                       <Remove />
@@ -605,11 +623,14 @@
             <el-divider />
           </template>
 
-          <template v-if="['el-cascader'].indexOf(activeData.tag) > -1">
+          <template v-if="['el-cascader'].indexOf(activeData.tag ?? '') > -1">
             <el-divider>{{ $t('tools:options') }}</el-divider>
             <el-form-item :label="$t('tools:dataType')">
               <el-radio-group
-                v-model="activeData.dataType"
+                :model-value="activeData.dataType"
+                @update:model-value="
+                  activeData.dataType = typeof $event === 'string' ? $event : undefined
+                "
                 size="small"
               >
                 <el-radio-button label="dynamic">{{ $t('tools:dynamicData') }}</el-radio-button>
@@ -664,7 +685,12 @@
             v-if="activeData.optionType !== undefined"
             :label="$t('tools:optionStyle')"
           >
-            <el-radio-group v-model="activeData.optionType">
+            <el-radio-group
+              :model-value="activeData.optionType"
+              @update:model-value="
+                activeData.optionType = typeof $event === 'string' ? $event : undefined
+              "
+            >
               <el-radio-button label="default">{{ $t('layout:size.default') }}</el-radio-button>
               <el-radio-button label="button">{{ $t('system:button') }}</el-radio-button>
             </el-radio-group>
@@ -673,27 +699,37 @@
             v-if="activeData['active-color'] !== undefined"
             :label="$t('tools:onColor')"
           >
-            <el-color-picker v-model="activeData['active-color']" />
+            <el-color-picker
+              :model-value="activeData['active-color']"
+              @update:model-value="activeData['active-color'] = $event"
+            />
           </el-form-item>
           <el-form-item
             v-if="activeData['inactive-color'] !== undefined"
             :label="$t('tools:offColor')"
           >
-            <el-color-picker v-model="activeData['inactive-color']" />
+            <el-color-picker
+              :model-value="activeData['inactive-color']"
+              @update:model-value="activeData['inactive-color'] = $event"
+            />
           </el-form-item>
 
           <el-form-item
             v-if="activeData['allow-half'] !== undefined"
             :label="$t('tools:allowHalfSelection')"
           >
-            <el-switch v-model="activeData['allow-half']" />
+            <el-switch
+              :model-value="activeData['allow-half']"
+              @update:model-value="activeData['allow-half'] = $event === true"
+            />
           </el-form-item>
           <el-form-item
             v-if="activeData['show-text'] !== undefined"
             :label="$t('tools:helperText')"
           >
             <el-switch
-              v-model="activeData['show-text']"
+              :model-value="activeData['show-text']"
+              @update:model-value="activeData['show-text'] = $event === true"
               @change="rateTextChange"
             />
           </el-form-item>
@@ -702,7 +738,8 @@
             :label="$t('tools:showScore')"
           >
             <el-switch
-              v-model="activeData['show-score']"
+              :model-value="activeData['show-score']"
+              @update:model-value="activeData['show-score'] = $event === true"
               @change="rateScoreChange"
             />
           </el-form-item>
@@ -710,14 +747,18 @@
             v-if="activeData['show-stops'] !== undefined"
             :label="$t('tools:showStepMarkers')"
           >
-            <el-switch v-model="activeData['show-stops']" />
+            <el-switch
+              :model-value="activeData['show-stops']"
+              @update:model-value="activeData['show-stops'] = $event === true"
+            />
           </el-form-item>
           <el-form-item
             v-if="activeData.range !== undefined"
             :label="$t('tools:rangeSelection')"
           >
             <el-switch
-              v-model="activeData.range"
+              :model-value="activeData.range"
+              @update:model-value="activeData.range = $event === true"
               @change="rangeChange"
             />
           </el-form-item>
@@ -725,7 +766,10 @@
             v-if="activeData.border !== undefined && activeData.optionType === 'default'"
             :label="$t('tools:showBorder')"
           >
-            <el-switch v-model="activeData.border" />
+            <el-switch
+              :model-value="activeData.border"
+              @update:model-value="activeData.border = $event === true"
+            />
           </el-form-item>
           <el-form-item
             v-if="activeData.tag === 'el-color-picker'"
@@ -754,7 +798,12 @@
             "
             :label="$t('tools:optionSize')"
           >
-            <el-radio-group v-model="activeData.size">
+            <el-radio-group
+              :model-value="activeData.size"
+              @update:model-value="
+                activeData.size = typeof $event === 'string' ? $event : undefined
+              "
+            >
               <el-radio-button label="large">{{ $t('layout:size.large') }}</el-radio-button>
               <el-radio-button label="default">{{ $t('layout:size.default') }}</el-radio-button>
               <el-radio-button label="small">{{ $t('tools:small') }}</el-radio-button>
@@ -764,80 +813,117 @@
             v-if="activeData['show-word-limit'] !== undefined"
             :label="$t('tools:characterCount')"
           >
-            <el-switch v-model="activeData['show-word-limit']" />
+            <el-switch
+              :model-value="activeData['show-word-limit']"
+              @update:model-value="activeData['show-word-limit'] = $event === true"
+            />
           </el-form-item>
           <el-form-item
             v-if="activeData.tag === 'el-input-number'"
             :label="$t('tools:strictStepSize')"
           >
-            <el-switch v-model="activeData['step-strictly']" />
+            <el-switch
+              :model-value="activeData['step-strictly']"
+              @update:model-value="activeData['step-strictly'] = $event === true"
+            />
           </el-form-item>
           <el-form-item
-            v-if="activeData.tag === 'el-cascader'"
+            v-if="activeData.tag === 'el-cascader' && activeData.props"
             :label="$t('tools:multipleSelection')"
           >
-            <el-switch v-model="activeData.props.props.multiple" />
+            <el-switch
+              :model-value="activeData.props.props.multiple"
+              @update:model-value="activeData.props.props.multiple = $event === true"
+            />
           </el-form-item>
           <el-form-item
             v-if="activeData.tag === 'el-cascader'"
             :label="$t('tools:showFullPath')"
           >
-            <el-switch v-model="activeData['show-all-levels']" />
+            <el-switch
+              :model-value="activeData['show-all-levels']"
+              @update:model-value="activeData['show-all-levels'] = $event === true"
+            />
           </el-form-item>
           <el-form-item
             v-if="activeData.tag === 'el-cascader'"
             :label="$t('tools:filterable')"
           >
-            <el-switch v-model="activeData.filterable" />
+            <el-switch
+              :model-value="activeData.filterable"
+              @update:model-value="activeData.filterable = $event === true"
+            />
           </el-form-item>
           <el-form-item
             v-if="activeData.clearable !== undefined"
             :label="$t('tools:clearable')"
           >
-            <el-switch v-model="activeData.clearable" />
+            <el-switch
+              :model-value="activeData.clearable"
+              @update:model-value="activeData.clearable = $event === true"
+            />
           </el-form-item>
           <el-form-item
             v-if="activeData.showTip !== undefined"
             :label="$t('tools:showTooltip')"
           >
-            <el-switch v-model="activeData.showTip" />
+            <el-switch
+              :model-value="activeData.showTip"
+              @update:model-value="activeData.showTip = $event === true"
+            />
           </el-form-item>
           <el-form-item
             v-if="activeData.multiple !== undefined"
             :label="$t('tools:multipleFiles')"
           >
-            <el-switch v-model="activeData.multiple" />
+            <el-switch
+              :model-value="activeData.multiple"
+              @update:model-value="activeData.multiple = $event === true"
+            />
           </el-form-item>
           <el-form-item
             v-if="activeData['auto-upload'] !== undefined"
             :label="$t('tools:autoUpload')"
           >
-            <el-switch v-model="activeData['auto-upload']" />
+            <el-switch
+              :model-value="activeData['auto-upload']"
+              @update:model-value="activeData['auto-upload'] = $event === true"
+            />
           </el-form-item>
           <el-form-item
             v-if="activeData.readonly !== undefined"
             :label="$t('tools:readOnly')"
           >
-            <el-switch v-model="activeData.readonly" />
+            <el-switch
+              :model-value="activeData.readonly"
+              @update:model-value="activeData.readonly = $event === true"
+            />
           </el-form-item>
           <el-form-item
             v-if="activeData.disabled !== undefined"
             :label="$t('tools:disabled')"
           >
-            <el-switch v-model="activeData.disabled" />
+            <el-switch
+              :model-value="activeData.disabled"
+              @update:model-value="activeData.disabled = $event === true"
+            />
           </el-form-item>
           <el-form-item
             v-if="activeData.tag === 'el-select'"
             :label="$t('tools:searchable')"
           >
-            <el-switch v-model="activeData.filterable" />
+            <el-switch
+              :model-value="activeData.filterable"
+              @update:model-value="activeData.filterable = $event === true"
+            />
           </el-form-item>
           <el-form-item
             v-if="activeData.tag === 'el-select'"
             :label="$t('tools:multipleSelection')"
           >
             <el-switch
-              v-model="activeData.multiple"
+              :model-value="activeData.multiple"
+              @update:model-value="activeData.multiple = $event === true"
               @change="multipleChange"
             />
           </el-form-item>
@@ -845,7 +931,10 @@
             v-if="activeData.required !== undefined"
             :label="$t('tools:requiredLabel')"
           >
-            <el-switch v-model="activeData.required" />
+            <el-switch
+              :model-value="activeData.required"
+              @update:model-value="activeData.required = $event === true"
+            />
           </el-form-item>
 
           <template v-if="activeData.layoutTree">
@@ -879,7 +968,7 @@
             >
               <span
                 class="close-btn"
-                @click="activeData.regList.splice(index, 1)"
+                @click="activeData.regList?.splice(index, 1)"
               >
                 <el-icon>
                   <Close />
@@ -939,7 +1028,10 @@
             />
           </el-form-item>
           <el-form-item :label="$t('tools:formSize')">
-            <el-radio-group v-model="formConf.size">
+            <el-radio-group
+              :model-value="formConf.size"
+              @update:model-value="updateFormSize"
+            >
               <el-radio-button value="large">{{ $t('tools:builder.sizeLarge') }}</el-radio-button>
               <el-radio-button value="default">{{
                 $t('tools:builder.sizeDefault')
@@ -948,7 +1040,10 @@
             </el-radio-group>
           </el-form-item>
           <el-form-item :label="$t('tools:labelAlignment')">
-            <el-radio-group v-model="formConf.labelPosition">
+            <el-radio-group
+              :model-value="formConf.labelPosition"
+              @update:model-value="updateLabelPosition"
+            >
               <el-radio-button value="left">{{ $t('tools:builder.alignLeft') }}</el-radio-button>
               <el-radio-button value="right">{{ $t('tools:builder.alignRight') }}</el-radio-button>
               <el-radio-button value="top">{{ $t('tools:builder.alignTop') }}</el-radio-button>
@@ -956,32 +1051,42 @@
           </el-form-item>
           <el-form-item :label="$t('tools:labelWidth')">
             <el-input-number
-              v-model="formConf.labelWidth"
+              :model-value="formConf.labelWidth"
+              @update:model-value="formConf.labelWidth = $event ?? 0"
               :placeholder="$t('tools:labelWidth')"
             />
           </el-form-item>
           <el-form-item :label="$t('tools:gridGap')">
             <el-input-number
-              v-model="formConf.gutter"
+              :model-value="formConf.gutter"
+              @update:model-value="formConf.gutter = $event ?? 0"
               :min="0"
               :placeholder="$t('tools:gridGap')"
             />
           </el-form-item>
           <el-form-item :label="$t('tools:disableForm')">
-            <el-switch v-model="formConf.disabled" />
+            <el-switch
+              :model-value="formConf.disabled"
+              @update:model-value="formConf.disabled = $event === true"
+            />
           </el-form-item>
           <el-form-item :label="$t('tools:formButtons')">
-            <el-switch v-model="formConf.formBtns" />
+            <el-switch
+              :model-value="formConf.formBtns"
+              @update:model-value="formConf.formBtns = $event === true"
+            />
           </el-form-item>
           <el-form-item :label="$t('tools:showBordersOfUnselectedComponents')">
-            <el-switch v-model="formConf.unFocusedComponentBorder" />
+            <el-switch
+              :model-value="formConf.unFocusedComponentBorder"
+              @update:model-value="formConf.unFocusedComponentBorder = $event === true"
+            />
           </el-form-item>
         </el-form>
       </el-scrollbar>
     </div>
     <icons-dialog
       v-model="iconsVisible"
-      :current="activeData[currentIconModel]"
       @select="setIcon"
     />
     <treeNode-dialog
@@ -991,16 +1096,20 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { RenderContentFunction } from 'element-plus'
+import type { FieldConfig, FieldOption, FormConfig } from '@/types/utils/generator/types'
+
 import { t } from '@/i18n/adapter'
-import draggable from 'vuedraggable/dist/vuedraggable.common'
+import { OptionDraggable as draggable } from '@/utils/generator/draggable'
 import { isNumberStr } from '@/utils/index'
-import IconsDialog from './IconsDialog'
-import TreeNodeDialog from './TreeNodeDialog'
+import IconsDialog from './IconsDialog.vue'
+import TreeNodeDialog from './TreeNodeDialog.vue'
 import { inputComponents, selectComponents } from '@/utils/generator/config'
 
-const { proxy } = getCurrentInstance()
-const dateTimeFormat = {
+type ChangeValue = string | number | boolean | undefined
+type IconModel = 'prefix-icon' | 'suffix-icon'
+const dateTimeFormat: Record<string, string> = {
   date: 'YYYY-MM-DD',
   week: 'YYYY 第 ww 周',
   month: 'YYYY-MM',
@@ -1010,18 +1119,14 @@ const dateTimeFormat = {
   monthrange: 'YYYY-MM',
   datetimerange: 'YYYY-MM-DD HH:mm:ss',
 }
-const props = defineProps({
-  showField: Boolean,
-  activeData: Object,
-  formConf: Object,
-})
+const props = defineProps<{ showField?: boolean; activeData: FieldConfig; formConf: FormConfig }>()
 
 const data = reactive({
-  currentTab: 'field',
-  currentNode: null,
+  currentTab: 'field' as string | number,
+  currentNode: null as FieldOption[] | null,
   dialogVisible: false,
   iconsVisible: false,
-  currentIconModel: null,
+  currentIconModel: 'prefix-icon' as IconModel,
   dateTypeOptions: [
     {
       get label() {
@@ -1119,8 +1224,9 @@ const data = reactive({
     },
   ],
   layoutTreeProps: {
-    label(data, node) {
-      return data.componentName || `${data.label}: ${data.vModel}`
+    label(data: unknown) {
+      const field = data as FieldConfig
+      return field.componentName || `${field.label}: ${field.vModel}`
     },
   },
 })
@@ -1167,28 +1273,28 @@ const tagList = ref([
   },
 ])
 
-const emit = defineEmits(['tag-change'])
+const emit = defineEmits<{ 'tag-change': [field: FieldConfig] }>()
 
 function addReg() {
-  props.activeData.regList.push({
+  props.activeData.regList?.push({
     pattern: '',
     message: '',
   })
 }
 function addSelectItem() {
-  props.activeData.options.push({
+  props.activeData.options?.push({
     label: '',
     value: '',
   })
 }
 
 function addTreeItem() {
-  ++proxy.idGlobal
   dialogVisible.value = true
-  currentNode.value = props.activeData.options
+  currentNode.value = props.activeData.options ?? null
 }
 
-function renderContent(h, { node, data, store }) {
+const renderContent: RenderContentFunction = (h, { node, data }) => {
+  const item = data as FieldOption
   return h(
     'div',
     {
@@ -1207,7 +1313,7 @@ function renderContent(h, { node, data, store }) {
             icon: 'Plus',
             underline: false,
             onClick: () => {
-              append(data)
+              append(item)
             },
           }),
           h(resolveComponent('el-link'), {
@@ -1216,7 +1322,7 @@ function renderContent(h, { node, data, store }) {
             underline: false,
             style: 'margin-left: 5px;',
             onClick: () => {
-              remove(node, data)
+              remove(node.parent?.data, item)
             },
           }),
         ]
@@ -1224,112 +1330,129 @@ function renderContent(h, { node, data, store }) {
     ]
   )
 }
-function append(data) {
+function append(data: FieldOption) {
   if (!data.children) {
     data.children = []
   }
   dialogVisible.value = true
   currentNode.value = data.children
 }
-function remove(node, data) {
-  const { parent } = node
-  const children = parent.data.children || parent.data
-  const index = children.findIndex((d) => d.id === data.id)
-  children.splice(index, 1)
+function remove(parent: unknown, item: FieldOption) {
+  const parentNode = parent as FieldOption | FieldOption[] | undefined
+  const children = Array.isArray(parentNode) ? parentNode : parentNode?.children
+  const index = children?.indexOf(item) ?? -1
+  if (index >= 0) children?.splice(index, 1)
 }
-function addNode(data) {
-  currentNode.value.push(data)
+function addNode(data: FieldOption) {
+  currentNode.value?.push(data)
 }
 
-function setOptionValue(item, val) {
+function setOptionValue(item: FieldOption, val: string) {
   item.value = isNumberStr(val) ? +val : val
 }
-function setDefaultValue(val) {
+function setDefaultValue(val: FieldConfig['defaultValue']): string | number {
   if (Array.isArray(val)) {
     return val.join(',')
   }
-  if (['string', 'number'].indexOf(val) > -1) {
+  if (typeof val === 'string' || typeof val === 'number') {
     return val
   }
   if (typeof val === 'boolean') {
     return `${val}`
   }
-  return val
+  return ''
 }
 
-function onDefaultValueInput(str) {
+function onDefaultValueInput(str: string) {
   if (Array.isArray(props.activeData.defaultValue)) {
     // 数组
     props.activeData.defaultValue = str.split(',').map((val) => (isNumberStr(val) ? +val : val))
   } else if (['true', 'false'].indexOf(str) > -1) {
     // 布尔
-    props.activeData.defaultValue = JSON.parse(str)
+    props.activeData.defaultValue = str === 'true'
   } else {
     // 字符串和数字
     props.activeData.defaultValue = isNumberStr(str) ? +str : str
   }
 }
 
-function onSwitchValueInput(val, name) {
+function onSwitchValueInput(val: string, name: 'active-value' | 'inactive-value') {
   if (['true', 'false'].indexOf(val) > -1) {
-    props.activeData[name] = JSON.parse(val)
+    props.activeData[name] = val === 'true'
   } else {
     props.activeData[name] = isNumberStr(val) ? +val : val
   }
 }
 
-function setTimeValue(val, type) {
+function setTimeValue(val: string, type?: string) {
   const valueFormat = type === 'week' ? dateTimeFormat.date : val
   props.activeData.defaultValue = null
   props.activeData['value-format'] = valueFormat
   props.activeData.format = val
 }
 
-function spanChange(val) {
-  props.formConf.span = val
+function spanChange(val: number | number[]) {
+  if (typeof val === 'number') props.formConf.span = val
 }
 
-function multipleChange(val) {
+function updateSpan(value: number | number[]) {
+  if (typeof value === 'number') props.activeData.span = value
+}
+
+function updateAlignment(value: ChangeValue) {
+  if (value === 'top' || value === 'middle' || value === 'bottom') props.activeData.align = value
+}
+
+function updateFormSize(value: ChangeValue) {
+  if (value === 'large' || value === 'small' || value === 'default') props.formConf.size = value
+}
+
+function updateLabelPosition(value: ChangeValue) {
+  if (value === 'left' || value === 'right' || value === 'top') props.formConf.labelPosition = value
+}
+
+function multipleChange(val: ChangeValue) {
   props.activeData.defaultValue = val ? [] : ''
 }
 
-function dateTypeChange(val) {
-  setTimeValue(dateTimeFormat[val], val)
+function dateTypeChange(val: ChangeValue) {
+  if (typeof val === 'string' && dateTimeFormat[val]) setTimeValue(dateTimeFormat[val], val)
 }
 
-function rangeChange(val) {
+function rangeChange(val: ChangeValue) {
   props.activeData.defaultValue = val
-    ? [props.activeData.min, props.activeData.max]
+    ? [props.activeData.min ?? 0, props.activeData.max ?? 100]
     : props.activeData.min
 }
 
-function rateTextChange(val) {
+function rateTextChange(val: ChangeValue) {
   if (val) props.activeData['show-score'] = false
 }
 
-function rateScoreChange(val) {
+function rateScoreChange(val: ChangeValue) {
   if (val) props.activeData['show-text'] = false
 }
 
-function colorFormatChange(val) {
+function colorFormatChange(val: ChangeValue) {
+  if (typeof val !== 'string') return
   props.activeData.defaultValue = null
   props.activeData['show-alpha'] = val.indexOf('a') > -1
   props.activeData.renderKey = +new Date() // 更新renderKey,重新渲染该组件
 }
 
-function openIconsDialog(model) {
+function openIconsDialog(model: IconModel) {
   iconsVisible.value = true
   currentIconModel.value = model
 }
 
-function setIcon(val) {
+function setIcon(val: string) {
   props.activeData[currentIconModel.value] = val
 }
 
-function tagChange(tagIcon) {
+function tagChange(tagIcon: ChangeValue) {
   let target = inputComponents.find((item) => item.tagIcon === tagIcon)
   if (!target) target = selectComponents.find((item) => item.tagIcon === tagIcon)
-  emit('tag-change', target)
+  if (target) emit('tag-change', target)
 }
 </script>
 

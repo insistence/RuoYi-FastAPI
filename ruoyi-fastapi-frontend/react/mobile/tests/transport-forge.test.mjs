@@ -7,7 +7,7 @@ import {
   constants,
   createDecipheriv,
 } from 'node:crypto'
-import forge, { primeForgeRandomBytes } from '../src/utils/transportForge.js'
+import forge, { primeForgeRandomBytes } from '../src/utils/transportForge.ts'
 test('mobile RSA-OAEP/AES-GCM interoperates with native crypto', () => {
   const pair = generateKeyPairSync('rsa', { modulusLength: 2048 })
   const aes = randomBytes(32)

@@ -23,9 +23,9 @@
       <router-link
         v-for="tag in visitedViews"
         :key="tag.path"
-        :data-path="tag.path"
+        v-bind="{ 'data-path': tag.path }"
         :class="{ active: isActive(tag), 'has-icon': tagsIcon }"
-        :to="{ path: tag.path, query: tag.query, fullPath: tag.fullPath }"
+        :to="{ path: tag.path, query: tag.query }"
         class="tags-view-item"
         :style="tagActiveStyle(tag)"
         @click.middle="!isAffix(tag) ? closeSelectedTag(tag) : ''"
@@ -156,9 +156,11 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
+import type { AppRouteRecord, VisitedView } from '@/types/router/types'
+import tab from '@/plugins/tab'
 import { resolveRouteTitle } from '@/i18n/adapter'
-import ScrollPane from './ScrollPane'
+import ScrollPane from './ScrollPane.vue'
 import { getNormalPath } from '@/utils/ruoyi'
 import useTagsViewStore from '@/store/modules/tagsView'
 import useSettingsStore from '@/store/modules/settings'
@@ -167,14 +169,13 @@ import usePermissionStore from '@/store/modules/permission'
 const visible = ref(false)
 const top = ref(0)
 const left = ref(0)
-const selectedTag = ref({})
-const affixTags = ref([])
-const scrollPaneRef = ref(null)
+const selectedTag = ref<VisitedView>()
+const affixTags = ref<VisitedView[]>([])
+const scrollPaneRef = ref<InstanceType<typeof ScrollPane>>()
 const canScrollLeft = ref(false)
 const canScrollRight = ref(false)
 const isFullscreen = ref(false)
 
-const { proxy } = getCurrentInstance()
 const route = useRoute()
 const router = useRouter()
 const settingsStore = useSettingsStore()
@@ -187,7 +188,7 @@ const tagsViewPersist = computed(() => useSettingsStore().tagsViewPersist)
 const tagsViewStyle = computed(() => useSettingsStore().tagsViewStyle)
 
 // 下拉菜单针对当前激活的 tag
-const selectedDropdownTag = computed(() => visitedViews.value.find((v) => isActive(v)) || {})
+const selectedDropdownTag = computed(() => visitedViews.value.find((v) => isActive(v)))
 
 watch(route, () => {
   addTags()
@@ -216,11 +217,12 @@ onMounted(() => {
   document.addEventListener('fullscreenchange', onFullscreenChange)
 })
 onBeforeUnmount(() => {
+  document.body.removeEventListener('click', closeMenu)
   window.removeEventListener('resize', updateArrowState)
   document.removeEventListener('fullscreenchange', onFullscreenChange)
 })
 
-function getTagTitle(tag) {
+function getTagTitle(tag: VisitedView) {
   if (typeof tag.customTitle === 'string') return tag.customTitle
   const current = router.resolve(
     tag.fullPath || { path: tag.path, query: tag.query, hash: tag.hash }
@@ -228,43 +230,31 @@ function getTagTitle(tag) {
   return resolveRouteTitle(current.meta.title || current.meta.titleKey ? current : tag)
 }
 
-function isActive(r) {
+function isActive(r: VisitedView) {
   return r.path === route.path
 }
-function tagActiveStyle(tag) {
+function tagActiveStyle(tag: VisitedView) {
   if (!isActive(tag) || tagsViewStyle.value !== 'card') return {}
   return {
     'background-color': theme.value,
     'border-color': theme.value,
   }
 }
-function isAffix(tag) {
-  return tag && tag.meta && tag.meta.affix
+function isAffix(tag: VisitedView | undefined) {
+  return tag?.meta.affix === true
 }
 function isFirstView() {
-  try {
-    const tag =
-      selectedTag.value && selectedTag.value.fullPath
-        ? selectedTag.value
-        : selectedDropdownTag.value
-    return tag.fullPath === '/index' || tag.fullPath === visitedViews.value[1].fullPath
-  } catch (err) {
-    return false
-  }
+  const tag = selectedTag.value ?? selectedDropdownTag.value
+  return Boolean(
+    tag && (tag.fullPath === '/index' || tag.fullPath === visitedViews.value[1]?.fullPath)
+  )
 }
 function isLastView() {
-  try {
-    const tag =
-      selectedTag.value && selectedTag.value.fullPath
-        ? selectedTag.value
-        : selectedDropdownTag.value
-    return tag.fullPath === visitedViews.value[visitedViews.value.length - 1].fullPath
-  } catch (err) {
-    return false
-  }
+  const tag = selectedTag.value ?? selectedDropdownTag.value
+  return Boolean(tag && tag.fullPath === visitedViews.value.at(-1)?.fullPath)
 }
-function filterAffixTags(routes, basePath = '') {
-  let tags = []
+function filterAffixTags(routes: AppRouteRecord[], basePath = ''): VisitedView[] {
+  const tags: VisitedView[] = []
   routes.forEach((route) => {
     if (route.meta && route.meta.affix) {
       const tagPath = getNormalPath(basePath + '/' + route.path)
@@ -278,7 +268,7 @@ function filterAffixTags(routes, basePath = '') {
     if (route.children) {
       const tempTags = filterAffixTags(route.children, route.path)
       if (tempTags.length >= 1) {
-        tags = [...tags, ...tempTags]
+        tags.push(...tempTags)
       }
     }
   })
@@ -306,7 +296,7 @@ function moveToCurrentTag() {
   nextTick(() => {
     for (const r of visitedViews.value) {
       if (r.path === route.path) {
-        scrollPaneRef.value.moveToTarget(r)
+        scrollPaneRef.value?.moveToTarget(r)
         if (r.fullPath !== route.fullPath) {
           useTagsViewStore().updateVisitedView(route)
         }
@@ -316,11 +306,11 @@ function moveToCurrentTag() {
 }
 function scrollLeft() {
   if (!canScrollLeft.value) return
-  scrollPaneRef.value.scrollToStart()
+  scrollPaneRef.value?.scrollToStart()
 }
 function scrollRight() {
   if (!canScrollRight.value) return
-  scrollPaneRef.value.scrollToEnd()
+  scrollPaneRef.value?.scrollToEnd()
 }
 function updateArrowState() {
   nextTick(() => {
@@ -333,7 +323,7 @@ function updateArrowState() {
 }
 function toggleFullscreen() {
   if (!document.fullscreenElement) {
-    const appMain = document.querySelector('.app-main')
+    const appMain = document.querySelector<HTMLElement>('.app-main')
     if (appMain) {
       appMain.requestFullscreen()
     }
@@ -343,13 +333,13 @@ function toggleFullscreen() {
 }
 function onFullscreenChange() {
   isFullscreen.value = !!document.fullscreenElement
-  const appMain = document.querySelector('.app-main')
+  const appMain = document.querySelector<HTMLElement>('.app-main')
   if (appMain && !settingsStore.isDark) {
     appMain.style.backgroundColor = document.fullscreenElement ? '#fff' : ''
     appMain.style.overflowY = document.fullscreenElement ? 'auto' : ''
   }
 }
-function handleDropdownCommand(command) {
+function handleDropdownCommand(command: unknown) {
   const tag = selectedDropdownTag.value
   selectedTag.value = tag
   switch (command) {
@@ -376,48 +366,50 @@ function handleDropdownCommand(command) {
       break
   }
 }
-function refreshSelectedTag(view) {
-  proxy.$tab.refreshPage(view)
+function refreshSelectedTag(view?: VisitedView) {
+  tab.refreshPage(view)
   if (route.meta.link) {
     useTagsViewStore().delIframeView(route)
   }
 }
-function closeSelectedTag(view) {
-  proxy.$tab.closePage(view).then(({ visitedViews }) => {
+function closeSelectedTag(view?: VisitedView) {
+  if (!view) return
+  tab.closePage(view).then(({ visitedViews }) => {
     if (isActive(view)) {
       toLastView(visitedViews, view)
     }
   })
 }
 function closeRightTags() {
-  proxy.$tab.closeRightPage(selectedTag.value).then((visitedViews) => {
+  tab.closeRightPage(selectedTag.value).then((visitedViews) => {
     if (!visitedViews.find((i) => i.fullPath === route.fullPath)) {
       toLastView(visitedViews)
     }
   })
 }
 function closeLeftTags() {
-  proxy.$tab.closeLeftPage(selectedTag.value).then((visitedViews) => {
+  tab.closeLeftPage(selectedTag.value).then((visitedViews) => {
     if (!visitedViews.find((i) => i.fullPath === route.fullPath)) {
       toLastView(visitedViews)
     }
   })
 }
 function closeOthersTags() {
-  router.push(selectedTag.value).catch(() => {})
-  proxy.$tab.closeOtherPage(selectedTag.value).then(() => {
+  if (!selectedTag.value) return
+  router.push(selectedTag.value.fullPath).catch(() => {})
+  tab.closeOtherPage(selectedTag.value).then(() => {
     moveToCurrentTag()
   })
 }
-function closeAllTags(view) {
-  proxy.$tab.closeAllPage().then(({ visitedViews }) => {
+function closeAllTags(view?: VisitedView) {
+  tab.closeAllPage().then(({ visitedViews }) => {
     if (affixTags.value.some((tag) => tag.path === route.path)) {
       return
     }
     toLastView(visitedViews, view)
   })
 }
-function toLastView(visitedViews, view) {
+function toLastView(visitedViews: VisitedView[], view?: VisitedView) {
   const latestView = visitedViews.slice(-1)[0]
   if (latestView) {
     router.push(latestView.fullPath)
@@ -429,7 +421,7 @@ function toLastView(visitedViews, view) {
     }
   }
 }
-function openMenu(tag, e) {
+function openMenu(tag: VisitedView, e: MouseEvent) {
   left.value = e.clientX
   top.value = e.clientY
   visible.value = true

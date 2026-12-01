@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 
-import { resolvePluginViewPath } from '../../src/utils/pluginViewResolver.js'
+import { resolvePluginViewPath } from '../../src/utils/pluginViewResolver.ts'
+import { resolvePluginViewPath as legacyResolver } from '../../src/utils/pluginViewResolver.js'
 
+assert.equal(legacyResolver, resolvePluginViewPath)
 assert.equal(resolvePluginViewPath('plugin/demo/index'), '../../../plugins/demo/views/index.vue')
 assert.equal(
   resolvePluginViewPath('/plugin/demo/detail/list'),

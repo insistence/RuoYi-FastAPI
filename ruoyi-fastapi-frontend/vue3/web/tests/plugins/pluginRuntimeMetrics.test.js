@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { testLocale } from '../i18n/localeFixture.mjs'
 import { readFileSync } from 'node:fs'
 import { compileScript, parse } from '@vue/compiler-sfc'
+import { transformSync } from 'esbuild'
 import { computed, effectScope, nextTick, reactive, ref, watch } from 'vue'
 
 // 执行组件的真实监听与请求逻辑，只替换网络边界和卸载钩子。
@@ -23,7 +24,7 @@ const setup = new Function(
   'onBeforeUnmount',
   'defineProps',
   'getPluginRuntimeMetrics',
-  `${script}\nreturn { data, loading, error, refresh }`
+  `${transformSync(script, { loader: 'ts' }).code}\nreturn { data, loading, error, refresh }`
 )
 const props = reactive({ pluginId: 'first_plugin' })
 const requests = []

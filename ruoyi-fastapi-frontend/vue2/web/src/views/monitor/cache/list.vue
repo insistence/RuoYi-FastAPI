@@ -46,7 +46,7 @@
               align="center"
               class-name="small-padding fixed-width"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-button
                   size="mini"
                   type="text"
@@ -96,7 +96,7 @@
               align="center"
               class-name="small-padding fixed-width"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-button
                   size="mini"
                   type="text"
@@ -181,7 +181,13 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { CacheInfo } from '@/types/api/monitor/cache.types'
+interface CacheKeyRow {
+  key: string
+}
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import {
@@ -193,13 +199,13 @@ import {
   clearCacheAll,
 } from '@/api/monitor/cache'
 
-export default {
+export default defineComponent({
   name: 'CacheList',
   data() {
     return {
-      cacheNames: [],
-      cacheKeys: [],
-      cacheForm: {},
+      cacheNames: [] as CacheInfo[],
+      cacheKeys: [] as string[],
+      cacheForm: {} as CacheInfo,
       loading: true,
       subLoading: false,
       nowCacheName: '',
@@ -224,7 +230,8 @@ export default {
       this.$modal.msgSuccess(t('monitor:messages.cacheListRefreshed'))
     },
     /** 清理指定名称缓存 */
-    handleClearCacheName(row) {
+    handleClearCacheName(row: CacheInfo) {
+      if (!row.cacheName) return
       clearCacheName(row.cacheName).then((response) => {
         this.$modal.msgSuccess(
           t('monitor:confirmation.cacheValueCleared', { value0: row.cacheName })
@@ -233,9 +240,9 @@ export default {
       })
     },
     /** 查询缓存键名列表 */
-    getCacheKeys(row) {
+    getCacheKeys(row?: CacheInfo) {
       const cacheName = row !== undefined ? row.cacheName : this.nowCacheName
-      if (cacheName === '') {
+      if (!cacheName) {
         return
       }
       this.subLoading = true
@@ -251,22 +258,22 @@ export default {
       this.$modal.msgSuccess(t('monitor:messages.keyListRefreshed'))
     },
     /** 清理指定键名缓存 */
-    handleClearCacheKey(cacheKey) {
+    handleClearCacheKey(cacheKey: string) {
       clearCacheKey(cacheKey).then((response) => {
         this.$modal.msgSuccess(t('monitor:confirmation.cacheKeyValueCleared', { value0: cacheKey }))
         this.getCacheKeys()
       })
     },
     /** 列表前缀去除 */
-    nameFormatter(row) {
-      return row.cacheName.replace(':', '')
+    nameFormatter(row: CacheInfo) {
+      return (row.cacheName || '').replace(':', '')
     },
     /** 键名前缀去除 */
-    keyFormatter(cacheKey) {
+    keyFormatter(cacheKey: string) {
       return cacheKey.replace(this.nowCacheName, '')
     },
     /** 查询缓存内容详细 */
-    handleCacheValue(cacheKey) {
+    handleCacheValue(cacheKey: string) {
       getCacheValue(this.nowCacheName, cacheKey).then((response) => {
         this.cacheForm = response.data
       })
@@ -278,5 +285,5 @@ export default {
       })
     },
   },
-}
+})
 </script>

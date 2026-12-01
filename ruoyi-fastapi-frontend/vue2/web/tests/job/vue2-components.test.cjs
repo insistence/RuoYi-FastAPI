@@ -1,13 +1,8 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
-const fs = require('node:fs')
 const path = require('node:path')
-const vm = require('node:vm')
-const { createRequire } = require('node:module')
 const Vue = require('vue')
-const { transformSync } = require('@babel/core')
-const compiler = require('vue/compiler-sfc')
-const transformModules = require('@babel/plugin-transform-modules-commonjs')
+const { createLoader: createModuleLoader } = require('../support/load-module.cjs')
 
 const sourceRoot = path.resolve(__dirname, '../../src')
 const settle = async () => {
@@ -18,58 +13,7 @@ const normalize = (value) => JSON.parse(JSON.stringify(value))
 
 // Exercise real Vue 2 instances; API and browser resources are isolated per test.
 function createLoader(mocks = {}, globals = {}) {
-  const locale = require('../i18n/test-runtime.cjs')
-  mocks = { '@/i18n': locale, '@/i18n/adapter': locale, ...mocks }
-  const cache = new Map()
-  function load(filename) {
-    filename = path.resolve(filename)
-    if (!path.extname(filename)) {
-      filename = ['.js', '.vue', '/index.js', '/index.vue']
-        .map((suffix) => filename + suffix)
-        .find(fs.existsSync)
-    }
-    if (cache.has(filename)) return cache.get(filename).exports
-    let source = fs.readFileSync(filename, 'utf8')
-    if (filename.endsWith('.vue')) {
-      const descriptor = compiler.parse({ source, filename })
-      assert.ok(descriptor.script || descriptor.scriptSetup, filename)
-      // Vue 2.7 supports the setup components already present in this project.
-      source = descriptor.scriptSetup
-        ? compiler.compileScript(descriptor, { id: filename }).content
-        : descriptor.script.content
-    }
-    const code = transformSync(source, {
-      filename,
-      configFile: false,
-      babelrc: false,
-      plugins: [transformModules],
-    }).code
-    const module = { exports: {} }
-    cache.set(filename, module)
-    const nativeRequire = createRequire(filename)
-    const requireModule = (specifier) => {
-      if (Object.prototype.hasOwnProperty.call(mocks, specifier)) return mocks[specifier]
-      if (specifier.startsWith('@/')) return load(path.resolve(sourceRoot, specifier.slice(2)))
-      if (specifier.startsWith('.')) return load(path.resolve(path.dirname(filename), specifier))
-      return nativeRequire(specifier)
-    }
-    vm.runInNewContext(
-      code,
-      {
-        module,
-        exports: module.exports,
-        require: requireModule,
-        console,
-        setTimeout,
-        clearTimeout,
-        AbortController,
-        Intl,
-        ...globals,
-      },
-      { filename }
-    )
-    return module.exports
-  }
+  const load = createModuleLoader(mocks, globals)
   return (relative) => {
     const result = load(path.join(sourceRoot, relative))
     return result.default || result
@@ -105,7 +49,7 @@ function deferred() {
 }
 
 test('Vue 2 computed date text reacts immediately to account timezone changes', async () => {
-  const time = createLoader()('utils/time.js')
+  const time = createLoader()('utils/time.ts')
   time.setUserTimezone('America/New_York')
   const instance = new Vue({
     computed: {
@@ -204,7 +148,7 @@ test('Job log initializes from stable IDs and follows route and display timezone
       },
     },
   })
-  const time = load('utils/time.js')
+  const time = load('utils/time.ts')
   time.setUserTimezone('UTC')
   const route = Vue.observable({ params: { jobId: '7' }, query: { executionId: 'exec-1' } })
   const component = load('views/monitor/job/log.vue')
@@ -379,7 +323,7 @@ test('Native job form uses callback validation, submits typed fields and retains
         this.$store = { state: { user: { appTimezone: 'Asia/Shanghai' } } }
         this.$modal = { msg: (message) => notices.push(message), msgSuccess: assert.fail }
       },
-      component.beforeCreate,
+      ...(component.beforeCreate ? [component.beforeCreate] : []),
     ],
     methods: { ...component.methods, resetForm() {} },
   })

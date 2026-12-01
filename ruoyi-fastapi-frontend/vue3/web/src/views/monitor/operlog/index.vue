@@ -248,7 +248,7 @@
             link
             type="primary"
             icon="View"
-            @click="handleDetail(scope.row, scope.index)"
+            @click="handleDetail(scope.row)"
             v-hasPermi="['monitor:operlog:query']"
             >{{ $t('monitor:details') }}</el-button
           >
@@ -271,42 +271,40 @@
   </div>
 </template>
 
-<script setup name="Operlog">
+<script setup lang="ts" name="Operlog">
+import type { OperLog, OperLogPageQuery } from '@/types/api/monitor/log.types'
+import type { TableInstance } from 'element-plus'
 import { t } from '@/i18n/adapter'
 import { getDisplayTimezone } from '@/utils/time'
-import OperlogDetail from './detail'
+import OperlogDetail from './detail.vue'
 import { list, delOperlog, cleanOperlog } from '@/api/monitor/operlog'
 
-const { proxy } = getCurrentInstance()
+const proxy = getCurrentInstance()!.proxy!
 const { sys_oper_type, sys_common_status } = proxy.useDict('sys_oper_type', 'sys_common_status')
 
-const operlogList = ref([])
+const operlogList = ref<OperLog[]>([])
+const operlogRef = ref<TableInstance>()
 const detailVisible = ref(false)
 const loading = ref(true)
-const detailRow = ref({})
+const detailRow = ref<OperLog>({})
 const showSearch = ref(true)
-const ids = ref([])
+const ids = ref<number[]>([])
 const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
 const title = ref('')
-const dateRange = ref([])
-const defaultSort = ref({ prop: 'operTime', order: 'descending' })
+const dateRange = ref<[string, string] | []>([])
+const defaultSort = ref({ prop: 'operTime', order: 'descending' as const })
 
-const data = reactive({
-  form: {},
-  queryParams: {
-    pageNum: 1,
-    pageSize: 10,
-    operIp: undefined,
-    title: undefined,
-    operName: undefined,
-    businessType: undefined,
-    status: undefined,
-  },
+const queryParams = ref<OperLogPageQuery>({
+  pageNum: 1,
+  pageSize: 10,
+  operIp: undefined,
+  title: undefined,
+  operName: undefined,
+  businessType: undefined,
+  status: undefined,
 })
-
-const { queryParams, form } = toRefs(data)
 
 /** 查询登录日志 */
 function getList() {
@@ -327,27 +325,28 @@ function resetQuery() {
   dateRange.value = []
   proxy.resetForm('queryRef')
   queryParams.value.pageNum = 1
-  proxy.$refs['operlogRef'].sort(defaultSort.value.prop, defaultSort.value.order)
+  operlogRef.value?.sort(defaultSort.value.prop, defaultSort.value.order)
 }
 /** 多选框选中数据 */
-function handleSelectionChange(selection) {
-  ids.value = selection.map((item) => item.operId)
+function handleSelectionChange(selection: OperLog[]) {
+  ids.value = selection.map((item) => item.operId).filter((id): id is number => id != null)
   multiple.value = !selection.length
 }
 /** 排序触发事件 */
-function handleSortChange(column, prop, order) {
-  queryParams.value.orderByColumn = column.prop
-  queryParams.value.isAsc = column.order
+function handleSortChange(column: { prop: string | null; order: string | null }) {
+  queryParams.value.orderByColumn = column.prop ?? undefined
+  queryParams.value.isAsc =
+    column.order === 'ascending' || column.order === 'descending' ? column.order : undefined
   getList()
 }
 /** 详细按钮操作 */
-function handleDetail(row) {
+function handleDetail(row: OperLog) {
   detailRow.value = row
   detailVisible.value = true
 }
 /** 删除按钮操作 */
-function handleDelete(row) {
-  const operIds = row.operId || ids.value
+function handleDelete(row?: OperLog) {
+  const operIds = row?.operId || ids.value
   proxy.$modal
     .confirm(t('system:confirmation.deleteIds', { ids: operIds }))
     .then(function () {

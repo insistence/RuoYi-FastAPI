@@ -189,7 +189,7 @@
         prop="installedVersion"
         width="110"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ scope.row.installedVersion || '-' }}</span>
         </template>
       </el-table-column>
@@ -198,7 +198,7 @@
         align="center"
         width="90"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tooltip
             :content="getEnabledSwitchTooltip(scope.row)"
             :disabled="!isEnabledSwitchBlocked(scope.row)"
@@ -224,7 +224,7 @@
         prop="status"
         width="110"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tag :type="getStatusTagType(scope.row.status)">{{
             getStatusLabel(scope.row.status)
           }}</el-tag>
@@ -255,7 +255,7 @@
         prop="updateTime"
         width="165"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ formatPluginTime(scope.row.updateTime) }}</span>
         </template>
       </el-table-column>
@@ -266,7 +266,7 @@
         fixed="right"
         class-name="small-padding fixed-width"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <div class="plugin-action-buttons">
             <el-tooltip
               :content="$t('common:details')"
@@ -608,7 +608,10 @@
               </el-form-item>
             </el-form>
             <el-alert
-              v-if="operationLogRetentionResult.matchedCount !== undefined"
+              v-if="
+                operationLogRetentionResult &&
+                operationLogRetentionResult.matchedCount !== undefined
+              "
               :title="formatRetentionMessage(operationLogRetentionResult)"
               :type="operationLogRetentionResult.deletedCount ? 'success' : 'info'"
               show-icon
@@ -657,16 +660,14 @@
               width="90"
               align="center"
             >
-              <template slot-scope="scope">{{
-                formatPluginOperation(scope.row.operation)
-              }}</template>
+              <template #default="scope">{{ formatPluginOperation(scope.row.operation) }}</template>
             </el-table-column>
             <el-table-column
               :label="$t('common:status')"
               width="90"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag :type="getOperationLogStatusTagType(scope.row.status)">{{
                   getOperationLogStatusLabel(scope.row.status)
                 }}</el-tag>
@@ -677,7 +678,7 @@
               min-width="180"
               :show-overflow-tooltip="true"
             >
-              <template slot-scope="scope">{{
+              <template #default="scope">{{
                 formatPlanDependencies(scope.row.pluginIds)
               }}</template>
             </el-table-column>
@@ -686,28 +687,28 @@
               width="70"
               align="center"
             >
-              <template slot-scope="scope">{{ getSummaryCount(scope.row, 'succeeded') }}</template>
+              <template #default="scope">{{ getSummaryCount(scope.row, 'succeeded') }}</template>
             </el-table-column>
             <el-table-column
               :label="$t('common:failed')"
               width="70"
               align="center"
             >
-              <template slot-scope="scope">{{ getSummaryCount(scope.row, 'failed') }}</template>
+              <template #default="scope">{{ getSummaryCount(scope.row, 'failed') }}</template>
             </el-table-column>
             <el-table-column
               :label="$t('common:createdTime')"
               width="170"
               align="center"
             >
-              <template slot-scope="scope">{{ parseTime(scope.row.createTime) }}</template>
+              <template #default="scope">{{ parseTime(scope.row.createTime) }}</template>
             </el-table-column>
             <el-table-column
               :label="$t('common:actions')"
               width="70"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tooltip
                   :content="$t('common:details')"
                   placement="top"
@@ -831,7 +832,7 @@
               width="90"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag :type="getValidationLevelTagType(scope.row.level)">{{
                   getValidationLevelLabel(scope.row.level)
                 }}</el-tag>
@@ -875,7 +876,7 @@
               width="80"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag :type="scope.row.enabled ? 'success' : 'info'">{{
                   scope.row.enabled ? $t('common:yes') : $t('common:no')
                 }}</el-tag>
@@ -887,14 +888,14 @@
               width="80"
               align="center"
             >
-              <template slot-scope="scope">{{ formatNullable(scope.row.count) }}</template>
+              <template #default="scope">{{ formatNullable(scope.row.count) }}</template>
             </el-table-column>
             <el-table-column
               :label="$t('common:status')"
               min-width="160"
               :show-overflow-tooltip="true"
             >
-              <template slot-scope="scope">{{ formatActionPlanState(scope.row) }}</template>
+              <template #default="scope">{{ formatActionPlanState(scope.row) }}</template>
             </el-table-column>
           </el-table>
         </el-tab-pane>
@@ -922,7 +923,7 @@
               width="90"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag :type="getPlanReadyTagType(scope.row.ready)">{{
                   scope.row.ready ? $t('common:yes') : $t('common:no')
                 }}</el-tag>
@@ -933,7 +934,7 @@
               min-width="200"
               :show-overflow-tooltip="true"
             >
-              <template slot-scope="scope">{{
+              <template #default="scope">{{
                 formatPlanDependencies(scope.row.dependencies)
               }}</template>
             </el-table-column>
@@ -957,16 +958,14 @@
               width="90"
               align="center"
             >
-              <template slot-scope="scope">{{
-                formatPluginOperation(scope.row.operation)
-              }}</template>
+              <template #default="scope">{{ formatPluginOperation(scope.row.operation) }}</template>
             </el-table-column>
             <el-table-column
               :label="$t('common:status')"
               width="90"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag :type="scope.row.ok ? 'success' : 'danger'">{{
                   scope.row.status || '-'
                 }}</el-tag>
@@ -978,7 +977,7 @@
               width="90"
               align="center"
             >
-              <template slot-scope="scope">{{ formatNullable(scope.row.durationMs) }}ms</template>
+              <template #default="scope">{{ formatNullable(scope.row.durationMs) }}ms</template>
             </el-table-column>
             <el-table-column
               :label="$t('pluginAdmin:messages.failedStep')"
@@ -986,7 +985,7 @@
               width="150"
               :show-overflow-tooltip="true"
             >
-              <template slot-scope="scope">{{ getExecutedFailedStep(scope.row) }}</template>
+              <template #default="scope">{{ getExecutedFailedStep(scope.row) }}</template>
             </el-table-column>
             <el-table-column
               :label="$t('common:description')"
@@ -1026,7 +1025,7 @@
               width="80"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag :type="scope.row.secret ? 'warning' : 'info'">{{
                   scope.row.secret ? $t('common:yes') : $t('common:no')
                 }}</el-tag>
@@ -1116,11 +1115,11 @@
 
       <el-tabs>
         <el-tab-pane
-          v-if="actionResult.error"
+          v-if="actionError"
           :label="$t('pluginAdmin:messages.errorDetails')"
         >
           <el-alert
-            :title="actionResult.error.message || $t('pluginAdmin:messages.pluginOperationFailed')"
+            :title="actionError.message || $t('pluginAdmin:messages.pluginOperationFailed')"
             type="error"
             show-icon
             :closable="false"
@@ -1140,7 +1139,7 @@
                 : pendingAction.label || '-'
             }}</el-descriptions-item>
             <el-descriptions-item :label="$t('pluginAdmin:messages.failedStep')">{{
-              actionResult.failedStep || actionResult.error.failedStep || '-'
+              actionResult.failedStep || actionError.failedStep || '-'
             }}</el-descriptions-item>
             <el-descriptions-item
               v-if="actionResult.migrationRecovery"
@@ -1158,13 +1157,13 @@
               :label="$t('common:suggestion')"
               :span="2"
               >{{
-                actionResult.error.suggestion ||
+                actionError.suggestion ||
                 $t('pluginAdmin:expression.reviewBackendLogsOrRunTheChecksAgain')
               }}</el-descriptions-item
             >
           </el-descriptions>
           <el-input
-            :value="formatJson(actionResult.error.raw)"
+            :value="formatJson(actionError.raw)"
             type="textarea"
             :rows="10"
             readonly
@@ -1188,7 +1187,7 @@
               width="80"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag :type="scope.row.enabled ? 'success' : 'info'">{{
                   scope.row.enabled ? $t('common:yes') : $t('common:no')
                 }}</el-tag>
@@ -1199,7 +1198,7 @@
               width="90"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag
                   v-if="scope.row.ok !== undefined"
                   :type="scope.row.ok ? 'success' : 'danger'"
@@ -1219,7 +1218,7 @@
               width="80"
               align="center"
             >
-              <template slot-scope="scope">{{ formatNullable(scope.row.count) }}</template>
+              <template #default="scope">{{ formatNullable(scope.row.count) }}</template>
             </el-table-column>
           </el-table>
         </el-tab-pane>
@@ -1235,7 +1234,7 @@
               width="90"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag :type="getValidationLevelTagType(scope.row.level)">
                   {{ getValidationLevelLabel(scope.row.level) }}
                 </el-tag>
@@ -1258,7 +1257,7 @@
               width="90"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag :type="getDependencyTagType(scope.row)">{{
                   formatDependencyInstalled(scope.row)
                 }}</el-tag>
@@ -1269,7 +1268,7 @@
               width="100"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag :type="getDependencyTagType(scope.row)">{{
                   formatDependencyVersionSatisfied(scope.row)
                 }}</el-tag>
@@ -1295,7 +1294,7 @@
               width="90"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag :type="getValidationLevelTagType(scope.row.level)">
                   {{ getValidationLevelLabel(scope.row.level) }}
                 </el-tag>
@@ -1339,7 +1338,7 @@
               width="90"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag :type="getValidationLevelTagType(scope.row.level)">
                   {{ getValidationLevelLabel(scope.row.level) }}
                 </el-tag>
@@ -1377,7 +1376,7 @@
               width="90"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag :type="getValidationLevelTagType(scope.row.level)">
                   {{ getValidationLevelLabel(scope.row.level) }}
                 </el-tag>
@@ -1431,10 +1430,34 @@
   </div>
 </template>
 
-<script setup name="Plugin">
+<script setup name="Plugin" lang="ts">
+import type { DictData } from '@/types/api/system/dict.types'
+import type {
+  Plugin,
+  PluginOperationLogDetail,
+  PluginOperationLogRetentionResult,
+  PluginPageQuery,
+  PluginOperationLogPageQuery,
+} from '@/types/api/system/plugin.types'
+import type {
+  PluginExecutedAction,
+  PluginMigrationEntry,
+  PluginConfigItem,
+  PluginDependencyPayload,
+  PluginDiagnosticPayload,
+  PluginBatchOperation,
+  PluginActionPayload,
+  PluginCapability,
+  PluginDependencyPolicy,
+  PluginDependencyItem,
+  PluginBatchPayload,
+  PluginConfigOption,
+  PluginActionItem,
+} from '@/types/api/system/plugin.operations'
+import type { JsonValue } from '@/types/api/contracts'
+import { isAxiosError } from 'axios'
 import { t } from '@/i18n/adapter'
-
-import { computed, getCurrentInstance, reactive, ref, toRefs } from 'vue'
+import { computed, getCurrentInstance, reactive, ref, shallowRef, toRefs } from 'vue'
 import {
   batchPlugins,
   checkPlugin,
@@ -1479,14 +1502,22 @@ import {
   normalizePluginPlanResponse,
 } from '@/utils/pluginPlanFormatter'
 
-const { proxy } = getCurrentInstance()
-const plugin_operation_type = ref([])
+interface PendingAction {
+  type: 'install' | 'upgrade' | 'uninstall' | 'purge'
+  pluginId: string
+  pluginName?: string | null
+  label: string
+}
+type Paged<T> = T & { pageNum: number; pageSize: number }
+
+const { proxy } = getCurrentInstance()!
+const plugin_operation_type = ref<Array<{ label: string; value: string; raw: DictData }>>([])
 proxy
   .getDicts('plugin_operation_type')
   .then((response) => {
     plugin_operation_type.value = (response.data || []).map((item) => ({
-      label: item.dictLabel,
-      value: item.dictValue,
+      label: item.dictLabel || '',
+      value: item.dictValue || '',
       raw: item,
     }))
   })
@@ -1497,64 +1528,68 @@ const parseTime = proxy.parseTime
 const INVALID_PLUGIN_TIME_VALUES = new Set(['', '-', '0', '0-0-0 0:0:0', '0000-00-00 00:00:00'])
 const OPERATION_LOG_RETENTION_CONFIG_KEY = 'sys.plugin.operationLogRetentionDays'
 
-const pluginTableRef = ref(null)
-const pluginList = ref([])
-const selectedPluginIds = ref([])
+const pluginTableRef = ref<{ clearSelection(): void } | null>(null)
+const pluginList = ref<Plugin[]>([])
+const selectedPluginIds = ref<string[]>([])
 const loading = ref(true)
 const showSearch = ref(true)
 const total = ref(0)
 const detailOpen = ref(false)
-const detail = ref({})
+const detail = shallowRef<Partial<Plugin>>({})
 const migrationLoading = ref(false)
-const migrationHistory = ref([])
+const migrationHistory = ref<PluginMigrationEntry[]>([])
 const actionOpen = ref(false)
 const actionLoading = ref(false)
 const actionTitleFactory = ref(() => t('pluginAdmin:dialog.actionResult'))
 const actionTitle = computed(() => actionTitleFactory.value())
-const actionResult = ref({})
-const pendingAction = ref({})
+const actionResult = shallowRef<PluginActionPayload>({})
+const actionError = computed(() => {
+  const error = actionResult.value.error
+  return typeof error === 'string' ? { message: error, raw: error } : error
+})
+const pendingAction = ref<Partial<PendingAction>>({})
 const configOpen = ref(false)
 const configLoading = ref(false)
 const configTitleFactory = ref(() => t('pluginAdmin:dialog.configuration'))
 const configTitle = computed(() => configTitleFactory.value())
 const configPluginId = ref('')
-const configItems = ref([])
+const configItems = ref<PluginConfigItem[]>([])
 const configStatusRevision = ref(0)
 let configRequestRevision = 0
 const dependencyOpen = ref(false)
 const dependencyLoading = ref(false)
 const dependencyPluginId = ref('')
-const dependencyResult = ref({})
+const dependencyResult = ref<PluginDependencyPayload>({})
 const diagnosticOpen = ref(false)
 const diagnosticLoading = ref(false)
 const diagnosticTitleFactory = ref(() => t('pluginAdmin:dialog.diagnostics'))
 const diagnosticTitle = computed(() => diagnosticTitleFactory.value())
-const diagnosticResult = ref({})
+const diagnosticResult = ref<PluginDiagnosticPayload & { error?: unknown }>({})
 const planOpen = ref(false)
 const planLoading = ref(false)
 const planTitleFactory = ref(() => t('pluginAdmin:dialog.dependencyPlan'))
 const planTitle = computed(() => planTitleFactory.value())
-const planResult = ref(normalizePluginPlanResponse({}))
+const planResult = shallowRef(normalizePluginPlanResponse({}))
 const batchContinueOnError = ref(false)
-const batchResult = ref(normalizePluginBatchResponse({}))
+const batchResult = shallowRef(normalizePluginBatchResponse({}))
 const operationLogOpen = ref(false)
 const operationLogShowSearch = ref(true)
 const operationLogLoading = ref(false)
 const operationLogExportLoading = ref(false)
-const operationLogList = ref([])
+const operationLogList = ref<PluginOperationLogDetail[]>([])
 const operationLogTotal = ref(0)
 const operationLogDateRange = ref([])
 const operationLogDetailOpen = ref(false)
-const operationLogDetail = ref({})
+const operationLogDetail = shallowRef(normalizePluginOperationLogDetail())
 const operationLogRetentionLoading = ref(false)
-const operationLogRetentionResult = ref({})
+const operationLogRetentionResult = ref<PluginOperationLogRetentionResult | null>(null)
 const operationLogRetentionDefaultDays = ref(180)
-const operationLogMaintenanceActive = ref([])
+const operationLogMaintenanceActive = ref<string | number | (string | number)[]>([])
 const operationLogRetentionForm = reactive({
   retentionDays: 180,
 })
 
-function formatPluginTime(value) {
+function formatPluginTime(value: unknown) {
   if (value === null || value === undefined) {
     return '-'
   }
@@ -1632,7 +1667,10 @@ const operationLogStatusOptions = [
   },
 ]
 
-const data = reactive({
+const data = reactive<{
+  queryParams: Paged<PluginPageQuery>
+  operationLogQueryParams: Paged<PluginOperationLogPageQuery>
+}>({
   queryParams: {
     pageNum: 1,
     pageSize: 10,
@@ -1676,11 +1714,11 @@ function getList() {
 }
 
 /** 多选框选中数据 */
-function handleSelectionChange(selection) {
+function handleSelectionChange(selection: Plugin[]) {
   selectedPluginIds.value = selection.map((item) => item.pluginId).filter(Boolean)
 }
 
-function canSelectForBatch(row) {
+function canSelectForBatch(row: Plugin) {
   return !isOrphanPlugin(row) && row?.source !== 'artifact'
 }
 
@@ -1704,7 +1742,7 @@ function resetQuery() {
 }
 
 /** 插件启停状态修改 */
-function handleEnabledChange(row) {
+function handleEnabledChange(row: Plugin) {
   const enabled = row.enabled === '0'
   const operation = getEnabledSwitchOperation(row)
   if (isOperationBlocked(row, operation)) {
@@ -1740,16 +1778,16 @@ function handleEnabledChange(row) {
     })
 }
 
-function getEnabledSwitchOperation(row) {
+function getEnabledSwitchOperation(row: Plugin) {
   return row?.enabled === '0' ? 'disable' : 'enable'
 }
 
-function isEnabledSwitchBlocked(row) {
+function isEnabledSwitchBlocked(row: Plugin) {
   const triesToEnableErrorPlugin = row?.status === 'error' && row?.enabled !== '0'
   return triesToEnableErrorPlugin || isOperationBlocked(row, getEnabledSwitchOperation(row))
 }
 
-function getEnabledSwitchTooltip(row) {
+function getEnabledSwitchTooltip(row: Plugin) {
   if (row?.source === 'artifact') {
     return t(
       'pluginAdmin:messages.forSignedArtifactsChangeTheEnabledStateWithReleaseEnableDisableDuring'
@@ -1767,7 +1805,7 @@ function getEnabledSwitchTooltip(row) {
 }
 
 /** 打开详情 */
-function handleDetail(row) {
+function handleDetail(row: Plugin) {
   loading.value = true
   migrationHistory.value = []
   getPlugin(row.pluginId)
@@ -1785,7 +1823,7 @@ function handleDetail(row) {
 }
 
 /** 查询插件 migration 历史 */
-function loadPluginMigrationHistory(pluginId) {
+function loadPluginMigrationHistory(pluginId: string) {
   if (!pluginId) {
     migrationHistory.value = []
     return Promise.resolve()
@@ -1805,7 +1843,7 @@ function loadPluginMigrationHistory(pluginId) {
 }
 
 /** 人工标记 migration 成功 */
-function handleMarkMigrationSuccess(row) {
+function handleMarkMigrationSuccess(row: PluginMigrationEntry) {
   const pluginId = detail.value.pluginId
   const migrationPath = row?.migrationPath
   if (!pluginId || !migrationPath) {
@@ -1842,7 +1880,7 @@ function handleMarkMigrationSuccess(row) {
 }
 
 /** 人工标记 migration 失败 */
-function handleMarkMigrationFailed(row) {
+function handleMarkMigrationFailed(row: PluginMigrationEntry) {
   const pluginId = detail.value.pluginId
   const migrationPath = row?.migrationPath
   if (!pluginId || !migrationPath) {
@@ -1881,7 +1919,7 @@ function handleMarkMigrationFailed(row) {
 }
 
 /** 打开插件配置 */
-function handleConfig(row) {
+function handleConfig(row: Plugin) {
   const revision = ++configRequestRevision
   configLoading.value = true
   configPluginId.value = row.pluginId
@@ -1905,7 +1943,7 @@ function handleConfig(row) {
 }
 
 /** 保存插件配置 */
-function submitConfig(values) {
+function submitConfig(values: Record<string, JsonValue>) {
   const revision = ++configRequestRevision
   configLoading.value = true
   updatePluginConfig(configPluginId.value, { values })
@@ -1925,7 +1963,7 @@ function submitConfig(values) {
 }
 
 /** 检查插件 */
-function handleCheck(row) {
+function handleCheck(row: Plugin) {
   actionLoading.value = true
   checkPlugin(row.pluginId)
     .then((response) => {
@@ -1947,7 +1985,7 @@ function handleCheck(row) {
 }
 
 /** 执行插件健康检查 */
-function handleHealth(row) {
+function handleHealth(row: Plugin) {
   diagnosticLoading.value = true
   diagnosticTitleFactory.value = () =>
     t('pluginAdmin:confirmation.valueHealthCheck', { value0: row.pluginName })
@@ -1974,7 +2012,7 @@ function handleHealth(row) {
 }
 
 /** 生成插件诊断包 */
-function handleDiagnose(row) {
+function handleDiagnose(row: Plugin) {
   diagnosticLoading.value = true
   diagnosticTitleFactory.value = () =>
     t('pluginAdmin:confirmation.valueDiagnosticBundle', {
@@ -2003,7 +2041,7 @@ function handleDiagnose(row) {
 }
 
 /** 检查插件依赖 */
-function handleDependencies(row) {
+function handleDependencies(row: Plugin) {
   dependencyLoading.value = true
   dependencyPluginId.value = row.pluginId
   checkPluginDependencies(row.pluginId)
@@ -2080,7 +2118,7 @@ function handleDependencyInstall() {
 }
 
 /** 生成插件批量操作拓扑计划 */
-function handlePlan(operation) {
+function handlePlan(operation: PluginBatchOperation) {
   if (!selectedPluginIds.value.length) {
     proxy.$modal.msgWarning(t('pluginAdmin:messages.selectPluginsFirst'))
     return
@@ -2111,11 +2149,12 @@ function getBatchTargetPluginIds() {
 }
 
 /** 执行插件批量操作 */
-function handleExecuteBatch(dryRun) {
+function handleExecuteBatch(dryRun: boolean) {
   if (!(planResult.value.ok && planResult.value.executablePluginIds.length > 0)) {
     return
   }
   const operation = planResult.value.operation
+  if (operation !== 'install' && operation !== 'enable' && operation !== 'upgrade') return
   const pluginIds = planResult.value.executablePluginIds
   proxy.$modal
     .confirm(
@@ -2178,7 +2217,7 @@ function resetOperationLogSearchState() {
 
 function resetOperationLogRetentionState() {
   operationLogRetentionLoading.value = false
-  operationLogRetentionResult.value = {}
+  operationLogRetentionResult.value = null
   operationLogRetentionForm.retentionDays = operationLogRetentionDefaultDays.value
 }
 
@@ -2215,10 +2254,11 @@ function getOperationLogList() {
 }
 
 /** 打开插件操作审计详情 */
-function handleOperationLogDetail(row) {
+function handleOperationLogDetail(row: Partial<PluginOperationLogDetail>) {
+  if (row.operationId == null) return
   getPluginOperationLog(row.operationId)
     .then((response) => {
-      operationLogDetail.value = normalizePluginOperationLogDetail(response.data || {})
+      operationLogDetail.value = normalizePluginOperationLogDetail(response.data)
       operationLogDetailOpen.value = true
     })
     .catch((error) => {
@@ -2251,7 +2291,7 @@ function handleOperationLogRetentionPreview() {
     dryRun: true,
   })
     .then((response) => {
-      operationLogRetentionResult.value = response.data || {}
+      operationLogRetentionResult.value = response.data || null
     })
     .catch((error) => {
       proxy.$modal.msgError(getErrorMessage(error))
@@ -2273,7 +2313,7 @@ function handleOperationLogRetentionClean() {
       })
     })
     .then((response) => {
-      operationLogRetentionResult.value = response.data || {}
+      operationLogRetentionResult.value = response.data || null
       proxy.$modal.msgSuccess(t('pluginAdmin:messages.pluginAuditLogsDeleted'))
       getOperationLogList()
     })
@@ -2298,7 +2338,7 @@ function buildOperationLogRetentionConfirmMessage() {
 }
 
 /** 安装插件预演 */
-function handleInstallDryRun(row) {
+function handleInstallDryRun(row: Plugin) {
   actionLoading.value = true
   installPlugin(row.pluginId, true)
     .then((response) => {
@@ -2325,7 +2365,7 @@ function handleInstallDryRun(row) {
 }
 
 /** 升级插件预演 */
-function handleUpgradeDryRun(row) {
+function handleUpgradeDryRun(row: Plugin) {
   actionLoading.value = true
   upgradePlugin(row.pluginId, true)
     .then((response) => {
@@ -2352,7 +2392,7 @@ function handleUpgradeDryRun(row) {
 }
 
 /** 安全卸载插件预演 */
-function handleUninstallDryRun(row) {
+function handleUninstallDryRun(row: Plugin) {
   actionLoading.value = true
   uninstallPlugin(row.pluginId, true)
     .then((response) => {
@@ -2379,7 +2419,7 @@ function handleUninstallDryRun(row) {
 }
 
 /** 物理清理孤儿插件元数据预演 */
-function handlePurgeDryRun(row) {
+function handlePurgeDryRun(row: Plugin) {
   actionLoading.value = true
   purgePlugin(row.pluginId, true)
     .then((response) => {
@@ -2426,6 +2466,8 @@ function handleExecutePendingAction() {
         uninstall: uninstallPlugin,
         purge: purgePlugin,
       }
+      if (!action.type || !action.pluginId)
+        throw new Error(t('pluginAdmin:messages.pluginOperationFailed'))
       const request = requestMap[action.type]
       return request(action.pluginId, false)
     })
@@ -2465,7 +2507,11 @@ function handleExecutePendingAction() {
 }
 
 /** 展示插件操作结果 */
-function showActionResult(title, result, nextAction) {
+function showActionResult(
+  title: () => string,
+  result: PluginActionPayload,
+  nextAction: Partial<PendingAction> = {}
+) {
   actionTitleFactory.value = title
   actionResult.value = normalizeActionResult(result)
   pendingAction.value = canExecuteActionResult(actionResult.value) ? nextAction : {}
@@ -2474,22 +2520,23 @@ function showActionResult(title, result, nextAction) {
 
 /** 从详情进入异常插件的重新安装修复流程 */
 function handleRepairFromDetail() {
-  const plugin = { ...detail.value }
+  if (!detail.value.pluginId) return
+  const plugin = { ...detail.value, pluginId: detail.value.pluginId }
   detailOpen.value = false
   handleInstallDryRun(plugin)
 }
 
-function getStatusLabel(status) {
+function getStatusLabel(status: string | null | undefined) {
   const option = pluginStatusOptions.find((item) => item.value === status)
   return option ? option.label : status || '-'
 }
 
-function getStatusTagType(status) {
+function getStatusTagType(status: string | null | undefined) {
   const option = pluginStatusOptions.find((item) => item.value === status)
   return option ? option.tagType : 'info'
 }
 
-function canInstall(row) {
+function canInstall(row: Plugin) {
   return (
     !isOrphanPlugin(row) &&
     row?.source !== 'artifact' &&
@@ -2497,11 +2544,11 @@ function canInstall(row) {
   )
 }
 
-function canUpgrade(row) {
+function canUpgrade(row: Plugin) {
   return !isOrphanPlugin(row) && row?.source !== 'artifact' && row.status === 'pending_upgrade'
 }
 
-function canUninstall(row) {
+function canUninstall(row: Plugin) {
   return (
     !isOrphanPlugin(row) &&
     row?.source !== 'artifact' &&
@@ -2510,11 +2557,11 @@ function canUninstall(row) {
   )
 }
 
-function isOrphanPlugin(row) {
+function isOrphanPlugin(row: Plugin) {
   return row?.source === 'orphan'
 }
 
-function canExecuteActionResult(result) {
+function canExecuteActionResult(result: PluginActionPayload) {
   return (
     !result.error &&
     !isCapabilityOperationBlocked(result.capability, result.operation) &&
@@ -2524,17 +2571,21 @@ function canExecuteActionResult(result) {
   )
 }
 
-function isOperationBlocked(row, operation) {
+function isOperationBlocked(row: Plugin, operation: string | undefined) {
   return row?.source === 'artifact' || isCapabilityOperationBlocked(row?.capability, operation)
 }
 
-function isCapabilityOperationBlocked(capability, operation) {
+function isCapabilityOperationBlocked(
+  capability: PluginCapability | null | undefined,
+  operation: string | undefined
+) {
   return (
-    Array.isArray(capability?.blockedOperations) && capability.blockedOperations.includes(operation)
+    Array.isArray(capability?.blockedOperations) &&
+    capability.blockedOperations.includes(operation || '')
   )
 }
 
-function getCapabilityReason(capability) {
+function getCapabilityReason(capability: PluginCapability | null | undefined) {
   return (
     capability?.primaryReason ||
     capability?.warnings?.[0] ||
@@ -2542,7 +2593,7 @@ function getCapabilityReason(capability) {
   )
 }
 
-function getDependencyPolicyReason(policy) {
+function getDependencyPolicyReason(policy: PluginDependencyPolicy | null | undefined) {
   const messages = [
     ...(Array.isArray(policy?.reasons) ? policy.reasons : []),
     ...(Array.isArray(policy?.requirements) ? policy.requirements : []),
@@ -2552,38 +2603,43 @@ function getDependencyPolicyReason(policy) {
   )
 }
 
-function getOperationTooltip(row, operation, label) {
+function getOperationTooltip(row: Plugin, operation: string, label: string) {
   return isOperationBlocked(row, operation) ? getCapabilityReason(row.capability) : label
 }
 
-function getDependencyTagType(row) {
+function getDependencyTagType(row: PluginDependencyItem) {
   if (row.status === 'skipped') {
     return 'info'
   }
   return row.ok ? 'success' : 'danger'
 }
 
-function formatDependencyInstalled(row) {
+function formatDependencyInstalled(row: PluginDependencyItem) {
   if (row.status === 'skipped') {
     return t('pluginAdmin:messages.notApplicable')
   }
   return row.installed ? t('common:yes') : t('common:no')
 }
 
-function formatDependencyVersionSatisfied(row) {
+function formatDependencyVersionSatisfied(row: PluginDependencyItem) {
   if (row.status === 'skipped') {
     return t('pluginAdmin:messages.notApplicable')
   }
   return row.versionSatisfied ? t('common:yes') : t('common:no')
 }
 
-function normalizeActionResult(result) {
+function normalizeActionResult(result: PluginActionPayload) {
   return normalizePluginActionResult(result)
 }
 
-function buildErrorActionResult(error, context = {}) {
+function buildErrorActionResult(
+  error: unknown,
+  context: Pick<PluginActionPayload, 'pluginId' | 'operation'> = {}
+) {
   const message = getErrorMessage(error)
-  const payload = error?.response?.data?.data || {}
+  const payload = isAxiosError<{ data?: PluginActionPayload }>(error)
+    ? error.response?.data?.data || {}
+    : {}
   const migrationRecovery = payload.migrationRecovery
   return {
     ok: false,
@@ -2595,7 +2651,8 @@ function buildErrorActionResult(error, context = {}) {
     failedStep: payload.failedStep,
     migrationRecovery,
     error: {
-      message: payload.error || message,
+      message:
+        (typeof payload.error === 'string' ? payload.error : payload.error?.message) || message,
       suggestion:
         migrationRecovery?.suggestion ||
         t(
@@ -2607,7 +2664,10 @@ function buildErrorActionResult(error, context = {}) {
   }
 }
 
-function buildErrorBatchResult(error, operation) {
+function buildErrorBatchResult(
+  error: unknown,
+  operation: PluginBatchOperation
+): PluginBatchPayload {
   const message = getErrorMessage(error)
   const executablePluginIds = planResult.value.executablePluginIds
   return {
@@ -2633,7 +2693,7 @@ function buildErrorBatchResult(error, operation) {
   }
 }
 
-function getErrorMessage(error) {
+function getErrorMessage(error: unknown) {
   if (!error) {
     return t('pluginAdmin:messages.pluginOperationFailed')
   }
@@ -2641,14 +2701,14 @@ function getErrorMessage(error) {
     return error
   }
   return (
-    error.message ||
-    error.msg ||
-    error.response?.data?.msg ||
+    (error instanceof Error && error.message) ||
+    (typeof error === 'object' && 'msg' in error && typeof error.msg === 'string' && error.msg) ||
+    (isAxiosError<{ msg?: string }>(error) && error.response?.data?.msg) ||
     t('pluginAdmin:messages.pluginOperationFailed')
   )
 }
 
-function serializeError(error) {
+function serializeError(error: unknown) {
   if (!error) {
     return {}
   }
@@ -2656,67 +2716,76 @@ function serializeError(error) {
     return { message: error }
   }
   return {
-    message: error.message,
-    name: error.name,
-    status: error.response?.status,
-    data: error.response?.data,
+    message: error instanceof Error ? error.message : getErrorMessage(error),
+    name: error instanceof Error ? error.name : undefined,
+    status: isAxiosError(error) ? error.response?.status : undefined,
+    data: isAxiosError<unknown>(error) ? error.response?.data : undefined,
   }
 }
 
-function isUserCancel(error) {
-  return error === 'cancel' || error === 'close' || error?.message === 'cancel'
+function isUserCancel(error: unknown) {
+  return (
+    error === 'cancel' ||
+    error === 'close' ||
+    (error instanceof Error && error.message) === 'cancel'
+  )
 }
 
-function formatBoolean(value) {
+function formatBoolean(value: unknown) {
   if (value === undefined || value === null) {
     return '-'
   }
   return value ? t('pluginAdmin:messages.passed') : t('common:exception')
 }
 
-function formatNullable(value, fallback = '-') {
+function formatNullable(value: unknown, fallback = '-') {
   return value === undefined || value === null ? fallback : value
 }
 
-function getSummaryCount(payload, key) {
+function getSummaryCount(
+  payload: Partial<PluginOperationLogDetail>,
+  key: 'succeeded' | 'failed' | 'skipped'
+) {
   const value = payload && payload.summary ? payload.summary[key] : undefined
   return value === undefined || value === null ? 0 : value
 }
 
-function getSummaryChangedKeys(payload) {
+function getSummaryChangedKeys(payload: Partial<PluginOperationLogDetail>) {
   return payload && payload.summary && Array.isArray(payload.summary.changedKeys)
     ? payload.summary.changedKeys
     : []
 }
 
-function getOperationFailedStep(payload) {
+function getOperationFailedStep(
+  payload: Partial<PluginOperationLogDetail> & { failedStep?: string }
+) {
   if (!payload) {
     return t('pluginAdmin:messages.none')
   }
   const result = payload.result || {}
-  const failed = result.failed || {}
+  const failed = result.failed
   return (
     payload.failedStep ||
     result.failedStep ||
-    (failed.result && failed.result.failedStep) ||
+    failed?.result?.failedStep ||
     t('pluginAdmin:messages.none')
   )
 }
 
-function getExecutedResults(payload) {
+function getExecutedResults(payload: Partial<PluginOperationLogDetail>) {
   const result = payload && payload.result
   return result && Array.isArray(result.executed) ? result.executed : []
 }
 
-function getExecutedFailedStep(row) {
+function getExecutedFailedStep(row: PluginExecutedAction & { failedStep?: string }) {
   return row.failedStep || (row.result && row.result.failedStep) || '-'
 }
 
-function formatPlanDependencies(dependencies) {
+function formatPlanDependencies(dependencies: readonly unknown[] | undefined | null) {
   return Array.isArray(dependencies) && dependencies.length ? dependencies.join(', ') : '-'
 }
 
-function formatPluginIdsForDisplay(pluginIds) {
+function formatPluginIdsForDisplay(pluginIds: readonly string[] | null | undefined) {
   const ids = Array.isArray(pluginIds) ? pluginIds.filter(Boolean) : []
   if (!ids.length) {
     return '-'
@@ -2730,7 +2799,7 @@ function formatPluginIdsForDisplay(pluginIds) {
     : visibleIds
 }
 
-function formatConfigDefaultValue(item) {
+function formatConfigDefaultValue(item: Partial<PluginConfigItem>) {
   const value = item.default
   if (item.secret && value !== undefined && value !== null && value !== '') {
     return '******'
@@ -2744,7 +2813,7 @@ function formatConfigDefaultValue(item) {
   return String(value)
 }
 
-function formatConfigConstraint(item) {
+function formatConfigConstraint(item: Partial<PluginConfigItem>) {
   const constraints = []
   if (item.min !== undefined && item.min !== null) {
     constraints.push(t('pluginAdmin:confirmation.minimumValue', { value0: item.min }))
@@ -2765,7 +2834,7 @@ function formatConfigConstraint(item) {
   return constraints.length ? constraints.join('; ') : '-'
 }
 
-function formatConfigOption(option) {
+function formatConfigOption(option: PluginConfigOption) {
   if (!option || typeof option !== 'object') {
     return String(option)
   }
@@ -2773,23 +2842,23 @@ function formatConfigOption(option) {
   return option.label ? option.label + '(' + value + ')' : value
 }
 
-function formatPluginOperation(operation) {
+function formatPluginOperation(operation: string | null | undefined) {
   return getPlanOperationLabel(operation, plugin_operation_type.value)
 }
 
-function getOperationLogStatusLabel(status) {
+function getOperationLogStatusLabel(status: string | null | undefined) {
   const option = operationLogStatusOptions.find((item) => item.value === status)
 
   return option ? option.label : status || '-'
 }
 
-function getOperationLogStatusTagType(status) {
+function getOperationLogStatusTagType(status: string | null | undefined) {
   const option = operationLogStatusOptions.find((item) => item.value === status)
 
   return option ? option.tagType : 'info'
 }
 
-function formatRetentionMessage(result) {
+function formatRetentionMessage(result: PluginOperationLogRetentionResult) {
   const actionText = result.dryRun ? t('common:preview') : t('file:messages.deletePermanently')
   const cutoffTime = formatPluginTime(result.cutoffTime)
   return t(
@@ -2804,7 +2873,7 @@ function formatRetentionMessage(result) {
   )
 }
 
-function formatActionPlanState(action) {
+function formatActionPlanState(action: PluginActionItem) {
   if (action.ok === true) {
     return t('pluginAdmin:messages.passed')
   }
@@ -2827,7 +2896,7 @@ function formatActionPlanState(action) {
   return '-'
 }
 
-function formatJson(value) {
+function formatJson(value: unknown) {
   return JSON.stringify(value || {}, null, 2)
 }
 

@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "types": ["vite/client", "element-plus/global"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "vue-cropper": ["./src/types/vue-cropper.d.ts"]
+    }
+  },
+  "vueCompilerOptions": { "strictTemplates": true },
+  "include": ["src/**/*", "plugins/**/*"]
+}

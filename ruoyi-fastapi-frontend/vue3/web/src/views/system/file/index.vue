@@ -172,7 +172,9 @@
   </div>
 </template>
 
-<script setup name="File">
+<script setup lang="ts" name="File">
+import type { FileInfoDisplay, FileInfoPageQuery, FileStats } from '@/types/api/system/file.types'
+import type { DeptTree } from '@/types/api/system/dept.types'
 import { t } from '@/i18n/adapter'
 import {
   delFile,
@@ -195,12 +197,12 @@ import FileStatistics from './components/FileStatistics.vue'
 import FileTable from './components/FileTable.vue'
 import FileTransferDialog from './components/FileTransferDialog.vue'
 
-const { proxy } = getCurrentInstance()
-const fileList = ref([])
+const proxy = getCurrentInstance()!.proxy!
+const fileList = ref<FileInfoDisplay[]>([])
 const loading = ref(true)
 const showSearch = ref(true)
-const ids = ref([])
-const privateIds = ref([])
+const ids = ref<string[]>([])
+const privateIds = ref<string[]>([])
 const activeMultiple = ref(true)
 const deleteMultiple = ref(true)
 const privateMultiple = ref(true)
@@ -208,18 +210,18 @@ const restoreMultiple = ref(true)
 const purgeMultiple = ref(true)
 const selectedReferencedCount = ref(0)
 const total = ref(0)
-const dateRange = ref([])
+const dateRange = ref<string[]>([])
 const detailOpen = ref(false)
-const detail = ref({})
-const fileDeptOptions = ref([])
-const referenceDrawerRef = ref()
-const retentionPolicyDrawerRef = ref()
-const retentionReminderDrawerRef = ref()
-const aclDrawerRef = ref()
-const transferDialogRef = ref()
-const auditDrawerRef = ref()
-const reconcileDrawerRef = ref()
-const fileStats = reactive({
+const detail = ref<Partial<FileInfoDisplay>>({})
+const fileDeptOptions = ref<DeptTree[]>([])
+const referenceDrawerRef = ref<InstanceType<typeof FileReferenceDrawer>>()
+const retentionPolicyDrawerRef = ref<InstanceType<typeof FileRetentionPolicyDrawer>>()
+const retentionReminderDrawerRef = ref<InstanceType<typeof FileRetentionReminderDrawer>>()
+const aclDrawerRef = ref<InstanceType<typeof FileAclDrawer>>()
+const transferDialogRef = ref<InstanceType<typeof FileTransferDialog>>()
+const auditDrawerRef = ref<InstanceType<typeof FileAuditDrawer>>()
+const reconcileDrawerRef = ref<InstanceType<typeof FileReconcileDrawer>>()
+const fileStats = reactive<FileStats>({
   totalCount: 0,
   totalSize: 0,
   publicSize: 0,
@@ -230,7 +232,7 @@ const fileStats = reactive({
   retentionExpiringCount: 0,
   aclExpiringCount: 0,
 })
-const queryParams = reactive({
+const queryParams = reactive<FileInfoPageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   originalName: undefined,
@@ -272,22 +274,23 @@ function resetQuery() {
 }
 
 /** 多选框选中数据 */
-function handleSelectionChange(selection) {
+function handleSelectionChange(selection: FileInfoDisplay[]) {
   ids.value = selection.map((item) => item.fileId)
   privateIds.value = selection
     .filter((item) => item.status === 'active' && item.accessType === 'private')
     .map((item) => item.fileId)
-  selectedReferencedCount.value = selection.filter((item) => item.referenceCount > 0).length
+  selectedReferencedCount.value = selection.filter((item) => (item.referenceCount ?? 0) > 0).length
   activeMultiple.value = !selection.length || selection.some((item) => item.status !== 'active')
   deleteMultiple.value = activeMultiple.value || selectedReferencedCount.value > 0
   privateMultiple.value = !privateIds.value.length
   restoreMultiple.value = !selection.length || selection.some((item) => item.status !== 'deleted')
   purgeMultiple.value =
-    !selection.length || selection.some((item) => !['deleted', 'purging'].includes(item.status))
+    !selection.length ||
+    selection.some((item) => !['deleted', 'purging'].includes(item.status ?? ''))
 }
 
 /** 查看文件详情 */
-function handleView(row) {
+function handleView(row: FileInfoDisplay) {
   getFile(row.fileId).then((response) => {
     detail.value = response.data
     detailOpen.value = true
@@ -295,35 +298,35 @@ function handleView(row) {
 }
 
 /** 下载文件 */
-function handleDownload(row) {
+function handleDownload(row: FileInfoDisplay) {
   const displayName = encodeURIComponent(row.storedName || 'file')
   proxy.$download.file(`/system/file/download/${row.fileId}/${displayName}`)
 }
 
 /** 查看文件业务引用 */
-function handleReference(row) {
+function handleReference(row: FileInfoDisplay) {
   referenceDrawerRef.value?.open(row)
 }
 
 /** 配置文件访问权限 */
-function handleAcl(row) {
+function handleAcl(row?: FileInfoDisplay) {
   aclDrawerRef.value?.open(row, ids.value, privateIds.value)
 }
 
 /** 转移文件 */
-function handleTransfer(row) {
+function handleTransfer(row?: FileInfoDisplay) {
   transferDialogRef.value?.open(row, ids.value)
 }
 
 /** 查看文件访问审计 */
-function handleAudit(row) {
+function handleAudit(row: FileInfoDisplay) {
   auditDrawerRef.value?.open(row)
 }
 
 /** 删除文件 */
-function handleDelete(row) {
+function handleDelete(row?: FileInfoDisplay) {
   const isSingle = row?.fileId
-  if (isSingle && row.referenceCount > 0) {
+  if (isSingle && (row.referenceCount ?? 0) > 0) {
     proxy.$modal.msgWarning(t('files:thisFileIsStillReferencedRemoveItsReferencesBeforeDeleting'))
     return
   }
@@ -333,8 +336,8 @@ function handleDelete(row) {
     )
     return
   }
-  const fileIds = isSingle ? row.fileId : ids.value
-  const fileName = isSingle ? row.originalName : t('files:valueFiles', { length: ids.value.length })
+  const fileIds = row?.fileId || ids.value
+  const fileName = row?.originalName || t('files:valueFiles', { length: ids.value.length })
   proxy.$modal
     .confirm(t('files:moveValueToTheRecycleBin', { fileName }))
     .then(() => delFile(fileIds))
@@ -346,10 +349,9 @@ function handleDelete(row) {
 }
 
 /** 恢复文件 */
-function handleRestore(row) {
-  const isSingle = row?.fileId
-  const fileIds = isSingle ? row.fileId : ids.value
-  const fileName = isSingle ? row.originalName : t('files:valueFiles', { length: ids.value.length })
+function handleRestore(row?: FileInfoDisplay) {
+  const fileIds = row?.fileId || ids.value
+  const fileName = row?.originalName || t('files:valueFiles', { length: ids.value.length })
   proxy.$modal
     .confirm(t('files:restoreValue', { fileName }))
     .then(() => restoreFile(fileIds))
@@ -361,10 +363,9 @@ function handleRestore(row) {
 }
 
 /** 永久清理文件 */
-function handlePurge(row) {
-  const isSingle = row?.fileId
-  const fileIds = isSingle ? row.fileId : ids.value.join(',')
-  const fileName = isSingle ? row.originalName : t('files:valueFiles', { length: ids.value.length })
+function handlePurge(row?: FileInfoDisplay) {
+  const fileIds = row?.fileId || ids.value.join(',')
+  const fileName = row?.originalName || t('files:valueFiles', { length: ids.value.length })
   proxy.$modal
     .confirm(t('files:permanentlyDeleteValueThisCannotBeUndone', { fileName }))
     .then(() => purgeFile(fileIds))

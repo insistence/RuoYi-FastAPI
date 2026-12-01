@@ -6,7 +6,7 @@
   >
     <el-form-item
       :label="element.label"
-      :label-width="element.labelWidth ? element.labelWidth + 'px' : null"
+      :label-width="element.labelWidth ? element.labelWidth + 'px' : undefined"
       :required="element.required"
       v-if="element.layout === 'colFormItem'"
     >
@@ -29,13 +29,12 @@
         :list="element.children"
         class="drag-wrapper"
         item-key="label"
-        ref="draggableItemRef"
         :component-data="getComponentData()"
       >
         <template #item="scoped">
           <draggable-item
             :key="scoped.element.renderKey"
-            :drawing-list="element.children"
+            :drawing-list="element.children ?? []"
             :element="scoped.element"
             :index="index"
             :active-id="activeId"
@@ -63,31 +62,33 @@
     </span>
   </el-col>
 </template>
-<script setup name="DraggableItem">
-import draggable from 'vuedraggable/dist/vuedraggable.common'
+<script setup lang="ts" name="DraggableItem">
+import type { FieldConfig, FormConfig } from '@/types/utils/generator/types'
+import { FieldDraggable as draggable } from '@/utils/generator/draggable'
 import render from '@/utils/generator/render'
 
-const props = defineProps({
-  element: Object,
-  index: Number,
-  drawingList: Array,
-  activeId: {
-    type: [String, Number],
-  },
-  formConf: Object,
-})
+const props = defineProps<{
+  element: FieldConfig
+  index: number
+  drawingList: FieldConfig[]
+  activeId?: number
+  formConf: FormConfig
+}>()
 const className = ref('')
-const draggableItemRef = ref(null)
-const emits = defineEmits(['activeItem', 'copyItem', 'deleteItem'])
+const emits = defineEmits<{
+  activeItem: [item: FieldConfig]
+  copyItem: [item: FieldConfig, parent: FieldConfig[]]
+  deleteItem: [index: number, parent: FieldConfig[]]
+}>()
 
-function activeItem(item) {
+function activeItem(item: FieldConfig) {
   emits('activeItem', item)
 }
-function copyItem(item, parent) {
-  emits('copyItem', item, parent ?? props.drawingList)
+function copyItem(item: FieldConfig, parent = props.drawingList) {
+  emits('copyItem', item, parent)
 }
-function deleteItem(item, parent) {
-  emits('deleteItem', item, parent ?? props.drawingList)
+function deleteItem(index: number, parent = props.drawingList) {
+  emits('deleteItem', index, parent)
 }
 
 function getComponentData() {

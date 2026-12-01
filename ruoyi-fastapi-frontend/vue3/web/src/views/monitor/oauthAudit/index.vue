@@ -362,15 +362,25 @@
   </div>
 </template>
 
-<script setup name="OAuthAudit">
+<script setup lang="ts" name="OAuthAudit">
 import { t } from '@/i18n/adapter'
+import type { OAuthAudit, OAuthAuditQuery } from '@/types/api/system/oauthSession.types'
 import { listOAuthAudit } from '@/api/monitor/oauthAudit'
 import PageFrame from '@/components/OAuthWorkspace/PageFrame.vue'
 
-const { proxy } = getCurrentInstance()
-const rows = ref([])
-const detail = ref({})
-const dateRange = ref([])
+const proxy = getCurrentInstance()!.proxy!
+const rows = ref<OAuthAudit[]>([])
+interface AuditDetail extends Partial<OAuthAudit> {
+  occurredAt?: string
+  userName?: string
+  clientName?: string
+  eventId?: string
+  grantId?: string
+  tokenId?: string
+  userAgent?: string
+}
+const detail = ref<AuditDetail>({})
+const dateRange = ref<[string, string] | []>([])
 const total = ref(0)
 const loading = ref(false)
 const showSearch = ref(true)
@@ -573,7 +583,7 @@ const eventLabels = computed(() =>
     eventGroups.flatMap((group) => group.options).map((item) => [item.value, item.label])
   )
 )
-const queryParams = reactive({
+const queryParams = reactive<OAuthAuditQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   eventType: undefined,
@@ -584,13 +594,13 @@ const queryParams = reactive({
 })
 
 /** 获取安全事件名称 */
-function eventLabel(value) {
-  return eventLabels.value[value] || value || t('monitor:unknownSecurityOperation')
+function eventLabel(value?: string) {
+  return eventLabels.value[value ?? ''] || value || t('monitor:unknownSecurityOperation')
 }
 
 /** 获取安全事件的业务说明 */
-function eventSummary(row = {}) {
-  const labels = {
+function eventSummary(row: AuditDetail = {}) {
+  const labels: Record<string, string> = {
     get authorize_requested() {
       return t('monitor:anAppRequestedUserSignInOrPermissionAuthorization')
     },
@@ -676,12 +686,14 @@ function eventSummary(row = {}) {
       return t('monitor:accountSecurityInformationChangedExistingSessionsWillGraduallyExpire')
     },
   }
-  return labels[row.eventType] || t('monitor:theSystemRecordedAnAuthenticationSecurityOperation')
+  return (
+    labels[row.eventType ?? ''] || t('monitor:theSystemRecordedAnAuthenticationSecurityOperation')
+  )
 }
 
 /** 根据处理结果和风险等级显示事件颜色 */
-function eventTone(row = {}) {
-  if (row.result === 'failure' || ['high', 'critical'].includes(row.riskLevel)) {
+function eventTone(row: AuditDetail = {}) {
+  if (row.result === 'failure' || ['high', 'critical'].includes(row.riskLevel ?? '')) {
     return 'danger'
   }
   if (row.riskLevel === 'medium') {
@@ -691,7 +703,7 @@ function eventTone(row = {}) {
 }
 
 /** 显示请求来源摘要 */
-function sourceText(row = {}) {
+function sourceText(row: AuditDetail = {}) {
   if (row.userAgent) {
     return row.userAgent.length > 26 ? `${row.userAgent.slice(0, 26)}…` : row.userAgent
   }
@@ -699,11 +711,11 @@ function sourceText(row = {}) {
 }
 
 /** 将协议失败代码转换为处理说明 */
-function failureText(code, result) {
+function failureText(code?: string | null, result?: OAuthAudit['result']) {
   if (result !== 'failure' && !code) {
     return t('monitor:noActionRequired')
   }
-  const labels = {
+  const labels: Record<string, string> = {
     get invalid_request() {
       return t('monitor:theRequestIsIncompleteOrIncorrectlyFormatted')
     },
@@ -739,7 +751,7 @@ function failureText(code, result) {
     },
   }
   return (
-    labels[code] ||
+    labels[code ?? ''] ||
     (code
       ? t('monitor:operationIncompleteValue', { code })
       : t('monitor:theOperationDidNotCompleteNoSpecificReasonIsAvailable'))
@@ -747,7 +759,7 @@ function failureText(code, result) {
 }
 
 /** 获取风险等级名称 */
-function riskText(value) {
+function riskText(value?: OAuthAudit['riskLevel']) {
   return (
     {
       get normal() {
@@ -762,12 +774,16 @@ function riskText(value) {
       get critical() {
         return t('monitor:critical')
       },
-    }[value] || t('monitor:general')
+    }[value ?? 'normal'] || t('monitor:general')
   )
 }
 /** 获取风险等级标签类型 */
-function riskType(value) {
-  return { normal: 'info', medium: 'warning', high: 'danger', critical: 'danger' }[value] || 'info'
+function riskType(value?: OAuthAudit['riskLevel']) {
+  return (
+    ({ normal: 'info', medium: 'warning', high: 'danger', critical: 'danger' } as const)[
+      value ?? 'normal'
+    ] || 'info'
+  )
 }
 /** 合并分页条件和时间筛选范围 */
 function params() {
@@ -802,7 +818,7 @@ function resetQuery() {
   handleQuery()
 }
 /** 查看安全日志详情 */
-function showDetail(row) {
+function showDetail(row: AuditDetail) {
   detail.value = row
   detailOpen.value = true
 }

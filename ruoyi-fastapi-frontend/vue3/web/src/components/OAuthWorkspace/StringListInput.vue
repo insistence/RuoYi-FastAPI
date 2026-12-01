@@ -31,18 +31,19 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
+import type { PropType } from 'vue'
 import { t } from '@/i18n/adapter'
 const props = defineProps({
-  modelValue: { type: Array, default: () => [] },
+  modelValue: { type: Array as PropType<string[]>, default: () => [] },
   placeholder: { type: String, default: '' },
   addText: { type: String, default: () => t('components:addItem') },
 })
-const emit = defineEmits(['update:modelValue'])
-const localItems = ref([])
+const emit = defineEmits<{ 'update:modelValue': [items: string[]] }>()
+const localItems = ref<string[]>([])
 
 /** 同步外部列表，空列表保留一个输入行 */
-function syncFromValue(value) {
+function syncFromValue(value: string[]) {
   const items = Array.isArray(value) ? value.map((item) => String(item ?? '')) : []
   localItems.value = items.length ? items : ['']
 }
@@ -58,7 +59,7 @@ function append() {
 }
 
 /** 在当前非空输入行后插入一行 */
-function appendAfter(index) {
+function appendAfter(index: number) {
   if (!localItems.value[index]?.trim()) {
     return
   }
@@ -66,7 +67,7 @@ function appendAfter(index) {
 }
 
 /** 删除输入行并更新列表绑定 */
-function remove(index) {
+function remove(index: number) {
   localItems.value.splice(index, 1)
   if (!localItems.value.length) {
     localItems.value.push('')

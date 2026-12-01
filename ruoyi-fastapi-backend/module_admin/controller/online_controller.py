@@ -11,8 +11,8 @@ from common.aspect.pre_auth import PreAuthDependency
 from common.constant import ApiNamespace
 from common.enums import BusinessType
 from common.router import APIRouterPro
-from common.vo import ResponseBaseModel
-from module_admin.entity.vo.online_vo import DeleteOnlineModel, OnlinePageResponseModel, OnlineQueryModel
+from common.vo import ResponseBaseModel, RowsResponseModel
+from module_admin.entity.vo.online_vo import DeleteOnlineModel, OnlineModel, OnlinePageResponseModel, OnlineQueryModel
 from module_admin.service.online_service import OnlineService
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
@@ -26,7 +26,7 @@ online_controller = APIRouterPro(
     '/list',
     summary='获取在线用户分页列表接口',
     description='用于获取在线用户分页列表',
-    response_model=OnlinePageResponseModel,
+    response_model=RowsResponseModel[OnlineModel],
     dependencies=[UserInterfaceAuthDependency('monitor:online:list')],
 )
 async def get_monitor_online_list(

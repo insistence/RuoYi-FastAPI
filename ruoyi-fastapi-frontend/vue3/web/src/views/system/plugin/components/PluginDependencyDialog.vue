@@ -287,47 +287,35 @@
   </el-dialog>
 </template>
 
-<script setup name="PluginDependencyDialog">
+<script setup lang="ts" name="PluginDependencyDialog">
+import type {
+  PluginCapability,
+  PluginDependencyItem,
+  PluginDependencyPayload,
+  PluginDependencyPolicyItem,
+} from '@/types/api/system/plugin.operations'
 import { t } from '@/i18n/adapter'
 import { computed } from 'vue'
 import { ElMessage } from 'element-plus'
 
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false,
-  },
-  result: {
-    type: Object,
-    default: () => ({}),
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-  isCapabilityOperationBlocked: {
-    type: Function,
-    required: true,
-  },
-  formatBoolean: {
-    type: Function,
-    required: true,
-  },
-  getDependencyTagType: {
-    type: Function,
-    required: true,
-  },
-  formatDependencyInstalled: {
-    type: Function,
-    required: true,
-  },
-  formatDependencyVersionSatisfied: {
-    type: Function,
-    required: true,
-  },
-})
+const props = withDefaults(
+  defineProps<{
+    modelValue?: boolean
+    result?: PluginDependencyPayload
+    loading?: boolean
+    isCapabilityOperationBlocked: (
+      capability: PluginCapability | null | undefined,
+      operation: string
+    ) => boolean
+    formatBoolean: (value?: boolean | null) => string
+    getDependencyTagType: (row: PluginDependencyItem) => 'info' | 'success' | 'danger'
+    formatDependencyInstalled: (row: PluginDependencyItem) => string
+    formatDependencyVersionSatisfied: (row: PluginDependencyItem) => string
+  }>(),
+  { modelValue: false, result: () => ({}), loading: false }
+)
 
-const emit = defineEmits(['update:modelValue', 'dry-run', 'install'])
+const emit = defineEmits<{ 'update:modelValue': [value: boolean]; 'dry-run': []; install: [] }>()
 
 const dependencyProblemCount = computed(() => {
   const dependencies = Array.isArray(props.result.dependencies) ? props.result.dependencies : []
@@ -379,11 +367,11 @@ const canInstall = computed(() => {
   )
 })
 
-function formatPolicyList(items) {
+function formatPolicyList(items?: string[] | null) {
   return Array.isArray(items) && items.length ? items.join('；') : '-'
 }
 
-function formatPolicyItemMessage(item) {
+function formatPolicyItemMessage(item: PluginDependencyPolicyItem) {
   return formatPolicyList([
     ...(Array.isArray(item.reasons) ? item.reasons : []),
     ...(Array.isArray(item.requirements) ? item.requirements : []),
@@ -391,7 +379,7 @@ function formatPolicyItemMessage(item) {
   ])
 }
 
-function copyDependencyCommand(commandText) {
+function copyDependencyCommand(commandText?: string | null) {
   if (!commandText) {
     return
   }
@@ -404,7 +392,7 @@ function copyDependencyCommand(commandText) {
     })
 }
 
-async function copyText(text) {
+async function copyText(text: string) {
   if (navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(text)
     return

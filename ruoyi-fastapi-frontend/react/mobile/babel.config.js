@@ -3,7 +3,7 @@
 module.exports =
   process.env.TARO_ENV === 'rn'
     ? {
-        presets: [['taro', { framework: 'react', ts: false }]],
+        presets: [['taro', { framework: 'react', ts: true }]],
         plugins: [require.resolve('./scripts/native-classes.cjs')],
       }
     : {}

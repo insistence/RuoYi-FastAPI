@@ -50,7 +50,7 @@ const config = {
       .rule('vue')
       .use('vue-loader')
       .tap((options) => ({ ...options, prettify: false }))
-    // 去除ts类型检测，因为uni-app ts type 支持其实不咋好
+    // 各平台构建前统一由 vue-tsc 检查页面模板和脚本。
     config.plugins.delete('fork-ts-checker')
   },
   css: {

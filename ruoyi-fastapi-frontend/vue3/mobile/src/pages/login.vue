@@ -124,15 +124,16 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import tab from '@/plugins/tab'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
-import { ref, getCurrentInstance } from 'vue'
+import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { getToken } from '@/utils/auth'
 import { getCodeImg } from '@/api/login'
 import { useConfigStore, useUserStore } from '@/store'
 
-const { proxy } = getCurrentInstance()
 const globalConfig = useConfigStore().config
 const codeUrl = ref('')
 // 验证码开关
@@ -148,26 +149,27 @@ const loginForm = ref({
 
 // 用户注册
 function handleUserRegister() {
-  proxy.$tab.redirectTo(`/pages/register`)
+  tab.redirectTo(`/pages/register`)
 }
 
 // 隐私协议
 function handlePrivacy() {
-  proxy.$tab.navigateTo(`/pages/common/privacy/index`)
+  tab.navigateTo(`/pages/common/privacy/index`)
 }
 
 // 用户协议
 function handleUserAgrement() {
-  proxy.$tab.navigateTo(`/pages/common/agreement/index`)
+  tab.navigateTo(`/pages/common/agreement/index`)
 }
 
 // 获取图形验证码
 function getCode() {
   getCodeImg().then((res) => {
     captchaEnabled.value = res.captchaEnabled === undefined ? true : res.captchaEnabled
+    register.value = res.registerEnabled === true
     if (captchaEnabled.value) {
       codeUrl.value = 'data:image/gif;base64,' + res.img
-      loginForm.value.uuid = res.uuid
+      loginForm.value.uuid = res.uuid ?? ''
     }
   })
 }
@@ -175,13 +177,13 @@ function getCode() {
 // 登录方法
 async function handleLogin() {
   if (loginForm.value.username === '') {
-    proxy.$modal.msgError(t('auth:login.usernamePlaceholder'))
+    modal.msgError(t('auth:login.usernamePlaceholder'))
   } else if (loginForm.value.password === '') {
-    proxy.$modal.msgError(t('auth:login.passwordPlaceholder'))
+    modal.msgError(t('auth:login.passwordPlaceholder'))
   } else if (loginForm.value.code === '' && captchaEnabled.value) {
-    proxy.$modal.msgError(t('auth:login.codeRequired'))
+    modal.msgError(t('auth:login.codeRequired'))
   } else {
-    proxy.$modal.loading(t('auth:login.signingIn'))
+    modal.loading(t('auth:login.signingIn'))
     pwdLogin()
   }
 }
@@ -191,7 +193,7 @@ async function pwdLogin() {
   useUserStore()
     .login(loginForm.value)
     .then(() => {
-      proxy.$modal.closeLoading()
+      modal.closeLoading()
       loginSuccess()
     })
     .catch(() => {
@@ -202,12 +204,12 @@ async function pwdLogin() {
 }
 
 // 登录成功后，处理函数
-function loginSuccess(result) {
+function loginSuccess() {
   // 设置用户信息
   useUserStore()
     .getInfo()
-    .then((res) => {
-      proxy.$tab.reLaunch('/pages/index')
+    .then(() => {
+      tab.reLaunch('/pages/index')
     })
     .catch(() => {})
 }
@@ -215,7 +217,7 @@ function loginSuccess(result) {
 onLoad(() => {
   //#ifdef H5
   if (getToken()) {
-    proxy.$tab.reLaunch('/pages/index')
+    tab.reLaunch('/pages/index')
   }
   //#endif
 })

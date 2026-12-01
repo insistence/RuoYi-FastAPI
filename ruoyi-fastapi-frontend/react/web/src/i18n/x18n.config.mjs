@@ -21,7 +21,7 @@ export default {
     exclude: ['src/vendor/**', 'src/uni_modules/**', 'src/i18n/locales/**'],
     regex: [
       {
-        extensions: ['js', 'jsx'],
+        extensions: ['js', 'jsx', 'ts', 'tsx'],
         patterns: [String.raw`\b(?:titleKey|messageKey)\s*:\s*['"]([^'"]+)['"]`],
       },
     ],

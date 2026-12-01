@@ -90,7 +90,7 @@
               link
               type="primary"
               icon="Edit"
-              @click="handleEdit(scope.row)"
+              @click="handleEdit(scope.row as FileRetentionPolicy)"
             />
           </el-tooltip>
           <el-tooltip
@@ -101,7 +101,7 @@
               link
               type="danger"
               icon="Delete"
-              @click="handleDelete(scope.row)"
+              @click="handleDelete(scope.row as FileRetentionPolicy)"
             />
           </el-tooltip>
         </template>
@@ -150,7 +150,10 @@
         :label="$t('system:status')"
         prop="status"
       >
-        <el-radio-group v-model="form.status">
+        <el-radio-group
+          :model-value="form.status"
+          @update:model-value="form.status = $event === '1' ? '1' : '0'"
+        >
           <el-radio value="0">{{ $t('system:enable') }}</el-radio>
           <el-radio value="1">{{ $t('system:disabled') }}</el-radio>
         </el-radio-group>
@@ -184,7 +187,9 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { FileRetentionPolicy } from '@/types/api/system/file.types'
+import type { FormInstance } from 'element-plus'
 import { useLocaleForm } from '@/composables/useLocaleForm'
 import { t } from '@/i18n/adapter'
 import {
@@ -194,19 +199,19 @@ import {
   updateFileRetentionPolicy,
 } from '@/api/system/file'
 
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.formRef))
+const proxy = getCurrentInstance()!.proxy!
+useLocaleForm(computed(() => formRef.value))
 const visible = ref(false)
 const loading = ref(false)
-const policyList = ref([])
+const policyList = ref<FileRetentionPolicy[]>([])
 const formOpen = ref(false)
 const editing = ref(false)
 const saving = ref(false)
-const formRef = ref()
+const formRef = ref<FormInstance>()
 const formTitle = computed(() =>
   editing.value ? t('files:editFileRetentionPolicy') : t('files:addFileRetentionPolicy')
 )
-const form = reactive({
+const form = reactive<Partial<FileRetentionPolicy>>({
   businessType: undefined,
   retentionDays: 30,
   status: '0',
@@ -265,7 +270,7 @@ function handleAdd() {
   formOpen.value = true
 }
 
-function handleEdit(row) {
+function handleEdit(row: FileRetentionPolicy) {
   editing.value = true
   Object.assign(form, {
     businessType: row.businessType,
@@ -278,12 +283,14 @@ function handleEdit(row) {
 }
 
 function submit() {
-  formRef.value.validate((valid) => {
-    if (!valid) return
+  formRef.value?.validate((valid) => {
+    const { businessType, retentionDays } = form
+    if (!valid || !businessType || retentionDays == null) return
+    const payload: FileRetentionPolicy = { ...form, businessType, retentionDays }
     saving.value = true
     const submitRequest = editing.value
-      ? updateFileRetentionPolicy(form)
-      : addFileRetentionPolicy(form)
+      ? updateFileRetentionPolicy(payload)
+      : addFileRetentionPolicy(payload)
     submitRequest
       .then(() => {
         proxy.$modal.msgSuccess(
@@ -298,7 +305,7 @@ function submit() {
   })
 }
 
-function handleDelete(row) {
+function handleDelete(row: FileRetentionPolicy) {
   proxy.$modal
     .confirm(
       t('files:deleteTheRetentionPolicyForBusinessTypeValue', { businessType: row.businessType })

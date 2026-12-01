@@ -62,7 +62,7 @@
           v-if="detail.referenceCount"
           link
           type="primary"
-          @click="emit('reference', detail)"
+          @click="detail.fileId && emit('reference', detail as FileInfoDisplay)"
         >
           {{ detail.referenceCount }} {{ $t('common:items') }}</el-button
         >
@@ -110,31 +110,27 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { FileInfoDisplay } from '@/types/api/system/file.types'
 import { t } from '@/i18n/adapter'
 import { accessTypeLabel, formatFileSize, statusLabel, storageStatusLabel } from './fileFormatters'
 
-defineProps({
-  detail: {
-    type: Object,
-    default: () => ({}),
-  },
-})
+withDefaults(defineProps<{ detail?: Partial<FileInfoDisplay> }>(), { detail: () => ({}) })
 
-const emit = defineEmits(['reference'])
+const emit = defineEmits<{ reference: [file: FileInfoDisplay] }>()
 const open = defineModel({
   type: Boolean,
   default: false,
 })
 
-function uploaderPermissionLabel(file) {
+function uploaderPermissionLabel(file: Partial<FileInfoDisplay>) {
   if (file.accessType !== 'private') {
     return t('files:publicFilesDoNotRequireIndividualPermissions')
   }
   if (!file.uploadUserId) {
     return t('files:uploaderNotRecorded')
   }
-  const accessEnabled = file.uploaderAccessEnabled === '1' || file.uploaderAccessEnabled === true
+  const accessEnabled = file.uploaderAccessEnabled === '1'
   if (file.uploadUserId === file.ownerUserId) {
     return accessEnabled
       ? t('files:legacyAccessRetainedAlsoTheOwner')
@@ -145,8 +141,8 @@ function uploaderPermissionLabel(file) {
     : t('files:removedUploadingTheFileNoLongerGrantsAccess')
 }
 
-function uploaderPermissionTagType(file) {
-  if (file.uploaderAccessEnabled !== '1' && file.uploaderAccessEnabled !== true) {
+function uploaderPermissionTagType(file: Partial<FileInfoDisplay>) {
+  if (file.uploaderAccessEnabled !== '1') {
     return 'info'
   }
   return file.uploadUserId === file.ownerUserId ? 'primary' : 'warning'

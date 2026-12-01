@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import * as gates from '../../src/utils/pluginCapabilities.js'
+import * as gates from '../../src/utils/pluginCapabilities.ts'
 
-import { getPluginReleaseView } from '../../src/utils/pluginReleaseFormatter.js'
+import { getPluginReleaseView } from '../../src/utils/pluginReleaseFormatter.ts'
 
 const plugin = {
   source: 'artifact',

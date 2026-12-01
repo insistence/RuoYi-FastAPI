@@ -56,7 +56,7 @@
   </AuthCenterShell>
 </template>
 
-<script setup name="AuthCenterError">
+<script lang="ts" setup name="AuthCenterError">
 import { t } from '@/i18n/adapter'
 import AuthCenterShell from './AuthCenterShell.vue'
 
@@ -64,7 +64,9 @@ const route = useRoute()
 const router = useRouter()
 const canGoBack = typeof window !== 'undefined' && window.history.length > 1
 const serviceReason = computed(() => route.query.reason)
-const serviceUnavailable = computed(() => ['disabled', 'unavailable'].includes(serviceReason.value))
+const serviceUnavailable = computed(
+  () => serviceReason.value === 'disabled' || serviceReason.value === 'unavailable'
+)
 const errorTitle = computed(() => {
   if (serviceReason.value === 'disabled')
     return t('authCenter:error.authenticationServiceIsDisabled')

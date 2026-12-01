@@ -50,7 +50,7 @@
               <div class="left">
                 <svg-icon
                   class="menu-icon"
-                  :icon-class="item.icon"
+                  :icon-class="item.icon ?? ''"
                 />
               </div>
               <div
@@ -105,20 +105,29 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import Fuse from 'fuse.js'
+import type { InputInstance } from 'element-plus'
+import type { AppRouteRecord } from '@/types/router/types'
 import { resolveRouteTitle } from '@/i18n/adapter'
 import { getNormalPath } from '@/utils/ruoyi'
 import { isHttp } from '@/utils/validate'
 import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
 
+interface SearchItem {
+  path: string
+  title: string[]
+  icon?: string
+  query?: string
+}
+
 const search = ref('')
-const options = ref([])
+const options = ref<SearchItem[]>([])
 const activeIndex = ref(-1)
 const show = ref(false)
-const fuse = ref(undefined)
-const headerSearchSelectRef = ref(null)
+const fuse = shallowRef<Fuse<SearchItem>>()
+const headerSearchSelectRef = ref<InputInstance>()
 const router = useRouter()
 const theme = computed(() => useSettingsStore().theme)
 const routes = computed(() => usePermissionStore().defaultRoutes)
@@ -145,7 +154,7 @@ function close() {
   activeIndex.value = -1
 }
 
-function change(val) {
+function change(val: SearchItem) {
   const p = val.path
   const query = val.query
   if (isHttp(p)) {
@@ -166,7 +175,7 @@ function change(val) {
   })
 }
 
-function initFuse(list) {
+function initFuse(list: SearchItem[]) {
   fuse.value = new Fuse(list, {
     shouldSort: true,
     threshold: 0.2,
@@ -185,14 +194,18 @@ function initFuse(list) {
   })
 }
 
-function generateRoutes(routes, basePath = '', prefixTitle = []) {
-  let res = []
+function generateRoutes(
+  routes: AppRouteRecord[],
+  basePath = '',
+  prefixTitle: string[] = []
+): SearchItem[] {
+  let res: SearchItem[] = []
   for (const r of routes) {
     if (r.hidden) {
       continue
     }
     const p = r.path.length > 0 && r.path[0] === '/' ? r.path : '/' + r.path
-    const data = {
+    const data: SearchItem = {
       path: !isHttp(r.path) ? getNormalPath(basePath + p) : r.path,
       title: [...prefixTitle],
       icon: '',
@@ -217,12 +230,12 @@ function generateRoutes(routes, basePath = '', prefixTitle = []) {
   return res
 }
 
-function querySearch(query) {
+function querySearch(query: string) {
   activeIndex.value = -1
   if (query !== '') {
     const q = query.toLowerCase()
     const pathMatches = searchPool.value.filter((item) => item.path.toLowerCase().includes(q))
-    const fuseMatches = fuse.value.search(query).map((item) => item.item)
+    const fuseMatches = fuse.value?.search(query).map((item) => item.item) ?? []
     const merged = [...pathMatches]
     fuseMatches.forEach((item) => {
       if (!merged.find((m) => m.path === item.path)) {
@@ -235,7 +248,7 @@ function querySearch(query) {
   }
 }
 
-function activeStyle(index) {
+function activeStyle(index: number) {
   if (index !== activeIndex.value) return {}
   return {
     'background-color': theme.value,
@@ -243,7 +256,7 @@ function activeStyle(index) {
   }
 }
 
-function navigateResult(direction) {
+function navigateResult(direction: 'up' | 'down') {
   if (direction === 'up') {
     activeIndex.value = activeIndex.value <= 0 ? options.value.length - 1 : activeIndex.value - 1
   } else if (direction === 'down') {
@@ -257,14 +270,14 @@ function selectActiveResult() {
   }
 }
 
-function highlightText(text) {
+function highlightText(text: string) {
   if (!search.value) return [{ text, matched: false }]
   const keyword = escapeRegExp(search.value)
   const reg = new RegExp(`(${keyword})`, 'gi')
   return text.split(reg).map((part, index) => ({ text: part, matched: index % 2 === 1 }))
 }
 
-function escapeRegExp(str) {
+function escapeRegExp(str: string) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 

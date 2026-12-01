@@ -47,21 +47,19 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { GenDataSource } from '@/types/api/tool/gen.types'
 import { t } from '@/i18n/adapter'
 import { createTable } from '@/api/tool/gen'
 
 const visible = ref(false)
 const content = ref('')
 const dataSourceName = ref('')
-const { proxy } = getCurrentInstance()
-const props = defineProps({
-  dataSources: {
-    type: Array,
-    default: () => [],
-  },
+const proxy = getCurrentInstance()!.proxy!
+const props = withDefaults(defineProps<{ dataSources?: GenDataSource[] }>(), {
+  dataSources: () => [],
 })
-const emit = defineEmits(['ok'])
+const emit = defineEmits<{ ok: [] }>()
 
 /** 显示弹框 */
 function show() {

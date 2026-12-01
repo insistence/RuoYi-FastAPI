@@ -271,7 +271,7 @@ ruoyi plugin test demo --env=dev
 
 `allowlist-example` 会按需生成插件依赖允许列表示例，默认输出路径为 `config/plugin_dependency_allowlist.yaml`。仓库不再默认携带 `.example` 文件；需要模板时可先 `--dry-run` 查看，也可指定 `--output-path` 写入并按团队实际批准范围调整。
 
-`plugin create` 的 `--frontend-framework` 当前固定可选 `auto`、`vue2`、`vue3`、`react`，默认值为 `auto`。显式选择 `vue2`、`vue3` 或 `react` 优先确定框架；`auto` 先采用标准目录 `ruoyi-fastapi-frontend/<framework>/{web,mobile}` 中的框架标识，独立工程再通过 `package.json` 依赖识别框架。标准目录标识不会被底层依赖覆盖；无法识别的独立工程会报错。未指定目标时，目录选择默认定位 `vue3/web`。显式传入 `--frontend-framework=vue2` 会选择 `vue2/web` 并生成 Vue2 模板，传入 `vue3` 则选择 Vue3 工程，传入 `react` 选择 React Web 并生成 `.jsx` 页面，脚手架结果使用 `frontendFramework` 记录框架标识。
+`plugin create` 的 `--frontend-framework` 当前固定可选 `auto`、`vue2`、`vue3`、`react`，默认值为 `auto`。显式选择 `vue2`、`vue3` 或 `react` 优先确定框架；`auto` 先采用标准目录 `ruoyi-fastapi-frontend/<framework>/{web,mobile}` 中的框架标识，独立工程再通过 `package.json` 依赖识别框架。标准目录标识不会被底层依赖覆盖；无法识别的独立工程会报错。未指定目标时，目录选择默认定位 `vue3/web`。显式传入 `--frontend-framework=vue2` 会选择 `vue2/web` 并生成 Vue2 模板，传入 `vue3` 则选择 Vue3 工程，传入 `react` 选择 React Web 并生成 `.tsx` 页面，脚手架结果使用 `frontendFramework` 记录框架标识。
 
 当前 v1 源码前端模板提供 Vue2、Vue3 和 React 实现（React Hooks、Ant Design、ESM 测试），`auto` 解析到其他框架时，生成源码页面会明确报错，提示模板尚未支持。v2 独立模板的 `--frontend-framework` 只允许默认值 `auto`。CLI 选项的固定取值不改变底层通用框架结构。
 
@@ -501,7 +501,7 @@ ruoyi crypto rotate --env=dev --output=json --next-kid=v2 --key-size=2048 --yes
 
 ### 5.8 `gen`
 
-用于代码生成业务表查询、导入、建表、预览和导出。
+用于代码生成业务表查询、导入、建表、预览和导出。前端产物按目标 Web 工程组织，接口写入 `src/api/<模块>`，类型写入 `src/types/api/<模块>`。Vue 2 和 Vue 3 生成 TypeScript 单文件组件，React 生成 TSX 页面。将新产物合并到已有项目时，先将旧 `.js` API 和 `.jsx` 页面中的业务改动迁入对应的 `.ts`、`.tsx` 文件，再移除同路径的旧文件，以免宿主加载旧实现。
 
 ```bash
 ruoyi gen list --env=dev --output=json

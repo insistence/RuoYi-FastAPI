@@ -61,11 +61,13 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+import store from '@/store'
 import logoImg from '@/assets/logo/logo.png'
 import variables from '@/assets/styles/variables.scss'
 
-export default {
+export default defineComponent({
   name: 'SidebarLogo',
   props: {
     collapse: {
@@ -78,10 +80,10 @@ export default {
       return variables
     },
     sideTheme() {
-      return this.$store.state.settings.sideTheme
+      return store.state.settings.sideTheme
     },
     navType() {
-      return this.$store.state.settings.navType
+      return store.state.settings.navType
     },
   },
   data() {
@@ -90,7 +92,7 @@ export default {
       logo: logoImg,
     }
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

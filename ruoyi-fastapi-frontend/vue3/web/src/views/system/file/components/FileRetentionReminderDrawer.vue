@@ -221,12 +221,12 @@
               link
               type="primary"
               icon="Clock"
-              @click="handleExtend(scope.row)"
+              @click="handleExtend(scope.row as FileRetentionNotice)"
               v-hasPermi="['system:file:edit']"
             />
           </el-tooltip>
           <el-tooltip
-            v-if="isExpired(scope.row)"
+            v-if="isExpired(scope.row as FileRetentionNotice)"
             :content="
               scope.row.canDispose
                 ? $t('files:moveToRecycleBin')
@@ -240,7 +240,7 @@
                 type="danger"
                 icon="Delete"
                 :disabled="!scope.row.canDispose"
-                @click="handleDispose(scope.row)"
+                @click="handleDispose(scope.row as FileRetentionNotice)"
                 v-hasPermi="['system:file:remove']"
               />
             </span>
@@ -270,10 +270,10 @@
       label-width="92px"
     >
       <el-form-item :label="$t('components:fileName')">
-        <span>{{ currentRow.originalName }}</span>
+        <span>{{ currentRow?.originalName }}</span>
       </el-form-item>
       <el-form-item :label="$t('files:previousExpiryTime')">
-        <span>{{ parseTime(currentRow.expireTime) }}</span>
+        <span>{{ parseTime(currentRow?.expireTime) }}</span>
       </el-form-item>
       <el-form-item
         :label="$t('files:newExpiryTime')"
@@ -314,7 +314,13 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type {
+  FileRetentionNotice,
+  FileRetentionNoticePageQuery,
+  ExtendFileRetention,
+} from '@/types/api/system/file.types'
+import type { FormInstance } from 'element-plus'
 import { t } from '@/i18n/adapter'
 import {
   disposeExpiredFile,
@@ -324,22 +330,22 @@ import {
   scanFileRetentionReminder,
 } from '@/api/system/file'
 import { toBusinessDateTimeInput, serializeTimeFieldsForSubmit } from '@/utils/time'
-import BusinessDateTimePicker from '@/components/BusinessDateTimePicker'
+import BusinessDateTimePicker from '@/components/BusinessDateTimePicker/index.vue'
 
-const emit = defineEmits(['refresh'])
-const { proxy } = getCurrentInstance()
+const emit = defineEmits<{ refresh: [] }>()
+const proxy = getCurrentInstance()!.proxy!
 const visible = ref(false)
 const loading = ref(false)
 const scanning = ref(false)
-const reminderList = ref([])
+const reminderList = ref<FileRetentionNotice[]>([])
 const total = ref(0)
-const ids = ref([])
-const queryRef = ref()
-const extendRef = ref()
+const ids = ref<number[]>([])
+const queryRef = ref<FormInstance>()
+const extendRef = ref<FormInstance>()
 const extendOpen = ref(false)
 const submitting = ref(false)
-const currentRow = ref({})
-const extendForm = reactive({
+const currentRow = ref<FileRetentionNotice>()
+const extendForm = reactive<{ expireTime?: string | null; reason?: string }>({
   expireTime: undefined,
   reason: undefined,
 })
@@ -363,7 +369,7 @@ const extendRules = {
     },
   ],
 }
-const queryParams = reactive({
+const queryParams = reactive<FileRetentionNoticePageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   originalName: undefined,
@@ -419,7 +425,7 @@ function handleScan() {
     })
 }
 
-function handleSelectionChange(selection) {
+function handleSelectionChange(selection: FileRetentionNotice[]) {
   ids.value = selection.map((item) => item.noticeId)
 }
 
@@ -430,11 +436,11 @@ function handleRead() {
   })
 }
 
-function isExpired(row) {
+function isExpired(row: FileRetentionNotice) {
   return new Date(row.expireTime).getTime() <= Date.now()
 }
 
-function handleExtend(row) {
+function handleExtend(row: FileRetentionNotice) {
   currentRow.value = row
   Object.assign(extendForm, {
     expireTime: defaultExtendTime(row.expireTime),
@@ -445,12 +451,17 @@ function handleExtend(row) {
 }
 
 function submitExtend() {
-  extendRef.value.validate(async (valid) => {
+  extendRef.value?.validate(async (valid) => {
     if (!valid) return
     const submitData = await serializeTimeFieldsForSubmit(extendForm, ['expireTime'])
-    if (!submitData) return
+    const row = currentRow.value
+    if (!row || !submitData?.expireTime || !submitData.reason) return
+    const payload: ExtendFileRetention = {
+      expireTime: submitData.expireTime,
+      reason: submitData.reason,
+    }
     submitting.value = true
-    extendFileRetention(currentRow.value.noticeId, submitData)
+    extendFileRetention(row.noticeId, payload)
       .then(() => {
         proxy.$modal.msgSuccess(t('files:fileRetentionExtended'))
         extendOpen.value = false
@@ -463,7 +474,7 @@ function submitExtend() {
   })
 }
 
-function handleDispose(row) {
+function handleDispose(row: FileRetentionNotice) {
   proxy
     .$prompt(
       t('files:disposalWillMoveValueToTheRecycleBinAndRemove', {
@@ -501,7 +512,7 @@ function handleDispose(row) {
     .catch(() => {})
 }
 
-function defaultExtendTime(expireTime) {
+function defaultExtendTime(expireTime: string) {
   const baseTime = Math.max(Date.now(), new Date(expireTime).getTime())
   const target = new Date(baseTime + 30 * 24 * 60 * 60 * 1000)
   return toBusinessDateTimeInput(target)

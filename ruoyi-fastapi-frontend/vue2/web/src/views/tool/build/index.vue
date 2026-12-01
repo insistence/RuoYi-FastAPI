@@ -175,21 +175,30 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { MessageBox } from 'element-ui'
+import type { SortableEvent } from 'sortablejs'
+import type {
+  GenerationConfig,
+  GenerationOptions,
+  FieldConfig,
+} from '@/types/utils/generator/types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import draggable from 'vuedraggable'
 import beautifier from 'js-beautify'
 import ClipboardJS from 'clipboard'
 import render from '@/utils/generator/render'
-import RightPanel from './RightPanel'
+import RightPanel from './RightPanel.vue'
 import {
   inputComponents,
   selectComponents,
   layoutComponents,
   formConf,
 } from '@/utils/generator/config'
-import { beautifierConf, titleCase } from '@/utils/index'
+import { beautifierConf } from '@/utils/index'
 import { makeUpHtml, vueTemplate, vueScript, cssStyle } from '@/utils/generator/html'
 import { makeUpJs } from '@/utils/generator/js'
 import { makeUpCss } from '@/utils/generator/css'
@@ -199,14 +208,14 @@ import {
   cleanDrawingDefaultValue,
 } from '@/utils/generator/drawingDefault'
 import logo from '@/assets/logo/logo.png'
-import CodeTypeDialog from './CodeTypeDialog'
-import DraggableItem from './DraggableItem'
+import CodeTypeDialog from './CodeTypeDialog.vue'
+import DraggableItem from './DraggableItem.vue'
 
-let oldActiveId
-let tempActiveData
-let clipboard = null
+let oldActiveId: number | undefined
+let tempActiveData: FieldConfig
+let clipboard: ClipboardJS | undefined
 
-export default {
+export default defineComponent({
   components: {
     draggable,
     render,
@@ -227,9 +236,10 @@ export default {
       drawingData: {},
       activeId: drawingDefaultValue[0].formId,
       drawerVisible: false,
-      formData: {},
+      formData: { ...formConf, fields: [] } as GenerationConfig,
+      operationType: 'run' as 'run' | 'download' | 'copy',
       dialogVisible: false,
-      generateConf: null,
+      generateConf: null as GenerationOptions | null,
       showFileName: false,
       activeData: drawingDefaultValue[0],
     }
@@ -279,25 +289,25 @@ export default {
     })
   },
   beforeDestroy() {
-    clipboard.destroy()
+    clipboard?.destroy()
   },
   methods: {
-    activeFormItem(element) {
+    activeFormItem(element: FieldConfig) {
       this.activeData = element
       this.activeId = element.formId
     },
-    onEnd(obj, a) {
+    onEnd(obj: SortableEvent) {
       if (obj.from !== obj.to) {
         this.activeData = tempActiveData
         this.activeId = this.idGlobal
       }
     },
-    addComponent(item) {
+    addComponent(item: FieldConfig) {
       const clone = this.cloneComponent(item)
       this.drawingList.push(clone)
       this.activeFormItem(clone)
     },
-    cloneComponent(origin) {
+    cloneComponent(origin: FieldConfig): FieldConfig {
       const clone = JSON.parse(JSON.stringify(origin))
       clone.formId = ++this.idGlobal
       clone.span = formConf.span
@@ -321,38 +331,39 @@ export default {
         ...this.formConf,
       }
     },
-    generate(data) {
-      const func = this[`exec${titleCase(this.operationType)}`]
+    generate(data: GenerationOptions) {
       this.generateConf = data
-      func && func(data)
+      if (this.operationType === 'download') this.execDownload(data)
+      else if (this.operationType === 'copy') this.execCopy()
+      else this.execRun()
     },
-    execRun(data) {
+    execRun() {
       this.AssembleFormData()
       this.drawerVisible = true
     },
-    execDownload(data) {
+    execDownload(data: GenerationOptions) {
       const codeStr = this.generateCode()
       const blob = new Blob([codeStr], { type: 'text/plain;charset=utf-8' })
       this.$download.saveAs(blob, data.fileName)
     },
-    execCopy(data) {
-      document.getElementById('copyNode').click()
+    execCopy() {
+      document.getElementById('copyNode')?.click()
     },
     empty() {
-      this.$confirm(t('tool:builder.clearConfirm'), t('common:tip'), { type: 'warning' }).then(
+      MessageBox.confirm(t('tool:builder.clearConfirm'), t('common:tip'), { type: 'warning' }).then(
         () => {
           this.drawingList = []
           cleanDrawingDefaultValue()
         }
       )
     },
-    drawingItemCopy(item, parent) {
+    drawingItemCopy(item: FieldConfig, parent: FieldConfig[]) {
       let clone = JSON.parse(JSON.stringify(item))
       clone = this.createIdAndKey(clone)
       parent.push(clone)
       this.activeFormItem(clone)
     },
-    createIdAndKey(item) {
+    createIdAndKey(item: FieldConfig): FieldConfig {
       item.formId = ++this.idGlobal
       item.renderKey = +new Date()
       if (item.layout === 'colFormItem') {
@@ -365,7 +376,7 @@ export default {
       }
       return item
     },
-    drawingItemDelete(index, parent) {
+    drawingItemDelete(index: number, parent: FieldConfig[]) {
       parent.splice(index, 1)
       this.$nextTick(() => {
         const len = this.drawingList.length
@@ -375,7 +386,7 @@ export default {
       })
     },
     generateCode() {
-      const { type } = this.generateConf
+      const type = this.generateConf?.type ?? 'file'
       this.AssembleFormData()
       const script = vueScript(makeUpJs(this.formData, type))
       const html = vueTemplate(makeUpHtml(this.formData, type))
@@ -397,16 +408,14 @@ export default {
       this.showFileName = false
       this.operationType = 'copy'
     },
-    tagChange(newTag) {
+    tagChange(newTag: FieldConfig) {
       newTag = this.cloneComponent(newTag)
       newTag.vModel = this.activeData.vModel
       newTag.formId = this.activeId
       newTag.span = this.activeData.span
-      delete this.activeData.tag
-      delete this.activeData.tagIcon
-      delete this.activeData.document
       Object.keys(newTag).forEach((key) => {
         if (
+          !['tag', 'tagIcon', 'document'].includes(key) &&
           this.activeData[key] !== undefined &&
           typeof this.activeData[key] === typeof newTag[key]
         ) {
@@ -416,7 +425,7 @@ export default {
       this.activeData = newTag
       this.updateDrawingList(newTag, this.drawingList)
     },
-    updateDrawingList(newTag, list) {
+    updateDrawingList(newTag: FieldConfig, list: FieldConfig[]) {
       const index = list.findIndex((item) => item.formId === this.activeId)
       if (index > -1) {
         list.splice(index, 1, newTag)
@@ -427,7 +436,7 @@ export default {
       }
     },
   },
-}
+})
 </script>
 
 <style lang="scss">

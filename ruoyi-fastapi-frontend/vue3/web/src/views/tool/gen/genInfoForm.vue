@@ -137,7 +137,11 @@
       <el-col :span="12">
         <el-form-item prop="genView">
           <template #label>{{ $t('tools:extraFeatures') }}</template>
-          <el-checkbox v-model="info.view">{{ $t('tools:generateDetailsPage') }}</el-checkbox>
+          <el-checkbox
+            :model-value="info.view"
+            @update:model-value="info.view = $event === true"
+            >{{ $t('tools:generateDetailsPage') }}</el-checkbox
+          >
         </el-form-item>
       </el-col>
 
@@ -153,12 +157,14 @@
             </el-tooltip>
           </template>
           <el-radio
-            v-model="info.genType"
+            :model-value="info.genType ?? undefined"
+            @update:model-value="info.genType = $event === '1' ? '1' : '0'"
             value="0"
             >{{ $t('tools:zIPArchive') }}</el-radio
           >
           <el-radio
-            v-model="info.genType"
+            :model-value="info.genType ?? undefined"
+            @update:model-value="info.genType = $event === '1' ? '1' : '0'"
             value="1"
             >{{ $t('tools:customPath') }}</el-radio
           >
@@ -179,7 +185,7 @@
           <el-tree-select
             v-model="info.parentMenuId"
             :data="menuOptions"
-            :props="{ value: 'menuId', label: 'menuName', children: 'children' }"
+            :props="menuTreeProps"
             :placeholder="$t('tools:selectSystemMenu')"
             check-strictly
           />
@@ -243,7 +249,7 @@
                 v-for="(column, index) in info.columns"
                 :key="index"
                 :label="column.columnName + '：' + column.columnComment"
-                :value="column.columnName"
+                :value="column.columnName ?? ''"
               ></el-option>
             </el-select>
           </el-form-item>
@@ -267,7 +273,7 @@
                 v-for="(column, index) in info.columns"
                 :key="index"
                 :label="column.columnName + '：' + column.columnComment"
-                :value="column.columnName"
+                :value="column.columnName ?? ''"
               ></el-option>
             </el-select>
           </el-form-item>
@@ -291,7 +297,7 @@
                 v-for="(column, index) in info.columns"
                 :key="index"
                 :label="column.columnName + '：' + column.columnComment"
-                :value="column.columnName"
+                :value="column.columnName ?? ''"
               ></el-option>
             </el-select>
           </el-form-item>
@@ -322,7 +328,7 @@
                 v-for="(table, index) in tables"
                 :key="index"
                 :label="table.tableName + '：' + table.tableComment"
-                :value="table.tableName"
+                :value="table.tableName ?? ''"
               ></el-option>
             </el-select>
           </el-form-item>
@@ -346,7 +352,7 @@
                 v-for="(column, index) in subColumns"
                 :key="index"
                 :label="column.columnName + '：' + column.columnComment"
-                :value="column.columnName"
+                :value="column.columnName ?? ''"
               ></el-option>
             </el-select>
           </el-form-item>
@@ -356,26 +362,22 @@
   </el-form>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { GenTable, GenTableColumn } from '@/types/api/tool/gen.types'
+import type { FormInstance } from 'element-plus'
+import type { Menu } from '@/types/api/system/menu.types'
 import { t } from '@/i18n/adapter'
 import { useLocaleForm } from '@/composables/useLocaleForm'
 import { listMenu } from '@/api/system/menu'
 
-const subColumns = ref([])
-const menuOptions = ref([])
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.genInfoForm))
+const subColumns = ref<GenTableColumn[]>([])
+const menuOptions = ref<Menu[]>([])
+const proxy = getCurrentInstance()!.proxy!
+const genInfoForm = ref<FormInstance>()
+useLocaleForm(genInfoForm)
+defineExpose({ genInfoForm })
 
-const props = defineProps({
-  info: {
-    type: Object,
-    default: null,
-  },
-  tables: {
-    type: Array,
-    default: null,
-  },
-})
+const props = defineProps<{ info: GenTable; tables: GenTable[] }>()
 
 // 表单校验
 const rules = ref({
@@ -426,22 +428,22 @@ const rules = ref({
   ],
 })
 
-function subSelectChange(value) {
+function subSelectChange() {
   props.info.subTableFkName = ''
 }
 
-function tplSelectChange(value) {
+function tplSelectChange(value: string | number | boolean | undefined) {
   if (value !== 'sub') {
     props.info.subTableName = ''
     props.info.subTableFkName = ''
   }
 }
 
-function setSubTableColumns(value) {
+function setSubTableColumns(value?: string | null) {
   for (var item in props.tables) {
     const name = props.tables[item].tableName
     if (value === name) {
-      subColumns.value = props.tables[item].columns
+      subColumns.value = props.tables[item].columns ?? []
       break
     }
   }
@@ -473,4 +475,5 @@ watch(
     }
   }
 )
+const menuTreeProps = { value: 'menuId', label: 'menuName', children: 'children' }
 </script>

@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { stripTypeScriptTypes } from 'node:module'
 import { test } from 'node:test'
 import { createInstance } from 'i18next'
-import { localeRequestHeaders } from '../../src/utils/transportLocale.mjs'
+import { localeRequestHeaders } from '../../src/utils/transportLocale.ts'
 
 function loadSource(name, bindings, names) {
-  const source = readFileSync(new URL(`../../src/utils/${name}.js`, import.meta.url), 'utf8')
+  const source = stripTypeScriptTypes(
+    readFileSync(new URL(`../../src/utils/${name}.ts`, import.meta.url), 'utf8')
+  )
     .replace(/^import[\s\S]*?from ['"][^'"]+['"]\r?\n/gm, '')
     .replace(/\bexport (?=(?:async )?function)/g, '')
   return new Function(...Object.keys(bindings), source + `\nreturn {${names.join(',')}}`)(

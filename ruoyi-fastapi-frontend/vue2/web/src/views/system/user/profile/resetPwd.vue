@@ -57,20 +57,22 @@
   </el-form>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { updateUserPwd } from '@/api/system/user'
 import passwordRule from '@/utils/passwordRule'
 
-export default {
+export default defineComponent({
   mixins: [passwordRule],
   data() {
     return {
       user: {
-        oldPassword: undefined,
-        newPassword: undefined,
-        confirmPassword: undefined,
+        oldPassword: '',
+        newPassword: '',
+        confirmPassword: '',
       },
     }
   },
@@ -83,7 +85,7 @@ export default {
         confirmPassword: [
           { required: true, message: () => t('auth:password.confirmRequired'), trigger: 'blur' },
           {
-            validator: (rule, value, callback) => {
+            validator: (rule: unknown, value: string, callback: (error?: Error) => void) => {
               if (this.user.newPassword !== value) {
                 callback(new Error(t('auth:register.passwordMismatch')))
               } else {
@@ -98,7 +100,7 @@ export default {
   },
   methods: {
     submit() {
-      this.$refs['form'].validate((valid) => {
+      ;(this.$refs.form as ElForm).validate((valid) => {
         if (valid) {
           updateUserPwd(this.user.oldPassword, this.user.newPassword).then(() => {
             this.$modal.msgSuccess(t('common:updateSuccess'))
@@ -110,5 +112,5 @@ export default {
       this.$tab.closePage()
     },
   },
-}
+})
 </script>

@@ -7,7 +7,7 @@ import {
   highlightPreviewCode,
   initialPreviewFile,
   previewFileLabel,
-} from '../../src/utils/codePreview.mjs'
+} from '../../src/utils/codePreview.ts'
 
 hljs.registerLanguage('json', json)
 hljs.registerLanguage('py', python)

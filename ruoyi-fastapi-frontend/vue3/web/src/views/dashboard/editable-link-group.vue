@@ -17,17 +17,8 @@
   </div>
 </template>
 
-<script>
-import { Button } from 'ant-design-vue'
-
-export default {
-  components: {
-    AButton: Button,
-  },
-}
-</script>
-
-<script setup>
+<script setup lang="ts">
+import { Button as AButton } from 'ant-design-vue'
 import { PlusOutlined } from '@ant-design/icons-vue'
 import { t } from '@/i18n/adapter'
 

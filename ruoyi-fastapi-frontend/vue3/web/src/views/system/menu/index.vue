@@ -60,7 +60,7 @@
           type="primary"
           plain
           icon="Plus"
-          @click="handleAdd"
+          @click="handleAdd()"
           v-hasPermi="['system:menu:add']"
           >{{ $t('system:add') }}</el-button
         >
@@ -240,7 +240,6 @@
                 v-model="form.parentId"
                 :data="menuOptions"
                 :props="{
-                  value: 'menuId',
                   label: (item) => resolveText(item.menuName, item.menuNameI18n),
                   children: 'children',
                 }"
@@ -255,7 +254,14 @@
               :label="$t('system:menuType')"
               prop="menuType"
             >
-              <el-radio-group v-model="form.menuType">
+              <el-radio-group
+                :model-value="form.menuType ?? undefined"
+                @update:model-value="
+                  (value) => {
+                    if (value === 'M' || value === 'C' || value === 'F') form.menuType = value
+                  }
+                "
+              >
                 <el-radio value="M">{{ $t('system:directory') }}</el-radio>
                 <el-radio value="C">{{ $t('system:menu') }}</el-radio>
                 <el-radio value="F">{{ $t('system:button') }}</el-radio>
@@ -300,7 +306,7 @@
                 <icon-select
                   ref="iconSelectRef"
                   @selected="selected"
-                  :active-icon="form.icon"
+                  :active-icon="form.icon ?? undefined"
                 />
               </el-popover>
             </el-form-item>
@@ -375,7 +381,14 @@
                   >{{ $t('system:externalLinkLabel') }}</span
                 >
               </template>
-              <el-radio-group v-model="form.isFrame">
+              <el-radio-group
+                :model-value="form.isFrame ?? undefined"
+                @update:model-value="
+                  (value) => {
+                    if (value === 0 || value === 1) form.isFrame = value
+                  }
+                "
+              >
                 <el-radio :value="0">{{ $t('system:yes') }}</el-radio>
                 <el-radio :value="1">{{ $t('system:no') }}</el-radio>
               </el-radio-group>
@@ -491,7 +504,14 @@
                   {{ $t('system:cacheComponent') }}</span
                 >
               </template>
-              <el-radio-group v-model="form.isCache">
+              <el-radio-group
+                :model-value="form.isCache ?? undefined"
+                @update:model-value="
+                  (value) => {
+                    if (value === 0 || value === 1) form.isCache = value
+                  }
+                "
+              >
                 <el-radio :value="0">{{ $t('system:cache') }}</el-radio>
                 <el-radio :value="1">{{ $t('system:doNotCache') }}</el-radio>
               </el-radio-group>
@@ -513,7 +533,14 @@
                   {{ $t('system:visibility') }}</span
                 >
               </template>
-              <el-radio-group v-model="form.visible">
+              <el-radio-group
+                :model-value="form.visible ?? undefined"
+                @update:model-value="
+                  (value) => {
+                    if (value === '0' || value === '1') form.visible = value
+                  }
+                "
+              >
                 <el-radio
                   v-for="dict in sys_show_hide"
                   :key="dict.value"
@@ -536,7 +563,14 @@
                   {{ $t('system:menuStatus') }}</span
                 >
               </template>
-              <el-radio-group v-model="form.status">
+              <el-radio-group
+                :model-value="form.status ?? undefined"
+                @update:model-value="
+                  (value) => {
+                    if (value === '0' || value === '1') form.status = value
+                  }
+                "
+              >
                 <el-radio
                   v-for="dict in sys_normal_disable"
                   :key="dict.value"
@@ -562,34 +596,44 @@
   </div>
 </template>
 
-<script setup name="Menu">
+<script setup lang="ts" name="Menu">
+import { nextTick, reactive, ref, toRefs, useTemplateRef } from 'vue'
+import type { FormInstance, FormRules } from 'element-plus'
+import type { Menu, MenuDraft, MenuQuery } from '@/types/api/system/menu.types'
+import modal from '@/plugins/modal'
+import { useDict } from '@/utils/dict'
+import { handleTree } from '@/utils/ruoyi'
 import { t } from '@/i18n/adapter'
 import { sourceLanguage } from '@/i18n'
 import { useLocaleForm } from '@/composables/useLocaleForm'
 import { resolveText } from '@/i18n/adapter'
 import LocaleNameInput from '@/components/LocaleNameInput/index.vue'
 import { addMenu, delMenu, getMenu, listMenu, updateMenu, updateMenuSort } from '@/api/system/menu'
-import SvgIcon from '@/components/SvgIcon'
-import IconSelect from '@/components/IconSelect'
+import SvgIcon from '@/components/SvgIcon/index.vue'
+import IconSelect from '@/components/IconSelect/index.vue'
 
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.menuRef))
-const { sys_show_hide, sys_normal_disable } = proxy.useDict('sys_show_hide', 'sys_normal_disable')
+type MenuNode = Menu & { children?: MenuNode[] }
 
-const menuList = ref([])
+const formRef = useTemplateRef<FormInstance>('menuRef')
+const queryRef = useTemplateRef<FormInstance>('queryRef')
+useLocaleForm(formRef)
+const { sys_show_hide, sys_normal_disable } = useDict('sys_show_hide', 'sys_normal_disable')
+
+const menuList = ref<MenuNode[]>([])
 const open = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
-const title = ref('')
-const menuOptions = ref([])
+const title = ref<string | (() => string)>('')
+const menuOptions = ref<MenuNode[]>([])
 const isExpandAll = ref(false)
 const refreshTable = ref(true)
-const iconSelectRef = ref(null)
-const originalOrders = ref({})
+const iconSelectRef = useTemplateRef<InstanceType<typeof IconSelect>>('iconSelectRef')
+const originalOrders = new Map<number, number | null | undefined>()
 
-const originalTranslations = ref({})
+const originalTranslations = ref<Record<string, string | null>>({})
+const editingMenuId = ref<number>()
 
-const data = reactive({
+const data = reactive<{ form: MenuDraft; queryParams: MenuQuery; rules: FormRules<MenuDraft> }>({
   form: {},
   queryParams: {
     menuName: undefined,
@@ -598,11 +642,24 @@ const data = reactive({
   rules: {
     menuName: [
       {
+        type: 'string',
         required: true,
+        whitespace: true,
         get message() {
           return t('system:menuNameIsRequired')
         },
         trigger: 'blur',
+      },
+    ],
+    menuType: [
+      {
+        type: 'enum',
+        enum: ['M', 'C', 'F'],
+        required: true,
+        get message() {
+          return t('system:menuTypeIsRequired')
+        },
+        trigger: 'change',
       },
     ],
     orderNum: [
@@ -632,7 +689,7 @@ const { queryParams, form, rules } = toRefs(data)
 function getList() {
   loading.value = true
   listMenu(queryParams.value).then((response) => {
-    menuList.value = proxy.handleTree(response.data, 'menuId')
+    menuList.value = handleTree(response.data, 'menuId')
     recordOriginalOrders(menuList.value)
     loading.value = false
   })
@@ -640,15 +697,15 @@ function getList() {
 /** 查询菜单下拉树结构 */
 function getTreeselect() {
   menuOptions.value = []
-  listMenu().then((response) => {
-    const menu = {
+  return listMenu().then((response) => {
+    const menu: MenuNode = {
       menuId: 0,
       get menuName() {
         return t('system:root')
       },
       children: [],
     }
-    menu.children = proxy.handleTree(response.data, 'menuId')
+    menu.children = handleTree(response.data, 'menuId')
     menuOptions.value.push(menu)
   })
 }
@@ -659,9 +716,9 @@ function cancel() {
 }
 /** 表单重置 */
 function reset() {
+  editingMenuId.value = undefined
   originalTranslations.value = {}
   form.value = {
-    menuId: undefined,
     parentId: 0,
     menuName: undefined,
     routeName: undefined,
@@ -673,14 +730,14 @@ function reset() {
     visible: '0',
     status: '0',
   }
-  proxy.resetForm('menuRef')
+  formRef.value?.clearValidate()
 }
 /** 展示下拉图标 */
 function showSelectIcon() {
-  iconSelectRef.value.reset()
+  iconSelectRef.value?.reset()
 }
 /** 选择图标 */
-function selected(name) {
+function selected(name: string) {
   form.value.icon = name
 }
 /** 搜索按钮操作 */
@@ -689,11 +746,11 @@ function handleQuery() {
 }
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 /** 新增按钮操作 */
-function handleAdd(row) {
+function handleAdd(row?: Menu) {
   reset()
   getTreeselect()
   if (row != null && row.menuId) {
@@ -713,41 +770,60 @@ function toggleExpandAll() {
   })
 }
 /** 修改按钮操作 */
-async function handleUpdate(row) {
+function handleUpdate(row: Menu) {
+  if (row.menuId == null) return
+  const id = row.menuId
   reset()
-  await getTreeselect()
-  getMenu(row.menuId).then((response) => {
-    originalTranslations.value = response.data.menuNameI18n || {}
-    form.value = { ...response.data, menuNameI18n: {} }
+  void getTreeselect()
+  getMenu(id).then((response) => {
+    const menu = response.data
+    editingMenuId.value = id
+    originalTranslations.value = menu.menuNameI18n ?? {}
+    form.value = {
+      menuName: menu.menuName,
+      menuNameI18n: {},
+      parentId: menu.parentId,
+      orderNum: menu.orderNum,
+      path: menu.path,
+      component: menu.component,
+      query: menu.query,
+      routeName: menu.routeName,
+      isFrame: menu.isFrame,
+      isCache: menu.isCache,
+      menuType: menu.menuType,
+      visible: menu.visible,
+      status: menu.status,
+      perms: menu.perms,
+      icon: menu.icon,
+      remark: menu.remark,
+    }
     open.value = true
     title.value = () => t('system:editMenu')
   })
 }
 /** 提交按钮 */
 function submitForm() {
-  proxy.$refs['menuRef'].validate((valid) => {
-    if (valid) {
-      if (form.value.menuId != undefined) {
-        updateMenu(form.value).then((response) => {
-          proxy.$modal.msgSuccess(t('system:updatedSuccessfully'))
-          open.value = false
-          getList()
-        })
-      } else {
-        addMenu(form.value).then((response) => {
-          proxy.$modal.msgSuccess(t('system:addedSuccessfully'))
-          open.value = false
-          getList()
-        })
-      }
+  formRef.value?.validate(async (valid) => {
+    const { menuName, menuType, orderNum } = form.value
+    if (!valid || !menuName?.trim() || !menuType || orderNum == null) return
+    const payload = { ...form.value, menuName, menuType, orderNum }
+    const menuId = editingMenuId.value
+    if (menuId === undefined) {
+      await addMenu(payload)
+      modal.msgSuccess(t('system:addedSuccessfully'))
+    } else {
+      await updateMenu({ ...payload, menuId })
+      modal.msgSuccess(t('system:updatedSuccessfully'))
     }
+    open.value = false
+    getList()
   })
 }
 
 /** 递归记录原始排序 */
-function recordOriginalOrders(list) {
+function recordOriginalOrders(list: MenuNode[]) {
   list.forEach((item) => {
-    originalOrders.value[item.menuId] = item.orderNum
+    if (item.menuId != null) originalOrders.set(item.menuId, item.orderNum)
     if (item.children && item.children.length) {
       recordOriginalOrders(item.children)
     }
@@ -756,11 +832,15 @@ function recordOriginalOrders(list) {
 
 /** 保存排序 */
 function handleSaveSort() {
-  const changedMenuIds = []
-  const changedOrderNums = []
-  const collectChanged = (list) => {
+  const changedMenuIds: number[] = []
+  const changedOrderNums: number[] = []
+  const collectChanged = (list: MenuNode[]) => {
     list.forEach((item) => {
-      if (String(originalOrders.value[item.menuId]) !== String(item.orderNum)) {
+      if (
+        item.menuId != null &&
+        item.orderNum != null &&
+        originalOrders.get(item.menuId) !== item.orderNum
+      ) {
         changedMenuIds.push(item.menuId)
         changedOrderNums.push(item.orderNum)
       }
@@ -771,29 +851,31 @@ function handleSaveSort() {
   }
   collectChanged(menuList.value)
   if (changedMenuIds.length === 0) {
-    proxy.$modal.msgWarning(t('system:theOrderHasNotChanged'))
+    modal.msgWarning(t('system:theOrderHasNotChanged'))
     return
   }
   updateMenuSort({ menuIds: changedMenuIds.join(','), orderNums: changedOrderNums.join(',') }).then(
     () => {
-      proxy.$modal.msgSuccess(t('system:orderSaved'))
+      modal.msgSuccess(t('system:orderSaved'))
       recordOriginalOrders(menuList.value)
     }
   )
 }
 
 /** 删除按钮操作 */
-function handleDelete(row) {
-  proxy.$modal
+function handleDelete(row: Menu) {
+  if (row.menuId == null) return
+  const id = row.menuId
+  modal
     .confirm(
       t('system:confirmation.deleteName', { name: resolveText(row.menuName, row.menuNameI18n) })
     )
     .then(function () {
-      return delMenu(row.menuId)
+      return delMenu(id)
     })
     .then(() => {
       getList()
-      proxy.$modal.msgSuccess(t('system:deletedSuccessfully'))
+      modal.msgSuccess(t('system:deletedSuccessfully'))
     })
     .catch(() => {})
 }

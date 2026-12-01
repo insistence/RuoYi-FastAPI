@@ -218,7 +218,7 @@
                 align="center"
                 width="80"
               >
-                <template slot-scope="scope">
+                <template #default="scope">
                   <el-tag :type="severityTagType(scope.row.severity)">
                     {{ severityLabel(scope.row.severity) }}
                   </el-tag>
@@ -229,7 +229,7 @@
                 align="center"
                 width="130"
               >
-                <template slot-scope="scope">
+                <template #default="scope">
                   {{ issueTypeLabel(scope.row.issueType) }}
                 </template>
               </el-table-column>
@@ -240,7 +240,7 @@
                 min-width="170"
                 show-overflow-tooltip
               >
-                <template slot-scope="scope">
+                <template #default="scope">
                   <div>{{ scope.row.originalName || $t('file:expression.unregisteredFile') }}</div>
                   <div class="cell-secondary">
                     {{ scope.row.fileId || '-' }}
@@ -252,7 +252,7 @@
                 align="left"
                 min-width="230"
               >
-                <template slot-scope="scope">
+                <template #default="scope">
                   <div :title="formatLocation(scope.row.expectedRoot, scope.row.expectedKey)">
                     {{ $t('file:messages.expected')
                     }}{{ formatLocation(scope.row.expectedRoot, scope.row.expectedKey) }}
@@ -271,7 +271,7 @@
                 align="right"
                 width="130"
               >
-                <template slot-scope="scope">
+                <template #default="scope">
                   <div>
                     {{ $t('file:messages.expected')
                     }}{{ formatOptionalSize(scope.row.expectedSize) }}
@@ -286,7 +286,7 @@
                 align="center"
                 width="90"
               >
-                <template slot-scope="scope">
+                <template #default="scope">
                   <el-tag :type="issueStatusType(scope.row.status)">
                     {{ issueStatusLabel(scope.row.status) }}
                   </el-tag>
@@ -304,7 +304,7 @@
                 align="center"
                 width="170"
               >
-                <template slot-scope="scope">
+                <template #default="scope">
                   {{ parseTime(scope.row.lastSeenTime) }}
                 </template>
               </el-table-column>
@@ -314,7 +314,7 @@
                 width="70"
                 fixed="right"
               >
-                <template slot-scope="scope">
+                <template #default="scope">
                   <el-tooltip
                     v-if="scope.row.availableActions && scope.row.availableActions.length"
                     :content="
@@ -374,7 +374,7 @@
                 align="center"
                 width="100"
               >
-                <template slot-scope="scope">
+                <template #default="scope">
                   <el-tag :type="runStatusType(scope.row.status)">
                     {{ runStatusLabel(scope.row.status) }}
                   </el-tag>
@@ -385,7 +385,7 @@
                 align="center"
                 width="100"
               >
-                <template slot-scope="scope">
+                <template #default="scope">
                   {{
                     scope.row.triggerType === 'scheduled'
                       ? $t('pluginAdmin:messages.scheduledTasks')
@@ -398,7 +398,7 @@
                 align="center"
                 width="90"
               >
-                <template slot-scope="scope">{{
+                <template #default="scope">{{
                   scope.row.checkHash ? $t('common:yes') : $t('common:no')
                 }}</template>
               </el-table-column>
@@ -444,14 +444,14 @@
                 align="center"
                 width="170"
               >
-                <template slot-scope="scope">{{ parseTime(scope.row.startedTime) }}</template>
+                <template #default="scope">{{ parseTime(scope.row.startedTime) }}</template>
               </el-table-column>
               <el-table-column
                 :label="$t('file:messages.completedAt')"
                 align="center"
                 width="170"
               >
-                <template slot-scope="scope">
+                <template #default="scope">
                   {{ scope.row.finishedTime ? parseTime(scope.row.finishedTime) : '-' }}
                 </template>
               </el-table-column>
@@ -482,7 +482,7 @@
       append-to-body
     >
       <el-alert
-        v-if="actionDescriptions[handleForm.action]"
+        v-if="handleForm.action && actionDescriptions[handleForm.action]"
         :title="actionDescriptions[handleForm.action]"
         :type="dangerousActions.indexOf(handleForm.action) >= 0 ? 'warning' : 'info'"
         :closable="false"
@@ -540,7 +540,17 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type {
+  FileReconcileIssue,
+  FileReconcileRun,
+  FileReconcileStats,
+  FileReconcileIssuePageQuery,
+  FileReconcileAction,
+} from '@/types/api/system/file.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import {
@@ -552,11 +562,24 @@ import {
 } from '@/api/system/file'
 import { formatFileSize } from './fileFormatters'
 
-export default {
+export default defineComponent({
   name: 'FileReconcileDrawer',
   data() {
-    const validateOriginalName = (_rule, value, callback) => {
-      if (this.handleForm.action === 'register_orphan' && !value) {
+    const handleForm: {
+      action: FileReconcileAction | ''
+      reason: string
+      originalName: string
+    } = {
+      action: '',
+      reason: '',
+      originalName: '',
+    }
+    const validateOriginalName = (
+      _rule: unknown,
+      value: string,
+      callback: (error?: Error) => void
+    ) => {
+      if (handleForm.action === 'register_orphan' && !value) {
         callback(
           new Error(t('file:interface.enterTheOriginalFileNameWhenRegisteringAnOrphanedFile'))
         )
@@ -572,12 +595,12 @@ export default {
       scanning: false,
       handling: false,
       checkHash: false,
-      issueList: [],
-      runList: [],
+      issueList: [] as FileReconcileIssue[],
+      runList: [] as FileReconcileRun[],
       issueTotal: 0,
       runTotal: 0,
-      pollTimer: null,
-      currentIssueId: null,
+      pollTimer: undefined as ReturnType<typeof setInterval> | undefined,
+      currentIssueId: null as number | null,
       handleOpen: false,
       stats: {
         openCount: 0,
@@ -586,7 +609,7 @@ export default {
         ignoredCount: 0,
         quarantinedCount: 0,
         latestRun: null,
-      },
+      } as FileReconcileStats,
       issueQuery: {
         pageNum: 1,
         pageSize: 10,
@@ -594,16 +617,12 @@ export default {
         issueType: undefined,
         severity: undefined,
         status: 'open',
-      },
+      } as FileReconcileIssuePageQuery & { pageNum: number; pageSize: number },
       runQuery: {
         pageNum: 1,
         pageSize: 10,
       },
-      handleForm: {
-        action: '',
-        reason: '',
-        originalName: '',
-      },
+      handleForm,
       handleRules: {
         reason: [
           {
@@ -714,7 +733,7 @@ export default {
     }
   },
   computed: {
-    latestRun() {
+    latestRun(): Partial<FileReconcileRun> {
       return this.stats.latestRun || {}
     },
   },
@@ -776,15 +795,15 @@ export default {
       this.getIssueList()
     },
     resetIssueQuery() {
-      this.$refs.issueQueryForm.resetFields()
+      ;(this.$refs.issueQueryForm as ElForm).resetFields()
       this.issueQuery.pageNum = 1
       this.issueQuery.status = 'open'
       this.getIssueList()
     },
-    handleTabClick(tab) {
+    handleTabClick(tab: { name: string }) {
       if (tab.name === 'runs') this.getRunList()
     },
-    handleCommand(action, row) {
+    handleCommand(action: FileReconcileAction, row: FileReconcileIssue) {
       this.currentIssueId = row.issueId
       Object.assign(this.handleForm, {
         action,
@@ -792,11 +811,12 @@ export default {
         originalName: row.originalName || (row.actualKey ? row.actualKey.split('/').pop() : ''),
       })
       this.handleOpen = true
-      this.$nextTick(() => this.$refs.handleForm.clearValidate())
+      this.$nextTick(() => (this.$refs.handleForm as ElForm).clearValidate())
     },
     submitHandle() {
-      this.$refs.handleForm.validate((valid) => {
+      ;(this.$refs.handleForm as ElForm).validate((valid) => {
         if (!valid) return
+        if (this.currentIssueId == null || !this.handleForm.action) return
         this.handling = true
         handleFileReconcileIssue(this.currentIssueId, {
           action: this.handleForm.action,
@@ -824,30 +844,30 @@ export default {
     },
     handleClosed() {
       clearInterval(this.pollTimer)
-      this.pollTimer = null
+      this.pollTimer = undefined
       this.handleOpen = false
     },
-    formatLocation(root, key) {
+    formatLocation(root: string | null | undefined, key: string | null | undefined) {
       return root && key ? `${root}:${key}` : '-'
     },
-    formatOptionalSize(size) {
+    formatOptionalSize(size: number | null | undefined) {
       return size === null || size === undefined ? '-' : formatFileSize(size)
     },
-    issueTypeLabel(type) {
+    issueTypeLabel(type: string) {
       const option = this.issueTypeOptions.find((item) => item.value === type)
       return option ? option.label : type
     },
-    severityLabel(severity) {
+    severityLabel(severity: FileReconcileIssue['severity']) {
       return (
         { critical: t('common:critical'), warning: t('common:warning'), info: t('common:tip') }[
           severity
         ] || severity
       )
     },
-    severityTagType(severity) {
+    severityTagType(severity: FileReconcileIssue['severity']) {
       return { critical: 'danger', warning: 'warning', info: 'info' }[severity] || 'info'
     },
-    issueStatusLabel(status) {
+    issueStatusLabel(status: FileReconcileIssue['status']) {
       return (
         {
           open: t('system:file.pending'),
@@ -857,7 +877,7 @@ export default {
         }[status] || status
       )
     },
-    issueStatusType(status) {
+    issueStatusType(status: FileReconcileIssue['status']) {
       return (
         {
           open: 'danger',
@@ -867,25 +887,28 @@ export default {
         }[status] || 'info'
       )
     },
-    runStatusLabel(status) {
+    runStatusLabel(status: FileReconcileRun['status'] | undefined) {
+      if (!status) return t('file:messages.notRunYet')
       return (
         {
           running: t('file:messages.running'),
           completed: t('common:completed'),
           failed: t('common:failed'),
-        }[status] || t('file:messages.notRunYet')
+        }[status ?? ''] || t('file:messages.notRunYet')
       )
     },
-    runStatusType(status) {
+    runStatusType(status: FileReconcileRun['status'] | undefined) {
+      if (!status) return 'info'
       return (
         {
           running: 'warning',
           completed: 'success',
           failed: 'danger',
-        }[status] || 'info'
+        }[status ?? ''] || 'info'
       )
     },
-    actionLabel(action) {
+    actionLabel(action: FileReconcileAction | '') {
+      if (!action) return '-'
       return (
         {
           ignore: t('file:messages.ignoreIssue'),
@@ -902,7 +925,7 @@ export default {
       )
     },
   },
-}
+})
 </script>
 
 <style scoped>

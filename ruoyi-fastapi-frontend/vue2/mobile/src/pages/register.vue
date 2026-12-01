@@ -118,17 +118,19 @@
   </view>
 </template>
 
-<script>
+<script lang="ts">
+import Vue from 'vue'
+import config from '@/config'
 import { t } from '@/i18n/adapter'
 
 import { getCodeImg, register } from '@/api/login'
 
-export default {
+export default Vue.extend({
   data() {
     return {
       codeUrl: '',
       captchaEnabled: true,
-      globalConfig: getApp().globalData.config,
+      globalConfig: config,
       registerForm: {
         username: '',
         password: '',
@@ -176,7 +178,7 @@ export default {
     // 用户注册
     async register() {
       register(this.registerForm)
-        .then((res) => {
+        .then(() => {
           this.$modal.closeLoading()
           uni.showModal({
             title: t('common:notice'),
@@ -197,7 +199,7 @@ export default {
         })
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

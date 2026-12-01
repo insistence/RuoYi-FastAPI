@@ -22,7 +22,7 @@
       prop="accessType"
       width="110"
     >
-      <template slot-scope="scope">
+      <template #default="scope">
         <el-tag
           v-if="scope.row.accessType === 'public'"
           type="success"
@@ -47,7 +47,7 @@
       prop="fileSize"
       width="120"
     >
-      <template slot-scope="scope">{{ formatFileSize(scope.row.fileSize) }}</template>
+      <template #default="scope">{{ formatFileSize(scope.row.fileSize) }}</template>
     </el-table-column>
     <el-table-column
       :label="$t('file:messages.uploader')"
@@ -63,7 +63,7 @@
       width="120"
       :show-overflow-tooltip="true"
     >
-      <template slot-scope="scope">
+      <template #default="scope">
         {{ scope.row.ownerName || scope.row.ownerUserId || '-' }}
       </template>
     </el-table-column>
@@ -74,7 +74,7 @@
       width="140"
       :show-overflow-tooltip="true"
     >
-      <template slot-scope="scope">
+      <template #default="scope">
         {{ scope.row.deptName || scope.row.deptId || '-' }}
       </template>
     </el-table-column>
@@ -84,7 +84,7 @@
       prop="expireTime"
       width="150"
     >
-      <template slot-scope="scope">
+      <template #default="scope">
         <el-tag
           :type="expirationTagType(scope.row.expireTime)"
           effect="plain"
@@ -98,7 +98,7 @@
       align="center"
       width="130"
     >
-      <template slot-scope="scope">
+      <template #default="scope">
         <el-tooltip
           v-if="scope.row.aclNearestExpireTime"
           :content="
@@ -125,7 +125,7 @@
       prop="referenceCount"
       width="100"
     >
-      <template slot-scope="scope">
+      <template #default="scope">
         <el-button
           v-if="scope.row.referenceCount"
           type="text"
@@ -141,7 +141,7 @@
       prop="storageStatus"
       width="110"
     >
-      <template slot-scope="scope">
+      <template #default="scope">
         <el-tag
           :type="storageStatusTagType(scope.row.storageStatus)"
           effect="plain"
@@ -155,7 +155,7 @@
       prop="createTime"
       width="180"
     >
-      <template slot-scope="scope">{{ parseTime(scope.row.createTime) }}</template>
+      <template #default="scope">{{ parseTime(scope.row.createTime) }}</template>
     </el-table-column>
     <el-table-column
       :label="$t('common:status')"
@@ -163,7 +163,7 @@
       prop="status"
       width="90"
     >
-      <template slot-scope="scope">
+      <template #default="scope">
         <el-tag
           v-if="scope.row.status === 'active'"
           type="success"
@@ -188,7 +188,7 @@
       width="250"
       fixed="right"
     >
-      <template slot-scope="scope">
+      <template #default="scope">
         <el-tooltip
           :content="$t('common:detail')"
           placement="top"
@@ -310,7 +310,8 @@
   </el-table>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import {
   expirationLabel,
   expirationTagType,
@@ -320,7 +321,7 @@ import {
   storageStatusTagType,
 } from './fileFormatters'
 
-export default {
+export default defineComponent({
   name: 'FileTable',
   props: {
     fileList: {
@@ -340,7 +341,7 @@ export default {
     storageStatusLabel,
     storageStatusTagType,
   },
-}
+})
 </script>
 
 <style scoped>

@@ -7,7 +7,7 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 const url = ref('http://doc.ruoyi.vip/ruoyi-vue')
 
 function goto() {

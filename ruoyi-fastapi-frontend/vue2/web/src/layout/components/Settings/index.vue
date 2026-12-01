@@ -235,105 +235,106 @@
   </el-drawer>
 </template>
 
-<script>
-import ThemePicker from '@/components/ThemePicker'
+<script lang="ts">
+import { defineComponent } from 'vue'
+import store from '@/store'
+import ThemePicker from '@/components/ThemePicker/index.vue'
 
-export default {
+export default defineComponent({
   components: { ThemePicker },
-  expose: ['openSetting'],
   data() {
     return {
-      theme: this.$store.state.settings.theme,
-      sideTheme: this.$store.state.settings.sideTheme,
-      navType: this.$store.state.settings.navType,
+      theme: store.state.settings.theme,
+      sideTheme: store.state.settings.sideTheme,
+      navType: store.state.settings.navType,
       showSettings: false,
     }
   },
   computed: {
     fixedHeader: {
-      get() {
-        return this.$store.state.settings.fixedHeader
+      get(): boolean {
+        return store.state.settings.fixedHeader
       },
-      set(val) {
-        this.$store.dispatch('settings/changeSetting', {
+      set(val: boolean) {
+        store.dispatch('settings/changeSetting', {
           key: 'fixedHeader',
           value: val,
         })
       },
     },
     tagsViewPersist: {
-      get() {
-        return this.$store.state.settings.tagsViewPersist
+      get(): boolean {
+        return store.state.settings.tagsViewPersist
       },
-      set(val) {
-        this.$store.dispatch('settings/changeSetting', {
+      set(val: boolean) {
+        store.dispatch('settings/changeSetting', {
           key: 'tagsViewPersist',
           value: val,
         })
       },
     },
     tagsView: {
-      get() {
-        return this.$store.state.settings.tagsView
+      get(): boolean {
+        return store.state.settings.tagsView
       },
-      set(val) {
-        this.$store.dispatch('settings/changeSetting', {
+      set(val: boolean) {
+        store.dispatch('settings/changeSetting', {
           key: 'tagsView',
           value: val,
         })
       },
     },
     tagsIcon: {
-      get() {
-        return this.$store.state.settings.tagsIcon
+      get(): boolean {
+        return store.state.settings.tagsIcon
       },
-      set(val) {
-        this.$store.dispatch('settings/changeSetting', {
+      set(val: boolean) {
+        store.dispatch('settings/changeSetting', {
           key: 'tagsIcon',
           value: val,
         })
       },
     },
     tagsViewStyle: {
-      get() {
-        return this.$store.state.settings.tagsViewStyle
+      get(): string {
+        return store.state.settings.tagsViewStyle
       },
-      set(val) {
-        this.$store.dispatch('settings/changeSetting', {
+      set(val: string) {
+        store.dispatch('settings/changeSetting', {
           key: 'tagsViewStyle',
           value: val,
         })
       },
     },
     sidebarLogo: {
-      get() {
-        return this.$store.state.settings.sidebarLogo
+      get(): boolean {
+        return store.state.settings.sidebarLogo
       },
-      set(val) {
-        this.$store.dispatch('settings/changeSetting', {
+      set(val: boolean) {
+        store.dispatch('settings/changeSetting', {
           key: 'sidebarLogo',
           value: val,
         })
       },
     },
     dynamicTitle: {
-      get() {
-        return this.$store.state.settings.dynamicTitle
+      get(): boolean {
+        return store.state.settings.dynamicTitle
       },
-      set(val) {
-        this.$store.dispatch('settings/changeSetting', {
+      set(val: boolean) {
+        store.dispatch('settings/changeSetting', {
           key: 'dynamicTitle',
           value: val,
         })
-        this.$store.dispatch('settings/setTitle', this.$store.state.settings.title)
+        store.dispatch('settings/setTitle', store.state.settings.title)
       },
     },
     footerVisible: {
-      get() {
-        return this.$store.state.settings.footerVisible
+      get(): boolean {
+        return store.state.settings.footerVisible
       },
-      set(val) {
-        this.$store.dispatch('settings/changeSetting', {
+      set(val: boolean) {
+        store.dispatch('settings/changeSetting', {
           key: 'footerVisible',
           value: val,
         })
@@ -342,17 +343,17 @@ export default {
   },
   watch: {
     navType: {
-      handler(val) {
+      handler(val: number) {
         if (val == 1) {
-          this.$store.dispatch('app/toggleSideBarHide', false)
+          store.dispatch('app/toggleSideBarHide', false)
         }
         if (val == 2) {
         }
         if (val == 3) {
-          this.$store.dispatch('app/toggleSideBarHide', true)
+          store.dispatch('app/toggleSideBarHide', true)
         }
         if ([1, 3].includes(val)) {
-          this.$store.commit('SET_SIDEBAR_ROUTERS', this.$store.state.permission.defaultRoutes)
+          store.commit('SET_SIDEBAR_ROUTERS', store.state.permission.defaultRoutes)
         }
       },
       immediate: true,
@@ -360,22 +361,22 @@ export default {
     },
   },
   methods: {
-    themeChange(val) {
-      this.$store.dispatch('settings/changeSetting', {
+    themeChange(val: string) {
+      store.dispatch('settings/changeSetting', {
         key: 'theme',
         value: val,
       })
       this.theme = val
     },
-    handleTheme(val) {
-      this.$store.dispatch('settings/changeSetting', {
+    handleTheme(val: string) {
+      store.dispatch('settings/changeSetting', {
         key: 'sideTheme',
         value: val,
       })
       this.sideTheme = val
     },
-    handleNavType(val) {
-      this.$store.dispatch('settings/changeSetting', {
+    handleNavType(val: number) {
+      store.dispatch('settings/changeSetting', {
         key: 'navType',
         value: val,
       })
@@ -408,7 +409,7 @@ export default {
             "theme":"${this.theme}"
           }`
       )
-      setTimeout(this.$modal.closeLoading(), 1000)
+      setTimeout(() => this.$modal.closeLoading(), 1000)
     },
     resetSetting() {
       this.$modal.loading(this.$t('layout:settings.clearingCache'))
@@ -417,7 +418,7 @@ export default {
       setTimeout('window.location.reload()', 1000)
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

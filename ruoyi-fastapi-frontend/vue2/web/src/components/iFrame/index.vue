@@ -11,8 +11,9 @@
     />
   </div>
 </template>
-<script>
-export default {
+<script lang="ts">
+import { defineComponent } from 'vue'
+export default defineComponent({
   props: {
     src: {
       type: String,
@@ -35,5 +36,5 @@ export default {
       that.height = document.documentElement.clientHeight - 94.5 + 'px;'
     }
   },
-}
+})
 </script>

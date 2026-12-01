@@ -19,7 +19,7 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 defineProps({
   isActive: {
     type: Boolean,
@@ -27,7 +27,7 @@ defineProps({
   },
 })
 
-const emit = defineEmits()
+const emit = defineEmits<{ toggleClick: [] }>()
 const toggleClick = () => {
   emit('toggleClick')
 }

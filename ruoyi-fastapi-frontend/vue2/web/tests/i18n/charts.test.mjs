@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 
@@ -8,15 +8,10 @@ const Vue = require('vue')
 const { i18n } = require('./test-runtime.cjs')
 
 function loadChart(name) {
-  const source = readFileSync(
-    new URL(`../../src/views/dashboard/${name}.vue`, import.meta.url),
-    'utf8'
-  ).match(/<script>([\s\S]*?)<\/script>/)[1]
-  const script = source
-    .replace(/^import .*\n/gm, '')
-    .replace(/^require\(.*\n/gm, '')
-    .replace('export default', 'return')
-  return new Function('resize', script)({})
+  const { createLoader } = require('../support/load-module.cjs')
+  const load = createLoader({ './mixins/resize': {}, echarts: {}, 'echarts/theme/macarons': {} })
+  return load(fileURLToPath(new URL(`../../src/views/dashboard/${name}.vue`, import.meta.url)))
+    .default
 }
 
 test('mounted charts refresh translated labels and preserve numeric series', async () => {

@@ -1,7 +1,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const Vue = require('vue')
-const { createLocaleRuntime } = require('../../src/i18n/runtime.mjs')
+const { createLocaleRuntime } = require('../../src/i18n/runtime.ts')
 const root = path.resolve(__dirname, '../../src/i18n')
 const meta = JSON.parse(fs.readFileSync(path.join(root, 'locale-meta.json'), 'utf8'))
 const resources = {}

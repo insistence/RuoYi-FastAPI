@@ -41,9 +41,11 @@
         </el-input>
       </el-form-item>
     </el-form>
-    <el-checkbox v-model="confirmed">{{
-      $t('oauth:client.iHaveStoredTheSecretSecurely')
-    }}</el-checkbox>
+    <el-checkbox
+      :model-value="confirmed"
+      @update:model-value="confirmed = $event === true"
+      >{{ $t('oauth:client.iHaveStoredTheSecretSecurely') }}</el-checkbox
+    >
     <template #footer>
       <el-button
         type="primary"
@@ -55,16 +57,18 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import { computed, ref, watch, type PropType } from 'vue'
+import type { ClientSecretResponse } from '@/types/api/system/oauthClient.types'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import FieldLabel from '@/components/OAuthWorkspace/FieldLabel.vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
-  secret: { type: Object, default: () => ({}) },
+  secret: { type: Object as PropType<Partial<ClientSecretResponse>>, default: () => ({}) },
 })
-const emit = defineEmits(['update:modelValue'])
-const { proxy } = getCurrentInstance()
+const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 const confirmed = ref(false)
 const visible = computed({
   get: () => props.modelValue,
@@ -87,9 +91,9 @@ async function copySecret() {
   }
   try {
     await navigator.clipboard.writeText(props.secret.clientSecret)
-    proxy.$modal.msgSuccess(t('oauth:client.secretCopied'))
+    modal.msgSuccess(t('oauth:client.secretCopied'))
   } catch {
-    proxy.$modal.msgError(t('oauth:client.theBrowserDeniedClipboardAccessCopyTheSecretManually'))
+    modal.msgError(t('oauth:client.theBrowserDeniedClipboardAccessCopyTheSecretManually'))
   }
 }
 

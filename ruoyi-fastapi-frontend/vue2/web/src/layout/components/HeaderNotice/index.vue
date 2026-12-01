@@ -71,20 +71,22 @@
   </div>
 </template>
 
-<script>
-import NoticeDetailView from './DetailView'
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { NoticeTop } from '@/types/api/system/notice.types'
+import NoticeDetailView from './DetailView.vue'
 import { listNoticeTop, markNoticeRead, markNoticeReadAll } from '@/api/system/notice'
 
-export default {
+export default defineComponent({
   name: 'HeaderNotice',
   components: { NoticeDetailView },
   data() {
     return {
-      noticeList: [], // 通知列表
+      noticeList: [] as NoticeTop[], // 通知列表
       unreadCount: 0, // 未读数量
       noticeLoading: false, // 加载状态
       noticeVisible: false, // 弹出层显示状态
-      noticeLeaveTimer: null, // 鼠标离开计时器
+      noticeLeaveTimer: undefined as ReturnType<typeof setTimeout> | undefined, // 鼠标离开计时器
     }
   },
   mounted() {
@@ -96,7 +98,11 @@ export default {
       clearTimeout(this.noticeLeaveTimer)
       this.noticeVisible = true
       this.$nextTick(() => {
-        const popper = this.$refs.noticePopover.$refs.popper
+        const popper = (
+          this.$refs.noticePopover as {
+            $refs: { popper?: HTMLElement & { _noticeBound?: boolean } }
+          }
+        ).$refs.popper
         if (popper && !popper._noticeBound) {
           popper._noticeBound = true
           popper.addEventListener('mouseenter', () => clearTimeout(this.noticeLeaveTimer))
@@ -130,7 +136,7 @@ export default {
         })
     },
     // 预览公告详情
-    previewNotice(item) {
+    previewNotice(item: NoticeTop) {
       if (!item.isRead) {
         markNoticeRead(item.noticeId).catch(() => {})
         item.isRead = true
@@ -138,7 +144,7 @@ export default {
         if (idx !== -1) this.$set(this.noticeList, idx, { ...item, isRead: true })
         this.unreadCount = Math.max(0, this.unreadCount - 1)
       }
-      this.$refs.noticeViewRef.open(item.noticeId)
+      ;(this.$refs.noticeViewRef as InstanceType<typeof NoticeDetailView>).open(item.noticeId)
     },
     // 全部已读
     markAllRead() {
@@ -149,7 +155,7 @@ export default {
       this.unreadCount = 0
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

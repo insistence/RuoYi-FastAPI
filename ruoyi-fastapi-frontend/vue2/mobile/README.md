@@ -2,7 +2,7 @@
 
 Node.js 使用 22.x（最低 22.22.2）或 24.x（最低 24.15.0），推荐对应版本线的最新补丁。CI 分别验证两条版本线。包管理器版本以 `package.json` 的 `packageManager` 为准。
 
-基于 `uni-app` 的 Vue2、Tailwind CSS 4.3.3 和 weapp-tailwindcss 5.6.3 开发。
+基于 `uni-app` 的 Vue 2、TypeScript、Tailwind CSS 4.3.3 和 weapp-tailwindcss 5.6.3 开发。
 
 ## 快速开始
 
@@ -14,7 +14,7 @@ pnpm install
 pnpm dev:h5
 ```
 
-后续命令均在本工程目录执行。后端地址在 `src/config.js` 的 `baseUrl` 中配置；真机或模拟器运行时需使用设备可访问的后端地址。
+后续命令均在本工程目录执行。`pnpm run typecheck` 检查页面模板和 TypeScript 源码，各平台生产构建会先执行此检查。后端地址在 `src/config.ts` 的 `baseUrl` 中配置；真机或模拟器运行时需使用设备可访问的后端地址。
 
 > 本项目已经集成 `weapp-ide-cli` 可以通过 `cli` 对 `ide` 进行额外操作，[详细信息](https://www.npmjs.com/package/weapp-ide-cli)
 

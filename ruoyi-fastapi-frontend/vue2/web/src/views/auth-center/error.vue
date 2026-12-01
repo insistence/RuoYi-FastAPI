@@ -61,21 +61,21 @@
   </AuthCenterShell>
 </template>
 
-<script>
+<script lang="ts">
 import { t } from '@/i18n/adapter'
 
 export default { name: 'AuthCenterError' }
 </script>
 
-<script setup>
+<script setup lang="ts">
 import { computed, getCurrentInstance } from 'vue'
 import AuthCenterShell from './AuthCenterShell.vue'
 
-const { proxy } = getCurrentInstance()
+const { proxy } = getCurrentInstance()!
 const route = computed(() => proxy.$route)
-const router = getCurrentInstance().proxy.$router
+const router = getCurrentInstance()!.proxy.$router
 const canGoBack = typeof window !== 'undefined' && window.history.length > 1
-const serviceReason = computed(() => route.value.query.reason)
+const serviceReason = computed(() => String(route.value.query.reason ?? ''))
 const serviceUnavailable = computed(() => ['disabled', 'unavailable'].includes(serviceReason.value))
 const errorTitle = computed(() => {
   if (serviceReason.value === 'disabled')

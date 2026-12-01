@@ -5,7 +5,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadConfigFromFile, loadEnv } from 'vite'
 import { normalizePluginBase, validatePluginSession } from '../../src/utils/pluginBridge.js'
-import { normalizeTransportPath } from '../../src/utils/transportPath.js'
+import { normalizeTransportPath } from '../../src/utils/transportPath.ts'
 
 const frontendRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const originalEnvironment = { ...process.env }
@@ -29,7 +29,7 @@ async function loadConfiguration(mode, pluginBase) {
     const env = loadEnv(mode, frontendRoot)
     const loaded = await loadConfigFromFile(
       { command: 'serve', mode },
-      resolve(frontendRoot, 'vite.config.js'),
+      resolve(frontendRoot, 'vite.config.ts'),
       frontendRoot,
       'silent'
     )

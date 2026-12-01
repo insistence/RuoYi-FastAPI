@@ -56,12 +56,16 @@
   </el-form>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type { UpdateUserProfile } from '@/types/api/system/user.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { updateUserProfile } from '@/api/system/user'
 
-export default {
+export default defineComponent({
   props: {
     user: {
       type: Object,
@@ -69,7 +73,7 @@ export default {
   },
   data() {
     return {
-      form: {},
+      form: {} as UpdateUserProfile,
       // 表单校验
       rules: {
         nickName: [
@@ -111,12 +115,12 @@ export default {
   },
   methods: {
     submit() {
-      this.$refs['form'].validate((valid) => {
+      ;(this.$refs.form as ElForm).validate((valid) => {
         if (valid) {
           updateUserProfile(this.form).then(() => {
             this.$modal.msgSuccess(t('common:updateSuccess'))
-            this.user.phonenumber = this.form.phonenumber
-            this.user.email = this.form.email
+            if (this.user) this.user.phonenumber = this.form.phonenumber
+            if (this.user) this.user.email = this.form.email
           })
         }
       })
@@ -125,5 +129,5 @@ export default {
       this.$tab.closePage()
     },
   },
-}
+})
 </script>

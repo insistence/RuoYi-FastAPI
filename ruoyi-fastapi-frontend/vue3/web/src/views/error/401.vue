@@ -1,7 +1,7 @@
 <template>
   <div class="errPage-container">
     <el-button
-      icon="arrow-left"
+      :icon="ArrowLeft"
       class="pan-back-btn"
       @click="back"
     >
@@ -30,18 +30,20 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import { ArrowLeft } from '@element-plus/icons-vue'
+import { useRoute, useRouter } from 'vue-router'
 import errImage from '@/assets/401_images/401.gif'
 
-let { proxy } = getCurrentInstance()
-
-const errGif = ref(errImage + '?' + +new Date())
+const route = useRoute()
+const router = useRouter()
+const errGif = `${errImage}?${Date.now()}`
 
 function back() {
-  if (proxy.$route.query.noGoBack) {
-    proxy.$router.push({ path: '/' })
+  if (route.query.noGoBack) {
+    router.push({ path: '/' })
   } else {
-    proxy.$router.go(-1)
+    router.go(-1)
   }
 }
 </script>

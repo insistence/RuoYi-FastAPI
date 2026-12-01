@@ -137,7 +137,7 @@
         align="center"
         prop="provider"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <dict-tag
             :options="dict.type.ai_provider_type"
             :value="scope.row.provider"
@@ -149,7 +149,7 @@
         align="center"
         prop="supportReasoning"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <dict-tag
             :options="dict.type.sys_yes_no"
             :value="scope.row.supportReasoning"
@@ -161,7 +161,7 @@
         align="center"
         prop="supportImages"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <dict-tag
             :options="dict.type.sys_yes_no"
             :value="scope.row.supportImages"
@@ -173,7 +173,7 @@
         align="center"
         prop="status"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <dict-tag
             :options="dict.type.sys_normal_disable"
             :value="scope.row.status"
@@ -186,7 +186,7 @@
         prop="createTime"
         width="180"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
@@ -196,7 +196,7 @@
         align="center"
         class-name="small-padding fixed-width"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-button
             type="text"
             icon="el-icon-edit"
@@ -426,12 +426,15 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { Form } from 'element-ui'
+import type { AiModel, AiModelPageQuery } from '../../api/types'
 import { t } from '../../i18n'
 
 import { listModel, addModel, delModel, getModel, updateModel } from '../../api/model'
 
-export default {
+export default defineComponent({
   name: 'AiModel',
   dicts: ['ai_provider_type', 'sys_normal_disable', 'sys_yes_no'],
   data() {
@@ -439,7 +442,7 @@ export default {
       // 遮罩层
       loading: true,
       // 选中数组
-      ids: [],
+      ids: [] as number[],
       // 非单个禁用
       single: true,
       // 非多个禁用
@@ -449,7 +452,7 @@ export default {
       // 总条数
       total: 0,
       // 模型表格数据
-      modelList: [],
+      modelList: [] as AiModel[],
       // 弹出层标题
       titleKey: '',
       // 是否显示弹出层
@@ -461,9 +464,9 @@ export default {
         modelCode: undefined,
         provider: undefined,
         status: undefined,
-      },
+      } as AiModelPageQuery,
       // 表单参数
-      form: {},
+      form: {} as AiModel,
       // 表单校验
       rules: {
         modelCode: [
@@ -540,8 +543,8 @@ export default {
       this.handleQuery()
     },
     /** 多选框选中数据 */
-    handleSelectionChange(selection) {
-      this.ids = selection.map((item) => item.modelId)
+    handleSelectionChange(selection: AiModel[]) {
+      this.ids = selection.flatMap((item) => (item.modelId == null ? [] : [item.modelId]))
       this.single = selection.length != 1
       this.multiple = !selection.length
     },
@@ -552,9 +555,10 @@ export default {
       this.titleKey = 'plugin.ai:messages.addModel'
     },
     /** 修改按钮操作 */
-    handleUpdate(row) {
+    handleUpdate(row?: AiModel) {
       this.reset()
-      const modelId = row.modelId || this.ids
+      const modelId = row?.modelId ?? this.ids[0]
+      if (modelId == null) return
       getModel(modelId).then((response) => {
         this.form = response.data
         if (this.form.maxTokens === null) {
@@ -569,16 +573,21 @@ export default {
     },
     /** 提交按钮 */
     submitForm() {
-      this.$refs['modelRef'].validate((valid) => {
-        if (valid) {
+      ;(this.$refs.modelRef as Form).validate((valid) => {
+        if (valid && this.form.modelCode && this.form.baseUrl) {
+          const payload = {
+            ...this.form,
+            modelCode: this.form.modelCode,
+            baseUrl: this.form.baseUrl,
+          }
           if (this.form.modelId != undefined) {
-            updateModel(this.form).then((response) => {
+            updateModel(payload).then((response) => {
               this.$modal.msgSuccess(t('plugin.ai:updated'))
               this.open = false
               this.getList()
             })
           } else {
-            addModel(this.form).then((response) => {
+            addModel(payload).then((response) => {
               this.$modal.msgSuccess(t('plugin.ai:created'))
               this.open = false
               this.getList()
@@ -588,8 +597,8 @@ export default {
       })
     },
     /** 删除按钮操作 */
-    handleDelete(row) {
-      const modelIds = row.modelId || this.ids
+    handleDelete(row?: AiModel) {
+      const modelIds = row?.modelId ?? this.ids
       this.$modal
         .confirm(t('plugin.ai:deleteModel', { ids: modelIds }))
         .then(function () {
@@ -602,5 +611,5 @@ export default {
         .catch(() => {})
     },
   },
-}
+})
 </script>

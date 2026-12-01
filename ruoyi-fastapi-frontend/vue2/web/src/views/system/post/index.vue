@@ -156,7 +156,7 @@
         align="center"
         prop="status"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <dict-tag
             :options="dict.type.sys_normal_disable"
             :value="scope.row.status"
@@ -169,7 +169,7 @@
         prop="createTime"
         width="180"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
@@ -178,7 +178,7 @@
         align="center"
         class-name="small-padding fixed-width"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-button
             size="mini"
             type="text"
@@ -288,12 +288,16 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type { Post } from '@/types/api/system/post.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { listPost, getPost, delPost, addPost, updatePost } from '@/api/system/post'
 
-export default {
+export default defineComponent({
   name: 'Post',
   dicts: ['sys_normal_disable'],
   data() {
@@ -301,7 +305,7 @@ export default {
       // 遮罩层
       loading: true,
       // 选中数组
-      ids: [],
+      ids: [] as number[],
       // 非单个禁用
       single: true,
       // 非多个禁用
@@ -311,7 +315,7 @@ export default {
       // 总条数
       total: 0,
       // 岗位表格数据
-      postList: [],
+      postList: [] as Post[],
       // 弹出层标题
       titleKey: '',
       // 是否显示弹出层
@@ -325,7 +329,7 @@ export default {
         status: undefined,
       },
       // 表单参数
-      form: {},
+      form: {} as Post,
       // 表单校验
       rules: {
         postName: [
@@ -381,8 +385,8 @@ export default {
       this.handleQuery()
     },
     // 多选框选中数据
-    handleSelectionChange(selection) {
-      this.ids = selection.map((item) => item.postId)
+    handleSelectionChange(selection: Post[]) {
+      this.ids = selection.map((item) => item.postId).filter((id) => id != null)
       this.single = selection.length != 1
       this.multiple = !selection.length
     },
@@ -393,9 +397,10 @@ export default {
       this.titleKey = 'system:addPost'
     },
     /** 修改按钮操作 */
-    handleUpdate(row) {
+    handleUpdate(row?: Post) {
       this.reset()
-      const postId = row.postId || this.ids
+      const postId = row?.postId ?? this.ids[0]
+      if (postId == null) return
       getPost(postId).then((response) => {
         this.form = response.data
         this.open = true
@@ -404,7 +409,7 @@ export default {
     },
     /** 提交按钮 */
     submitForm() {
-      this.$refs['form'].validate((valid) => {
+      ;(this.$refs.form as ElForm).validate((valid) => {
         if (valid) {
           if (this.form.postId != undefined) {
             updatePost(this.form).then(() => {
@@ -423,8 +428,8 @@ export default {
       })
     },
     /** 删除按钮操作 */
-    handleDelete(row) {
-      const postIds = row.postId || this.ids
+    handleDelete(row?: Post) {
+      const postIds = row?.postId ?? this.ids
       this.$modal
         .confirm(t('system:confirmation.deletePositionsWithIDsValue', { value0: postIds }))
         .then(function () {
@@ -447,5 +452,5 @@ export default {
       )
     },
   },
-}
+})
 </script>

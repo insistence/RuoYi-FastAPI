@@ -1,3 +1,4 @@
+import ast
 import json
 from types import SimpleNamespace
 
@@ -277,7 +278,10 @@ def test_python_templates_handle_audit_timestamps_by_exact_column_name() -> None
     assert 'create_time: Mapped[' not in entity
     assert 'update_time: Mapped[' not in entity
     assert 'from common.types import DbUtcDateTime' in entity
-    assert 'created_time: Mapped[datetime | None] = mapped_column(DbUtcDateTime(), nullable=True, comment=' in entity
+    assert (
+        'created_time: Mapped[datetime | None] = mapped_column(DbUtcDateTime(), nullable=True, comment='
+        in ast.unparse(ast.parse(entity))
+    )
     assert "model_dump(exclude={'create_time', 'update_time'})" in dao
     assert "if key not in {'create_time', 'update_time'}" in dao
     assert 'create_time = datetime.now()' not in controller
@@ -419,8 +423,12 @@ def test_sub_table_entity_template_uses_required_nullable_semantics() -> None:
     entity = env.get_template('python/do.py.jinja2').render(**context)
     dao = env.get_template('python/dao.py.jinja2').render(**context)
 
-    assert "required_value: Mapped[str] = mapped_column(String(100), nullable=False, comment='必填值')" in entity
-    assert "optional_value: Mapped[str | None] = mapped_column(String(100), nullable=True, comment='可选值')" in entity
+    model_source = ast.unparse(ast.parse(entity))
+    assert "required_value: Mapped[str] = mapped_column(String(100), nullable=False, comment='必填值')" in model_source
+    assert (
+        "optional_value: Mapped[str | None] = mapped_column(String(100), nullable=True, comment='可选值')"
+        in model_source
+    )
     assert 'from common.mixin import AuditTimeMixin' in entity
     assert 'class GenItemDetail(AuditTimeMixin, Base):' in entity
     assert '__create_time_nullable__ = False' in entity

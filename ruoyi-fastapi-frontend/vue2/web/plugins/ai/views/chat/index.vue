@@ -155,8 +155,8 @@
                   </div>
                   <AiMessage
                     v-else
-                    :content="msg.content"
-                    :reasoning-content="msg.reasoningContent"
+                    :content="msg.content ?? undefined"
+                    :reasoning-content="msg.reasoningContent ?? undefined"
                     :loading="loading && index === messageList.length - 1"
                     :is-dark="isDark"
                   />
@@ -455,7 +455,15 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type {
+  AiModel,
+  ChatMessage,
+  ChatConfig,
+  ChatSession,
+  ChatSessionSummary,
+} from '../../api/types'
 import { t } from '../../i18n'
 
 import { i18n } from '@/i18n'
@@ -472,32 +480,33 @@ import {
   cancelChatRun,
 } from '../../api/chat'
 import { getToken } from '@/utils/auth'
-import AiMessage from './components/AiMessage'
+import AiMessage from './components/AiMessage.vue'
 import { v4 as uuidv4 } from 'uuid'
 
-export default {
+export default defineComponent({
   name: 'AiChat',
   components: { AiMessage },
   data() {
     return {
-      modelOptions: [],
-      currentModelId: undefined,
-      messageList: [],
+      modelOptions: [] as AiModel[],
+      currentModelId: undefined as number | undefined,
+      messageList: [] as ChatMessage[],
       inputMessage: '',
-      inputImages: [],
+      inputImages: [] as string[],
       loading: false,
-      currentSessionId: null,
+      currentSessionId: null as string | null,
       showConfigDialog: false,
-      sessionList: [],
+      sessionList: [] as ChatSessionSummary[],
       sessionLoading: false,
-      abortController: null,
-      currentRunId: null,
+      abortController: null as AbortController | null,
+      currentRunId: null as string | null,
       isAutoScroll: true,
-      currentSessionAgentData: null,
+      currentSessionAgentData: null as ChatSession['agentData'],
       isProgrammaticScroll: false,
-      scrollTimeout: null,
+      scrollTimeout: null as ReturnType<typeof setTimeout> | null,
+      resizeObserver: undefined as ResizeObserver | undefined,
       chatConfig: {
-        temperature: undefined,
+        temperature: undefined as number | null | undefined,
         isReasoning: true,
       },
       userConfig: {
@@ -512,7 +521,7 @@ export default {
         imageMaxSizeMb: 5,
         createTime: undefined,
         updateTime: undefined,
-      },
+      } as ChatConfig,
       editingUserConfig: {
         chatConfigId: undefined,
         userId: undefined,
@@ -525,7 +534,7 @@ export default {
         imageMaxSizeMb: 5,
         createTime: undefined,
         updateTime: undefined,
-      },
+      } as ChatConfig,
       isDark: false, // Default to light
     }
   },
@@ -536,7 +545,7 @@ export default {
     },
   },
   watch: {
-    currentModelId(newVal) {
+    currentModelId(newVal: number | undefined) {
       const model = this.modelOptions.find((m) => m.modelId === newVal)
       if (model) {
         this.chatConfig.temperature = model.temperature
@@ -548,7 +557,7 @@ export default {
     this.getSessions()
     this.loadUserConfig()
     // Initialize ResizeObserver for auto-scroll if supported
-    if (window.ResizeObserver && this.$refs.chatContentRef) {
+    if (window.ResizeObserver && this.$refs.chatContentRef instanceof HTMLElement) {
       this.resizeObserver = new ResizeObserver(() => {
         if (this.isAutoScroll) {
           this.scrollToBottom()
@@ -599,7 +608,7 @@ export default {
         this.loadUserConfig()
       })
     },
-    hasMetrics(msg) {
+    hasMetrics(msg: ChatMessage) {
       const m = msg && msg.metrics
       if (!m) return false
       return (
@@ -610,7 +619,7 @@ export default {
         (m.duration !== null && m.duration !== undefined)
       )
     },
-    getImageUrl(url) {
+    getImageUrl(url: string) {
       if (!url) return ''
       if (url.startsWith('http') || url.startsWith('https') || url.startsWith('blob:')) {
         return url
@@ -623,7 +632,7 @@ export default {
       listModelAll().then((res) => {
         this.modelOptions = res.data
         if (this.modelOptions.length > 0) {
-          this.currentModelId = this.modelOptions[0].modelId
+          this.currentModelId = this.modelOptions[0].modelId ?? undefined
           const model = this.modelOptions[0]
           this.chatConfig.temperature = model.temperature
         }
@@ -635,28 +644,28 @@ export default {
         this.sessionList = res.data
         if (this.sessionList && this.sessionList.length > 0) {
           this.sessionList.sort((a, b) => {
-            const dateA = new Date(a.createdAt).getTime()
-            const dateB = new Date(b.createdAt).getTime()
+            const dateA = new Date(a.createdAt ?? 0).getTime()
+            const dateB = new Date(b.createdAt ?? 0).getTime()
             return dateB - dateA
           })
         }
         this.sessionLoading = false
       })
     },
-    loadSession(sessionId) {
+    loadSession(sessionId: string) {
       if (this.currentSessionId === sessionId) return
       this.currentSessionId = sessionId
       this.messageList = []
       this.loading = true
       getChatSession(sessionId).then((res) => {
-        this.messageList = res.data.messages
+        this.messageList = res.data.messages ?? []
         this.currentSessionAgentData = res.data.agentData
         this.loading = false
         this.isAutoScroll = true
         this.scrollToBottom()
       })
     },
-    handleDeleteSession(sessionId) {
+    handleDeleteSession(sessionId: string) {
       this.$modal
         .confirm(t('plugin.ai:messages.deleteThisConversation'))
         .then(() => {
@@ -671,7 +680,7 @@ export default {
         })
         .catch(() => {})
     },
-    async sendRequest(text, images) {
+    async sendRequest(text: string, images?: string[]) {
       const localeHeaders = { ...i18n.headers }
       if (!this.currentModelId) {
         this.$modal.msgError(t('plugin.ai:messages.chooseAModelFirst'))
@@ -713,6 +722,8 @@ export default {
           }),
         })
 
+        if (!response.ok || !response.body)
+          throw new Error(response.statusText || String(response.status))
         const reader = response.body.getReader()
         const decoder = new TextDecoder()
         let aiContent = ''
@@ -727,7 +738,7 @@ export default {
 
           buffer += decoder.decode(value, { stream: true })
           const lines = buffer.split('\n')
-          buffer = lines.pop()
+          buffer = lines.pop() ?? ''
 
           for (const line of lines) {
             if (!line.trim()) continue
@@ -761,10 +772,14 @@ export default {
           this.getSessions()
         }
       } catch (err) {
-        if (err.name === 'AbortError') {
+        if (err instanceof Error && err.name === 'AbortError') {
           // User aborted
         } else {
-          this.$modal.msgError(t('plugin.ai:requestFailed', { message: err.message }))
+          this.$modal.msgError(
+            t('plugin.ai:requestFailed', {
+              message: err instanceof Error ? err.message : String(err),
+            })
+          )
         }
       } finally {
         this.loading = false
@@ -776,7 +791,7 @@ export default {
       this.currentSessionId = this.generateSessionId()
       this.currentSessionAgentData = null
     },
-    copyText(text) {
+    copyText(text?: string | null) {
       if (!text) {
         this.$modal.msgWarning(t('plugin.ai:emptyCopy'))
         return
@@ -793,13 +808,14 @@ export default {
     triggerImageUpload() {
       if (!this.userConfig.visionEnabled || this.loading) return
       const input = this.$refs.imageInputRef
-      if (input) {
+      if (input instanceof HTMLInputElement) {
         input.value = ''
         input.click()
       }
     },
-    async handleImageInputChange(event) {
+    async handleImageInputChange(event: Event) {
       const localeHeaders = { ...i18n.headers }
+      if (!(event.target instanceof HTMLInputElement)) return
       const files = Array.from(event.target.files || [])
       if (!files.length) return
       if (files.length + this.inputImages.length > 10) {
@@ -880,9 +896,10 @@ export default {
         }
       }
     },
-    handleScroll(e) {
+    handleScroll(e: Event) {
       if (this.isProgrammaticScroll) return
 
+      if (!(e.target instanceof HTMLElement)) return
       const { scrollTop, scrollHeight, clientHeight } = e.target
       const distanceToBottom = scrollHeight - scrollTop - clientHeight
 
@@ -893,13 +910,13 @@ export default {
       }
     },
     scrollToBottom() {
-      if (this.isAutoScroll && this.$refs.chatHistoryRef) {
+      if (this.isAutoScroll && this.$refs.chatHistoryRef instanceof HTMLElement) {
         this.isProgrammaticScroll = true
 
         this.$refs.chatHistoryRef.scrollTop = this.$refs.chatHistoryRef.scrollHeight
 
         this.$nextTick(() => {
-          if (this.$refs.chatHistoryRef && this.isAutoScroll) {
+          if (this.$refs.chatHistoryRef instanceof HTMLElement && this.isAutoScroll) {
             this.$refs.chatHistoryRef.scrollTop = this.$refs.chatHistoryRef.scrollHeight
           }
         })
@@ -920,7 +937,7 @@ export default {
       }
     },
   },
-}
+})
 </script>
 
 <style scoped lang="scss">

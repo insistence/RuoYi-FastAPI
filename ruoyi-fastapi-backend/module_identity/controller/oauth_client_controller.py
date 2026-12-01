@@ -11,7 +11,7 @@ from common.aspect.pre_auth import CurrentUserDependency, PreAuthDependency
 from common.constant import ApiNamespace
 from common.enums import BusinessType
 from common.router import APIRouterPro
-from common.vo import DataResponseModel, PageResponseModel, ResponseBaseModel
+from common.vo import DataResponseModel, ResponseBaseModel, RowsResponseModel
 from exceptions.exception import ServiceException
 from module_admin.entity.vo.user_vo import CurrentUserModel
 from module_identity.entity.vo.oauth_client_vo import (
@@ -56,7 +56,7 @@ def _actor(current_user: CurrentUserModel) -> str:
     '/list',
     summary='获取 OAuth 客户端分页列表接口',
     description='用于获取 OAuth 客户端分页列表',
-    response_model=PageResponseModel[ClientViewModel],
+    response_model=RowsResponseModel[ClientViewModel],
     dependencies=[UserInterfaceAuthDependency('system:oauthClient:list')],
 )
 async def get_system_oauth_client_list(
@@ -169,7 +169,7 @@ async def delete_system_oauth_clients(
     '/changeStatus',
     summary='启停 OAuth 客户端接口',
     description='用于启用或停用 OAuth 客户端',
-    response_model=ResponseBaseModel,
+    response_model=DataResponseModel[ClientViewModel],
     dependencies=[UserInterfaceAuthDependency('system:oauthClient:edit')],
 )
 @ApiRateLimit(namespace=ApiNamespace.SYSTEM_OAUTH_CLIENT_STATUS, preset=ApiRateLimitPreset.USER_SECURITY_MUTATION)
@@ -225,7 +225,7 @@ async def rotate_system_oauth_client_secret(
     '/{client_id}/secret/{secret_id}',
     summary='撤销 OAuth 客户端密钥接口',
     description='用于撤销 OAuth 客户端密钥',
-    response_model=ResponseBaseModel,
+    response_model=DataResponseModel[bool],
     dependencies=[UserInterfaceAuthDependency('system:oauthClient:rotateSecret')],
 )
 @ApiRateLimit(
@@ -254,7 +254,7 @@ async def revoke_system_oauth_client_secret(
     '/{client_id}/uri',
     summary='新增 OAuth 客户端 URI 接口',
     description='用于新增 OAuth 客户端 URI',
-    response_model=ResponseBaseModel,
+    response_model=DataResponseModel[int],
     dependencies=[UserInterfaceAuthDependency('system:oauthClient:edit')],
 )
 @ApiRateLimit(namespace=ApiNamespace.SYSTEM_OAUTH_CLIENT_URI_ADD, preset=ApiRateLimitPreset.USER_SECURITY_MUTATION)
@@ -281,7 +281,7 @@ async def add_system_oauth_client_uri(
     '/{client_id}/uri/{uri_id}',
     summary='停用 OAuth 客户端 URI 接口',
     description='用于停用 OAuth 客户端 URI',
-    response_model=ResponseBaseModel,
+    response_model=DataResponseModel[bool],
     dependencies=[UserInterfaceAuthDependency('system:oauthClient:edit')],
 )
 @ApiRateLimit(namespace=ApiNamespace.SYSTEM_OAUTH_CLIENT_URI_REMOVE, preset=ApiRateLimitPreset.USER_SECURITY_MUTATION)

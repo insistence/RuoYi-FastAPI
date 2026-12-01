@@ -76,63 +76,67 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import tab from '@/plugins/tab'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import { getUserProfile, updateUserProfile } from '@/api/system/user'
-import { computed, ref, getCurrentInstance } from 'vue'
+import type { UpdateUserProfile } from '@/types/api/system/user.types'
+import { computed, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 
-const { proxy } = getCurrentInstance()
-const user = ref({
+const user = ref<UpdateUserProfile>({
   nickName: '',
   phonenumber: '',
   email: '',
-  sex: '',
+  sex: null,
 })
 const sexs = computed(() => [
   {
     text: t('mobile:profile.male'),
-    value: '0',
+    value: '0' as const,
   },
   {
     text: t('mobile:profile.female'),
-    value: '1',
+    value: '1' as const,
   },
 ])
 
 function getUser() {
   getUserProfile().then((response) => {
-    const { nickName, phonenumber, email, sex } = response.data
-    user.value = { nickName, phonenumber, email, sex }
+    if (response.data) {
+      const { nickName, phonenumber, email, sex } = response.data
+      user.value = { nickName, phonenumber, email, sex }
+    }
   })
 }
 
 function submit() {
   if (!user.value.nickName) {
-    proxy.$modal.msgError(t('mobile:profile.nicknameRequired'))
+    modal.msgError(t('mobile:profile.nicknameRequired'))
     return
   }
   if (!user.value.phonenumber) {
-    proxy.$modal.msgError(t('mobile:profile.phoneRequired'))
+    modal.msgError(t('mobile:profile.phoneRequired'))
     return
   }
   if (!/^1[3|4|5|6|7|8|9][0-9]\d{8}$/.test(user.value.phonenumber)) {
-    proxy.$modal.msgError(t('mobile:profile.phoneInvalid'))
+    modal.msgError(t('mobile:profile.phoneInvalid'))
     return
   }
   if (!user.value.email) {
-    proxy.$modal.msgError(t('mobile:profile.emailRequired'))
+    modal.msgError(t('mobile:profile.emailRequired'))
     return
   }
   if (!/^\w+([-+.]\w+)*@\w+([-.]\w+)*\.\w+([-.]\w+)*$/.test(user.value.email)) {
-    proxy.$modal.msgError(t('mobile:profile.emailInvalid'))
+    modal.msgError(t('mobile:profile.emailInvalid'))
     return
   }
 
-  updateUserProfile(user.value).then((response) => {
-    proxy.$modal.msgSuccess(t('mobile:actions.updated'))
+  updateUserProfile(user.value).then(() => {
+    modal.msgSuccess(t('mobile:actions.updated'))
     setTimeout(() => {
-      proxy.$tab.navigateBack()
+      tab.navigateBack()
     }, 1500)
   })
 }
