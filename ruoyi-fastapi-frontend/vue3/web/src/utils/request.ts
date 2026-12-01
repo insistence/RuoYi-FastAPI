@@ -22,6 +22,7 @@ import {
 export type RequestConfig = AxiosRequestConfig<unknown, unknown>
 type HttpResponse = AxiosResponse<unknown, unknown>
 type RequestSnapshot = {
+  method?: string
   url?: string
   timezone: unknown
   data: unknown
@@ -76,38 +77,36 @@ service.interceptors.request.use(
       config.headers['Authorization'] = 'Bearer ' + token // 让每个请求携带自定义token 请根据实际情况自行修改
     }
     if (!isRepeatSubmit && (config.method === 'post' || config.method === 'put')) {
+      // 使用 Axios 实际序列化的查询参数，按键排序并保留同名参数的值顺序。
+      const target = new URL(service.getUri(config), window.location.href)
+      target.hash = ''
+      target.searchParams.sort()
       const requestObj = {
-        url: config.url,
+        method: config.method,
+        url: target.href,
         timezone: config.headers['X-Timezone'],
         data: typeof config.data === 'object' ? JSON.stringify(config.data) : config.data,
         time: new Date().getTime(),
       }
-      const requestSize = Object.keys(JSON.stringify(requestObj)).length // 请求数据大小
+      const requestSize = JSON.stringify(requestObj).length // 请求数据大小
       const limitSize = 5 * 1024 * 1024 // 限制存放数据5M
       if (requestSize >= limitSize) {
         console.warn(`[${config.url}]: ` + '请求数据大小超出允许的5M限制，无法进行防重复提交验证。')
-        return config
-      }
-      const previous: unknown = cache.session.getJSON('sessionObj')
-      const sessionObj = isRequestSnapshot(previous) ? previous : undefined
-      if (!sessionObj) {
-        cache.session.setJSON('sessionObj', requestObj)
       } else {
-        const s_url = sessionObj.url // 请求地址
-        const s_data = sessionObj.data // 请求数据
-        const s_time = sessionObj.time // 请求时间
+        const previous: unknown = cache.session.getJSON('sessionObj')
         if (
-          s_data === requestObj.data &&
-          requestObj.time - s_time < interval &&
-          s_url === requestObj.url &&
-          sessionObj.timezone === requestObj.timezone
+          isRequestSnapshot(previous) &&
+          previous.method === requestObj.method &&
+          previous.data === requestObj.data &&
+          requestObj.time - previous.time < interval &&
+          previous.url === requestObj.url &&
+          previous.timezone === requestObj.timezone
         ) {
           const message = t('utility:request.processing')
-          console.warn(`[${s_url}]: ` + message)
+          console.warn(`[${config.url}]: ` + message)
           return Promise.reject(new Error(message))
-        } else {
-          cache.session.setJSON('sessionObj', requestObj)
         }
+        cache.session.setJSON('sessionObj', requestObj)
       }
     }
     // 在参数拼接前完成传输层加密，避免明文查询串提前写入 URL。

@@ -19,6 +19,7 @@ import {
 
 export type RequestConfig = AxiosRequestConfig<unknown, unknown>
 type RequestSnapshot = {
+  method?: string
   url?: string
   timezone: unknown
   data: unknown
@@ -74,8 +75,13 @@ service.interceptors.request.use(async (config) => {
     ['post', 'put'].includes(config.method || '') &&
     !(config.data instanceof FormData)
   ) {
+    // 使用 Axios 实际序列化的查询参数，按键排序并保留同名参数的值顺序。
+    const target = new URL(service.getUri(config), window.location.href)
+    target.hash = ''
+    target.searchParams.sort()
     const current = {
-      url: config.url,
+      method: config.method,
+      url: target.href,
       timezone: config.headers['X-Timezone'],
       data: typeof config.data === 'object' ? JSON.stringify(config.data) : config.data,
       time: Date.now(),
@@ -85,6 +91,7 @@ service.interceptors.request.use(async (config) => {
       const previous = cache.session.getJSON('sessionObj')
       if (
         isRequestSnapshot(previous) &&
+        previous.method === current.method &&
         previous.url === current.url &&
         previous.data === current.data &&
         previous.timezone === current.timezone &&
