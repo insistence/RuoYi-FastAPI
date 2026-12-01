@@ -98,7 +98,7 @@
           plain
           icon="Edit"
           :disabled="single"
-          @click="handleUpdate"
+          @click="handleUpdate()"
           v-hasPermi="['system:config:edit']"
           >{{ $t('system:edit') }}</el-button
         >
@@ -109,7 +109,7 @@
           plain
           icon="Delete"
           :disabled="multiple"
-          @click="handleDelete"
+          @click="handleDelete()"
           v-hasPermi="['system:config:remove']"
           >{{ $t('system:delete') }}</el-button
         >
@@ -282,7 +282,14 @@
           :label="$t('system:builtIn')"
           prop="configType"
         >
-          <el-radio-group v-model="form.configType">
+          <el-radio-group
+            :model-value="form.configType ?? undefined"
+            @update:model-value="
+              (value) => {
+                if (value === 'Y' || value === 'N') form.configType = value
+              }
+            "
+          >
             <el-radio
               v-for="dict in sys_yes_no"
               :key="dict.value"
@@ -316,9 +323,16 @@
   </div>
 </template>
 
-<script setup name="Config">
+<script setup lang="ts" name="Config">
+import { reactive, ref, watch, toRefs, useTemplateRef } from 'vue'
+import type { FormInstance } from 'element-plus'
+import type { Config, ConfigPageQuery } from '@/types/api/system/config.types'
+import modal from '@/plugins/modal'
+import { download } from '@/utils/request'
+import { useDict } from '@/utils/dict'
 import { t } from '@/i18n/adapter'
 import { useLocaleForm } from '@/composables/useLocaleForm'
+import { addDateRange } from '@/utils/ruoyi'
 import { getDisplayTimezone } from '@/utils/time'
 import {
   listConfig,
@@ -329,30 +343,31 @@ import {
   refreshCache,
 } from '@/api/system/config'
 
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.configRef))
-const { sys_yes_no } = proxy.useDict('sys_yes_no')
+const formRef = useTemplateRef<FormInstance>('configRef')
+const queryRef = useTemplateRef<FormInstance>('queryRef')
+useLocaleForm(formRef)
+const { sys_yes_no } = useDict('sys_yes_no')
 
-const configList = ref([])
+const configList = ref<Config[]>([])
 const open = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
-const ids = ref([])
+const ids = ref<number[]>([])
 const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
-const title = ref('')
-const dateRange = ref([])
+const title = ref<string | (() => string)>('')
+const dateRange = ref<[string, string] | []>([])
 
 const data = reactive({
-  form: {},
+  form: {} as Config,
   queryParams: {
     pageNum: 1,
     pageSize: 10,
     configName: undefined,
     configKey: undefined,
     configType: undefined,
-  },
+  } satisfies ConfigPageQuery as ConfigPageQuery & { pageNum: number; pageSize: number },
   rules: {
     configName: [
       {
@@ -389,7 +404,7 @@ const { queryParams, form, rules } = toRefs(data)
 /** 查询参数列表 */
 function getList() {
   loading.value = true
-  listConfig(proxy.addDateRange(queryParams.value, dateRange.value)).then((response) => {
+  listConfig(addDateRange(queryParams.value, dateRange.value)).then((response) => {
     configList.value = response.rows
     total.value = response.total
     loading.value = false
@@ -410,7 +425,7 @@ function reset() {
     configType: 'Y',
     remark: undefined,
   }
-  proxy.resetForm('configRef')
+  formRef.value?.resetFields()
 }
 /** 搜索按钮操作 */
 function handleQuery() {
@@ -420,12 +435,12 @@ function handleQuery() {
 /** 重置按钮操作 */
 function resetQuery() {
   dateRange.value = []
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 /** 多选框选中数据 */
-function handleSelectionChange(selection) {
-  ids.value = selection.map((item) => item.configId)
+function handleSelectionChange(selection: Config[]) {
+  ids.value = selection.flatMap((item) => (item.configId == null ? [] : [item.configId]))
   single.value = selection.length != 1
   multiple.value = !selection.length
 }
@@ -436,9 +451,10 @@ function handleAdd() {
   title.value = () => t('system:addParameter')
 }
 /** 修改按钮操作 */
-function handleUpdate(row) {
+function handleUpdate(row?: Config) {
   reset()
-  const configId = row.configId || ids.value
+  const configId = row?.configId ?? ids.value[0]
+  if (configId === undefined) return
   getConfig(configId).then((response) => {
     form.value = response.data
     open.value = true
@@ -447,17 +463,17 @@ function handleUpdate(row) {
 }
 /** 提交按钮 */
 function submitForm() {
-  proxy.$refs['configRef'].validate((valid) => {
+  formRef.value?.validate((valid) => {
     if (valid) {
       if (form.value.configId != undefined) {
-        updateConfig(form.value).then((response) => {
-          proxy.$modal.msgSuccess(t('system:updatedSuccessfully'))
+        updateConfig(form.value).then(() => {
+          modal.msgSuccess(t('system:updatedSuccessfully'))
           open.value = false
           getList()
         })
       } else {
-        addConfig(form.value).then((response) => {
-          proxy.$modal.msgSuccess(t('system:addedSuccessfully'))
+        addConfig(form.value).then(() => {
+          modal.msgSuccess(t('system:addedSuccessfully'))
           open.value = false
           getList()
         })
@@ -466,22 +482,22 @@ function submitForm() {
   })
 }
 /** 删除按钮操作 */
-function handleDelete(row) {
-  const configIds = row.configId || ids.value
-  proxy.$modal
+function handleDelete(row?: Config) {
+  const configIds = row?.configId ?? ids.value
+  modal
     .confirm(t('system:confirmation.deleteIds', { ids: configIds }))
     .then(function () {
       return delConfig(configIds)
     })
     .then(() => {
       getList()
-      proxy.$modal.msgSuccess(t('system:deletedSuccessfully'))
+      modal.msgSuccess(t('system:deletedSuccessfully'))
     })
     .catch(() => {})
 }
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download(
+  download(
     'system/config/export',
     {
       ...queryParams.value,
@@ -492,7 +508,7 @@ function handleExport() {
 /** 刷新缓存按钮操作 */
 function handleRefreshCache() {
   refreshCache().then(() => {
-    proxy.$modal.msgSuccess(t('system:cacheRefreshed'))
+    modal.msgSuccess(t('system:cacheRefreshed'))
   })
 }
 

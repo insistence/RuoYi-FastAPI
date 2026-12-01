@@ -1,0 +1,92 @@
+{% macro scalar(c) -%}
+{%- if c.pk or (table.tree and c.python_field in [treeCode, treeParentCode]) -%}EntityId
+{%- elif c.python_type in ['int', 'float'] -%}number
+{%- elif c.python_type in ['Decimal', 'timedelta'] -%}string | number
+{%- elif c.python_type == 'bool' -%}boolean
+{%- elif c.python_type.startswith('dict') -%}Record<string, unknown>
+{%- elif c.python_type.startswith('list') -%}unknown[]
+{%- else -%}string
+{%- endif -%}
+{%- endmacro %}
+{% macro records(name, fields, primary, child=false) %}
+export interface {{ name }}Write {
+{% for column in fields %}
+  {{ column.python_field }}?: {{ scalar(column) }} | null
+{% endfor %}
+{% if table.sub and not child %}
+  {{ subclassName }}List?: {{ subClassName }}Write[] | null
+{% endif %}
+}
+
+{% if not child %}
+{% if table.sub %}
+export interface {{ name }}Detail extends {{ name }}Write {
+  {{ subclassName }}List?: {{ subClassName }}Row[] | null
+}
+{% else %}
+export type {{ name }}Detail = {{ name }}Write
+{% endif %}
+
+{% endif %}
+export interface {{ name }}Row extends {{ name }}{{ 'Write' if child else 'Detail' }} {
+  {{ primary.python_field }}: EntityId
+{% if table.tree %}
+{% if treeCode != primary.python_field %}
+  {{ treeCode }}: EntityId
+{% endif %}
+  children?: {{ name }}Row[]
+{% endif %}
+}
+
+{% set overrides = fields | selectattr('html_type', 'equalto', 'checkbox') | map(attribute='python_field') | list %}
+{% set ns = namespace(jsonFields=[]) %}
+{% for c in fields if c.python_type.startswith(('dict', 'list')) %}{% set ns.jsonFields = ns.jsonFields + [c.python_field] %}{% endfor %}
+{% set overrides = (overrides + ns.jsonFields) | unique | list %}
+{% if table.sub and not child %}{% set overrides = overrides + [subclassName ~ 'List'] %}{% endif %}
+export type {{ name }}Form = {% if overrides %}Omit<{{ name }}Write, '{{ overrides | join("' | '") }}'> & {
+{% for column in fields if column.html_type == 'checkbox' %}
+  {{ column.python_field }}?: string | string[] | null
+{% endfor %}
+{% for column in fields if column.python_type.startswith(('dict', 'list')) and column.html_type != 'checkbox' %}
+  {{ column.python_field }}?: string | {{ scalar(column) }} | null
+{% endfor %}
+{% if table.sub and not child %}
+  {{ subclassName }}List?: {{ subClassName }}Form[] | null
+{% endif %}
+}
+{% else %}{{ name }}Write
+{% endif %}
+{% endmacro %}
+import type { EntityId, PageQuery } from '@/types/api/contracts'
+
+export type {{ BusinessName }}Id = EntityId
+
+{{ records(BusinessName, columns, pkColumn) }}
+{% if table.sub %}
+{{ records(subClassName, subTable.columns, subTable.pk_column, true) }}
+{% endif %}
+export interface {{ BusinessName }}Query extends PageQuery {
+{% for column in columns %}
+{% if column.query %}
+  {{ column.python_field }}?: {{ scalar(column) }} | null
+{% endif %}
+{% if column.time_kind and column.query_type == 'BETWEEN' %}
+{% set suffix = column.python_field[0] | upper ~ column.python_field[1:] %}
+  begin{{ suffix }}?: string | null
+  end{{ suffix }}?: string | null
+{% endif %}
+{% endfor %}
+}
+{% set ns = namespace(fields=[]) %}
+{% for c in columns if c.query and c.python_type.startswith(('dict', 'list')) %}{% set ns.fields = ns.fields + [c.python_field] %}{% endfor %}
+{% if ns.fields %}
+
+export type {{ BusinessName }}QueryForm = Omit<{{ BusinessName }}Query, '{{ ns.fields | join("' | '") }}'> & {
+{% for column in columns if column.python_field in ns.fields %}
+  {{ column.python_field }}?: string | {{ scalar(column) }} | null
+{% endfor %}
+}
+{% else %}
+
+export type {{ BusinessName }}QueryForm = {{ BusinessName }}Query
+{% endif %}

@@ -28,10 +28,12 @@
   </el-menu>
 </template>
 
-<script>
-import SidebarItem from '../Sidebar/SidebarItem'
+<script lang="ts">
+import { defineComponent } from 'vue'
+import store from '@/store'
+import SidebarItem from '../Sidebar/SidebarItem.vue'
 
-export default {
+export default defineComponent({
   components: { SidebarItem },
   data() {
     return {
@@ -41,15 +43,15 @@ export default {
   },
   computed: {
     theme() {
-      return this.$store.state.settings.theme
+      return store.state.settings.theme
     },
     topMenus() {
-      return this.$store.state.permission.sidebarRouters
+      return store.state.permission.sidebarRouters
         .filter((f) => !f.hidden)
         .slice(0, this.visibleNumber)
     },
     moreRoutes() {
-      const sidebarRouters = this.$store.state.permission.sidebarRouters
+      const sidebarRouters = store.state.permission.sidebarRouters
       return sidebarRouters
         .filter((f) => !f.hidden)
         .slice(this.visibleNumber, sidebarRouters.length - this.visibleNumber)
@@ -57,8 +59,8 @@ export default {
     // 默认激活的菜单
     activeMenu() {
       const { meta, path } = this.$route
-      if (meta.activeMenu) {
-        return meta.activeMenu
+      if (meta?.activeMenu) {
+        return meta?.activeMenu
       }
       return path
     },
@@ -76,10 +78,10 @@ export default {
     // 根据宽度计算设置显示栏数
     setVisibleNumber() {
       const width = document.body.getBoundingClientRect().width / 3
-      this.visibleNumber = parseInt(width / 85)
+      this.visibleNumber = Math.trunc(width / 85)
     },
   },
-}
+})
 </script>
 
 <style lang="scss">

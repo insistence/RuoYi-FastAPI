@@ -207,7 +207,7 @@
               link
               type="primary"
               icon="View"
-              @click="handleDetail(scope.row)"
+              @click="handleDetail(scope.row as FileAccessLog)"
             />
           </el-tooltip>
         </template>
@@ -240,10 +240,10 @@
       class="audit-descriptions"
     >
       <el-descriptions-item :label="$t('monitor:operationType')">
-        {{ actionLabel(detail.action) }}
+        {{ actionLabel(detail.action ?? '') }}
       </el-descriptions-item>
       <el-descriptions-item :label="$t('files:operationResult')">
-        {{ resultLabel(detail.result) }}
+        {{ resultLabel(detail.result ?? '') }}
       </el-descriptions-item>
       <el-descriptions-item :label="$t('files:actingUser')">
         {{ detail.actorName || '-' }}
@@ -306,7 +306,13 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type {
+  FileInfoDisplay,
+  FileAccessLog,
+  FileAccessLogPageQuery,
+} from '@/types/api/system/file.types'
+import type { FormInstance } from 'element-plus'
 import { listFileAccessLog } from '@/api/system/file'
 import {
   actionLabel,
@@ -316,19 +322,19 @@ import {
   resultTagType,
 } from './fileFormatters'
 
-const { proxy } = getCurrentInstance()
+const proxy = getCurrentInstance()!.proxy!
 const visible = ref(false)
 const loading = ref(false)
 const fileId = ref('')
 const fileName = ref('')
-const auditList = ref([])
+const auditList = ref<FileAccessLog[]>([])
 const total = ref(0)
-const dateRange = ref([])
-const queryRef = ref()
+const dateRange = ref<string[]>([])
+const queryRef = ref<FormInstance>()
 const detailOpen = ref(false)
-const detail = ref({})
+const detail = ref<Partial<FileAccessLog>>({})
 const detailEntries = computed(() => parseOperationDetail(detail.value.operationDetail))
-const queryParams = reactive({
+const queryParams = reactive<FileAccessLogPageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   action: undefined,
@@ -336,7 +342,7 @@ const queryParams = reactive({
   actorName: undefined,
 })
 
-function open(row) {
+function open(row: FileInfoDisplay) {
   fileId.value = row.fileId
   fileName.value = row.originalName
   Object.assign(queryParams, {
@@ -374,7 +380,7 @@ function resetQuery() {
   getList()
 }
 
-function handleDetail(row) {
+function handleDetail(row: FileAccessLog) {
   detail.value = row
   detailOpen.value = true
 }

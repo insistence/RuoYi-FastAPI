@@ -7,8 +7,9 @@
   </div>
 </template>
 
-<script>
-export default {
+<script lang="ts">
+import { defineComponent } from 'vue'
+export default defineComponent({
   name: 'RuoYiDoc',
   data() {
     return {
@@ -20,5 +21,5 @@ export default {
       window.open(this.url)
     },
   },
-}
+})
 </script>

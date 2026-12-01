@@ -181,9 +181,16 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { SortableEvent } from 'sortablejs'
+import type {
+  FieldConfig,
+  GenerationConfig,
+  GenerationOptions,
+} from '@/types/utils/generator/types'
+
 import { t } from '@/i18n/adapter'
-import draggable from 'vuedraggable/dist/vuedraggable.common'
+import { FieldDraggable as draggable } from '@/utils/generator/draggable'
 import ClipboardJS from 'clipboard'
 import beautifier from 'js-beautify'
 import logo from '@/assets/logo/logo.png'
@@ -193,7 +200,7 @@ import {
   layoutComponents,
   formConf as formConfData,
 } from '@/utils/generator/config'
-import { beautifierConf } from '@/utils/index'
+import { beautifierConf, deepClone } from '@/utils/index'
 import {
   drawingDefaultValue,
   initDrawingDefaultValue,
@@ -203,29 +210,28 @@ import { makeUpHtml, vueTemplate, vueScript, cssStyle } from '@/utils/generator/
 import { makeUpJs } from '@/utils/generator/js'
 import { makeUpCss } from '@/utils/generator/css'
 import Download from '@/plugins/download'
+import modal from '@/plugins/modal'
 import { ElNotification } from 'element-plus'
-import DraggableItem from './DraggableItem'
-import RightPanel from './RightPanel'
-import CodeTypeDialog from './CodeTypeDialog'
+import DraggableItem from './DraggableItem.vue'
+import RightPanel from './RightPanel.vue'
+import CodeTypeDialog from './CodeTypeDialog.vue'
 import { onMounted, watch } from 'vue'
 
 initDrawingDefaultValue()
 
 const drawingList = ref(drawingDefaultValue)
-const { proxy } = getCurrentInstance()
 const dialogVisible = ref(false)
 const showFileName = ref(false)
 const operationType = ref('')
 const idGlobal = ref(100)
 const activeData = ref(drawingDefaultValue[0])
 const activeId = ref(drawingDefaultValue[0].formId)
-const generateConf = ref(null)
-const formData = ref({})
+const generateConf = ref<GenerationOptions>()
 const formConf = ref(formConfData)
-let oldActiveId
-let tempActiveData
+let oldActiveId: number | undefined
+let tempActiveData: FieldConfig | undefined
 
-function activeFormItem(element) {
+function activeFormItem(element: FieldConfig) {
   activeData.value = element
   activeId.value = element.formId
 }
@@ -240,30 +246,28 @@ function download() {
   operationType.value = 'download'
 }
 function empty() {
-  proxy.$modal
-    .confirm(t('tools:builder.clearConfirm'), t('common:notice'), { type: 'warning' })
-    .then(() => {
-      idGlobal.value = 100
-      drawingList.value = []
-      cleanDrawingDefaultValue()
-    })
+  modal.confirm(t('tools:builder.clearConfirm')).then(() => {
+    idGlobal.value = 100
+    drawingList.value = []
+    cleanDrawingDefaultValue()
+  })
 }
 
-function onEnd(obj, a) {
-  if (obj.from !== obj.to) {
+function onEnd(obj: SortableEvent) {
+  if (obj.from !== obj.to && tempActiveData) {
     activeData.value = tempActiveData
     activeId.value = idGlobal.value
   }
 }
 
-function addComponent(item) {
+function addComponent(item: FieldConfig) {
   const clone = cloneComponent(item)
   drawingList.value.push(clone)
   activeFormItem(clone)
 }
 
-function cloneComponent(origin) {
-  const clone = JSON.parse(JSON.stringify(origin))
+function cloneComponent(origin: FieldConfig): FieldConfig {
+  const clone = deepClone(origin)
   clone.formId = ++idGlobal.value
   clone.span = formConf.value.span
   clone.renderKey = +new Date() // 改变renderKey后可以实现强制更新组件
@@ -282,17 +286,16 @@ function cloneComponent(origin) {
     clone.gutter = formConf.value.gutter
     tempActiveData = clone
   }
-  return tempActiveData
+  return clone
 }
 
-function drawingItemCopy(item, parent) {
-  let clone = JSON.parse(JSON.stringify(item))
-  clone = createIdAndKey(clone)
+function drawingItemCopy(item: FieldConfig, parent: FieldConfig[]) {
+  const clone = createIdAndKey(deepClone(item))
   parent.push(clone)
   activeFormItem(clone)
 }
 
-function createIdAndKey(item) {
+function createIdAndKey(item: FieldConfig): FieldConfig {
   item.formId = ++idGlobal.value
   item.renderKey = +new Date()
   if (item.layout === 'colFormItem') {
@@ -306,7 +309,7 @@ function createIdAndKey(item) {
   return item
 }
 
-function drawingItemDelete(index, parent) {
+function drawingItemDelete(index: number, parent: FieldConfig[]) {
   parent.splice(index, 1)
   nextTick(() => {
     const len = drawingList.value.length
@@ -316,13 +319,13 @@ function drawingItemDelete(index, parent) {
   })
 }
 
-function tagChange(newTag) {
+function tagChange(newTag: FieldConfig) {
   newTag = cloneComponent(newTag)
   newTag.vModel = activeData.value.vModel
   newTag.formId = activeId.value
   newTag.span = activeData.value.span
   delete activeData.value.tag
-  delete activeData.value.tagIcon
+  activeData.value.tagIcon = newTag.tagIcon
   delete activeData.value.document
   Object.keys(newTag).forEach((key) => {
     if (
@@ -336,7 +339,7 @@ function tagChange(newTag) {
   updateDrawingList(newTag, drawingList.value)
 }
 
-function updateDrawingList(newTag, list) {
+function updateDrawingList(newTag: FieldConfig, list: FieldConfig[]) {
   const index = list.findIndex((item) => item.formId === activeId.value)
   if (index > -1) {
     list.splice(index, 1, newTag)
@@ -346,12 +349,12 @@ function updateDrawingList(newTag, list) {
     })
   }
 }
-function generate(data) {
+function generate(data: GenerationOptions) {
   generateConf.value = data
   nextTick(() => {
     switch (operationType.value) {
       case 'copy':
-        execCopy(data)
+        execCopy()
         break
       case 'download':
         execDownload(data)
@@ -362,24 +365,21 @@ function generate(data) {
   })
 }
 
-function execDownload(data) {
+function execDownload(data: GenerationOptions) {
   const codeStr = generateCode()
   const blob = new Blob([codeStr], { type: 'text/plain;charset=utf-8' })
-  Download.saveAs(blob, data.fileName)
+  Download.saveAs(blob, data.fileName || 'form.vue')
 }
 
-function execCopy(data) {
-  document.getElementById('copyNode').click()
-}
-function AssembleFormData() {
-  formData.value = { fields: JSON.parse(JSON.stringify(drawingList.value)), ...formConf.value }
+function execCopy() {
+  document.getElementById('copyNode')?.click()
 }
 function generateCode() {
-  const { type } = generateConf.value
-  AssembleFormData()
-  const script = vueScript(makeUpJs(formData.value, type))
-  const html = vueTemplate(makeUpHtml(formData.value, type))
-  const css = cssStyle(makeUpCss(formData.value))
+  const type = generateConf.value?.type ?? 'file'
+  const formData: GenerationConfig = { ...formConf.value, fields: drawingList.value }
+  const script = vueScript(makeUpJs(formData, type))
+  const html = vueTemplate(makeUpHtml(formData, type))
+  const css = cssStyle(makeUpCss(formData))
   return beautifier.html(html + script + css, beautifierConf.html)
 }
 watch(
@@ -392,7 +392,8 @@ watch(
     ) {
       return
     }
-    activeData.value.placeholder = activeData.value.placeholder.replace(oldVal, '') + val
+    activeData.value.placeholder =
+      activeData.value.placeholder.replace(oldVal ?? '', '') + (val ?? '')
   }
 )
 watch(
@@ -403,7 +404,7 @@ watch(
   { immediate: true }
 )
 
-let clipboard = null
+let clipboard: ClipboardJS | null = null
 onMounted(() => {
   clipboard = new ClipboardJS('#copyNode', {
     text: (trigger) => {
@@ -421,11 +422,11 @@ onMounted(() => {
     },
   })
   clipboard.on('error', (e) => {
-    proxy.$modal.msgError(t('tools:builder.copyFailed'))
+    modal.msgError(t('tools:builder.copyFailed'))
   })
 })
 onUnmounted(() => {
-  clipboard.destroy()
+  clipboard?.destroy()
 })
 </script>
 

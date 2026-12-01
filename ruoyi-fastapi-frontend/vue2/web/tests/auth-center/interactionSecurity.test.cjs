@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const { loadModule } = require('../support/load-module.cjs')
 
 const { interactionRouteLocation, readInteractionCsrf, trustedCompletionUrl } = loadModule(
-  require('node:path').resolve(__dirname, '../../src/views/auth-center/interactionSecurity.js')
+  require('node:path').resolve(__dirname, '../../src/views/auth-center/interactionSecurity.ts')
 )
 
 assert.equal(readInteractionCsrf('#csrf=token%2Bvalue&ignored=1'), 'token+value')

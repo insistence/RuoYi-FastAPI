@@ -19,7 +19,7 @@ test('uni-app can change its app instance locale after the translation plugin is
       default: plugin,
       localeState,
       useI18n,
-    } = await server.ssrLoadModule('/src/i18n/adapter.js')
+    } = await server.ssrLoadModule('/src/i18n/adapter.ts')
     const app = createSSRApp({
       created() {
         let locale = 'zh-CN'

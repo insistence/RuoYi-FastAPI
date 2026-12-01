@@ -114,19 +114,20 @@
   </el-row>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import CountTo from 'vue-count-to'
 
-export default {
+export default defineComponent({
   components: {
     CountTo,
   },
   methods: {
-    handleSetLineChartData(type) {
+    handleSetLineChartData(type: string) {
       this.$emit('handleSetLineChartData', type)
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

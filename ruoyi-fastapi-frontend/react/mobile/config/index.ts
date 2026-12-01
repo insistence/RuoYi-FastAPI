@@ -27,6 +27,7 @@ export default defineConfig({
   plugins: ['kwai', 'lark', 'xhs'].includes(target) ? [`@tarojs/plugin-platform-${target}`] : [],
   defineConstants: { 'process.env.TARO_APP_BASE_API': JSON.stringify(apiBase) },
   copy: {
+    options: {},
     patterns: [
       {
         from: path.resolve(root, 'src/static').replace(/\\/g, '/'),
@@ -47,8 +48,8 @@ export default defineConfig({
                     config: () => ({
                       optimizeDeps: {
                         entries: [
-                          path.resolve(root, 'src/app.jsx'),
-                          path.resolve(root, 'src/pages/**/*.jsx'),
+                          path.resolve(root, 'src/app.tsx'),
+                          path.resolve(root, 'src/pages/**/*.tsx'),
                         ],
                         include: [
                           '@tarojs/components',
@@ -93,7 +94,7 @@ export default defineConfig({
         '/dev-api': {
           target: 'http://127.0.0.1:9099',
           changeOrigin: true,
-          rewrite: (url) => url.replace(/^\/dev-api/, ''),
+          rewrite: (url: string) => url.replace(/^\/dev-api/, ''),
         },
       },
     },

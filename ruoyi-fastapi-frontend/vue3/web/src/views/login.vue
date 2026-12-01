@@ -16,7 +16,7 @@
           v-model="loginForm.username"
           type="text"
           size="large"
-          auto-complete="off"
+          autocomplete="off"
           :placeholder="$t('auth:login.username')"
         >
           <template #prefix
@@ -31,7 +31,7 @@
           v-model="loginForm.password"
           type="password"
           size="large"
-          auto-complete="off"
+          autocomplete="off"
           :placeholder="$t('auth:login.password')"
           @keyup.enter="handleLogin"
         >
@@ -49,7 +49,7 @@
         <el-input
           v-model="loginForm.code"
           size="large"
-          auto-complete="off"
+          autocomplete="off"
           :placeholder="$t('auth:login.code')"
           style="width: 63%"
           @keyup.enter="handleLogin"
@@ -70,7 +70,8 @@
         </div>
       </el-form-item>
       <el-checkbox
-        v-model="loginForm.rememberMe"
+        :model-value="loginForm.rememberMe"
+        @update:model-value="loginForm.rememberMe = $event === true"
         style="margin: 0px 0px 25px 0px"
         >{{ $t('auth:login.remember') }}</el-checkbox
       >
@@ -104,8 +105,9 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import { useLocaleForm } from '@/composables/useLocaleForm'
+import type { FormInstance } from 'element-plus'
 import { t } from '@/i18n/adapter'
 import { getCodeImg } from '@/api/login'
 import Cookies from 'js-cookie'
@@ -118,7 +120,7 @@ const footerContent = defaultSettings.footerContent
 const userStore = useUserStore()
 const route = useRoute()
 const router = useRouter()
-const loginRef = ref(null)
+const loginRef = ref<FormInstance | null>(null)
 useLocaleForm(loginRef)
 
 const loginForm = ref({
@@ -165,27 +167,21 @@ const loading = ref(false)
 const captchaEnabled = ref(true)
 // 注册开关
 const register = ref(false)
-const redirect = ref(undefined)
-
-watch(
-  route,
-  (newRoute) => {
-    redirect.value = newRoute.query && newRoute.query.redirect
-  },
-  { immediate: true }
+const redirect = computed(() =>
+  typeof route.query.redirect === 'string' ? route.query.redirect : ''
 )
 
 function handleLogin() {
-  loginRef.value.validate((valid) => {
+  loginRef.value?.validate((valid) => {
     if (valid) {
       loading.value = true
-      // 勾选了需要记住密码设置在 cookie 中设置记住用户名和密码
-      if (loginForm.value.rememberMe) {
+      const encryptedPassword = loginForm.value.rememberMe && encrypt(loginForm.value.password)
+      if (encryptedPassword) {
         Cookies.set('username', loginForm.value.username, { expires: 30 })
-        Cookies.set('password', encrypt(loginForm.value.password), { expires: 30 })
-        Cookies.set('rememberMe', loginForm.value.rememberMe, { expires: 30 })
+        Cookies.set('password', encryptedPassword, { expires: 30 })
+        Cookies.set('rememberMe', 'true', { expires: 30 })
       } else {
-        // 否则移除
+        loginForm.value.rememberMe = false
         Cookies.remove('username')
         Cookies.remove('password')
         Cookies.remove('rememberMe')
@@ -194,13 +190,7 @@ function handleLogin() {
       userStore
         .login(loginForm.value)
         .then(() => {
-          const query = route.query
-          const otherQueryParams = Object.keys(query).reduce((acc, cur) => {
-            if (cur !== 'redirect') {
-              acc[cur] = query[cur]
-            }
-            return acc
-          }, {})
+          const { redirect: _redirect, ...otherQueryParams } = route.query
           router.push({ path: redirect.value || '/', query: otherQueryParams })
         })
         .catch(() => {
@@ -220,7 +210,7 @@ function getCode() {
     register.value = res.registerEnabled === undefined ? false : res.registerEnabled
     if (captchaEnabled.value) {
       codeUrl.value = 'data:image/gif;base64,' + res.img
-      loginForm.value.uuid = res.uuid
+      loginForm.value.uuid = res.uuid ?? ''
     }
   })
 }
@@ -230,8 +220,9 @@ function getCookie() {
   const password = Cookies.get('password')
   const rememberMe = Cookies.get('rememberMe')
   loginForm.value = {
+    ...loginForm.value,
     username: username === undefined ? loginForm.value.username : username,
-    password: password === undefined ? loginForm.value.password : decrypt(password),
+    password: password === undefined ? loginForm.value.password : decrypt(password) || '',
     rememberMe: rememberMe === undefined ? false : Boolean(rememberMe),
   }
 }

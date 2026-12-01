@@ -51,14 +51,16 @@
   </el-dialog>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue'
+import type { GenDataSource } from '@/types/api/tool/gen.types'
 import { t } from '@/i18n/adapter'
 
 import { createTable } from '@/api/tool/gen'
-export default {
+export default defineComponent({
   props: {
     dataSources: {
-      type: Array,
+      type: Array as PropType<GenDataSource[]>,
       default: () => [],
     },
   },
@@ -99,5 +101,5 @@ export default {
       })
     },
   },
-}
+})
 </script>

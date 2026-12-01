@@ -38,12 +38,13 @@
   </div>
 </template>
 
-<script>
-import PanelGroup from './dashboard/PanelGroup'
-import LineChart from './dashboard/LineChart'
-import RaddarChart from './dashboard/RaddarChart'
-import PieChart from './dashboard/PieChart'
-import BarChart from './dashboard/BarChart'
+<script lang="ts">
+import { defineComponent } from 'vue'
+import PanelGroup from './dashboard/PanelGroup.vue'
+import LineChart from './dashboard/LineChart.vue'
+import RaddarChart from './dashboard/RaddarChart.vue'
+import PieChart from './dashboard/PieChart.vue'
+import BarChart from './dashboard/BarChart.vue'
 
 const lineChartData = {
   newVisitis: {
@@ -64,7 +65,7 @@ const lineChartData = {
   },
 }
 
-export default {
+export default defineComponent({
   name: 'Index',
   components: {
     PanelGroup,
@@ -79,11 +80,11 @@ export default {
     }
   },
   methods: {
-    handleSetLineChartData(type) {
+    handleSetLineChartData(type: keyof typeof lineChartData) {
       this.lineChartData = lineChartData[type]
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

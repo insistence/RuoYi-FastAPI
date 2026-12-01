@@ -197,6 +197,7 @@
         >
           <template #default="scope">{{ parseTime(scope.row.updateTime) || '—' }}</template>
         </el-table-column>
+        <!-- @vue-generic {ClientView} -->
         <el-table-column
           :label="$t('system:actions')"
           fixed="right"
@@ -307,7 +308,12 @@
         class="sectioned-form"
       >
         <el-tabs
-          v-model="activeEditorSection"
+          :model-value="activeEditorSection"
+          @update:model-value="
+            (value) => {
+              if (typeof value === 'string') activeEditorSection = value
+            }
+          "
           tab-position="left"
           class="editor-tabs"
         >
@@ -341,7 +347,12 @@
                   :help="$t('oauth:client.webAndMobileClientsCannotSafelyStoreASecretBackend')"
               /></template>
               <el-radio-group
-                v-model="form.clientType"
+                :model-value="form.clientType"
+                @update:model-value="
+                  (value) => {
+                    if (value === 'public' || value === 'confidential') form.clientType = value
+                  }
+                "
                 class="choice-grid"
                 :disabled="Boolean(form.clientId)"
                 @change="syncClientType"
@@ -396,7 +407,8 @@
                   :help="$t('oauth:client.webAndMobileClientsTypicallyUseUserSignInBackground')"
               /></template>
               <el-checkbox-group
-                v-model="form.grantTypes"
+                :model-value="form.grantTypes"
+                @update:model-value="updateGrantTypes"
                 class="option-stack"
               >
                 <el-checkbox value="authorization_code">{{
@@ -433,16 +445,21 @@
               /></template>
               <div class="option-stack">
                 <el-checkbox
-                  v-model="form.requirePkce"
+                  :model-value="form.requirePkce"
+                  @update:model-value="form.requirePkce = $event === true"
                   disabled
                   >{{ $t('oauth:client.signInProtectionEnabledAutomatically') }}</el-checkbox
                 >
-                <el-checkbox v-model="form.requireConsent">{{
-                  $t('oauth:client.askUsersToConfirmPermissionsAtSignIn')
-                }}</el-checkbox>
-                <el-checkbox v-model="form.trustedClient">{{
-                  $t('oauth:client.markAsATrustedApplication')
-                }}</el-checkbox>
+                <el-checkbox
+                  :model-value="form.requireConsent"
+                  @update:model-value="form.requireConsent = $event === true"
+                  >{{ $t('oauth:client.askUsersToConfirmPermissionsAtSignIn') }}</el-checkbox
+                >
+                <el-checkbox
+                  :model-value="form.trustedClient"
+                  @update:model-value="form.trustedClient = $event === true"
+                  >{{ $t('oauth:client.markAsATrustedApplication') }}</el-checkbox
+                >
               </div>
             </el-form-item>
           </el-tab-pane>
@@ -640,7 +657,8 @@
                       "
                   /></template>
                   <el-input-number
-                    v-model="form.accessTokenTtlSeconds"
+                    :model-value="form.accessTokenTtlSeconds"
+                    @update:model-value="form.accessTokenTtlSeconds = $event ?? null"
                     :min="1"
                     :placeholder="$t('oauth:shared.platformDefault')"
                     controls-position="right"
@@ -662,7 +680,8 @@
                       "
                   /></template>
                   <el-input-number
-                    v-model="form.refreshTokenIdleSeconds"
+                    :model-value="form.refreshTokenIdleSeconds"
+                    @update:model-value="form.refreshTokenIdleSeconds = $event ?? null"
                     :min="1"
                     :placeholder="$t('oauth:shared.platformDefault')"
                     controls-position="right"
@@ -684,7 +703,8 @@
                       "
                   /></template>
                   <el-input-number
-                    v-model="form.refreshTokenAbsoluteSeconds"
+                    :model-value="form.refreshTokenAbsoluteSeconds"
+                    @update:model-value="form.refreshTokenAbsoluteSeconds = $event ?? null"
                     :min="1"
                     :placeholder="$t('oauth:shared.platformDefault')"
                     controls-position="right"
@@ -715,8 +735,19 @@
   </div>
 </template>
 
-<script setup name="OAuthClient">
+<script setup lang="ts" name="OAuthClient">
 import { useLocaleForm } from '@/composables/useLocaleForm'
+import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
+import type { FormInstance, FormItemRule, FormRules } from 'element-plus'
+import type {
+  ClientCreate,
+  ClientPageQuery,
+  ClientSecretResponse,
+  ClientView,
+} from '@/types/api/system/oauthClient.types'
+import type { ResourceView, Scope } from '@/types/api/system/oauthResource.types'
+import type { ClientUriType } from '@/types/api/system/oauthTypes.types'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import {
   addOAuthClient,
@@ -735,20 +766,21 @@ import PageFrame from '@/components/OAuthWorkspace/PageFrame.vue'
 import StringListInput from '@/components/OAuthWorkspace/StringListInput.vue'
 import SecretDialog from './secret.vue'
 
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.formRef))
+const formRef = useTemplateRef<FormInstance>('formRef')
+const queryRef = useTemplateRef<FormInstance>('queryRef')
+useLocaleForm(formRef)
 const loading = ref(false)
 const submitting = ref(false)
 const showSearch = ref(true)
 const editorOpen = ref(false)
 const activeEditorSection = ref('basic')
 const secretOpen = ref(false)
-const rows = ref([])
-const scopeOptions = ref([])
-const resourceOptions = ref([])
+const rows = ref<ClientView[]>([])
+const scopeOptions = ref<Scope[]>([])
+const resourceOptions = ref<ResourceView[]>([])
 const total = ref(0)
-const secret = ref({})
-const queryParams = reactive({
+const secret = ref<Partial<ClientSecretResponse>>({})
+const queryParams = reactive<ClientPageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   clientName: undefined,
@@ -760,7 +792,7 @@ const selectedScopeOptions = computed(() => {
   const known = new Map(scopeOptions.value.map((item) => [item.scopeCode, item]))
   return form.scopeCodes.map((code) => known.get(code) || { scopeCode: code, scopeName: code })
 })
-const rules = {
+const rules: FormRules<EditorForm> = {
   clientName: [
     {
       required: true,
@@ -810,7 +842,9 @@ const rules = {
 }
 
 /** 创建客户端表单默认值 */
-function emptyForm() {
+type EditorForm = Required<ClientCreate> & { clientId?: string }
+
+function emptyForm(): EditorForm {
   return {
     clientId: undefined,
     clientName: '',
@@ -840,19 +874,22 @@ function emptyForm() {
 }
 
 /** 生成注册地址的表单校验规则 */
-function registeredUriRule(uriType, required = false) {
+function registeredUriRule(
+  uriType: ClientUriType,
+  required: boolean | (() => boolean) = false
+): FormItemRule {
   return {
     trigger: 'blur',
-    validator: (_rule, value, callback) => {
+    validator: (_rule, value: unknown, callback) => {
       try {
         validateRegisteredUriList(
-          (value || []).join('\n'),
+          (Array.isArray(value) ? value : []).join('\n'),
           uriType,
           typeof required === 'function' ? required() : required
         )
         callback()
       } catch (error) {
-        callback(error)
+        callback(error instanceof Error ? error : new Error(String(error)))
       }
     },
   }
@@ -862,7 +899,11 @@ function registeredUriRule(uriType, required = false) {
 function resetForm() {
   Object.assign(form, emptyForm())
   activeEditorSection.value = 'basic'
-  proxy.resetForm('formRef')
+  formRef.value?.resetFields()
+}
+
+function updateGrantTypes(values: readonly (string | number)[]) {
+  form.grantTypes = values.filter((value): value is string => typeof value === 'string')
 }
 
 /** 同步客户端类型对应的认证方式和授权类型 */
@@ -884,7 +925,7 @@ async function loadAccessOptions() {
 }
 
 /** 将客户端详情转换为编辑表单 */
-function toEditor(data) {
+function toEditor(data: ClientView): EditorForm {
   return {
     ...emptyForm(),
     ...data,
@@ -900,9 +941,8 @@ function toEditor(data) {
 }
 
 /** 构造客户端保存请求 */
-function payload() {
-  const values = {
-    clientId: form.clientId,
+function payload(): ClientCreate {
+  return {
     clientName: form.clientName,
     clientType: form.clientType,
     tokenEndpointAuthMethod: form.tokenEndpointAuthMethod,
@@ -927,10 +967,6 @@ function payload() {
     tosUri: form.tosUri,
     remark: form.remark,
   }
-  if (!values.clientId) {
-    delete values.clientId
-  }
-  return values
 }
 
 /** 查询客户端列表 */
@@ -953,7 +989,7 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
@@ -965,7 +1001,7 @@ function handleAdd() {
 }
 
 /** 修改按钮操作 */
-async function handleUpdate(row) {
+async function handleUpdate(row: ClientView) {
   resetForm()
   const [response] = await Promise.all([
     getOAuthClient(row.clientId),
@@ -976,8 +1012,8 @@ async function handleUpdate(row) {
 }
 
 /** 获取授权类型名称 */
-function grantTypeText(types = []) {
-  const labels = {
+function grantTypeText(types: string[] = []) {
+  const labels: Record<string, string> = {
     get authorization_code() {
       return t('oauth:client.userSignIn')
     },
@@ -992,7 +1028,7 @@ function grantTypeText(types = []) {
 }
 
 /** 处理客户端行操作 */
-function handleRowCommand(command, row) {
+function handleRowCommand(command: unknown, row: ClientView) {
   if (command === 'rotate') {
     return rotateSecret(row)
   }
@@ -1007,10 +1043,10 @@ function handleRowCommand(command, row) {
 /** 校验并保存客户端配置 */
 async function submit() {
   try {
-    await proxy.$refs.formRef.validate()
+    if (!formRef.value || !(await formRef.value.validate())) return
   } catch (fields) {
     const firstField = Object.keys(fields || {})[0]
-    const sectionByField = {
+    const sectionByField: Record<string, string> = {
       clientName: 'basic',
       clientType: 'basic',
       grantTypes: 'login',
@@ -1025,9 +1061,10 @@ async function submit() {
   }
   submitting.value = true
   try {
-    const action = form.clientId ? updateOAuthClient : addOAuthClient
-    await action(payload())
-    proxy.$modal.msgSuccess(t('oauth:client.applicationSettingsSaved'))
+    const data = payload()
+    if (form.clientId) await updateOAuthClient({ ...data, clientId: form.clientId })
+    else await addOAuthClient(data)
+    modal.msgSuccess(t('oauth:client.applicationSettingsSaved'))
     editorOpen.value = false
     await getList()
   } finally {
@@ -1036,14 +1073,12 @@ async function submit() {
 }
 
 /** 修改客户端状态 */
-async function changeStatus(row, status) {
+async function changeStatus(row: ClientView, status: '0' | '1') {
   const verb = status === '0' ? t('system:enable') : t('system:disabled')
   try {
-    await proxy.$modal.confirm(
-      t('oauth:client.valueAppValue', { verb, clientName: row.clientName })
-    )
+    await modal.confirm(t('oauth:client.valueAppValue', { verb, clientName: row.clientName }))
     await changeOAuthClientStatus({ clientId: row.clientId, status })
-    proxy.$modal.msgSuccess(t('oauth:client.valueSuccessfully', { verb }))
+    modal.msgSuccess(t('oauth:client.valueSuccessfully', { verb }))
     await getList()
   } catch {
     // 用户取消或请求失败时刷新事实状态，避免保留乐观 UI
@@ -1052,20 +1087,20 @@ async function changeStatus(row, status) {
 }
 
 /** 删除按钮操作 */
-async function handleDelete(row) {
-  await proxy.$modal.confirm(
+async function handleDelete(row: ClientView) {
+  await modal.confirm(
     t('oauth:client.disablingValueWillAlsoRevokeItsAuthorizationsAndRefreshTokens', {
       clientName: row.clientName,
     })
   )
   await deleteOAuthClients(row.clientId)
-  proxy.$modal.msgSuccess(t('monitor:appDisabled'))
+  modal.msgSuccess(t('monitor:appDisabled'))
   await getList()
 }
 
 /** 轮换客户端密钥并显示一次性明文 */
-async function rotateSecret(row) {
-  await proxy.$modal.confirm(
+async function rotateSecret(row: ClientView) {
+  await modal.confirm(
     t('oauth:client.generateANewSecretForValueTheOldSecretWill', { clientName: row.clientName })
   )
   const response = await rotateOAuthClientSecret(row.clientId)

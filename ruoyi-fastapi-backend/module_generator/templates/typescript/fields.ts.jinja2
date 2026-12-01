@@ -1,0 +1,42 @@
+import type { {{ BusinessName }}Form, {{ BusinessName }}QueryForm{% if table.sub %}, {{ subClassName }}Form{% endif %} } from '@/types/api/{{ moduleName }}/{{ businessName }}.types'
+import { t } from '@/i18n'
+
+export function formatJsonField(value: unknown): string | undefined {
+  return value == null ? undefined : typeof value === 'string' ? value : JSON.stringify(value)
+}
+
+export function parseJsonArray(input: string | unknown[] | null | undefined): unknown[] | null | undefined {
+  if (typeof input !== 'string') return input
+  if (!input.trim()) return null
+  const parsed: unknown = JSON.parse(input)
+  if (!Array.isArray(parsed)) throw new TypeError('Expected a JSON array')
+  return parsed
+}
+
+export function parseJsonObject(input: string | Record<string, unknown> | null | undefined): Record<string, unknown> | null | undefined {
+  if (typeof input !== 'string') return input
+  if (!input.trim()) return null
+  const parsed: unknown = JSON.parse(input)
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) throw new TypeError('Expected a JSON object')
+  return parsed as Record<string, unknown>
+}
+
+{% macro parse_fields(model, fields) %}
+export function parse{{ model }}Json(fields: {{ model }}, report: (message: string) => void) {
+  try {
+    return {
+{% for column in fields if column.python_type.startswith(('dict', 'list')) %}
+      {{ column.python_field }}: {{ 'parseJsonArray' if column.python_type.startswith('list') else 'parseJsonObject' }}(fields.{{ column.python_field }}),
+{% endfor %}
+    }
+  } catch {
+    report(t('{{ i18nText("validation.json", "请输入格式正确的 JSON 数据", "Enter valid JSON data") }}'))
+    return null
+  }
+}
+{% endmacro %}
+{{ parse_fields(BusinessName ~ 'Form', columns) }}
+{{ parse_fields(BusinessName ~ 'QueryForm', columns | selectattr('query')) }}
+{% if table.sub %}
+{{ parse_fields(subClassName ~ 'Form', subTable.columns) }}
+{% endif %}

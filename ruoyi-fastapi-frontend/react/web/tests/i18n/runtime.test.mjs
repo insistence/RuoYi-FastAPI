@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readdirSync, readFileSync } from 'node:fs'
-import { meta, resources } from '../../src/i18n/registry.js'
+import { meta, resources } from '../../src/i18n/registry.ts'
 import {
   createLocaleRuntime,
   createLocaleRegistry,
   normalizeLocale,
-} from '../../src/i18n/runtime.mjs'
+} from '../../src/i18n/runtime.ts'
 test('the registry loads every host catalog in each enabled language', () => {
   for (const { code } of meta.locales.filter((entry) => entry.enabled)) {
     const directory = new URL(`../../src/i18n/locales/${code}/`, import.meta.url)

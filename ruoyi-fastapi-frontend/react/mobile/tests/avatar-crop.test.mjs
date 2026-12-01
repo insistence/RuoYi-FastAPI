@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { initialCrop, moveCrop, resizeCrop, sourceCrop } from '../src/utils/avatarCrop.js'
+import { initialCrop, moveCrop, resizeCrop, sourceCrop } from '../src/utils/avatarCrop.ts'
 test('crop remains within the actual image and maps to original pixels', () => {
   const crop = initialCrop(300, 150)
   assert.equal(crop.width, crop.height)

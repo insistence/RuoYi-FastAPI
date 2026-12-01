@@ -90,7 +90,7 @@
         align="center"
         width="160"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ parseTime(scope.row.readTime) }}</span>
         </template>
       </el-table-column>
@@ -106,31 +106,43 @@
   </el-dialog>
 </template>
 
-<script>
+<script lang="ts">
+import type {
+  NoticeReadUser,
+  NoticeReadUserPageQuery,
+  Notice,
+} from '@/types/api/system/notice.types'
+
+import { defineComponent } from 'vue'
 import { listNoticeReadUsers } from '@/api/system/notice'
 
-export default {
+export default defineComponent({
   name: 'ReadUsers',
   data() {
     return {
       visible: false,
       loading: false,
-      noticeId: undefined,
+      noticeId: undefined as number | undefined,
       noticeTitle: '',
       total: 0,
-      userList: [],
+      userList: [] as NoticeReadUser[],
       queryParams: {
         pageNum: 1,
         pageSize: 10,
-        noticeId: undefined,
+        noticeId: undefined as number | undefined,
         searchValue: undefined,
+      } as Omit<NoticeReadUserPageQuery, 'noticeId'> & {
+        noticeId?: number
+        pageNum: number
+        pageSize: number
       },
     }
   },
   methods: {
-    open(row) {
+    open(row: Notice) {
+      if (row.noticeId == null) return
       this.noticeId = row.noticeId
-      this.noticeTitle = row.noticeTitle
+      this.noticeTitle = row.noticeTitle || ''
       this.queryParams.noticeId = row.noticeId
       this.queryParams.searchValue = undefined
       this.queryParams.pageNum = 1
@@ -138,8 +150,9 @@ export default {
       this.getList()
     },
     getList() {
+      if (this.noticeId == null) return
       this.loading = true
-      listNoticeReadUsers(this.queryParams)
+      listNoticeReadUsers({ ...this.queryParams, noticeId: this.noticeId })
         .then((res) => {
           this.userList = res.rows
           this.total = res.total
@@ -162,7 +175,7 @@ export default {
       this.queryParams.searchValue = undefined
     },
   },
-}
+})
 </script>
 
 <style scoped>

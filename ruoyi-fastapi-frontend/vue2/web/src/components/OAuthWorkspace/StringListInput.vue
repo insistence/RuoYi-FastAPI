@@ -30,7 +30,7 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import { t } from '@/i18n/adapter'
 
 import { ref, watch } from 'vue'
@@ -40,10 +40,10 @@ const props = defineProps({
   addText: { type: String, default: '' },
 })
 const emit = defineEmits(['input'])
-const localItems = ref([])
+const localItems = ref<string[]>([])
 
 /** 同步外部列表，空列表保留一个输入行 */
-function syncFromValue(value) {
+function syncFromValue(value: unknown) {
   const items = Array.isArray(value) ? value.map((item) => String(item ?? '')) : []
   localItems.value = items.length ? items : ['']
 }
@@ -59,7 +59,7 @@ function append() {
 }
 
 /** 在当前非空输入行后插入一行 */
-function appendAfter(index) {
+function appendAfter(index: number) {
   if (!localItems.value[index]?.trim()) {
     return
   }
@@ -67,7 +67,7 @@ function appendAfter(index) {
 }
 
 /** 删除输入行并更新列表绑定 */
-function remove(index) {
+function remove(index: number) {
   localItems.value.splice(index, 1)
   if (!localItems.value.length) {
     localItems.value.push('')

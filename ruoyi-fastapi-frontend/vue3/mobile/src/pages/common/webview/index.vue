@@ -1,34 +1,34 @@
 <template>
-  <view v-if="params.url">
+  <view v-if="url">
     <web-view
       :webview-styles="webviewStyles"
-      :src="`${params.url}`"
+      :src="url"
     ></web-view>
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
 import { resolveWebviewUrl } from '@/utils/webview'
 import { onLoad } from '@dcloudio/uni-app'
 
-const params = ref({})
+const url = ref('')
 const webviewStyles = ref({
   progress: {
     color: '#FF3333',
   },
 })
 
-const props = defineProps({
+defineProps({
   src: {
     type: String,
     default: null,
   },
 })
 
-onLoad((event) => {
-  params.value = { ...event, url: resolveWebviewUrl(event.url) }
-  if (event.title) {
+onLoad((event?: { url?: string; title?: string }) => {
+  url.value = resolveWebviewUrl(event?.url)
+  if (typeof event?.title === 'string') {
     uni.setNavigationBarTitle({
       title: event.title,
     })

@@ -1,7 +1,7 @@
 <template>
   <div>
     <AConfigProvider
-      :locale="componentLocales[localeState.locale].ant"
+      :locale="getComponentLocales(localeState.locale).ant"
       :theme="{
         algorithm: settingsStore.isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
       }"
@@ -98,7 +98,6 @@
                     </a>
                     <span
                       class="datetime"
-                      ml-2
                       :title="item.updatedAt"
                     >
                       {{ item.updatedAt }}
@@ -215,43 +214,25 @@
   </div>
 </template>
 
-<script>
+<script setup lang="ts">
+import { useTemplateRef, onMounted, onBeforeUnmount, watch } from 'vue'
 import { t, localeState } from '@/i18n/adapter'
-import { componentLocales } from '@/i18n/components'
+import { getComponentLocales } from '@/i18n/components'
 import {
-  Statistic,
-  Row,
-  Col,
-  Card,
-  CardGrid,
-  CardMeta,
-  List,
-  ListItem,
-  ListItemMeta,
-  Avatar,
-  ConfigProvider,
+  Statistic as AStatistic,
+  Row as ARow,
+  Col as ACol,
+  Card as ACard,
+  CardGrid as ACardGrid,
+  CardMeta as ACardMeta,
+  List as AList,
+  ListItem as AListItem,
+  ListItemMeta as AListItemMeta,
+  Avatar as AAvatar,
+  ConfigProvider as AConfigProvider,
   theme,
 } from 'ant-design-vue'
 import 'ant-design-vue/dist/reset.css'
-
-export default {
-  components: {
-    AStatistic: Statistic,
-    ARow: Row,
-    ACol: Col,
-    ACard: Card,
-    ACardGrid: CardGrid,
-    ACardMeta: CardMeta,
-    AList: List,
-    AListItem: ListItem,
-    AListItemMeta: ListItemMeta,
-    AAvatar: Avatar,
-    AConfigProvider: ConfigProvider,
-  },
-}
-</script>
-
-<script setup>
 import { Radar } from '@antv/g2plot'
 import EditableLinkGroup from './editable-link-group.vue'
 import useSettingsStore from '@/store/modules/settings'
@@ -492,7 +473,7 @@ const activities = [
   },
 ]
 
-const radarContainer = ref()
+const radarContainer = useTemplateRef<HTMLElement>('radarContainer')
 const radarData = [
   {
     get name() {
@@ -630,8 +611,9 @@ const radarData = [
     value: 7,
   },
 ]
-let radar
+let radar: Radar | undefined
 onMounted(() => {
+  if (!radarContainer.value) return
   radar = new Radar(radarContainer.value, {
     data: radarData,
     xField: 'label',

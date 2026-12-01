@@ -42,7 +42,8 @@
   </v-chart>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import Viser from 'viser-vue'
@@ -87,7 +88,7 @@ const scale = [
   },
 ]
 
-export default {
+export default defineComponent({
   name: 'Radar',
   props: {
     data: {
@@ -102,7 +103,7 @@ export default {
       scale,
     }
   },
-}
+})
 </script>
 
 <style scoped></style>

@@ -53,7 +53,7 @@
         type="index"
         align="center"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ (pageNum - 1) * pageSize + scope.$index + 1 }}</span>
         </template>
       </el-table-column>
@@ -84,7 +84,7 @@
         prop="createTime"
         width="180"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
@@ -113,12 +113,16 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElTable } from 'element-ui/types/table'
+import type { SelectedRole, User } from '@/types/api/system/user.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { getAuthRole, updateAuthRole } from '@/api/system/user'
 
-export default {
+export default defineComponent({
   name: 'AuthRole',
   data() {
     return {
@@ -129,11 +133,11 @@ export default {
       pageNum: 1,
       pageSize: 10,
       // 选中角色编号
-      roleIds: [],
+      roleIds: [] as number[],
       // 角色信息
-      roles: [],
+      roles: [] as SelectedRole[],
       // 用户信息
-      form: {},
+      form: {} as Partial<User>,
     }
   },
   created() {
@@ -141,13 +145,13 @@ export default {
     if (userId) {
       this.loading = true
       getAuthRole(userId).then((response) => {
-        this.form = response.user
-        this.roles = response.roles
+        this.form = response.user || {}
+        this.roles = response.roles.filter((role) => role != null)
         this.total = this.roles.length
         this.$nextTick(() => {
           this.roles.forEach((row) => {
             if (row.flag) {
-              this.$refs.table.toggleRowSelection(row)
+              ;(this.$refs.table as ElTable).toggleRowSelection(row)
             }
           })
         })
@@ -157,27 +161,28 @@ export default {
   },
   methods: {
     /** 单击选中行数据 */
-    clickRow(row) {
+    clickRow(row: SelectedRole) {
       if (this.checkSelectable(row)) {
-        this.$refs.table.toggleRowSelection(row)
+        ;(this.$refs.table as ElTable).toggleRowSelection(row)
       }
     },
     // 多选框选中数据
-    handleSelectionChange(selection) {
-      this.roleIds = selection.map((item) => item.roleId)
+    handleSelectionChange(selection: SelectedRole[]) {
+      this.roleIds = selection.map((item) => item.roleId).filter((id) => id != null)
     },
     // 保存选中的数据编号
-    getRowKey(row) {
+    getRowKey(row: SelectedRole) {
       return row.roleId
     },
     // 检查角色状态
-    checkSelectable(row) {
+    checkSelectable(row: SelectedRole) {
       return row.status === '0' ? true : false
     },
     /** 提交按钮 */
     submitForm() {
       const userId = this.form.userId
       const roleIds = this.roleIds.join(',')
+      if (userId == null) return
       updateAuthRole({ userId: userId, roleIds: roleIds }).then(() => {
         this.$modal.msgSuccess(t('system:authorizedSuccessfully'))
         this.close()
@@ -189,5 +194,5 @@ export default {
       this.$tab.closeOpenPage(obj)
     },
   },
-}
+})
 </script>

@@ -31,13 +31,14 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import Vue, { defineComponent } from 'vue'
+import store from '@/store'
 import { AppMain, Navbar, Settings, Sidebar, TagsView } from './components'
 import ResizeMixin from './mixin/ResizeHandler'
-import { mapState } from 'vuex'
 import variables from '@/assets/styles/variables.scss'
 
-export default {
+export default defineComponent({
   name: 'Layout',
   components: {
     AppMain,
@@ -48,14 +49,12 @@ export default {
   },
   mixins: [ResizeMixin],
   computed: {
-    ...mapState({
-      theme: (state) => state.settings.theme,
-      sideTheme: (state) => state.settings.sideTheme,
-      sidebar: (state) => state.app.sidebar,
-      device: (state) => state.app.device,
-      needTagsView: (state) => state.settings.tagsView,
-      fixedHeader: (state) => state.settings.fixedHeader,
-    }),
+    theme: () => store.state.settings.theme,
+    sideTheme: () => store.state.settings.sideTheme,
+    sidebar: () => store.state.app.sidebar,
+    device: () => store.state.app.device,
+    needTagsView: () => store.state.settings.tagsView,
+    fixedHeader: () => store.state.settings.fixedHeader,
     classObj() {
       return {
         hideSidebar: !this.sidebar.opened,
@@ -70,13 +69,13 @@ export default {
   },
   methods: {
     handleClickOutside() {
-      this.$store.dispatch('app/closeSideBar', { withoutAnimation: false })
+      store.dispatch('app/closeSideBar', { withoutAnimation: false })
     },
     setLayout() {
-      this.$refs.settingRef.openSetting()
+      ;(this.$refs.settingRef as Vue & { openSetting(): void }).openSetting()
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

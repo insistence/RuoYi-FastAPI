@@ -127,7 +127,7 @@
         align="center"
         prop="status"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <dict-tag
             :options="dict.type.sys_normal_disable"
             :value="scope.row.status"
@@ -140,7 +140,7 @@
         prop="createTime"
         width="180"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
@@ -149,7 +149,7 @@
         align="center"
         class-name="small-padding fixed-width"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-button
             size="mini"
             type="text"
@@ -171,19 +171,22 @@
     />
     <select-user
       ref="select"
-      :roleId="queryParams.roleId"
+      :roleId="queryParams.roleId ?? undefined"
       @ok="handleQuery"
     />
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { User, UserRolePageQuery, UserRow } from '@/types/api/system/user.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { allocatedUserList, authUserCancel, authUserCancelAll } from '@/api/system/role'
-import selectUser from './selectUser'
+import selectUser from './selectUser.vue'
 
-export default {
+export default defineComponent({
   name: 'AuthUser',
   dicts: ['sys_normal_disable'],
   components: { selectUser },
@@ -192,7 +195,7 @@ export default {
       // 遮罩层
       loading: true,
       // 选中用户组
-      userIds: [],
+      userIds: [] as number[],
       // 非多个禁用
       multiple: true,
       // 显示搜索条件
@@ -200,7 +203,7 @@ export default {
       // 总条数
       total: 0,
       // 用户表格数据
-      userList: [],
+      userList: [] as User[],
       // 查询参数
       queryParams: {
         pageNum: 1,
@@ -208,7 +211,7 @@ export default {
         roleId: undefined,
         userName: undefined,
         phonenumber: undefined,
-      },
+      } as UserRolePageQuery & { pageNum: number; pageSize: number },
     }
   },
   created() {
@@ -244,22 +247,22 @@ export default {
       this.handleQuery()
     },
     // 多选框选中数据
-    handleSelectionChange(selection) {
+    handleSelectionChange(selection: User[]) {
       this.userIds = selection.map((item) => item.userId)
       this.multiple = !selection.length
     },
     /** 打开授权用户表弹窗 */
     openSelectUser() {
-      this.$refs.select.show()
+      ;(this.$refs.select as InstanceType<typeof selectUser>).show()
     },
     /** 取消授权按钮操作 */
-    cancelAuthUser(row) {
+    cancelAuthUser(row: UserRow) {
       const roleId = this.queryParams.roleId
+      const userId = row.userId
+      if (roleId == null || userId == null) return
       this.$modal
         .confirm(t('system:confirmation.revokeThisRoleFromUserValue', { value0: row.userName }))
-        .then(function () {
-          return authUserCancel({ userId: row.userId, roleId: roleId })
-        })
+        .then(() => authUserCancel({ userId, roleId }))
         .then(() => {
           this.getList()
           this.$modal.msgSuccess(t('system:authorizationRevoked'))
@@ -269,6 +272,7 @@ export default {
     /** 批量取消授权按钮操作 */
     cancelAuthUserAll() {
       const roleId = this.queryParams.roleId
+      if (roleId == null) return
       const userIds = this.userIds.join(',')
       this.$modal
         .confirm(t('system:interface.revokeAuthorizationForTheSelectedUsers'))
@@ -282,5 +286,5 @@ export default {
         .catch(() => {})
     },
   },
-}
+})
 </script>

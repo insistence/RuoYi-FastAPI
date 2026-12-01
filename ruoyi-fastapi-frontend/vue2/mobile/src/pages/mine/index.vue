@@ -158,22 +158,18 @@
   </view>
 </template>
 
-<script>
+<script lang="ts">
+import Vue from 'vue'
+import store from '@/store'
 import { t } from '@/i18n/adapter'
 
-export default {
-  data() {
-    return {
-      // In Vue 2 we access store state directly or via mapState,
-      // but here we keep it simple as in the original Vue 2 file
-    }
-  },
+export default Vue.extend({
   computed: {
     name() {
-      return this.$store.state.user.name
+      return store.state.user.name
     },
     avatar() {
-      return this.$store.state.user.avatar
+      return store.state.user.avatar
     },
     windowHeight() {
       return uni.getSystemInfoSync().windowHeight - 50
@@ -208,5 +204,5 @@ export default {
       this.$modal.showToast(t('mobile:comingSoon'))
     },
   },
-}
+})
 </script>

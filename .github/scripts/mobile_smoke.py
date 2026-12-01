@@ -35,12 +35,15 @@ USER = {
 }
 
 
-def create_api_handler(errors: list[str], observed: list[dict[str, Any]]) -> Callable[[Route], Awaitable[None]]:
+def create_api_handler(
+    errors: list[str], observed: list[dict[str, Any]], captcha_response: dict[str, Any]
+) -> Callable[[Route], Awaitable[None]]:
     """
     创建隔离 API 处理函数，向共享记录追加请求及异常。
 
     :param errors: 本次验收收集的异常说明
     :param observed: 实际发出的 API 请求记录
+    :param captcha_response: 本次页面加载使用的验证码和注册配置
     :return: 供浏览器路由使用的异步处理函数
     """
 
@@ -82,7 +85,7 @@ def create_api_handler(errors: list[str], observed: list[dict[str, Any]]) -> Cal
                 },
             }
         elif path == '/captchaImage':
-            payload = {'code': 200, 'captchaEnabled': False}
+            payload = captcha_response
         elif path == '/login':
             if 'ci-user' not in (request.post_data or ''):
                 errors.append('登录请求未包含输入的用户名')
@@ -106,6 +109,35 @@ def create_api_handler(errors: list[str], observed: list[dict[str, Any]]) -> Cal
         await route.fulfill(json=payload, headers=headers)
 
     return api
+
+
+async def check_registration_entry(page: Page, login_url: str, captcha_response: dict[str, Any]) -> None:
+    """
+    验证注册开关及缺少开关的旧响应，最后保留登录页供账号登录测试使用。
+
+    :param page: 用于验证注册入口和注册表单的浏览器页面
+    :param login_url: 每次切换注册开关后重新访问的登录页地址
+    :param captcha_response: 验证码接口的模拟响应，测试会修改其中的注册开关
+    """
+    registration_link = page.get_by_text('立即注册', exact=True)
+    for enabled in (True, False, None):
+        if enabled is None:
+            captcha_response.pop('registerEnabled', None)
+        else:
+            captcha_response['registerEnabled'] = enabled
+        await page.goto('about:blank')
+        async with page.expect_response(
+            lambda res: res.request.method == 'GET' and urlparse(res.url).path.endswith('/captchaImage')
+        ):
+            await page.goto(login_url)
+        await expect(page.locator('input[type="text"]')).to_be_visible(timeout=30000)
+        await expect(page.locator('input:visible')).to_have_count(2, timeout=15000)
+        if enabled:
+            await registration_link.click()
+            await expect(page).to_have_url(re.compile(r'/pages/register'))
+            await expect(page.locator('input[type="password"]:visible')).to_have_count(2)
+        else:
+            await expect(registration_link).to_be_hidden()
 
 
 async def check_login_styles(framework: str, page: Page, login_button: Locator) -> dict[str, Any]:
@@ -176,7 +208,8 @@ async def run_smoke(framework: str, base_url: str, output: Path) -> None:
     logs: list[str] = []
     errors: list[str] = []
     observed: list[dict[str, Any]] = []
-    api = create_api_handler(errors, observed)
+    captcha_response = {'code': 200, 'captchaEnabled': False}
+    api = create_api_handler(errors, observed, captcha_response)
 
     async with async_playwright() as playwright:
         executable = os.environ.get('RUOYI_SMOKE_BROWSER_EXECUTABLE')
@@ -190,9 +223,7 @@ async def run_smoke(framework: str, base_url: str, output: Path) -> None:
         page.on('console', lambda message: logs.append(f'{message.type}: {message.text}'))
         failed = False
         try:
-            await page.goto(f'{base_url}/#/pages/login')
-            await expect(page.locator('input[type="text"]')).to_be_visible(timeout=30000)
-            await expect(page.locator('input:visible')).to_have_count(2, timeout=15000)
+            await check_registration_entry(page, f'{base_url}/#/pages/login', captcha_response)
             button = page.get_by_role('button') if framework == 'react' else page.locator('uni-button')
             login_button = button.filter(has_text=re.compile(r'登\s*录'))
             login_styles = await check_login_styles(framework, page, login_button)
@@ -221,7 +252,9 @@ async def run_smoke(framework: str, base_url: str, output: Path) -> None:
                 ),
                 encoding='utf-8',
             )
-            print(f'{framework}: H5 login, account locale, language headers and timezone profile PASS')
+            print(
+                f'{framework}: H5 registration entry, login, account locale, language headers and timezone profile PASS'
+            )
         except BaseException:
             failed = True
             await page.screenshot(path=str(output / 'failure.png'), full_page=True)

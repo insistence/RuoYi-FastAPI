@@ -17,7 +17,7 @@
       :headers="headers"
       :file-list="fileList"
       :on-preview="handlePictureCardPreview"
-      :class="{ hide: this.fileList.length >= this.limit }"
+      :class="{ hide: fileList.length >= limit }"
     >
       <i class="el-icon-plus"></i>
     </el-upload>
@@ -48,7 +48,19 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue'
+interface FileItem {
+  name: string
+  url: string
+  uid?: number
+}
+type FileValue = string | FileItem | (string | FileItem)[]
+import type Vue from 'vue'
+interface UploadControl extends Vue {
+  $el: HTMLElement
+  handleRemove(file: FileItem): void
+}
 import { t } from '@/i18n/adapter'
 import { i18n } from '@/i18n'
 
@@ -56,9 +68,9 @@ import { getToken } from '@/utils/auth'
 import { isExternal } from '@/utils/validate'
 import Sortable from 'sortablejs'
 
-export default {
+export default defineComponent({
   props: {
-    value: [String, Object, Array],
+    value: [String, Object, Array] as PropType<FileValue>,
     // 上传接口地址
     action: {
       type: String,
@@ -80,7 +92,7 @@ export default {
     },
     // 文件类型, 例如['png', 'jpg', 'jpeg']
     fileType: {
-      type: Array,
+      type: Array as PropType<string[]>,
       default: () => ['png', 'jpg', 'jpeg'],
     },
     // 是否显示提示
@@ -102,21 +114,25 @@ export default {
   data() {
     return {
       number: 0,
-      uploadList: [],
+      uploadList: [] as FileItem[],
       dialogImageUrl: '',
       dialogVisible: false,
       hideUpload: false,
-      baseUrl: process.env.VUE_APP_BASE_API,
+      baseUrl: process.env.VUE_APP_BASE_API ?? '',
       uploadImgUrl: process.env.VUE_APP_BASE_API + this.action, // 上传的图片服务器地址
-      fileList: [],
+      fileList: [] as FileItem[],
     }
   },
   mounted() {
     if (this.drag && !this.disabled) {
       this.$nextTick(() => {
-        const element = this.$refs.imageUpload?.$el?.querySelector('.el-upload-list')
+        const element = (
+          this.$refs.imageUpload as UploadControl | undefined
+        )?.$el.querySelector<HTMLElement>('.el-upload-list')
+        if (!element) return
         Sortable.create(element, {
           onEnd: (evt) => {
+            if (evt.oldIndex == null || evt.newIndex == null) return
             const movedItem = this.fileList.splice(evt.oldIndex, 1)[0]
             this.fileList.splice(evt.newIndex, 0, movedItem)
             this.$emit('input', this.listToString(this.fileList))
@@ -127,10 +143,10 @@ export default {
   },
   watch: {
     value: {
-      handler(val) {
+      handler(val: FileValue | undefined) {
         if (val) {
           // 首先将值转为数组
-          const list = Array.isArray(val) ? val : this.value.split(',')
+          const list = Array.isArray(val) ? val : typeof val === 'string' ? val.split(',') : [val]
           // 然后将数组转为对象数组
           this.fileList = list.map((item) => {
             if (typeof item === 'string') {
@@ -164,7 +180,7 @@ export default {
   },
   methods: {
     // 上传前loading加载
-    handleBeforeUpload(file) {
+    handleBeforeUpload(file: File) {
       let isImg = false
       if (this.fileType.length) {
         let fileExtension = ''
@@ -211,7 +227,7 @@ export default {
       )
     },
     // 上传成功回调
-    handleUploadSuccess(res, file) {
+    handleUploadSuccess(res: { code: number; fileName: string; msg: string }, file: FileItem) {
       if (res.code === 200) {
         this.uploadList.push({ name: res.fileName, url: res.fileName })
         this.uploadedSuccessfully()
@@ -219,12 +235,12 @@ export default {
         this.number--
         this.$modal.closeLoading()
         this.$modal.msgError(res.msg)
-        this.$refs.imageUpload.handleRemove(file)
+        ;(this.$refs.imageUpload as UploadControl).handleRemove(file)
         this.uploadedSuccessfully()
       }
     },
     // 删除图片
-    handleDelete(file) {
+    handleDelete(file: FileItem) {
       const findex = this.fileList.map((f) => f.name).indexOf(file.name)
       if (findex > -1) {
         this.fileList.splice(findex, 1)
@@ -247,12 +263,12 @@ export default {
       }
     },
     // 预览
-    handlePictureCardPreview(file) {
+    handlePictureCardPreview(file: FileItem) {
       this.dialogImageUrl = file.url
       this.dialogVisible = true
     },
     // 对象转成指定字符串分隔
-    listToString(list, separator) {
+    listToString(list: FileItem[], separator = ',') {
       let strs = ''
       separator = separator || ','
       for (let i in list) {
@@ -263,7 +279,7 @@ export default {
       return strs != '' ? strs.substr(0, strs.length - 1) : ''
     },
   },
-}
+})
 </script>
 <style scoped lang="scss">
 // .el-upload--picture-card 控制加号部分

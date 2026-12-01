@@ -43,31 +43,32 @@
     </button>
   </picker>
 </template>
-<script>
+<script lang="ts">
+import Vue from 'vue'
 import { i18n } from '@/i18n'
 import { localeState } from '@/i18n/adapter'
 import { saveLocale } from '@/i18n/preference'
 
-export default {
+export default Vue.extend({
   name: 'LanguageSelect',
   props: {
     settings: Boolean,
   },
   data: () => ({ busy: false, languages: i18n.registry.entries }),
   computed: {
-    currentLabel() {
+    currentLabel(): string {
       return (
         this.options.find((item) => item.value === localeState.preference)?.label ||
         localeState.preference
       )
     },
-    options() {
+    options(): { value: string; label: string }[] {
       return [
         { value: 'auto', label: this.$t('common:followDevice') },
         ...this.languages.map((item) => ({ value: item.code, label: item.nativeName })),
       ]
     },
-    selected() {
+    selected(): number {
       return Math.max(
         0,
         this.options.findIndex((item) => item.value === localeState.preference)
@@ -75,11 +76,12 @@ export default {
     },
   },
   methods: {
-    async choose(event) {
+    async choose(event: { detail: { value: number | string } }) {
       if (this.busy) return
       this.busy = true
       try {
-        await saveLocale(this.options[event.detail.value].value)
+        const option = this.options[Number(event.detail.value)]
+        if (option) await saveLocale(option.value)
       } catch {
         uni.showToast({
           title: this.$t('common:languageFailed'),
@@ -90,5 +92,5 @@ export default {
       }
     },
   },
-}
+})
 </script>

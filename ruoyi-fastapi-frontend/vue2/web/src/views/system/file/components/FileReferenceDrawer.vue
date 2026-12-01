@@ -33,7 +33,7 @@
           min-width="180"
           :show-overflow-tooltip="true"
         >
-          <template slot-scope="scope">{{ scope.row.businessName || '-' }}</template>
+          <template #default="scope">{{ scope.row.businessName || '-' }}</template>
         </el-table-column>
         <el-table-column
           :label="$t('file:messages.businessID')"
@@ -48,7 +48,7 @@
           prop="retentionExpireTime"
           width="180"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             {{
               scope.row.retentionExpireTime
                 ? parseTime(scope.row.retentionExpireTime)
@@ -61,7 +61,7 @@
           align="center"
           width="100"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             <el-tag
               v-if="scope.row.legacy"
               type="info"
@@ -84,7 +84,7 @@
           width="110"
           :show-overflow-tooltip="true"
         >
-          <template slot-scope="scope">{{ scope.row.createBy || '-' }}</template>
+          <template #default="scope">{{ scope.row.createBy || '-' }}</template>
         </el-table-column>
         <el-table-column
           :label="$t('file:messages.registeredAt')"
@@ -92,7 +92,7 @@
           prop="createTime"
           width="180"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             {{ parseTime(scope.row.createTime) || '-' }}
           </template>
         </el-table-column>
@@ -101,21 +101,24 @@
   </el-drawer>
 </template>
 
-<script>
+<script lang="ts">
+import type { FileReference, FileInfoDisplay } from '@/types/api/system/file.types'
+
+import { defineComponent } from 'vue'
 import { listFileReference } from '@/api/system/file'
 
-export default {
+export default defineComponent({
   name: 'FileReferenceDrawer',
   data() {
     return {
       visible: false,
       loading: false,
       fileName: '',
-      referenceList: [],
+      referenceList: [] as FileReference[],
     }
   },
   methods: {
-    open(row) {
+    open(row: FileInfoDisplay) {
       this.fileName = row.originalName
       this.visible = true
       this.loading = true
@@ -128,7 +131,7 @@ export default {
         })
     },
   },
-}
+})
 </script>
 
 <style scoped>

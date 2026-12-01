@@ -45,7 +45,7 @@
   </section>
 </template>
 
-<script setup name="PluginFrame">
+<script lang="ts" setup name="PluginFrame">
 import { localeState, t } from '@/i18n/adapter'
 import {
   computed,
@@ -55,12 +55,14 @@ import {
   onDeactivated,
   onMounted,
   ref,
+  shallowRef,
   watch,
 } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import useUserStore from '@/store/modules/user'
 import useSettingsStore from '@/store/modules/settings'
 import request from '@/utils/request'
+import type { DataResponse } from '@/types/api/contracts'
 import { getDisplayTimezone } from '@/utils/time'
 import { tansParams } from '@/utils/ruoyi'
 import { createPluginSseTransport } from '@/utils/pluginSse'
@@ -74,28 +76,30 @@ import {
   validatePluginId,
   validatePluginRoute,
   validatePluginSession,
+  type PluginContext,
+  type PluginSession,
 } from '@/utils/pluginBridge'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const settingsStore = useSettingsStore()
-const frameRef = ref(null)
+const frameRef = ref<HTMLIFrameElement>()
 const frameSrc = ref('')
 const frameKey = ref(0)
 const loading = ref(false)
 const error = ref('')
 const title = computed(() => String(route.meta.title || t('components:pluginApplication')))
-let bridge = null
-let session = null
+const bridge = shallowRef<ReturnType<typeof createPluginHostBridge>>()
+let session: PluginSession | undefined
 let generation = 0
 let active = false
-let renewalTimer = null
-let expiryTimer = null
-let handshakeTimer = null
-let sessionRequest = null
+let renewalTimer: ReturnType<typeof setTimeout> | undefined
+let expiryTimer: ReturnType<typeof setTimeout> | undefined
+let handshakeTimer: ReturnType<typeof setTimeout> | undefined
+let sessionRequest: AbortController | undefined
 
-function preferences() {
+function preferences(): Pick<PluginContext, 'theme' | 'language' | 'timeZone'> {
   return {
     theme: { mode: settingsStore.isDark ? 'dark' : 'light', primary: settingsStore.theme },
     language: localeState.locale,
@@ -105,7 +109,9 @@ function preferences() {
 
 function currentPluginRoute() {
   try {
-    return validatePluginRoute(route.query.pluginRoute || '/')
+    return validatePluginRoute(
+      typeof route.query.pluginRoute === 'string' ? route.query.pluginRoute || '/' : '/'
+    )
   } catch {
     return '/'
   }
@@ -117,20 +123,20 @@ function cleanup(logout = false) {
   clearTimeout(expiryTimer)
   clearTimeout(handshakeTimer)
   sessionRequest?.abort()
-  sessionRequest = null
-  bridge?.destroy({ logout })
-  bridge = null
-  session = null
+  sessionRequest = undefined
+  bridge.value?.destroy({ logout })
+  bridge.value = undefined
+  session = undefined
   frameSrc.value = ''
   loading.value = false
 }
 
-function fail(message) {
+function fail(message: string) {
   cleanup()
   error.value = message
 }
 
-function scheduleRenewal(ticket) {
+function scheduleRenewal(ticket: number, session: PluginSession) {
   clearTimeout(renewalTimer)
   clearTimeout(expiryTimer)
   const remaining = session.expiresAt - Date.now()
@@ -149,13 +155,13 @@ function scheduleRenewal(ticket) {
   )
 }
 
-async function loadSession(ticket, renew = false) {
+async function loadSession(ticket: number, renew = false) {
   const controller = new AbortController()
   sessionRequest = controller
   try {
-    const pluginId = validatePluginId(route.meta.pluginId)
+    const pluginId = validatePluginId(route.meta.pluginId ?? '')
     const base = normalizePluginBase(import.meta.env.VITE_APP_PLUGIN_BASE || '')
-    const response = await request({
+    const response = await request<DataResponse<unknown>>({
       url: `${base}/plugin/runtime/${pluginId}/session`,
       baseURL: '',
       method: 'post',
@@ -169,7 +175,7 @@ async function loadSession(ticket, renew = false) {
     if (renew) {
       if (!session || session.expiresAt <= Date.now())
         throw new Error(t('components:pluginSessionHasExpired'))
-      bridge?.setSession(nextSession)
+      bridge.value?.setSession(nextSession)
       session = nextSession
     } else {
       session = nextSession
@@ -178,10 +184,10 @@ async function loadSession(ticket, renew = false) {
       frameSrc.value = session.uiBase
       await nextTick()
       if (!active || ticket !== generation || !frameRef.value) return
-      bridge = createPluginHostBridge({
+      bridge.value = createPluginHostBridge({
         pluginId,
         session,
-        getTarget: () => frameRef.value?.contentWindow,
+        getTarget: () => frameRef.value?.contentWindow ?? null,
         request,
         stream: createPluginSseTransport({
           loadPolicy: ensureTransportCryptoPolicyLoaded,
@@ -206,7 +212,7 @@ async function loadSession(ticket, renew = false) {
         if (ticket === generation) fail(t('components:pluginConnectionTimedOutReloadThePage'))
       }, 15000)
     }
-    scheduleRenewal(ticket)
+    scheduleRenewal(ticket, nextSession)
   } catch {
     if (ticket === generation && !controller.signal.aborted) {
       fail(
@@ -216,7 +222,7 @@ async function loadSession(ticket, renew = false) {
       )
     }
   } finally {
-    if (sessionRequest === controller) sessionRequest = null
+    if (sessionRequest === controller) sessionRequest = undefined
   }
 }
 
@@ -238,10 +244,10 @@ watch([() => route.meta.pluginId, () => userStore.token], () => {
     error.value = t('components:yourSessionHasExpiredSignInAgain')
   } else if (active) openPlugin()
 })
-watch(preferences, () => bridge?.updatePreferences())
+watch(preferences, () => bridge.value?.updatePreferences())
 watch(
   () => route.query.pluginRoute,
-  () => bridge?.updateRoute(currentPluginRoute())
+  () => bridge.value?.updateRoute(currentPluginRoute())
 )
 
 function activate() {

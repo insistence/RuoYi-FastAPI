@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -122,7 +123,8 @@ def test_shared_mobile_harness_runs_all_mobile_projects(path: str) -> None:
 @pytest.mark.parametrize('framework', ci.FRAMEWORKS)
 def test_web_change_selects_matching_framework_and_both_databases(framework: str) -> None:
     """Web 变更使用对应框架并覆盖两类数据库。"""
-    plan = ci.build_plan([f'ruoyi-fastapi-frontend/{framework}/web/src/views/login.jsx'])
+    extension = 'tsx' if framework == 'react' else 'vue'
+    plan = ci.build_plan([f'ruoyi-fastapi-frontend/{framework}/web/src/views/login.{extension}'])
     assert plan['frontend_matrix'] == {'include': [{'framework': framework, 'target': 'web'}]}
     assert plan['network_frameworks'] == [framework]
     assert {(row['framework'], row['database'], row['python']) for row in plan['e2e_matrix']['include']} == {
@@ -162,6 +164,26 @@ def test_full_run_preserves_python_database_and_framework_combinations() -> None
     assert all(plan['required'].values())
     assert len(plan['e2e_matrix']['include']) == FULL_E2E_COMBINATION_COUNT
     assert {row['python'] for row in plan['e2e_matrix']['include']} == {'3.11', '3.12', '3.13', '3.14', '3.15'}
+
+
+def test_gate_outputs_do_not_grow_with_changed_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """同一工程变更一个或数千个文件时，输出保持一致，最终门禁仍按必跑分类判定。"""
+    paths = [f'ruoyi-fastapi-frontend/vue3/web/src/views/system/page_{index}.vue' for index in range(4096)]
+    small, large = tmp_path / 'small', tmp_path / 'large'
+    monkeypatch.delenv('GITHUB_STEP_SUMMARY', raising=False)
+    for output, changes in ((small, paths[:1]), (large, paths)):
+        monkeypatch.setenv('GITHUB_OUTPUT', str(output))
+        ci.write_outputs(ci.build_plan(changes))
+    assert large.read_bytes() == small.read_bytes()
+
+    outputs = dict(line.split('=', 1) for line in large.read_text(encoding='utf-8').splitlines())
+    gate_plan = json.loads(outputs['plan_json'])
+    assert gate_plan == {'required': ci.build_plan(paths[:1])['required']}
+    needs = {name: {'result': 'success' if required else 'skipped'} for name, required in gate_plan['required'].items()}
+    needs['plan'] = {'result': 'success'}
+    assert ci.check_results(gate_plan, needs) == []
+    needs['frontend']['result'] = 'skipped'
+    assert ci.check_results(gate_plan, needs)
 
 
 @pytest.mark.parametrize('result', ['failure', 'cancelled', 'skipped', None])

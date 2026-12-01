@@ -5,9 +5,9 @@
       $t('authCenter:password.protectYourAccount'),
       $t('authCenter:shared.confirmPermissions'),
     ]"
-    :expires-in="interaction.expiresIn"
-    :application-name="interaction.client?.clientName"
-    :application-id="interaction.client?.clientId"
+    :expires-in="interaction?.expiresIn"
+    :application-name="interaction?.client?.clientName"
+    :application-id="interaction?.client?.clientId"
   >
     <div
       v-loading="initializing"
@@ -131,7 +131,8 @@
   </AuthCenterShell>
 </template>
 
-<script setup name="AuthCenterChangePassword">
+<script lang="ts" setup name="AuthCenterChangePassword">
+import type { FormInstance, FormItemRule, FormRules } from 'element-plus'
 import { t } from '@/i18n/adapter'
 import { getInteraction, submitInteractionPasswordChange } from '@/api/authCenter'
 import { usePasswordRule } from '@/utils/passwordRule'
@@ -141,8 +142,8 @@ import { useInteractionContext } from './useInteraction'
 const { interactionId, csrfToken, goToAction, followServerRedirect } = useInteractionContext()
 const { pwdChrType, infoPwdValidator } = usePasswordRule()
 const router = useRouter()
-const passwordRef = ref()
-const interaction = ref({})
+const passwordRef = ref<FormInstance>()
+const interaction = ref<Awaited<ReturnType<typeof getInteraction>>['data']>()
 const initializing = ref(true)
 const submitting = ref(false)
 const errorMessage = ref('')
@@ -153,27 +154,29 @@ const form = reactive({
 })
 
 const applicationName = computed(
-  () => interaction.value.client?.clientName || t('authCenter:shared.appRequestingSignIn')
+  () => interaction.value?.client?.clientName || t('authCenter:shared.appRequestingSignIn')
 )
 const policyDescription = computed(
   () =>
-    ({
-      get 0() {
-        return t('authCenter:password.use620CharactersAngleBracketsQuotesBackslashesAndVertical')
-      },
-      get 1() {
-        return t('authCenter:password.use620Digits')
-      },
-      get 2() {
-        return t('authCenter:password.use620LatinLetters')
-      },
-      get 3() {
-        return t('authCenter:password.use620CharactersIncludingBothLettersAndNumbers')
-      },
-      get 4() {
-        return t('authCenter:password.use620CharactersIncludingLettersNumbersAndSymbols')
-      },
-    })[pwdChrType.value] || t('authCenter:password.use620Characters')
+    (
+      ({
+        get 0() {
+          return t('authCenter:password.use620CharactersAngleBracketsQuotesBackslashesAndVertical')
+        },
+        get 1() {
+          return t('authCenter:password.use620Digits')
+        },
+        get 2() {
+          return t('authCenter:password.use620LatinLetters')
+        },
+        get 3() {
+          return t('authCenter:password.use620CharactersIncludingBothLettersAndNumbers')
+        },
+        get 4() {
+          return t('authCenter:password.use620CharactersIncludingLettersNumbersAndSymbols')
+        },
+      }) as Record<string, string>
+    )[pwdChrType.value] || t('authCenter:password.use620Characters')
 )
 
 const strengthLevel = computed(() => {
@@ -203,7 +206,7 @@ const strengthLabel = computed(
     ][strengthLevel.value]
 )
 
-const validateNewPassword = (_rule, value, callback) => {
+const validateNewPassword: FormItemRule['validator'] = (_rule, value, callback) => {
   if (value && value === form.oldPassword) {
     return callback(
       new Error(t('authCenter:password.theNewPasswordMustDifferFromTheCurrentPassword'))
@@ -211,7 +214,7 @@ const validateNewPassword = (_rule, value, callback) => {
   }
   callback()
 }
-const validateConfirmation = (_rule, value, callback) => {
+const validateConfirmation: FormItemRule['validator'] = (_rule, value, callback) => {
   if (!value) {
     return callback(new Error(t('authCenter:password.enterTheNewPasswordAgain')))
   }
@@ -220,7 +223,7 @@ const validateConfirmation = (_rule, value, callback) => {
   }
   callback()
 }
-const rules = computed(() => ({
+const rules = computed<FormRules<typeof form>>(() => ({
   oldPassword: [
     {
       required: true,
@@ -241,13 +244,14 @@ async function initialize() {
   }
   try {
     const response = await getInteraction(interactionId.value, csrfToken())
-    interaction.value = response.data || {}
-    if (interaction.value.nextAction !== 'changePassword') {
-      await goToAction(interaction.value.nextAction)
+    interaction.value = response.data
+    if (interaction.value?.nextAction !== 'changePassword') {
+      await goToAction(interaction.value?.nextAction)
     }
   } catch (error) {
     fatal(
-      error?.message || t('authCenter:shared.theAuthenticationRequestHasExpiredReturnToTheAppAnd')
+      (error instanceof Error && error.message) ||
+        t('authCenter:shared.theAuthenticationRequestHasExpiredReturnToTheAppAnd')
     )
   } finally {
     initializing.value = false
@@ -280,7 +284,7 @@ async function submit() {
   } catch (error) {
     form.oldPassword = ''
     errorMessage.value =
-      error?.message ||
+      (error instanceof Error && error.message) ||
       t('authCenter:password.passwordUpdateFailedReviewTheInformationOnThisPageAnd')
   } finally {
     submitting.value = false
@@ -288,7 +292,7 @@ async function submit() {
 }
 
 /** 跳转到认证错误页面 */
-function fatal(message) {
+function fatal(message: string) {
   router.replace({ path: '/auth-center/error', query: { message } })
 }
 initialize()

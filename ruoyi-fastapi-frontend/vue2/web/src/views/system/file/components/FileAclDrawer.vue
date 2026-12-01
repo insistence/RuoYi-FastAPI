@@ -37,7 +37,7 @@
             align="center"
             width="110"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag
                 :type="builtinSourceType(scope.row.source)"
                 effect="plain"
@@ -50,7 +50,7 @@
             align="center"
             min-width="180"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               {{ scope.row.subjectName || scope.row.subjectId || '-' }}
             </template>
           </el-table-column>
@@ -59,7 +59,7 @@
             align="center"
             width="110"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag
                 :type="scope.row.enabled ? 'success' : 'info'"
                 effect="plain"
@@ -76,7 +76,7 @@
             align="center"
             width="135"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag
                 v-if="scope.row.enabled"
                 :type="scope.row.denyOverridable ? 'warning' : 'info'"
@@ -119,7 +119,7 @@
           align="center"
           width="125"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             <el-select
               v-model="scope.row.subjectType"
               @change="handleSubjectTypeChange(scope.row)"
@@ -144,7 +144,7 @@
           align="center"
           min-width="230"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             <treeselect
               v-if="scope.row.subjectType === 'dept'"
               v-model="scope.row.subjectId"
@@ -183,7 +183,7 @@
           align="center"
           width="120"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             <el-select v-model="scope.row.effect">
               <el-option
                 :label="$t('file:messages.allowDownload')"
@@ -201,7 +201,7 @@
           align="center"
           width="125"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             <el-switch
               v-if="scope.row.subjectType === 'dept'"
               v-model="scope.row.includeChildren"
@@ -214,7 +214,7 @@
           align="center"
           width="310"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             <BusinessDateTimePicker
               v-model="scope.row.expireTime"
               :label="$t('file:messages.validUntilLeaveEmptyForNoExpiry')"
@@ -226,7 +226,7 @@
           align="center"
           width="70"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             <el-tooltip
               :content="$t('common:delete')"
               placement="top"
@@ -255,11 +255,25 @@
   </el-drawer>
 </template>
 
-<script>
+<script lang="ts">
+import type {
+  FileAclBuiltinPermission,
+  FileAclItem,
+  FileAclSubjectOption,
+  FileInfoDisplay,
+} from '@/types/api/system/file.types'
+import type { DeptTree } from '@/types/api/system/dept.types'
+type EditableAcl = Omit<FileAclItem, 'subjectId'> & {
+  subjectId?: number
+  subjectOptions: FileAclSubjectOption[]
+  subjectLoading: boolean
+}
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { prepareTimeFields, serializeTimeFieldsForSubmit } from '@/utils/time'
-import BusinessDateTimePicker from '@/components/BusinessDateTimePicker'
+import BusinessDateTimePicker from '@/components/BusinessDateTimePicker/index.vue'
 import Treeselect from '@riophae/vue-treeselect'
 import '@riophae/vue-treeselect/dist/vue-treeselect.css'
 import {
@@ -270,7 +284,7 @@ import {
   searchFileAclSubjects,
 } from '@/api/system/file'
 
-export default {
+export default defineComponent({
   name: 'FileAclDrawer',
   components: { Treeselect, BusinessDateTimePicker },
   data() {
@@ -284,9 +298,9 @@ export default {
       batchMode: false,
       batchCount: 0,
       aclVersion: 0,
-      builtinPermissions: [],
-      entries: [],
-      deptOptions: [],
+      builtinPermissions: [] as FileAclBuiltinPermission[],
+      entries: [] as EditableAcl[],
+      deptOptions: [] as DeptTree[],
     }
   },
   computed: {
@@ -297,21 +311,21 @@ export default {
     },
   },
   methods: {
-    normalizer(node) {
+    normalizer(node: DeptTree) {
       return {
         id: node.id,
         label: node.label,
         children: node.children,
       }
     },
-    open(row, selectedIds, selectedPrivateIds) {
+    open(row: FileInfoDisplay | undefined, selectedIds: string[], selectedPrivateIds: string[]) {
       this.batchMode = !(row && row.fileId)
       if (this.batchMode && !selectedPrivateIds.length) {
         this.$modal.msgWarning(t('file:messages.selectActiveProtectedFiles'))
         return
       }
       this.fileId = row && row.fileId ? row.fileId : ''
-      this.fileIds = this.batchMode ? selectedPrivateIds.join(',') : row.fileId
+      this.fileIds = this.batchMode ? selectedPrivateIds.join(',') : this.fileId
       this.batchCount = this.batchMode ? selectedPrivateIds.length : 0
       this.fileName = row && row.originalName ? row.originalName : ''
       if (this.batchMode && selectedPrivateIds.length < selectedIds.length) {
@@ -336,12 +350,12 @@ export default {
           })
         return
       }
-      Promise.all([listFileAcl(row.fileId), getFileAclDeptTree()])
+      Promise.all([listFileAcl(this.fileId), getFileAclDeptTree()])
         .then(([aclResponse, deptResponse]) => {
           this.deptOptions = deptResponse.data
           this.aclVersion = aclResponse.data.aclVersion
           this.builtinPermissions = aclResponse.data.builtinPermissions || []
-          this.entries = aclResponse.data.entries.map((item) =>
+          this.entries = (aclResponse.data.entries || []).map((item) =>
             prepareTimeFields(
               {
                 subjectType: item.subjectType,
@@ -353,7 +367,7 @@ export default {
                 subjectOptions: [
                   {
                     subjectId: item.subjectId,
-                    subjectName: item.subjectName,
+                    subjectName: item.subjectName || String(item.subjectId),
                   },
                 ],
               },
@@ -365,7 +379,7 @@ export default {
           this.loading = false
         })
     },
-    builtinSourceLabel(source) {
+    builtinSourceLabel(source: FileAclBuiltinPermission['source']) {
       return (
         {
           admin: t('file:messages.platformAdministrator'),
@@ -374,7 +388,7 @@ export default {
         }[source] || source
       )
     },
-    builtinSourceType(source) {
+    builtinSourceType(source: FileAclBuiltinPermission['source']) {
       return (
         {
           admin: 'danger',
@@ -394,23 +408,23 @@ export default {
         subjectOptions: [],
       })
     },
-    removeEntry(index) {
+    removeEntry(index: number) {
       this.entries.splice(index, 1)
     },
-    handleSubjectTypeChange(row) {
+    handleSubjectTypeChange(row: EditableAcl) {
       row.subjectId = undefined
       row.includeChildren = false
       row.subjectOptions = []
     },
-    handleSubjectVisible(row, visible) {
+    handleSubjectVisible(row: EditableAcl, visible: boolean) {
       if (visible && !row.subjectOptions.length) {
         this.searchSubjectOptions(row, '')
       }
     },
-    getSubjectRemoteMethod(row) {
-      return (keyword) => this.searchSubjectOptions(row, keyword)
+    getSubjectRemoteMethod(row: EditableAcl) {
+      return (keyword: string) => this.searchSubjectOptions(row, keyword)
     },
-    searchSubjectOptions(row, keyword) {
+    searchSubjectOptions(row: EditableAcl, keyword: string) {
       const subjectType = row.subjectType
       row.subjectLoading = true
       searchFileAclSubjects({ subjectType, keyword })
@@ -432,8 +446,8 @@ export default {
       const convertedEntries = []
       for (const item of this.entries) {
         const converted = await serializeTimeFieldsForSubmit(item, ['expireTime'])
-        if (!converted) return
-        convertedEntries.push(converted)
+        if (!converted || converted.subjectId == null) return
+        convertedEntries.push({ ...converted, subjectId: converted.subjectId })
       }
       const aclEntries = convertedEntries.map((item) => ({
         subjectType: item.subjectType,
@@ -481,7 +495,7 @@ export default {
       }
     },
   },
-}
+})
 </script>
 
 <style scoped>

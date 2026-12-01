@@ -124,23 +124,23 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { GenDataSource, GenTableDbRow, GenTablePageQuery } from '@/types/api/tool/gen.types'
+import type { TableInstance } from 'element-plus'
 import { t } from '@/i18n/adapter'
 import { listDbTable, importTable } from '@/api/tool/gen'
 
+const table = ref<TableInstance>()
 const total = ref(0)
 const visible = ref(false)
-const tables = ref([])
-const dbTableList = ref([])
-const { proxy } = getCurrentInstance()
-const props = defineProps({
-  dataSources: {
-    type: Array,
-    default: () => [],
-  },
+const tables = ref<string[]>([])
+const dbTableList = ref<GenTableDbRow[]>([])
+const proxy = getCurrentInstance()!.proxy!
+const props = withDefaults(defineProps<{ dataSources?: GenDataSource[] }>(), {
+  dataSources: () => [],
 })
 
-const queryParams = reactive({
+const queryParams = reactive<GenTablePageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   tableName: undefined,
@@ -148,13 +148,13 @@ const queryParams = reactive({
   dataSourceName: undefined,
 })
 
-const emit = defineEmits(['ok'])
+const emit = defineEmits<{ ok: [] }>()
 
 /** 查询参数列表 */
 function show() {
   visible.value = true
   tables.value = []
-  proxy.$refs.table?.clearSelection()
+  table.value?.clearSelection()
   const defaultSource = props.dataSources.find((source) => source.isDefault) || props.dataSources[0]
   queryParams.dataSourceName = defaultSource?.name
   getList()
@@ -163,19 +163,19 @@ function show() {
 /** 切换数据源后重新查询可导入表 */
 function handleSourceChange() {
   tables.value = []
-  proxy.$refs.table?.clearSelection()
+  table.value?.clearSelection()
   queryParams.pageNum = 1
   getList()
 }
 
 /** 单击选择行 */
-function clickRow(row) {
-  proxy.$refs.table.toggleRowSelection(row)
+function clickRow(row: GenTableDbRow) {
+  table.value?.toggleRowSelection(row)
 }
 
 /** 多选框选中数据 */
-function handleSelectionChange(selection) {
-  tables.value = selection.map((item) => item.tableName)
+function handleSelectionChange(selection: GenTableDbRow[]) {
+  tables.value = selection.flatMap((item) => (item.tableName ? [item.tableName] : []))
 }
 
 /** 查询表数据 */

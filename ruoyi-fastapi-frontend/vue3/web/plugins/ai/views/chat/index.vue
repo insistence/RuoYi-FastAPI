@@ -79,9 +79,9 @@
             >
               <el-option
                 v-for="item in modelOptions"
-                :key="item.modelId"
+                :key="item.modelId ?? undefined"
                 :label="`${item.provider}/${item.modelCode}`"
-                :value="item.modelId"
+                :value="item.modelId ?? 0"
               />
             </el-select>
           </div>
@@ -148,8 +148,8 @@
                   </div>
                   <AiMessage
                     v-else
-                    :content="msg.content"
-                    :reasoning-content="msg.reasoningContent"
+                    :content="msg.content ?? undefined"
+                    :reasoning-content="msg.reasoningContent ?? undefined"
                     :loading="loading && index === messageList.length - 1"
                   />
                 </div>
@@ -337,7 +337,10 @@
               <el-switch
                 active-value="0"
                 inactive-value="1"
-                v-model="editingUserConfig.addHistoryToContext"
+                :model-value="editingUserConfig.addHistoryToContext ?? undefined"
+                @update:model-value="
+                  editingUserConfig.addHistoryToContext = $event === '1' ? '1' : '0'
+                "
               />
             </el-form-item>
           </el-col>
@@ -360,7 +363,10 @@
               <el-switch
                 active-value="0"
                 inactive-value="1"
-                v-model="editingUserConfig.metricsDefaultVisible"
+                :model-value="editingUserConfig.metricsDefaultVisible ?? undefined"
+                @update:model-value="
+                  editingUserConfig.metricsDefaultVisible = $event === '1' ? '1' : '0'
+                "
               />
             </el-form-item>
           </el-col>
@@ -369,7 +375,8 @@
               <el-switch
                 active-value="0"
                 inactive-value="1"
-                v-model="editingUserConfig.visionEnabled"
+                :model-value="editingUserConfig.visionEnabled ?? undefined"
+                @update:model-value="editingUserConfig.visionEnabled = $event === '1' ? '1' : '0'"
               />
             </el-form-item>
           </el-col>
@@ -426,7 +433,14 @@
   </div>
 </template>
 
-<script setup name="AiChat">
+<script setup lang="ts" name="AiChat">
+import type {
+  AiModel,
+  ChatConfig,
+  ChatMessage,
+  ChatSession,
+  ChatSessionSummary,
+} from '../../api/types'
 import { i18n } from '@/i18n'
 import { parseTime } from '@/utils/ruoyi'
 import { formatNumber } from '@/i18n/numbers'
@@ -439,8 +453,9 @@ import {
   getUserChatConfig,
   saveUserChatConfig,
   cancelChatRun,
+  streamChat,
+  uploadChatImage,
 } from '../../api/chat'
-import { getToken } from '@/utils/auth'
 import AiMessage from './components/AiMessage.vue'
 import { Picture, DocumentCopy } from '@element-plus/icons-vue'
 import { v4 as uuidv4 } from 'uuid'
@@ -449,38 +464,35 @@ import { preloadCodeBlockRuntime } from 'markstream-vue'
 
 preloadCodeBlockRuntime()
 
-const { proxy } = getCurrentInstance()
+const proxy = getCurrentInstance()!.proxy!
 
-const modelOptions = ref([])
-const currentModelId = ref(undefined)
-const messageList = ref([])
+const modelOptions = ref<AiModel[]>([])
+const currentModelId = ref<number>()
+const messageList = ref<ChatMessage[]>([])
 const inputMessage = ref('')
-const inputImages = ref([])
+const inputImages = ref<string[]>([])
 const loading = ref(false)
-const chatHistoryRef = ref(null)
-const chatContentRef = ref(null)
-const currentSessionId = ref(null)
+const chatHistoryRef = ref<HTMLElement | null>(null)
+const chatContentRef = ref<HTMLElement | null>(null)
+const currentSessionId = ref<string | null>(null)
 const showConfigDialog = ref(false)
-const imageInputRef = ref(null)
-const sessionList = ref([])
+const imageInputRef = ref<HTMLInputElement | null>(null)
+const sessionList = ref<ChatSessionSummary[]>([])
 const sessionLoading = ref(false)
-const abortController = ref(null)
-const currentRunId = ref(null)
+const abortController = shallowRef<AbortController | null>(null)
+const currentRunId = ref<string | null>(null)
 const isAutoScroll = ref(true)
-const currentSessionAgentData = ref(null)
+const currentSessionAgentData = ref<ChatSession['agentData']>(null)
 const isProgrammaticScroll = ref(false)
-let scrollTimeout = null
+let scrollTimeout: ReturnType<typeof setTimeout> | null = null
 
 function generateSessionId() {
   return uuidv4()
 }
 
-const chatConfig = reactive({
-  temperature: undefined,
-  isReasoning: true,
-})
+const chatConfig = reactive({ isReasoning: true })
 
-const userConfig = reactive({
+const userConfig = reactive<ChatConfig>({
   chatConfigId: undefined,
   userId: undefined,
   temperature: undefined,
@@ -494,7 +506,7 @@ const userConfig = reactive({
   updateTime: undefined,
 })
 
-const editingUserConfig = reactive({
+const editingUserConfig = reactive<ChatConfig>({
   chatConfigId: undefined,
   userId: undefined,
   temperature: undefined,
@@ -536,7 +548,7 @@ function handleSaveConfig() {
   })
 }
 
-function hasMetrics(msg) {
+function hasMetrics(msg: ChatMessage) {
   const m = msg?.metrics
   if (!m) return false
   return (
@@ -548,7 +560,7 @@ function hasMetrics(msg) {
   )
 }
 
-function getImageUrl(url) {
+function getImageUrl(url?: string | null) {
   if (!url) return ''
   if (url.startsWith('http') || url.startsWith('https') || url.startsWith('blob:')) {
     return url
@@ -560,21 +572,10 @@ function getModels() {
   listModelAll().then((res) => {
     modelOptions.value = res.data
     if (modelOptions.value.length > 0) {
-      currentModelId.value = modelOptions.value[0].modelId
-      // 初始化配置
-      const model = modelOptions.value[0]
-      chatConfig.temperature = model.temperature
+      currentModelId.value = modelOptions.value[0].modelId ?? undefined
     }
   })
 }
-
-// 监听模型切换，更新默认配置
-watch(currentModelId, (newVal) => {
-  const model = modelOptions.value.find((m) => m.modelId === newVal)
-  if (model) {
-    chatConfig.temperature = model.temperature
-  }
-})
 
 function getSessions() {
   sessionLoading.value = true
@@ -583,8 +584,8 @@ function getSessions() {
     // 按创建时间倒序排序
     if (sessionList.value && sessionList.value.length > 0) {
       sessionList.value.sort((a, b) => {
-        const dateA = new Date(a.createdAt).getTime()
-        const dateB = new Date(b.createdAt).getTime()
+        const dateA = Date.parse(a.createdAt ?? '') || 0
+        const dateB = Date.parse(b.createdAt ?? '') || 0
         return dateB - dateA
       })
     }
@@ -592,13 +593,13 @@ function getSessions() {
   })
 }
 
-function loadSession(sessionId) {
+function loadSession(sessionId: string) {
   if (currentSessionId.value === sessionId) return
   currentSessionId.value = sessionId
   messageList.value = []
   loading.value = true
   getChatSession(sessionId).then((res) => {
-    messageList.value = res.data.messages
+    messageList.value = res.data.messages ?? []
     currentSessionAgentData.value = res.data.agentData
     loading.value = false
     isAutoScroll.value = true
@@ -606,7 +607,7 @@ function loadSession(sessionId) {
   })
 }
 
-function handleDeleteSession(sessionId) {
+function handleDeleteSession(sessionId: string) {
   proxy.$modal
     .confirm(t('plugin.ai:deleteThisConversation'))
     .then(function () {
@@ -622,108 +623,83 @@ function handleDeleteSession(sessionId) {
     .catch(() => {})
 }
 
-async function sendRequest(text, images) {
-  if (!currentModelId.value) {
+async function sendRequest(text: string, images: string[]) {
+  const modelId = currentModelId.value
+  if (!modelId) {
     proxy.$modal.msgError(t('plugin.ai:chooseAModelFirst'))
     return
   }
 
   const requestLocale = i18n.locale
-  const localeHeaders = { ...i18n.headers }
   loading.value = true
-  const imageList = images ? images.slice() : []
-
-  const aiMsgIndex =
-    messageList.value.push({
-      role: 'assistant',
-      content: '',
-      reasoningContent: '',
-    }) - 1
+  const assistantMessage = reactive<ChatMessage>({
+    role: 'assistant',
+    content: '',
+    reasoningContent: '',
+  })
+  messageList.value.push(assistantMessage)
   scrollToBottom()
   isAutoScroll.value = true
 
-  abortController.value = new AbortController()
-
+  const controller = new AbortController()
+  abortController.value = controller
   try {
-    const response = await fetch(import.meta.env.VITE_APP_BASE_API + '/ai/chat/send', {
-      method: 'POST',
-      headers: {
-        ...localeHeaders,
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + getToken(),
-      },
-      signal: abortController.value.signal,
-      body: JSON.stringify({
-        modelId: currentModelId.value,
+    const events = streamChat(
+      {
+        modelId,
         message: text,
-        images: imageList,
+        images,
         sessionId: currentSessionId.value,
-        stream: true,
-        temperature: chatConfig.temperature,
         isReasoning: chatConfig.isReasoning,
-      }),
-    })
-
-    const reader = response.body.getReader()
-    const decoder = new TextDecoder()
-    let aiContent = ''
-    let aiReasoning = ''
-    let buffer = ''
+      },
+      controller.signal
+    )
     let needRefreshSessions = false
-
-    while (true) {
-      if (!abortController.value) break
-      const { done, value } = await reader.read()
-      if (done) break
-
-      buffer += decoder.decode(value, { stream: true })
-      const lines = buffer.split('\n')
-      buffer = lines.pop() // 保留最后一个可能不完整的行
-
-      for (const line of lines) {
-        if (!line.trim()) continue
-        try {
-          const data = JSON.parse(line)
-          if (data.type === 'content') {
-            aiContent += data.content
-            messageList.value[aiMsgIndex].content = aiContent
-          } else if (data.type === 'reasoning') {
-            aiReasoning += data.content
-            messageList.value[aiMsgIndex].reasoningContent = aiReasoning
-          } else if (data.type === 'meta') {
-            currentSessionId.value = data.session_id
-            // 如果是新会话，标记需要刷新列表
-            if (!sessionList.value.find((s) => s.sessionId === data.session_id)) {
-              needRefreshSessions = true
-            }
-          } else if (data.type === 'run_info') {
-            currentRunId.value = data.run_id
-          } else if (data.type === 'metrics') {
-            messageList.value[aiMsgIndex].metrics = data.metrics
-          } else if (data.type === 'error') {
-            proxy.$modal.msgError(data.error)
+    for await (const event of events) {
+      if (abortController.value !== controller) break
+      switch (event.type) {
+        case 'content':
+          assistantMessage.content = (assistantMessage.content ?? '') + event.content
+          break
+        case 'reasoning':
+          assistantMessage.reasoningContent =
+            (assistantMessage.reasoningContent ?? '') + event.content
+          break
+        case 'meta':
+          currentSessionId.value = event.session_id
+          if (!sessionList.value.some((session) => session.sessionId === event.session_id)) {
+            needRefreshSessions = true
           }
-        } catch (e) {
-          console.error('Parse error', e)
-        }
+          break
+        case 'run_info':
+          currentRunId.value = event.run_id
+          break
+        case 'metrics':
+          assistantMessage.metrics = event.metrics
+          break
+        case 'error':
+          proxy.$modal.msgError(event.error)
+          break
       }
     }
-
-    // 整个响应结束后，如果需要则刷新会话列表
-    if (needRefreshSessions) {
-      getSessions()
-    }
-  } catch (err) {
-    if (err.name === 'AbortError') {
-      // 用户终止
-    } else {
-      proxy.$modal.msgError(
-        i18n.t('plugin.ai:requestFailed', { message: err.message, lng: requestLocale })
-      )
-    }
+    if (needRefreshSessions) getSessions()
+  } catch (error) {
+    if (
+      abortController.value !== controller ||
+      (error instanceof Error && error.name === 'AbortError')
+    )
+      return
+    proxy.$modal.msgError(
+      t('plugin.ai:requestFailed', {
+        message: error instanceof Error ? error.message : String(error),
+        lng: requestLocale,
+      })
+    )
   } finally {
-    loading.value = false
-    abortController.value = null
+    if (abortController.value === controller) {
+      loading.value = false
+      abortController.value = null
+    }
   }
 }
 
@@ -733,7 +709,7 @@ function clearChat() {
   currentSessionAgentData.value = null
 }
 
-function copyText(text) {
+function copyText(text?: string | null) {
   if (!text) {
     proxy.$modal.msgWarning(t('plugin.ai:emptyContent'))
     return
@@ -757,8 +733,9 @@ function triggerImageUpload() {
   }
 }
 
-async function handleImageInputChange(event) {
-  const files = Array.from(event.target.files || [])
+async function handleImageInputChange(event: Event) {
+  if (!(event.target instanceof HTMLInputElement)) return
+  const files = Array.from(event.target.files ?? [])
   if (!files.length) return
   if (files.length + inputImages.value.length > 10) {
     proxy.$modal.msgError(t('plugin.ai:youCanUploadUpTo10Images'))
@@ -774,17 +751,7 @@ async function handleImageInputChange(event) {
   try {
     proxy.$modal.loading(t('plugin.ai:uploadingImages'))
     for (const file of files) {
-      const form = new FormData()
-      form.append('file', file)
-      const resp = await fetch(import.meta.env.VITE_APP_BASE_API + '/common/upload', {
-        method: 'POST',
-        headers: {
-          ...i18n.headers,
-          Authorization: 'Bearer ' + getToken(),
-        },
-        body: form,
-      })
-      const data = await resp.json()
+      const data = await uploadChatImage(file)
       if (data.code === 200 && data.fileName) {
         inputImages.value.push(data.fileName)
       } else {
@@ -840,8 +807,8 @@ function stopGeneration() {
   }
 }
 
-function handleScroll(e) {
-  if (isProgrammaticScroll.value) return
+function handleScroll(e: Event) {
+  if (isProgrammaticScroll.value || !(e.target instanceof HTMLElement)) return
 
   const { scrollTop, scrollHeight, clientHeight } = e.target
   const distanceToBottom = scrollHeight - scrollTop - clientHeight

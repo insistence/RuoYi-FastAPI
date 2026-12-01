@@ -3,7 +3,8 @@
     <el-form-item>
       <el-radio
         :value="1"
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
       >
         {{ $t('components:unspecifiedAllowedWildcards') }}</el-radio
       >
@@ -12,7 +13,8 @@
     <el-form-item>
       <el-radio
         :value="2"
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
       >
         {{ $t('components:everyYear') }}</el-radio
       >
@@ -21,18 +23,21 @@
     <el-form-item>
       <el-radio
         :value="3"
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
       >
         <LocalizedMessage
           :message="$t('components:cron.range.years', { start: '{start}', end: '{end}' })"
           ><template #start
             ><el-input-number
-              v-model="cycle01"
+              :model-value="cycle01"
+              @update:model-value="cycle01 = numericValue($event, cycle01)"
               :min="fullYear"
               :max="2098" /></template
           ><template #end
             ><el-input-number
-              v-model="cycle02"
+              :model-value="cycle02"
+              @update:model-value="cycle02 = numericValue($event, cycle02)"
               :min="cycle01 ? cycle01 + 1 : fullYear + 1"
               :max="2099" /></template
         ></LocalizedMessage>
@@ -42,18 +47,21 @@
     <el-form-item>
       <el-radio
         :value="4"
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
       >
         <LocalizedMessage
           :message="$t('components:cron.every.years', { start: '{start}', step: '{step}' })"
           ><template #start
             ><el-input-number
-              v-model="average01"
+              :model-value="average01"
+              @update:model-value="average01 = numericValue($event, average01)"
               :min="fullYear"
               :max="2098" /></template
           ><template #step
             ><el-input-number
-              v-model="average02"
+              :model-value="average02"
+              @update:model-value="average02 = numericValue($event, average02)"
               :min="1"
               :max="2099 - average01 || fullYear" /></template
         ></LocalizedMessage>
@@ -63,7 +71,8 @@
     <el-form-item>
       <el-radio
         :value="5"
-        v-model="radioValue"
+        :model-value="radioValue"
+        @update:model-value="radioValue = numericValue($event, radioValue)"
       >
         {{ $t('components:specify')
         }}<el-select
@@ -85,27 +94,12 @@
   </el-form>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import LocalizedMessage from '@/components/LocalizedMessage/index.vue'
-const emit = defineEmits(['update'])
-const props = defineProps({
-  cron: {
-    type: Object,
-    default: {
-      second: '*',
-      min: '*',
-      hour: '*',
-      day: '*',
-      month: '*',
-      week: '?',
-      year: '',
-    },
-  },
-  check: {
-    type: Function,
-    default: () => {},
-  },
-})
+import { numericValue, type CronFieldEmits, type CronFieldProps } from './expression'
+
+const emit = defineEmits<CronFieldEmits>()
+const props = defineProps<CronFieldProps>()
 
 const fullYear = Number(new Date().getFullYear())
 const maxFullYear = fullYear + 10
@@ -114,7 +108,7 @@ const cycle01 = ref(fullYear)
 const cycle02 = ref(fullYear + 1)
 const average01 = ref(fullYear)
 const average02 = ref(1)
-const checkboxList = ref([])
+const checkboxList = ref<number[]>([])
 const checkCopy = ref([fullYear])
 
 const cycleTotal = computed(() => {
@@ -135,7 +129,7 @@ watch(
   (value) => changeRadioValue(value)
 )
 watch([radioValue, cycleTotal, averageTotal, checkboxString], () => onRadioChange())
-function changeRadioValue(value) {
+function changeRadioValue(value: string) {
   if (value === '') {
     radioValue.value = 1
   } else if (value === '*') {

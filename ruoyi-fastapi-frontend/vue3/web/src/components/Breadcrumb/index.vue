@@ -23,7 +23,9 @@
   </el-breadcrumb>
 </template>
 
-<script setup>
+<script lang="ts" setup>
+import type { RouteLocationRaw, RouteMeta, RouteRecordRedirectOption } from 'vue-router'
+import type { AppRouteRecord } from '@/types/router/types'
 import { t } from '@/i18n/adapter'
 import { resolveRouteTitle } from '@/i18n/adapter'
 import usePermissionStore from '@/store/modules/permission'
@@ -31,16 +33,22 @@ import usePermissionStore from '@/store/modules/permission'
 const route = useRoute()
 const router = useRouter()
 const permissionStore = usePermissionStore()
-const levelList = ref([])
+interface BreadcrumbItem {
+  name?: string | symbol | null
+  path: string
+  meta?: RouteMeta
+  redirect?: RouteRecordRedirectOption
+}
+const levelList = ref<BreadcrumbItem[]>([])
 
 function getBreadcrumb() {
   // only show routes with meta.title
-  let matched = []
+  let matched: BreadcrumbItem[] = []
   const pathNum = findPathNum(route.path)
   // multi-level menu
   if (pathNum > 2) {
     const reg = /\/\w+/gi
-    const pathList = route.path.match(reg).map((item, index) => {
+    const pathList = (route.path.match(reg) ?? []).map((item, index) => {
       if (index !== 0) item = item.slice(1)
       return item
     })
@@ -60,13 +68,14 @@ function getBreadcrumb() {
           titleKey: 'layout:routes.home',
         },
       },
-    ].concat(matched)
+      ...matched,
+    ]
   }
   levelList.value = matched.filter(
     (item) => item.meta && (item.meta.title || item.meta.titleKey) && item.meta.breadcrumb !== false
   )
 }
-function findPathNum(str, char = '/') {
+function findPathNum(str: string, char = '/') {
   let index = str.indexOf(char)
   let num = 0
   while (index !== -1) {
@@ -75,7 +84,7 @@ function findPathNum(str, char = '/') {
   }
   return num
 }
-function getMatched(pathList, routeList, matched) {
+function getMatched(pathList: string[], routeList: AppRouteRecord[], matched: BreadcrumbItem[]) {
   let data = routeList.find(
     (item) => item.path == pathList[0] || String(item.name || '').toLowerCase() == pathList[0]
   )
@@ -87,17 +96,19 @@ function getMatched(pathList, routeList, matched) {
     }
   }
 }
-function isDashboard(route) {
+function isDashboard(route: BreadcrumbItem | undefined) {
   const name = route && route.name
-  if (!name) {
+  if (typeof name !== 'string') {
     return false
   }
   return name.trim() === 'Index'
 }
-function handleLink(item) {
+function handleLink(item: BreadcrumbItem) {
   const { redirect, path } = item
   if (redirect) {
-    router.push(redirect)
+    const target: RouteLocationRaw =
+      typeof redirect === 'function' ? redirect(route, route) : redirect
+    router.push(target)
     return
   }
   router.push(path)

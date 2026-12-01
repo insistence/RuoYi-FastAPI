@@ -215,12 +215,8 @@
   </view>
 </template>
 
-<script>
-export default {
-  data() {
-    return {
-      globalConfig: getApp().globalData.config,
-    }
-  },
-}
+<script lang="ts">
+import Vue from 'vue'
+
+export default Vue.extend({})
 </script>

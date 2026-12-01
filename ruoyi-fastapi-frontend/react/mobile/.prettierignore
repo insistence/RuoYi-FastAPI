@@ -17,7 +17,7 @@ auto-imports.d.ts
 components.d.ts
 
 # Generated data and the Taro HTML entry template
-/src/utils/timezoneData.js
+/src/utils/timezoneData.ts
 /src/styles/icons.css
 /src/styles/native-icons.json
 /src/index.html

@@ -119,7 +119,8 @@
               <span>{{ $t('monitor:currentConfiguration') }}</span>
               <div class="card-actions">
                 <el-switch
-                  v-model="autoRefresh"
+                  :model-value="autoRefresh"
+                  @update:model-value="setAutoRefresh"
                   inline-prompt
                   :active-text="$t('monitor:autoRefresh')"
                   :inactive-text="$t('monitor:manual')"
@@ -128,7 +129,7 @@
                   type="primary"
                   icon="Refresh"
                   :loading="loading"
-                  @click="loadMonitorData"
+                  @click="loadMonitorData()"
                 >
                   {{ $t('layout:tags.refresh') }}</el-button
                 >
@@ -533,23 +534,27 @@
   </div>
 </template>
 
-<script setup name="TransportCryptoMonitor">
+<script setup lang="ts" name="TransportCryptoMonitor">
 import { formatNumber, formatPercentage } from '@/i18n/numbers'
 import { t, useI18n } from '@/i18n/adapter'
+import type {
+  TransportCryptoMonitor,
+  TransportCryptoKidStat,
+} from '@/types/api/monitor/transportCrypto.types'
 import { getTransportCryptoMonitor } from '@/api/monitor/transportCrypto'
 import { parseTime } from '@/utils/ruoyi'
 import * as echarts from 'echarts'
 
-const { proxy } = getCurrentInstance()
+const proxy = getCurrentInstance()!.proxy!
 
 const { locale } = useI18n()
 const loading = ref(false)
 const autoRefresh = ref(true)
-const failureReasonChartRef = ref(null)
-const kidStatsChartRef = ref(null)
+const failureReasonChartRef = ref<HTMLElement | null>(null)
+const kidStatsChartRef = ref<HTMLElement | null>(null)
 const selectedFailureReason = ref('')
 const selectedKid = ref('')
-const monitorData = ref({
+const monitorData = ref<TransportCryptoMonitor>({
   supportedKids: [],
   enabledPaths: [],
   requiredPaths: [],
@@ -559,11 +564,11 @@ const monitorData = ref({
   failureReasons: {},
 })
 
-let refreshTimer = null
-let failureReasonChartInstance = null
-let kidStatsChartInstance = null
+let refreshTimer: ReturnType<typeof setInterval> | null = null
+let failureReasonChartInstance: echarts.ECharts | null = null
+let kidStatsChartInstance: echarts.ECharts | null = null
 
-const modeLabelMap = {
+const modeLabelMap: Record<string, string> = {
   get required() {
     return t('monitor:encryptionRequired')
   },
@@ -575,7 +580,7 @@ const modeLabelMap = {
   },
 }
 
-const monitorScopeLabelMap = {
+const monitorScopeLabelMap: Record<string, string> = {
   get 'redis-aggregated'() {
     return t('monitor:redisAggregation')
   },
@@ -588,12 +593,14 @@ const monitorScopeLabelMap = {
 }
 
 const modeLabel = computed(
-  () => modeLabelMap[monitorData.value.transportCryptoMode] || t('monitor:notConfigured')
+  () => modeLabelMap[monitorData.value.transportCryptoMode ?? ''] || t('monitor:notConfigured')
 )
 
 const monitorScopeLabel = computed(
   () =>
-    monitorScopeLabelMap[monitorData.value.monitorScope] || monitorData.value.monitorScope || '-'
+    monitorScopeLabelMap[monitorData.value.monitorScope ?? ''] ||
+    monitorData.value.monitorScope ||
+    '-'
 )
 
 const monitorScopeDescription = computed(() => {
@@ -670,7 +677,7 @@ const displayedRecentFailures = computed(() => {
 const decryptSuccessRate = computed(() =>
   getRate(
     monitorData.value.decryptSuccessTotal,
-    monitorData.value.decryptSuccessTotal + monitorData.value.decryptFailureTotal
+    (monitorData.value.decryptSuccessTotal ?? 0) + (monitorData.value.decryptFailureTotal ?? 0)
   )
 )
 
@@ -681,7 +688,7 @@ const encryptedRequestRate = computed(() =>
 const encryptedResponseRate = computed(() =>
   getRate(
     monitorData.value.encryptedResponsesTotal,
-    monitorData.value.encryptedResponsesTotal + monitorData.value.plainResponsesTotal
+    (monitorData.value.encryptedResponsesTotal ?? 0) + (monitorData.value.plainResponsesTotal ?? 0)
   )
 )
 
@@ -738,8 +745,12 @@ const healthMessage = computed(() => {
   return t('monitor:theFailureRateIsHighCheckKeyVersionsAADBinding')
 })
 
-function formatMonitorTime(value, pattern = '{y}-{m}-{d} {h}:{i}:{s}') {
+function formatMonitorTime(value?: string | null, pattern = '{y}-{m}-{d} {h}:{i}:{s}') {
   return parseTime(value, pattern)
+}
+
+function setAutoRefresh(value: string | number | boolean) {
+  autoRefresh.value = value === true
 }
 
 function loadMonitorData(showLoading = true) {
@@ -784,39 +795,39 @@ function resetRefreshTimer() {
   }
 }
 
-function formatCount(value) {
+function formatCount(value?: number | null) {
   return formatNumber(value || 0)
 }
 
-function formatPercent(value, total) {
+function formatPercent(value?: number | null, total?: number | null) {
   return formatPercentage(getRate(value, total))
 }
 
-function formatRate(success, total) {
+function formatRate(success?: number | null, total?: number | null) {
   return formatPercentage(getRate(success, total))
 }
 
-function getRate(numerator, denominator) {
+function getRate(numerator?: number | null, denominator?: number | null) {
   if (!denominator) {
     return 0
   }
   return (Number(numerator || 0) / Number(denominator || 0)) * 100
 }
 
-function getFailureTagType(reason) {
+function getFailureTagType(reason?: string | null) {
   const warningReasons = ['timestamp_expired', 'required_missing']
   const dangerReasons = ['decrypt_failed', 'aad_mismatch', 'replay_detected', 'kid_mismatch']
 
-  if (dangerReasons.includes(reason)) {
+  if (dangerReasons.includes(reason ?? '')) {
     return 'danger'
   }
-  if (warningReasons.includes(reason)) {
+  if (warningReasons.includes(reason ?? '')) {
     return 'warning'
   }
   return 'info'
 }
 
-function getFailureChartColor(reason) {
+function getFailureChartColor(reason: string) {
   const tagType = getFailureTagType(reason)
   if (tagType === 'danger') {
     return '#f56c6c'
@@ -827,7 +838,11 @@ function getFailureChartColor(reason) {
   return '#409eff'
 }
 
-function buildKidChartBarData(item, value, color) {
+function buildKidChartBarData(
+  item: TransportCryptoKidStat,
+  value: number | null | undefined,
+  color: string
+) {
   const isSelected = !selectedKid.value || selectedKid.value === item.kid
   return {
     value: Number(value || 0),
@@ -838,7 +853,7 @@ function buildKidChartBarData(item, value, color) {
   }
 }
 
-function bindFailureReasonChartEvents(chartInstance) {
+function bindFailureReasonChartEvents(chartInstance: echarts.ECharts) {
   chartInstance.off('click')
   chartInstance.on('click', (params) => {
     const targetReason = failureReasonRows.value[params?.dataIndex]?.reason
@@ -849,7 +864,7 @@ function bindFailureReasonChartEvents(chartInstance) {
   })
 }
 
-function bindKidStatsChartEvents(chartInstance) {
+function bindKidStatsChartEvents(chartInstance: echarts.ECharts) {
   chartInstance.off('click')
   chartInstance.on('click', (params) => {
     const targetKid = kidStatRows.value[params?.dataIndex]?.kid
@@ -918,8 +933,8 @@ function renderFailureReasonChart() {
       axisPointer: {
         type: 'shadow',
       },
-      formatter(params) {
-        const currentItem = params?.[0]
+      formatter(params: echarts.TooltipComponentFormatterCallbackParams) {
+        const currentItem = Array.isArray(params) ? params[0] : params
         if (!currentItem) {
           return ''
         }
@@ -1090,23 +1105,23 @@ function clearKidSelection() {
   selectedKid.value = ''
 }
 
-function handleFailureReasonRowClick(row) {
+function handleFailureReasonRowClick(row: { reason: string }) {
   const targetReason = row?.reason || ''
   selectedFailureReason.value = selectedFailureReason.value === targetReason ? '' : targetReason
 }
 
-function handleKidStatRowClick(row) {
+function handleKidStatRowClick(row: TransportCryptoKidStat) {
   const targetKid = row?.kid || ''
   selectedKid.value = selectedKid.value === targetKid ? '' : targetKid
 }
 
-function getFailureReasonRowClassName({ row }) {
+function getFailureReasonRowClassName({ row }: { row: { reason: string } }) {
   return selectedFailureReason.value && row.reason === selectedFailureReason.value
     ? 'selected-table-row'
     : ''
 }
 
-function getKidStatRowClassName({ row }) {
+function getKidStatRowClassName({ row }: { row: TransportCryptoKidStat }) {
   return selectedKid.value && row.kid === selectedKid.value ? 'selected-table-row' : ''
 }
 

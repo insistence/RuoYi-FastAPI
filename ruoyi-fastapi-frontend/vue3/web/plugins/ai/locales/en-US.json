@@ -37,6 +37,7 @@
   "cancel": "Cancel",
   "save": "Save",
   "modelCodeIsRequired": "Model code is required",
+  "baseUrlIsRequired": "Base URL is required",
   "providerIsRequired": "Provider is required",
   "modelSortOrderIsRequired": "Model sort order is required",
   "addModel": "Add model",

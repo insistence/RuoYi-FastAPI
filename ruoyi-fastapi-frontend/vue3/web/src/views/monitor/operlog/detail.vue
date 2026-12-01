@@ -183,16 +183,19 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import { CopyDocument } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import type { OperLog } from '@/types/api/monitor/log.types'
 import { t } from '@/i18n/adapter'
-const { proxy } = getCurrentInstance()
+const proxy = getCurrentInstance()!.proxy!
 
-const props = defineProps({
-  visible: { type: Boolean, default: false },
-  row: { type: Object, default: () => ({}) },
+const props = withDefaults(defineProps<{ visible?: boolean; row?: OperLog }>(), {
+  visible: false,
+  row: () => ({}),
 })
 
-const emit = defineEmits(['update:visible'])
+const emit = defineEmits<{ 'update:visible': [value: boolean] }>()
 
 const dialogVisible = computed({
   get: () => props.visible,
@@ -206,7 +209,7 @@ const typeLabel = computed(
   () => proxy.selectDictLabel(sys_oper_type.value, form.value.businessType) || '-'
 )
 
-function formatJson(str) {
+function formatJson(str?: string | null) {
   if (!str) return t('monitor:noData')
   try {
     return JSON.stringify(JSON.parse(str), null, 2)
@@ -215,7 +218,7 @@ function formatJson(str) {
   }
 }
 
-function copyText(str) {
+function copyText(str?: string | null) {
   const text = formatJson(str)
   if (navigator.clipboard) {
     navigator.clipboard.writeText(text).then(() =>

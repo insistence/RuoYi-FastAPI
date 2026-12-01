@@ -93,7 +93,7 @@
       <el-tree-select
         v-model="queryParams.deptId"
         :data="deptOptions"
-        :props="{ value: 'id', label: 'label', children: 'children' }"
+        :props="departmentTreeProps"
         value-key="id"
         :placeholder="$t('files:selectADepartmentLabel')"
         filterable
@@ -158,32 +158,26 @@
   </el-form>
 </template>
 
-<script setup>
-defineProps({
-  show: {
-    type: Boolean,
-    default: true,
-  },
-  deptOptions: {
-    type: Array,
-    default: () => [],
-  },
+<script setup lang="ts">
+import type { FileInfoPageQuery } from '@/types/api/system/file.types'
+import type { DeptTree } from '@/types/api/system/dept.types'
+import type { FormInstance } from 'element-plus'
+withDefaults(defineProps<{ show?: boolean; deptOptions?: DeptTree[] }>(), {
+  show: true,
+  deptOptions: () => [],
 })
-
-const emit = defineEmits(['query', 'reset'])
-const queryParams = defineModel('queryParams', {
-  type: Object,
-  required: true,
-})
-const dateRange = defineModel('dateRange', {
-  type: Array,
-  default: () => [],
-})
-const queryRef = ref()
+const emit = defineEmits<{ query: []; reset: [] }>()
+const queryParams = defineModel<FileInfoPageQuery & { pageNum: number; pageSize: number }>(
+  'queryParams',
+  { required: true }
+)
+const dateRange = defineModel<string[]>('dateRange', { default: () => [] })
+const queryRef = ref<FormInstance>()
 
 function handleReset() {
   dateRange.value = []
   queryRef.value?.resetFields()
   emit('reset')
 }
+const departmentTreeProps = { label: 'label', value: 'id', children: 'children' }
 </script>

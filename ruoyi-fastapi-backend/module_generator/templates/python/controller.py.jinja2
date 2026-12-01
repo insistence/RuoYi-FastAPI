@@ -1,3 +1,4 @@
+{% set query_model = BusinessName ~ ('HttpQueryModel' if hasJsonQueryFields else 'PageQueryModel') %}
 {% set pk_field = pkColumn.python_field | camel_to_snake %}
 {% set pkParentheseIndex = pkColumn.column_comment.find("（") %}
 {% set pk_field_comment = pkColumn.column_comment[:pkParentheseIndex] if pkParentheseIndex != -1 else pkColumn.column_comment %}
@@ -17,7 +18,7 @@ from common.enums import BusinessType
 from common.router import APIRouterPro
 from common.vo import DataResponseModel, {% if not table.tree %}PageResponseModel, {% endif %}ResponseBaseModel
 from module_admin.entity.vo.user_vo import CurrentUserModel
-from {{ packageName }}.entity.vo.{{ businessName }}_vo import {{ ['Delete' ~ BusinessName ~ 'Model', BusinessName ~ 'Key', BusinessName ~ 'Model', BusinessName ~ 'PageQueryModel'] | sort | join(', ') }}
+from {{ packageName }}.entity.vo.{{ businessName }}_vo import {{ ['Delete' ~ BusinessName ~ 'Model', BusinessName ~ 'Key', BusinessName ~ 'Model', query_model] | sort | join(', ') }}
 from {{ packageName }}.service.{{ businessName }}_service import {{ BusinessName }}Service
 from utils.common_util import bytes2file_response
 from utils.log_util import logger
@@ -39,7 +40,7 @@ from utils.response_util import ResponseUtil
 )
 async def get_{{ moduleName }}_{{ businessName }}_list(
     request: Request,
-    {% if table.crud or table.sub %}{{ businessName }}_page_query{% elif table.tree %}{{ businessName }}_query{% endif %}: Annotated[{{ BusinessName }}PageQueryModel, Query()],
+    {% if table.crud or table.sub %}{{ businessName }}_page_query{% elif table.tree %}{{ businessName }}_query{% endif %}: Annotated[{{ query_model }}, Query()],
     query_db: Annotated[AsyncSession, {{ dbSessionDependency }}],
 ) -> Response:
     {% if table.crud or table.sub %}
@@ -72,10 +73,10 @@ async def add_{{ moduleName }}_{{ businessName }}(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
     {% for column in columns %}
-    {% if column.python_field == "createBy" %}
-    add_{{ businessName }}.create_by = current_user.user.user_name
-    {% elif column.python_field == "updateBy" %}
-    add_{{ businessName }}.update_by = current_user.user.user_name
+    {% if column.column_name == "create_by" %}
+    add_{{ businessName }}.{{ column.python_field | camel_to_snake }} = current_user.user.user_name
+    {% elif column.column_name == "update_by" %}
+    add_{{ businessName }}.{{ column.python_field | camel_to_snake }} = current_user.user.user_name
     {% endif %}
     {% endfor %}
     add_{{ businessName }}_result = await {{ BusinessName }}Service.add_{{ businessName }}_services(query_db, add_{{ businessName }})
@@ -100,8 +101,8 @@ async def edit_{{ moduleName }}_{{ businessName }}(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
     {% for column in columns %}
-    {% if column.python_field == "updateBy" %}
-    edit_{{ businessName }}.update_by = current_user.user.user_name
+    {% if column.column_name == "update_by" %}
+    edit_{{ businessName }}.{{ column.python_field | camel_to_snake }} = current_user.user.user_name
     {% endif %}
     {% endfor %}
     edit_{{ businessName }}_result = await {{ BusinessName }}Service.edit_{{ businessName }}_services(query_db, edit_{{ businessName }})
@@ -166,7 +167,7 @@ async def query_detail_{{ moduleName }}_{{ businessName }}(
 @Log(title='{{ functionName }}', business_type=BusinessType.EXPORT)
 async def export_{{ moduleName }}_{{ businessName }}_list(
     request: Request,
-    {{ businessName }}_page_query: Annotated[{{ BusinessName }}PageQueryModel, Form()],
+    {{ businessName }}_page_query: Annotated[{{ query_model }}, Form()],
     query_db: Annotated[AsyncSession, {{ dbSessionDependency }}],
 ) -> Response:
     # 获取全量数据

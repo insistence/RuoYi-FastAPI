@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createLocaleRuntime } from '../../src/i18n/runtime.mjs'
-import { registerGeneratedResources } from '../../src/i18n/generated.mjs'
+import { createLocaleRuntime } from '../../src/i18n/runtime.ts'
+import { registerGeneratedResources } from '../../src/i18n/generated.ts'
 
 test('generated module namespaces support additional registered languages and source fallback', async () => {
   const locales = ['zh-CN', 'en-US', 'ja-JP']

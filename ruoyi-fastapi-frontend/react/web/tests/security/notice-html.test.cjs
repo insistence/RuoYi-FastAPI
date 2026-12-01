@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict')
+const { stripTypeScriptTypes } = require('node:module')
 const { readFileSync } = require('node:fs')
 const { resolve } = require('node:path')
 const { test } = require('node:test')
@@ -7,18 +8,20 @@ const { JSDOM } = require('jsdom')
 
 for (const framework of ['vue2', 'vue3', 'react']) {
   test(`${framework} notice HTML removes active content and keeps rich text`, () => {
-    const source = readFileSync(
-      resolve(__dirname, `../../../../${framework}/web/src/utils/noticeHtml.js`),
+    const raw = readFileSync(
+      resolve(__dirname, `../../../../${framework}/web/src/utils/noticeHtml.ts`),
       'utf8'
     )
+    const source = stripTypeScriptTypes(raw)
       .replace("import createDOMPurify from 'dompurify'", '')
       .replace('export function', 'function')
     const window = new JSDOM('').window
     const sanitize = new Function(
       'createDOMPurify',
       'window',
+      'HTMLElement',
       `${source}; return sanitizeNoticeHtml`
-    )(createDOMPurify, window)
+    )(createDOMPurify, window, window.HTMLElement)
     const clean = sanitize(
       '<h2>标题</h2><p><strong>重点</strong></p><img src="/safe.png" onerror="alert(1)"><script>alert(1)</script><svg onload="alert(1)"></svg><a href="jav&#x61;script:alert(1)">x</a><img src="data:text/html,x">'
     )

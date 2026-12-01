@@ -3,7 +3,7 @@ const test = require('node:test')
 const path = require('node:path')
 const { loadModule } = require('../support/load-module.cjs')
 const { checkAuthCenterAccess } = loadModule(
-  path.resolve(__dirname, '../../src/utils/authCenterAccess.js')
+  path.resolve(__dirname, '../../src/utils/authCenterAccess.ts')
 )
 
 test('公共认证页面按最新开关准入，故障拒绝进入且错误页保持可访问', async () => {

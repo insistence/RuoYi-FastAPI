@@ -14,10 +14,11 @@
   </el-image>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import { isExternal } from '@/utils/validate'
 
-export default {
+export default defineComponent({
   name: 'ImagePreview',
   props: {
     src: {
@@ -49,7 +50,7 @@ export default {
         return
       }
       let real_src_list = this.src.split(',')
-      let srcList = []
+      const srcList: string[] = []
       real_src_list.forEach((item) => {
         if (isExternal(item)) {
           return srcList.push(item)
@@ -65,7 +66,7 @@ export default {
       return typeof this.height == 'string' ? this.height : `${this.height}px`
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

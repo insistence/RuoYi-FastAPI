@@ -1,14 +1,12 @@
-<script setup>
+<script setup lang="ts">
+import tab from '@/plugins/tab'
 import config from './config'
 import { getToken } from '@/utils/auth'
 import { useConfigStore } from '@/store'
-import { getCurrentInstance } from 'vue'
 import { onLaunch, onShow } from '@dcloudio/uni-app'
 
 import { i18n, refreshDeviceLocale } from '@/i18n'
 import { refreshDeviceTimezone } from '@/utils/time'
-
-const { proxy } = getCurrentInstance()
 
 onLaunch(() => {
   i18n.initialize(Boolean(getToken()))
@@ -36,7 +34,7 @@ function initConfig() {
 
 function checkLogin() {
   if (!getToken()) {
-    proxy.$tab.reLaunch('/pages/login')
+    tab.reLaunch('/pages/login')
   }
 }
 </script>

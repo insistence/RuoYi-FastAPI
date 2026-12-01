@@ -1,18 +1,19 @@
 <template>
-  <view v-if="params.url">
+  <view v-if="url">
     <web-view
       :webview-styles="webviewStyles"
-      :src="`${params.url}`"
+      :src="url"
     ></web-view>
   </view>
 </template>
 
-<script>
+<script lang="ts">
+import Vue from 'vue'
 import { resolveWebviewUrl } from '@/utils/webview'
-export default {
+export default Vue.extend({
   data() {
     return {
-      params: {},
+      url: '',
       webviewStyles: {
         progress: {
           color: '#FF3333',
@@ -26,13 +27,13 @@ export default {
       default: null,
     },
   },
-  onLoad(event) {
-    this.params = { ...event, url: resolveWebviewUrl(event.url) }
+  onLoad(event: { url?: string; title?: string } = {}) {
+    this.url = resolveWebviewUrl(event.url)
     if (event.title) {
       uni.setNavigationBarTitle({
         title: event.title,
       })
     }
   },
-}
+})
 </script>

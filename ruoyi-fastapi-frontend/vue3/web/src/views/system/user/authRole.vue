@@ -109,75 +109,76 @@
   </div>
 </template>
 
-<script setup name="AuthRole">
+<script setup lang="ts" name="AuthRole">
+import type { TableInstance } from 'element-plus'
+import type { User, SelectedRole } from '@/types/api/system/user.types'
+import modal from '@/plugins/modal'
+import tab from '@/plugins/tab'
 import { t } from '@/i18n/adapter'
 import { getAuthRole, updateAuthRole } from '@/api/system/user'
 
 const route = useRoute()
-const { proxy } = getCurrentInstance()
+const roleRef = ref<TableInstance>()
 
 const loading = ref(true)
 const total = ref(0)
 const pageNum = ref(1)
 const pageSize = ref(10)
-const roleIds = ref([])
-const roles = ref([])
-const form = ref({
-  nickName: undefined,
-  userName: undefined,
-  userId: undefined,
-})
+const roleIds = ref<number[]>([])
+const roles = ref<SelectedRole[]>([])
+const form = ref<Partial<User>>({})
 
 /** 单击选中行数据 */
-function clickRow(row) {
+function clickRow(row: SelectedRole) {
   if (checkSelectable(row)) {
-    proxy.$refs['roleRef'].toggleRowSelection(row)
+    roleRef.value?.toggleRowSelection(row)
   }
 }
 
 /** 多选框选中数据 */
-function handleSelectionChange(selection) {
-  roleIds.value = selection.map((item) => item.roleId)
+function handleSelectionChange(selection: SelectedRole[]) {
+  roleIds.value = selection.map((item) => item.roleId).filter((id) => id != null)
 }
 
 /** 保存选中的数据编号 */
-function getRowKey(row) {
-  return row.roleId
+function getRowKey(row: SelectedRole) {
+  return String(row.roleId ?? row.roleKey)
 }
 
 // 检查角色状态
-function checkSelectable(row) {
+function checkSelectable(row: SelectedRole) {
   return row.status === '0' ? true : false
 }
 
 /** 关闭按钮 */
 function close() {
   const obj = { path: '/system/user' }
-  proxy.$tab.closeOpenPage(obj)
+  tab.closeOpenPage(obj)
 }
 
 /** 提交按钮 */
 function submitForm() {
   const userId = form.value.userId
+  if (userId == null) return
   const rIds = roleIds.value.join(',')
   updateAuthRole({ userId: userId, roleIds: rIds }).then(() => {
-    proxy.$modal.msgSuccess(t('system:authorizedSuccessfully'))
+    modal.msgSuccess(t('system:authorizedSuccessfully'))
     close()
   })
 }
 
 ;(() => {
   const userId = route.params && route.params.userId
-  if (userId) {
+  if (typeof userId === 'string') {
     loading.value = true
     getAuthRole(userId).then((response) => {
-      form.value = response.user
-      roles.value = response.roles
+      form.value = response.user ?? {}
+      roles.value = response.roles.filter((role) => role !== null)
       total.value = roles.value.length
       nextTick(() => {
         roles.value.forEach((row) => {
           if (row.flag) {
-            proxy.$refs['roleRef'].toggleRowSelection(row)
+            roleRef.value?.toggleRowSelection(row)
           }
         })
       })

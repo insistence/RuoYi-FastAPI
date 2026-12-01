@@ -164,38 +164,46 @@
     />
     <select-user
       ref="selectRef"
-      :roleId="queryParams.roleId"
+      :roleId="queryParams.roleId ?? undefined"
       @ok="handleQuery"
     />
   </div>
 </template>
 
-<script setup name="AuthUser">
+<script setup lang="ts" name="AuthUser">
+import type { FormInstance } from 'element-plus'
+import type { User, UserRow, UserRolePageQuery } from '@/types/api/system/user.types'
+import modal from '@/plugins/modal'
+import { useDict } from '@/utils/dict'
 import { t } from '@/i18n/adapter'
-import selectUser from './selectUser'
+import selectUser from './selectUser.vue'
+import tab from '@/plugins/tab'
 import { allocatedUserList, authUserCancel, authUserCancelAll } from '@/api/system/role'
 
 const route = useRoute()
-const { proxy } = getCurrentInstance()
-const { sys_normal_disable } = proxy.useDict('sys_normal_disable')
+const roleIdParam = route.params.roleId
+const { sys_normal_disable } = useDict('sys_normal_disable')
 
-const userList = ref([])
+const selectRef = ref<InstanceType<typeof selectUser>>()
+const queryRef = ref<FormInstance>()
+const userList = ref<User[]>([])
 const loading = ref(true)
 const showSearch = ref(true)
 const multiple = ref(true)
 const total = ref(0)
-const userIds = ref([])
+const userIds = ref<number[]>([])
 
-const queryParams = reactive({
+const queryParams = reactive<UserRolePageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
-  roleId: route.params.roleId,
+  roleId: typeof roleIdParam === 'string' && /^\d+$/.test(roleIdParam) ? roleIdParam : undefined,
   userName: undefined,
   phonenumber: undefined,
 })
 
 /** 查询授权用户列表 */
 function getList() {
+  if (queryParams.roleId == null) return
   loading.value = true
   allocatedUserList(queryParams).then((response) => {
     userList.value = response.rows
@@ -206,7 +214,7 @@ function getList() {
 // 返回按钮
 function handleClose() {
   const obj = { path: '/system/role' }
-  proxy.$tab.closeOpenPage(obj)
+  tab.closeOpenPage(obj)
 }
 /** 搜索按钮操作 */
 function handleQuery() {
@@ -215,43 +223,47 @@ function handleQuery() {
 }
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 // 多选框选中数据
-function handleSelectionChange(selection) {
+function handleSelectionChange(selection: User[]) {
   userIds.value = selection.map((item) => item.userId)
   multiple.value = !selection.length
 }
 /** 打开授权用户表弹窗 */
 function openSelectUser() {
-  proxy.$refs['selectRef'].show()
+  selectRef.value?.show()
 }
 /** 取消授权按钮操作 */
-function cancelAuthUser(row) {
-  proxy.$modal
+function cancelAuthUser(row: UserRow) {
+  const roleId = queryParams.roleId
+  const userId = row.userId
+  if (userId == null || roleId == null) return
+  modal
     .confirm(t('system:confirmation.revokeUser', { name: row.userName }))
     .then(function () {
-      return authUserCancel({ userId: row.userId, roleId: queryParams.roleId })
+      return authUserCancel({ userId, roleId })
     })
     .then(() => {
       getList()
-      proxy.$modal.msgSuccess(t('system:authorizationRevoked'))
+      modal.msgSuccess(t('system:authorizationRevoked'))
     })
     .catch(() => {})
 }
 /** 批量取消授权按钮操作 */
 function cancelAuthUserAll() {
   const roleId = queryParams.roleId
+  if (roleId == null) return
   const uIds = userIds.value.join(',')
-  proxy.$modal
+  modal
     .confirm(t('system:revokeAuthorizationForTheSelectedUsers'))
     .then(function () {
       return authUserCancelAll({ roleId: roleId, userIds: uIds })
     })
     .then(() => {
       getList()
-      proxy.$modal.msgSuccess(t('system:authorizationRevoked'))
+      modal.msgSuccess(t('system:authorizationRevoked'))
     })
     .catch(() => {})
 }

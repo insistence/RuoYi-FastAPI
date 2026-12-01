@@ -76,19 +76,21 @@
   </view>
 </template>
 
-<script>
+<script lang="ts">
+import Vue from 'vue'
 import { t } from '@/i18n/adapter'
 
+import type { UpdateUserProfile } from '@/types/api/system/user.types'
 import { getUserProfile, updateUserProfile } from '@/api/system/user'
 
-export default {
+export default Vue.extend({
   data() {
     return {
       user: {
         nickName: '',
         phonenumber: '',
         email: '',
-        sex: '',
+        sex: null as UpdateUserProfile['sex'],
       },
     }
   },
@@ -97,11 +99,11 @@ export default {
       return [
         {
           text: t('system:user.male'),
-          value: '0',
+          value: '0' as const,
         },
         {
           text: t('system:user.female'),
-          value: '1',
+          value: '1' as const,
         },
       ]
     },
@@ -112,8 +114,14 @@ export default {
   methods: {
     getUser() {
       getUserProfile().then((response) => {
+        if (!response.data) return
         const { nickName, phonenumber, email, sex } = response.data
-        this.user = { nickName, phonenumber, email, sex }
+        this.user = {
+          nickName: nickName ?? '',
+          phonenumber: phonenumber ?? '',
+          email: email ?? '',
+          sex,
+        }
       })
     },
     submit() {
@@ -138,7 +146,7 @@ export default {
         return
       }
 
-      updateUserProfile(this.user).then((response) => {
+      updateUserProfile(this.user).then(() => {
         this.$modal.msgSuccess(t('common:updateSuccess'))
         setTimeout(() => {
           this.$tab.navigateBack()
@@ -146,7 +154,7 @@ export default {
       })
     },
   },
-}
+})
 </script>
 
 <style>

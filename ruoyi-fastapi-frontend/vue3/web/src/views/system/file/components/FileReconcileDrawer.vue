@@ -59,7 +59,8 @@
       <div class="reconcile-toolbar__actions">
         <span class="mr8">{{ $t('files:verifySHA256') }}</span>
         <el-switch
-          v-model="checkHash"
+          :model-value="checkHash"
+          @update:model-value="checkHash = $event === true"
           class="mr12"
         />
         <el-button
@@ -76,7 +77,8 @@
     </div>
 
     <el-tabs
-      v-model="activeTab"
+      :model-value="activeTab"
+      @update:model-value="activeTab = String($event)"
       @tab-change="handleTabChange"
     >
       <el-tab-pane
@@ -302,7 +304,7 @@
                   <el-dropdown
                     trigger="click"
                     :disabled="stats.latestRun?.status === 'running'"
-                    @command="handleCommand($event, scope.row)"
+                    @command="handleCommand($event, scope.row as FileReconcileIssue)"
                   >
                     <el-button
                       link
@@ -457,8 +459,8 @@
     append-to-body
   >
     <el-alert
-      v-if="actionDescriptions[handleForm.action]"
-      :title="actionDescriptions[handleForm.action]"
+      v-if="handleForm.action && actionDescriptions[handleForm.action]"
+      :title="handleForm.action && actionDescriptions[handleForm.action]"
       :type="dangerousActions.includes(handleForm.action) ? 'warning' : 'info'"
       :closable="false"
       show-icon
@@ -510,7 +512,15 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { FormInstance, FormRules } from 'element-plus'
+import type {
+  FileReconcileIssue,
+  FileReconcileRun,
+  FileReconcileStats,
+  FileReconcileIssuePageQuery,
+  FileReconcileAction,
+} from '@/types/api/system/file.types'
 import { t } from '@/i18n/adapter'
 import {
   getFileReconcileStats,
@@ -521,8 +531,8 @@ import {
 } from '@/api/system/file'
 import { formatFileSize } from './fileFormatters'
 
-const emit = defineEmits(['refresh'])
-const { proxy } = getCurrentInstance()
+const emit = defineEmits<{ refresh: [] }>()
+const proxy = getCurrentInstance()!.proxy!
 const visible = ref(false)
 const activeTab = ref('issues')
 const issueLoading = ref(false)
@@ -530,17 +540,17 @@ const runLoading = ref(false)
 const scanning = ref(false)
 const handling = ref(false)
 const checkHash = ref(false)
-const issueList = ref([])
-const runList = ref([])
+const issueList = ref<FileReconcileIssue[]>([])
+const runList = ref<FileReconcileRun[]>([])
 const issueTotal = ref(0)
 const runTotal = ref(0)
-const issueQueryRef = ref()
-const handleFormRef = ref()
+const issueQueryRef = ref<FormInstance>()
+const handleFormRef = ref<FormInstance>()
 const handleOpen = ref(false)
-const currentIssueId = ref()
-let pollTimer
+const currentIssueId = ref<number>()
+let pollTimer: ReturnType<typeof setInterval> | undefined
 
-const stats = reactive({
+const stats = reactive<FileReconcileStats>({
   openCount: 0,
   criticalCount: 0,
   warningCount: 0,
@@ -548,7 +558,7 @@ const stats = reactive({
   quarantinedCount: 0,
   latestRun: undefined,
 })
-const issueQuery = reactive({
+const issueQuery = reactive<FileReconcileIssuePageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   keyword: undefined,
@@ -560,12 +570,16 @@ const runQuery = reactive({
   pageNum: 1,
   pageSize: 10,
 })
-const handleForm = reactive({
+const handleForm = reactive<{
+  action: FileReconcileAction | ''
+  reason: string
+  originalName: string
+}>({
   action: '',
   reason: '',
   originalName: '',
 })
-const handleRules = {
+const handleRules: FormRules = {
   reason: [
     {
       required: true,
@@ -651,7 +665,7 @@ const issueTypeOptions = [
   },
 ]
 const dangerousActions = ['delete_quarantine', 'accept_current', 'register_orphan']
-const actionDescriptions = {
+const actionDescriptions: Record<FileReconcileAction, string> = {
   get ignore() {
     return t('files:keepThisIssueWithoutCountingItAsPendingItCan')
   },
@@ -751,13 +765,13 @@ function resetIssueQuery() {
   getIssueList()
 }
 
-function handleTabChange(tabName) {
+function handleTabChange(tabName: string | number) {
   if (tabName === 'runs') {
     getRunList()
   }
 }
 
-function handleCommand(action, row) {
+function handleCommand(action: FileReconcileAction, row: FileReconcileIssue) {
   currentIssueId.value = row.issueId
   Object.assign(handleForm, {
     action,
@@ -770,7 +784,7 @@ function handleCommand(action, row) {
 
 function submitHandle() {
   handleFormRef.value?.validate((valid) => {
-    if (!valid) return
+    if (!valid || currentIssueId.value == null || !handleForm.action) return
     handling.value = true
     handleFileReconcileIssue(currentIssueId.value, {
       action: handleForm.action,
@@ -803,19 +817,19 @@ function handleClosed() {
   handleOpen.value = false
 }
 
-function formatLocation(root, key) {
+function formatLocation(root?: string | null, key?: string | null) {
   return root && key ? `${root}:${key}` : '-'
 }
 
-function formatOptionalSize(size) {
+function formatOptionalSize(size?: number | null) {
   return size === null || size === undefined ? '-' : formatFileSize(size)
 }
 
-function issueTypeLabel(type) {
+function issueTypeLabel(type: string) {
   return issueTypeOptions.find((item) => item.value === type)?.label || type
 }
 
-function severityLabel(severity) {
+function severityLabel(severity: FileReconcileIssue['severity']) {
   return (
     {
       get critical() {
@@ -831,11 +845,11 @@ function severityLabel(severity) {
   )
 }
 
-function severityTagType(severity) {
-  return { critical: 'danger', warning: 'warning', info: 'info' }[severity] || 'info'
+function severityTagType(severity: FileReconcileIssue['severity']) {
+  return ({ critical: 'danger', warning: 'warning', info: 'info' } as const)[severity] || 'info'
 }
 
-function issueStatusLabel(status) {
+function issueStatusLabel(status: FileReconcileIssue['status']) {
   return (
     {
       get open() {
@@ -854,18 +868,21 @@ function issueStatusLabel(status) {
   )
 }
 
-function issueStatusType(status) {
+function issueStatusType(status: FileReconcileIssue['status']) {
   return (
-    {
-      open: 'danger',
-      ignored: 'info',
-      quarantined: 'warning',
-      resolved: 'success',
-    }[status] || 'info'
+    (
+      {
+        open: 'danger',
+        ignored: 'info',
+        quarantined: 'warning',
+        resolved: 'success',
+      } as const
+    )[status] || 'info'
   )
 }
 
-function runStatusLabel(status) {
+function runStatusLabel(status?: FileReconcileRun['status']) {
+  if (!status) return t('files:notRunYet')
   return (
     {
       get running() {
@@ -881,17 +898,20 @@ function runStatusLabel(status) {
   )
 }
 
-function runStatusType(status) {
+function runStatusType(status?: FileReconcileRun['status']) {
+  if (!status) return 'info'
   return (
-    {
-      running: 'warning',
-      completed: 'success',
-      failed: 'danger',
-    }[status] || 'info'
+    (
+      {
+        running: 'warning',
+        completed: 'success',
+        failed: 'danger',
+      } as const
+    )[status] || 'info'
   )
 }
 
-function actionLabel(action) {
+function actionLabel(action: FileReconcileAction | '') {
   return (
     {
       get ignore() {
@@ -924,7 +944,7 @@ function actionLabel(action) {
       get register_orphan() {
         return t('files:registerOrphanedFile')
       },
-    }[action] || action
+    }[action as FileReconcileAction] || action
   )
 }
 

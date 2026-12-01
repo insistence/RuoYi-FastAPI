@@ -108,12 +108,19 @@
   </el-dialog>
 </template>
 
-<script>
+<script lang="ts">
+import type { FileInfoDisplay } from '@/types/api/system/file.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { accessTypeLabel, formatFileSize, statusLabel, storageStatusLabel } from './fileFormatters'
 
-export default {
+function uploaderAccessEnabled(flag: unknown): boolean {
+  return flag === '1' || flag === true
+}
+
+export default defineComponent({
   name: 'FileDetailDialog',
   props: {
     open: {
@@ -130,7 +137,7 @@ export default {
       get() {
         return this.open
       },
-      set(value) {
+      set(value: boolean) {
         this.$emit('update:open', value)
       },
     },
@@ -140,15 +147,14 @@ export default {
     formatFileSize,
     statusLabel,
     storageStatusLabel,
-    uploaderPermissionLabel(file) {
+    uploaderPermissionLabel(file: Partial<FileInfoDisplay>) {
       if (file.accessType !== 'private') {
         return t('file:messages.publicFilesDoNotRequireIndividualPermissions')
       }
       if (!file.uploadUserId) {
         return t('file:messages.uploaderNotRecorded')
       }
-      const accessEnabled =
-        file.uploaderAccessEnabled === '1' || file.uploaderAccessEnabled === true
+      const accessEnabled = uploaderAccessEnabled(file.uploaderAccessEnabled)
       if (file.uploadUserId === file.ownerUserId) {
         return accessEnabled
           ? t('file:messages.legacyAccessRetainedAlsoTheOwner')
@@ -158,14 +164,14 @@ export default {
         ? t('file:messages.retainedAnExplicitDenyTakesPrecedence')
         : t('file:messages.removedUploadingTheFileNoLongerGrantsAccess')
     },
-    uploaderPermissionTagType(file) {
-      if (file.uploaderAccessEnabled !== '1' && file.uploaderAccessEnabled !== true) {
+    uploaderPermissionTagType(file: Partial<FileInfoDisplay>) {
+      if (!uploaderAccessEnabled(file.uploaderAccessEnabled)) {
         return 'info'
       }
       return file.uploadUserId === file.ownerUserId ? 'primary' : 'warning'
     },
   },
-}
+})
 </script>
 
 <style scoped>

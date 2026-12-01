@@ -55,23 +55,26 @@
   </el-form>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { useLocaleForm } from '@/composables/useLocaleForm'
+import type { FormInstance, FormItemRule } from 'element-plus'
+import modal from '@/plugins/modal'
+import tab from '@/plugins/tab'
 import { t } from '@/i18n/adapter'
 import { usePasswordRule } from '@/utils/passwordRule'
 import { updateUserPwd } from '@/api/system/user'
 
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.pwdRef))
+const pwdRef = ref<FormInstance>()
+useLocaleForm(pwdRef)
 const { infoPwdValidator } = usePasswordRule()
 
 const user = reactive({
-  oldPassword: undefined,
-  newPassword: undefined,
-  confirmPassword: undefined,
+  oldPassword: '',
+  newPassword: '',
+  confirmPassword: '',
 })
 
-const equalToPassword = (rule, value, callback) => {
+const equalToPassword: FormItemRule['validator'] = (_rule, value, callback) => {
   if (user.newPassword !== value) {
     callback(new Error(t('auth:register.passwordMismatch')))
   } else {
@@ -102,16 +105,16 @@ const rules = ref({
 
 /** 提交按钮 */
 function submit() {
-  proxy.$refs.pwdRef.validate((valid) => {
+  pwdRef.value?.validate((valid) => {
     if (valid) {
       updateUserPwd(user.oldPassword, user.newPassword).then(() => {
-        proxy.$modal.msgSuccess(t('system:updatedSuccessfully'))
+        modal.msgSuccess(t('system:updatedSuccessfully'))
       })
     }
   })
 }
 /** 关闭按钮 */
 function close() {
-  proxy.$tab.closePage()
+  tab.closePage()
 }
 </script>

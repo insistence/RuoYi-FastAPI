@@ -65,8 +65,8 @@
 
         <!-- 数据列表 -->
         <div
-          v-for="item in dataList"
-          :key="item.dictCode"
+          v-for="(item, index) in dataList"
+          :key="item.dictCode ?? index"
           class="dict-item"
         >
           <div class="dict-cell">
@@ -74,7 +74,7 @@
             <div class="dict-cell-val">
               <el-tag
                 v-if="item.listClass && item.listClass !== 'default'"
-                :type="item.listClass === 'primary' ? undefined : item.listClass"
+                :type="tagType(item.listClass)"
                 size="small"
                 >{{ resolveText(item.dictLabel, item.dictLabelI18n) }}</el-tag
               >
@@ -102,19 +102,21 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { resolveText } from '@/i18n/adapter'
+import { computed, ref, watch, type PropType } from 'vue'
+import type { DictData, DictType } from '@/types/api/system/dict.types'
 import { listData } from '@/api/system/dict/data'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
-  row: { type: Object, default: () => ({}) },
+  row: { type: Object as PropType<DictType>, default: () => ({}) },
 })
 
-defineEmits(['update:visible'])
+defineEmits<{ 'update:visible': [value: boolean] }>()
 
 const loading = ref(false)
-const dataList = ref([])
+const dataList = ref<DictData[]>([])
 
 const normalCount = computed(() => dataList.value.filter((r) => r.status === '0').length)
 const disabledCount = computed(() => dataList.value.filter((r) => r.status !== '0').length)
@@ -129,6 +131,11 @@ watch(
     }
   }
 )
+
+function tagType(value: DictData['listClass']) {
+  if (value === 'success' || value === 'info' || value === 'warning' || value === 'danger')
+    return value
+}
 
 function loadData() {
   if (!props.row?.dictType) return

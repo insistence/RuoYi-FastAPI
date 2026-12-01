@@ -195,29 +195,27 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import Radar from './Radar.vue'
 import { t } from '@/i18n/adapter'
 import { Avatar, Button, Card, Col, List, Row, Statistic } from 'ant-design-vue'
 import 'ant-design-vue/dist/antd.css'
-import Vue from 'vue'
-
-Vue.component(Avatar.name, Avatar)
-Vue.component(Button.name, Button)
-Vue.component(Card.name, Card)
-Vue.component(Card.Grid.name, Card.Grid)
-Vue.component(Card.Meta.name, Card.Meta)
-Vue.component(Col.name, Col)
-Vue.component(List.name, List)
-Vue.component(List.Item.name, List.Item)
-Vue.component(List.Item.Meta.name, List.Item.Meta)
-Vue.component(Row.name, Row)
-Vue.component(Statistic.name, Statistic)
-
-export default {
+export default defineComponent({
   name: 'DashBoard',
   components: {
     Radar,
+    AAvatar: Avatar,
+    AButton: Button,
+    ACard: Card,
+    ACardGrid: Card.Grid,
+    ACardMeta: Card.Meta,
+    ACol: Col,
+    AList: List,
+    AListItem: List.Item,
+    AListItemMeta: List.Item.Meta,
+    ARow: Row,
+    AStatistic: Statistic,
   },
   data() {
     return {
@@ -596,7 +594,7 @@ export default {
       this.radarLoading = false
     }, 1000)
   },
-}
+})
 </script>
 
 <style lang="less" scoped>

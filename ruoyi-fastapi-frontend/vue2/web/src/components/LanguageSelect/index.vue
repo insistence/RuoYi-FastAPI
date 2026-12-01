@@ -34,11 +34,12 @@
   </el-dropdown>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import { i18n } from '@/i18n'
 import { saveLocale } from '@/i18n/preference'
 
-export default {
+export default defineComponent({
   name: 'LanguageSelect',
   data() {
     return {
@@ -54,7 +55,7 @@ export default {
     },
   },
   methods: {
-    async handleLanguageChange(value) {
+    async handleLanguageChange(value: string) {
       if (this.busy || (i18n.accountId !== null && value === this.$locale.preference)) return
       this.busy = true
       try {
@@ -66,7 +67,7 @@ export default {
       }
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

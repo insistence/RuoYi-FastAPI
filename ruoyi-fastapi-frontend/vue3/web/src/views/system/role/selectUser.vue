@@ -126,25 +126,28 @@
   </el-dialog>
 </template>
 
-<script setup name="SelectUser">
+<script setup lang="ts" name="SelectUser">
+import type { FormInstance, TableInstance } from 'element-plus'
+import type { User, UserRolePageQuery } from '@/types/api/system/user.types'
+import modal from '@/plugins/modal'
+import { useDict } from '@/utils/dict'
 import { t } from '@/i18n/adapter'
 import { authUserSelectAll, unallocatedUserList } from '@/api/system/role'
 
 const props = defineProps({
-  roleId: {
-    type: [Number, String],
-  },
+  roleId: [String, Number],
 })
 
-const { proxy } = getCurrentInstance()
-const { sys_normal_disable } = proxy.useDict('sys_normal_disable')
+const { sys_normal_disable } = useDict('sys_normal_disable')
 
-const userList = ref([])
+const refTable = ref<TableInstance>()
+const queryRef = ref<FormInstance>()
+const userList = ref<User[]>([])
 const visible = ref(false)
 const total = ref(0)
-const userIds = ref([])
+const userIds = ref<number[]>([])
 
-const queryParams = reactive({
+const queryParams = reactive<UserRolePageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   roleId: undefined,
@@ -154,16 +157,17 @@ const queryParams = reactive({
 
 // 显示弹框
 function show() {
+  if (props.roleId == null) return
   queryParams.roleId = props.roleId
   getList()
   visible.value = true
 }
 /**选择行 */
-function clickRow(row) {
-  proxy.$refs['refTable'].toggleRowSelection(row)
+function clickRow(row: User) {
+  refTable.value?.toggleRowSelection(row)
 }
 // 多选框选中数据
-function handleSelectionChange(selection) {
+function handleSelectionChange(selection: User[]) {
   userIds.value = selection.map((item) => item.userId)
 }
 // 查询表数据
@@ -180,20 +184,21 @@ function handleQuery() {
 }
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
-const emit = defineEmits(['ok'])
+const emit = defineEmits<{ ok: [] }>()
 /** 选择授权用户操作 */
 function handleSelectUser() {
   const roleId = queryParams.roleId
+  if (roleId == null) return
   const uIds = userIds.value.join(',')
   if (uIds == '') {
-    proxy.$modal.msgError(t('system:selectUsersToAssign'))
+    modal.msgError(t('system:selectUsersToAssign'))
     return
   }
   authUserSelectAll({ roleId: roleId, userIds: uIds }).then((res) => {
-    proxy.$modal.msgSuccess(res.msg)
+    modal.msgSuccess(res.msg)
     visible.value = false
     emit('ok')
   })

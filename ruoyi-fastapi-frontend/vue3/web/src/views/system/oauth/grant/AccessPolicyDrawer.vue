@@ -142,6 +142,7 @@
       >
         <template #default="scope">{{ parseTime(scope.row.updateTime) || '—' }}</template>
       </el-table-column>
+      <!-- @vue-generic {AccessPolicy} -->
       <el-table-column
         :label="$t('system:actions')"
         width="110"
@@ -261,21 +262,26 @@
   </el-drawer>
 </template>
 
-<script setup name="OAuthAccessPolicyDrawer">
+<script setup lang="ts" name="OAuthAccessPolicyDrawer">
+import { reactive, ref, useTemplateRef, nextTick } from 'vue'
+import type { FormInstance } from 'element-plus'
+import type { AccessPolicy, AccessPolicyPageQuery } from '@/types/api/system/oauthSession.types'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import { listOAuthAccessPolicies, setOAuthClientAccess } from '@/api/system/oauthSession'
 
 const visible = defineModel({ type: Boolean, default: false })
 const emit = defineEmits(['changed'])
-const { proxy } = getCurrentInstance()
-const rows = ref([])
+const queryRef = useTemplateRef<FormInstance>('queryRef')
+const accessRef = useTemplateRef<FormInstance>('accessRef')
+const rows = ref<AccessPolicy[]>([])
 const total = ref(0)
 const loading = ref(false)
 const accessOpen = ref(false)
 const accessBlocked = ref(true)
 const creating = ref(false)
 const saving = ref(false)
-const queryParams = reactive({
+const queryParams = reactive<AccessPolicyPageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   userId: undefined,
@@ -336,12 +342,12 @@ function handleQuery() {
 
 /** 清空查询条件 */
 function resetQuery() {
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
 /** 打开新增或变更访问策略的确认表单 */
-function openAccess(row) {
+function openAccess(row?: AccessPolicy) {
   creating.value = !row
   accessBlocked.value = !row || row.accessStatus !== 'blocked'
   Object.assign(accessForm, {
@@ -350,12 +356,12 @@ function openAccess(row) {
     reason: '',
   })
   accessOpen.value = true
-  nextTick(() => proxy.$refs.accessRef?.clearValidate())
+  nextTick(() => accessRef.value?.clearValidate())
 }
 
 /** 提交独立访问策略并同步授权列表 */
 async function saveAccess() {
-  if (saving.value || !(await proxy.$refs.accessRef.validate().catch(() => false))) {
+  if (saving.value || !(await accessRef.value?.validate().catch(() => false))) {
     return
   }
   saving.value = true
@@ -364,7 +370,7 @@ async function saveAccess() {
       blocked: accessBlocked.value,
       reason: accessForm.reason.trim(),
     })
-    proxy.$modal.msgSuccess(
+    modal.msgSuccess(
       accessBlocked.value
         ? t('oauth:grant.theUserHasBeenBlockedFromThisApplication')
         : t('oauth:grant.accessRestrictionRemoved')

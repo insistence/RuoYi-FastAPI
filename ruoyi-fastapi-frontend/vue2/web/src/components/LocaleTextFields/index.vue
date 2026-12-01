@@ -38,13 +38,14 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import { meta } from '@/i18n/registry'
-import { DATA_SOURCE_LOCALE } from '@/i18n/runtime.mjs'
+import { DATA_SOURCE_LOCALE } from '@/i18n/runtime'
 
 const locales = meta.locales.filter((entry) => entry.enabled && entry.code !== DATA_SOURCE_LOCALE)
 
-export default {
+export default defineComponent({
   name: 'LocaleTextFields',
   props: {
     value: { type: Object, default: () => ({}) },
@@ -60,12 +61,12 @@ export default {
     },
   },
   methods: {
-    fieldValue(locale) {
+    fieldValue(locale: string) {
       return Object.prototype.hasOwnProperty.call(this.patch, locale)
         ? this.patch[locale] || ''
         : this.value?.[locale] || ''
     },
-    update(locale, value) {
+    update(locale: string, value: string) {
       const next = { ...this.patch }
       const translation = value.trim() ? value : ''
       if (translation === (this.value?.[locale] || '')) delete next[locale]
@@ -73,7 +74,7 @@ export default {
       this.$emit('input', next)
     },
   },
-}
+})
 </script>
 
 <style scoped>

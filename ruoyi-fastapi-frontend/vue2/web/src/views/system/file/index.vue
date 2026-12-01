@@ -89,7 +89,7 @@
           plain
           size="mini"
           icon="el-icon-timer"
-          @click="$refs.retentionPolicyDrawer.open()"
+          @click="openFileRetentionPolicyDrawer"
           v-hasPermi="['system:file:edit']"
           >{{ $t('file:messages.policy') }}</el-button
         >
@@ -100,7 +100,7 @@
           plain
           size="mini"
           icon="el-icon-connection"
-          @click="$refs.reconcileDrawer.open()"
+          @click="openFileReconcileDrawer"
           v-hasPermi="['system:file:reconcile']"
           >{{ $t('file:messages.reconciliation') }}</el-button
         >
@@ -111,7 +111,7 @@
           plain
           size="mini"
           icon="el-icon-bell"
-          @click="$refs.retentionReminderDrawer.open()"
+          @click="openFileRetentionReminderDrawer"
           v-hasPermi="['system:file:list']"
           >{{ $t('file:messages.reminders') }}</el-button
         >
@@ -172,7 +172,11 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { FileInfoDisplay, FileStats, FileInfoPageQuery } from '@/types/api/system/file.types'
+import type { DeptTree } from '@/types/api/system/dept.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import {
@@ -196,7 +200,7 @@ import FileStatistics from './components/FileStatistics.vue'
 import FileTable from './components/FileTable.vue'
 import FileTransferDialog from './components/FileTransferDialog.vue'
 
-export default {
+export default defineComponent({
   name: 'File',
   components: {
     FileAclDrawer,
@@ -213,11 +217,11 @@ export default {
   },
   data() {
     return {
-      fileList: [],
+      fileList: [] as FileInfoDisplay[],
       loading: true,
       showSearch: true,
-      ids: [],
-      privateIds: [],
+      ids: [] as string[],
+      privateIds: [] as string[],
       activeMultiple: true,
       deleteMultiple: true,
       privateMultiple: true,
@@ -225,10 +229,10 @@ export default {
       purgeMultiple: true,
       selectedReferencedCount: 0,
       total: 0,
-      dateRange: [],
+      dateRange: [] as string[],
       detailOpen: false,
-      detail: {},
-      fileDeptOptions: [],
+      detail: {} as Partial<FileInfoDisplay>,
+      fileDeptOptions: [] as DeptTree[],
       fileStats: {
         totalCount: 0,
         totalSize: 0,
@@ -239,7 +243,7 @@ export default {
         expiredCount: 0,
         retentionExpiringCount: 0,
         aclExpiringCount: 0,
-      },
+      } as FileStats,
       queryParams: {
         pageNum: 1,
         pageSize: 10,
@@ -250,7 +254,7 @@ export default {
         ownerName: undefined,
         deptId: undefined,
         expirationStatus: undefined,
-      },
+      } as FileInfoPageQuery & { pageNum: number; pageSize: number },
     }
   },
   created() {
@@ -260,6 +264,17 @@ export default {
     })
   },
   methods: {
+    openFileRetentionReminderDrawer() {
+      ;(
+        this.$refs.retentionReminderDrawer as InstanceType<typeof FileRetentionReminderDrawer>
+      ).open()
+    },
+    openFileReconcileDrawer() {
+      ;(this.$refs.reconcileDrawer as InstanceType<typeof FileReconcileDrawer>).open()
+    },
+    openFileRetentionPolicyDrawer() {
+      ;(this.$refs.retentionPolicyDrawer as InstanceType<typeof FileRetentionPolicyDrawer>).open()
+    },
     /** 查询文件列表 */
     getList() {
       this.loading = true
@@ -287,52 +302,59 @@ export default {
       this.getList()
     },
     /** 多选框选中数据 */
-    handleSelectionChange(selection) {
-      this.ids = selection.map((item) => item.fileId)
+    handleSelectionChange(selection: FileInfoDisplay[]) {
+      this.ids = selection.map((item) => item.fileId).filter((id) => id != null)
       this.privateIds = selection
         .filter((item) => item.status === 'active' && item.accessType === 'private')
         .map((item) => item.fileId)
-      this.selectedReferencedCount = selection.filter((item) => item.referenceCount > 0).length
+      this.selectedReferencedCount = selection.filter(
+        (item) => (item.referenceCount || 0) > 0
+      ).length
       this.activeMultiple = !selection.length || selection.some((item) => item.status !== 'active')
       this.deleteMultiple = this.activeMultiple || this.selectedReferencedCount > 0
       this.privateMultiple = !this.privateIds.length
       this.restoreMultiple =
         !selection.length || selection.some((item) => item.status !== 'deleted')
       this.purgeMultiple =
-        !selection.length || selection.some((item) => !['deleted', 'purging'].includes(item.status))
+        !selection.length ||
+        selection.some((item) => !['deleted', 'purging'].includes(item.status || ''))
     },
     /** 查看文件详情 */
-    handleView(row) {
+    handleView(row: FileInfoDisplay) {
       getFile(row.fileId).then((response) => {
         this.detail = response.data
         this.detailOpen = true
       })
     },
     /** 下载文件 */
-    handleDownload(row) {
+    handleDownload(row: FileInfoDisplay) {
       const displayName = encodeURIComponent(row.storedName || 'file')
       this.$download.file(`/system/file/download/${row.fileId}/${displayName}`)
     },
     /** 查看文件业务引用 */
-    handleReference(row) {
-      this.$refs.referenceDrawer.open(row)
+    handleReference(row: FileInfoDisplay) {
+      ;(this.$refs.referenceDrawer as InstanceType<typeof FileReferenceDrawer>).open(row)
     },
     /** 配置文件访问权限 */
-    handleAcl(row) {
-      this.$refs.aclDrawer.open(row, this.ids, this.privateIds)
+    handleAcl(row?: FileInfoDisplay) {
+      ;(this.$refs.aclDrawer as InstanceType<typeof FileAclDrawer>).open(
+        row,
+        this.ids,
+        this.privateIds
+      )
     },
     /** 转移文件 */
-    handleTransfer(row) {
-      this.$refs.transferDialog.open(row, this.ids)
+    handleTransfer(row?: FileInfoDisplay) {
+      ;(this.$refs.transferDialog as InstanceType<typeof FileTransferDialog>).open(row, this.ids)
     },
     /** 查看文件访问审计 */
-    handleAudit(row) {
-      this.$refs.auditDrawer.open(row)
+    handleAudit(row: FileInfoDisplay) {
+      ;(this.$refs.auditDrawer as InstanceType<typeof FileAuditDrawer>).open(row)
     },
     /** 删除文件 */
-    handleDelete(row) {
+    handleDelete(row?: FileInfoDisplay) {
       const isSingle = row && row.fileId
-      if (isSingle && row.referenceCount > 0) {
+      if (isSingle && (row.referenceCount || 0) > 0) {
         this.$modal.msgWarning(
           t('file:messages.thisFileIsStillReferencedRemoveItsReferencesBeforeDeletingIt')
         )
@@ -358,7 +380,7 @@ export default {
         .catch(() => {})
     },
     /** 恢复文件 */
-    handleRestore(row) {
+    handleRestore(row?: FileInfoDisplay) {
       const isSingle = row && row.fileId
       const fileIds = isSingle ? row.fileId : this.ids
       const fileName = isSingle
@@ -374,7 +396,7 @@ export default {
         .catch(() => {})
     },
     /** 永久清理文件 */
-    handlePurge(row) {
+    handlePurge(row?: FileInfoDisplay) {
       const isSingle = row && row.fileId
       const fileIds = isSingle ? row.fileId : this.ids.join(',')
       const fileName = isSingle
@@ -390,5 +412,5 @@ export default {
         .catch(() => {})
     },
   },
-}
+})
 </script>

@@ -87,19 +87,20 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import { getNotice } from '@/api/system/notice'
 import { sanitizeNoticeHtml } from '@/utils/noticeHtml'
 
 const visible = ref(false)
 const loading = ref(false)
-const detail = ref(null)
+type NoticeDetail = Awaited<ReturnType<typeof getNotice>>['data']
+const detail = ref<NoticeDetail | null>(null)
 
 const safeContent = computed(() => sanitizeNoticeHtml(detail.value?.noticeContent))
 
 const isStatusNormal = computed(() => {
   const status = detail.value && detail.value.status
-  return status === '0' || status === 0
+  return status != null && String(status) === '0'
 })
 
 const hasContent = computed(() => {
@@ -107,9 +108,9 @@ const hasContent = computed(() => {
   return content != null && String(content).trim() !== ''
 })
 
-function open(payload) {
-  let id = null
-  let preset = null
+function open(payload: string | number | NoticeDetail) {
+  let id: string | number | null | undefined = null
+  let preset: NoticeDetail | null = null
   if (payload != null && typeof payload === 'object') {
     id = payload.noticeId
     if (payload.noticeContent != null) {

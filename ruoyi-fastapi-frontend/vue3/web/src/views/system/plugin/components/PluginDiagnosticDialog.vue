@@ -186,47 +186,32 @@
   </el-dialog>
 </template>
 
-<script setup name="PluginDiagnosticDialog">
+<script setup lang="ts" name="PluginDiagnosticDialog">
+import type { PluginDiagnosticPayload } from '@/types/api/system/plugin.operations'
 import { t } from '@/i18n/adapter'
 import { buildOperationValidationItems } from '@/utils/pluginPlanFormatter'
 import { computed } from 'vue'
 
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false,
-  },
-  title: {
-    type: String,
-    default: () => t('plugins:pluginDiagnostics'),
-  },
-  result: {
-    type: Object,
-    default: () => ({}),
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-  formatJson: {
-    type: Function,
-    required: true,
-  },
-  formatBoolean: {
-    type: Function,
-    required: true,
-  },
-  getValidationLevelLabel: {
-    type: Function,
-    required: true,
-  },
-  getValidationLevelTagType: {
-    type: Function,
-    required: true,
-  },
-})
+const props = withDefaults(
+  defineProps<{
+    modelValue?: boolean
+    title?: string
+    result?: PluginDiagnosticPayload
+    loading?: boolean
+    formatJson: (value: unknown) => string
+    formatBoolean: (value?: boolean | null) => string
+    getValidationLevelLabel: (level?: string | null) => string
+    getValidationLevelTagType: (level?: string | null) => 'danger' | 'warning' | 'info'
+  }>(),
+  {
+    modelValue: false,
+    title: () => t('plugins:pluginDiagnostics'),
+    result: () => ({}),
+    loading: false,
+  }
+)
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 
 const health = computed(() => props.result.health || null)
 const diagnose = computed(() => (props.result.info || props.result.check ? props.result : null))

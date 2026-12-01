@@ -89,13 +89,22 @@ class DynamicResponseModel(ResponseBaseModel, Generic[T]):
         )
 
 
-class PageModel(CamelModel, Generic[T]):
-    """分页模型。"""
+class RowsModel(CamelModel, Generic[T]):
+    """包含记录列表和总数的查询结果。"""
 
     rows: list[T] = Field(description='记录列表')
+    total: int = Field(description='总记录数')
+
+
+class RowsResponseModel(RowsModel[T], ResponseBaseModel, Generic[T]):
+    """仅返回记录列表和总数的成功响应。"""
+
+
+class PageModel(RowsModel[T], Generic[T]):
+    """分页模型。"""
+
     page_num: int = Field(description='当前页码')
     page_size: int = Field(description='每页记录数')
-    total: int = Field(description='总记录数')
     has_next: bool = Field(description='是否有下一页')
 
 

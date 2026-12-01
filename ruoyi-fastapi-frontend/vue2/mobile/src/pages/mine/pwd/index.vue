@@ -51,12 +51,13 @@
   </view>
 </template>
 
-<script>
+<script lang="ts">
+import Vue from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { updateUserPwd } from '@/api/system/user'
 
-export default {
+export default Vue.extend({
   data() {
     return {
       user: {
@@ -97,5 +98,5 @@ export default {
       })
     },
   },
-}
+})
 </script>

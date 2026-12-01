@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
-import { createLocaleRuntime, createLocaleRegistry } from '../../src/i18n/runtime.mjs'
+import { createLocaleRuntime, createLocaleRegistry } from '../../src/i18n/runtime.ts'
 
 const meta = JSON.parse(readFileSync(new URL('../../src/i18n/locale-meta.json', import.meta.url)))
 const resources = {

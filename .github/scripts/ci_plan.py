@@ -202,7 +202,8 @@ def write_outputs(plan: dict[str, Any]) -> None:
     payload = {
         **plan['required'],
         **{key: value for key, value in plan.items() if key not in ('required', 'paths')},
-        'plan_json': plan,
+        # 最终门禁只读取分类要求。完整路径列表留在日志中，避免超出环境变量长度限制。
+        'plan_json': {'required': plan['required']},
     }
     if output := os.environ.get('GITHUB_OUTPUT'):
         with Path(output).open('a', encoding='utf-8') as stream:

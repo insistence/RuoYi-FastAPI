@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
@@ -7,19 +6,18 @@ import { test } from 'node:test'
 const require = createRequire(import.meta.url)
 const Vue = require('vue')
 const { i18n, t } = require('./test-runtime.cjs')
-const { loadModule } = require('../support/load-module.cjs')
+const { loadModule, createLoader } = require('../support/load-module.cjs')
 
 function component(name) {
-  const source = readFileSync(
-    new URL(`../../src/components/${name}/index.vue`, import.meta.url),
-    'utf8'
-  ).match(/<script>([\s\S]*?)<\/script>/)[1]
-  return new Function(
-    'getToken',
-    'i18n',
-    't',
-    source.replace(/^import .*\n/gm, '').replace('export default', 'return')
-  )(() => 'test-token', i18n, t)
+  const load = createLoader({
+    '@/utils/auth': { getToken: () => 'test-token' },
+    quill: {},
+    'quill/dist/quill.core.css': {},
+    'quill/dist/quill.snow.css': {},
+    'quill/dist/quill.bubble.css': {},
+  })
+  return load(fileURLToPath(new URL(`../../src/components/${name}/index.vue`, import.meta.url)))
+    .default
 }
 
 test('direct uploads use the selected locale without mutating an earlier request snapshot', async () => {
@@ -71,7 +69,7 @@ test('import feedback is a text node and preserves literal markup and newlines',
 
 test('download errors retain server detail and have a translated string fallback', () => {
   const { getResponseMessage } = loadModule(
-    fileURLToPath(new URL('../../src/utils/errorCode.js', import.meta.url))
+    fileURLToPath(new URL('../../src/utils/errorCode.ts', import.meta.url))
   )
   assert.equal(getResponseMessage({ code: 403, msg: 'Specific message' }), 'Specific message')
   assert.equal(typeof getResponseMessage({ code: 403 }), 'string')

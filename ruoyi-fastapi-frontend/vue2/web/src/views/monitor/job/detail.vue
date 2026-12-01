@@ -468,12 +468,13 @@
   </el-dialog>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { syncStates } from '@/utils/jobDisplay'
 
-export default {
+export default defineComponent({
   name: 'JobDetail',
   dicts: ['sys_job_store', 'sys_job_executor'],
   props: {
@@ -490,24 +491,25 @@ export default {
       get() {
         return this.visible
       },
-      set(value) {
+      set(value: boolean) {
         this.$emit('update:visible', value)
       },
     },
     syncState() {
-      return syncStates[this.form.syncStatus] || syncStates.pending
+      const status: unknown = this.form.syncStatus
+      return status === 'applied' || status === 'failed' ? syncStates[status] : syncStates.pending
     },
   },
   methods: {
-    formatParameter(value) {
+    formatParameter(value: unknown) {
       if (value === null || value === undefined || value === '') return t('monitor:expression.none')
       return typeof value === 'string' ? value : JSON.stringify(value, null, 2)
     },
-    formatTime(value) {
+    formatTime(value: string | null | undefined) {
       return value ? this.parseTime(value) : '-'
     },
   },
-}
+})
 </script>
 
 <style scoped>

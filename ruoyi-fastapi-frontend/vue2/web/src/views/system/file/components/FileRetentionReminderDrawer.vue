@@ -142,7 +142,7 @@
           width="120"
           :show-overflow-tooltip="true"
         >
-          <template slot-scope="scope">{{ scope.row.ownerName || '-' }}</template>
+          <template #default="scope">{{ scope.row.ownerName || '-' }}</template>
         </el-table-column>
         <el-table-column
           :label="$t('system:user.department')"
@@ -151,7 +151,7 @@
           width="140"
           :show-overflow-tooltip="true"
         >
-          <template slot-scope="scope">{{ scope.row.deptName || '-' }}</template>
+          <template #default="scope">{{ scope.row.deptName || '-' }}</template>
         </el-table-column>
         <el-table-column
           :label="$t('file:messages.reminderType')"
@@ -159,7 +159,7 @@
           prop="noticeType"
           width="110"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             <el-tag :type="scope.row.noticeType === 'expired' ? 'danger' : 'warning'">
               {{
                 scope.row.noticeType === 'expired'
@@ -175,7 +175,7 @@
           prop="expireTime"
           width="180"
         >
-          <template slot-scope="scope">{{ parseTime(scope.row.expireTime) }}</template>
+          <template #default="scope">{{ parseTime(scope.row.expireTime) }}</template>
         </el-table-column>
         <el-table-column
           :label="$t('common:status')"
@@ -183,7 +183,7 @@
           prop="status"
           width="90"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             <el-tag :type="scope.row.status === '0' ? 'warning' : 'success'">
               {{ scope.row.status === '0' ? $t('file:messages.unread') : $t('file:messages.read') }}
             </el-tag>
@@ -201,7 +201,7 @@
           prop="createTime"
           width="180"
         >
-          <template slot-scope="scope">{{ parseTime(scope.row.createTime) }}</template>
+          <template #default="scope">{{ parseTime(scope.row.createTime) }}</template>
         </el-table-column>
         <el-table-column
           :label="$t('file:messages.readBy')"
@@ -210,7 +210,7 @@
           width="110"
           :show-overflow-tooltip="true"
         >
-          <template slot-scope="scope">{{ scope.row.readBy || '-' }}</template>
+          <template #default="scope">{{ scope.row.readBy || '-' }}</template>
         </el-table-column>
         <el-table-column
           :label="$t('common:actions')"
@@ -218,7 +218,7 @@
           width="100"
           fixed="right"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             <el-tooltip
               :content="$t('file:messages.extendRetention')"
               placement="top"
@@ -286,7 +286,8 @@
           prop="expireTime"
         >
           <BusinessDateTimePicker
-            v-model="extendForm.expireTime"
+            :value="extendForm.expireTime || undefined"
+            @input="extendForm.expireTime = $event"
             :label="$t('file:messages.newExpiryTime')"
             style="width: 100%"
           />
@@ -321,11 +322,18 @@
   </el-drawer>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type {
+  FileRetentionNotice,
+  FileRetentionNoticePageQuery,
+} from '@/types/api/system/file.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { toBusinessDateTimeInput, serializeTimeFieldsForSubmit } from '@/utils/time'
-import BusinessDateTimePicker from '@/components/BusinessDateTimePicker'
+import BusinessDateTimePicker from '@/components/BusinessDateTimePicker/index.vue'
 import {
   disposeExpiredFile,
   extendFileRetention,
@@ -334,7 +342,7 @@ import {
   scanFileRetentionReminder,
 } from '@/api/system/file'
 
-export default {
+export default defineComponent({
   name: 'FileRetentionReminderDrawer',
   components: { BusinessDateTimePicker },
   data() {
@@ -344,14 +352,14 @@ export default {
       scanning: false,
       submitting: false,
       extendOpen: false,
-      reminderList: [],
+      reminderList: [] as FileRetentionNotice[],
       total: 0,
-      ids: [],
-      currentRow: {},
+      ids: [] as number[],
+      currentRow: {} as FileRetentionNotice,
       extendForm: {
         expireTime: undefined,
         reason: undefined,
-      },
+      } as { expireTime?: string | null; reason?: string },
       extendRules: {
         expireTime: [
           {
@@ -374,7 +382,7 @@ export default {
         originalName: undefined,
         noticeType: undefined,
         status: '0',
-      },
+      } as FileRetentionNoticePageQuery & { pageNum: number; pageSize: number },
     }
   },
   methods: {
@@ -399,7 +407,7 @@ export default {
       this.getList()
     },
     resetQuery() {
-      this.$refs.queryForm.resetFields()
+      ;(this.$refs.queryForm as ElForm).resetFields()
       this.queryParams.pageNum = 1
       this.getList()
     },
@@ -421,11 +429,11 @@ export default {
           this.scanning = false
         })
     },
-    selectable(row) {
+    selectable(row: FileRetentionNotice) {
       return row.status === '0'
     },
-    handleSelectionChange(selection) {
-      this.ids = selection.map((item) => item.noticeId)
+    handleSelectionChange(selection: FileRetentionNotice[]) {
+      this.ids = selection.map((item) => item.noticeId).filter((id) => id != null)
     },
     handleRead() {
       readFileRetentionReminder(this.ids.join(',')).then(() => {
@@ -433,25 +441,28 @@ export default {
         this.getList()
       })
     },
-    isExpired(row) {
+    isExpired(row: FileRetentionNotice) {
       return new Date(row.expireTime).getTime() <= Date.now()
     },
-    handleExtend(row) {
+    handleExtend(row: FileRetentionNotice) {
       this.currentRow = row
       this.extendForm = {
         expireTime: this.defaultExtendTime(row.expireTime),
         reason: undefined,
       }
       this.extendOpen = true
-      this.$nextTick(() => this.$refs.extendForm.clearValidate())
+      this.$nextTick(() => (this.$refs.extendForm as ElForm).clearValidate())
     },
     submitExtend() {
-      this.$refs.extendForm.validate(async (valid) => {
+      ;(this.$refs.extendForm as ElForm).validate(async (valid) => {
         if (!valid) return
         const submitData = await serializeTimeFieldsForSubmit(this.extendForm, ['expireTime'])
-        if (!submitData) return
+        if (!submitData?.expireTime || !submitData.reason) return
         this.submitting = true
-        extendFileRetention(this.currentRow.noticeId, submitData)
+        extendFileRetention(this.currentRow.noticeId, {
+          expireTime: submitData.expireTime,
+          reason: submitData.reason,
+        })
           .then(() => {
             this.$modal.msgSuccess(t('file:messages.fileRetentionExtended'))
             this.extendOpen = false
@@ -463,7 +474,7 @@ export default {
           })
       })
     },
-    handleDispose(row) {
+    handleDispose(row: FileRetentionNotice) {
       this.$prompt(
         t('file:messages.disposalWillMoveToTheRecycleBinAndRemoveExpiredBusinessReferences', {
           originalName: row.originalName,
@@ -485,7 +496,9 @@ export default {
           },
         }
       )
-        .then(({ value }) => {
+        .then((result) => {
+          if (typeof result !== 'object') return
+          const { value } = result
           disposeExpiredFile(row.noticeId, { reason: value.trim() }).then(() => {
             this.$modal.msgSuccess(t('file:messages.expiredFileMovedToRecycleBin'))
             this.getList()
@@ -494,13 +507,13 @@ export default {
         })
         .catch(() => {})
     },
-    defaultExtendTime(expireTime) {
+    defaultExtendTime(expireTime: string) {
       const baseTime = Math.max(Date.now(), new Date(expireTime).getTime())
       const target = new Date(baseTime + 30 * 24 * 60 * 60 * 1000)
       return toBusinessDateTimeInput(target)
     },
   },
-}
+})
 </script>
 
 <style scoped>

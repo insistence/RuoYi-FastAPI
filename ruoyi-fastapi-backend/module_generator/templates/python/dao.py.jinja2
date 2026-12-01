@@ -7,7 +7,7 @@
 {% endif %}
 {% for column in columns %}
 {% if column.column_name in ["create_time", "update_time"] %}
-{% set add_exclude_fields.fields = add_exclude_fields.fields + [column.column_name] %}
+{% set add_exclude_fields.fields = add_exclude_fields.fields + [column.python_field | camel_to_snake] %}
 {% elif not column.insert and column.column_name not in column_not_add_show + column_not_edit_show %}
 {% set add_exclude_fields.fields = add_exclude_fields.fields + [column.python_field | camel_to_snake] %}
 {% endif %}
@@ -15,14 +15,14 @@
 {% set edit_audit_fields = namespace(fields=[]) %}
 {% for column in columns %}
 {% if column.column_name in ["create_time", "update_time"] %}
-{% set edit_audit_fields.fields = edit_audit_fields.fields + [column.column_name] %}
+{% set edit_audit_fields.fields = edit_audit_fields.fields + [column.python_field | camel_to_snake] %}
 {% endif %}
 {% endfor %}
 {% set sub_edit_audit_fields = namespace(fields=[]) %}
 {% if table.sub %}
 {% for column in subTable.columns %}
 {% if column.column_name in ["create_time", "update_time"] %}
-{% set sub_edit_audit_fields.fields = sub_edit_audit_fields.fields + [column.column_name] %}
+{% set sub_edit_audit_fields.fields = sub_edit_audit_fields.fields + [column.python_field | camel_to_snake] %}
 {% endif %}
 {% endfor %}
 {% endif %}
@@ -34,11 +34,21 @@
 {% endfor %}
 from typing import Any
 
-{% set filters = namespace(used=false) %}
+{% set filters = namespace(used=false, pg_json=[]) %}
 {% for column in columns if column.unique or (column.query and (column.query_type in ['EQ', 'NE', 'GT', 'GTE', 'LT', 'LTE', 'LIKE'] or (column.time_kind and column.query_type == 'BETWEEN'))) %}
 {% set filters.used = true %}
+{% if dbType == 'postgresql' and column.column_type | trim | lower == 'json' and (column.unique or column.query_type in ['EQ', 'NE']) %}
+{% set filters.pg_json = filters.pg_json + [column.column_name] %}
+{% endif %}
 {% endfor %}
-from sqlalchemy import delete, select, {% if filters.used %}true, {% endif %}update
+{% macro equality_column(column) -%}
+{%- set field = ClassName ~ '.' ~ (column.python_field | camel_to_snake) -%}
+{{- 'cast(' ~ field ~ ', JSONB)' if column.column_name in filters.pg_json else field -}}
+{%- endmacro %}
+from sqlalchemy import {% if filters.pg_json %}cast, {% endif %}delete, select, {% if filters.used %}true, {% endif %}update
+{% if filters.pg_json %}
+from sqlalchemy.dialects.postgresql import JSONB
+{% endif %}
 from sqlalchemy.ext.asyncio import AsyncSession
 {% if table.sub %}
 from sqlalchemy.orm import selectinload
@@ -108,7 +118,7 @@ class {{ BusinessName }}Dao:
                     select({{ ClassName }}).where(
                         {% for column in columns %}
                         {% if column.unique %}
-                        {{ ClassName }}.{{ column.python_field | camel_to_snake }} == {{ businessName }}.{{ column.python_field | camel_to_snake }} if {{ businessName }}.{{ column.python_field | camel_to_snake }} else true(),
+                        {{ equality_column(column) }} == {{ businessName }}.{{ column.python_field | camel_to_snake }} if {{ businessName }}.{{ column.python_field | camel_to_snake }}{% if column.column_name in filters.pg_json %} is not None{% endif %} else true(),
                         {% endif %}
                         {% endfor %}
                     )
@@ -134,8 +144,8 @@ class {{ BusinessName }}Dao:
         """
         {% for column in columns %}
         {% if column.query and column.time_kind == "instant" and column.query_type == "BETWEEN" %}
-        {{ column.column_name }}_range = TimezoneUtil.local_date_strings_to_utc(
-            query_object.begin_{{ column.column_name }}, query_object.end_{{ column.column_name }},
+        {{ column.python_field | camel_to_snake }}_range = TimezoneUtil.local_date_strings_to_utc(
+            query_object.begin_{{ column.python_field | camel_to_snake }}, query_object.end_{{ column.python_field | camel_to_snake }},
             timezone_name=TimezoneUtil.get_request_timezone(),
         )
         {% endif %}
@@ -150,33 +160,33 @@ class {{ BusinessName }}Dao:
             .where(
                 {% for column in columns %}
                 {% set field = column.python_field | camel_to_snake %}
+                {% set query_guard = 'query_object.' ~ field ~ (' is not None' if column.python_type in ('bool', 'int', 'float', 'Decimal', 'timedelta') or column.python_type.startswith(('dict', 'list')) else '') %}
                 {% if column.query %}
                 {% if column.query_type == "EQ" %}
-                {{ ClassName }}.{{ field }} == query_object.{{ field }} if query_object.{{ field }} else true(),
+                {{ equality_column(column) }} == query_object.{{ field }} if {{ query_guard }} else true(),
                 {% elif column.query_type == "NE" %}
-                {{ ClassName }}.{{ field }} != query_object.{{ field }} if query_object.{{ field }} else true(),
+                {{ equality_column(column) }} != query_object.{{ field }} if {{ query_guard }} else true(),
                 {% elif column.query_type == "GT" %}
-                {{ ClassName }}.{{ field }} > query_object.{{ field }} if query_object.{{ field }} else true(),
+                {{ ClassName }}.{{ field }} > query_object.{{ field }} if {{ query_guard }} else true(),
                 {% elif column.query_type == "GTE" %}
-                {{ ClassName }}.{{ field }} >= query_object.{{ field }} if query_object.{{ field }} else true(),
+                {{ ClassName }}.{{ field }} >= query_object.{{ field }} if {{ query_guard }} else true(),
                 {% elif column.query_type == "LT" %}
-                {{ ClassName }}.{{ field }} < query_object.{{ field }} if query_object.{{ field }} else true(),
+                {{ ClassName }}.{{ field }} < query_object.{{ field }} if {{ query_guard }} else true(),
                 {% elif column.query_type == "LTE" %}
-                {{ ClassName }}.{{ field }} <= query_object.{{ field }} if query_object.{{ field }} else true(),
+                {{ ClassName }}.{{ field }} <= query_object.{{ field }} if {{ query_guard }} else true(),
                 {% elif column.query_type == "LIKE" %}
-                {{ ClassName }}.{{ field }}.like(f'%{% raw %}{{% endraw %}query_object.{{ field }}{% raw %}}{% endraw %}%') if query_object.{{ field }} else true(),
+                {{ ClassName }}.{{ field }}.like(f'%{% raw %}{{% endraw %}query_object.{{ field }}{% raw %}}{% endraw %}%') if {{ query_guard }} else true(),
                 {% elif column.time_kind in ['date', 'time'] and column.query_type == "BETWEEN" %}
-                {{ ClassName }}.{{ field }} >= query_object.begin_{{ column.column_name }} if query_object.begin_{{ column.column_name }} is not None else true(),
-                {{ ClassName }}.{{ field }} <= query_object.end_{{ column.column_name }} if query_object.end_{{ column.column_name }} is not None else true(),
+                {{ ClassName }}.{{ field }} >= query_object.begin_{{ column.python_field | camel_to_snake }} if query_object.begin_{{ column.python_field | camel_to_snake }} is not None else true(),
+                {{ ClassName }}.{{ field }} <= query_object.end_{{ column.python_field | camel_to_snake }} if query_object.end_{{ column.python_field | camel_to_snake }} is not None else true(),
                 {% elif column.time_kind == "instant" and column.query_type == "BETWEEN" %}
-                {{ ClassName }}.{{ field }} >= {{ column.column_name }}_range[0] if {{ column.column_name }}_range and {{ column.column_name }}_range[0] is not None else true(),
-                {{ ClassName }}.{{ field }} < {{ column.column_name }}_range[1] if {{ column.column_name }}_range and {{ column.column_name }}_range[1] is not None else true(),
+                {{ ClassName }}.{{ field }} >= {{ column.python_field | camel_to_snake }}_range[0] if {{ column.python_field | camel_to_snake }}_range and {{ column.python_field | camel_to_snake }}_range[0] is not None else true(),
+                {{ ClassName }}.{{ field }} < {{ column.python_field | camel_to_snake }}_range[1] if {{ column.python_field | camel_to_snake }}_range and {{ column.python_field | camel_to_snake }}_range[1] is not None else true(),
                 {% endif %}
                 {% endif %}
                 {% endfor %}
             )
             .order_by({{ ClassName }}.{{ pk_field }})
-            .distinct()
         )
         {{ businessName }}_list: PageModel[dict[str, Any]] | list[dict[str, Any]] = await PageUtil.paginate(
             db, query, query_object.page_num, query_object.page_size, is_page

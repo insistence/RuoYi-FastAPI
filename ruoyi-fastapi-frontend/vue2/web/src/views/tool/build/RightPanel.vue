@@ -559,7 +559,10 @@
             />
           </el-form-item>
           <template
-            v-if="['el-checkbox-group', 'el-radio-group', 'el-select'].indexOf(activeData.tag) > -1"
+            v-if="
+              ['el-checkbox-group', 'el-radio-group', 'el-select'].indexOf(activeData.tag || '') >
+              -1
+            "
           >
             <el-divider>{{ $t('tool:builder.options') }}</el-divider>
             <draggable
@@ -589,7 +592,7 @@
                 />
                 <div
                   class="close-btn select-line-icon"
-                  @click="activeData.options.splice(index, 1)"
+                  @click="activeData.options?.splice(index, 1)"
                 >
                   <i class="el-icon-remove-outline" />
                 </div>
@@ -608,7 +611,7 @@
             <el-divider />
           </template>
 
-          <template v-if="['el-cascader'].indexOf(activeData.tag) > -1">
+          <template v-if="['el-cascader'].indexOf(activeData.tag || '') > -1">
             <el-divider>{{ $t('tool:builder.options') }}</el-divider>
             <el-form-item :label="$t('tool:builder.dataType')">
               <el-radio-group
@@ -785,7 +788,10 @@
             v-if="activeData.tag === 'el-cascader'"
             :label="$t('tool:builder.multipleSelection')"
           >
-            <el-switch v-model="activeData.props.props.multiple" />
+            <el-switch
+              v-if="activeData.props"
+              v-model="activeData.props.props.multiple"
+            />
           </el-form-item>
           <el-form-item
             v-if="activeData.tag === 'el-cascader'"
@@ -866,7 +872,7 @@
               default-expand-all
               draggable
             >
-              <span slot-scope="{ node, data }">
+              <template #default="{ node, data }">
                 <span class="node-label">
                   <svg-icon
                     class="node-icon"
@@ -874,7 +880,7 @@
                   />
                   {{ node.label }}
                 </span>
-              </span>
+              </template>
             </el-tree>
           </template>
 
@@ -887,7 +893,7 @@
             >
               <span
                 class="close-btn"
-                @click="activeData.regList.splice(index, 1)"
+                @click="activeData.regList?.splice(index, 1)"
               >
                 <i class="el-icon-close" />
               </span>
@@ -997,15 +1003,24 @@
   </div>
 </template>
 
-<script>
+<script lang="tsx">
+import type { FormConfig, FieldOption, FieldConfig } from '@/types/utils/generator/types'
+interface OptionTreeNode {
+  label: string
+  parent: { data: FieldOption | FieldOption[] }
+}
+type ChangeValue = string | number | boolean | undefined
+type IconModel = 'prefix-icon' | 'suffix-icon'
+
+import { defineComponent, type CreateElement, type PropType } from 'vue'
 import draggable from 'vuedraggable'
 import { t } from '@/i18n/adapter'
-import TreeNodeDialog from './TreeNodeDialog'
+import TreeNodeDialog from './TreeNodeDialog.vue'
 import { isNumberStr } from '@/utils/index'
-import IconsDialog from './IconsDialog'
+import IconsDialog from './IconsDialog.vue'
 import { inputComponents, selectComponents, layoutComponents } from '@/utils/generator/config'
 
-const dateTimeFormat = {
+const dateTimeFormat: Record<string, string> = {
   date: 'yyyy-MM-dd',
   get week() {
     return t('tool:builder.weekFormat')
@@ -1018,20 +1033,24 @@ const dateTimeFormat = {
   datetimerange: 'yyyy-MM-dd HH:mm:ss',
 }
 
-export default {
+export default defineComponent({
   components: {
     draggable,
     TreeNodeDialog,
     IconsDialog,
   },
-  props: ['showField', 'activeData', 'formConf'],
+  props: {
+    showField: Boolean,
+    activeData: { type: Object as PropType<FieldConfig>, required: true },
+    formConf: { type: Object as PropType<FormConfig>, required: true },
+  },
   data() {
     return {
       currentTab: 'field',
-      currentNode: null,
+      currentNode: [] as FieldOption[],
       dialogVisible: false,
       iconsVisible: false,
-      currentIconModel: null,
+      currentIconModel: 'prefix-icon' as IconModel,
       dateTypeOptions: [
         {
           get label() {
@@ -1129,7 +1148,7 @@ export default {
         },
       ],
       layoutTreeProps: {
-        label(data, node) {
+        label(data: FieldConfig) {
           return data.componentName || `${data.label}: ${data.vModel}`
         },
       },
@@ -1167,23 +1186,22 @@ export default {
   },
   methods: {
     addReg() {
-      this.activeData.regList.push({
+      this.activeData.regList?.push({
         pattern: '',
         message: '',
       })
     },
     addSelectItem() {
-      this.activeData.options.push({
+      this.activeData.options?.push({
         label: '',
         value: '',
       })
     },
     addTreeItem() {
-      ++this.idGlobal
       this.dialogVisible = true
-      this.currentNode = this.activeData.options
+      this.currentNode = this.activeData.options ?? []
     },
-    renderContent(h, { node, data, store }) {
+    renderContent(h: CreateElement, { node, data }: { node: OptionTreeNode; data: FieldOption }) {
       return (
         <div class="custom-tree-node">
           <span>{node.label}</span>
@@ -1202,38 +1220,38 @@ export default {
         </div>
       )
     },
-    append(data) {
+    append(data: FieldOption) {
       if (!data.children) {
         this.$set(data, 'children', [])
       }
       this.dialogVisible = true
-      this.currentNode = data.children
+      this.currentNode = data.children ?? []
     },
-    remove(node, data) {
+    remove(node: OptionTreeNode, data: FieldOption) {
       const { parent } = node
-      const children = parent.data.children || parent.data
+      const children = Array.isArray(parent.data) ? parent.data : (parent.data.children ?? [])
       const index = children.findIndex((d) => d.id === data.id)
-      children.splice(index, 1)
+      if (index >= 0) children.splice(index, 1)
     },
-    addNode(data) {
+    addNode(data: FieldOption) {
       this.currentNode.push(data)
     },
-    setOptionValue(item, val) {
+    setOptionValue(item: FieldOption, val: string) {
       item.value = isNumberStr(val) ? +val : val
     },
-    setDefaultValue(val) {
+    setDefaultValue(val: FieldConfig['defaultValue']): string | number {
       if (Array.isArray(val)) {
         return val.join(',')
       }
-      if (['string', 'number'].indexOf(val) > -1) {
+      if (typeof val === 'string' || typeof val === 'number') {
         return val
       }
       if (typeof val === 'boolean') {
         return `${val}`
       }
-      return val
+      return ''
     },
-    onDefaultValueInput(str) {
+    onDefaultValueInput(str: string) {
       if (Array.isArray(this.activeData.defaultValue)) {
         // 数组
         this.$set(
@@ -1249,60 +1267,60 @@ export default {
         this.$set(this.activeData, 'defaultValue', isNumberStr(str) ? +str : str)
       }
     },
-    onSwitchValueInput(val, name) {
+    onSwitchValueInput(val: string, name: 'active-value' | 'inactive-value') {
       if (['true', 'false'].indexOf(val) > -1) {
         this.$set(this.activeData, name, JSON.parse(val))
       } else {
         this.$set(this.activeData, name, isNumberStr(val) ? +val : val)
       }
     },
-    setTimeValue(val, type) {
+    setTimeValue(val: string, type?: string) {
       const valueFormat = type === 'week' ? dateTimeFormat.date : val
       this.$set(this.activeData, 'defaultValue', null)
       this.$set(this.activeData, 'value-format', valueFormat)
       this.$set(this.activeData, 'format', val)
     },
-    spanChange(val) {
-      this.formConf.span = val
+    spanChange(val: number | number[]) {
+      if (typeof val === 'number') this.formConf.span = val
     },
-    multipleChange(val) {
+    multipleChange(val: ChangeValue) {
       this.$set(this.activeData, 'defaultValue', val ? [] : '')
     },
-    dateTypeChange(val) {
+    dateTypeChange(val: string) {
       this.setTimeValue(dateTimeFormat[val], val)
     },
-    rangeChange(val) {
+    rangeChange(val: ChangeValue) {
       this.$set(
         this.activeData,
         'defaultValue',
         val ? [this.activeData.min, this.activeData.max] : this.activeData.min
       )
     },
-    rateTextChange(val) {
+    rateTextChange(val: ChangeValue) {
       if (val) this.activeData['show-score'] = false
     },
-    rateScoreChange(val) {
+    rateScoreChange(val: ChangeValue) {
       if (val) this.activeData['show-text'] = false
     },
-    colorFormatChange(val) {
+    colorFormatChange(val: string) {
       this.activeData.defaultValue = null
       this.activeData['show-alpha'] = val.indexOf('a') > -1
       this.activeData.renderKey = +new Date() // 更新renderKey,重新渲染该组件
     },
-    openIconsDialog(model) {
+    openIconsDialog(model: IconModel) {
       this.iconsVisible = true
       this.currentIconModel = model
     },
-    setIcon(val) {
+    setIcon(val: string) {
       this.activeData[this.currentIconModel] = val
     },
-    tagChange(tagIcon) {
+    tagChange(tagIcon: ChangeValue) {
       let target = inputComponents.find((item) => item.tagIcon === tagIcon)
       if (!target) target = selectComponents.find((item) => item.tagIcon === tagIcon)
       this.$emit('tag-change', target)
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

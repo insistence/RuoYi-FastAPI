@@ -148,7 +148,7 @@ def test_plugin_runtime_test_plugin_uses_runtime_frontend_dir(tmp_path: Path) ->
     backend_root = project_root / 'api-server'
     frontend_root = project_root / 'web-client'
     backend_test_root = backend_root / 'tests' / 'plugins' / 'demo'
-    frontend_test_file = frontend_root / 'tests' / 'plugins' / 'demo' / 'pluginView.test.js'
+    frontend_test_file = frontend_root / 'tests' / 'plugins' / 'demo' / 'pluginView.test.ts'
     backend_test_root.mkdir(parents=True)
     frontend_test_file.parent.mkdir(parents=True)
     frontend_test_file.write_text("console.log('ok')\n", encoding='utf-8')

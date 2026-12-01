@@ -97,15 +97,16 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { FileInfoDisplay, FileReference } from '@/types/api/system/file.types'
 import { listFileReference } from '@/api/system/file'
 
 const visible = ref(false)
 const loading = ref(false)
 const fileName = ref('')
-const referenceList = ref([])
+const referenceList = ref<FileReference[]>([])
 
-function open(row) {
+function open(row: FileInfoDisplay) {
   fileName.value = row.originalName
   visible.value = true
   loading.value = true

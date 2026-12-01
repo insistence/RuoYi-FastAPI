@@ -85,14 +85,13 @@ class PluginLocaleScaffoldBuilder:
                 (plugin_root / 'locales' / f'{code}.json', json.dumps(messages, ensure_ascii=False, indent=2) + '\n')
             )
             imports.append(f"import locale{index} from './locales/{code}.json'")
-            bundles.append(f'  [{json.dumps(code)}, locale{index}]')
+            bundles.append(f'  {json.dumps(code)}: {{ [namespace]: locale{index} }}')
         module = (
             "import { createPluginI18n } from '@/i18n/adapter'\nimport meta from './locale-meta.json'\n"
             + '\n'.join(imports)
         )
-        module += f"\n\nconst namespace = 'plugin.{plugin_id}'\nconst bundles = [\n" + ',\n'.join(bundles) + '\n]\n'
+        module += f"\n\nconst namespace = 'plugin.{plugin_id}'\nconst resources = {{\n" + ',\n'.join(bundles) + '\n}\n'
         module += """
-const resources = Object.fromEntries(bundles.map(([code, messages]) => [code, { [namespace]: messages }]))
 export const pluginI18n = createPluginI18n(meta, resources, namespace)
 export const { t, useI18n, registerPluginLocales, removePluginLocales } = pluginI18n
 """
@@ -111,7 +110,7 @@ export default {{
   resources: [{{ pattern: 'locales/{{locale}}.json', namespace: 'plugin.{plugin_id}' }}],
   namespace: {{ separator: ':', default: 'plugin.{plugin_id}' }},
   usage: {{
-    include: ['views/**/*.{{vue,jsx,js}}', 'api/**/*.js'],
+    include: ['views/**/*.{{vue,tsx,ts,jsx,js}}', 'api/**/*.{{ts,js}}'],
     calls: [{{ callee: '$t' }}, {{ callee: 'useI18n', factory: true, returns: ['t'] }}],
   }},
   checks: {{ 'missing-translation': 'error', 'empty-translation': 'error' }},
@@ -119,20 +118,20 @@ export default {{
 """,
             )
         )
-        files.append((plugin_root / 'i18n.js', module))
+        files.append((plugin_root / 'i18n.ts', module))
         files.append(
             (
                 plugin_root / 'I18N.md',
                 f"""# {plugin_id} 国际化
 
 词库只属于本插件：`locales/<locale>.json`，namespace 为 `plugin.{plugin_id}`。
-页面从 `i18n.js` 导入 `t` 或 `useI18n`，由独立 i18next 实例读取插件资源。
+页面从 `i18n.ts` 导入 `t` 或 `useI18n`，由独立 i18next 实例读取插件资源。
 宿主有效语言变化时，插件按自己的 `locale-meta.json` 匹配语言并回退；API 请求继续使用宿主语言。
 若宿主在同一会话内实现插件卸载，调用 `removePluginLocales()`；再次启用调用 `registerPluginLocales()`。
 两个操作仅处理本插件的实例，不修改宿主或其他插件的资源。
 
 初始语言配置参考目标宿主，生成后独立维护本插件 `locale-meta.json`。
-宿主新增语言不会要求插件同时新增；插件新增语言时补充对应文件与 `i18n.js` 导入。
+宿主新增语言不会要求插件同时新增；插件新增语言时补充对应文件与 `i18n.ts` 导入。
 第三语言的空字符串是待翻译标记，必须补译并通过 `pnpm exec x18n --root plugins/{plugin_id} check` 后发布。
 插件携带独立的 `x18n.config.mjs`，应用根配置会自动发现该项目并按插件声明的语言检查。
 维护词库使用目标应用安装的 x18n CLI（`set`、`apply`、`check`）；不要覆盖人工译文。

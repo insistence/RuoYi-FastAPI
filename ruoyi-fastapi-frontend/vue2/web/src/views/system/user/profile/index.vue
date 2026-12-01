@@ -90,22 +90,24 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { User } from '@/types/api/system/user.types'
+import { defineComponent } from 'vue'
 import timezoneSettings from './timezoneSettings.vue'
-import userAvatar from './userAvatar'
-import userInfo from './userInfo'
-import resetPwd from './resetPwd'
+import userAvatar from './userAvatar.vue'
+import userInfo from './userInfo.vue'
+import resetPwd from './resetPwd.vue'
 import { getUserProfile } from '@/api/system/user'
 
-export default {
+export default defineComponent({
   name: 'Profile',
   components: { userAvatar, userInfo, resetPwd, timezoneSettings },
   data() {
     return {
-      user: {},
-      roleGroup: {},
-      postGroup: {},
-      selectedTab: 'userinfo',
+      user: {} as Partial<User>,
+      roleGroup: '',
+      postGroup: '',
+      selectedTab: 'userinfo' as string | number,
     }
   },
   created() {
@@ -118,12 +120,12 @@ export default {
   methods: {
     getUser() {
       getUserProfile().then((response) => {
-        this.user = response.data
-        this.$store.dispatch('ApplyTimezone', response.data.timeZone)
-        this.roleGroup = response.roleGroup
-        this.postGroup = response.postGroup
+        this.user = response.data || {}
+        this.$store.dispatch('ApplyTimezone', response.data?.timeZone)
+        this.roleGroup = response.roleGroup || ''
+        this.postGroup = response.postGroup || ''
       })
     },
   },
-}
+})
 </script>

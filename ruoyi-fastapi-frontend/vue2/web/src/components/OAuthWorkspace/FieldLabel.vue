@@ -16,7 +16,7 @@
   </span>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 defineProps({
   label: { type: String, required: true },
   help: { type: String, required: true },

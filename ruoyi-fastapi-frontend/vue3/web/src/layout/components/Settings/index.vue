@@ -71,13 +71,12 @@
           >
             <svg
               viewBox="64 64 896 896"
-              data-icon="check"
+              v-bind="{ 'data-icon': 'check' }"
               width="1em"
               height="1em"
               :fill="theme"
               aria-hidden="true"
               focusable="false"
-              class
             >
               <path
                 d="M912 190h-69.9c-9.8 0-19.1 4.5-25.1 12.2L404.7 724.5 207 474a32 32 0 0 0-25.1-12.2H112c-6.7 0-10.4 7.7-6.3 12.9l273.9 347c12.8 16.2 37.4 16.2 50.3 0l488.4-618.9c4.1-5.1.4-12.8-6.3-12.8z"
@@ -105,13 +104,12 @@
           >
             <svg
               viewBox="64 64 896 896"
-              data-icon="check"
+              v-bind="{ 'data-icon': 'check' }"
               width="1em"
               height="1em"
               :fill="theme"
               aria-hidden="true"
               focusable="false"
-              class
             >
               <path
                 d="M912 190h-69.9c-9.8 0-19.1 4.5-25.1 12.2L404.7 724.5 207 474a32 32 0 0 0-25.1-12.2H112c-6.7 0-10.4 7.7-6.3 12.9l273.9 347c12.8 16.2 37.4 16.2 50.3 0l488.4-618.9c4.1-5.1.4-12.8-6.3-12.8z"
@@ -125,7 +123,7 @@
       <span>{{ $t('layout:settings.color') }}</span>
       <span class="comp-style">
         <el-color-picker
-          v-model="theme"
+          :model-value="theme"
           :predefine="predefineColors"
           @change="themeChange"
         />
@@ -139,7 +137,8 @@
       <span>{{ $t('layout:settings.tabs') }}</span>
       <span class="comp-style">
         <el-switch
-          v-model="settingsStore.tagsView"
+          :model-value="settingsStore.tagsView"
+          @update:model-value="settingsStore.tagsView = $event === true"
           class="drawer-switch"
         />
       </span>
@@ -149,7 +148,8 @@
       <span>{{ $t('layout:settings.persistTabs') }}</span>
       <span class="comp-style">
         <el-switch
-          v-model="settingsStore.tagsViewPersist"
+          :model-value="settingsStore.tagsViewPersist"
+          @update:model-value="settingsStore.tagsViewPersist = $event === true"
           :disabled="!settingsStore.tagsView"
           @change="tagsViewPersistChange"
           class="drawer-switch"
@@ -161,7 +161,8 @@
       <span>{{ $t('layout:settings.tabIcons') }}</span>
       <span class="comp-style">
         <el-switch
-          v-model="settingsStore.tagsIcon"
+          :model-value="settingsStore.tagsIcon"
+          @update:model-value="settingsStore.tagsIcon = $event === true"
           :disabled="!settingsStore.tagsView"
           class="drawer-switch"
         />
@@ -172,12 +173,13 @@
       <span>{{ $t('layout:settings.tabStyle') }}</span>
       <span class="comp-style">
         <el-radio-group
-          v-model="settingsStore.tagsViewStyle"
+          :model-value="settingsStore.tagsViewStyle"
+          @update:model-value="handleTagsStyle"
           :disabled="!settingsStore.tagsView"
           size="small"
         >
-          <el-radio-button label="card">{{ $t('layout:settings.card') }}</el-radio-button>
-          <el-radio-button label="chrome">{{ $t('layout:settings.chrome') }}</el-radio-button>
+          <el-radio-button value="card">{{ $t('layout:settings.card') }}</el-radio-button>
+          <el-radio-button value="chrome">{{ $t('layout:settings.chrome') }}</el-radio-button>
         </el-radio-group>
       </span>
     </div>
@@ -186,7 +188,8 @@
       <span>{{ $t('layout:settings.fixedHeader') }}</span>
       <span class="comp-style">
         <el-switch
-          v-model="settingsStore.fixedHeader"
+          :model-value="settingsStore.fixedHeader"
+          @update:model-value="settingsStore.fixedHeader = $event === true"
           class="drawer-switch"
         />
       </span>
@@ -196,7 +199,8 @@
       <span>{{ $t('layout:settings.logo') }}</span>
       <span class="comp-style">
         <el-switch
-          v-model="settingsStore.sidebarLogo"
+          :model-value="settingsStore.sidebarLogo"
+          @update:model-value="settingsStore.sidebarLogo = $event === true"
           class="drawer-switch"
         />
       </span>
@@ -206,7 +210,8 @@
       <span>{{ $t('layout:settings.dynamicTitle') }}</span>
       <span class="comp-style">
         <el-switch
-          v-model="settingsStore.dynamicTitle"
+          :model-value="settingsStore.dynamicTitle"
+          @update:model-value="settingsStore.dynamicTitle = $event === true"
           class="drawer-switch"
         />
       </span>
@@ -216,7 +221,8 @@
       <span>{{ $t('layout:settings.footer') }}</span>
       <span class="comp-style">
         <el-switch
-          v-model="settingsStore.footerVisible"
+          :model-value="settingsStore.footerVisible"
+          @update:model-value="settingsStore.footerVisible = $event === true"
           class="drawer-switch"
         />
       </span>
@@ -240,14 +246,16 @@
   </el-drawer>
 </template>
 
-<script setup>
+<script lang="ts" setup>
+import cache from '@/plugins/cache'
+import modal from '@/plugins/modal'
+import type { LayoutSettings } from '@/settings'
 import { t } from '@/i18n/adapter'
 import useAppStore from '@/store/modules/app'
 import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
 import { handleThemeStyle } from '@/utils/theme'
 
-const { proxy } = getCurrentInstance()
 const appStore = useAppStore()
 const settingsStore = useSettingsStore()
 const permissionStore = usePermissionStore()
@@ -268,22 +276,29 @@ const predefineColors = ref([
   '#c71585',
 ])
 
-function tagsViewPersistChange(val) {
+function tagsViewPersistChange(val: string | number | boolean) {
+  if (typeof val !== 'boolean') return
   settingsStore.tagsViewPersist = val
   tagsViewPersist.value = val
 }
 
-function themeChange(val) {
+function themeChange(val: string | null) {
+  if (!val) return
+  theme.value = val
   settingsStore.theme = val
   handleThemeStyle(val)
 }
 
-function handleTheme(val) {
+function handleTagsStyle(value: unknown) {
+  if (value === 'card' || value === 'chrome') settingsStore.tagsViewStyle = value
+}
+
+function handleTheme(val: LayoutSettings['sideTheme']) {
   settingsStore.sideTheme = val
   sideTheme.value = val
 }
 
-function handleNavType(val) {
+function handleNavType(val: LayoutSettings['navType']) {
   settingsStore.navType = val
   navType.value = val
 }
@@ -311,9 +326,9 @@ watch(
 )
 
 function saveSetting() {
-  proxy.$modal.loading(t('layout:settings.saving'))
+  modal.loading(t('layout:settings.saving'))
   if (!tagsViewPersist.value) {
-    proxy.$cache.local.remove('tags-view-visited')
+    cache.local.remove('tags-view-visited')
   }
   let layoutSetting = {
     navType: storeSettings.value.navType,
@@ -329,14 +344,14 @@ function saveSetting() {
     theme: storeSettings.value.theme,
   }
   localStorage.setItem('layout-setting', JSON.stringify(layoutSetting))
-  setTimeout(proxy.$modal.closeLoading(), 1000)
+  setTimeout(() => modal.closeLoading(), 1000)
 }
 
 function resetSetting() {
-  proxy.$cache.local.remove('tags-view-visited')
-  proxy.$modal.loading(t('layout:settings.resetting'))
+  cache.local.remove('tags-view-visited')
+  modal.loading(t('layout:settings.resetting'))
   localStorage.removeItem('layout-setting')
-  setTimeout('window.location.reload()', 1000)
+  setTimeout(() => window.location.reload(), 1000)
 }
 
 function openSetting() {

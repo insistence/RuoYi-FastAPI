@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import createMonacoEnvironment from '../../vite/plugins/monaco-environment.js'
+import createMonacoEnvironment from '../../vite/plugins/monaco-environment.ts'
 
 const plugin = createMonacoEnvironment()
 const transform = plugin.transformIndexHtml.handler

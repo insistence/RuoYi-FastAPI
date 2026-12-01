@@ -44,29 +44,33 @@
   </el-menu>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { AppRouteRecord } from '@/types/router/types'
+type MenuItem = Omit<AppRouteRecord, 'children'> & { parentPath?: string; children?: MenuItem[] }
+import store from '@/store'
 import { constantRoutes } from '@/router'
 import { isHttp } from '@/utils/validate'
 
 // 隐藏侧边栏路由
 const hideList = ['/index', '/user/profile']
 
-export default {
+export default defineComponent({
   data() {
     return {
       // 顶部栏初始数
       visibleNumber: 5,
       // 当前激活菜单的 index
-      currentIndex: undefined,
+      currentIndex: undefined as string | undefined,
     }
   },
   computed: {
     theme() {
-      return this.$store.state.settings.theme
+      return store.state.settings.theme
     },
     // 顶部显示菜单
     topMenus() {
-      let topMenus = []
+      let topMenus: AppRouteRecord[] = []
       this.routers.map((menu) => {
         if (menu.hidden !== true) {
           // 兼容顶部栏一级菜单内部跳转
@@ -80,28 +84,28 @@ export default {
       return topMenus
     },
     // 所有的路由信息
-    routers() {
-      return this.$store.state.permission.topbarRouters
+    routers(): MenuItem[] {
+      return store.state.permission.topbarRouters
     },
     // 设置子路由
     childrenMenus() {
-      var childrenMenus = []
+      const childrenMenus: MenuItem[] = []
       this.routers.map((router) => {
-        for (var item in router.children) {
-          if (router.children[item].parentPath === undefined) {
+        for (const child of router.children ?? []) {
+          if (child.parentPath === undefined) {
             if (router.path === '/') {
-              router.children[item].path = '/' + router.children[item].path
+              child.path = '/' + child.path
             } else {
-              if (!isHttp(router.children[item].path)) {
-                router.children[item].path = router.path + '/' + router.children[item].path
+              if (!isHttp(child.path)) {
+                child.path = router.path + '/' + child.path
               }
             }
-            router.children[item].parentPath = router.path
+            child.parentPath = router.path
           }
-          childrenMenus.push(router.children[item])
+          childrenMenus.push(child)
         }
       })
-      return constantRoutes.concat(childrenMenus)
+      return [...constantRoutes, ...childrenMenus] as MenuItem[]
     },
     // 默认激活的菜单
     activeMenu() {
@@ -109,12 +113,12 @@ export default {
       let activePath = path
       if (path !== undefined && path.lastIndexOf('/') > 0 && hideList.indexOf(path) === -1) {
         const tmpPath = path.substring(1, path.length)
-        if (!this.$route.meta.link) {
+        if (!this.$route.meta?.link) {
           activePath = '/' + tmpPath.substring(0, tmpPath.indexOf('/'))
         }
-      } else if (!this.$route.children) {
+      } else {
         activePath = path
-        this.$store.dispatch('app/toggleSideBarHide', true)
+        store.dispatch('app/toggleSideBarHide', true)
       }
       this.activeRoutes(activePath)
       return activePath
@@ -133,10 +137,10 @@ export default {
     // 根据宽度计算设置显示栏数
     setVisibleNumber() {
       const width = document.body.getBoundingClientRect().width / 3
-      this.visibleNumber = parseInt(width / 85)
+      this.visibleNumber = Math.trunc(width / 85)
     },
     // 菜单选择事件
-    handleSelect(key, keyPath) {
+    handleSelect(key: string) {
       this.currentIndex = key
       const route = this.routers.find((item) => item.path === key)
       if (isHttp(key)) {
@@ -151,16 +155,16 @@ export default {
         } else {
           this.$router.push({ path: key })
         }
-        this.$store.dispatch('app/toggleSideBarHide', true)
+        store.dispatch('app/toggleSideBarHide', true)
       } else {
         // 显示左侧联动菜单
         this.activeRoutes(key)
-        this.$store.dispatch('app/toggleSideBarHide', false)
+        store.dispatch('app/toggleSideBarHide', false)
       }
     },
     // 当前激活的路由
-    activeRoutes(key) {
-      var routes = []
+    activeRoutes(key: string) {
+      const routes: MenuItem[] = []
       if (this.childrenMenus && this.childrenMenus.length > 0) {
         this.childrenMenus.map((item) => {
           if (key == item.parentPath || (key == 'index' && '' == item.path)) {
@@ -169,13 +173,13 @@ export default {
         })
       }
       if (routes.length > 0) {
-        this.$store.commit('SET_SIDEBAR_ROUTERS', routes)
+        store.commit('SET_SIDEBAR_ROUTERS', routes)
       } else {
-        this.$store.dispatch('app/toggleSideBarHide', true)
+        store.dispatch('app/toggleSideBarHide', true)
       }
     },
   },
-}
+})
 </script>
 
 <style lang="scss">

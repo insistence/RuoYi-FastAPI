@@ -181,10 +181,12 @@
   </el-dialog>
 </template>
 
-<script>
+<script lang="ts">
+import { Message } from 'element-ui'
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
-export default {
+export default defineComponent({
   name: 'OperlogDetail',
   dicts: ['sys_oper_type'],
   props: {
@@ -200,7 +202,7 @@ export default {
     },
   },
   methods: {
-    formatJson(str) {
+    formatJson(str: string | null | undefined) {
       if (!str) return t('monitor:messages.noData')
       try {
         return JSON.stringify(JSON.parse(str), null, 2)
@@ -208,11 +210,11 @@ export default {
         return str
       }
     },
-    copyText(str) {
+    copyText(str: string | null | undefined) {
       const text = this.formatJson(str)
       if (navigator.clipboard) {
         navigator.clipboard.writeText(text).then(() =>
-          this.$message({
+          Message({
             message: t('monitor:operlog.copied'),
             type: 'success',
             duration: 1500,
@@ -225,7 +227,7 @@ export default {
         ta.select()
         document.execCommand('copy')
         document.body.removeChild(ta)
-        this.$message({
+        Message({
           message: t('monitor:operlog.copied'),
           type: 'success',
           duration: 1500,
@@ -233,5 +235,5 @@ export default {
       }
     },
   },
-}
+})
 </script>

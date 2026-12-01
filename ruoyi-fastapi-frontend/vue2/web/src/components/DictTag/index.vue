@@ -25,18 +25,21 @@
       </template>
     </template>
     <template v-if="unmatch && showValue">
-      {{ unmatchArray | handleArray }}
+      {{ unmatchArray.join(' ') }}
     </template>
   </div>
 </template>
 
-<script>
-export default {
+<script lang="ts">
+import type DictData from '@/utils/dict/DictData'
+import { defineComponent, type PropType } from 'vue'
+
+export default defineComponent({
   name: 'DictTag',
   props: {
     options: {
-      type: Array,
-      default: null,
+      type: Array as PropType<Pick<DictData, 'value' | 'raw' | 'label'>[]>,
+      default: () => [],
     },
     value: [Number, String, Array],
     showValue: {
@@ -50,13 +53,13 @@ export default {
   },
   data() {
     return {
-      unmatchArray: [], // 记录未匹配的项
+      unmatchArray: [] as (string | number)[], // 记录未匹配的项
     }
   },
   computed: {
-    values() {
+    values(): (string | number)[] {
       if (this.value === null || typeof this.value === 'undefined' || this.value === '') return []
-      if (typeof this.value === 'number' || typeof this.value === 'boolean') return [this.value]
+      if (typeof this.value === 'number') return [this.value]
       return Array.isArray(this.value)
         ? this.value.map((item) => '' + item)
         : String(this.value).split(this.separator)
@@ -83,19 +86,11 @@ export default {
     },
   },
   methods: {
-    isValueMatch(itemValue) {
+    isValueMatch(itemValue: string | number) {
       return this.values.some((val) => val == itemValue)
     },
   },
-  filters: {
-    handleArray(array) {
-      if (array.length === 0) return ''
-      return array.reduce((pre, cur) => {
-        return pre + ' ' + cur
-      })
-    },
-  },
-}
+})
 </script>
 <style scoped>
 .el-tag + .el-tag {

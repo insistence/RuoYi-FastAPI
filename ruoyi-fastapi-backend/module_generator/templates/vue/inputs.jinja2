@@ -1,0 +1,16 @@
+{% macro input(column, model, vue3) -%}
+{% set value = 'model-value' if vue3 else 'value' %}
+{% set update = 'update:model-value' if vue3 else 'input' %}
+{% if column.python_type == 'bool' %}
+<el-select v-model="{{ model }}" clearable>
+  <el-option :label="{{ 't' if vue3 else '$t' }}('{{ i18nText("fieldValues.true", "是", "Yes") }}')" :value="true" />
+  <el-option :label="{{ 't' if vue3 else '$t' }}('{{ i18nText("fieldValues.false", "否", "No") }}')" :value="false" />
+</el-select>
+{% elif column.python_type in ['int', 'float'] %}
+<el-input-number :{{ value }}="typeof {{ model }} === 'number' ? {{ model }} : undefined" @{{ update }}="{{ model }} = $event ?? undefined" controls-position="right" />
+{% elif column.python_type.startswith(('dict', 'list')) %}
+<el-input :{{ value }}="formatJsonField({{ model }})" @{{ update }}="{{ model }} = $event" {{ caller() | trim }} />
+{% else %}
+<el-input v-model="{{ model }}" {{ caller() | trim }} />
+{% endif %}
+{%- endmacro %}

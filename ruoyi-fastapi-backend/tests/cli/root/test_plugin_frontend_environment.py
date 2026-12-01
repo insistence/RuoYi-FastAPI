@@ -90,7 +90,7 @@ def test_cold_cli_preserves_frontend_framework_across_scaffold_sdk_and_dependenc
     scaffold = json.loads(created.stdout)
     selected_frontend = frontend_container / framework / 'web'
     assert scaffold['frontendFramework'] == framework
-    suffix = '.jsx' if framework == 'react' else '.vue'
+    suffix = '.tsx' if framework == 'react' else '.vue'
     assert any(Path(item['path']).name == f'index{suffix}' for item in scaffold['files'])
     assert str(backend / 'plugins' / 'environment_scaffold') in scaffold['targetDirs']
     assert str(selected_frontend / 'plugins' / 'environment_scaffold') in scaffold['targetDirs']

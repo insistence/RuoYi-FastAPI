@@ -153,7 +153,7 @@
         align="center"
         prop="dictLabel"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span
             v-if="
               (scope.row.listClass == '' || scope.row.listClass == 'default') &&
@@ -184,7 +184,7 @@
         align="center"
         prop="status"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <dict-tag
             :options="dict.type.sys_normal_disable"
             :value="scope.row.status"
@@ -203,7 +203,7 @@
         prop="createTime"
         width="180"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
@@ -212,7 +212,7 @@
         align="center"
         class-name="small-padding fixed-width"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-button
             size="mini"
             type="text"
@@ -361,14 +361,19 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type { DictData, DictType, DictDataPageQuery } from '@/types/api/system/dict.types'
+type DictTypeOption = DictType & { dictType: string }
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 import { sourceLanguage } from '@/i18n'
 
 import { listData, getData, delData, addData, updateData } from '@/api/system/dict/data'
 import { optionselect as getDictOptionselect, getType } from '@/api/system/dict/type'
 
-export default {
+export default defineComponent({
   name: 'Data',
   dicts: ['sys_normal_disable'],
   data() {
@@ -377,7 +382,7 @@ export default {
       // 遮罩层
       loading: true,
       // 选中数组
-      ids: [],
+      ids: [] as number[],
       // 非单个禁用
       single: true,
       // 非多个禁用
@@ -387,7 +392,7 @@ export default {
       // 总条数
       total: 0,
       // 字典表格数据
-      dataList: [],
+      dataList: [] as DictData[],
       // 默认字典类型
       defaultDictType: '',
       // 弹出层标题
@@ -434,7 +439,7 @@ export default {
         },
       ],
       // 类型数据字典
-      typeOptions: [],
+      typeOptions: [] as DictTypeOption[],
       // 查询参数
       queryParams: {
         pageNum: 1,
@@ -442,9 +447,9 @@ export default {
         dictType: undefined,
         dictLabel: undefined,
         status: undefined,
-      },
+      } as DictDataPageQuery & { pageNum: number; pageSize: number },
       // 表单参数
-      form: {},
+      form: {} as DictData & { dictLabelI18nPatch?: DictData['dictLabelI18n'] },
       // 表单校验
       rules: {
         dictLabel: [
@@ -466,17 +471,19 @@ export default {
   },
   methods: {
     /** 查询字典类型详细 */
-    getType(dictId) {
+    getType(dictId: string) {
       getType(dictId).then((response) => {
         this.queryParams.dictType = response.data.dictType
-        this.defaultDictType = response.data.dictType
+        this.defaultDictType = response.data.dictType || ''
         this.getList()
       })
     },
     /** 查询字典类型列表 */
     getTypeList() {
       getDictOptionselect().then((response) => {
-        this.typeOptions = response.data
+        this.typeOptions = response.data.filter(
+          (type): type is DictTypeOption => typeof type.dictType === 'string'
+        )
       })
     },
     /** 查询字典数据列表 */
@@ -531,15 +538,16 @@ export default {
       this.form.dictType = this.queryParams.dictType
     },
     // 多选框选中数据
-    handleSelectionChange(selection) {
-      this.ids = selection.map((item) => item.dictCode)
+    handleSelectionChange(selection: DictData[]) {
+      this.ids = selection.map((item) => item.dictCode).filter((id) => id != null)
       this.single = selection.length != 1
       this.multiple = !selection.length
     },
     /** 修改按钮操作 */
-    handleUpdate(row) {
+    handleUpdate(row?: DictData) {
       this.reset()
-      const dictCode = row.dictCode || this.ids
+      const dictCode = row?.dictCode ?? this.ids[0]
+      if (dictCode == null) return
       getData(dictCode).then((response) => {
         this.form = response.data
         this.open = true
@@ -548,7 +556,7 @@ export default {
     },
     /** 提交按钮 */
     submitForm() {
-      this.$refs['form'].validate((valid) => {
+      ;(this.$refs.form as ElForm).validate((valid) => {
         if (valid) {
           if (this.form.dictCode != undefined) {
             updateData(this.form).then(() => {
@@ -569,8 +577,8 @@ export default {
       })
     },
     /** 删除按钮操作 */
-    handleDelete(row) {
-      const dictCodes = row.dictCode || this.ids
+    handleDelete(row?: DictData) {
+      const dictCodes = row?.dictCode ?? this.ids
       this.$modal
         .confirm(
           t('system:confirmation.deleteDictionaryEntriesWithCodesValue', { value0: dictCodes })
@@ -596,5 +604,5 @@ export default {
       )
     },
   },
-}
+})
 </script>

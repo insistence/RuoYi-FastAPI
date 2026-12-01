@@ -62,10 +62,11 @@
   </view>
 </template>
 
-<script>
+<script lang="ts">
+import Vue from 'vue'
 import { t } from '@/i18n/adapter'
 
-export default {
+export default Vue.extend({
   methods: {
     handleToTimezone() {
       this.$tab.navigateTo('/pages/mine/setting/timezone')
@@ -90,7 +91,7 @@ export default {
       })
     },
   },
-}
+})
 </script>
 
 <style>

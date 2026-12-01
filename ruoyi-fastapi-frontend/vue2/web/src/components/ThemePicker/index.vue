@@ -16,10 +16,12 @@
   />
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+import store from '@/store'
 const ORIGINAL_THEME = '#409EFF' // default color
 
-export default {
+export default defineComponent({
   data() {
     return {
       chalk: '', // content of theme-chalk css
@@ -27,18 +29,18 @@ export default {
     }
   },
   computed: {
-    defaultTheme() {
-      return this.$store.state.settings.theme
+    defaultTheme(): string {
+      return store.state.settings.theme
     },
   },
   watch: {
     defaultTheme: {
-      handler: function (val, oldVal) {
+      handler: function (val: string) {
         this.theme = val
       },
       immediate: true,
     },
-    async theme(val) {
+    async theme(val: string) {
       await this.setTheme(val)
     },
   },
@@ -48,13 +50,13 @@ export default {
     }
   },
   methods: {
-    async setTheme(val) {
+    async setTheme(val: string) {
       const oldVal = this.chalk ? this.theme : ORIGINAL_THEME
       if (typeof val !== 'string') return
       const themeCluster = this.getThemeCluster(val.replace('#', ''))
       const originalCluster = this.getThemeCluster(oldVal.replace('#', ''))
 
-      const getHandler = (variable, id) => {
+      const getHandler = (variable: 'chalk', id: string) => {
         return () => {
           const originalCluster = this.getThemeCluster(ORIGINAL_THEME.replace('#', ''))
           const newStyle = this.updateStyle(this[variable], originalCluster, themeCluster)
@@ -77,7 +79,7 @@ export default {
       const chalkHandler = getHandler('chalk', 'chalk-style')
       chalkHandler()
 
-      const styles = [].slice.call(document.querySelectorAll('style')).filter((style) => {
+      const styles = Array.from(document.querySelectorAll('style')).filter((style) => {
         const text = style.innerText
         return new RegExp(oldVal, 'i').test(text) && !/Chalk Variables/.test(text)
       })
@@ -90,7 +92,7 @@ export default {
       this.$emit('change', val)
     },
 
-    updateStyle(style, oldCluster, newCluster) {
+    updateStyle(style: string, oldCluster: string[], newCluster: string[]) {
       let newStyle = style
       oldCluster.forEach((color, index) => {
         newStyle = newStyle.replace(new RegExp(color, 'ig'), newCluster[index])
@@ -98,8 +100,8 @@ export default {
       return newStyle
     },
 
-    getCSSString(url, variable) {
-      return new Promise((resolve) => {
+    getCSSString(url: string, variable: 'chalk') {
+      return new Promise<void>((resolve) => {
         const xhr = new XMLHttpRequest()
         xhr.onreadystatechange = () => {
           if (xhr.readyState === 4 && xhr.status === 200) {
@@ -112,8 +114,8 @@ export default {
       })
     },
 
-    getThemeCluster(theme) {
-      const tintColor = (color, tint) => {
+    getThemeCluster(theme: string) {
+      const tintColor = (color: string, tint: number) => {
         let red = parseInt(color.slice(0, 2), 16)
         let green = parseInt(color.slice(2, 4), 16)
         let blue = parseInt(color.slice(4, 6), 16)
@@ -126,15 +128,11 @@ export default {
           green += Math.round(tint * (255 - green))
           blue += Math.round(tint * (255 - blue))
 
-          red = red.toString(16)
-          green = green.toString(16)
-          blue = blue.toString(16)
-
-          return `#${red}${green}${blue}`
+          return `#${red.toString(16)}${green.toString(16)}${blue.toString(16)}`
         }
       }
 
-      const shadeColor = (color, shade) => {
+      const shadeColor = (color: string, shade: number) => {
         let red = parseInt(color.slice(0, 2), 16)
         let green = parseInt(color.slice(2, 4), 16)
         let blue = parseInt(color.slice(4, 6), 16)
@@ -143,11 +141,7 @@ export default {
         green = Math.round((1 - shade) * green)
         blue = Math.round((1 - shade) * blue)
 
-        red = red.toString(16)
-        green = green.toString(16)
-        blue = blue.toString(16)
-
-        return `#${red}${green}${blue}`
+        return `#${red.toString(16)}${green.toString(16)}${blue.toString(16)}`
       }
 
       const clusters = [theme]
@@ -158,7 +152,7 @@ export default {
       return clusters
     },
   },
-}
+})
 </script>
 
 <style>

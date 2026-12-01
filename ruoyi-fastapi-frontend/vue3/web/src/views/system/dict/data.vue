@@ -16,7 +16,7 @@
         >
           <el-option
             v-for="item in typeOptions"
-            :key="item.dictId"
+            :key="item.dictId ?? item.dictType"
             :label="resolveText(item.dictName, item.dictNameI18n)"
             :value="item.dictType"
           />
@@ -87,7 +87,7 @@
           plain
           icon="Edit"
           :disabled="single"
-          @click="handleUpdate"
+          @click="handleUpdate()"
           v-hasPermi="['system:dict:edit']"
           >{{ $t('system:edit') }}</el-button
         >
@@ -98,7 +98,7 @@
           plain
           icon="Delete"
           :disabled="multiple"
-          @click="handleDelete"
+          @click="handleDelete()"
           v-hasPermi="['system:dict:remove']"
           >{{ $t('system:delete') }}</el-button
         >
@@ -321,7 +321,14 @@
           :label="$t('system:status')"
           prop="status"
         >
-          <el-radio-group v-model="form.status">
+          <el-radio-group
+            :model-value="form.status ?? undefined"
+            @update:model-value="
+              (value) => {
+                if (value === '0' || value === '1') form.status = value
+              }
+            "
+          >
             <el-radio
               v-for="dict in sys_normal_disable"
               :key="dict.value"
@@ -355,7 +362,15 @@
   </div>
 </template>
 
-<script setup name="Data">
+<script setup lang="ts" name="Data">
+import { useRoute } from 'vue-router'
+import { reactive, ref, toRefs, useTemplateRef } from 'vue'
+import type { FormInstance, FormRules } from 'element-plus'
+import type { DictData, DictDataPageQuery, DictType } from '@/types/api/system/dict.types'
+import tab from '@/plugins/tab'
+import { download } from '@/utils/request'
+import modal from '@/plugins/modal'
+import { useDict } from '@/utils/dict'
 import { t } from '@/i18n/adapter'
 import { sourceLanguage } from '@/i18n'
 import { useLocaleForm } from '@/composables/useLocaleForm'
@@ -365,21 +380,23 @@ import useDictStore from '@/store/modules/dict'
 import { optionselect as getDictOptionselect, getType } from '@/api/system/dict/type'
 import { listData, getData, delData, addData, updateData } from '@/api/system/dict/data'
 
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.dataRef))
-const { sys_normal_disable } = proxy.useDict('sys_normal_disable')
+const formRef = useTemplateRef<FormInstance>('dataRef')
+const queryRef = useTemplateRef<FormInstance>('queryRef')
+useLocaleForm(formRef)
+const { sys_normal_disable } = useDict('sys_normal_disable')
 
-const dataList = ref([])
+const dataList = ref<DictData[]>([])
 const open = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
-const ids = ref([])
+const ids = ref<number[]>([])
 const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
-const title = ref('')
+const title = ref<string | (() => string)>('')
 const defaultDictType = ref('')
-const typeOptions = ref([])
+type DictTypeOption = DictType & { dictType: string }
+const typeOptions = ref<DictTypeOption[]>([])
 const route = useRoute()
 // 数据标签回显样式
 const listClassOptions = ref([
@@ -421,9 +438,13 @@ const listClassOptions = ref([
   },
 ])
 
-const originalTranslations = ref({})
+const originalTranslations = ref<Record<string, string | null>>({})
 
-const data = reactive({
+const data = reactive<{
+  form: DictData
+  queryParams: DictDataPageQuery & { pageNum: number; pageSize: number }
+  rules: FormRules<DictData>
+}>({
   form: {},
   queryParams: {
     pageNum: 1,
@@ -466,10 +487,10 @@ const data = reactive({
 const { queryParams, form, rules } = toRefs(data)
 
 /** 查询字典类型详细 */
-function getTypes(dictId) {
+function getTypes(dictId: string) {
   getType(dictId).then((response) => {
     queryParams.value.dictType = response.data.dictType
-    defaultDictType.value = response.data.dictType
+    defaultDictType.value = response.data.dictType ?? ''
     getList()
   })
 }
@@ -477,7 +498,9 @@ function getTypes(dictId) {
 /** 查询字典类型列表 */
 function getTypeList() {
   getDictOptionselect().then((response) => {
-    typeOptions.value = response.data
+    typeOptions.value = response.data.filter(
+      (item): item is DictTypeOption => typeof item.dictType === 'string'
+    )
   })
 }
 /** 查询字典数据列表 */
@@ -507,7 +530,7 @@ function reset() {
     status: '0',
     remark: undefined,
   }
-  proxy.resetForm('dataRef')
+  formRef.value?.resetFields()
 }
 /** 搜索按钮操作 */
 function handleQuery() {
@@ -517,11 +540,11 @@ function handleQuery() {
 /** 返回按钮操作 */
 function handleClose() {
   const obj = { path: '/system/dict' }
-  proxy.$tab.closeOpenPage(obj)
+  tab.closeOpenPage(obj)
 }
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   queryParams.value.dictType = defaultDictType.value
   handleQuery()
 }
@@ -533,15 +556,16 @@ function handleAdd() {
   form.value.dictType = queryParams.value.dictType
 }
 /** 多选框选中数据 */
-function handleSelectionChange(selection) {
-  ids.value = selection.map((item) => item.dictCode)
+function handleSelectionChange(selection: DictData[]) {
+  ids.value = selection.flatMap((item) => (item.dictCode == null ? [] : [item.dictCode]))
   single.value = selection.length != 1
   multiple.value = !selection.length
 }
 /** 修改按钮操作 */
-function handleUpdate(row) {
+function handleUpdate(row?: DictData) {
   reset()
-  const dictCode = row.dictCode || ids.value
+  const dictCode = row?.dictCode ?? ids.value[0]
+  if (dictCode === undefined) return
   getData(dictCode).then((response) => {
     originalTranslations.value = response.data.dictLabelI18n || {}
     form.value = { ...response.data, dictLabelI18n: {} }
@@ -551,19 +575,19 @@ function handleUpdate(row) {
 }
 /** 提交按钮 */
 function submitForm() {
-  proxy.$refs['dataRef'].validate((valid) => {
+  formRef.value?.validate((valid) => {
     if (valid) {
       if (form.value.dictCode != undefined) {
-        updateData(form.value).then((response) => {
-          useDictStore().removeDict(queryParams.value.dictType)
-          proxy.$modal.msgSuccess(t('system:updatedSuccessfully'))
+        updateData(form.value).then(() => {
+          if (queryParams.value.dictType) useDictStore().removeDict(queryParams.value.dictType)
+          modal.msgSuccess(t('system:updatedSuccessfully'))
           open.value = false
           getList()
         })
       } else {
-        addData(form.value).then((response) => {
-          useDictStore().removeDict(queryParams.value.dictType)
-          proxy.$modal.msgSuccess(t('system:addedSuccessfully'))
+        addData(form.value).then(() => {
+          if (queryParams.value.dictType) useDictStore().removeDict(queryParams.value.dictType)
+          modal.msgSuccess(t('system:addedSuccessfully'))
           open.value = false
           getList()
         })
@@ -572,23 +596,23 @@ function submitForm() {
   })
 }
 /** 删除按钮操作 */
-function handleDelete(row) {
-  const dictCodes = row.dictCode || ids.value
-  proxy.$modal
+function handleDelete(row?: DictData) {
+  const dictCodes = row?.dictCode ?? ids.value
+  modal
     .confirm(t('system:confirmation.deleteIds', { ids: dictCodes }))
     .then(function () {
       return delData(dictCodes)
     })
     .then(() => {
       getList()
-      proxy.$modal.msgSuccess(t('system:deletedSuccessfully'))
-      useDictStore().removeDict(queryParams.value.dictType)
+      modal.msgSuccess(t('system:deletedSuccessfully'))
+      if (queryParams.value.dictType) useDictStore().removeDict(queryParams.value.dictType)
     })
     .catch(() => {})
 }
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download(
+  download(
     'system/dict/data/export',
     {
       ...queryParams.value,
@@ -597,6 +621,7 @@ function handleExport() {
   )
 }
 
-getTypes(route.params && route.params.dictId)
+const dictId = route.params.dictId
+if (typeof dictId === 'string') getTypes(dictId)
 getTypeList()
 </script>

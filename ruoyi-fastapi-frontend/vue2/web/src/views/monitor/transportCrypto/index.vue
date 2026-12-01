@@ -342,7 +342,7 @@
               prop="reason"
               min-width="180"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag
                   :type="getFailureTagType(scope.row.reason)"
                   effect="plain"
@@ -362,7 +362,7 @@
               width="120"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 {{ formatPercent(scope.row.count, totalFailureReasonCount) }}
               </template>
             </el-table-column>
@@ -419,7 +419,7 @@
               prop="kid"
               min-width="140"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 <el-tag :type="scope.row.kid === monitorData.currentKid ? 'success' : 'info'">
                   {{ scope.row.kid || '-' }}
                 </el-tag>
@@ -454,7 +454,7 @@
               min-width="120"
               align="center"
             >
-              <template slot-scope="scope">
+              <template #default="scope">
                 {{
                   formatRate(
                     scope.row.decryptSuccess,
@@ -497,7 +497,7 @@
           :label="$t('monitor:messages.time')"
           min-width="170"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             {{ formatMonitorTime(scope.row.time) || '-' }}
           </template>
         </el-table-column>
@@ -507,7 +507,7 @@
           width="100"
           align="center"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             <el-tag effect="plain">{{ scope.row.method || '-' }}</el-tag>
           </template>
         </el-table-column>
@@ -522,7 +522,7 @@
           prop="reason"
           min-width="180"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             <el-tag
               :type="getFailureTagType(scope.row.reason)"
               effect="plain"
@@ -536,7 +536,7 @@
           prop="kid"
           min-width="140"
         >
-          <template slot-scope="scope">
+          <template #default="scope">
             {{ scope.row.kid || '-' }}
           </template>
         </el-table-column>
@@ -545,7 +545,13 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type {
+  TransportCryptoMonitor,
+  TransportCryptoKidStat,
+} from '@/types/api/monitor/transportCrypto.types'
+
+import { markRaw, defineComponent } from 'vue'
 import { formatNumber, formatPercentage } from '@/i18n/numbers'
 import { t } from '@/i18n/adapter'
 
@@ -553,7 +559,7 @@ import { getTransportCryptoMonitor } from '@/api/monitor/transportCrypto'
 import { parseTime } from '@/utils/ruoyi'
 import * as echarts from 'echarts'
 
-const MODE_LABEL_MAP = {
+const MODE_LABEL_MAP: Record<string, string> = {
   get required() {
     return t('monitor:messages.encryptionRequired')
   },
@@ -565,7 +571,7 @@ const MODE_LABEL_MAP = {
   },
 }
 
-const MONITOR_SCOPE_LABEL_MAP = {
+const MONITOR_SCOPE_LABEL_MAP: Record<string, string> = {
   get 'redis-aggregated'() {
     return t('monitor:messages.redisAggregation')
   },
@@ -589,29 +595,30 @@ function createDefaultMonitorData() {
   }
 }
 
-export default {
+export default defineComponent({
   name: 'TransportCryptoMonitorVue2',
   data() {
     return {
       loading: false,
       autoRefresh: true,
-      monitorData: createDefaultMonitorData(),
-      refreshTimer: null,
+      monitorData: createDefaultMonitorData() as TransportCryptoMonitor,
+      refreshTimer: null as ReturnType<typeof setInterval> | null,
       selectedFailureReason: '',
       selectedKid: '',
-      failureReasonChartInstance: null,
-      kidStatsChartInstance: null,
+      failureReasonChartInstance: null as echarts.ECharts | null,
+      kidStatsChartInstance: null as echarts.ECharts | null,
     }
   },
   computed: {
     modeLabel() {
       return (
-        MODE_LABEL_MAP[this.monitorData.transportCryptoMode] || t('monitor:messages.notConfigured')
+        MODE_LABEL_MAP[this.monitorData.transportCryptoMode ?? ''] ||
+        t('monitor:messages.notConfigured')
       )
     },
     monitorScopeLabel() {
       return (
-        MONITOR_SCOPE_LABEL_MAP[this.monitorData.monitorScope] ||
+        MONITOR_SCOPE_LABEL_MAP[this.monitorData.monitorScope ?? ''] ||
         this.monitorData.monitorScope ||
         '-'
       )
@@ -689,7 +696,7 @@ export default {
     decryptSuccessRate() {
       return this.getRate(
         this.monitorData.decryptSuccessTotal,
-        this.monitorData.decryptSuccessTotal + this.monitorData.decryptFailureTotal
+        (this.monitorData.decryptSuccessTotal ?? 0) + (this.monitorData.decryptFailureTotal ?? 0)
       )
     },
     encryptedRequestRate() {
@@ -698,7 +705,8 @@ export default {
     encryptedResponseRate() {
       return this.getRate(
         this.monitorData.encryptedResponsesTotal,
-        this.monitorData.encryptedResponsesTotal + this.monitorData.plainResponsesTotal
+        (this.monitorData.encryptedResponsesTotal ?? 0) +
+          (this.monitorData.plainResponsesTotal ?? 0)
       )
     },
     decryptRateTagType() {
@@ -791,10 +799,10 @@ export default {
   },
   methods: {
     formatPercentage,
-    formatMonitorTime(value, pattern = '{y}-{m}-{d} {h}:{i}:{s}') {
+    formatMonitorTime(value: string | null | undefined, pattern = '{y}-{m}-{d} {h}:{i}:{s}') {
       return parseTime(value, pattern)
     },
-    loadMonitorData(showLoading) {
+    loadMonitorData(showLoading: boolean) {
       const needLoading = showLoading !== false
       if (needLoading) {
         this.loading = true
@@ -827,34 +835,34 @@ export default {
         }, 15000)
       }
     },
-    formatCount(value) {
+    formatCount(value: number | null | undefined) {
       return formatNumber(value || 0)
     },
-    formatPercent(value, total) {
+    formatPercent(value: number | null | undefined, total: number | null | undefined) {
       return formatPercentage(this.getRate(value, total))
     },
-    formatRate(success, total) {
+    formatRate(success: number | null | undefined, total: number | null | undefined) {
       return formatPercentage(this.getRate(success, total))
     },
-    getRate(numerator, denominator) {
+    getRate(numerator: number | null | undefined, denominator: number | null | undefined) {
       if (!denominator) {
         return 0
       }
       return (Number(numerator || 0) / Number(denominator || 0)) * 100
     },
-    getFailureTagType(reason) {
+    getFailureTagType(reason: string | null | undefined) {
       const warningReasons = ['timestamp_expired', 'required_missing']
       const dangerReasons = ['decrypt_failed', 'aad_mismatch', 'replay_detected', 'kid_mismatch']
 
-      if (dangerReasons.indexOf(reason) !== -1) {
+      if (dangerReasons.indexOf(reason || '') !== -1) {
         return 'danger'
       }
-      if (warningReasons.indexOf(reason) !== -1) {
+      if (warningReasons.indexOf(reason || '') !== -1) {
         return 'warning'
       }
       return 'info'
     },
-    getFailureChartColor(reason) {
+    getFailureChartColor(reason: string) {
       const tagType = this.getFailureTagType(reason)
       if (tagType === 'danger') {
         return '#f56c6c'
@@ -864,7 +872,11 @@ export default {
       }
       return '#409eff'
     },
-    buildKidChartBarData(item, value, color) {
+    buildKidChartBarData(
+      item: TransportCryptoKidStat,
+      value: number | null | undefined,
+      color: string
+    ) {
       const isSelected = !this.selectedKid || this.selectedKid === item.kid
       return {
         value: Number(value || 0),
@@ -874,7 +886,7 @@ export default {
         },
       }
     },
-    bindFailureReasonChartEvents(chartInstance) {
+    bindFailureReasonChartEvents(chartInstance: echarts.ECharts) {
       chartInstance.off('click')
       chartInstance.on('click', (params) => {
         const targetReason =
@@ -886,7 +898,7 @@ export default {
         this.selectedFailureReason = this.selectedFailureReason === targetReason ? '' : targetReason
       })
     },
-    bindKidStatsChartEvents(chartInstance) {
+    bindKidStatsChartEvents(chartInstance: echarts.ECharts) {
       chartInstance.off('click')
       chartInstance.on('click', (params) => {
         const targetKid =
@@ -906,8 +918,9 @@ export default {
         return null
       }
       if (!this.failureReasonChartInstance) {
-        this.failureReasonChartInstance = echarts.init(this.$refs.failureReasonChartRef)
-        this.bindFailureReasonChartEvents(this.failureReasonChartInstance)
+        const chart = markRaw(echarts.init(this.$refs.failureReasonChartRef as HTMLElement))
+        this.failureReasonChartInstance = chart
+        this.bindFailureReasonChartEvents(chart)
       }
       return this.failureReasonChartInstance
     },
@@ -920,8 +933,9 @@ export default {
         return null
       }
       if (!this.kidStatsChartInstance) {
-        this.kidStatsChartInstance = echarts.init(this.$refs.kidStatsChartRef)
-        this.bindKidStatsChartEvents(this.kidStatsChartInstance)
+        const chart = markRaw(echarts.init(this.$refs.kidStatsChartRef as HTMLElement))
+        this.kidStatsChartInstance = chart
+        this.bindKidStatsChartEvents(chart)
       }
       return this.kidStatsChartInstance
     },
@@ -952,8 +966,8 @@ export default {
           axisPointer: {
             type: 'shadow',
           },
-          formatter: (params) => {
-            const currentItem = params && params[0]
+          formatter: (params: unknown) => {
+            const currentItem = Array.isArray(params) ? params[0] : undefined
             if (!currentItem) {
               return ''
             }
@@ -1111,24 +1125,24 @@ export default {
     clearKidSelection() {
       this.selectedKid = ''
     },
-    handleFailureReasonRowClick(row) {
+    handleFailureReasonRowClick(row: { reason: string }) {
       const targetReason = row && row.reason ? row.reason : ''
       this.selectedFailureReason = this.selectedFailureReason === targetReason ? '' : targetReason
     },
-    handleKidStatRowClick(row) {
+    handleKidStatRowClick(row: TransportCryptoKidStat) {
       const targetKid = row && row.kid ? row.kid : ''
       this.selectedKid = this.selectedKid === targetKid ? '' : targetKid
     },
-    getFailureReasonRowClassName(params) {
+    getFailureReasonRowClassName(params: { row: { reason: string } }) {
       return this.selectedFailureReason && params.row.reason === this.selectedFailureReason
         ? 'selected-table-row'
         : ''
     },
-    getKidStatRowClassName(params) {
+    getKidStatRowClassName(params: { row: TransportCryptoKidStat }) {
       return this.selectedKid && params.row.kid === this.selectedKid ? 'selected-table-row' : ''
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

@@ -11,15 +11,17 @@ from common.aspect.pre_auth import CurrentUserDependency, PreAuthDependency
 from common.constant import ApiNamespace
 from common.enums import BusinessType
 from common.router import APIRouterPro
-from common.vo import DataResponseModel, PageResponseModel, ResponseBaseModel
+from common.vo import DataResponseModel, RowsResponseModel
 from exceptions.exception import ServiceException
 from module_admin.entity.vo.user_vo import CurrentUserModel
 from module_identity.entity.vo.oauth_session_vo import (
     AccessPolicyModel,
     AccessPolicyPageQueryModel,
     GrantAccessModel,
+    GrantAccessResultModel,
     GrantModel,
     GrantPageQueryModel,
+    RevocationCountModel,
     SessionPageQueryModel,
     SessionRevokeModel,
     SsoSessionModel,
@@ -57,7 +59,7 @@ def _actor(user: CurrentUserModel) -> str:
     '/list',
     summary='获取 OAuth 会话分页列表接口',
     description='用于获取 OAuth 会话分页列表',
-    response_model=PageResponseModel[SsoSessionModel],
+    response_model=RowsResponseModel[SsoSessionModel],
     dependencies=[UserInterfaceAuthDependency('system:oauthSession:list')],
 )
 async def list_oauth_sessions(
@@ -72,7 +74,7 @@ async def list_oauth_sessions(
     '/user/{user_id}',
     summary='撤销用户 OAuth 会话接口',
     description='用于撤销指定用户的 OAuth 会话',
-    response_model=ResponseBaseModel,
+    response_model=DataResponseModel[RevocationCountModel],
     dependencies=[UserInterfaceAuthDependency('system:oauthSession:revoke')],
 )
 @ApiRateLimit(
@@ -90,7 +92,7 @@ async def revoke_user_oauth_sessions(
         query_db, request.app.state.redis, user_id, _actor(current_user), payload.reason
     )
 
-    return ResponseUtil.success(msg_key='identity.session.revoked', data={'count': count})
+    return ResponseUtil.success(msg_key='identity.session.revoked', data=RevocationCountModel(count=count))
 
 
 @oauth_session_controller.get(
@@ -113,7 +115,7 @@ async def get_oauth_session(
     '/{sids}',
     summary='批量撤销 OAuth 会话接口',
     description='用于批量撤销 OAuth 会话',
-    response_model=ResponseBaseModel,
+    response_model=DataResponseModel[RevocationCountModel],
     dependencies=[UserInterfaceAuthDependency('system:oauthSession:revoke')],
 )
 @ApiRateLimit(namespace=ApiNamespace.SYSTEM_OAUTH_SESSION_REVOKE, preset=ApiRateLimitPreset.USER_DESTRUCTIVE_MUTATION)
@@ -133,14 +135,14 @@ async def revoke_oauth_sessions(
         query_db, request.app.state.redis, batch_ids, _actor(current_user), payload.reason
     )
 
-    return ResponseUtil.success(msg_key='identity.session.revoked', data={'count': count})
+    return ResponseUtil.success(msg_key='identity.session.revoked', data=RevocationCountModel(count=count))
 
 
 @oauth_grant_controller.get(
     '/list',
     summary='获取 OAuth 授权分页列表接口',
     description='用于获取 OAuth 授权分页列表',
-    response_model=PageResponseModel[GrantModel],
+    response_model=RowsResponseModel[GrantModel],
     dependencies=[UserInterfaceAuthDependency('system:oauthGrant:list')],
 )
 async def list_oauth_grants(
@@ -155,7 +157,7 @@ async def list_oauth_grants(
     '/access/list',
     summary='获取用户应用访问策略分页列表接口',
     description='用于查询独立访问策略，包含尚未授权过的用户与应用',
-    response_model=PageResponseModel[AccessPolicyModel],
+    response_model=RowsResponseModel[AccessPolicyModel],
     dependencies=[UserInterfaceAuthDependency('system:oauthGrant:list')],
 )
 async def list_oauth_access_policies(
@@ -187,7 +189,7 @@ async def get_oauth_grant(
     '/{grant_ids}',
     summary='批量撤销 OAuth 授权接口',
     description='撤销选中记录所属用户对应用的全部现有授权，重新同意后可再次访问',
-    response_model=ResponseBaseModel,
+    response_model=DataResponseModel[RevocationCountModel],
     dependencies=[UserInterfaceAuthDependency('system:oauthGrant:revoke')],
 )
 @ApiRateLimit(namespace=ApiNamespace.SYSTEM_OAUTH_GRANT_REVOKE, preset=ApiRateLimitPreset.USER_DESTRUCTIVE_MUTATION)
@@ -205,14 +207,14 @@ async def revoke_oauth_grants(
         raise ServiceException(message=str(exc)) from exc
     count = await OAuthSessionManagementService.revoke_grants(query_db, batch_ids, _actor(current_user), payload.reason)
 
-    return ResponseUtil.success(msg_key='identity.grant.revoked', data={'count': count})
+    return ResponseUtil.success(msg_key='identity.grant.revoked', data=RevocationCountModel(count=count))
 
 
 @oauth_grant_controller.put(
     '/user/{user_id}/client/{client_id}/access',
     summary='更新用户应用访问策略接口',
     description='用于禁止用户访问应用或解除禁止，解除后仍需重新授权',
-    response_model=ResponseBaseModel,
+    response_model=DataResponseModel[GrantAccessResultModel],
     dependencies=[UserInterfaceAuthDependency('system:oauthGrant:revoke')],
 )
 @ApiRateLimit(namespace=ApiNamespace.SYSTEM_OAUTH_GRANT_ACCESS, preset=ApiRateLimitPreset.USER_DESTRUCTIVE_MUTATION)
@@ -230,5 +232,5 @@ async def set_oauth_client_access(
     )
     return ResponseUtil.success(
         msg='已禁止用户访问该应用' if payload.blocked else '已解除禁止，请重新授权',
-        data={'count': count, 'accessStatus': 'blocked' if payload.blocked else 'allowed'},
+        data=GrantAccessResultModel(count=count, access_status='blocked' if payload.blocked else 'allowed'),
     )

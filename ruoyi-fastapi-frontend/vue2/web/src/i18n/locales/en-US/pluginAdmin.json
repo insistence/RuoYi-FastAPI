@@ -53,7 +53,7 @@
     "unknown": "Unknown status",
     "verificationFailed": "Verification failed",
     "ready": "Ready",
-    "workerSummary": "{{status}} {{count}} · Online {{live}} / Expected {{expected}}"
+    "workerSummary": "{{status}} {{workers}} · Online {{live}} / Expected {{expected}}"
   },
   "preparation": {
     "idle": "Not prepared",

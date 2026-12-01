@@ -4,9 +4,10 @@
     <div>{{ $t('monitor:messages.dataMonitoring') }}</div>
   </div>
 </template>
-<script>
-import iFrame from '@/components/iFrame/index'
-export default {
+<script lang="ts">
+import { defineComponent } from 'vue'
+import iFrame from '@/components/iFrame/index.vue'
+export default defineComponent({
   name: 'Druid',
   components: { iFrame },
   data() {
@@ -14,5 +15,5 @@ export default {
       url: process.env.VUE_APP_BASE_API + '/druid/login.html',
     }
   },
-}
+})
 </script>

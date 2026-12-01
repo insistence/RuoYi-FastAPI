@@ -26,7 +26,7 @@ ruoyi-fastapi-backend/plugins/<plugin_id>/
 ruoyi-fastapi-frontend/<framework>/web/plugins/<plugin_id>/
 ```
 
-`<framework>` 是前端框架标识。当前仓库提供 `vue2`、`vue3`、`react` 工程，各框架的源码页面分别维护，共用一份后端代码与 `plugin.yaml`。移动端位于 `ruoyi-fastapi-frontend/<framework>/mobile`，不作为 Web 插件的宿主构建目录。React Web 位于 `ruoyi-fastapi-frontend/react/web`，源码插件页面使用 JSX。
+`<framework>` 是前端框架标识。当前仓库提供 `vue2`、`vue3`、`react` 工程，各框架的源码页面分别维护，共用一份后端代码与 `plugin.yaml`。移动端位于 `ruoyi-fastapi-frontend/<framework>/mobile`，不作为 Web 插件的宿主构建目录。React Web 位于 `ruoyi-fastapi-frontend/react/web`，新建源码插件页面使用 TSX。
 
 开发示例统一位于后端 `plugins/examples/`，按实现语言分类：`python/` 保存 Python 示例，`rust/` 保存 Rust 原生插件工程。
 该目录不参与插件发现和启动代际计算。使用示例时，按各自 README 构建后部署到 `plugins/<plugin_id>/`，或通过签名制品发布流程安装。
@@ -71,7 +71,7 @@ cd ruoyi-fastapi-backend
 ruoyi plugin create demo --env=dev --template=full-stack
 ```
 
-脚手架的 `--frontend-framework` 当前固定可选 `auto`、`vue2`、`vue3`、`react`，默认以 `auto` 识别目标框架。当前 v1 源码前端模板提供 Vue 2（Element UI、Options API、CommonJS 测试）、Vue 3（Element Plus、Composition API、ESM 测试）和 React（Ant Design、Hooks、JSX、ESM 测试）实现；`auto` 解析到其他框架时，生成源码页面会明确报错，提示该框架模板尚未支持。在聚合目录下，显式选择框架会定位到对应的 `vue2/web`、`vue3/web` 或 `react/web` 输出目录：
+脚手架的 `--frontend-framework` 当前固定可选 `auto`、`vue2`、`vue3`、`react`，默认以 `auto` 识别目标框架。当前 v1 源码前端模板提供 Vue 2（Element UI、Options API、CommonJS 测试）、Vue 3（Element Plus、Composition API、ESM 测试）和 React（Ant Design、Hooks、TSX、ESM 测试）实现；`auto` 解析到其他框架时，生成源码页面会明确报错，提示该框架模板尚未支持。在聚合目录下，显式选择框架会定位到对应的 `vue2/web`、`vue3/web` 或 `react/web` 输出目录：
 
 ```bash
 ruoyi plugin create demo --env=dev --template=crud-page --frontend-framework=vue2
@@ -126,7 +126,7 @@ ruoyi plugin check demo --env=dev
 ruoyi plugin test demo --env=dev
 ```
 
-`full-stack` 生成基础卡片页，`crud-page` 生成筛选、列表和 520px 编辑弹窗；`--frontend-only` 只生成前端，`--no-test` 可跳过测试文件。输出包括 `views/index.jsx`、API、README 和可执行的 Node 路由测试。基础依赖复用 React Web 宿主，新增业务包再写入 `dependencies.frontend.react`。CRUD 示例后端仍使用内存数据。生成器会检查目录冲突，不覆盖现有插件；可以先用 `--dry-run` 查看路径和内容。
+`full-stack` 生成基础卡片页，`crud-page` 生成筛选、列表和 520px 编辑弹窗；`--frontend-only` 只生成前端，`--no-test` 可跳过测试文件。输出包括 `views/index.tsx`、TypeScript API、README 和可执行的 Node 路由测试。基础依赖复用 React Web 宿主，新增业务包再写入 `dependencies.frontend.react`。CRUD 示例后端仍使用内存数据。生成器会检查目录冲突，不覆盖现有插件；可以先用 `--dry-run` 查看路径和内容。
 
 进入 `ruoyi-fastapi-frontend/react/web` 后执行 `pnpm build`。若菜单安装后尚未启用插件，请沿用本文的安装和启用流程。
 
@@ -161,7 +161,7 @@ plugins/demo/
 ```text
 <frontend-project>/plugins/demo/
   api/
-    demo.js
+    demo.ts
   views/
     index.vue
   README.md
@@ -994,11 +994,11 @@ plugin/demo/index -> ruoyi-fastapi-frontend/<framework>/web/plugins/demo/views/i
 plugin/demo/report/list -> ruoyi-fastapi-frontend/<framework>/web/plugins/demo/views/report/list.vue
 ```
 
-React 宿主使用相同的菜单组件值，页面后缀为 .jsx：
+React 宿主使用相同的菜单组件值。路由和后端结构检查优先查找 `.tsx`，同时支持已有插件的 `.jsx` 入口。
 
 ~~~text
-plugin/demo/index -> ruoyi-fastapi-frontend/react/web/plugins/demo/views/index.jsx
-plugin/demo/report/list -> ruoyi-fastapi-frontend/react/web/plugins/demo/views/report/list.jsx
+plugin/demo/index -> ruoyi-fastapi-frontend/react/web/plugins/demo/views/index.tsx
+plugin/demo/report/list -> ruoyi-fastapi-frontend/react/web/plugins/demo/views/report/list.tsx
 ~~~
 
 后端源码结构检查按所选宿主框架验证对应文件；切换宿主使用 RUOYI_PLUGIN_FRONTEND_FRAMEWORK=react（或指定 RUOYI_PLUGIN_FRONTEND_ROOT）。新建插件脚手架的 `full-stack`、`crud-page` 及 `--frontend-only` 均支持 React 模板。内置 AI 插件提供 React 页面及对应依赖分类。

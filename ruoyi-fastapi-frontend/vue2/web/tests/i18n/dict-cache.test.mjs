@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 
@@ -7,25 +7,20 @@ const require = createRequire(import.meta.url)
 const Vue = require('vue')
 const Vuex = require('vuex')
 Vue.use(Vuex)
-const read = (path) =>
-  readFileSync(new URL(`../../src/${path}`, import.meta.url), 'utf8').replace(/^import .*$/gm, '')
+const { createLoader } = require('../support/load-module.cjs')
+const source = (path) => fileURLToPath(new URL(`../../src/${path}`, import.meta.url))
 
 test('dictionary consumers retain their array and ignore late responses after invalidation or logout', async () => {
   let token = 'account-one'
   const requests = []
-  const module = new Function(
-    'getDicts',
-    'getToken',
-    read('store/modules/dict.js').replace('export default', 'return')
-  )(
-    () => new Promise((resolve) => requests.push(resolve)),
-    () => token
-  )
+  const load = createLoader({
+    '@/api/system/dict/data': { getDicts: () => new Promise((resolve) => requests.push(resolve)) },
+    '@/utils/auth': { getToken: () => token },
+    '@/i18n/adapter': { resolveText: (text) => text },
+  })
+  const module = load(source('store/modules/dict.ts')).default
   const store = new Vuex.Store({ modules: { dict: module } })
-  const DictData = new Function(
-    'resolveText',
-    read('utils/dict/DictData.js').replace('export default class', 'return class')
-  )((text) => text)
+  const DictData = load(source('utils/dict/DictData.ts')).default
   const DictMeta = {
     parse: (type) => ({
       type,
@@ -34,18 +29,13 @@ test('dictionary consumers retain their array and ignore late responses after in
         rows.map((row) => new DictData(row.dictLabel, row.dictValue, row)),
     }),
   }
-  const Dict = new Function(
-    'Vue',
-    'mergeRecursive',
-    'DictMeta',
-    'DictData',
-    read('utils/dict/Dict.js').replace('export default class Dict', 'class Dict') + ';return Dict'
-  )(Vue, (_defaults, options) => options, DictMeta, DictData)
-  const install = new Function(
-    'Dict',
-    'mergeOptions',
-    read('utils/dict/index.js').replace('export default function', 'return function')
-  )(Dict, () => {})
+  const loadDict = createLoader({
+    './DictOptions': { mergeOptions() {} },
+    './DictData': { __esModule: true, default: DictData },
+    './DictMeta': { __esModule: true, default: DictMeta },
+    '@/utils/ruoyi': { mergeRecursive: (_defaults, options) => options },
+  })
+  const install = loadDict(source('utils/dict/index.ts')).default
   const LocalVue = Vue.extend()
   install(LocalVue, {})
   const first = new LocalVue({ store, dicts: ['status'] })

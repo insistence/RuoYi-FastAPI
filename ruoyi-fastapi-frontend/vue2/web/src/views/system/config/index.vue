@@ -184,7 +184,7 @@
         align="center"
         prop="configType"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <dict-tag
             :options="dict.type.sys_yes_no"
             :value="scope.row.configType"
@@ -203,7 +203,7 @@
         prop="createTime"
         width="180"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
@@ -212,7 +212,7 @@
         align="center"
         class-name="small-padding fixed-width"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-button
             size="mini"
             type="text"
@@ -322,7 +322,11 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type { Config } from '@/types/api/system/config.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { getDisplayTimezone } from '@/utils/time'
@@ -335,7 +339,7 @@ import {
   refreshCache,
 } from '@/api/system/config'
 
-export default {
+export default defineComponent({
   name: 'Config',
   dicts: ['sys_yes_no'],
   data() {
@@ -343,7 +347,7 @@ export default {
       // 遮罩层
       loading: true,
       // 选中数组
-      ids: [],
+      ids: [] as number[],
       // 非单个禁用
       single: true,
       // 非多个禁用
@@ -353,13 +357,13 @@ export default {
       // 总条数
       total: 0,
       // 参数表格数据
-      configList: [],
+      configList: [] as Config[],
       // 弹出层标题
       titleKey: '',
       // 是否显示弹出层
       open: false,
       // 日期范围
-      dateRange: [],
+      dateRange: [] as string[],
       // 查询参数
       queryParams: {
         pageNum: 1,
@@ -369,7 +373,7 @@ export default {
         configType: undefined,
       },
       // 表单参数
-      form: {},
+      form: {} as Config,
       // 表单校验
       rules: {
         configName: [
@@ -437,15 +441,16 @@ export default {
       this.titleKey = 'system:addParameter'
     },
     // 多选框选中数据
-    handleSelectionChange(selection) {
-      this.ids = selection.map((item) => item.configId)
+    handleSelectionChange(selection: Config[]) {
+      this.ids = selection.map((item) => item.configId).filter((id) => id != null)
       this.single = selection.length != 1
       this.multiple = !selection.length
     },
     /** 修改按钮操作 */
-    handleUpdate(row) {
+    handleUpdate(row?: Config) {
       this.reset()
-      const configId = row.configId || this.ids
+      const configId = row?.configId ?? this.ids[0]
+      if (configId == null) return
       getConfig(configId).then((response) => {
         this.form = response.data
         this.open = true
@@ -454,7 +459,7 @@ export default {
     },
     /** 提交按钮 */
     submitForm() {
-      this.$refs['form'].validate((valid) => {
+      ;(this.$refs.form as ElForm).validate((valid) => {
         if (valid) {
           if (this.form.configId != undefined) {
             updateConfig(this.form).then(() => {
@@ -473,8 +478,8 @@ export default {
       })
     },
     /** 删除按钮操作 */
-    handleDelete(row) {
-      const configIds = row.configId || this.ids
+    handleDelete(row?: Config) {
+      const configIds = row?.configId ?? this.ids
       this.$modal
         .confirm(t('system:confirmation.deleteParametersWithIDsValue', { value0: configIds }))
         .then(function () {
@@ -503,5 +508,5 @@ export default {
       })
     },
   },
-}
+})
 </script>

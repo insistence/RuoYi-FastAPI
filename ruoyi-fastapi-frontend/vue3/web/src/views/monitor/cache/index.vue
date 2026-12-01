@@ -99,7 +99,7 @@
                       class="cell"
                       v-if="cache.info"
                     >
-                      {{ parseFloat(cache.info.used_cpu_user_children).toFixed(2) }}
+                      {{ parseFloat(String(cache.info.used_cpu_user_children)).toFixed(2) }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
@@ -211,16 +211,17 @@
   </div>
 </template>
 
-<script setup name="Cache">
+<script setup lang="ts" name="Cache">
+import type { CacheMonitor } from '@/types/api/monitor/cache.types'
 import { t, useI18n } from '@/i18n/adapter'
 import { getCache } from '@/api/monitor/cache'
 import * as echarts from 'echarts'
 
 const { locale } = useI18n()
-const cache = ref([])
-const commandstats = ref(null)
-const usedmemory = ref(null)
-const { proxy } = getCurrentInstance()
+const cache = ref<CacheMonitor>({})
+const commandstats = ref<HTMLElement | null>(null)
+const usedmemory = ref<HTMLElement | null>(null)
+const proxy = getCurrentInstance()!.proxy!
 
 function getList() {
   proxy.$modal.loading(t('monitor:loadingCacheMonitoringDataPleaseWait'))
@@ -250,7 +251,7 @@ function renderCharts() {
         roseType: 'radius',
         radius: [15, 95],
         center: ['50%', '38%'],
-        data: cache.value.commandStats,
+        data: cache.value.commandStats ?? [],
         animationEasing: 'cubicInOut',
         animationDuration: 1000,
       },
@@ -271,11 +272,11 @@ function renderCharts() {
         min: 0,
         max: 1000,
         detail: {
-          formatter: cache.value.info.used_memory_human,
+          formatter: String(cache.value.info.used_memory_human ?? ''),
         },
         data: [
           {
-            value: parseFloat(cache.value.info.used_memory_human),
+            value: parseFloat(String(cache.value.info.used_memory_human)),
             get name() {
               return t('monitor:memoryUsage')
             },

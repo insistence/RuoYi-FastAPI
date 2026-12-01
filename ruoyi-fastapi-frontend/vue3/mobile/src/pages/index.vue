@@ -199,6 +199,4 @@
   </view>
 </template>
 
-<script setup>
-const globalConfig = getApp().globalData.config
-</script>
+<script setup lang="ts"></script>

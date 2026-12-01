@@ -948,7 +948,8 @@ class PluginTestPlanBuilder:
                         workdir=self.frontend_root,
                         timeout=self.timeout,
                     )
-                    for test_file in sorted(frontend_target.glob('*.test.js'))
+                    for test_file in sorted(frontend_target.glob('*.test.*'))
+                    if test_file.suffix in {'.js', '.cjs', '.mjs', '.ts', '.cts', '.mts'} and test_file.is_file()
                 ]
             )
         if frontend_build and self.frontend_root.exists():

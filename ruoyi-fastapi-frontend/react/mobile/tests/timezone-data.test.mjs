@@ -19,7 +19,7 @@ test('packed timezone data preserves every original record and transition', () =
       },
     }
   )
-  const source = fs.readFileSync(new URL('../src/utils/timezoneData.js', import.meta.url), 'utf8')
+  const source = fs.readFileSync(new URL('../src/utils/timezoneData.ts', import.meta.url), 'utf8')
   const packed = source.match(/const packed = ['"]([^'"]+)['"]/)?.[1]
   assert.ok(packed)
   assert.deepEqual(JSON.parse(inflateRawSync(Buffer.from(packed, 'base64')).toString()), original)

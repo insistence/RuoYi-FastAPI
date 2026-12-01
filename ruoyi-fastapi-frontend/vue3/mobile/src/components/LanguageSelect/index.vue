@@ -43,12 +43,13 @@
     </button>
   </picker>
 </template>
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import { i18n } from '@/i18n'
 import { localeState } from '@/i18n/adapter'
 import { saveLocale } from '@/i18n/preference'
 
-export default {
+export default defineComponent({
   name: 'LanguageSelect',
   props: {
     settings: Boolean,
@@ -75,11 +76,12 @@ export default {
     },
   },
   methods: {
-    async choose(event) {
-      if (this.busy) return
+    async choose(event: { detail: { value: number | string } }) {
+      const option = this.options[Number(event.detail.value)]
+      if (this.busy || !option) return
       this.busy = true
       try {
-        await saveLocale(this.options[event.detail.value].value)
+        await saveLocale(option.value)
       } catch {
         uni.showToast({
           title: this.$t('common:languageFailed'),
@@ -90,5 +92,5 @@ export default {
       }
     },
   },
-}
+})
 </script>

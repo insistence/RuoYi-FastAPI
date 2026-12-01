@@ -26,7 +26,7 @@
         ref="tag"
         :key="tag.path"
         :class="{ active: isActive(tag), 'has-icon': tagsIcon }"
-        :to="{ path: tag.path, query: tag.query, fullPath: tag.fullPath }"
+        :to="tagLocation(tag)"
         tag="span"
         class="tags-view-item"
         :style="tagActiveStyle(tag)"
@@ -158,43 +158,46 @@
   </div>
 </template>
 
-<script>
-import ScrollPane from './ScrollPane'
+<script lang="ts">
+import Vue, { defineComponent } from 'vue'
+import type { AppRouteRecord, VisitedView } from '@/types/router/types'
+import store from '@/store'
+import ScrollPane from './ScrollPane.vue'
 import path from 'path'
 
-export default {
+export default defineComponent({
   components: { ScrollPane },
   data() {
     return {
       visible: false,
       top: 0,
       left: 0,
-      selectedTag: {},
-      affixTags: [],
+      selectedTag: this.$route as VisitedView,
+      affixTags: [] as VisitedView[],
       canScrollLeft: false,
       canScrollRight: false,
       isFullscreen: false,
-      hiddenElements: [],
+      hiddenElements: [] as { el: HTMLElement | null; originalDisplay: string }[],
     }
   },
   computed: {
-    visitedViews() {
-      return this.$store.state.tagsView.visitedViews
+    visitedViews(): VisitedView[] {
+      return store.state.tagsView.visitedViews
     },
-    routes() {
-      return this.$store.state.permission.routes
+    routes(): AppRouteRecord[] {
+      return store.state.permission.routes
     },
     theme() {
-      return this.$store.state.settings.theme
+      return store.state.settings.theme
     },
     tagsIcon() {
-      return this.$store.state.settings.tagsIcon
+      return store.state.settings.tagsIcon
     },
     tagsViewStyle() {
-      return this.$store.state.settings.tagsViewStyle
+      return store.state.settings.tagsViewStyle
     },
     selectedDropdownTag() {
-      return this.visitedViews.find((v) => this.isActive(v)) || {}
+      return this.visitedViews.find((v) => this.isActive(v)) || (this.$route as VisitedView)
     },
     chromeVars() {
       if (this.tagsViewStyle !== 'chrome') return {}
@@ -217,7 +220,7 @@ export default {
       this.addTags()
       this.moveToCurrentTag()
     },
-    visible(value) {
+    visible(value: boolean) {
       if (value) {
         document.body.addEventListener('click', this.closeMenu)
       } else {
@@ -241,13 +244,16 @@ export default {
     window.removeEventListener('keydown', this.handleKeyDown)
   },
   methods: {
-    handleKeyDown(event) {
+    tagLocation(tag: VisitedView) {
+      return { path: tag.path, query: tag.query, fullPath: tag.fullPath }
+    },
+    handleKeyDown(event: KeyboardEvent) {
       // 当按下Esc键且处于全屏状态时，退出全屏
       if (event.key === 'Escape' && this.isFullscreen) {
         this.toggleFullscreen()
       }
     },
-    mixHexWithWhite(hex, ratio) {
+    mixHexWithWhite(hex: string, ratio: number) {
       const clean = hex.replace('#', '')
       const r = parseInt(clean.substring(0, 2), 16)
       const g = parseInt(clean.substring(2, 4), 16)
@@ -257,17 +263,17 @@ export default {
       const mb = Math.round(b * ratio + 255 * (1 - ratio))
       return `rgb(${mr}, ${mg}, ${mb})`
     },
-    isActive(route) {
+    isActive(route: Pick<VisitedView, 'path'>) {
       return route.path === this.$route.path
     },
-    tagActiveStyle(tag) {
+    tagActiveStyle(tag: VisitedView) {
       if (!this.isActive(tag) || this.tagsViewStyle !== 'card') return {}
       return {
         'background-color': this.theme,
         'border-color': this.theme,
       }
     },
-    isAffix(tag) {
+    isAffix(tag: VisitedView) {
       return tag && tag.meta && tag.meta.affix
     },
     isFirstView() {
@@ -292,13 +298,16 @@ export default {
         return false
       }
     },
-    filterAffixTags(routes, basePath = '/') {
-      let tags = []
+    filterAffixTags(routes: AppRouteRecord[], basePath = '/'): VisitedView[] {
+      let tags: VisitedView[] = []
       routes.forEach((route) => {
         if (route.meta && route.meta.affix) {
           const tagPath = path.resolve('/', basePath, route.path)
           tags.push({
             fullPath: tagPath,
+            query: {},
+            params: {},
+            hash: '',
             path: tagPath,
             name: route.name,
             meta: { ...route.meta },
@@ -314,30 +323,30 @@ export default {
       return tags
     },
     initTags() {
-      if (this.$store.state.settings.tagsViewPersist) {
-        this.$store.dispatch('tagsView/loadPersistedViews')
+      if (store.state.settings.tagsViewPersist) {
+        store.dispatch('tagsView/loadPersistedViews')
       }
       const affixTags = (this.affixTags = this.filterAffixTags(this.routes))
       for (const tag of affixTags) {
         if (tag.name) {
-          this.$store.dispatch('tagsView/addAffixView', tag)
+          store.dispatch('tagsView/addAffixView', tag)
         }
       }
     },
     addTags() {
       const { name } = this.$route
       if (name) {
-        this.$store.dispatch('tagsView/addView', this.$route)
+        store.dispatch('tagsView/addView', this.$route)
       }
     },
     moveToCurrentTag() {
-      const tags = this.$refs.tag
+      const tags = (this.$refs.tag ?? []) as (Vue & { to: VisitedView; $el: HTMLElement })[]
       this.$nextTick(() => {
         for (const tag of tags) {
           if (tag.to.path === this.$route.path) {
-            this.$refs.scrollPane.moveToTarget(tag)
+            ;(this.$refs.scrollPane as InstanceType<typeof ScrollPane>).moveToTarget(tag)
             if (tag.to.fullPath !== this.$route.fullPath) {
-              this.$store.dispatch('tagsView/updateVisitedView', this.$route)
+              store.dispatch('tagsView/updateVisitedView', this.$route)
             }
             break
           }
@@ -346,25 +355,25 @@ export default {
     },
     scrollLeft() {
       if (!this.canScrollLeft) return
-      this.$refs.scrollPane.scrollToStart()
+      ;(this.$refs.scrollPane as InstanceType<typeof ScrollPane>).scrollToStart()
     },
     scrollRight() {
       if (!this.canScrollRight) return
-      this.$refs.scrollPane.scrollToEnd()
+      ;(this.$refs.scrollPane as InstanceType<typeof ScrollPane>).scrollToEnd()
     },
     updateArrowState() {
       this.$nextTick(() => {
         if (this.$refs.scrollPane) {
-          const state = this.$refs.scrollPane.getScrollState()
+          const state = (this.$refs.scrollPane as InstanceType<typeof ScrollPane>).getScrollState()
           this.canScrollLeft = state.canLeft
           this.canScrollRight = state.canRight
         }
       })
     },
     toggleFullscreen() {
-      const mainContainer = document.querySelector('.main-container')
-      const navbar = document.querySelector('.navbar')
-      const sidebar = document.querySelector('.sidebar-container')
+      const mainContainer = document.querySelector<HTMLElement>('.main-container')
+      const navbar = document.querySelector<HTMLElement>('.navbar')
+      const sidebar = document.querySelector<HTMLElement>('.sidebar-container')
       if (!mainContainer) return
 
       if (!this.isFullscreen) {
@@ -391,12 +400,12 @@ export default {
           }
         })
         this.hiddenElements = []
-        const btn = document.querySelector('.tags-action-btn')
+        const btn = document.querySelector<HTMLElement>('.tags-action-btn')
         if (btn) btn.blur()
         this.isFullscreen = false
       }
     },
-    handleDropdownCommand(command) {
+    handleDropdownCommand(command: string) {
       const tag = this.selectedDropdownTag
       this.selectedTag = tag
       switch (command) {
@@ -423,13 +432,13 @@ export default {
           break
       }
     },
-    refreshSelectedTag(view) {
+    refreshSelectedTag(view: VisitedView) {
       this.$tab.refreshPage(view)
-      if (this.$route.meta.link) {
-        this.$store.dispatch('tagsView/delIframeView', this.$route)
+      if (this.$route.meta?.link) {
+        store.dispatch('tagsView/delIframeView', this.$route)
       }
     },
-    closeSelectedTag(view) {
+    closeSelectedTag(view: VisitedView) {
       this.$tab.closePage(view).then(({ visitedViews }) => {
         if (this.isActive(view)) {
           this.toLastView(visitedViews, view)
@@ -437,14 +446,14 @@ export default {
       })
     },
     closeRightTags() {
-      this.$tab.closeRightPage(this.selectedTag).then((visitedViews) => {
+      this.$tab.closeRightPage(this.selectedTag).then((visitedViews: VisitedView[]) => {
         if (!visitedViews.find((i) => i.fullPath === this.$route.fullPath)) {
           this.toLastView(visitedViews)
         }
       })
     },
     closeLeftTags() {
-      this.$tab.closeLeftPage(this.selectedTag).then((visitedViews) => {
+      this.$tab.closeLeftPage(this.selectedTag).then((visitedViews: VisitedView[]) => {
         if (!visitedViews.find((i) => i.fullPath === this.$route.fullPath)) {
           this.toLastView(visitedViews)
         }
@@ -456,7 +465,7 @@ export default {
         this.moveToCurrentTag()
       })
     },
-    closeAllTags(view) {
+    closeAllTags(view: VisitedView) {
       this.$tab.closeAllPage().then(({ visitedViews }) => {
         if (this.affixTags.some((tag) => tag.path === this.$route.path)) {
           return
@@ -464,7 +473,7 @@ export default {
         this.toLastView(visitedViews, view)
       })
     },
-    toLastView(visitedViews, view) {
+    toLastView(visitedViews: VisitedView[], view?: VisitedView) {
       const latestView = visitedViews.slice(-1)[0]
       if (latestView) {
         this.$router.push(latestView.fullPath)
@@ -476,7 +485,7 @@ export default {
         }
       }
     },
-    openMenu(tag, e) {
+    openMenu(tag: VisitedView, e: MouseEvent) {
       this.left = e.clientX
       this.top = e.clientY
       this.visible = true
@@ -490,7 +499,7 @@ export default {
       this.updateArrowState()
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

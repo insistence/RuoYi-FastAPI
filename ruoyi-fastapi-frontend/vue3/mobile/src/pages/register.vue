@@ -121,13 +121,14 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import tab from '@/plugins/tab'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import { getCodeImg, register } from '@/api/login'
-import { ref, getCurrentInstance } from 'vue'
+import { ref } from 'vue'
 import { useConfigStore } from '@/store'
 
-const { proxy } = getCurrentInstance()
 const globalConfig = useConfigStore().config
 const codeUrl = ref('')
 // 验证码开关
@@ -142,7 +143,7 @@ const registerForm = ref({
 
 // 用户登录
 function handleUserLogin() {
-  proxy.$tab.navigateTo(`/pages/login`)
+  tab.navigateTo(`/pages/login`)
 }
 
 // 获取图形验证码
@@ -151,7 +152,7 @@ function getCode() {
     captchaEnabled.value = res.captchaEnabled === undefined ? true : res.captchaEnabled
     if (captchaEnabled.value) {
       codeUrl.value = 'data:image/gif;base64,' + res.img
-      registerForm.value.uuid = res.uuid
+      registerForm.value.uuid = res.uuid ?? ''
     }
   })
 }
@@ -159,17 +160,17 @@ function getCode() {
 // 注册方法
 async function handleRegister() {
   if (registerForm.value.username === '') {
-    proxy.$modal.msgError(t('auth:login.usernameRequired'))
+    modal.msgError(t('auth:login.usernameRequired'))
   } else if (registerForm.value.password === '') {
-    proxy.$modal.msgError(t('auth:login.passwordRequired'))
+    modal.msgError(t('auth:login.passwordRequired'))
   } else if (registerForm.value.confirmPassword === '') {
-    proxy.$modal.msgError(t('auth:register.confirmRequired'))
+    modal.msgError(t('auth:register.confirmRequired'))
   } else if (registerForm.value.password !== registerForm.value.confirmPassword) {
-    proxy.$modal.msgError(t('auth:password.mismatch'))
+    modal.msgError(t('auth:password.mismatch'))
   } else if (registerForm.value.code === '' && captchaEnabled.value) {
-    proxy.$modal.msgError(t('auth:login.codeRequired'))
+    modal.msgError(t('auth:login.codeRequired'))
   } else {
-    proxy.$modal.loading(t('auth:register.submitting'))
+    modal.loading(t('auth:register.submitting'))
     userRegister()
   }
 }
@@ -177,8 +178,8 @@ async function handleRegister() {
 // 用户注册
 async function userRegister() {
   register(registerForm.value)
-    .then((res) => {
-      proxy.$modal.closeLoading()
+    .then(() => {
+      modal.closeLoading()
       uni.showModal({
         title: t('mobile:app.systemNotice'),
         content: t('auth:register.success', { username: registerForm.value.username }),

@@ -31,8 +31,8 @@
   </el-menu>
 </template>
 
-<script setup>
-import SidebarItem from '../Sidebar/SidebarItem'
+<script lang="ts" setup>
+import SidebarItem from '../Sidebar/SidebarItem.vue'
 import useAppStore from '@/store/modules/app'
 import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
@@ -62,7 +62,7 @@ const moreRoutes = computed(() => {
 })
 function setVisibleNumber() {
   const width = document.body.getBoundingClientRect().width / 3
-  visibleNumber.value = Math.max(1, parseInt(width / 85))
+  visibleNumber.value = Math.max(1, Math.trunc(width / 85))
 }
 
 onMounted(() => {

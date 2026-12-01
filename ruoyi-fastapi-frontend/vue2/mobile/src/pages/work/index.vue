@@ -209,10 +209,11 @@
   </view>
 </template>
 
-<script>
+<script lang="ts">
+import Vue from 'vue'
 import { t } from '@/i18n/adapter'
 
-export default {
+export default Vue.extend({
   data() {
     return {
       current: 0,
@@ -225,10 +226,10 @@ export default {
     }
   },
   methods: {
-    clickBannerItem(item) {
+    clickBannerItem(item: { image: string }) {
       console.info(item)
     },
-    changeSwiper(e) {
+    changeSwiper(e: { detail: { current: number } }) {
       this.current = e.detail.current
     },
     handleToAiChat() {
@@ -241,5 +242,5 @@ export default {
       this.$modal.msg(t('mobile:comingSoon'))
     },
   },
-}
+})
 </script>

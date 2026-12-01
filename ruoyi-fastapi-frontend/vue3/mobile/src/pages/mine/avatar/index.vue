@@ -140,68 +140,65 @@
   </view>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 import config from '@/config'
 import { useUserStore } from '@/store'
 import { uploadAvatar } from '@/api/system/user'
 
 const baseUrl = config.baseUrl
-let sysInfo = uni.getSystemInfoSync()
-let SCREEN_WIDTH = sysInfo.screenWidth
-let PAGE_X, // 手按下的x位置
-  PAGE_Y, // 手按下y的位置
-  PR = sysInfo.pixelRatio, // dpi
-  T_PAGE_X, // 手移动的时候x的位置
-  T_PAGE_Y, // 手移动的时候Y的位置
-  CUT_L, // 初始化拖拽元素的left值
-  CUT_T, // 初始化拖拽元素的top值
-  CUT_R, // 初始化拖拽元素的
-  CUT_B, // 初始化拖拽元素的
-  CUT_W, // 初始化拖拽元素的宽度
-  CUT_H, //  初始化拖拽元素的高度
-  IMG_RATIO, // 图片比例
-  IMG_REAL_W, // 图片实际的宽度
-  IMG_REAL_H, // 图片实际的高度
-  DRAFG_MOVE_RATIO = 1, //移动时候的比例,
-  INIT_DRAG_POSITION = 100, // 初始化屏幕宽度和裁剪区域的宽度之差，用于设置初始化裁剪的宽度
-  DRAW_IMAGE_W = sysInfo.screenWidth // 设置生成的图片宽度
+const SCREEN_WIDTH = uni.getSystemInfoSync().screenWidth
+const DRAFG_MOVE_RATIO = 1
+const DRAW_IMAGE_W = SCREEN_WIDTH
+const INIT_DRAG_POSITION = Math.min(100, Math.max(0, Math.floor((SCREEN_WIDTH - 1) / 2) * 2))
+let PAGE_X: number, PAGE_Y: number
+let T_PAGE_X: number, T_PAGE_Y: number
+let CUT_L: number, CUT_T: number, CUT_R: number, CUT_B: number
+let IMG_RATIO: number, IMG_REAL_W: number, IMG_REAL_H: number
 
-export default {
-  /**
-   * 页面的初始数据
-   */
-  data() {
-    return {
-      imageSrc: useUserStore().avatar,
-      isShowImg: false,
-      // 初始化的宽高
-      cropperInitW: SCREEN_WIDTH,
-      cropperInitH: SCREEN_WIDTH,
-      // 动态的宽高
-      cropperW: SCREEN_WIDTH,
-      cropperH: SCREEN_WIDTH,
-      // 动态的left top值
-      cropperL: 0,
-      cropperT: 0,
+type CropTouchTarget = EventTarget | { dataset: { drag?: string } } | null
 
-      transL: 0,
-      transT: 0,
+interface CropTouchEvent {
+  touches: ArrayLike<{ pageX: number; pageY: number }>
+  target: CropTouchTarget
+  currentTarget?: CropTouchTarget
+}
 
-      // 图片缩放值
-      scaleP: 0,
-      imageW: 0,
-      imageH: 0,
+function initialCrop() {
+  return {
+    imageSrc: useUserStore().avatar,
+    isShowImg: false,
+    // 初始化的宽高
+    cropperInitW: SCREEN_WIDTH,
+    cropperInitH: SCREEN_WIDTH,
+    // 动态的宽高
+    cropperW: SCREEN_WIDTH,
+    cropperH: SCREEN_WIDTH,
+    // 动态的left top值
+    cropperL: 0,
+    cropperT: 0,
 
-      // 裁剪框 宽高
-      cutL: 0,
-      cutT: 0,
-      cutB: SCREEN_WIDTH,
-      cutR: '100%',
-      qualityWidth: DRAW_IMAGE_W,
-      innerAspectRadio: DRAFG_MOVE_RATIO,
-    }
-  },
+    transL: 0,
+    transT: 0,
+
+    // 图片缩放值
+    scaleP: 0,
+    imageW: 0,
+    imageH: 0,
+
+    // 裁剪框 宽高
+    cutL: 0,
+    cutT: 0,
+    cutB: SCREEN_WIDTH,
+    cutR: SCREEN_WIDTH,
+    qualityWidth: DRAW_IMAGE_W,
+    innerAspectRadio: DRAFG_MOVE_RATIO,
+  }
+}
+
+export default defineComponent({
+  data: initialCrop,
   /**
    * 生命周期函数--监听页面初次渲染完成
    */
@@ -209,19 +206,16 @@ export default {
     this.loadImage()
   },
   methods: {
-    setData: function (obj) {
-      let that = this
-      Object.keys(obj).forEach(function (key) {
-        that.$set(that.$data, key, obj[key])
-      })
+    setData(patch: Partial<ReturnType<typeof initialCrop>>) {
+      Object.assign(this.$data, patch)
     },
     getImage: function () {
       var _this = this
       uni.chooseImage({
         success: function (res) {
-          _this.setData({
-            imageSrc: res.tempFilePaths[0],
-          })
+          const path = Array.isArray(res.tempFilePaths) ? res.tempFilePaths[0] : res.tempFilePaths
+          if (!path) return
+          _this.setData({ imageSrc: path })
           _this.loadImage()
         },
       })
@@ -231,7 +225,7 @@ export default {
 
       uni.getImageInfo({
         src: _this.imageSrc,
-        success: function success(res) {
+        success: function () {
           IMG_RATIO = 1 / 1
           if (IMG_RATIO >= 1) {
             IMG_REAL_W = SCREEN_WIDTH
@@ -240,8 +234,6 @@ export default {
             IMG_REAL_W = SCREEN_WIDTH * IMG_RATIO
             IMG_REAL_H = SCREEN_WIDTH
           }
-          let minRange = IMG_REAL_W > IMG_REAL_H ? IMG_REAL_W : IMG_REAL_H
-          INIT_DRAG_POSITION = minRange > INIT_DRAG_POSITION ? INIT_DRAG_POSITION : minRange
           // 根据图片的宽高显示不同的效果   保证图片可以正常显示
           if (IMG_RATIO >= 1) {
             let cutT = Math.ceil(
@@ -299,16 +291,19 @@ export default {
       })
     },
     // 拖动时候触发的touchStart事件
-    contentStartMove(e) {
-      PAGE_X = e.touches[0].pageX
-      PAGE_Y = e.touches[0].pageY
+    contentStartMove(e: CropTouchEvent) {
+      const touch = e.touches[0]
+      if (!touch) return
+      PAGE_X = touch.pageX
+      PAGE_Y = touch.pageY
     },
 
     // 拖动时候触发的touchMove事件
-    contentMoveing(e) {
-      var _this = this
-      var dragLengthX = (PAGE_X - e.touches[0].pageX) * DRAFG_MOVE_RATIO
-      var dragLengthY = (PAGE_Y - e.touches[0].pageY) * DRAFG_MOVE_RATIO
+    contentMoveing(e: CropTouchEvent) {
+      const touch = e.touches[0]
+      if (!touch) return
+      var dragLengthX = (PAGE_X - touch.pageX) * DRAFG_MOVE_RATIO
+      var dragLengthY = (PAGE_Y - touch.pageY) * DRAFG_MOVE_RATIO
       // 左移
       if (dragLengthX > 0) {
         if (this.cutL - dragLengthX < 0) dragLengthX = this.cutL
@@ -328,14 +323,15 @@ export default {
         cutB: this.cutB + dragLengthY,
       })
 
-      PAGE_X = e.touches[0].pageX
-      PAGE_Y = e.touches[0].pageY
+      PAGE_X = touch.pageX
+      PAGE_Y = touch.pageY
     },
 
     contentTouchEnd() {},
 
     // 获取图片
     getImageInfo() {
+      if (!this.isShowImg) return
       var _this = this
       uni.showLoading({
         title: t('mobile:avatar.generating'),
@@ -359,7 +355,6 @@ export default {
           quality: 0.5,
           canvasId: 'myCanvas',
           success: function (res) {
-            uni.hideLoading()
             let data = { name: 'avatarfile', filePath: res.tempFilePath }
             uploadAvatar(data).then((response) => {
               useUserStore().SET_AVATAR(baseUrl + response.imgUrl)
@@ -367,13 +362,16 @@ export default {
               uni.navigateBack()
             })
           },
+          complete: () => uni.hideLoading(),
         })
       })
     },
     // 设置大小的时候触发的touchStart事件
-    dragStart(e) {
-      T_PAGE_X = e.touches[0].pageX
-      T_PAGE_Y = e.touches[0].pageY
+    dragStart(e: CropTouchEvent) {
+      const touch = e.touches[0]
+      if (!touch) return
+      T_PAGE_X = touch.pageX
+      T_PAGE_Y = touch.pageY
       CUT_L = this.cutL
       CUT_R = this.cutR
       CUT_B = this.cutB
@@ -381,62 +379,28 @@ export default {
     },
 
     // 设置大小的时候触发的touchMove事件
-    dragMove(e) {
-      var _this = this
-      var dragType = e.target.dataset.drag
-      switch (dragType) {
-        case 'right':
-          var dragLength = (T_PAGE_X - e.touches[0].pageX) * DRAFG_MOVE_RATIO
-          if (CUT_R + dragLength < 0) dragLength = -CUT_R
-          this.setData({
-            cutR: CUT_R + dragLength,
-          })
-          break
-        case 'left':
-          var dragLength = (T_PAGE_X - e.touches[0].pageX) * DRAFG_MOVE_RATIO
-          if (CUT_L - dragLength < 0) dragLength = CUT_L
-          if (CUT_L - dragLength > this.cropperW - this.cutR)
-            dragLength = CUT_L - (this.cropperW - this.cutR)
-          this.setData({
-            cutL: CUT_L - dragLength,
-          })
-          break
-        case 'top':
-          var dragLength = (T_PAGE_Y - e.touches[0].pageY) * DRAFG_MOVE_RATIO
-          if (CUT_T - dragLength < 0) dragLength = CUT_T
-          if (CUT_T - dragLength > this.cropperH - this.cutB)
-            dragLength = CUT_T - (this.cropperH - this.cutB)
-          this.setData({
-            cutT: CUT_T - dragLength,
-          })
-          break
-        case 'bottom':
-          var dragLength = (T_PAGE_Y - e.touches[0].pageY) * DRAFG_MOVE_RATIO
-          if (CUT_B + dragLength < 0) dragLength = -CUT_B
-          this.setData({
-            cutB: CUT_B + dragLength,
-          })
-          break
-        case 'rightBottom':
-          var dragLengthX = (T_PAGE_X - e.touches[0].pageX) * DRAFG_MOVE_RATIO
-          var dragLengthY = (T_PAGE_Y - e.touches[0].pageY) * DRAFG_MOVE_RATIO
-
-          if (CUT_B + dragLengthY < 0) dragLengthY = -CUT_B
-          if (CUT_R + dragLengthX < 0) dragLengthX = -CUT_R
-          let cutB = CUT_B + dragLengthY
-          let cutR = CUT_R + dragLengthX
-
-          this.setData({
-            cutB: cutB,
-            cutR: cutR,
-          })
-          break
-        default:
-          break
+    dragMove(e: CropTouchEvent) {
+      const touch = e.touches[0]
+      const target = e.currentTarget ?? e.target
+      if (!touch || !target || !('dataset' in target)) return
+      const { drag } = target.dataset
+      const dx = (touch.pageX - T_PAGE_X) * DRAFG_MOVE_RATIO
+      const dy = (touch.pageY - T_PAGE_Y) * DRAFG_MOVE_RATIO
+      if (drag === 'left') {
+        this.cutL = Math.max(0, Math.min(CUT_L + dx, this.cropperW - this.cutR - 1))
+      }
+      if (drag === 'top') {
+        this.cutT = Math.max(0, Math.min(CUT_T + dy, this.cropperH - this.cutB - 1))
+      }
+      if (drag === 'right' || drag === 'rightBottom') {
+        this.cutR = Math.max(0, Math.min(CUT_R - dx, this.cropperW - this.cutL - 1))
+      }
+      if (drag === 'bottom' || drag === 'rightBottom') {
+        this.cutB = Math.max(0, Math.min(CUT_B - dy, this.cropperH - this.cutT - 1))
       }
     },
   },
-}
+})
 </script>
 
 <style scoped>

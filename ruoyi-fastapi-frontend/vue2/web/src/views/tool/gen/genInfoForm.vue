@@ -348,31 +348,35 @@
   </el-form>
 </template>
 
-<script>
+<script lang="ts">
+import type { Menu } from '@/types/api/system/menu.types'
+import type { GenTable, GenTableColumn } from '@/types/api/tool/gen.types'
+
+import { defineComponent, type PropType } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import Treeselect from '@riophae/vue-treeselect'
 import '@riophae/vue-treeselect/dist/vue-treeselect.css'
 
-export default {
+export default defineComponent({
   components: { Treeselect },
   props: {
     info: {
-      type: Object,
-      default: null,
+      type: Object as PropType<GenTable>,
+      required: true,
     },
     tables: {
-      type: Array,
-      default: null,
+      type: Array as PropType<GenTable[]>,
+      default: () => [],
     },
     menus: {
-      type: Array,
-      default: [],
+      type: Array as PropType<Menu[]>,
+      default: () => [],
     },
   },
   data() {
     return {
-      subColumns: [],
+      subColumns: [] as GenTableColumn[],
       rules: {
         tplCategory: [
           {
@@ -412,7 +416,7 @@ export default {
   },
   methods: {
     /** 转换菜单数据结构 */
-    normalizer(node) {
+    normalizer(node: Menu & { children?: Menu[] }) {
       if (node.children && !node.children.length) {
         delete node.children
       }
@@ -423,26 +427,26 @@ export default {
       }
     },
     /** 选择子表名触发 */
-    subSelectChange(value) {
+    subSelectChange() {
       this.info.subTableFkName = ''
     },
     /** 选择生成模板触发 */
-    tplSelectChange(value) {
+    tplSelectChange(value: string | number | boolean | undefined) {
       if (value !== 'sub') {
         this.info.subTableName = ''
         this.info.subTableFkName = ''
       }
     },
     /** 设置关联外键 */
-    setSubTableColumns(value) {
+    setSubTableColumns(value: string | null | undefined) {
       for (var item in this.tables) {
         const name = this.tables[item].tableName
         if (value === name) {
-          this.subColumns = this.tables[item].columns
+          this.subColumns = this.tables[item].columns ?? []
           break
         }
       }
     },
   },
-}
+})
 </script>

@@ -124,23 +124,25 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+import { MessageBox } from 'element-ui'
+import store from '@/store'
 import { t } from '@/i18n/adapter'
 
-import { mapGetters } from 'vuex'
-import Breadcrumb from '@/components/Breadcrumb'
-import TopNav from './TopNav'
-import TopBar from './TopBar'
-import Logo from './Sidebar/Logo'
-import Hamburger from '@/components/Hamburger'
-import Screenfull from '@/components/Screenfull'
-import SizeSelect from '@/components/SizeSelect'
-import Search from '@/components/HeaderSearch'
-import RuoYiGit from '@/components/RuoYi/Git'
-import RuoYiDoc from '@/components/RuoYi/Doc'
-import HeaderNotice from './HeaderNotice'
+import Breadcrumb from '@/components/Breadcrumb/index.vue'
+import TopNav from './TopNav/index.vue'
+import TopBar from './TopBar/index.vue'
+import Logo from './Sidebar/Logo.vue'
+import Hamburger from '@/components/Hamburger/index.vue'
+import Screenfull from '@/components/Screenfull/index.vue'
+import SizeSelect from '@/components/SizeSelect/index.vue'
+import Search from '@/components/HeaderSearch/index.vue'
+import RuoYiGit from '@/components/RuoYi/Git/index.vue'
+import RuoYiDoc from '@/components/RuoYi/Doc/index.vue'
+import HeaderNotice from './HeaderNotice/index.vue'
 
-export default {
+export default defineComponent({
   components: {
     Breadcrumb,
     Logo,
@@ -155,51 +157,42 @@ export default {
     HeaderNotice,
   },
   computed: {
-    ...mapGetters(['sidebar', 'avatar', 'device', 'nickName']),
-    setting: {
-      get() {
-        return this.$store.state.settings.showSettings
-      },
-    },
-    navType: {
-      get() {
-        return this.$store.state.settings.navType
-      },
-    },
-    showLogo: {
-      get() {
-        return this.$store.state.settings.sidebarLogo
-      },
-    },
+    sidebar: () => store.state.app.sidebar,
+    avatar: () => store.state.user.avatar,
+    device: () => store.state.app.device,
+    nickName: () => store.state.user.nickName,
+    setting: () => store.state.settings.showSettings,
+    navType: () => store.state.settings.navType,
+    showLogo: () => store.state.settings.sidebarLogo,
   },
   methods: {
     toggleSideBar() {
-      this.$store.dispatch('app/toggleSideBar')
+      store.dispatch('app/toggleSideBar')
     },
-    setLayout(event) {
+    setLayout() {
       this.$emit('setLayout')
     },
     lockScreen() {
       const currentPath = this.$route.fullPath
-      this.$store.dispatch('lock/lockScreen', currentPath).then(() => {
+      store.dispatch('lock/lockScreen', currentPath).then(() => {
         this.$router.push('/lock')
       })
     },
     logout() {
-      this.$confirm(t('layout:navbar.signOutConfirm'), t('common:tip'), {
+      MessageBox.confirm(t('layout:navbar.signOutConfirm'), t('common:tip'), {
         confirmButtonText: t('common:confirm'),
         cancelButtonText: t('common:cancel'),
         type: 'warning',
       })
         .then(() => {
-          this.$store.dispatch('LogOut').then(() => {
+          store.dispatch('LogOut').then(() => {
             location.href = '/index'
           })
         })
         .catch(() => {})
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

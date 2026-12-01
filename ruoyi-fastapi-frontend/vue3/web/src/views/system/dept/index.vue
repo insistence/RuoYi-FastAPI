@@ -60,7 +60,7 @@
           type="primary"
           plain
           icon="Plus"
-          @click="handleAdd"
+          @click="handleAdd()"
           v-hasPermi="['system:dept:add']"
           >{{ $t('system:add') }}</el-button
         >
@@ -200,7 +200,7 @@
               <el-tree-select
                 v-model="form.parentId"
                 :data="deptOptions"
-                :props="{ value: 'deptId', label: 'deptName', children: 'children' }"
+                :props="{ label: 'deptName', children: 'children' }"
                 value-key="deptId"
                 :placeholder="$t('system:selectParentDepartment')"
                 check-strictly
@@ -268,7 +268,14 @@
           </el-col>
           <el-col :span="12">
             <el-form-item :label="$t('system:departmentStatus')">
-              <el-radio-group v-model="form.status">
+              <el-radio-group
+                :model-value="form.status ?? undefined"
+                @update:model-value="
+                  (value) => {
+                    if (value === '0' || value === '1') form.status = value
+                  }
+                "
+              >
                 <el-radio
                   v-for="dict in sys_normal_disable"
                   :key="dict.value"
@@ -294,7 +301,13 @@
   </div>
 </template>
 
-<script setup name="Dept">
+<script setup lang="ts" name="Dept">
+import { nextTick, reactive, ref, toRefs, useTemplateRef } from 'vue'
+import type { FormInstance, FormRules } from 'element-plus'
+import type { Dept, DeptQuery } from '@/types/api/system/dept.types'
+import modal from '@/plugins/modal'
+import { useDict } from '@/utils/dict'
+import { handleTree } from '@/utils/ruoyi'
 import { t } from '@/i18n/adapter'
 import { useLocaleForm } from '@/composables/useLocaleForm'
 import {
@@ -307,21 +320,24 @@ import {
   listDeptExcludeChild,
 } from '@/api/system/dept'
 
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.deptRef))
-const { sys_normal_disable } = proxy.useDict('sys_normal_disable')
+type DeptNode = Dept & { children?: DeptNode[] }
 
-const deptList = ref([])
+const formRef = useTemplateRef<FormInstance>('deptRef')
+const queryRef = useTemplateRef<FormInstance>('queryRef')
+useLocaleForm(formRef)
+const { sys_normal_disable } = useDict('sys_normal_disable')
+
+const deptList = ref<DeptNode[]>([])
 const open = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
-const title = ref('')
-const deptOptions = ref([])
+const title = ref<string | (() => string)>('')
+const deptOptions = ref<DeptNode[]>([])
 const isExpandAll = ref(true)
 const refreshTable = ref(true)
-const originalOrders = ref({})
+const originalOrders = new Map<number, number | null | undefined>()
 
-const data = reactive({
+const data = reactive<{ form: Dept; queryParams: DeptQuery; rules: FormRules<Dept> }>({
   form: {},
   queryParams: {
     deptName: undefined,
@@ -382,7 +398,7 @@ const { queryParams, form, rules } = toRefs(data)
 function getList() {
   loading.value = true
   listDept(queryParams.value).then((response) => {
-    deptList.value = proxy.handleTree(response.data, 'deptId')
+    deptList.value = handleTree(response.data, 'deptId')
     recordOriginalOrders(deptList.value)
     loading.value = false
   })
@@ -404,7 +420,7 @@ function reset() {
     email: undefined,
     status: '0',
   }
-  proxy.resetForm('deptRef')
+  formRef.value?.resetFields()
 }
 /** 搜索按钮操作 */
 function handleQuery() {
@@ -412,14 +428,14 @@ function handleQuery() {
 }
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 /** 新增按钮操作 */
-function handleAdd(row) {
+function handleAdd(row?: Dept) {
   reset()
   listDept().then((response) => {
-    deptOptions.value = proxy.handleTree(response.data, 'deptId')
+    deptOptions.value = handleTree(response.data, 'deptId')
   })
   if (row != undefined) {
     form.value.parentId = row.deptId
@@ -436,12 +452,14 @@ function toggleExpandAll() {
   })
 }
 /** 修改按钮操作 */
-function handleUpdate(row) {
+function handleUpdate(row: Dept) {
+  if (row.deptId == null) return
+  const id = row.deptId
   reset()
-  listDeptExcludeChild(row.deptId).then((response) => {
-    deptOptions.value = proxy.handleTree(response.data, 'deptId')
+  listDeptExcludeChild(id).then((response) => {
+    deptOptions.value = handleTree(response.data, 'deptId')
   })
-  getDept(row.deptId).then((response) => {
+  getDept(id).then((response) => {
     form.value = response.data
     open.value = true
     title.value = () => t('system:editDepartment')
@@ -449,17 +467,17 @@ function handleUpdate(row) {
 }
 /** 提交按钮 */
 function submitForm() {
-  proxy.$refs['deptRef'].validate((valid) => {
+  formRef.value?.validate((valid) => {
     if (valid) {
       if (form.value.deptId != undefined) {
-        updateDept(form.value).then((response) => {
-          proxy.$modal.msgSuccess(t('system:updatedSuccessfully'))
+        updateDept(form.value).then(() => {
+          modal.msgSuccess(t('system:updatedSuccessfully'))
           open.value = false
           getList()
         })
       } else {
-        addDept(form.value).then((response) => {
-          proxy.$modal.msgSuccess(t('system:addedSuccessfully'))
+        addDept(form.value).then(() => {
+          modal.msgSuccess(t('system:addedSuccessfully'))
           open.value = false
           getList()
         })
@@ -469,9 +487,9 @@ function submitForm() {
 }
 
 /** 递归记录原始排序 */
-function recordOriginalOrders(list) {
+function recordOriginalOrders(list: DeptNode[]) {
   list.forEach((item) => {
-    originalOrders.value[item.deptId] = item.orderNum
+    if (item.deptId != null) originalOrders.set(item.deptId, item.orderNum)
     if (item.children && item.children.length) {
       recordOriginalOrders(item.children)
     }
@@ -480,11 +498,15 @@ function recordOriginalOrders(list) {
 
 /** 保存排序 */
 function handleSaveSort() {
-  const changedDeptIds = []
-  const changedOrderNums = []
-  const collectChanged = (list) => {
+  const changedDeptIds: number[] = []
+  const changedOrderNums: number[] = []
+  const collectChanged = (list: DeptNode[]) => {
     list.forEach((item) => {
-      if (String(originalOrders.value[item.deptId]) !== String(item.orderNum)) {
+      if (
+        item.deptId != null &&
+        item.orderNum != null &&
+        originalOrders.get(item.deptId) !== item.orderNum
+      ) {
         changedDeptIds.push(item.deptId)
         changedOrderNums.push(item.orderNum)
       }
@@ -495,27 +517,29 @@ function handleSaveSort() {
   }
   collectChanged(deptList.value)
   if (changedDeptIds.length === 0) {
-    proxy.$modal.msgWarning(t('system:theOrderHasNotChanged'))
+    modal.msgWarning(t('system:theOrderHasNotChanged'))
     return
   }
   updateDeptSort({ deptIds: changedDeptIds.join(','), orderNums: changedOrderNums.join(',') }).then(
     () => {
-      proxy.$modal.msgSuccess(t('system:orderSaved'))
+      modal.msgSuccess(t('system:orderSaved'))
       recordOriginalOrders(deptList.value)
     }
   )
 }
 
 /** 删除按钮操作 */
-function handleDelete(row) {
-  proxy.$modal
+function handleDelete(row: Dept) {
+  if (row.deptId == null) return
+  const id = row.deptId
+  modal
     .confirm(t('system:confirmation.deleteName', { name: row.deptName }))
     .then(function () {
-      return delDept(row.deptId)
+      return delDept(id)
     })
     .then(() => {
       getList()
-      proxy.$modal.msgSuccess(t('system:deletedSuccessfully'))
+      modal.msgSuccess(t('system:deletedSuccessfully'))
     })
     .catch(() => {})
 }

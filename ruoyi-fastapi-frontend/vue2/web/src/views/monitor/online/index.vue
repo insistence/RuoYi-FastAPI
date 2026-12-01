@@ -56,7 +56,7 @@
         type="index"
         align="center"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ (pageNum - 1) * pageSize + scope.$index + 1 }}</span>
         </template>
       </el-table-column>
@@ -105,7 +105,7 @@
         prop="loginTime"
         width="180"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ parseTime(scope.row.loginTime) }}</span>
         </template>
       </el-table-column>
@@ -114,7 +114,7 @@
         align="center"
         class-name="small-padding fixed-width"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-button
             size="mini"
             type="text"
@@ -136,12 +136,15 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { OnlineQuery, Online } from '@/types/api/monitor/online.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { list, forceLogout } from '@/api/monitor/online'
 
-export default {
+export default defineComponent({
   name: 'Online',
   data() {
     return {
@@ -150,14 +153,14 @@ export default {
       // 总条数
       total: 0,
       // 表格数据
-      list: [],
+      list: [] as Online[],
       pageNum: 1,
       pageSize: 10,
       // 查询参数
       queryParams: {
         ipaddr: undefined,
         userName: undefined,
-      },
+      } as OnlineQuery,
     }
   },
   created() {
@@ -184,11 +187,13 @@ export default {
       this.handleQuery()
     },
     /** 强退按钮操作 */
-    handleForceLogout(row) {
+    handleForceLogout(row: Online) {
+      const tokenId = row.tokenId
+      if (!tokenId) return
       this.$modal
         .confirm(t('monitor:confirmation.forceUserValueToSignOut', { value0: row.userName }))
         .then(function () {
-          return forceLogout(row.tokenId)
+          return forceLogout(tokenId)
         })
         .then(() => {
           this.getList()
@@ -197,5 +202,5 @@ export default {
         .catch(() => {})
     },
   },
-}
+})
 </script>

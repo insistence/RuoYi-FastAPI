@@ -168,7 +168,7 @@
         prop="dictName"
         :show-overflow-tooltip="true"
       >
-        <template slot-scope="scope">{{
+        <template #default="scope">{{
           $resolveText(scope.row.dictName, scope.row.dictNameI18n)
         }}</template>
       </el-table-column>
@@ -177,7 +177,7 @@
         align="center"
         :show-overflow-tooltip="true"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <a
             class="link-type"
             style="cursor: pointer"
@@ -191,7 +191,7 @@
         align="center"
         prop="status"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <dict-tag
             :options="dict.type.sys_normal_disable"
             :value="scope.row.status"
@@ -210,7 +210,7 @@
         prop="createTime"
         width="180"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
@@ -219,7 +219,7 @@
         align="center"
         class-name="small-padding fixed-width"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-button
             size="mini"
             type="text"
@@ -350,12 +350,16 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import type { DictType, DictTypePageQuery } from '@/types/api/system/dict.types'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 import { sourceLanguage } from '@/i18n'
 
 import { getDisplayTimezone } from '@/utils/time'
-import DictDataDrawer from './detail'
+import DictDataDrawer from './detail.vue'
 import {
   listType,
   getType,
@@ -365,7 +369,7 @@ import {
   refreshCache,
 } from '@/api/system/dict/type'
 
-export default {
+export default defineComponent({
   name: 'Dict',
   components: { DictDataDrawer },
   dicts: ['sys_normal_disable'],
@@ -375,7 +379,7 @@ export default {
       // 遮罩层
       loading: true,
       // 选中数组
-      ids: [],
+      ids: [] as number[],
       // 非单个禁用
       single: true,
       // 非多个禁用
@@ -385,7 +389,7 @@ export default {
       // 总条数
       total: 0,
       // 字典表格数据
-      typeList: [],
+      typeList: [] as DictType[],
       // 弹出层标题
       titleKey: '',
       // 是否显示弹出层
@@ -393,9 +397,9 @@ export default {
       // 字典数据抽屉状态
       drawerVisible: false,
       // 字典数据信息
-      drawerRow: {},
+      drawerRow: {} as DictType,
       // 日期范围
-      dateRange: [],
+      dateRange: [] as string[],
       // 查询参数
       queryParams: {
         pageNum: 1,
@@ -403,9 +407,9 @@ export default {
         dictName: undefined,
         dictType: undefined,
         status: undefined,
-      },
+      } as DictTypePageQuery & { pageNum: number; pageSize: number },
       // 表单参数
-      form: {},
+      form: {} as DictType & { dictNameI18nPatch?: DictType['dictNameI18n'] },
       // 表单校验
       rules: {
         dictName: [
@@ -469,24 +473,25 @@ export default {
       this.titleKey = 'system:dict.addType'
     },
     // 多选框选中数据
-    handleSelectionChange(selection) {
-      this.ids = selection.map((item) => item.dictId)
+    handleSelectionChange(selection: DictType[]) {
+      this.ids = selection.map((item) => item.dictId).filter((id) => id != null)
       this.single = selection.length != 1
       this.multiple = !selection.length
     },
     /** 字典数据抽屉显示信息 */
-    handleViewData(row) {
+    handleViewData(row: DictType) {
       this.drawerRow = row
       this.drawerVisible = true
     },
     /** 字典数据列表页面 */
-    handleDataList(row) {
+    handleDataList(row: DictType) {
       this.$tab.openPage(t('layout:routes.dictData'), '/system/dict-data/index/' + row.dictId)
     },
     /** 修改按钮操作 */
-    handleUpdate(row) {
+    handleUpdate(row?: DictType) {
       this.reset()
-      const dictId = row.dictId || this.ids
+      const dictId = row?.dictId ?? this.ids[0]
+      if (dictId == null) return
       getType(dictId).then((response) => {
         this.form = response.data
         this.open = true
@@ -495,7 +500,7 @@ export default {
     },
     /** 提交按钮 */
     submitForm() {
-      this.$refs['form'].validate((valid) => {
+      ;(this.$refs.form as ElForm).validate((valid) => {
         if (valid) {
           if (this.form.dictId != undefined) {
             updateType(this.form).then(() => {
@@ -514,8 +519,8 @@ export default {
       })
     },
     /** 删除按钮操作 */
-    handleDelete(row) {
-      const dictIds = row.dictId || this.ids
+    handleDelete(row?: DictType) {
+      const dictIds = row?.dictId ?? this.ids
       this.$modal
         .confirm(t('system:confirmation.deleteDictionariesWithIDsValue', { value0: dictIds }))
         .then(function () {
@@ -545,5 +550,5 @@ export default {
       })
     },
   },
-}
+})
 </script>

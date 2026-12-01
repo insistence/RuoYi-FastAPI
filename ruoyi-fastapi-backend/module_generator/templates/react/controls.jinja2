@@ -1,6 +1,10 @@
 {% macro control(column, query=False) -%}
 {% set comment = column.column_comment.split('（')[0] %}
-{% if column.time_kind == 'instant' %}
+{% if column.python_type.startswith('dict') or column.python_type.startswith('list') %}
+<Input.TextArea autoSize placeholder={t('{{ i18nFieldKey(column, "input") }}')} />
+{% elif column.python_type == 'bool' %}
+<Radio.Group options={[{ value: true, label: t('common:yes') }, { value: false, label: t('common:no') }]} />
+{% elif column.time_kind == 'instant' %}
 <BusinessDateTimePicker label={ t('{{ i18nFieldKey(column) }}') } />
 {% elif column.time_kind == 'date' %}
 <Input type="date" />
@@ -29,12 +33,16 @@
 {% endif %}
 {%- endmacro %}
 {% macro display(column, value='value') -%}
-{% if column.dict_type %}
+{% if column.python_type.startswith('dict') or column.python_type.startswith('list') %}
+{{ value }} == null ? '-' : JSON.stringify({{ value }})
+{% elif column.python_type == 'bool' %}
+{{ value }} == null ? '-' : t({{ value }} ? 'common:yes' : 'common:no')
+{% elif column.dict_type %}
 <DictTag options={dicts[{{ column.dict_type | tojson }}] || []} value={ {{  value  }} } />
 {% elif column.time_kind == 'instant' %}
 formatBusinessTime({{ value }})
 {% elif column.html_type == 'imageUpload' %}
-<ImagePreview src={ {{  value  }} } />
+<ImagePreview src={ {{ value }} ?? undefined } />
 {% elif column.html_type == 'fileUpload' %}
 <FileUpload value={ {{  value  }} } disabled />
 {% elif column.html_type == 'editor' %}

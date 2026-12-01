@@ -1,9 +1,9 @@
 <template>
   <AuthCenterShell
     :current-step="0"
-    :expires-in="interaction.expiresIn"
-    :application-name="interaction.client?.clientName"
-    :application-id="interaction.client?.clientId"
+    :expires-in="interaction?.expiresIn"
+    :application-name="interaction?.client?.clientName"
+    :application-id="interaction?.client?.clientId"
   >
     <div
       v-loading="initializing"
@@ -96,9 +96,11 @@
         </el-form-item>
 
         <div class="preference-row">
-          <el-checkbox v-model="form.rememberMe">{{
-            $t('authCenter:login.staySignedInOnThisDevice')
-          }}</el-checkbox>
+          <el-checkbox
+            :model-value="form.rememberMe"
+            @update:model-value="form.rememberMe = $event === true"
+            >{{ $t('authCenter:login.staySignedInOnThisDevice') }}</el-checkbox
+          >
           <small>{{ $t('authCenter:login.useThisOnlyOnAPersonalDeviceYouTrust') }}</small>
         </div>
         <el-button
@@ -122,7 +124,8 @@
   </AuthCenterShell>
 </template>
 
-<script setup name="AuthCenterLogin">
+<script lang="ts" setup name="AuthCenterLogin">
+import type { FormInstance, FormRules } from 'element-plus'
 import { t } from '@/i18n/adapter'
 import {
   cancelInteraction,
@@ -135,12 +138,16 @@ import { useInteractionContext } from './useInteraction'
 
 const { interactionId, csrfToken, goToAction, followServerRedirect } = useInteractionContext()
 const router = useRouter()
-const loginRef = ref()
+const loginRef = ref<FormInstance>()
 const initializing = ref(true)
 const submitting = ref(false)
 const errorMessage = ref('')
-const interaction = ref({})
-const captcha = ref({ captchaEnabled: false, uuid: '', img: '' })
+const interaction = ref<Awaited<ReturnType<typeof getInteraction>>['data']>()
+const captcha = ref<Awaited<ReturnType<typeof getInteractionCaptcha>>['data']>({
+  captchaEnabled: false,
+  uuid: '',
+  img: '',
+})
 const form = reactive({
   userName: '',
   password: '',
@@ -149,9 +156,9 @@ const form = reactive({
   rememberMe: false,
 })
 const applicationName = computed(
-  () => interaction.value.client?.clientName || t('authCenter:shared.appRequestingSignIn')
+  () => interaction.value?.client?.clientName || t('authCenter:shared.appRequestingSignIn')
 )
-const rules = {
+const rules: FormRules<typeof form> = {
   userName: [
     {
       required: true,
@@ -188,16 +195,17 @@ async function initialize() {
   }
   try {
     const response = await getInteraction(interactionId.value, csrfToken())
-    interaction.value = response.data || {}
-    if (interaction.value.nextAction && interaction.value.nextAction !== 'login') {
-      return await goToAction(interaction.value.nextAction)
+    interaction.value = response.data
+    if (interaction.value?.nextAction && interaction.value?.nextAction !== 'login') {
+      return await goToAction(interaction.value?.nextAction)
     }
-    if (interaction.value.captchaEnabled) {
+    if (interaction.value?.captchaEnabled) {
       await loadCaptcha()
     }
   } catch (error) {
     showFatal(
-      error?.message || t('authCenter:shared.theAuthenticationRequestHasExpiredReturnToTheAppAnd')
+      (error instanceof Error && error.message) ||
+        t('authCenter:shared.theAuthenticationRequestHasExpiredReturnToTheAppAnd')
     )
   } finally {
     initializing.value = false
@@ -222,15 +230,15 @@ async function submitLogin() {
   try {
     const response = await submitInteractionLogin(interactionId.value, csrfToken(), { ...form })
     form.password = ''
-    const result = response.data || {}
-    if (result.nextAction === 'redirect') {
+    const result = response.data
+    if (result?.nextAction === 'redirect') {
       return followServerRedirect(result.redirectUrl)
     }
-    await goToAction(result.nextAction)
+    await goToAction(result?.nextAction)
   } catch (error) {
     form.password = ''
     errorMessage.value =
-      error?.message ||
+      (error instanceof Error && error.message) ||
       t('authCenter:login.authenticationFailedCheckYourAccountAndPasswordThenTryAgain')
     if (captcha.value.captchaEnabled) {
       await loadCaptcha().catch(() => {})
@@ -249,12 +257,13 @@ async function cancel() {
     }
   } catch (error) {
     errorMessage.value =
-      error?.message || t('authCenter:login.theAuthenticationRequestCouldNotBeCancelled')
+      (error instanceof Error && error.message) ||
+      t('authCenter:login.theAuthenticationRequestCouldNotBeCancelled')
   }
 }
 
 /** 跳转到认证错误页面 */
-function showFatal(message) {
+function showFatal(message: string) {
   router.replace({ path: '/auth-center/error', query: { message } })
 }
 initialize()

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createLocaleRuntime } from '../../src/i18n/runtime.mjs'
-import { createPluginLocaleRuntime } from '../../src/i18n/plugin.mjs'
+import { createLocaleRuntime } from '../../src/i18n/runtime.ts'
+import { createPluginLocaleRuntime } from '../../src/i18n/plugin.ts'
 
 const entry = (code, fallback = []) => ({
   code,

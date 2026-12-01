@@ -23,17 +23,26 @@
   </el-breadcrumb>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { Route, RawLocation } from 'vue-router'
+interface BreadcrumbItem {
+  path: string
+  name?: string | null
+  meta?: Route['meta']
+  children?: BreadcrumbItem[]
+  redirect?: RawLocation | ((to: Route) => RawLocation)
+}
 import { t } from '@/i18n/adapter'
 
-export default {
+export default defineComponent({
   data() {
     return {
-      levelList: null,
+      levelList: [] as BreadcrumbItem[],
     }
   },
   watch: {
-    $route(route) {
+    $route(route: Route) {
       // if you go to the redirect page, do not update the breadcrumbs
       if (route.path.startsWith('/redirect/')) {
         return
@@ -47,13 +56,13 @@ export default {
   methods: {
     getBreadcrumb() {
       // only show routes with meta.title
-      let matched = []
+      let matched: BreadcrumbItem[] = []
       const router = this.$route
       const pathNum = this.findPathNum(router.path)
       // multi-level menu
       if (pathNum > 2) {
         const reg = /\/\w+/gi
-        const pathList = router.path.match(reg).map((item, index) => {
+        const pathList = (router.path.match(reg) ?? []).map((item, index) => {
           if (index !== 0) item = item.slice(1)
           return item
         })
@@ -68,13 +77,14 @@ export default {
             path: '/index',
             meta: { title: t('layout:routes.home'), titleKey: 'layout:route.home' },
           },
-        ].concat(matched)
+          ...matched,
+        ]
       }
       this.levelList = matched.filter(
         (item) => item.meta && item.meta.title && item.meta.breadcrumb !== false
       )
     },
-    findPathNum(str, char = '/') {
+    findPathNum(str: string, char = '/') {
       let index = str.indexOf(char)
       let num = 0
       while (index !== -1) {
@@ -83,9 +93,9 @@ export default {
       }
       return num
     },
-    getMatched(pathList, routeList, matched) {
+    getMatched(pathList: string[], routeList: BreadcrumbItem[], matched: BreadcrumbItem[]) {
       let data = routeList.find(
-        (item) => item.path == pathList[0] || (item.name += '').toLowerCase() == pathList[0]
+        (item) => item.path == pathList[0] || (item.name ?? '').toLowerCase() == pathList[0]
       )
       if (data) {
         matched.push(data)
@@ -95,23 +105,23 @@ export default {
         }
       }
     },
-    isDashboard(route) {
+    isDashboard(route?: BreadcrumbItem) {
       const name = route && route.name
       if (!name) {
         return false
       }
       return name.trim() === 'Index'
     },
-    handleLink(item) {
+    handleLink(item: BreadcrumbItem) {
       const { redirect, path } = item
       if (redirect) {
-        this.$router.push(redirect)
+        this.$router.push(typeof redirect === 'function' ? redirect(this.$route) : redirect)
         return
       }
       this.$router.push(path)
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

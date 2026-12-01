@@ -83,7 +83,7 @@
           plain
           icon="Edit"
           :disabled="single"
-          @click="handleUpdate"
+          @click="handleUpdate()"
           v-hasPermi="['system:post:edit']"
           >{{ $t('system:edit') }}</el-button
         >
@@ -94,7 +94,7 @@
           plain
           icon="Delete"
           :disabled="multiple"
-          @click="handleDelete"
+          @click="handleDelete()"
           v-hasPermi="['system:post:remove']"
           >{{ $t('system:delete') }}</el-button
         >
@@ -248,7 +248,14 @@
           :label="$t('system:postStatus')"
           prop="status"
         >
-          <el-radio-group v-model="form.status">
+          <el-radio-group
+            :model-value="form.status ?? undefined"
+            @update:model-value="
+              (value) => {
+                if (value === '0' || value === '1') form.status = value
+              }
+            "
+          >
             <el-radio
               v-for="dict in sys_normal_disable"
               :key="dict.value"
@@ -282,34 +289,41 @@
   </div>
 </template>
 
-<script setup name="Post">
+<script setup lang="ts" name="Post">
+import { reactive, ref, toRefs, useTemplateRef } from 'vue'
+import type { FormInstance } from 'element-plus'
+import type { Post, PostPageQuery } from '@/types/api/system/post.types'
+import modal from '@/plugins/modal'
+import { download } from '@/utils/request'
+import { useDict } from '@/utils/dict'
 import { t } from '@/i18n/adapter'
 import { useLocaleForm } from '@/composables/useLocaleForm'
 import { listPost, addPost, delPost, getPost, updatePost } from '@/api/system/post'
 
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.postRef))
-const { sys_normal_disable } = proxy.useDict('sys_normal_disable')
+const formRef = useTemplateRef<FormInstance>('postRef')
+const queryRef = useTemplateRef<FormInstance>('queryRef')
+useLocaleForm(formRef)
+const { sys_normal_disable } = useDict('sys_normal_disable')
 
-const postList = ref([])
+const postList = ref<Post[]>([])
 const open = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
-const ids = ref([])
+const ids = ref<number[]>([])
 const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
-const title = ref('')
+const title = ref<string | (() => string)>('')
 
 const data = reactive({
-  form: {},
+  form: {} as Post,
   queryParams: {
     pageNum: 1,
     pageSize: 10,
     postCode: undefined,
     postName: undefined,
     status: undefined,
-  },
+  } satisfies PostPageQuery as PostPageQuery & { pageNum: number; pageSize: number },
   rules: {
     postName: [
       {
@@ -367,7 +381,7 @@ function reset() {
     status: '0',
     remark: undefined,
   }
-  proxy.resetForm('postRef')
+  formRef.value?.resetFields()
 }
 /** 搜索按钮操作 */
 function handleQuery() {
@@ -376,12 +390,12 @@ function handleQuery() {
 }
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 /** 多选框选中数据 */
-function handleSelectionChange(selection) {
-  ids.value = selection.map((item) => item.postId)
+function handleSelectionChange(selection: Post[]) {
+  ids.value = selection.flatMap((item) => (item.postId == null ? [] : [item.postId]))
   single.value = selection.length != 1
   multiple.value = !selection.length
 }
@@ -392,9 +406,10 @@ function handleAdd() {
   title.value = () => t('system:addPost')
 }
 /** 修改按钮操作 */
-function handleUpdate(row) {
+function handleUpdate(row?: Post) {
   reset()
-  const postId = row.postId || ids.value
+  const postId = row?.postId ?? ids.value[0]
+  if (postId === undefined) return
   getPost(postId).then((response) => {
     form.value = response.data
     open.value = true
@@ -403,17 +418,17 @@ function handleUpdate(row) {
 }
 /** 提交按钮 */
 function submitForm() {
-  proxy.$refs['postRef'].validate((valid) => {
+  formRef.value?.validate((valid) => {
     if (valid) {
       if (form.value.postId != undefined) {
         updatePost(form.value).then(() => {
-          proxy.$modal.msgSuccess(t('system:updatedSuccessfully'))
+          modal.msgSuccess(t('system:updatedSuccessfully'))
           open.value = false
           getList()
         })
       } else {
         addPost(form.value).then(() => {
-          proxy.$modal.msgSuccess(t('system:addedSuccessfully'))
+          modal.msgSuccess(t('system:addedSuccessfully'))
           open.value = false
           getList()
         })
@@ -422,22 +437,22 @@ function submitForm() {
   })
 }
 /** 删除按钮操作 */
-function handleDelete(row) {
-  const postIds = row.postId || ids.value
-  proxy.$modal
+function handleDelete(row?: Post) {
+  const postIds = row?.postId ?? ids.value
+  modal
     .confirm(t('system:confirmation.deleteIds', { ids: postIds }))
     .then(function () {
       return delPost(postIds)
     })
     .then(() => {
       getList()
-      proxy.$modal.msgSuccess(t('system:deletedSuccessfully'))
+      modal.msgSuccess(t('system:deletedSuccessfully'))
     })
     .catch(() => {})
 }
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download(
+  download(
     'system/post/export',
     {
       ...queryParams.value,

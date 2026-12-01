@@ -6,8 +6,8 @@
   </a-config-provider>
 </template>
 
-<script setup>
-import { componentLocales } from '@/i18n/components'
+<script lang="ts" setup>
+import { getComponentLocales } from '@/i18n/components'
 import { localeState, resolveRouteTitle } from '@/i18n/adapter'
 import { ConfigProvider as AConfigProvider } from 'ant-design-vue'
 import { computed } from 'vue'
@@ -15,7 +15,7 @@ import useSettingsStore from '@/store/modules/settings'
 import { handleThemeStyle } from '@/utils/theme'
 import { refreshDeviceTimezone } from '@/utils/time'
 
-const componentLocale = computed(() => componentLocales[localeState.locale])
+const componentLocale = computed(() => getComponentLocales(localeState.locale))
 const route = useRoute()
 const settingsStore = useSettingsStore()
 watch(

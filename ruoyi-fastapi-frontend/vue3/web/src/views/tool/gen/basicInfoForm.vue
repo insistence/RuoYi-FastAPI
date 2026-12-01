@@ -66,16 +66,15 @@
   </el-form>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { GenTable } from '@/types/api/tool/gen.types'
+import type { FormInstance } from 'element-plus'
 import { t } from '@/i18n/adapter'
-defineProps({
-  info: {
-    type: Object,
-    default: null,
-  },
-})
+defineProps<{ info: GenTable }>()
 
 // 表单校验
+const basicInfoForm = ref<FormInstance>()
+defineExpose({ basicInfoForm })
 const rules = ref({
   tableName: [
     {

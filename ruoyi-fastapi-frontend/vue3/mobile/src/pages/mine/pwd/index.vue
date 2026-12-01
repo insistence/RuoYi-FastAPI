@@ -51,12 +51,13 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import tab from '@/plugins/tab'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import { updateUserPwd } from '@/api/system/user'
-import { ref, reactive, getCurrentInstance } from 'vue'
+import { reactive } from 'vue'
 
-const { proxy } = getCurrentInstance()
 const user = reactive({
   oldPassword: '',
   newPassword: '',
@@ -65,30 +66,30 @@ const user = reactive({
 
 function submit() {
   if (!user.oldPassword) {
-    proxy.$modal.msgError(t('auth:password.oldRequired'))
+    modal.msgError(t('auth:password.oldRequired'))
     return
   }
   if (!user.newPassword) {
-    proxy.$modal.msgError(t('auth:password.newRequired'))
+    modal.msgError(t('auth:password.newRequired'))
     return
   }
   if (user.newPassword.length < 6 || user.newPassword.length > 20) {
-    proxy.$modal.msgError(t('auth:password.length'))
+    modal.msgError(t('auth:password.length'))
     return
   }
   if (!user.confirmPassword) {
-    proxy.$modal.msgError(t('auth:password.confirmRequired'))
+    modal.msgError(t('auth:password.confirmRequired'))
     return
   }
   if (user.newPassword !== user.confirmPassword) {
-    proxy.$modal.msgError(t('auth:password.mismatch'))
+    modal.msgError(t('auth:password.mismatch'))
     return
   }
 
-  updateUserPwd(user.oldPassword, user.newPassword).then((response) => {
-    proxy.$modal.msgSuccess(t('mobile:actions.updated'))
+  updateUserPwd(user.oldPassword, user.newPassword).then(() => {
+    modal.msgSuccess(t('mobile:actions.updated'))
     setTimeout(() => {
-      proxy.$tab.navigateBack()
+      tab.navigateBack()
     }, 1500)
   })
 }

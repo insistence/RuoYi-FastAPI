@@ -284,9 +284,9 @@
               >
                 <el-option
                   v-for="dict in dictOptions"
-                  :key="dict.dictType"
-                  :label="dict.dictName"
-                  :value="dict.dictType"
+                  :key="dict.dictType ?? undefined"
+                  :label="dict.dictName ?? undefined"
+                  :value="dict.dictType ?? ''"
                 >
                   <span style="float: left">{{ dict.dictName }}</span>
                   <span style="float: right; color: #8492a6; font-size: 13px">{{
@@ -322,35 +322,39 @@
   </el-card>
 </template>
 
-<script setup name="GenEdit">
+<script setup lang="ts" name="GenEdit">
+import type { EditGenTable, GenTable, GenTableColumn } from '@/types/api/tool/gen.types'
+import type { FormInstance } from 'element-plus'
 import { t } from '@/i18n/adapter'
 import { getGenTable, updateGenTable } from '@/api/tool/gen'
 import { optionselect as getDictOptionselect } from '@/api/system/dict/type'
-import basicInfoForm from './basicInfoForm'
-import genInfoForm from './genInfoForm'
+import basicInfoForm from './basicInfoForm.vue'
+import genInfoForm from './genInfoForm.vue'
 import Sortable from 'sortablejs'
 
 const route = useRoute()
-const { proxy } = getCurrentInstance()
+const proxy = getCurrentInstance()!.proxy!
 
-const activeName = ref('columnInfo')
+const basicInfo = ref<InstanceType<typeof basicInfoForm>>()
+const genInfo = ref<InstanceType<typeof genInfoForm>>()
+const activeName = ref<string | number>('columnInfo')
 const tableHeight = ref(document.documentElement.scrollHeight - 245 + 'px')
-const tables = ref([])
-const columns = ref([])
-const dictOptions = ref([])
-const info = ref({})
+const tables = ref<GenTable[]>([])
+const columns = ref<GenTableColumn[]>([])
+const dictOptions = ref<Awaited<ReturnType<typeof getDictOptionselect>>['data']>([])
+const info = ref<GenTable>({})
 
 /** 提交按钮 */
 function submitForm() {
-  const basicForm = proxy.$refs.basicInfo.$refs.basicInfoForm
-  const genForm = proxy.$refs.genInfo.$refs.genInfoForm
+  const basicForm = basicInfo.value?.basicInfoForm
+  const genForm = genInfo.value?.genInfoForm
   Promise.all([basicForm, genForm].map(getFormPromise)).then((res) => {
     const validateResult = res.every((item) => !!item)
     if (validateResult) {
-      const genTable = Object.assign({}, info.value)
+      const genTable: EditGenTable = { ...info.value }
       genTable.columns = columns.value
       genTable.params = {
-        genView: info.value.view ? '1' : '0',
+        genView: Boolean(info.value.view),
         treeCode: info.value.treeCode,
         treeName: info.value.treeName,
         treeParentCode: info.value.treeParentCode,
@@ -368,12 +372,8 @@ function submitForm() {
   })
 }
 
-function getFormPromise(form) {
-  return new Promise((resolve) => {
-    form.validate((res) => {
-      resolve(res)
-    })
-  })
+async function getFormPromise(form?: FormInstance) {
+  return form?.validate().catch(() => false) ?? false
 }
 
 function close() {
@@ -383,12 +383,12 @@ function close() {
 
 ;(() => {
   const tableId = route.params && route.params.tableId
-  if (tableId) {
+  if (typeof tableId === 'string' && tableId) {
     // 获取表详细信息
     getGenTable(tableId).then((res) => {
-      columns.value = res.data.rows
-      info.value = res.data.info
-      tables.value = res.data.tables
+      columns.value = res.data.rows ?? []
+      info.value = res.data.info ?? {}
+      tables.value = res.data.tables ?? []
     })
     /** 查询字典下拉列表 */
     getDictOptionselect().then((response) => {
@@ -399,11 +399,14 @@ function close() {
 
 // 拖动排序
 onMounted(() => {
-  const element = document.querySelector('.el-table__body > tbody')
+  const element = document.querySelector<HTMLElement>('.el-table__body > tbody')
+  if (!element) return
   Sortable.create(element, {
     handle: '.allowDrag',
     onEnd: (evt) => {
-      const targetRow = columns.value.splice(evt.oldIndex, 1)[0]
+      if (evt.oldIndex == null || evt.newIndex == null) return
+      const [targetRow] = columns.value.splice(evt.oldIndex, 1)
+      if (!targetRow) return
       columns.value.splice(evt.newIndex, 0, targetRow)
       for (const index in columns.value) {
         columns.value[index].sort = parseInt(index) + 1

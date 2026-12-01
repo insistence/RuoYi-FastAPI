@@ -27,11 +27,10 @@
   </view>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import tab from '@/plugins/tab'
 import { t } from '@/i18n/adapter'
-import { computed, getCurrentInstance } from 'vue'
-
-const { proxy } = getCurrentInstance()
+import { computed } from 'vue'
 
 const list = computed(() => [
   {
@@ -76,8 +75,8 @@ const list = computed(() => [
   },
 ])
 
-function handleText(item) {
-  proxy.$tab.navigateTo(
+function handleText(item: { title: string; content: string }) {
+  tab.navigateTo(
     `/pages/common/textview/index?title=${encodeURIComponent(item.title)}&content=${encodeURIComponent(item.content)}`
   )
 }

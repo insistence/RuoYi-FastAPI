@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { decodeRouteParam } from '../src/utils/routeParams.js'
+import { decodeRouteParam } from '../src/utils/routeParams.ts'
 
 test('navigation decodes Chinese, delimiters and embedded URLs once', () => {
   for (const value of [
@@ -19,7 +19,7 @@ test('missing and malformed query values do not crash the page', () => {
 })
 
 test('webview keeps nested query encoding and rejects non-HTTP protocols', async () => {
-  const { resolveWebviewUrl } = await import('../src/utils/webview.js')
+  const { resolveWebviewUrl } = await import('../src/utils/webview.ts')
   const url =
     'https://example.com/中文?q=100%25&next=https%3A%2F%2Fother.example%2F%3Fa%3D1%26b%3D2'
   assert.equal(resolveWebviewUrl(url), url)

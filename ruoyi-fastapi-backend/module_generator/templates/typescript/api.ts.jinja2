@@ -1,0 +1,58 @@
+import type { ApiResponse, DataResponse, IdBatch{% if not table.tree %}, PageResponse{% endif %} } from '@/types/api/contracts'
+import type { {{ BusinessName }}Detail, {{ BusinessName }}Id, {{ BusinessName }}Query, {{ BusinessName }}Row, {{ BusinessName }}Write } from '@/types/api/{{ moduleName }}/{{ businessName }}.types'
+import request from '@/utils/request'
+{% if hasJsonQueryFields %}
+
+// 结构化筛选条件按单个查询参数传输，让列表与导出使用相同的编码。
+export function encode{{ BusinessName }}Query(query: {{ BusinessName }}Query) {
+  return {
+    ...query,
+{% for column in columns if column.query and column.python_type.startswith(('dict', 'list')) %}
+    {{ column.python_field }}: query.{{ column.python_field }} == null ? undefined : JSON.stringify(query.{{ column.python_field }}),
+{% endfor %}
+  }
+}
+{% endif %}
+
+// 查询{{ functionName }}列表
+export function list{{ BusinessName }}(query?: {{ BusinessName }}Query) {
+  return request<{% if table.tree %}DataResponse<{{ BusinessName }}Row[]>{% else %}PageResponse<{{ BusinessName }}Row>{% endif %}>({
+    url: '/{{ moduleName }}/{{ businessName }}/list',
+    method: 'get',
+    params: {{ 'query && encode' ~ BusinessName ~ 'Query(query)' if hasJsonQueryFields else 'query' }},
+  })
+}
+
+// 查询{{ functionName }}详细
+export function get{{ BusinessName }}({{ pkColumn.python_field }}: {{ BusinessName }}Id) {
+  return request<DataResponse<{{ BusinessName }}Detail>>({
+    url: '/{{ moduleName }}/{{ businessName }}/' + {{ pkColumn.python_field }},
+    method: 'get'
+  })
+}
+
+// 新增{{ functionName }}
+export function add{{ BusinessName }}(data: {{ BusinessName }}Write) {
+  return request<ApiResponse>({
+    url: '/{{ moduleName }}/{{ businessName }}',
+    method: 'post',
+    data: data
+  })
+}
+
+// 修改{{ functionName }}
+export function update{{ BusinessName }}(data: {{ BusinessName }}Write) {
+  return request<ApiResponse>({
+    url: '/{{ moduleName }}/{{ businessName }}',
+    method: 'put',
+    data: data
+  })
+}
+
+// 删除{{ functionName }}
+export function del{{ BusinessName }}({{ pkColumn.python_field }}: IdBatch<{{ BusinessName }}Id>) {
+  return request<ApiResponse>({
+    url: '/{{ moduleName }}/{{ businessName }}/' + {{ pkColumn.python_field }},
+    method: 'delete'
+  })
+}

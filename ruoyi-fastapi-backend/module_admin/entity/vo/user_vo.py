@@ -274,6 +274,13 @@ class UserLocaleModel(BaseModel):
         return LocaleRegistry.normalize_locale(value, preference=True)
 
 
+class UserLocalePreferenceModel(CamelModel):
+    """保存后的账号语言偏好与服务端版本。"""
+
+    locale: str = Field(description='已保存的语言偏好')
+    revision: str = Field(pattern=r'^[0-9]+$', description='语言偏好版本，以十进制字符串传输')
+
+
 class CurrentUserModel(CamelModel):
     """当前已认证用户及其权限信息。"""
 

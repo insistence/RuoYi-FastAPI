@@ -780,7 +780,10 @@ class PluginStructureChecker:
                 ),
             )
 
-        return self._check_file('frontend_view', frontend_plugin_root / view_path)
+        target = frontend_plugin_root / view_path
+        if frontend_framework == 'react' and not target.is_file() and target.with_suffix('.jsx').is_file():
+            target = target.with_suffix('.jsx')
+        return self._check_file('frontend_view', target)
 
     @staticmethod
     def _check_dir(kind: str, path: Path) -> PluginStructureCheckItem:

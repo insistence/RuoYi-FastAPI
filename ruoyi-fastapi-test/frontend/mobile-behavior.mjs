@@ -303,4 +303,29 @@ export function testMobileBehavior(root, framework) {
     await assert.rejects(app.request({ url: '/private' }), /Network Error/)
     assert.equal(app.calls.toasts.at(-1).title, '后端接口连接异常')
   })
+
+  test('late logout after a 401 keeps the newly signed-in account on its page', async () => {
+    const logout = Promise.withResolvers()
+    const app = await createMobileHarness(root, framework, {
+      token: 'expired-token',
+      logoutResponse: logout.promise,
+    })
+    app.responses.push({ statusCode: 401, data: {} })
+    await assert.rejects(
+      app.request({ url: '/private' }),
+      (error) => error.response.statusCode === 401
+    )
+    await settle()
+    assert.deepEqual(app.calls.logout, ['expired-token'])
+
+    await app.login({ username: 'next', password: 'password' })
+    await app.getInfo()
+    logout.resolve({ code: 200 })
+    await settle()
+
+    assert.equal(app.auth.getToken(), 'fresh-token')
+    assert.equal(app.state.token, 'fresh-token')
+    assert.deepEqual([...app.state.permissions], ['system:user:query'])
+    assert.deepEqual(app.calls.navigations, [])
+  })
 }

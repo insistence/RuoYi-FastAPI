@@ -2,7 +2,6 @@ import { refreshNavigation } from '@/i18n/navigation'
 import LocalePlugin from '@/i18n/adapter'
 import LanguageSelect from '@/components/LanguageSelect/index.vue'
 import { i18n } from '@/i18n'
-// @ts-nocheck
 import { createSSRApp } from 'vue'
 import App from './App.vue'
 import store from './store' // store

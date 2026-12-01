@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict')
 const { readdirSync, readFileSync } = require('node:fs')
 const { join, resolve } = require('node:path')
+const { stripTypeScriptTypes } = require('node:module')
 const compiler = require('vue/compiler-sfc')
 const { transformSync } = require('@babel/core')
 const transformModules = require('@babel/plugin-transform-modules-commonjs')
@@ -28,7 +29,7 @@ for (const filename of files) {
   assert.deepEqual(template.errors, [], `${filename}: template must compile with Vue 2`)
   assert.ok(template.code.includes('render'), `${filename}: render function must exist`)
   assert.doesNotThrow(() =>
-    transformSync(script.content, {
+    transformSync(stripTypeScriptTypes(script.content), {
       filename,
       configFile: false,
       babelrc: false,

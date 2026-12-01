@@ -156,12 +156,14 @@
       row-key="pluginId"
       @selection-change="handleSelectionChange"
     >
+      <!-- @vue-generic {Plugin} -->
       <el-table-column
         type="selection"
         width="55"
         align="center"
         :selectable="canSelectForBatch"
       />
+      <!-- @vue-generic {Plugin} -->
       <el-table-column
         :label="$t('components:pluginID')"
         align="center"
@@ -169,6 +171,7 @@
         width="120"
         :show-overflow-tooltip="true"
       />
+      <!-- @vue-generic {Plugin} -->
       <el-table-column
         :label="$t('components:pluginName')"
         align="center"
@@ -176,12 +179,14 @@
         min-width="140"
         :show-overflow-tooltip="true"
       />
+      <!-- @vue-generic {Plugin} -->
       <el-table-column
         :label="$t('plugins:codeVersion')"
         align="center"
         prop="version"
         width="100"
       />
+      <!-- @vue-generic {Plugin} -->
       <el-table-column
         :label="$t('plugins:installedVersion')"
         align="center"
@@ -192,6 +197,7 @@
           <span>{{ scope.row.installedVersion || '-' }}</span>
         </template>
       </el-table-column>
+      <!-- @vue-generic {Plugin} -->
       <el-table-column
         :label="$t('components:enableSettings')"
         align="center"
@@ -205,18 +211,19 @@
           >
             <span class="plugin-switch-tooltip-target">
               <el-switch
-                v-model="scope.row.enabled"
+                :model-value="scope.row.enabled ?? '1'"
                 :aria-label="scope.row.pluginName + '启用设置'"
                 active-value="0"
                 inactive-value="1"
                 :disabled="isEnabledSwitchBlocked(scope.row)"
-                @change="handleEnabledChange(scope.row)"
+                @change="handleEnabledChange(scope.row, $event)"
                 v-hasPermi="['system:plugin:edit']"
               />
             </span>
           </el-tooltip>
         </template>
       </el-table-column>
+      <!-- @vue-generic {Plugin} -->
       <el-table-column
         :label="$t('components:pluginStatus')"
         align="center"
@@ -229,6 +236,7 @@
           }}</el-tag>
         </template>
       </el-table-column>
+      <!-- @vue-generic {Plugin} -->
       <el-table-column
         :label="$t('plugins:artifactRelease')"
         align="center"
@@ -242,12 +250,14 @@
           <span v-else>-</span>
         </template>
       </el-table-column>
+      <!-- @vue-generic {Plugin} -->
       <el-table-column
         :label="$t('monitor:source')"
         align="center"
         prop="source"
         width="80"
       />
+      <!-- @vue-generic {Plugin} -->
       <el-table-column
         :label="$t('monitor:updatedAt')"
         align="center"
@@ -258,6 +268,7 @@
           <span>{{ formatPluginTime(scope.row.updateTime) }}</span>
         </template>
       </el-table-column>
+      <!-- @vue-generic {Plugin} -->
       <el-table-column
         :label="$t('system:actions')"
         align="center"
@@ -581,7 +592,12 @@
             >
               <el-form-item :label="$t('files:retentionDays')">
                 <el-input-number
-                  v-model="operationLogRetentionForm.retentionDays"
+                  :model-value="operationLogRetentionForm.retentionDays"
+                  @update:model-value="
+                    (value) => {
+                      if (value !== undefined) operationLogRetentionForm.retentionDays = value
+                    }
+                  "
                   :min="0"
                   :max="3650"
                   controls-position="right"
@@ -607,7 +623,7 @@
               </el-form-item>
             </el-form>
             <el-alert
-              v-if="operationLogRetentionResult.matchedCount !== undefined"
+              v-if="operationLogRetentionResult"
               :title="formatRetentionMessage(operationLogRetentionResult)"
               :type="operationLogRetentionResult.deletedCount ? 'success' : 'info'"
               show-icon
@@ -808,7 +824,6 @@
               :span="3"
             >
               {{
-                operationLogDetail.failedStep ||
                 operationLogDetail.result?.failedStep ||
                 operationLogDetail.result?.failed?.result?.failedStep ||
                 $t('plugins:none')
@@ -1074,7 +1089,7 @@
       :loading="configLoading"
       :format-config-default-value="formatConfigDefaultValue"
       :format-config-constraint="formatConfigConstraint"
-      @submit="submitConfig"
+      @save="submitConfig"
     />
 
     <el-dialog
@@ -1134,12 +1149,12 @@
             class="mb16"
           >
             <el-descriptions-item :label="$t('components:pluginID')">{{
-              actionResult.pluginId || pendingAction.pluginId || '-'
+              actionResult.pluginId || pendingAction?.pluginId || '-'
             }}</el-descriptions-item>
             <el-descriptions-item :label="$t('system:actions')">{{
               actionResult.operation
                 ? formatPluginOperation(actionResult.operation)
-                : pendingAction.label || '-'
+                : pendingAction?.label || '-'
             }}</el-descriptions-item>
             <el-descriptions-item :label="$t('plugins:failedStep')">{{
               actionResult.failedStep || actionResult.error.failedStep || '-'
@@ -1406,20 +1421,20 @@
       <template #footer>
         <div class="dialog-footer">
           <el-button
-            v-if="pendingAction.type && pendingAction.type !== 'purge'"
+            v-if="pendingAction?.type && pendingAction?.type !== 'purge'"
             type="primary"
             :loading="actionLoading"
             @click="handleExecutePendingAction"
             v-hasPermi="['system:plugin:edit']"
-            >{{ $t('plugins:execute') }}{{ pendingAction.label }}</el-button
+            >{{ $t('plugins:execute') }}{{ pendingAction?.label }}</el-button
           >
           <el-button
-            v-if="pendingAction.type === 'purge'"
+            v-if="pendingAction?.type === 'purge'"
             type="danger"
             :loading="actionLoading"
             @click="handleExecutePendingAction"
             v-hasPermi="['system:plugin:remove']"
-            >{{ $t('plugins:execute') }}{{ pendingAction.label }}</el-button
+            >{{ $t('plugins:execute') }}{{ pendingAction?.label }}</el-button
           >
           <el-button @click="actionOpen = false">{{ $t('monitor:close') }}</el-button>
         </div>
@@ -1428,7 +1443,35 @@
   </div>
 </template>
 
-<script setup name="Plugin">
+<script setup lang="ts" name="Plugin">
+import { isAxiosError } from 'axios'
+import type { DatePickerProps, FormInstance, TableInstance } from 'element-plus'
+import type { ApiResponse, JsonValue } from '@/types/api/contracts'
+import type {
+  Plugin,
+  PluginOperationLogDetail,
+  PluginOperationLogPageQuery,
+  PluginOperationLogRetentionResult,
+  PluginPageQuery,
+} from '@/types/api/system/plugin.types'
+import type {
+  PluginActionItem,
+  PluginActionPayload,
+  PluginBatchOperation,
+  PluginBatchPayload,
+  PluginCapability,
+  PluginConfigItem,
+  PluginConfigOption,
+  PluginDependencyItem,
+  PluginDependencyPayload,
+  PluginDependencyPolicy,
+  PluginDiagnosticPayload,
+  PluginMigrationEntry,
+} from '@/types/api/system/plugin.operations'
+import modal from '@/plugins/modal'
+import { addDateRange, parseTime } from '@/utils/ruoyi'
+import { useDict } from '@/utils/dict'
+import { download } from '@/utils/request'
 import { t } from '@/i18n/adapter'
 import {
   batchPlugins,
@@ -1474,42 +1517,51 @@ import {
   normalizePluginPlanResponse,
 } from '@/utils/pluginPlanFormatter'
 
-const { proxy } = getCurrentInstance()
-const { plugin_operation_type } = proxy.useDict('plugin_operation_type')
-const parseTime = proxy.parseTime
+interface PendingAction {
+  type: 'install' | 'upgrade' | 'uninstall' | 'purge'
+  pluginId: string
+  pluginName?: string | null
+  label: string
+}
+type ActionResult = ReturnType<typeof normalizeActionResult>
+type OperationLogView = ReturnType<typeof normalizePluginOperationLogDetail>
+type Paged<T> = T & { pageNum: number; pageSize: number }
+
+const { plugin_operation_type } = useDict('plugin_operation_type')
 const INVALID_PLUGIN_TIME_VALUES = new Set(['', '-', '0', '0-0-0 0:0:0', '0000-00-00 00:00:00'])
 const OPERATION_LOG_RETENTION_CONFIG_KEY = 'sys.plugin.operationLogRetentionDays'
 
-const pluginTableRef = ref(null)
-const pluginList = ref([])
-const selectedPluginIds = ref([])
+const pluginTableRef = ref<TableInstance>()
+const queryRef = ref<FormInstance>()
+const pluginList = ref<Plugin[]>([])
+const selectedPluginIds = ref<string[]>([])
 const loading = ref(true)
 const showSearch = ref(true)
 const total = ref(0)
 const detailOpen = ref(false)
-const detail = ref({})
+const detail = ref<Plugin>()
 const migrationLoading = ref(false)
-const migrationHistory = ref([])
+const migrationHistory = ref<PluginMigrationEntry[]>([])
 const actionOpen = ref(false)
 const actionLoading = ref(false)
 const actionTitle = ref(t('plugins:pluginOperationResult'))
-const actionResult = ref({})
-const pendingAction = ref({})
+const actionResult = ref<ActionResult>(normalizeActionResult({}))
+const pendingAction = ref<PendingAction>()
 const configOpen = ref(false)
 const configLoading = ref(false)
 const configTitle = ref(t('plugins:pluginConfiguration'))
 const configPluginId = ref('')
-const configItems = ref([])
+const configItems = ref<PluginConfigItem[]>([])
 const configStatusRevision = ref(0)
 let configRequestRevision = 0
 const dependencyOpen = ref(false)
 const dependencyLoading = ref(false)
 const dependencyPluginId = ref('')
-const dependencyResult = ref({})
+const dependencyResult = ref<PluginDependencyPayload>({})
 const diagnosticOpen = ref(false)
 const diagnosticLoading = ref(false)
 const diagnosticTitle = ref(t('plugins:pluginDiagnostics'))
-const diagnosticResult = ref({})
+const diagnosticResult = ref<PluginDiagnosticPayload & { error?: unknown }>({})
 const planOpen = ref(false)
 const planLoading = ref(false)
 const planTitle = ref(t('plugins:pluginDependencyPlan'))
@@ -1520,20 +1572,20 @@ const operationLogOpen = ref(false)
 const operationLogShowSearch = ref(true)
 const operationLogLoading = ref(false)
 const operationLogExportLoading = ref(false)
-const operationLogList = ref([])
+const operationLogList = ref<PluginOperationLogDetail[]>([])
 const operationLogTotal = ref(0)
-const operationLogDateRange = ref([])
+const operationLogDateRange = ref<DatePickerProps['modelValue']>([])
 const operationLogDetailOpen = ref(false)
-const operationLogDetail = ref({})
+const operationLogDetail = ref<OperationLogView>(normalizePluginOperationLogDetail({}))
 const operationLogRetentionLoading = ref(false)
-const operationLogRetentionResult = ref({})
+const operationLogRetentionResult = ref<PluginOperationLogRetentionResult>()
 const operationLogRetentionDefaultDays = ref(180)
-const operationLogMaintenanceActive = ref([])
+const operationLogMaintenanceActive = ref<string | number | (string | number)[]>([])
 const operationLogRetentionForm = reactive({
   retentionDays: 180,
 })
 
-function formatPluginTime(value) {
+function formatPluginTime(value: unknown) {
   if (value === null || value === undefined) {
     return '-'
   }
@@ -1578,7 +1630,7 @@ const pluginStatusOptions = [
     value: 'error',
     tagType: 'danger',
   },
-]
+] as const
 
 const operationLogStatusOptions = [
   {
@@ -1609,9 +1661,12 @@ const operationLogStatusOptions = [
     value: 'dry_run',
     tagType: 'info',
   },
-]
+] as const
 
-const data = reactive({
+const data = reactive<{
+  queryParams: Paged<PluginPageQuery>
+  operationLogQueryParams: Paged<PluginOperationLogPageQuery>
+}>({
   queryParams: {
     pageNum: 1,
     pageSize: 10,
@@ -1647,7 +1702,7 @@ function getList() {
       total.value = response.total
     })
     .catch((error) => {
-      proxy.$modal.msgError(getErrorMessage(error))
+      modal.msgError(getErrorMessage(error))
     })
     .finally(() => {
       loading.value = false
@@ -1655,11 +1710,11 @@ function getList() {
 }
 
 /** 多选框选中数据 */
-function handleSelectionChange(selection) {
+function handleSelectionChange(selection: Plugin[]) {
   selectedPluginIds.value = selection.map((item) => item.pluginId).filter(Boolean)
 }
 
-function canSelectForBatch(row) {
+function canSelectForBatch(row: Plugin) {
   return !isOrphanPlugin(row) && row?.source !== 'artifact'
 }
 
@@ -1678,31 +1733,33 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
 /** 插件启停状态修改 */
-function handleEnabledChange(row) {
-  const enabled = row.enabled === '0'
-  const operation = getEnabledSwitchOperation(row)
+function handleEnabledChange(row: Plugin, next: unknown) {
+  if (next !== '0' && next !== '1') return
+  const previous = row.enabled
+  const enabled = next === '0'
+  const operation = enabled ? 'enable' : 'disable'
   if (isOperationBlocked(row, operation)) {
-    row.enabled = row.enabled === '0' ? '1' : '0'
-    proxy.$modal.msgWarning(getCapabilityReason(row.capability))
+    modal.msgWarning(getCapabilityReason(row.capability))
     return
   }
+  row.enabled = next
   const text = enabled ? t('system:enable') : t('system:disabled')
-  proxy.$modal
+  modal
     .confirm('确认要"' + text + '""' + row.pluginName + '"插件吗?')
     .then(function () {
       return enabled ? enablePlugin(row.pluginId) : disablePlugin(row.pluginId)
     })
     .then(() => {
-      proxy.$modal.msgSuccess(text + '成功')
+      modal.msgSuccess(text + '成功')
       getList()
     })
     .catch(function (error) {
-      row.enabled = row.enabled === '0' ? '1' : '0'
+      row.enabled = previous
       if (isUserCancel(error)) {
         return
       }
@@ -1710,23 +1767,22 @@ function handleEnabledChange(row) {
         '插件' + text + '失败',
         buildErrorActionResult(error, {
           pluginId: row.pluginId,
-          operation: enabled ? 'enable' : 'disable',
-        }),
-        {}
+          operation,
+        })
       )
     })
 }
 
-function getEnabledSwitchOperation(row) {
+function getEnabledSwitchOperation(row: Plugin) {
   return row?.enabled === '0' ? 'disable' : 'enable'
 }
 
-function isEnabledSwitchBlocked(row) {
+function isEnabledSwitchBlocked(row: Plugin) {
   const triesToEnableErrorPlugin = row?.status === 'error' && row?.enabled !== '0'
   return triesToEnableErrorPlugin || isOperationBlocked(row, getEnabledSwitchOperation(row))
 }
 
-function getEnabledSwitchTooltip(row) {
+function getEnabledSwitchTooltip(row: Plugin) {
   if (row?.source === 'artifact') {
     return t('plugins:forSignedArtifactsChangeTheEnabledStateWithReleaseEnable')
   }
@@ -1742,7 +1798,7 @@ function getEnabledSwitchTooltip(row) {
 }
 
 /** 打开详情 */
-function handleDetail(row) {
+function handleDetail(row: Plugin) {
   loading.value = true
   migrationHistory.value = []
   getPlugin(row.pluginId)
@@ -1752,7 +1808,7 @@ function handleDetail(row) {
       loadPluginMigrationHistory(row.pluginId)
     })
     .catch((error) => {
-      proxy.$modal.msgError(getErrorMessage(error))
+      modal.msgError(getErrorMessage(error))
     })
     .finally(() => {
       loading.value = false
@@ -1760,7 +1816,7 @@ function handleDetail(row) {
 }
 
 /** 查询插件 migration 历史 */
-function loadPluginMigrationHistory(pluginId) {
+function loadPluginMigrationHistory(pluginId: string) {
   if (!pluginId) {
     migrationHistory.value = []
     return Promise.resolve()
@@ -1772,7 +1828,7 @@ function loadPluginMigrationHistory(pluginId) {
     })
     .catch((error) => {
       migrationHistory.value = []
-      proxy.$modal.msgError(getErrorMessage(error))
+      modal.msgError(getErrorMessage(error))
     })
     .finally(() => {
       migrationLoading.value = false
@@ -1780,13 +1836,13 @@ function loadPluginMigrationHistory(pluginId) {
 }
 
 /** 人工标记 migration 成功 */
-function handleMarkMigrationSuccess(row) {
-  const pluginId = detail.value.pluginId
+function handleMarkMigrationSuccess(row: PluginMigrationEntry) {
+  const pluginId = detail.value?.pluginId
   const migrationPath = row?.migrationPath
   if (!pluginId || !migrationPath) {
     return
   }
-  proxy.$modal
+  modal
     .confirm('确认要将"' + migrationPath + '"标记为执行成功吗?')
     .then(function () {
       migrationLoading.value = true
@@ -1798,7 +1854,7 @@ function handleMarkMigrationSuccess(row) {
       })
     })
     .then((response) => {
-      proxy.$modal.msgSuccess(response.data?.message || t('plugins:migrationMarkedSuccessful'))
+      modal.msgSuccess(response.data?.message || t('plugins:migrationMarkedSuccessful'))
       return loadPluginMigrationHistory(pluginId)
     })
     .then(() => {
@@ -1806,7 +1862,7 @@ function handleMarkMigrationSuccess(row) {
     })
     .catch((error) => {
       if (!isUserCancel(error)) {
-        proxy.$modal.msgError(getErrorMessage(error))
+        modal.msgError(getErrorMessage(error))
       }
     })
     .finally(() => {
@@ -1815,13 +1871,13 @@ function handleMarkMigrationSuccess(row) {
 }
 
 /** 人工标记 migration 失败 */
-function handleMarkMigrationFailed(row) {
-  const pluginId = detail.value.pluginId
+function handleMarkMigrationFailed(row: PluginMigrationEntry) {
+  const pluginId = detail.value?.pluginId
   const migrationPath = row?.migrationPath
   if (!pluginId || !migrationPath) {
     return
   }
-  proxy.$modal
+  modal
     .confirm('确认要将"' + migrationPath + '"标记为失败并允许后续重试吗?')
     .then(function () {
       migrationLoading.value = true
@@ -1833,7 +1889,7 @@ function handleMarkMigrationFailed(row) {
       })
     })
     .then((response) => {
-      proxy.$modal.msgSuccess(response.data?.message || t('plugins:migrationMarkedFailed'))
+      modal.msgSuccess(response.data?.message || t('plugins:migrationMarkedFailed'))
       return loadPluginMigrationHistory(pluginId)
     })
     .then(() => {
@@ -1841,7 +1897,7 @@ function handleMarkMigrationFailed(row) {
     })
     .catch((error) => {
       if (!isUserCancel(error)) {
-        proxy.$modal.msgError(getErrorMessage(error))
+        modal.msgError(getErrorMessage(error))
       }
     })
     .finally(() => {
@@ -1850,7 +1906,7 @@ function handleMarkMigrationFailed(row) {
 }
 
 /** 打开插件配置 */
-function handleConfig(row) {
+function handleConfig(row: Plugin) {
   const revision = ++configRequestRevision
   configLoading.value = true
   configPluginId.value = row.pluginId
@@ -1865,7 +1921,7 @@ function handleConfig(row) {
     })
     .catch((error) => {
       if (revision !== configRequestRevision) return
-      proxy.$modal.msgError(getErrorMessage(error))
+      modal.msgError(getErrorMessage(error))
     })
     .finally(() => {
       if (revision === configRequestRevision) configLoading.value = false
@@ -1873,19 +1929,19 @@ function handleConfig(row) {
 }
 
 /** 保存插件配置 */
-function submitConfig(values) {
+function submitConfig(values: Record<string, JsonValue>) {
   const revision = ++configRequestRevision
   configLoading.value = true
   updatePluginConfig(configPluginId.value, { values })
     .then((response) => {
       if (revision !== configRequestRevision) return
-      proxy.$modal.msgSuccess(t('plugins:pluginConfigurationSaved'))
+      modal.msgSuccess(t('plugins:pluginConfigurationSaved'))
       configItems.value = response.data?.configs || configItems.value
       configStatusRevision.value++
     })
     .catch((error) => {
       if (revision !== configRequestRevision) return
-      proxy.$modal.msgError(getErrorMessage(error))
+      modal.msgError(getErrorMessage(error))
     })
     .finally(() => {
       if (revision === configRequestRevision) configLoading.value = false
@@ -1893,11 +1949,11 @@ function submitConfig(values) {
 }
 
 /** 检查插件 */
-function handleCheck(row) {
+function handleCheck(row: Plugin) {
   actionLoading.value = true
   checkPlugin(row.pluginId)
     .then((response) => {
-      showActionResult(t('plugins:pluginCheckResults'), response.data, {})
+      showActionResult(t('plugins:pluginCheckResults'), response.data)
     })
     .catch((error) => {
       showActionResult(
@@ -1905,8 +1961,7 @@ function handleCheck(row) {
         buildErrorActionResult(error, {
           pluginId: row.pluginId,
           operation: 'check',
-        }),
-        {}
+        })
       )
     })
     .finally(() => {
@@ -1915,7 +1970,7 @@ function handleCheck(row) {
 }
 
 /** 执行插件健康检查 */
-function handleHealth(row) {
+function handleHealth(row: Plugin) {
   diagnosticLoading.value = true
   diagnosticTitle.value = row.pluginName + '健康检查'
   diagnosticResult.value = {
@@ -1943,7 +1998,7 @@ function handleHealth(row) {
 }
 
 /** 生成插件诊断包 */
-function handleDiagnose(row) {
+function handleDiagnose(row: Plugin) {
   diagnosticLoading.value = true
   diagnosticTitle.value = row.pluginName + '诊断包'
   diagnosticResult.value = {
@@ -1971,7 +2026,7 @@ function handleDiagnose(row) {
 }
 
 /** 检查插件依赖 */
-function handleDependencies(row) {
+function handleDependencies(row: Plugin) {
   dependencyLoading.value = true
   dependencyPluginId.value = row.pluginId
   checkPluginDependencies(row.pluginId)
@@ -1997,7 +2052,7 @@ function handleDependencies(row) {
 /** 生成插件依赖安装计划 */
 function handleDependencyDryRun() {
   if (isCapabilityOperationBlocked(dependencyResult.value.capability, 'dependency_install')) {
-    proxy.$modal.msgWarning(getCapabilityReason(dependencyResult.value.capability))
+    modal.msgWarning(getCapabilityReason(dependencyResult.value.capability))
     return
   }
   dependencyLoading.value = true
@@ -2006,7 +2061,7 @@ function handleDependencyDryRun() {
       dependencyResult.value = response.data || {}
     })
     .catch((error) => {
-      proxy.$modal.msgError(getErrorMessage(error))
+      modal.msgError(getErrorMessage(error))
     })
     .finally(() => {
       dependencyLoading.value = false
@@ -2016,14 +2071,14 @@ function handleDependencyDryRun() {
 /** 执行插件依赖安装 */
 function handleDependencyInstall() {
   if (isCapabilityOperationBlocked(dependencyResult.value.capability, 'dependency_install')) {
-    proxy.$modal.msgWarning(getCapabilityReason(dependencyResult.value.capability))
+    modal.msgWarning(getCapabilityReason(dependencyResult.value.capability))
     return
   }
   if (dependencyResult.value.policy?.allowed === false) {
-    proxy.$modal.msgWarning(getDependencyPolicyReason(dependencyResult.value.policy))
+    modal.msgWarning(getDependencyPolicyReason(dependencyResult.value.policy))
     return
   }
-  proxy.$modal
+  modal
     .confirm('确认要安装"' + dependencyPluginId.value + '"插件缺失依赖吗?')
     .then(function () {
       dependencyLoading.value = true
@@ -2031,11 +2086,11 @@ function handleDependencyInstall() {
     })
     .then((response) => {
       dependencyResult.value = response.data || {}
-      proxy.$modal.msgSuccess(t('plugins:pluginDependenciesInstalled'))
+      modal.msgSuccess(t('plugins:pluginDependenciesInstalled'))
     })
     .catch((error) => {
       if (!isUserCancel(error)) {
-        proxy.$modal.msgError(getErrorMessage(error))
+        modal.msgError(getErrorMessage(error))
       }
     })
     .finally(() => {
@@ -2044,9 +2099,9 @@ function handleDependencyInstall() {
 }
 
 /** 生成插件批量操作拓扑计划 */
-function handlePlan(operation) {
+function handlePlan(operation: PluginBatchOperation) {
   if (!selectedPluginIds.value.length) {
-    proxy.$modal.msgWarning(t('plugins:selectPluginsFirst'))
+    modal.msgWarning(t('plugins:selectPluginsFirst'))
     return
   }
   planLoading.value = true
@@ -2059,7 +2114,7 @@ function handlePlan(operation) {
       planOpen.value = true
     })
     .catch((error) => {
-      proxy.$modal.msgError(getErrorMessage(error))
+      modal.msgError(getErrorMessage(error))
     })
     .finally(() => {
       planLoading.value = false
@@ -2072,13 +2127,14 @@ function getBatchTargetPluginIds() {
 }
 
 /** 执行插件批量操作 */
-function handleExecuteBatch(dryRun) {
+function handleExecuteBatch(dryRun: boolean) {
   if (!(planResult.value.ok && planResult.value.executablePluginIds.length > 0)) {
     return
   }
   const operation = planResult.value.operation
+  if (operation !== 'install' && operation !== 'enable' && operation !== 'upgrade') return
   const pluginIds = planResult.value.executablePluginIds
-  proxy.$modal
+  modal
     .confirm(
       '确认要批量执行插件' +
         formatPluginOperation(operation) +
@@ -2092,7 +2148,7 @@ function handleExecuteBatch(dryRun) {
     .then((response) => {
       batchResult.value = normalizePluginBatchResponse(response.data)
       planResult.value = normalizePluginPlanResponse(response.data)
-      proxy.$modal.msgSuccess(response.data?.message || t('plugins:batchPluginOperationCompleted'))
+      modal.msgSuccess(response.data?.message || t('plugins:batchPluginOperationCompleted'))
       getList()
     })
     .catch((error) => {
@@ -2137,12 +2193,15 @@ function resetOperationLogSearchState() {
 
 function resetOperationLogRetentionState() {
   operationLogRetentionLoading.value = false
-  operationLogRetentionResult.value = {}
+  operationLogRetentionResult.value = undefined
   operationLogRetentionForm.retentionDays = operationLogRetentionDefaultDays.value
 }
 
 function buildOperationLogQueryParams() {
-  return proxy.addDateRange({ ...operationLogQueryParams.value }, operationLogDateRange.value)
+  return addDateRange(
+    { ...operationLogQueryParams.value },
+    Array.isArray(operationLogDateRange.value) ? operationLogDateRange.value : []
+  )
 }
 
 function loadOperationLogRetentionPolicy() {
@@ -2166,7 +2225,7 @@ function getOperationLogList() {
       operationLogTotal.value = response.total
     })
     .catch((error) => {
-      proxy.$modal.msgError(getErrorMessage(error))
+      modal.msgError(getErrorMessage(error))
     })
     .finally(() => {
       operationLogLoading.value = false
@@ -2174,32 +2233,31 @@ function getOperationLogList() {
 }
 
 /** 打开插件操作审计详情 */
-function handleOperationLogDetail(row) {
+function handleOperationLogDetail(row: Partial<PluginOperationLogDetail>) {
+  if (row.operationId == null) return
   getPluginOperationLog(row.operationId)
     .then((response) => {
       operationLogDetail.value = normalizePluginOperationLogDetail(response.data || {})
       operationLogDetailOpen.value = true
     })
     .catch((error) => {
-      proxy.$modal.msgError(getErrorMessage(error))
+      modal.msgError(getErrorMessage(error))
     })
 }
 
 /** 导出插件操作审计 */
 function handleOperationLogExport() {
   operationLogExportLoading.value = true
-  proxy
-    .download(
-      'system/plugin/operation-log/export',
-      {
-        ...buildOperationLogQueryParams(),
-        exportLimit: 5000,
-      },
-      `${t('common:exportFiles.pluginOperations')}_${new Date().getTime()}.xlsx`
-    )
-    .finally(() => {
-      operationLogExportLoading.value = false
-    })
+  download(
+    'system/plugin/operation-log/export',
+    {
+      ...buildOperationLogQueryParams(),
+      exportLimit: 5000,
+    },
+    `${t('common:exportFiles.pluginOperations')}_${new Date().getTime()}.xlsx`
+  ).finally(() => {
+    operationLogExportLoading.value = false
+  })
 }
 
 /** 预览插件操作审计保留策略 */
@@ -2210,10 +2268,10 @@ function handleOperationLogRetentionPreview() {
     dryRun: true,
   })
     .then((response) => {
-      operationLogRetentionResult.value = response.data || {}
+      operationLogRetentionResult.value = response.data
     })
     .catch((error) => {
-      proxy.$modal.msgError(getErrorMessage(error))
+      modal.msgError(getErrorMessage(error))
     })
     .finally(() => {
       operationLogRetentionLoading.value = false
@@ -2222,7 +2280,7 @@ function handleOperationLogRetentionPreview() {
 
 /** 清理插件操作审计历史 */
 function handleOperationLogRetentionClean() {
-  proxy.$modal
+  modal
     .confirm(buildOperationLogRetentionConfirmMessage())
     .then(function () {
       operationLogRetentionLoading.value = true
@@ -2232,13 +2290,13 @@ function handleOperationLogRetentionClean() {
       })
     })
     .then((response) => {
-      operationLogRetentionResult.value = response.data || {}
-      proxy.$modal.msgSuccess(t('plugins:pluginAuditLogsDeleted'))
+      operationLogRetentionResult.value = response.data
+      modal.msgSuccess(t('plugins:pluginAuditLogsDeleted'))
       getOperationLogList()
     })
     .catch((error) => {
       if (!isUserCancel(error)) {
-        proxy.$modal.msgError(getErrorMessage(error))
+        modal.msgError(getErrorMessage(error))
       }
     })
     .finally(() => {
@@ -2255,7 +2313,7 @@ function buildOperationLogRetentionConfirmMessage() {
 }
 
 /** 安装插件预演 */
-function handleInstallDryRun(row) {
+function handleInstallDryRun(row: Plugin) {
   actionLoading.value = true
   installPlugin(row.pluginId, true)
     .then((response) => {
@@ -2274,8 +2332,7 @@ function handleInstallDryRun(row) {
         buildErrorActionResult(error, {
           pluginId: row.pluginId,
           operation: 'install',
-        }),
-        {}
+        })
       )
     })
     .finally(() => {
@@ -2284,7 +2341,7 @@ function handleInstallDryRun(row) {
 }
 
 /** 升级插件预演 */
-function handleUpgradeDryRun(row) {
+function handleUpgradeDryRun(row: Plugin) {
   actionLoading.value = true
   upgradePlugin(row.pluginId, true)
     .then((response) => {
@@ -2303,8 +2360,7 @@ function handleUpgradeDryRun(row) {
         buildErrorActionResult(error, {
           pluginId: row.pluginId,
           operation: 'upgrade',
-        }),
-        {}
+        })
       )
     })
     .finally(() => {
@@ -2313,7 +2369,7 @@ function handleUpgradeDryRun(row) {
 }
 
 /** 安全卸载插件预演 */
-function handleUninstallDryRun(row) {
+function handleUninstallDryRun(row: Plugin) {
   actionLoading.value = true
   uninstallPlugin(row.pluginId, true)
     .then((response) => {
@@ -2332,8 +2388,7 @@ function handleUninstallDryRun(row) {
         buildErrorActionResult(error, {
           pluginId: row.pluginId,
           operation: 'uninstall',
-        }),
-        {}
+        })
       )
     })
     .finally(() => {
@@ -2342,7 +2397,7 @@ function handleUninstallDryRun(row) {
 }
 
 /** 物理清理孤儿插件元数据预演 */
-function handlePurgeDryRun(row) {
+function handlePurgeDryRun(row: Plugin) {
   actionLoading.value = true
   purgePlugin(row.pluginId, true)
     .then((response) => {
@@ -2361,8 +2416,7 @@ function handlePurgeDryRun(row) {
         buildErrorActionResult(error, {
           pluginId: row.pluginId,
           operation: 'purge',
-        }),
-        {}
+        })
       )
     })
     .finally(() => {
@@ -2372,11 +2426,9 @@ function handlePurgeDryRun(row) {
 
 /** 执行预演后的插件操作 */
 function handleExecutePendingAction() {
-  if (!pendingAction.value.type) {
-    return
-  }
   const action = pendingAction.value
-  proxy.$modal
+  if (!action) return
+  modal
     .confirm('确认要执行"' + action.pluginName + '"插件' + action.label + '吗?')
     .then(function () {
       actionLoading.value = true
@@ -2390,8 +2442,8 @@ function handleExecutePendingAction() {
       return request(action.pluginId, false)
     })
     .then((response) => {
-      showActionResult('插件' + action.label + '结果', response.data, {})
-      proxy.$modal.msgSuccess('插件' + action.label + '完成')
+      showActionResult('插件' + action.label + '结果', response.data)
+      modal.msgSuccess('插件' + action.label + '完成')
       getList()
     })
     .catch((error) => {
@@ -2403,8 +2455,7 @@ function handleExecutePendingAction() {
         buildErrorActionResult(error, {
           pluginId: action.pluginId,
           operation: action.type,
-        }),
-        {}
+        })
       )
     })
     .finally(() => {
@@ -2413,31 +2464,32 @@ function handleExecutePendingAction() {
 }
 
 /** 展示插件操作结果 */
-function showActionResult(title, result, nextAction) {
+function showActionResult(title: string, result: PluginActionPayload, nextAction?: PendingAction) {
   actionTitle.value = title
   actionResult.value = normalizeActionResult(result)
-  pendingAction.value = canExecuteActionResult(actionResult.value) ? nextAction : {}
+  pendingAction.value = canExecuteActionResult(actionResult.value) ? nextAction : undefined
   actionOpen.value = true
 }
 
 /** 从详情进入异常插件的重新安装修复流程 */
 function handleRepairFromDetail() {
-  const plugin = { ...detail.value }
+  const plugin = detail.value
+  if (!plugin) return
   detailOpen.value = false
   handleInstallDryRun(plugin)
 }
 
-function getStatusLabel(status) {
+function getStatusLabel(status: string | null | undefined) {
   const option = pluginStatusOptions.find((item) => item.value === status)
   return option ? option.label : status || '-'
 }
 
-function getStatusTagType(status) {
+function getStatusTagType(status: string | null | undefined) {
   const option = pluginStatusOptions.find((item) => item.value === status)
   return option ? option.tagType : 'info'
 }
 
-function canInstall(row) {
+function canInstall(row: Plugin) {
   return (
     !isOrphanPlugin(row) &&
     row?.source !== 'artifact' &&
@@ -2445,24 +2497,24 @@ function canInstall(row) {
   )
 }
 
-function canUpgrade(row) {
+function canUpgrade(row: Plugin) {
   return !isOrphanPlugin(row) && row?.source !== 'artifact' && row.status === 'pending_upgrade'
 }
 
-function canUninstall(row) {
+function canUninstall(row: Plugin) {
   return (
     !isOrphanPlugin(row) &&
     row?.source !== 'artifact' &&
-    row.installedVersion &&
+    Boolean(row.installedVersion) &&
     row.enabled === '0'
   )
 }
 
-function isOrphanPlugin(row) {
+function isOrphanPlugin(row: Plugin) {
   return row?.source === 'orphan'
 }
 
-function canExecuteActionResult(result) {
+function canExecuteActionResult(result: ActionResult) {
   return (
     !result.error &&
     !isCapabilityOperationBlocked(result.capability, result.operation) &&
@@ -2472,17 +2524,18 @@ function canExecuteActionResult(result) {
   )
 }
 
-function isOperationBlocked(row, operation) {
+function isOperationBlocked(row: Plugin, operation: string | undefined) {
   return row?.source === 'artifact' || isCapabilityOperationBlocked(row?.capability, operation)
 }
 
-function isCapabilityOperationBlocked(capability, operation) {
-  return (
-    Array.isArray(capability?.blockedOperations) && capability.blockedOperations.includes(operation)
-  )
+function isCapabilityOperationBlocked(
+  capability: PluginCapability | null | undefined,
+  operation: string | undefined
+) {
+  return Boolean(operation && capability?.blockedOperations?.includes(operation))
 }
 
-function getCapabilityReason(capability) {
+function getCapabilityReason(capability: PluginCapability | null | undefined) {
   return (
     capability?.primaryReason ||
     capability?.warnings?.[0] ||
@@ -2490,7 +2543,7 @@ function getCapabilityReason(capability) {
   )
 }
 
-function getDependencyPolicyReason(policy) {
+function getDependencyPolicyReason(policy: PluginDependencyPolicy | null | undefined) {
   const messages = [
     ...(Array.isArray(policy?.reasons) ? policy.reasons : []),
     ...(Array.isArray(policy?.requirements) ? policy.requirements : []),
@@ -2498,38 +2551,47 @@ function getDependencyPolicyReason(policy) {
   return messages[0] || t('plugins:theCurrentDependencyPolicyDoesNotPermitInstallation')
 }
 
-function getOperationTooltip(row, operation, label) {
+function getOperationTooltip(row: Plugin, operation: string, label: string) {
   return isOperationBlocked(row, operation) ? getCapabilityReason(row.capability) : label
 }
 
-function getDependencyTagType(row) {
+function getDependencyTagType(row: PluginDependencyItem) {
   if (row.status === 'skipped') {
     return 'info'
   }
   return row.ok ? 'success' : 'danger'
 }
 
-function formatDependencyInstalled(row) {
+function formatDependencyInstalled(row: PluginDependencyItem) {
   if (row.status === 'skipped') {
     return t('plugins:notApplicable')
   }
   return row.installed ? t('system:yes') : t('system:no')
 }
 
-function formatDependencyVersionSatisfied(row) {
+function formatDependencyVersionSatisfied(row: PluginDependencyItem) {
   if (row.status === 'skipped') {
     return t('plugins:notApplicable')
   }
   return row.versionSatisfied ? t('system:yes') : t('system:no')
 }
 
-function normalizeActionResult(result) {
-  return normalizePluginActionResult(result)
+function normalizeActionResult(result: PluginActionPayload) {
+  const normalized = normalizePluginActionResult(result)
+  return {
+    ...normalized,
+    error: typeof normalized.error === 'string' ? { message: normalized.error } : normalized.error,
+  }
 }
 
-function buildErrorActionResult(error, context = {}) {
+function buildErrorActionResult(
+  error: unknown,
+  context: Pick<PluginActionPayload, 'pluginId' | 'operation'> = {}
+) {
   const message = getErrorMessage(error)
-  const payload = error?.response?.data?.data || {}
+  const payload = isAxiosError<{ data?: PluginActionPayload }>(error)
+    ? (error.response?.data.data ?? {})
+    : {}
   const migrationRecovery = payload.migrationRecovery
   return {
     ok: false,
@@ -2541,7 +2603,8 @@ function buildErrorActionResult(error, context = {}) {
     failedStep: payload.failedStep,
     migrationRecovery,
     error: {
-      message: payload.error || message,
+      message:
+        typeof payload.error === 'string' ? payload.error : payload.error?.message || message,
       suggestion:
         migrationRecovery?.suggestion ||
         t('plugins:runPluginChecksAndResolveDirectoryDependencyMenuAndPermission'),
@@ -2551,7 +2614,10 @@ function buildErrorActionResult(error, context = {}) {
   }
 }
 
-function buildErrorBatchResult(error, operation) {
+function buildErrorBatchResult(
+  error: unknown,
+  operation: PluginBatchOperation
+): PluginBatchPayload {
   const message = getErrorMessage(error)
   const executablePluginIds = planResult.value.executablePluginIds
   return {
@@ -2579,49 +2645,55 @@ function buildErrorBatchResult(error, operation) {
   }
 }
 
-function getErrorMessage(error) {
-  if (!error) {
-    return t('plugins:pluginOperationFailed')
-  }
-  if (typeof error === 'string') {
-    return error
+function getErrorMessage(error: unknown) {
+  if (typeof error === 'string') return error
+  if (error instanceof Error && error.message) return error.message
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'msg' in error &&
+    typeof error.msg === 'string'
+  ) {
+    return error.msg
   }
   return (
-    error.message || error.msg || error.response?.data?.msg || t('plugins:pluginOperationFailed')
+    (isAxiosError<Partial<ApiResponse>>(error) ? error.response?.data.msg : undefined) ||
+    t('plugins:pluginOperationFailed')
   )
 }
 
-function serializeError(error) {
-  if (!error) {
-    return {}
-  }
-  if (typeof error === 'string') {
-    return { message: error }
-  }
+function serializeError(error: unknown) {
+  if (typeof error === 'string') return { message: error }
+  if (!(error instanceof Error)) return {}
   return {
     message: error.message,
     name: error.name,
-    status: error.response?.status,
-    data: error.response?.data,
+    ...(isAxiosError<unknown>(error)
+      ? { status: error.response?.status, data: error.response?.data }
+      : {}),
   }
 }
 
-function isUserCancel(error) {
-  return error === 'cancel' || error === 'close' || error?.message === 'cancel'
+function isUserCancel(error: unknown) {
+  return (
+    error === 'cancel' ||
+    error === 'close' ||
+    (error instanceof Error && error.message === 'cancel')
+  )
 }
 
-function formatBoolean(value) {
+function formatBoolean(value: unknown) {
   if (value === undefined || value === null) {
     return '-'
   }
   return value ? t('plugins:passed') : t('monitor:error')
 }
 
-function formatPlanDependencies(dependencies) {
+function formatPlanDependencies(dependencies: readonly unknown[] | undefined | null) {
   return Array.isArray(dependencies) && dependencies.length ? dependencies.join(', ') : '-'
 }
 
-function formatPluginIdsForDisplay(pluginIds) {
+function formatPluginIdsForDisplay(pluginIds: readonly string[] | null | undefined) {
   const ids = Array.isArray(pluginIds) ? pluginIds.filter(Boolean) : []
   if (!ids.length) {
     return '-'
@@ -2630,7 +2702,7 @@ function formatPluginIdsForDisplay(pluginIds) {
   return ids.length > 8 ? visibleIds + ' 等 ' + ids.length + ' 个插件' : visibleIds
 }
 
-function formatConfigDefaultValue(item) {
+function formatConfigDefaultValue(item: Partial<PluginConfigItem>) {
   const value = item.default
   if (item.secret && value !== undefined && value !== null && value !== '') {
     return '******'
@@ -2644,7 +2716,7 @@ function formatConfigDefaultValue(item) {
   return String(value)
 }
 
-function formatConfigConstraint(item) {
+function formatConfigConstraint(item: Partial<PluginConfigItem>) {
   const constraints = []
   if (item.min !== undefined && item.min !== null) {
     constraints.push('最小值 ' + item.min)
@@ -2661,7 +2733,7 @@ function formatConfigConstraint(item) {
   return constraints.length ? constraints.join('; ') : '-'
 }
 
-function formatConfigOption(option) {
+function formatConfigOption(option: PluginConfigOption) {
   if (!option || typeof option !== 'object') {
     return String(option)
   }
@@ -2669,23 +2741,23 @@ function formatConfigOption(option) {
   return option.label ? option.label + '(' + value + ')' : value
 }
 
-function formatPluginOperation(operation) {
+function formatPluginOperation(operation: string | null | undefined) {
   return getPlanOperationLabel(operation, plugin_operation_type.value)
 }
 
-function getOperationLogStatusLabel(status) {
+function getOperationLogStatusLabel(status: string | null | undefined) {
   const option = operationLogStatusOptions.find((item) => item.value === status)
 
   return option ? option.label : status || '-'
 }
 
-function getOperationLogStatusTagType(status) {
+function getOperationLogStatusTagType(status: string | null | undefined) {
   const option = operationLogStatusOptions.find((item) => item.value === status)
 
   return option ? option.tagType : 'info'
 }
 
-function formatRetentionMessage(result) {
+function formatRetentionMessage(result: PluginOperationLogRetentionResult) {
   const actionText = result.dryRun ? t('components:preview') : t('files:deletePermanently')
   const cutoffTime = formatPluginTime(result.cutoffTime)
   return (
@@ -2702,7 +2774,7 @@ function formatRetentionMessage(result) {
   )
 }
 
-function formatActionPlanState(action) {
+function formatActionPlanState(action: PluginActionItem) {
   if (action.ok === true) {
     return t('plugins:passed')
   }
@@ -2721,7 +2793,7 @@ function formatActionPlanState(action) {
   return '-'
 }
 
-function formatJson(value) {
+function formatJson(value: unknown) {
   return JSON.stringify(value || {}, null, 2)
 }
 

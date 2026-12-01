@@ -1,8 +1,10 @@
+import { stripTypeScriptTypes } from 'node:module'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { computed, h, reactive, nextTick } from 'vue'
 import { parse, compileScript } from '@vue/compiler-sfc'
+import { transformSync } from 'esbuild'
 import { testLocale } from './localeFixture.mjs'
 
 const state = reactive({ locale: testLocale.locale })
@@ -13,7 +15,7 @@ const t = (key, params) => {
   void state.locale
   return testLocale.t(key, params)
 }
-const source = readFileSync(new URL('../../src/utils/uploadHeaders.js', import.meta.url), 'utf8')
+const source = readFileSync(new URL('../../src/utils/uploadHeaders.ts', import.meta.url), 'utf8')
 const getUploadHeaders = new Function(
   'i18n',
   'localeState',
@@ -76,7 +78,7 @@ test('pasted editor images capture the language separately for each request', as
     'getUploadHeaders',
     'FormData',
     'handleUploadSuccess',
-    `${functionSource}; return insertImage`
+    `${transformSync(functionSource, { loader: 'ts' }).code}; return insertImage`
   )(
     {
       post: (_url, _data, options) => {
@@ -111,8 +113,8 @@ test('import feedback is a text node and preserves literal markup and newlines',
   const text = 'Row 1: <b>example</b>\nRow 2'
   let message
   const bindings = {
-    proxy: {
-      $alert(node) {
+    ElMessageBox: {
+      alert(node) {
         message = node
       },
     },
@@ -124,7 +126,8 @@ test('import feedback is a text node and preserves literal markup and newlines',
     uploadRef: {},
     emit() {},
   }
-  const handleSuccess = new Function(...Object.keys(bindings), `${handler}; return handleSuccess`)(
+  const { code } = transformSync(handler, { loader: 'ts' })
+  const handleSuccess = new Function(...Object.keys(bindings), `${code}; return handleSuccess`)(
     ...Object.values(bindings)
   )
   handleSuccess({ msg: text })
@@ -134,7 +137,9 @@ test('import feedback is a text node and preserves literal markup and newlines',
 })
 
 test('download errors retain server detail and have a translated string fallback', () => {
-  const source = readFileSync(new URL('../../src/utils/errorCode.js', import.meta.url), 'utf8')
+  const source = stripTypeScriptTypes(
+    readFileSync(new URL('../../src/utils/errorCode.ts', import.meta.url), 'utf8')
+  )
     .replace(/^import .*$/gm, '')
     .replace('export default errorCode', '')
     .replace('export function getResponseMessage', 'return function getResponseMessage')

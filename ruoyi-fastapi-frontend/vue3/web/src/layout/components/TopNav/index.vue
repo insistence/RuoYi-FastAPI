@@ -44,7 +44,8 @@
   </el-menu>
 </template>
 
-<script setup>
+<script lang="ts" setup>
+import type { AppRouteRecord } from '@/types/router/types'
 import { resolveRouteTitle } from '@/i18n/adapter'
 import { constantRoutes } from '@/router'
 import { isHttp } from '@/utils/validate'
@@ -53,9 +54,7 @@ import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
 
 // 顶部栏初始数
-const visibleNumber = ref(null)
-// 当前激活菜单的 index
-const currentIndex = ref(null)
+const visibleNumber = ref(0)
 // 隐藏侧边栏路由
 const hideList = ['/index', '/user/profile']
 
@@ -72,12 +71,12 @@ const routers = computed(() => permissionStore.topbarRouters)
 
 // 顶部显示菜单
 const topMenus = computed(() => {
-  let topMenus = []
-  routers.value.map((menu) => {
+  const topMenus: AppRouteRecord[] = []
+  routers.value.forEach((menu) => {
     if (menu.hidden !== true) {
       // 兼容顶部栏一级菜单内部跳转
-      if (menu.path === '/' && menu.children) {
-        topMenus.push(menu.children[0])
+      if (menu.path === '/' && menu.children?.length) {
+        topMenus.push(resolveChildRoute(menu, menu.children[0]))
       } else {
         topMenus.push(menu)
       }
@@ -86,26 +85,24 @@ const topMenus = computed(() => {
   return topMenus
 })
 
+function resolveChildRoute(parent: AppRouteRecord, child: AppRouteRecord) {
+  return {
+    ...child,
+    parentPath: parent.path,
+    path:
+      isHttp(child.path) || child.path.startsWith('/')
+        ? child.path
+        : parent.path.replace(/\/$/, '') + '/' + child.path,
+  }
+}
+
 // 设置子路由
-const childrenMenus = computed(() => {
-  let childrenMenus = []
-  routers.value.map((router) => {
-    for (let item in router.children) {
-      if (router.children[item].parentPath === undefined) {
-        if (router.path === '/') {
-          router.children[item].path = '/' + router.children[item].path
-        } else {
-          if (!isHttp(router.children[item].path)) {
-            router.children[item].path = router.path + '/' + router.children[item].path
-          }
-        }
-        router.children[item].parentPath = router.path
-      }
-      childrenMenus.push(router.children[item])
-    }
-  })
-  return constantRoutes.concat(childrenMenus)
-})
+const childrenMenus = computed(() => [
+  ...constantRoutes,
+  ...routers.value.flatMap((parent) =>
+    (parent.children ?? []).map((child) => resolveChildRoute(parent, child))
+  ),
+])
 
 // 默认激活的菜单
 const activeMenu = computed(() => {
@@ -117,7 +114,7 @@ const activeMenu = computed(() => {
       activePath = '/' + tmpPath.substring(0, tmpPath.indexOf('/'))
       appStore.toggleSideBarHide(false)
     }
-  } else if (!route.children) {
+  } else {
     activePath = path
     appStore.toggleSideBarHide(true)
   }
@@ -127,11 +124,10 @@ const activeMenu = computed(() => {
 
 function setVisibleNumber() {
   const width = document.body.getBoundingClientRect().width / 3
-  visibleNumber.value = Math.max(1, parseInt(width / 85))
+  visibleNumber.value = Math.max(1, Math.trunc(width / 85))
 }
 
-function handleSelect(key, keyPath) {
-  currentIndex.value = key
+function handleSelect(key: string) {
   const route = routers.value.find((item) => item.path === key)
   if (isHttp(key)) {
     // http(s):// 路径新窗口打开
@@ -153,15 +149,11 @@ function handleSelect(key, keyPath) {
   }
 }
 
-function activeRoutes(key) {
-  let routes = []
-  if (childrenMenus.value && childrenMenus.value.length > 0) {
-    childrenMenus.value.map((item) => {
-      if (key == item.parentPath || (key == 'index' && '' == item.path)) {
-        routes.push(item)
-      }
-    })
-  }
+function activeRoutes(key: string) {
+  const routes = childrenMenus.value.filter(
+    (item) =>
+      ('parentPath' in item && key === item.parentPath) || (key === 'index' && item.path === '')
+  )
   if (routes.length > 0) {
     permissionStore.setSidebarRouters(routes)
   } else {

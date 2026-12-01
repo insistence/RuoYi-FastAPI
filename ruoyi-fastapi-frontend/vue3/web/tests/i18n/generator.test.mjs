@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { inputComponents, selectComponents } from '../../src/utils/generator/config.js'
+import { inputComponents, selectComponents } from '../../src/utils/generator/config.ts'
 import {
   cleanDrawingDefaultValue,
   drawingDefaultValue,
   initDrawingDefaultValue,
-} from '../../src/utils/generator/drawingDefault.js'
-import { setMessageTranslator } from '../../src/i18n/message.mjs'
-import { normalizePluginOperationLogDetail } from '../../src/utils/pluginPlanFormatter.js'
-import { getPluginReleaseView } from '../../src/utils/pluginReleaseFormatter.js'
+} from '../../src/utils/generator/drawingDefault.ts'
+import { setMessageTranslator } from '../../src/i18n/message.ts'
+import { normalizePluginOperationLogDetail } from '../../src/utils/pluginPlanFormatter.ts'
+import { getPluginReleaseView } from '../../src/utils/pluginReleaseFormatter.ts'
 import { testLocale } from './localeFixture.mjs'
-import { initialPreviewFile, previewFileLabel } from '../../src/views/tool/gen/preview.js'
+import { initialPreviewFile, previewFileLabel } from '../../src/views/tool/gen/preview.ts'
 
 test('generated locale resources retain distinct preview labels and full file identities', () => {
   const files = {

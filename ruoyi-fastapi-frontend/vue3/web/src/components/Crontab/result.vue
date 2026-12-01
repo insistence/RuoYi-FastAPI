@@ -29,7 +29,7 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import { t } from '@/i18n/adapter'
 import { previewJob } from '@/api/monitor/job'
 import { formatBusinessTime } from '@/utils/time'
@@ -44,7 +44,7 @@ const props = defineProps({
     required: true,
   },
 })
-const resultList = ref([])
+const resultList = ref<string[]>([])
 const resultTimeZone = ref(props.timeZone)
 const loading = ref(false)
 const errorMessage = ref('')
@@ -74,7 +74,9 @@ watch(
         if (requestId !== previewRequestSequence || controller.signal.aborted) {
           return
         }
-        errorMessage.value = error.message || t('components:unableToCalculateRunTimesTryAgainLater')
+        errorMessage.value =
+          (error instanceof Error && error.message) ||
+          t('components:unableToCalculateRunTimesTryAgainLater')
       } finally {
         if (requestId === previewRequestSequence) {
           loading.value = false

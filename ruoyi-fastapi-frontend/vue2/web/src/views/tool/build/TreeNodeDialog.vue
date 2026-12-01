@@ -48,7 +48,6 @@
                     :key="index"
                     :label="item.label"
                     :value="item.value"
-                    :disabled="item.disabled"
                   />
                 </el-select>
               </el-input>
@@ -68,22 +67,23 @@
     </el-dialog>
   </div>
 </template>
-<script>
+<script lang="ts">
+import type { ElForm } from 'element-ui/types/form'
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { isNumberStr } from '@/utils/index'
 
-export default {
+export default defineComponent({
   components: {},
   inheritAttrs: false,
-  props: [],
   data() {
     return {
-      id: 100,
+      id: 100 as number,
       formData: {
         label: undefined,
         value: undefined,
-      },
+      } as { label?: string; value?: string | number; id?: number },
       rules: {
         label: [
           {
@@ -137,10 +137,10 @@ export default {
       this.$emit('update:visible', false)
     },
     handleConfirm() {
-      this.$refs.elForm.validate((valid) => {
+      ;(this.$refs.elForm as ElForm).validate((valid) => {
         if (!valid) return
         if (this.dataType === 'number') {
-          this.formData.value = parseFloat(this.formData.value)
+          this.formData.value = parseFloat(String(this.formData.value))
         }
         this.formData.id = this.id++
         this.$emit('commit', this.formData)
@@ -148,5 +148,5 @@ export default {
       })
     },
   },
-}
+})
 </script>

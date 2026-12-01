@@ -1,7 +1,6 @@
 import LocalePlugin from '@/i18n/adapter'
 import NavigationPlugin from '@/i18n/navigation'
 import LanguageSelect from '@/components/LanguageSelect/index.vue'
-// @ts-nocheck
 import Vue from 'vue'
 import App from './App.vue'
 import './app.css'
@@ -17,8 +16,5 @@ Vue.component('LanguageSelect', LanguageSelect)
 Vue.config.productionTip = false
 Vue.prototype.$store = store
 Vue.prototype.getDicts = getDicts
-App.mpType = 'app'
-const app = new Vue({
-  ...App,
-})
+const app = new Vue({ ...App, mpType: 'app', store })
 app.$mount()

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { updateTranslationPatch, localizeDictionary } from '../../src/i18n/names.mjs'
-import { createLocaleRuntime } from '../../src/i18n/runtime.mjs'
+import { updateTranslationPatch, localizeDictionary } from '../../src/i18n/names.ts'
+import { createLocaleRuntime } from '../../src/i18n/runtime.ts'
 
 test('translation edits preserve unknown languages and distinguish removal from no edit', () => {
   const original = { 'en-US': 'Users', 'ja-JP': 'ユーザー' }

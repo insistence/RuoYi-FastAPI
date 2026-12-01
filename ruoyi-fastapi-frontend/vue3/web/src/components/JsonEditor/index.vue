@@ -84,7 +84,9 @@
   </div>
 </template>
 
-<script setup name="JsonEditor">
+<script lang="ts" setup name="JsonEditor">
+import type { PropType } from 'vue'
+import type { editor as MonacoEditor, IDisposable } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import { t } from '@/i18n/adapter'
 import { useFormItem } from 'element-plus'
 
@@ -92,21 +94,24 @@ const props = defineProps({
   modelValue: { type: String, default: '' },
   label: { type: String, default: () => t('components:jSONParameters') },
   valueType: { type: String, default: 'object' },
-  validate: { type: Function, default: (value) => JSON.parse(value) },
+  validate: {
+    type: Function as PropType<(value: string) => unknown>,
+    default: (value: string) => JSON.parse(value),
+  },
 })
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 const { formItem } = useFormItem()
-const editorRef = ref()
+const editorRef = ref<HTMLElement>()
 const editorReady = ref(false)
 const loadFailed = ref(false)
 const expanded = ref(false)
-const firstMarker = shallowRef()
+const firstMarker = shallowRef<MonacoEditor.IMarker>()
 const validation = computed(() => {
   try {
     props.validate(props.modelValue)
     return { valid: true }
   } catch (error) {
-    return { valid: false, message: error.message }
+    return { valid: false, message: error instanceof Error ? error.message : String(error) }
   }
 })
 const errorLocation = computed(() =>
@@ -118,14 +123,14 @@ const errorLocation = computed(() =>
     : ''
 )
 
-let editor
-let model
-let themeObserver
+let editor: MonacoEditor.IStandaloneCodeEditor | undefined
+let model: MonacoEditor.ITextModel | undefined
+let themeObserver: MutationObserver | undefined
 let disposed = false
-const listeners = []
+const listeners: IDisposable[] = []
 
 /** 同步输入内容，修正后及时清除表单错误 */
-function updateValue(value) {
+function updateValue(value: string) {
   emit('update:modelValue', value)
   if (formItem?.validateState === 'error') {
     nextTick(validateForm)
@@ -172,12 +177,13 @@ watch(
 onMounted(async () => {
   try {
     const [monaco] = await Promise.all([
-      import('monaco-editor/esm/vs/editor/editor.api'),
-      import('monaco-editor/esm/vs/language/json/monaco.contribution'),
+      import('monaco-editor/esm/vs/editor/editor.api.js'),
+      import('monaco-editor/esm/vs/language/json/monaco.contribution.js'),
     ])
-    if (disposed) return
-    model = monaco.editor.createModel(props.modelValue, 'json')
-    model.updateOptions({ tabSize: 2, insertSpaces: true })
+    if (disposed || !editorRef.value) return
+    const jsonModel = monaco.editor.createModel(props.modelValue, 'json')
+    model = jsonModel
+    jsonModel.updateOptions({ tabSize: 2, insertSpaces: true })
     editor = monaco.editor.create(editorRef.value, {
       model,
       ariaLabel: props.label,
@@ -196,13 +202,13 @@ onMounted(async () => {
       suggest: { showWords: false },
       scrollbar: { alwaysConsumeMouseWheel: false },
     })
-    listeners.push(editor.onDidChangeModelContent(() => updateValue(model.getValue())))
+    listeners.push(editor.onDidChangeModelContent(() => updateValue(jsonModel.getValue())))
     listeners.push(editor.onDidBlurEditorText(validateForm))
     listeners.push(
       monaco.editor.onDidChangeMarkers((resources) => {
-        if (resources.some((resource) => resource.toString() === model.uri.toString())) {
+        if (resources.some((resource) => resource.toString() === jsonModel.uri.toString())) {
           firstMarker.value = monaco.editor
-            .getModelMarkers({ resource: model.uri })
+            .getModelMarkers({ resource: jsonModel.uri })
             .filter((marker) => marker.severity === monaco.MarkerSeverity.Error)
             .sort(
               (left, right) =>

@@ -191,6 +191,7 @@
             </el-tag>
           </template>
         </el-table-column>
+        <!-- @vue-generic {SsoSession} -->
         <el-table-column
           :label="$t('system:actions')"
           width="160"
@@ -278,93 +279,100 @@
       :title="$t('oauth:session.signInSessionDetails')"
       size="min(640px, 92vw)"
     >
-      <div class="detail-hero">
-        <span class="person-mark large">
-          <el-icon><User /></el-icon>
-        </span>
-        <div>
-          <strong>{{ detail.userName || detail.userId || $t('monitor:user') }}</strong>
-          <p>
-            {{ detail.ipAddress || $t('oauth:session.unknownSourceAddress') }} ·
-            {{ authMethodText(detail.amr) }}
-          </p>
+      <template v-if="detail">
+        <div class="detail-hero">
+          <span class="person-mark large">
+            <el-icon><User /></el-icon>
+          </span>
+          <div>
+            <strong>{{ detail.userId || $t('monitor:user') }}</strong>
+            <p>
+              {{ detail.ipAddress || $t('oauth:session.unknownSourceAddress') }} ·
+              {{ authMethodText(detail.amr) }}
+            </p>
+          </div>
+          <el-tag :type="statusType(detail.status)">{{ statusText(detail.status) }}</el-tag>
         </div>
-        <el-tag :type="statusType(detail.status)">{{ statusText(detail.status) }}</el-tag>
-      </div>
-      <section class="detail-section">
-        <h4>{{ $t('oauth:session.associatedApplications') }}</h4>
-        <div class="tag-summary">
-          <el-tag
-            v-for="item in detail.clientIds || []"
-            :key="item"
-            effect="plain"
-            >{{ item }}</el-tag
-          ><span
-            v-if="!(detail.clientIds || []).length"
-            class="muted-value"
-            >{{ $t('oauth:session.noAssociatedApplications') }}</span
-          >
-        </div>
-      </section>
-      <el-descriptions
-        :column="1"
-        border
-        class="detail-descriptions"
-      >
-        <el-descriptions-item :label="$t('monitor:signInTime')">{{
-          parseTime(detail.authTime) || '—'
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('oauth:session.lastActivity')">{{
-          parseTime(detail.lastSeenAt) || '—'
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('oauth:session.expiresAfterInactivity')">{{
-          parseTime(detail.idleExpiresAt) || '—'
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('oauth:session.latestEndTime')">{{
-          parseTime(detail.absoluteExpiresAt) || '—'
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('oauth:session.signOutReason')">{{
-          detail.revokeReason || '—'
-        }}</el-descriptions-item>
-      </el-descriptions>
-      <el-collapse class="technical-details"
-        ><el-collapse-item
-          :title="$t('oauth:shared.showTechnicalIdentifiers')"
-          name="technical"
-          ><dl>
-            <dt>{{ $t('monitor:sessionID') }}</dt>
-            <dd>{{ detail.sid }}</dd>
-            <dt>{{ $t('monitor:userPrincipal') }}</dt>
-            <dd>{{ detail.subjectId }}</dd>
-            <dt>{{ $t('oauth:session.identityVersion') }}</dt>
-            <dd>{{ detail.authVersion || '—' }}</dd>
-            <dt>{{ $t('oauth:session.authenticationLevel') }}</dt>
-            <dd>{{ detail.acr || '—' }}</dd>
-          </dl></el-collapse-item
-        ></el-collapse
-      >
+        <section class="detail-section">
+          <h4>{{ $t('oauth:session.associatedApplications') }}</h4>
+          <div class="tag-summary">
+            <el-tag
+              v-for="item in detail.clientIds || []"
+              :key="item"
+              effect="plain"
+              >{{ item }}</el-tag
+            ><span
+              v-if="!(detail.clientIds || []).length"
+              class="muted-value"
+              >{{ $t('oauth:session.noAssociatedApplications') }}</span
+            >
+          </div>
+        </section>
+        <el-descriptions
+          :column="1"
+          border
+          class="detail-descriptions"
+        >
+          <el-descriptions-item :label="$t('monitor:signInTime')">{{
+            parseTime(detail.authTime) || '—'
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('oauth:session.lastActivity')">{{
+            parseTime(detail.lastSeenAt) || '—'
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('oauth:session.expiresAfterInactivity')">{{
+            parseTime(detail.idleExpiresAt) || '—'
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('oauth:session.latestEndTime')">{{
+            parseTime(detail.absoluteExpiresAt) || '—'
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('oauth:session.signOutReason')">{{
+            detail.revokeReason || '—'
+          }}</el-descriptions-item>
+        </el-descriptions>
+        <el-collapse class="technical-details"
+          ><el-collapse-item
+            :title="$t('oauth:shared.showTechnicalIdentifiers')"
+            name="technical"
+            ><dl>
+              <dt>{{ $t('monitor:sessionID') }}</dt>
+              <dd>{{ detail.sid }}</dd>
+              <dt>{{ $t('monitor:userPrincipal') }}</dt>
+              <dd>{{ detail.subjectId }}</dd>
+              <dt>{{ $t('oauth:session.identityVersion') }}</dt>
+              <dd>{{ detail.authVersion || '—' }}</dd>
+              <dt>{{ $t('oauth:session.authenticationLevel') }}</dt>
+              <dd>{{ detail.acr || '—' }}</dd>
+            </dl></el-collapse-item
+          ></el-collapse
+        >
+      </template>
     </el-drawer>
   </div>
 </template>
 
-<script setup name="OAuthSession">
+<script setup lang="ts" name="OAuthSession">
+import { reactive, ref, useTemplateRef } from 'vue'
+import type { FormInstance, TagProps } from 'element-plus'
+import type { SsoSession, SessionPageQuery } from '@/types/api/system/oauthSession.types'
+import type { AuthorizationStatus } from '@/types/api/system/oauthTypes.types'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import { getOAuthSession, listOAuthSessions, revokeOAuthSessions } from '@/api/system/oauthSession'
 import PageFrame from '@/components/OAuthWorkspace/PageFrame.vue'
 
-const { proxy } = getCurrentInstance()
-const rows = ref([])
-const selected = ref([])
+const queryRef = useTemplateRef<FormInstance>('queryRef')
+const rows = ref<SsoSession[]>([])
+const selected = ref<SsoSession[]>([])
 const total = ref(0)
 const loading = ref(false)
 const revoking = ref(false)
 const showSearch = ref(true)
 const revokeOpen = ref(false)
 const detailOpen = ref(false)
-const revokeIds = ref([])
+const revokeIds = ref<string[]>([])
 const reason = ref('')
-const detail = ref({})
-const queryParams = reactive({
+const detail = ref<SsoSession | null>(null)
+const queryParams = reactive<SessionPageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   userId: undefined,
@@ -373,7 +381,7 @@ const queryParams = reactive({
 })
 
 /** 缩略显示会话标识 */
-function shortId(value, size = 12) {
+function shortId(value: string | null | undefined, size = 12) {
   if (!value) {
     return '—'
   }
@@ -381,7 +389,8 @@ function shortId(value, size = 12) {
 }
 
 /** 获取会话状态名称 */
-function statusText(value) {
+function statusText(value?: AuthorizationStatus) {
+  if (!value) return t('oauth:shared.unknownStatus')
   return (
     {
       get active() {
@@ -398,13 +407,14 @@ function statusText(value) {
 }
 
 /** 获取会话状态标签类型 */
-function statusType(value) {
-  return { active: 'success', revoked: 'danger', expired: 'info' }[value] || 'info'
+function statusType(value?: AuthorizationStatus): TagProps['type'] {
+  const types = { active: 'success', revoked: 'danger', expired: 'info' } as const
+  return value ? types[value] : 'info'
 }
 
 /** 获取认证方式的展示名称 */
-function authMethodText(methods = []) {
-  const labels = {
+function authMethodText(methods: string[] = []) {
+  const labels: Record<string, string> = {
     get pwd() {
       return t('oauth:session.passwordSignIn')
     },
@@ -447,12 +457,12 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
 /** 打开会话下线对话框 */
-function openRevoke(row) {
+function openRevoke(row?: SsoSession) {
   revokeIds.value = row ? [row.sid] : selected.value.map((item) => item.sid)
   reason.value = ''
   revokeOpen.value = true
@@ -465,7 +475,7 @@ async function revoke() {
     await revokeOAuthSessions(revokeIds.value.join(','), {
       reason: reason.value.trim(),
     })
-    proxy.$modal.msgSuccess(t('oauth:session.sessionRevoked'))
+    modal.msgSuccess(t('oauth:session.sessionRevoked'))
     revokeOpen.value = false
     await getList()
   } finally {
@@ -474,7 +484,7 @@ async function revoke() {
 }
 
 /** 查询并展示会话详情 */
-async function showDetail(row) {
+async function showDetail(row: SsoSession) {
   const response = await getOAuthSession(row.sid)
   detail.value = response.data
   detailOpen.value = true

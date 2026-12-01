@@ -5,7 +5,7 @@ import {
   createLocaleRuntime,
   createLocaleRegistry,
   normalizeLocale,
-} from '../../src/i18n/runtime.mjs'
+} from '../../src/i18n/runtime.ts'
 const meta = JSON.parse(readFileSync(new URL('../../src/i18n/locale-meta.json', import.meta.url)))
 const resources = Object.fromEntries(
   meta.locales.map(({ code }) => [

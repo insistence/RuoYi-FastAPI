@@ -43,28 +43,30 @@
   </div>
 </template>
 
-<script>
-import { mapGetters, mapState } from 'vuex'
-import Logo from './Logo'
-import SidebarItem from './SidebarItem'
+<script lang="ts">
+import { defineComponent } from 'vue'
+import store from '@/store'
+import Logo from './Logo.vue'
+import SidebarItem from './SidebarItem.vue'
 import variables from '@/assets/styles/variables.scss'
 
-export default {
+export default defineComponent({
   components: { SidebarItem, Logo },
   computed: {
-    ...mapState(['settings']),
-    ...mapGetters(['sidebarRouters', 'sidebar']),
+    settings: () => store.state.settings,
+    sidebarRouters: () => store.state.permission.sidebarRouters,
+    sidebar: () => store.state.app.sidebar,
     activeMenu() {
       const route = this.$route
       const { meta, path } = route
       // if set path, the sidebar will highlight the path you set
-      if (meta.activeMenu) {
-        return meta.activeMenu
+      if (meta?.activeMenu) {
+        return meta?.activeMenu
       }
       return path
     },
     showLogo() {
-      return this.$store.state.settings.sidebarLogo
+      return store.state.settings.sidebarLogo
     },
     variables() {
       return variables
@@ -73,5 +75,5 @@ export default {
       return !this.sidebar.opened
     },
   },
-}
+})
 </script>

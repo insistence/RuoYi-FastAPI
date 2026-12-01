@@ -1,4 +1,5 @@
-<script>
+<script lang="ts">
+import type { FunctionalComponentOptions } from 'vue'
 export default {
   name: 'MenuItem',
   functional: true,
@@ -17,24 +18,13 @@ export default {
     const vnodes = []
 
     if (icon) {
-      vnodes.push(<svg-icon icon-class={icon} />)
+      vnodes.push(h('svg-icon', { props: { iconClass: icon } }))
     }
 
     if (title) {
-      if (title.length > 5) {
-        vnodes.push(
-          <span
-            slot="title"
-            title={title}
-          >
-            {title}
-          </span>
-        )
-      } else {
-        vnodes.push(<span slot="title">{title}</span>)
-      }
+      vnodes.push(h('span', { slot: 'title', attrs: title.length > 5 ? { title } : {} }, title))
     }
     return vnodes
   },
-}
+} satisfies FunctionalComponentOptions<{ icon: string; title: string }>
 </script>

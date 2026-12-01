@@ -2,13 +2,13 @@
   <div v-if="!item.hidden">
     <template
       v-if="
-        hasOneShowingChild(item.children, item) &&
+        onlyOneChild &&
         (!onlyOneChild.children || onlyOneChild.noShowingChildren) &&
         !item.alwaysShow
       "
     >
       <app-link
-        v-if="onlyOneChild.meta"
+        v-if="onlyOneChild && onlyOneChild.meta"
         :to="resolvePath(onlyOneChild.path, onlyOneChild.query)"
       >
         <el-menu-item
@@ -41,28 +41,40 @@
         :key="child.path + index"
         :is-nest="true"
         :item="child"
-        :base-path="resolvePath(child.path)"
+        :base-path="resolvedPath(child.path)"
         class="nest-menu"
       />
     </el-submenu>
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import { defineComponent, type PropType } from 'vue'
+import type { AppRouteRecord } from '@/types/router/types'
+interface SidebarRoute {
+  path: string
+  name?: string | null
+  children?: SidebarRoute[]
+  hidden?: boolean
+  meta?: AppRouteRecord['meta']
+  alwaysShow?: boolean
+  noShowingChildren?: boolean
+  query?: string
+}
 import path from 'path'
 import { isExternal } from '@/utils/validate'
-import Item from './Item'
-import AppLink from './Link'
+import Item from './Item.vue'
+import AppLink from './Link.vue'
 import FixiOSBug from './FixiOSBug'
 
-export default {
+export default defineComponent({
   name: 'SidebarItem',
   components: { Item, AppLink },
   mixins: [FixiOSBug],
   props: {
     // route object
     item: {
-      type: Object,
+      type: Object as PropType<SidebarRoute>,
       required: true,
     },
     isNest: {
@@ -74,50 +86,31 @@ export default {
       default: '',
     },
   },
-  data() {
-    this.onlyOneChild = null
-    return {}
+  computed: {
+    onlyOneChild(): SidebarRoute | null {
+      const children = this.item.children?.filter((child) => !child.hidden) ?? []
+      if (!children.length) return { ...this.item, path: '', noShowingChildren: true }
+      return children.length === 1 ? children[0] : null
+    },
   },
   methods: {
-    hasOneShowingChild(children = [], parent) {
-      if (!children) {
-        children = []
-      }
-      const showingChildren = children.filter((item) => {
-        if (item.hidden) {
-          return false
-        }
-        // Temp set(will be used if only has one showing child)
-        this.onlyOneChild = item
-        return true
-      })
-
-      // When there is only one child router, the child router is displayed by default
-      if (showingChildren.length === 1) {
-        return true
-      }
-
-      // Show parent if there are no child router to display
-      if (showingChildren.length === 0) {
-        this.onlyOneChild = { ...parent, path: '', noShowingChildren: true }
-        return true
-      }
-
-      return false
-    },
-    resolvePath(routePath, routeQuery) {
+    resolvedPath(routePath: string): string {
       if (isExternal(routePath)) {
         return routePath
       }
       if (isExternal(this.basePath)) {
         return this.basePath
       }
-      if (routeQuery) {
-        let query = JSON.parse(routeQuery)
-        return { path: path.resolve('/', this.basePath, routePath), query: query }
-      }
       return path.resolve('/', this.basePath, routePath)
     },
+    resolvePath(routePath: string, routeQuery?: string) {
+      const resolved = this.resolvedPath(routePath)
+      if (routeQuery && !isExternal(resolved)) {
+        let query = JSON.parse(routeQuery)
+        return { path: resolved, query }
+      }
+      return resolved
+    },
   },
-}
+})
 </script>

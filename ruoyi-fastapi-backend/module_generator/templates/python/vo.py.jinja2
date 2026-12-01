@@ -19,6 +19,9 @@
 {% endif %}
 {% endfor %}
 {% endif %}
+{% if hasJsonQueryFields %}
+import json
+{% endif %}
 {% for vo_import in voImportList %}
 {% if not vo_import.startswith('from common.') %}
 {{ vo_import }}
@@ -30,7 +33,7 @@ from typing import ClassVar, TypeAlias
 from typing import TypeAlias
 {% endif %}
 
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field{{ ", field_validator" if hasJsonQueryFields else "" }}
 {% if vo_field_required.has_required or sub_vo_field_required.has_required %}
 from pydantic_validation_decorator import NotBlank
 {% endif %}
@@ -58,7 +61,7 @@ class {{ BusinessName }}BaseModel(CamelModel):
     model_config = ConfigDict(from_attributes=True)
 
     {% for column in columns %}
-    {{ column.column_name }}: {{ column.vo_type }} | None = Field(default=None, description={{ column.column_comment | model_field_label | tojson }})
+    {{ column.python_field | camel_to_snake }}: {{ column.vo_type }} | None = Field(default=None, alias={{ column.python_field | python_literal }}, description={{ column.column_comment | model_field_label | tojson }})
     {% endfor %}
 
     {% for column in columns %}
@@ -66,19 +69,19 @@ class {{ BusinessName }}BaseModel(CamelModel):
     {% set parentheseIndex = column.column_comment.find("（") %}
     {% set comment = column.column_comment[:parentheseIndex] if parentheseIndex != -1 else column.column_comment %}
     @NotBlank(
-        field_name='{{ column.column_name }}',
+        field_name='{{ column.python_field | camel_to_snake }}',
         message=I18nMessage(
             {{ (comment ~ '不能为空') | tojson }},
             msg_key={{ i18nBackendFieldKey(column, 'required') | tojson }},
         ),
     )
-    def get_{{ column.column_name }}(self) -> {{ column.vo_type }} | None:
+    def get_{{ column.python_field | camel_to_snake }}(self) -> {{ column.vo_type }} | None:
         """
         校验必填字段。
 
-        :return: 当前记录的 {{ column.column_name }} 字段值
+        :return: 当前记录的 {{ column.python_field | camel_to_snake }} 字段值
         """
-        return self.{{ column.column_name }}
+        return self.{{ column.python_field | camel_to_snake }}
     {% if not loop.last %}{{ "\n" }}{% endif %}
     {% endif %}
     {% endfor %}
@@ -88,7 +91,7 @@ class {{ BusinessName }}BaseModel(CamelModel):
         """校验模型的必填字段。"""
     {% for column in columns %}
     {% if column.required %}
-        self.get_{{ column.column_name }}()
+        self.get_{{ column.python_field | camel_to_snake }}()
     {% endif %}
     {% endfor %}
     {% endif %}
@@ -102,7 +105,7 @@ class {{ BusinessName }}Model({% if table.sub %}{{ BusinessName }}BaseModel{% el
     model_config = ConfigDict(from_attributes=True)
 
     {% for column in columns %}
-    {{ column.column_name }}: {{ column.vo_type }} | None = Field(default=None, description={{ column.column_comment | model_field_label | tojson }})
+    {{ column.python_field | camel_to_snake }}: {{ column.vo_type }} | None = Field(default=None, alias={{ column.python_field | python_literal }}, description={{ column.column_comment | model_field_label | tojson }})
     {% endfor %}
     {% endif %}
     {% if table.sub %}
@@ -115,19 +118,19 @@ class {{ BusinessName }}Model({% if table.sub %}{{ BusinessName }}BaseModel{% el
     {% set parentheseIndex = column.column_comment.find("（") %}
     {% set comment = column.column_comment[:parentheseIndex] if parentheseIndex != -1 else column.column_comment %}
     @NotBlank(
-        field_name='{{ column.column_name }}',
+        field_name='{{ column.python_field | camel_to_snake }}',
         message=I18nMessage(
             {{ (comment ~ '不能为空') | tojson }},
             msg_key={{ i18nBackendFieldKey(column, 'required') | tojson }},
         ),
     )
-    def get_{{ column.column_name }}(self) -> {{ column.vo_type }} | None:
+    def get_{{ column.python_field | camel_to_snake }}(self) -> {{ column.vo_type }} | None:
         """
         校验必填字段。
 
-        :return: 当前记录的 {{ column.column_name }} 字段值
+        :return: 当前记录的 {{ column.python_field | camel_to_snake }} 字段值
         """
-        return self.{{ column.column_name }}
+        return self.{{ column.python_field | camel_to_snake }}
     {% if not loop.last %}{{ "\n" }}{% endif %}
     {% endif %}
     {% endfor %}
@@ -137,7 +140,7 @@ class {{ BusinessName }}Model({% if table.sub %}{{ BusinessName }}BaseModel{% el
         """校验模型的必填字段。"""
     {% for column in columns %}
     {% if column.required %}
-        self.get_{{ column.column_name }}()
+        self.get_{{ column.python_field | camel_to_snake }}()
     {% endif %}
     {% endfor %}
     {% endif %}
@@ -151,7 +154,7 @@ class {{ subTable.business_name | capitalize }}Model(CamelModel):
     model_config = ConfigDict(from_attributes=True)
 
     {% for sub_column in subTable.columns %}
-    {{ sub_column.column_name }}: {{ sub_column.vo_type }} | None = Field(default=None, description={{ sub_column.column_comment | model_field_label | tojson }})
+    {{ sub_column.python_field | camel_to_snake }}: {{ sub_column.vo_type }} | None = Field(default=None, alias={{ sub_column.python_field | python_literal }}, description={{ sub_column.column_comment | model_field_label | tojson }})
     {% endfor %}
 
     {% for sub_column in subTable.columns %}
@@ -159,19 +162,19 @@ class {{ subTable.business_name | capitalize }}Model(CamelModel):
     {% set parentheseIndex = sub_column.column_comment.find("（") %}
     {% set comment = sub_column.column_comment[:parentheseIndex] if parentheseIndex != -1 else sub_column.column_comment %}
     @NotBlank(
-        field_name='{{ sub_column.column_name }}',
+        field_name='{{ sub_column.python_field | camel_to_snake }}',
         message=I18nMessage(
             {{ (comment ~ '不能为空') | tojson }},
             msg_key={{ i18nBackendFieldKey(sub_column, 'required') | tojson }},
         ),
     )
-    def get_{{ sub_column.column_name }}(self) -> {{ sub_column.vo_type }} | None:
+    def get_{{ sub_column.python_field | camel_to_snake }}(self) -> {{ sub_column.vo_type }} | None:
         """
         校验子表的必填字段。
 
-        :return: 子表记录的 {{ sub_column.column_name }} 字段值
+        :return: 子表记录的 {{ sub_column.python_field | camel_to_snake }} 字段值
         """
-        return self.{{ sub_column.column_name }}
+        return self.{{ sub_column.python_field | camel_to_snake }}
     {% if not loop.last %}{{ "\n" }}{% endif %}
     {% endif %}
     {% endfor %}
@@ -181,7 +184,7 @@ class {{ subTable.business_name | capitalize }}Model(CamelModel):
         """校验模型的必填字段。"""
     {% for sub_column in subTable.columns %}
     {% if sub_column.required %}
-        self.get_{{ sub_column.column_name }}()
+        self.get_{{ sub_column.python_field | camel_to_snake }}()
     {% endif %}
     {% endfor %}
     {% endif %}
@@ -195,15 +198,15 @@ class {{ BusinessName }}QueryModel({% if vo_field_daterange.has_daterange %}Gene
     time_range_fields: ClassVar[dict[str, str]] = {
         {% for column in columns %}
         {% if column.time_kind and column.query_type == 'BETWEEN' %}
-        '{{ column.column_name }}': '{{ column.time_kind }}',
+        '{{ column.python_field | camel_to_snake }}': '{{ column.time_kind }}',
         {% endif %}
         {% endfor %}
     }
 
     {% for column in columns %}
     {% if column.time_kind and column.query_type == "BETWEEN" %}
-    begin_{{ column.column_name  }}: {% if column.time_kind == 'time' %}BusinessTime{% else %}BusinessDate{% endif %} | None = Field(default=None, description={{ ('开始' ~ column.column_comment) | tojson }})
-    end_{{ column.column_name  }}: {% if column.time_kind == 'time' %}BusinessTime{% else %}BusinessDate{% endif %} | None = Field(default=None, description={{ ('结束' ~ column.column_comment) | tojson }})
+    begin_{{ column.python_field | camel_to_snake }}: {% if column.time_kind == 'time' %}BusinessTime{% else %}BusinessDate{% endif %} | None = Field(default=None, alias={{ ('begin' ~ column.python_field[0] | upper ~ column.python_field[1:]) | python_literal }}, description={{ ('开始' ~ column.column_comment) | tojson }})
+    end_{{ column.python_field | camel_to_snake }}: {% if column.time_kind == 'time' %}BusinessTime{% else %}BusinessDate{% endif %} | None = Field(default=None, alias={{ ('end' ~ column.python_field[0] | upper ~ column.python_field[1:]) | python_literal }}, description={{ ('结束' ~ column.column_comment) | tojson }})
     {% endif %}
     {% endfor %}
     {% endif %}
@@ -216,6 +219,34 @@ class {{ BusinessName }}PageQueryModel({{ BusinessName }}QueryModel):
     page_size: int = Field(default=10, description='每页记录数')
 
 
+{% if hasJsonQueryFields %}
+class {{ BusinessName }}HttpQueryModel({{ BusinessName }}PageQueryModel):
+    """解析查询字符串与导出表单中的 JSON 筛选条件。"""
+
+    @field_validator(
+        {% for column in columns if column.query and column.python_type.startswith(('dict', 'list')) %}
+        {{ column.python_field | camel_to_snake | python_literal }},
+        {% endfor %}
+        mode='before',
+    )
+    @classmethod
+    def decode_json_filter(cls, value: object) -> object:
+        """
+        解析单个 JSON 参数，保留重复数组参数的原值。
+
+        :param value: FastAPI 从查询字符串或表单提取的值
+        :return: 待按字段类型校验的 JSON 值
+        :raises ValueError: 参数包含无效的 JSON 文本
+        """
+        if isinstance(value, str):
+            return json.loads(value)
+        # FastAPI 对列表字段使用 getlist，即使客户端只提交了一个 JSON 数组。
+        if isinstance(value, list) and len(value) == 1 and isinstance(value[0], str) and value[0].lstrip().startswith('['):
+            return json.loads(value[0])
+        return value
+
+
+{% endif %}
 class Delete{{ BusinessName }}Model(CamelModel):
     """删除{{ functionName }}模型。"""
 

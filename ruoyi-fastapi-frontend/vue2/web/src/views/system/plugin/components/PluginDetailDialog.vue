@@ -270,7 +270,7 @@
             min-width="160"
             :show-overflow-tooltip="true"
           >
-            <template slot-scope="scope">{{ scope.row.perms || '-' }}</template>
+            <template #default="scope">{{ scope.row.perms || '-' }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('common:type')"
@@ -305,7 +305,7 @@
             min-width="140"
             :show-overflow-tooltip="true"
           >
-            <template slot-scope="scope">{{ scope.row.name || '-' }}</template>
+            <template #default="scope">{{ scope.row.name || '-' }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('common:description')"
@@ -313,7 +313,7 @@
             min-width="220"
             :show-overflow-tooltip="true"
           >
-            <template slot-scope="scope">{{ scope.row.description || '-' }}</template>
+            <template #default="scope">{{ scope.row.description || '-' }}</template>
           </el-table-column>
         </el-table>
       </el-tab-pane>
@@ -336,7 +336,7 @@
             min-width="140"
             :show-overflow-tooltip="true"
           >
-            <template slot-scope="scope">{{ scope.row.label || '-' }}</template>
+            <template #default="scope">{{ scope.row.label || '-' }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('common:type')"
@@ -349,7 +349,7 @@
             width="70"
             align="center"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag :type="scope.row.required ? 'warning' : 'info'">{{
                 scope.row.required ? $t('common:yes') : $t('common:no')
               }}</el-tag>
@@ -360,7 +360,7 @@
             width="70"
             align="center"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag :type="scope.row.secret ? 'warning' : 'info'">{{
                 scope.row.secret ? $t('common:yes') : $t('common:no')
               }}</el-tag>
@@ -371,14 +371,14 @@
             min-width="160"
             :show-overflow-tooltip="true"
           >
-            <template slot-scope="scope">{{ formatConfigDefaultValue(scope.row) }}</template>
+            <template #default="scope">{{ formatConfigDefaultValue(scope.row) }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('pluginAdmin:messages.constraints')"
             min-width="200"
             :show-overflow-tooltip="true"
           >
-            <template slot-scope="scope">{{ formatConfigConstraint(scope.row) }}</template>
+            <template #default="scope">{{ formatConfigConstraint(scope.row) }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('common:description')"
@@ -409,13 +409,13 @@
             width="80"
             align="center"
           >
-            <template slot-scope="scope">{{ scope.row.items.length }}</template>
+            <template #default="scope">{{ scope.row.items.length }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('pluginAdmin:messages.dependency')"
             min-width="520"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <div class="detail-tag-list">
                 <el-tag
                   v-for="item in scope.row.items"
@@ -452,13 +452,13 @@
             width="80"
             align="center"
           >
-            <template slot-scope="scope">{{ scope.row.items.length }}</template>
+            <template #default="scope">{{ scope.row.items.length }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('pluginAdmin:messages.script')"
             min-width="520"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <div class="detail-tag-list">
                 <el-tag
                   v-for="item in scope.row.items"
@@ -497,14 +497,14 @@
             width="100"
             align="center"
           >
-            <template slot-scope="scope">{{ scope.row.version || '-' }}</template>
+            <template #default="scope">{{ scope.row.version || '-' }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('common:status')"
             width="120"
             align="center"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag :type="getMigrationStatusTagType(scope.row.status)">
                 {{ getMigrationStatusLabel(scope.row.status) }}
               </el-tag>
@@ -516,7 +516,7 @@
             width="70"
             align="center"
           >
-            <template slot-scope="scope">{{ formatCount(scope.row.attemptCount) }}</template>
+            <template #default="scope">{{ formatCount(scope.row.attemptCount) }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('pluginAdmin:messages.statement')"
@@ -524,14 +524,14 @@
             width="70"
             align="center"
           >
-            <template slot-scope="scope">{{ formatCount(scope.row.statementCount) }}</template>
+            <template #default="scope">{{ formatCount(scope.row.statementCount) }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('common:startTime')"
             width="160"
             align="center"
           >
-            <template slot-scope="scope">{{
+            <template #default="scope">{{
               formatPluginTime(scope.row.startedTime || scope.row.createTime)
             }}</template>
           </el-table-column>
@@ -540,14 +540,14 @@
             width="160"
             align="center"
           >
-            <template slot-scope="scope">{{ formatPluginTime(scope.row.finishedTime) }}</template>
+            <template #default="scope">{{ formatPluginTime(scope.row.finishedTime) }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('pluginAdmin:messages.errorMessage')"
             min-width="220"
             :show-overflow-tooltip="true"
           >
-            <template slot-scope="scope">{{ scope.row.errorMessage || '-' }}</template>
+            <template #default="scope">{{ scope.row.errorMessage || '-' }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('common:actions')"
@@ -555,7 +555,7 @@
             align="center"
             fixed="right"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <div class="detail-row-actions">
                 <el-tooltip
                   v-if="canMarkMigrationSuccess(scope.row)"
@@ -609,7 +609,7 @@
             width="140"
             :show-overflow-tooltip="true"
           >
-            <template slot-scope="scope">{{ scope.row.version || '-' }}</template>
+            <template #default="scope">{{ scope.row.version || '-' }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('common:description')"
@@ -637,7 +637,7 @@
             min-width="140"
             :show-overflow-tooltip="true"
           >
-            <template slot-scope="scope">{{ scope.row.name || '-' }}</template>
+            <template #default="scope">{{ scope.row.name || '-' }}</template>
           </el-table-column>
           <el-table-column
             :label="$t('monitor:job.target')"
@@ -656,7 +656,7 @@
             width="90"
             align="center"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-tag :type="scope.row.enabled ? 'success' : 'info'">{{
                 scope.row.enabled ? $t('common:yes') : $t('common:no')
               }}</el-tag>
@@ -687,9 +687,13 @@
   </el-dialog>
 </template>
 
-<script setup name="PluginDetailDialog">
-import { t } from '@/i18n/adapter'
+<script setup name="PluginDetailDialog" lang="ts">
+import type { PropType } from 'vue'
+import type { Plugin } from '@/types/api/system/plugin.types'
+import type { PluginConfigItem } from '@/types/api/system/plugin.operations'
 
+import type { PluginMigrationEntry } from '@/types/api/system/plugin.operations'
+import { t } from '@/i18n/adapter'
 import { computed, ref } from 'vue'
 import { getPluginReleaseView } from '@/utils/pluginReleaseDisplay'
 import PluginRuntimeMetrics from './PluginRuntimeMetrics.vue'
@@ -702,27 +706,27 @@ const props = defineProps({
     default: false,
   },
   detail: {
-    type: Object,
+    type: Object as PropType<Partial<Plugin>>,
     default: () => ({}),
   },
   getStatusLabel: {
-    type: Function,
+    type: Function as PropType<(status?: string | null) => string>,
     required: true,
   },
   formatPluginTime: {
-    type: Function,
+    type: Function as PropType<(value?: string | null) => string>,
     required: true,
   },
   formatConfigDefaultValue: {
-    type: Function,
+    type: Function as PropType<(item: Partial<PluginConfigItem>) => string>,
     required: true,
   },
   formatConfigConstraint: {
-    type: Function,
+    type: Function as PropType<(item: Partial<PluginConfigItem>) => string>,
     required: true,
   },
   migrationHistory: {
-    type: Array,
+    type: Array as PropType<PluginMigrationEntry[]>,
     default: () => [],
   },
   migrationLoading: {
@@ -788,62 +792,62 @@ const detailScriptRows = computed(() => {
   ]
 })
 
-function formatYesNo(value) {
+function formatYesNo(value: boolean | null | undefined) {
   if (value === undefined || value === null) {
     return '-'
   }
   return value ? t('common:yes') : t('common:no')
 }
 
-function formatCount(value) {
+function formatCount(value: unknown) {
   return value === null || value === undefined ? 0 : value
 }
 
-function formatDetailTags(tags) {
+function formatDetailTags(tags: string[] | null | undefined) {
   return Array.isArray(tags) && tags.length ? tags.join(', ') : '-'
 }
 
-function getFrontendDeliveryLabel(delivery) {
+function getFrontendDeliveryLabel(delivery: { type?: string | null } | null | undefined) {
   if (!delivery) {
     return '-'
   }
-  const typeMap = {
+  const typeMap: Record<string, string> = {
     none: t('pluginAdmin:messages.noFrontendResources'),
     source: t('pluginAdmin:messages.sourceDelivery'),
     bundle: t('pluginAdmin:messages.standaloneFrontendArtifact'),
   }
-  return typeMap[delivery.type] || delivery.type || '-'
+  return typeMap[delivery.type ?? ''] || delivery.type || '-'
 }
 
-function normalizeDetailItems(items) {
+function normalizeDetailItems(items: string[] | null | undefined) {
   return Array.isArray(items) ? items.filter(Boolean) : []
 }
 
-function getMigrationStatusLabel(status) {
-  const statusMap = {
+function getMigrationStatusLabel(status: string | null | undefined) {
+  const statusMap: Record<string, string> = {
     running: t('pluginAdmin:messages.runningInterrupted'),
     success: t('common:success'),
     failed: t('common:failed'),
     unknown: t('common:unknown'),
   }
-  return statusMap[status] || status || '-'
+  return statusMap[status ?? ''] || status || '-'
 }
 
-function getMigrationStatusTagType(status) {
-  const statusMap = {
+function getMigrationStatusTagType(status: string | null | undefined) {
+  const statusMap: Record<string, string> = {
     running: 'warning',
     success: 'success',
     failed: 'danger',
     unknown: 'info',
   }
-  return statusMap[status] || 'info'
+  return statusMap[status ?? ''] || 'info'
 }
 
-function canMarkMigrationSuccess(row) {
-  return props.detail.source !== 'artifact' && ['running', 'failed'].includes(row?.status)
+function canMarkMigrationSuccess(row: PluginMigrationEntry) {
+  return props.detail.source !== 'artifact' && ['running', 'failed'].includes(row?.status || '')
 }
 
-function canMarkMigrationFailed(row) {
+function canMarkMigrationFailed(row: PluginMigrationEntry) {
   return props.detail.source !== 'artifact' && row?.status === 'running'
 }
 </script>

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { testLocale } from '../i18n/localeFixture.mjs'
 import { readFileSync } from 'node:fs'
 import { compileScript, parse } from '@vue/compiler-sfc'
+import { transformSync } from 'esbuild'
 import { computed, effectScope, nextTick, reactive, ref, watch } from 'vue'
 
 const source = readFileSync(
@@ -22,7 +23,7 @@ const setup = new Function(
   'onBeforeUnmount',
   'defineProps',
   'getPluginConfigStatus',
-  `${script}\nreturn { data, loading, error, refresh, statusText }`
+  `${transformSync(script, { loader: 'ts' }).code}\nreturn { data, loading, error, refresh, statusText }`
 )
 const props = reactive({ pluginId: 'first_plugin', refreshKey: 0 })
 const calls = []

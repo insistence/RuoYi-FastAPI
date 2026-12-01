@@ -104,29 +104,38 @@
   </div>
 </template>
 
-<script>
-import Fuse from 'fuse.js/dist/fuse.min.js'
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { AppRouteRecord } from '@/types/router/types'
+interface SearchItem {
+  path: string
+  title: string[]
+  icon: string
+  query?: string
+}
+import store from '@/store'
+import Fuse from 'fuse.js'
 import path from 'path'
 import { isHttp } from '@/utils/validate'
 
-export default {
+export default defineComponent({
   name: 'HeaderSearch',
   data() {
     return {
       search: '',
-      options: [],
-      searchPool: [],
+      options: [] as SearchItem[],
+      searchPool: [] as SearchItem[],
       activeIndex: -1,
       show: false,
-      fuse: undefined,
+      fuse: undefined as Fuse<SearchItem> | undefined,
     }
   },
   computed: {
     theme() {
-      return this.$store.state.settings.theme
+      return store.state.settings.theme
     },
     routes() {
-      return this.$store.getters.defaultRoutes
+      return store.getters.defaultRoutes
     },
   },
   watch: {
@@ -138,7 +147,7 @@ export default {
     routes() {
       this.searchPool = this.generateRoutes(this.routes)
     },
-    searchPool(list) {
+    searchPool(list: SearchItem[]) {
       this.initFuse(list)
       this.querySearch(this.search)
     },
@@ -155,17 +164,17 @@ export default {
     },
     onDialogOpened() {
       this.$nextTick(() => {
-        this.$refs.headerSearchSelectRef && this.$refs.headerSearchSelectRef.focus()
+        ;(this.$refs.headerSearchSelectRef as { focus(): void } | undefined)?.focus()
       })
     },
     close() {
-      this.$refs.headerSearchSelectRef && this.$refs.headerSearchSelectRef.blur()
+      ;(this.$refs.headerSearchSelectRef as { blur(): void } | undefined)?.blur()
       this.search = ''
       this.options = this.searchPool
       this.show = false
       this.activeIndex = -1
     },
-    change(val) {
+    change(val: SearchItem) {
       const p = val.path
       const query = val.query
       if (isHttp(val.path)) {
@@ -185,7 +194,7 @@ export default {
         this.show = false
       })
     },
-    initFuse(list) {
+    initFuse(list: SearchItem[]) {
       this.fuse = new Fuse(list, {
         shouldSort: true,
         threshold: 0.2,
@@ -202,13 +211,17 @@ export default {
         ],
       })
     },
-    generateRoutes(routes, basePath = '/', prefixTitle = []) {
-      let res = []
+    generateRoutes(
+      routes: AppRouteRecord[],
+      basePath = '/',
+      prefixTitle: string[] = []
+    ): SearchItem[] {
+      let res: SearchItem[] = []
       for (const router of routes) {
         if (router.hidden) {
           continue
         }
-        const data = {
+        const data: SearchItem = {
           path: !isHttp(router.path) ? path.resolve('/', basePath, router.path) : router.path,
           title: [...prefixTitle],
           icon: '',
@@ -232,12 +245,12 @@ export default {
       }
       return res
     },
-    querySearch(query) {
+    querySearch(query: string) {
       this.activeIndex = -1
       if (query !== '') {
         const q = query.toLowerCase()
         const pathMatches = this.searchPool.filter((item) => item.path.toLowerCase().includes(q))
-        const fuseMatches = this.fuse.search(query).map((item) => item.item)
+        const fuseMatches = this.fuse?.search(query).map((item) => item.item) ?? []
         const merged = [...pathMatches]
         fuseMatches.forEach((item) => {
           if (!merged.find((m) => m.path === item.path)) {
@@ -249,14 +262,14 @@ export default {
         this.options = this.searchPool
       }
     },
-    activeStyle(index) {
+    activeStyle(index: number) {
       if (index !== this.activeIndex) return {}
       return {
         'background-color': this.theme,
         color: '#fff',
       }
     },
-    navigateResult(direction) {
+    navigateResult(direction: 'up' | 'down') {
       if (direction === 'up') {
         this.activeIndex = this.activeIndex <= 0 ? this.options.length - 1 : this.activeIndex - 1
       } else if (direction === 'down') {
@@ -268,17 +281,17 @@ export default {
         this.change(this.options[this.activeIndex])
       }
     },
-    highlightParts(text) {
+    highlightParts(text: string) {
       const value = String(text || '')
       if (!this.search) return [{ text: value, highlight: false }]
       const pattern = new RegExp('(' + this.escapeRegExp(this.search) + ')', 'gi')
       return value.split(pattern).map((part, index) => ({ text: part, highlight: index % 2 === 1 }))
     },
-    escapeRegExp(str) {
+    escapeRegExp(str: string) {
       return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

@@ -156,7 +156,7 @@ test('认证交互恢复已完成流程，失败保留凭据并拒绝非当前�
   const router = new Router({ mode: 'abstract', routes: [{ path: '/auth-center/login' }] })
   await router.push('/auth-center/login?interaction=one')
   const useContext = load(
-    path.join(root, 'views/auth-center/useInteraction.js')
+    path.join(root, 'views/auth-center/useInteraction.ts')
   ).useInteractionContext
   const vm = new Vue({ router, setup: () => useContext() })
   assert.equal(vm.interactionId, 'one')
@@ -232,7 +232,7 @@ test('服务应用切换用户登录方式时同步保存所需响应类型', as
 
 test('Vue 2 密码规则保留原有 mixin，同时向认证页提供相同校验', () => {
   const load = createLoader({ '@/plugins/cache': { session: { get: () => '3' } } })
-  const rule = load(path.join(root, 'utils/passwordRule.js'))
+  const rule = load(path.join(root, 'utils/passwordRule.ts'))
   const state = rule.usePasswordRule()
   assert.equal(state.pwdChrType.value, '3')
   const mixin = new Vue(rule.default)

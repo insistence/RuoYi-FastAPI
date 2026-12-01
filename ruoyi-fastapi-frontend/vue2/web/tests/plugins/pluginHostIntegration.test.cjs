@@ -12,7 +12,7 @@ const loadUtility = createLoader()
 const { normalizePluginBase, validatePluginSession } = loadUtility(
   path.join(root, 'src/utils/pluginBridge.js')
 )
-const { normalizeTransportPath } = loadUtility(path.join(root, 'src/utils/transportPath.js'))
+const { normalizeTransportPath } = loadUtility(path.join(root, 'src/utils/transportPath.ts'))
 
 /**
  * 使用 Vue CLI 自带环境加载器读取实际配置，完整恢复环境与配置缓存。
@@ -247,6 +247,7 @@ module.exports = (async () => {
   const axios = {
     defaults: { headers: {} },
     create: () => ({
+      request: (config) => responseHandler(result(config.testCode, config.pluginBridge)),
       interceptors: {
         request: { use() {} },
         response: {
@@ -285,17 +286,20 @@ module.exports = (async () => {
     'file-saver': { saveAs() {} },
     '@/utils/transportCrypto': { decryptTransportResponse: async (response) => response },
   })
-  load(path.join(root, 'src/utils/request.js'))
+  const request = load(path.join(root, 'src/utils/request.ts')).default
   const result = (code, pluginBridge) => ({
     data: { code, msg: 'session status' },
     request: { responseType: 'json' },
     config: { pluginBridge },
   })
-  await assert.rejects(responseHandler(result(401, true)), /插件请求失败/)
-  await assert.rejects(responseHandler(result(403, true)), /插件请求失败/)
+  await assert.rejects(request({ testCode: 401, pluginBridge: true }), /插件请求失败/)
+  await assert.rejects(request({ testCode: 403, pluginBridge: true }), /插件请求失败/)
   assert.equal(hostLoginPrompts, 0)
-  assert.deepEqual(await responseHandler(result(200, true)), { code: 200, msg: 'session status' })
-  await assert.rejects(responseHandler(result(401, false)))
+  assert.deepEqual(await request({ testCode: 200, pluginBridge: true }), {
+    code: 200,
+    msg: 'session status',
+  })
+  await assert.rejects(request({ testCode: 401, pluginBridge: false }))
   assert.equal(hostLoginPrompts, 1)
   assert.deepEqual({ ...process.env }, originalEnvironment)
   assert.equal(process.cwd(), originalDirectory)

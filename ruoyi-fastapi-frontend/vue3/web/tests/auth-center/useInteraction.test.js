@@ -2,13 +2,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { compileFunction } from 'node:vm'
 import { computed, reactive } from 'vue'
+import { transform } from 'esbuild'
 import { babelParse } from 'vue/compiler-sfc'
-import * as interactionSecurity from '../../src/views/auth-center/interactionSecurity.js'
+import * as interactionSecurity from '../../src/views/auth-center/interactionSecurity.ts'
 
 // 只隔离请求和浏览器资源，执行真实交互上下文；Vue 的响应式计算保持不变。
-const source = readFileSync(
-  new URL('../../src/views/auth-center/useInteraction.js', import.meta.url),
-  'utf8'
+const { code: source } = await transform(
+  readFileSync(new URL('../../src/views/auth-center/useInteraction.ts', import.meta.url), 'utf8'),
+  { loader: 'ts' }
 )
 const code = babelParse(source, { sourceType: 'module' })
   .program.body.filter((node) => node.type !== 'ImportDeclaration')
@@ -25,6 +26,7 @@ function createContext(completeInteraction) {
   const route = reactive({ path: '/auth-center/consent', query: { interaction: 'pending-1' } })
   const bindings = {
     ...interactionSecurity,
+    t: (key) => key,
     completeInteraction,
     computed,
     useRoute: () => route,

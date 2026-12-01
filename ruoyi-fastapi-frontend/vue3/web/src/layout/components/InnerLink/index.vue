@@ -14,7 +14,7 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 const props = defineProps({
   src: {
     type: String,
@@ -27,7 +27,7 @@ const props = defineProps({
 
 const loading = ref(true)
 const height = ref(document.documentElement.clientHeight - 94.5 + 'px')
-const iframeRef = ref(null)
+const iframeRef = ref<HTMLIFrameElement>()
 
 onMounted(() => {
   if (iframeRef.value) {

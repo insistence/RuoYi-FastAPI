@@ -6,7 +6,7 @@
     >
       <keep-alive :include="cachedViews">
         <router-view
-          v-if="!$route.meta.link"
+          v-if="!$route.meta?.link"
           :key="key"
         />
       </keep-alive>
@@ -16,16 +16,18 @@
   </section>
 </template>
 
-<script>
-import copyright from './Copyright/index'
-import iframeToggle from './IframeToggle/index'
+<script lang="ts">
+import { defineComponent } from 'vue'
+import store from '@/store'
+import copyright from './Copyright/index.vue'
+import iframeToggle from './IframeToggle/index.vue'
 
-export default {
+export default defineComponent({
   name: 'AppMain',
   components: { iframeToggle, copyright },
   computed: {
     cachedViews() {
-      return this.$store.state.tagsView.cachedViews
+      return store.state.tagsView.cachedViews
     },
     key() {
       return this.$route.path
@@ -42,12 +44,12 @@ export default {
   methods: {
     addIframe() {
       const { name } = this.$route
-      if (name && this.$route.meta.link) {
-        this.$store.dispatch('tagsView/addIframeView', this.$route)
+      if (name && this.$route.meta?.link) {
+        store.dispatch('tagsView/addIframeView', this.$route)
       }
     },
   },
-}
+})
 </script>
 
 <style lang="scss" scoped>

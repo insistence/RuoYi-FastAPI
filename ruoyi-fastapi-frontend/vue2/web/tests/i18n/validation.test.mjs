@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
-import LocaleForms from '../../src/i18n/forms.js'
-import { resolveRuleMessages } from '../../src/i18n/validation.mjs'
+import LocaleForms from '../../src/i18n/forms.ts'
+import { resolveRuleMessages } from '../../src/i18n/validation.ts'
 
 const require = createRequire(import.meta.url)
 const elementRequire = createRequire(require.resolve('element-ui/package.json'))

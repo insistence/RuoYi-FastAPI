@@ -147,24 +147,24 @@
   </div>
 </template>
 
-<script setup>
+<script lang="ts" setup>
 import { t } from '@/i18n/adapter'
 import { ElMessageBox } from 'element-plus'
-import Breadcrumb from '@/components/Breadcrumb'
-import TopNav from './TopNav'
-import TopBar from './TopBar'
-import Logo from './Sidebar/Logo'
-import Hamburger from '@/components/Hamburger'
-import Screenfull from '@/components/Screenfull'
-import SizeSelect from '@/components/SizeSelect'
-import HeaderSearch from '@/components/HeaderSearch'
-import RuoYiGit from '@/components/RuoYi/Git'
-import RuoYiDoc from '@/components/RuoYi/Doc'
+import Breadcrumb from '@/components/Breadcrumb/index.vue'
+import TopNav from './TopNav/index.vue'
+import TopBar from './TopBar/index.vue'
+import Logo from './Sidebar/Logo.vue'
+import Hamburger from '@/components/Hamburger/index.vue'
+import Screenfull from '@/components/Screenfull/index.vue'
+import SizeSelect from '@/components/SizeSelect/index.vue'
+import HeaderSearch from '@/components/HeaderSearch/index.vue'
+import RuoYiGit from '@/components/RuoYi/Git/index.vue'
+import RuoYiDoc from '@/components/RuoYi/Doc/index.vue'
 import useAppStore from '@/store/modules/app'
 import useUserStore from '@/store/modules/user'
 import useLockStore from '@/store/modules/lock'
 import useSettingsStore from '@/store/modules/settings'
-import HeaderNotice from './HeaderNotice'
+import HeaderNotice from './HeaderNotice/index.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -177,7 +177,7 @@ function toggleSideBar() {
   appStore.toggleSideBar()
 }
 
-function handleCommand(command) {
+function handleCommand(command: unknown) {
   switch (command) {
     case 'setLayout':
       setLayout()
@@ -207,7 +207,7 @@ function logout() {
     .catch(() => {})
 }
 
-const emits = defineEmits(['setLayout'])
+const emits = defineEmits<{ setLayout: [] }>()
 function setLayout() {
   emits('setLayout')
 }
@@ -218,13 +218,13 @@ function lockScreen() {
   router.push('/lock')
 }
 
-async function toggleTheme(event) {
+async function toggleTheme(event: MouseEvent) {
   const x = event?.clientX || window.innerWidth / 2
   const y = event?.clientY || window.innerHeight / 2
   const wasDark = settingsStore.isDark
 
   const isReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const isSupported = document.startViewTransition && !isReducedMotion
+  const isSupported = typeof document.startViewTransition === 'function' && !isReducedMotion
 
   if (!isSupported) {
     settingsStore.toggleTheme()
@@ -233,7 +233,7 @@ async function toggleTheme(event) {
 
   try {
     const transition = document.startViewTransition(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 10))
+      await new Promise<void>((resolve) => setTimeout(resolve, 10))
       settingsStore.toggleTheme()
       await nextTick()
     })

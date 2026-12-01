@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readPluginSse, createPluginSseTransport } from '../../src/utils/pluginSse.js'
+import { readPluginSse, createPluginSseTransport } from '../../src/utils/pluginSse.ts'
 import {
   PLUGIN_BRIDGE_MAX_BYTES,
   PLUGIN_BRIDGE_MAX_STREAM_BYTES,

@@ -130,7 +130,7 @@
           v-if="scope.row.referenceCount"
           link
           type="primary"
-          @click="emit('reference', scope.row)"
+          @click="emit('reference', scope.row as FileInfoDisplay)"
         >
           {{ scope.row.referenceCount }} {{ $t('common:items') }}</el-button
         >
@@ -201,7 +201,7 @@
             link
             type="primary"
             icon="View"
-            @click="emit('view', scope.row)"
+            @click="emit('view', scope.row as FileInfoDisplay)"
             v-hasPermi="['system:file:query']"
           />
         </el-tooltip>
@@ -214,7 +214,7 @@
             link
             type="primary"
             icon="Download"
-            @click="emit('download', scope.row)"
+            @click="emit('download', scope.row as FileInfoDisplay)"
             v-hasPermi="['system:file:download']"
           />
         </el-tooltip>
@@ -227,7 +227,7 @@
             link
             type="primary"
             icon="Lock"
-            @click="emit('acl', scope.row)"
+            @click="emit('acl', scope.row as FileInfoDisplay)"
             v-hasPermi="['system:file:edit']"
           />
         </el-tooltip>
@@ -240,7 +240,7 @@
             link
             type="primary"
             icon="Switch"
-            @click="emit('transfer', scope.row)"
+            @click="emit('transfer', scope.row as FileInfoDisplay)"
             v-hasPermi="['system:file:transfer']"
           />
         </el-tooltip>
@@ -252,7 +252,7 @@
             link
             type="primary"
             icon="Tickets"
-            @click="emit('audit', scope.row)"
+            @click="emit('audit', scope.row as FileInfoDisplay)"
             v-hasPermi="['system:file:query']"
           />
         </el-tooltip>
@@ -280,7 +280,7 @@
             link
             type="danger"
             icon="Delete"
-            @click="emit('delete', scope.row)"
+            @click="emit('delete', scope.row as FileInfoDisplay)"
             v-hasPermi="['system:file:remove']"
           />
         </el-tooltip>
@@ -293,7 +293,7 @@
             link
             type="success"
             icon="RefreshLeft"
-            @click="emit('restore', scope.row)"
+            @click="emit('restore', scope.row as FileInfoDisplay)"
             v-hasPermi="['system:file:restore']"
           />
         </el-tooltip>
@@ -310,7 +310,7 @@
             link
             type="danger"
             icon="DeleteFilled"
-            @click="emit('purge', scope.row)"
+            @click="emit('purge', scope.row as FileInfoDisplay)"
             v-hasPermi="['system:file:purge']"
           />
         </el-tooltip>
@@ -319,7 +319,8 @@
   </el-table>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { FileInfoDisplay } from '@/types/api/system/file.types'
 import {
   expirationLabel,
   expirationTagType,
@@ -329,29 +330,23 @@ import {
   storageStatusTagType,
 } from './fileFormatters'
 
-defineProps({
-  fileList: {
-    type: Array,
-    default: () => [],
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
+withDefaults(defineProps<{ fileList?: FileInfoDisplay[]; loading?: boolean }>(), {
+  fileList: () => [],
+  loading: false,
 })
 
-const emit = defineEmits([
-  'selection-change',
-  'view',
-  'download',
-  'reference',
-  'acl',
-  'transfer',
-  'audit',
-  'delete',
-  'restore',
-  'purge',
-])
+const emit = defineEmits<{
+  'selection-change': [rows: FileInfoDisplay[]]
+  view: [row: FileInfoDisplay]
+  download: [row: FileInfoDisplay]
+  reference: [row: FileInfoDisplay]
+  acl: [row: FileInfoDisplay]
+  transfer: [row: FileInfoDisplay]
+  audit: [row: FileInfoDisplay]
+  delete: [row: FileInfoDisplay]
+  restore: [row: FileInfoDisplay]
+  purge: [row: FileInfoDisplay]
+}>()
 </script>
 
 <style scoped>

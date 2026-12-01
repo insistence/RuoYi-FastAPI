@@ -2,7 +2,7 @@ from pydantic import Field
 
 from common.mixin import DateRangeQueryMixin
 from common.types import ApiUtcDateTime
-from common.vo import CamelModel
+from common.vo import CamelModel, RowsModel
 
 
 class OnlineModel(CamelModel):
@@ -25,11 +25,8 @@ class OnlineQueryModel(DateRangeQueryMixin, OnlineModel):
     end_time: str | None = Field(default=None, description='结束时间')
 
 
-class OnlinePageResponseModel(CamelModel):
-    """在线用户分页响应模型。"""
-
-    rows: list[OnlineModel] = Field(description='在线用户记录列表')
-    total: int = Field(description='总记录数')
+class OnlinePageResponseModel(RowsModel[OnlineModel]):
+    """在线用户列表与总数。"""
 
 
 class DeleteOnlineModel(CamelModel):

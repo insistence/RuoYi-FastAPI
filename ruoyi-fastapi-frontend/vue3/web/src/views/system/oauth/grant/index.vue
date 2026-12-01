@@ -235,6 +235,7 @@
             </el-tag>
           </template>
         </el-table-column>
+        <!-- @vue-generic {Grant} -->
         <el-table-column
           :label="$t('system:actions')"
           fixed="right"
@@ -345,14 +346,15 @@
       append-to-body
       :close-on-click-modal="false"
     >
-      <div class="impact-summary">
+      <div
+        v-if="accessTarget"
+        class="impact-summary"
+      >
         <el-icon><WarningFilled /></el-icon>
         <div>
           <strong
-            >{{
-              accessTarget.userName || $t('oauth:shared.userValue', { userId: accessTarget.userId })
-            }}
-            · {{ accessTarget.clientName || accessTarget.clientId }}</strong
+            >{{ $t('oauth:shared.userValue', { userId: accessTarget.userId }) }} ·
+            {{ accessTarget.clientName || accessTarget.clientId }}</strong
           >
           <p v-if="accessBlocked">
             {{ $t('oauth:grant.thisRevokesAllExistingGrantsForThisUserAndApplication') }}
@@ -393,83 +395,90 @@
       :title="$t('oauth:grant.userGrantDetails')"
       size="min(640px, 92vw)"
     >
-      <div class="detail-hero">
-        <span class="person-mark large"
-          ><el-icon><User /></el-icon
-        ></span>
-        <div>
-          <strong>{{ detail.userName || detail.userId || $t('monitor:user') }}</strong>
-          <p>{{ $t('oauth:grant.grantedTo') }}{{ detail.clientName || detail.clientId }}</p>
+      <template v-if="detail">
+        <div class="detail-hero">
+          <span class="person-mark large"
+            ><el-icon><User /></el-icon
+          ></span>
+          <div>
+            <strong>{{ detail.userId || $t('monitor:user') }}</strong>
+            <p>{{ $t('oauth:grant.grantedTo') }}{{ detail.clientName || detail.clientId }}</p>
+          </div>
+          <el-tag :type="statusType(detail.status)">{{ statusText(detail.status) }}</el-tag>
         </div>
-        <el-tag :type="statusType(detail.status)">{{ statusText(detail.status) }}</el-tag>
-      </div>
-      <section class="detail-section">
-        <h4>{{ $t('oauth:grant.allowedPermissions') }}</h4>
-        <div class="tag-summary">
-          <el-tag
-            v-for="item in detail.grantedScopes || []"
-            :key="item"
-            effect="plain"
-            >{{ item }}</el-tag
-          >
-        </div>
-      </section>
-      <section class="detail-section">
-        <h4>{{ $t('oauth:shared.accessibleServices') }}</h4>
-        <p>
-          {{
-            (detail.grantedResources || []).join('、') ||
-            $t('oauth:grant.usedOnlyToObtainSignInIdentityInformation')
-          }}
-        </p>
-      </section>
-      <el-descriptions
-        :column="1"
-        border
-        class="detail-descriptions"
-      >
-        <el-descriptions-item :label="$t('oauth:grant.grantedAt')">{{
-          parseTime(detail.consentedAt) || '—'
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('oauth:grant.lastUsed')">{{
-          parseTime(detail.lastUsedAt) || $t('oauth:grant.notUsedYet')
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('oauth:grant.skipFutureConfirmation')">{{
-          (detail.rememberedScopes || []).join('、') ||
-          $t('oauth:grant.notRememberedFutureConfirmationFollowsThePolicy')
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('oauth:grant.applicationAccess')">{{
-          detail.accessStatus === 'blocked'
-            ? $t('oauth:grant.accessBlockedAnAdministratorMustRemoveTheRestriction')
-            : $t('oauth:grant.newConsentAllowed')
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('oauth:grant.accessPolicyReason')">{{
-          detail.accessReason || '—'
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('oauth:grant.revocationReason')">{{
-          detail.revokeReason || '—'
-        }}</el-descriptions-item>
-      </el-descriptions>
-      <el-collapse class="technical-details">
-        <el-collapse-item
-          :title="$t('oauth:shared.showTechnicalIdentifiers')"
-          name="technical"
+        <section class="detail-section">
+          <h4>{{ $t('oauth:grant.allowedPermissions') }}</h4>
+          <div class="tag-summary">
+            <el-tag
+              v-for="item in detail.grantedScopes || []"
+              :key="item"
+              effect="plain"
+              >{{ item }}</el-tag
+            >
+          </div>
+        </section>
+        <section class="detail-section">
+          <h4>{{ $t('oauth:shared.accessibleServices') }}</h4>
+          <p>
+            {{
+              (detail.grantedResources || []).join('、') ||
+              $t('oauth:grant.usedOnlyToObtainSignInIdentityInformation')
+            }}
+          </p>
+        </section>
+        <el-descriptions
+          :column="1"
+          border
+          class="detail-descriptions"
         >
-          <dl>
-            <dt>{{ $t('monitor:authorizationID') }}</dt>
-            <dd>{{ detail.grantId }}</dd>
-            <dt>{{ $t('monitor:userPrincipal') }}</dt>
-            <dd>{{ detail.subjectId }}</dd>
-            <dt>{{ $t('oauth:grant.policyVersion') }}</dt>
-            <dd>{{ detail.clientPolicyVersion || '—' }}</dd>
-          </dl>
-        </el-collapse-item>
-      </el-collapse>
+          <el-descriptions-item :label="$t('oauth:grant.grantedAt')">{{
+            parseTime(detail.consentedAt) || '—'
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('oauth:grant.lastUsed')">{{
+            parseTime(detail.lastUsedAt) || $t('oauth:grant.notUsedYet')
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('oauth:grant.skipFutureConfirmation')">{{
+            (detail.rememberedScopes || []).join('、') ||
+            $t('oauth:grant.notRememberedFutureConfirmationFollowsThePolicy')
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('oauth:grant.applicationAccess')">{{
+            detail.accessStatus === 'blocked'
+              ? $t('oauth:grant.accessBlockedAnAdministratorMustRemoveTheRestriction')
+              : $t('oauth:grant.newConsentAllowed')
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('oauth:grant.accessPolicyReason')">{{
+            detail.accessReason || '—'
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('oauth:grant.revocationReason')">{{
+            detail.revokeReason || '—'
+          }}</el-descriptions-item>
+        </el-descriptions>
+        <el-collapse class="technical-details">
+          <el-collapse-item
+            :title="$t('oauth:shared.showTechnicalIdentifiers')"
+            name="technical"
+          >
+            <dl>
+              <dt>{{ $t('monitor:authorizationID') }}</dt>
+              <dd>{{ detail.grantId }}</dd>
+              <dt>{{ $t('monitor:userPrincipal') }}</dt>
+              <dd>{{ detail.subjectId }}</dd>
+              <dt>{{ $t('oauth:grant.policyVersion') }}</dt>
+              <dd>{{ detail.clientPolicyVersion || '—' }}</dd>
+            </dl>
+          </el-collapse-item>
+        </el-collapse>
+      </template>
     </el-drawer>
   </div>
 </template>
 
-<script setup name="OAuthGrant">
+<script setup lang="ts" name="OAuthGrant">
+import { reactive, ref, useTemplateRef } from 'vue'
+import type { FormInstance, TagProps } from 'element-plus'
+import type { Grant, GrantPageQuery } from '@/types/api/system/oauthSession.types'
+import type { AuthorizationStatus } from '@/types/api/system/oauthTypes.types'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import {
   getOAuthGrant,
@@ -480,26 +489,26 @@ import {
 import PageFrame from '@/components/OAuthWorkspace/PageFrame.vue'
 import AccessPolicyDrawer from './AccessPolicyDrawer.vue'
 
-const { proxy } = getCurrentInstance()
-const rows = ref([])
-const selected = ref([])
-const detail = ref({})
+const queryRef = useTemplateRef<FormInstance>('queryRef')
+const rows = ref<Grant[]>([])
+const selected = ref<Grant[]>([])
+const detail = ref<Grant | null>(null)
 const total = ref(0)
 const loading = ref(false)
 const revoking = ref(false)
 const showSearch = ref(true)
 const revokeOpen = ref(false)
 const detailOpen = ref(false)
-const revokeIds = ref([])
+const revokeIds = ref<string[]>([])
 const reason = ref('')
 const revokeTargetCount = ref(0)
 const policyOpen = ref(false)
 const accessOpen = ref(false)
-const accessTarget = ref({})
+const accessTarget = ref<Grant | null>(null)
 const accessBlocked = ref(true)
 const accessReason = ref('')
 const savingAccess = ref(false)
-const queryParams = reactive({
+const queryParams = reactive<GrantPageQuery & { pageNum: number; pageSize: number }>({
   pageNum: 1,
   pageSize: 10,
   userId: undefined,
@@ -509,7 +518,7 @@ const queryParams = reactive({
 })
 
 /** 缩略显示授权标识 */
-function short(value) {
+function short(value: string | null | undefined) {
   if (!value) {
     return '—'
   }
@@ -517,7 +526,8 @@ function short(value) {
 }
 
 /** 获取授权状态名称 */
-function statusText(value) {
+function statusText(value?: AuthorizationStatus) {
+  if (!value) return t('oauth:shared.unknownStatus')
   return (
     {
       get active() {
@@ -534,8 +544,9 @@ function statusText(value) {
 }
 
 /** 获取授权状态标签类型 */
-function statusType(value) {
-  return { active: 'success', revoked: 'danger', expired: 'info' }[value] || 'info'
+function statusType(value?: AuthorizationStatus): TagProps['type'] {
+  const types = { active: 'success', revoked: 'danger', expired: 'info' } as const
+  return value ? types[value] : 'info'
 }
 
 /** 查询用户授权列表 */
@@ -559,12 +570,12 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm('queryRef')
+  queryRef.value?.resetFields()
   handleQuery()
 }
 
 /** 打开授权撤销对话框 */
-function openRevoke(row) {
+function openRevoke(row?: Grant) {
   const targets = row ? [row] : selected.value
   revokeIds.value = targets.map((item) => item.grantId)
   revokeTargetCount.value = new Set(targets.map((item) => `${item.userId}:${item.clientId}`)).size
@@ -579,7 +590,7 @@ async function revoke() {
     await revokeOAuthGrants(revokeIds.value.join(','), {
       reason: reason.value.trim(),
     })
-    proxy.$modal.msgSuccess(t('oauth:grant.grantRevoked'))
+    modal.msgSuccess(t('oauth:grant.grantRevoked'))
     revokeOpen.value = false
     await getList()
   } finally {
@@ -588,7 +599,7 @@ async function revoke() {
 }
 
 /** 打开用户应用访问控制对话框 */
-function openAccess(row) {
+function openAccess(row: Grant) {
   accessTarget.value = row
   accessBlocked.value = row.accessStatus !== 'blocked'
   accessReason.value = ''
@@ -597,13 +608,15 @@ function openAccess(row) {
 
 /** 保存访问策略并刷新授权状态 */
 async function saveAccess() {
+  const target = accessTarget.value
+  if (target?.userId == null) return
   savingAccess.value = true
   try {
-    await setOAuthClientAccess(accessTarget.value.userId, accessTarget.value.clientId, {
+    await setOAuthClientAccess(target.userId, target.clientId, {
       blocked: accessBlocked.value,
       reason: accessReason.value.trim(),
     })
-    proxy.$modal.msgSuccess(
+    modal.msgSuccess(
       accessBlocked.value
         ? t('oauth:grant.accessToThisApplicationHasBeenBlocked')
         : t('oauth:grant.restrictionRemovedGrantConsentAgain')
@@ -616,7 +629,7 @@ async function saveAccess() {
 }
 
 /** 查询并展示授权详情 */
-async function showDetail(row) {
+async function showDetail(row: Grant) {
   const response = await getOAuthGrant(row.grantId)
   detail.value = response.data
   detailOpen.value = true

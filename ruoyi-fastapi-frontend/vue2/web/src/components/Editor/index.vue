@@ -10,7 +10,7 @@
       :headers="headers"
       style="display: none"
       ref="upload"
-      v-if="this.type == 'url'"
+      v-if="type == 'url'"
     >
     </el-upload>
     <div
@@ -21,7 +21,8 @@
   </div>
 </template>
 
-<script>
+<script lang="ts">
+import Vue, { defineComponent, markRaw } from 'vue'
 import { t } from '@/i18n/adapter'
 import { i18n } from '@/i18n'
 
@@ -32,7 +33,7 @@ import 'quill/dist/quill.snow.css'
 import 'quill/dist/quill.bubble.css'
 import { getToken } from '@/utils/auth'
 
-export default {
+export default defineComponent({
   name: 'Editor',
   props: {
     /* 编辑器的内容 */
@@ -69,12 +70,12 @@ export default {
   data() {
     return {
       uploadUrl: process.env.VUE_APP_BASE_API + '/common/upload', // 上传的图片服务器地址
-      Quill: null,
+      Quill: null as Quill | null,
       currentValue: '',
       options: {
         theme: 'snow',
         bounds: document.body,
-        debug: 'warn',
+        debug: 'warn' as const,
         modules: {
           // 工具栏配置
           toolbar: [
@@ -124,7 +125,7 @@ export default {
       }
     },
     styles() {
-      let style = {}
+      let style: { minHeight?: string; height?: string } = {}
       if (this.minHeight) {
         style.minHeight = `${this.minHeight}px`
       }
@@ -139,7 +140,7 @@ export default {
       if (this.Quill) this.Quill.root.dataset.placeholder = t('common:contentPlaceholder')
     },
     value: {
-      handler(val) {
+      handler(val: string | null) {
         if (val !== this.currentValue) {
           this.currentValue = val === null ? '' : val
           if (this.Quill) {
@@ -159,24 +160,28 @@ export default {
   methods: {
     init() {
       const editor = this.$refs.editor
-      this.Quill = new Quill(editor, this.options)
+      if (!(editor instanceof HTMLElement)) return
+      const quill = (this.Quill = markRaw(new Quill(editor, this.options)))
       // 如果设置了上传地址则自定义图片上传事件
       if (this.type == 'url') {
-        let toolbar = this.Quill.getModule('toolbar')
+        const toolbar = quill.getModule('toolbar') as {
+          addHandler(name: string, fn: (value: boolean) => void): void
+        }
         toolbar.addHandler('image', (value) => {
           if (value) {
-            this.$refs.upload.$children[0].$refs.input.click()
+            ;(this.$refs.upload as Vue & { $el: HTMLElement }).$el
+              .querySelector<HTMLInputElement>('input[type=file]')
+              ?.click()
           } else {
-            this.quill.format('image', false)
+            quill.format('image', false)
           }
         })
         this.Quill.root.addEventListener('paste', this.handlePasteCapture, true)
       }
       this.Quill.clipboard.dangerouslyPasteHTML(this.currentValue)
       this.Quill.on('text-change', (delta, oldDelta, source) => {
-        const html = this.$refs.editor.children[0].innerHTML
-        const text = this.Quill.getText()
-        const quill = this.Quill
+        const html = quill.root.innerHTML
+        const text = quill.getText()
         this.currentValue = html
         this.$emit('input', html)
         this.$emit('on-change', { html, text, quill })
@@ -192,7 +197,7 @@ export default {
       })
     },
     // 上传前校检格式和大小
-    handleBeforeUpload(file) {
+    handleBeforeUpload(file: File) {
       const type = ['image/jpeg', 'image/jpg', 'image/png', 'image/svg']
       const isJPG = type.includes(file.type)
       // 检验文件格式
@@ -212,13 +217,14 @@ export default {
       }
       return true
     },
-    handleUploadSuccess(res, file) {
+    handleUploadSuccess(res: { code: number; fileName: string }) {
       // 如果上传成功
       if (res.code == 200) {
         // 获取富文本组件实例
         let quill = this.Quill
         // 获取光标所在位置
-        let length = quill.getSelection().index
+        if (!quill) return
+        const length = quill.getSelection()?.index ?? quill.getLength()
         // 插入图片  res.url为服务器返回的图片地址
         quill.insertEmbed(length, 'image', process.env.VUE_APP_BASE_API + res.fileName)
         // 调整光标到最后
@@ -231,20 +237,20 @@ export default {
       this.$message.error(t('file:interface.failedToInsertImage'))
     },
     // 复制粘贴图片处理
-    handlePasteCapture(e) {
-      const clipboard = e.clipboardData || window.clipboardData
+    handlePasteCapture(e: ClipboardEvent) {
+      const clipboard = e.clipboardData
       if (clipboard && clipboard.items) {
         for (let i = 0; i < clipboard.items.length; i++) {
           const item = clipboard.items[i]
           if (item.type.indexOf('image') !== -1) {
             e.preventDefault()
             const file = item.getAsFile()
-            this.insertImage(file)
+            if (file) this.insertImage(file)
           }
         }
       }
     },
-    insertImage(file) {
+    insertImage(file: File) {
       const formData = new FormData()
       formData.append('file', file)
       axios
@@ -260,7 +266,7 @@ export default {
         })
     },
   },
-}
+})
 </script>
 
 <style>

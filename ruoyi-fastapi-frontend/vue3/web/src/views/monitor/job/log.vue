@@ -259,39 +259,36 @@
   </div>
 </template>
 
-<script setup name="JobLog">
+<script setup lang="ts" name="JobLog">
+import type { JobLog, JobLogPageQuery } from '@/types/api/monitor/job.types'
 import { t } from '@/i18n/adapter'
 import { getDisplayTimezone } from '@/utils/time'
-import JobDetail from './detail'
+import JobDetail from './detail.vue'
 import { listJobLog, delJobLog, cleanJobLog } from '@/api/monitor/jobLog'
 
-const { proxy } = getCurrentInstance()
+const proxy = getCurrentInstance()!.proxy!
 const { sys_common_status } = proxy.useDict('sys_common_status')
 
-const jobLogList = ref([])
+const jobLogList = ref<JobLog[]>([])
 const open = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
-const ids = ref([])
+const ids = ref<number[]>([])
 const multiple = ref(true)
 const total = ref(0)
-const dateRange = ref([])
+const dateRange = ref<[string, string] | []>([])
 const route = useRoute()
 
-const data = reactive({
-  form: {},
-  queryParams: {
-    pageNum: 1,
-    pageSize: 10,
-    jobId: undefined,
-    executionId: undefined,
-    jobName: undefined,
-    jobGroup: undefined,
-    status: undefined,
-  },
+const form = ref<JobLog>({})
+const queryParams = ref<JobLogPageQuery>({
+  pageNum: 1,
+  pageSize: 10,
+  jobId: undefined,
+  executionId: undefined,
+  jobName: undefined,
+  jobGroup: undefined,
+  status: undefined,
 })
-
-const { queryParams, form, rules } = toRefs(data)
 
 /** 查询调度日志列表 */
 function getList() {
@@ -327,17 +324,17 @@ function resetQuery() {
   handleQuery()
 }
 // 多选框选中数据
-function handleSelectionChange(selection) {
-  ids.value = selection.map((item) => item.jobLogId)
+function handleSelectionChange(selection: JobLog[]) {
+  ids.value = selection.map((item) => item.jobLogId).filter((id): id is number => id != null)
   multiple.value = !selection.length
 }
 /** 详细按钮操作 */
-function handleView(row) {
+function handleView(row: JobLog) {
   open.value = true
   form.value = row
 }
 /** 删除按钮操作 */
-function handleDelete(row) {
+function handleDelete() {
   proxy.$modal
     .confirm(t('system:confirmation.deleteIds', { ids: ids.value }))
     .then(function () {
@@ -380,10 +377,10 @@ function handleExport() {
 
 // 使用稳定编号查询，任务改名或删除后仍能查看执行日志。
 watch(
-  () => [route.params.jobId, route.query.executionId],
+  () => [route.params.jobId, route.query.executionId] as const,
   ([jobId, executionId]) => {
-    queryParams.value.jobId = jobId && jobId != 0 ? jobId : undefined
-    queryParams.value.executionId = executionId || undefined
+    queryParams.value.jobId = typeof jobId === 'string' && jobId !== '0' ? jobId : undefined
+    queryParams.value.executionId = typeof executionId === 'string' ? executionId : undefined
     queryParams.value.jobName = undefined
     queryParams.value.jobGroup = undefined
     handleQuery()

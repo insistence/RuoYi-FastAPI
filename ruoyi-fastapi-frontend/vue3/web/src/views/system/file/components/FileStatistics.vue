@@ -105,18 +105,14 @@
   </section>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type { FileStats } from '@/types/api/system/file.types'
 import { DataLine, Files, FolderOpened, Key, Lock, Timer } from '@element-plus/icons-vue'
 import { formatFileSize } from './fileFormatters'
 
-const props = defineProps({
-  stats: {
-    type: Object,
-    required: true,
-  },
-})
+const props = defineProps<{ stats: FileStats }>()
 
-function formatPercentage(size) {
+function formatPercentage(size: number | null | undefined) {
   const totalSize = Number(props.stats.totalSize || 0)
   if (!totalSize) return '0%'
   const percentage = (Number(size || 0) / totalSize) * 100

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { checkAuthCenterAccess } from '../../src/utils/authCenterAccess.js'
+import { checkAuthCenterAccess } from '../../src/utils/authCenterAccess.ts'
 
 const route = {
   path: '/auth-center/login',

@@ -26,7 +26,7 @@ class PluginVue3FrontendScaffoldTemplateBuilder(PluginFrontendApiScaffoldTemplat
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {{ t }} from '../i18n'
 </script>
 """
@@ -56,12 +56,14 @@ import {{ t }} from '../i18n'
     <el-table v-loading=\"loading\" :data=\"itemList\" border>
       <el-table-column :label=\"t('plugin.{plugin_id}:id')\" prop=\"itemId\" width=\"90\" align=\"center\" />
       <el-table-column :label=\"t('plugin.{plugin_id}:name')\" prop=\"itemName\" min-width=\"180\" />
+      <!-- @vue-generic {{PluginItem}} -->
       <el-table-column :label=\"t('plugin.{plugin_id}:status')\" prop=\"status\" width=\"90\" align=\"center\">
         <template #default=\"scope\">
           <el-tag :type=\"scope.row.status === '0' ? 'success' : 'info'\">{{{{ scope.row.status === '0' ? t('plugin.{plugin_id}:enabled') : t('plugin.{plugin_id}:disabled') }}}}</el-tag>
         </template>
       </el-table-column>
       <el-table-column :label=\"t('plugin.{plugin_id}:remark')\" prop=\"remark\" min-width=\"220\" />
+      <!-- @vue-generic {{PluginItem}} -->
       <el-table-column :label=\"t('plugin.{plugin_id}:actions')\" width=\"150\" align=\"center\">
         <template #default=\"scope\">
           <el-button link type=\"primary\" icon=\"Edit\" @click=\"handleUpdate(scope.row)\">{{{{ t('plugin.{plugin_id}:edit') }}}}</el-button>
@@ -76,7 +78,7 @@ import {{ t }} from '../i18n'
           <el-input v-model=\"form.itemName\" :placeholder=\"t('plugin.{plugin_id}:namePlaceholder')\" />
         </el-form-item>
         <el-form-item :label=\"t('plugin.{plugin_id}:status')\" prop=\"status\">
-          <el-radio-group v-model=\"form.status\">
+          <el-radio-group :model-value="form.status" @update:model-value="form.status = $event === '1' ? '1' : '0'">
             <el-radio label=\"0\">{{{{ t('plugin.{plugin_id}:enabled') }}}}</el-radio>
             <el-radio label=\"1\">{{{{ t('plugin.{plugin_id}:disabled') }}}}</el-radio>
           </el-radio-group>
@@ -95,9 +97,13 @@ import {{ t }} from '../i18n'
   </div>
 </template>
 
-<script setup name=\"{class_name}Plugin\">
+<script setup lang="ts" name=\"{class_name}Plugin\">
 import {{ t }} from '../i18n'
-import {{ localeState }} from '@/i18n/adapter'
+import type {{ FormInstance }} from 'element-plus'
+import type {{ ItemForm, PluginItem }} from '../api/{plugin_id}.types'
+import {{ computed, reactive, ref }} from 'vue'
+import {{ useLocaleForm }} from '@/composables/useLocaleForm'
+import modal from '@/plugins/modal'
 import {{
   add{class_name}Item,
   del{class_name}Item,
@@ -105,15 +111,16 @@ import {{
   update{class_name}Item
 }} from '../api/{plugin_id}'
 
-const {{ proxy }} = getCurrentInstance()
+const itemRef = ref<FormInstance>()
+useLocaleForm(itemRef)
 
 const loading = ref(false)
 const open = ref(false)
-const itemList = ref([])
+const itemList = ref<PluginItem[]>([])
 const queryParams = reactive({{
   keyword: ''
 }})
-const form = reactive({{
+const form = reactive<ItemForm & {{ itemId?: number }}>({{
   itemId: undefined,
   itemName: '',
   status: '0',
@@ -125,10 +132,6 @@ const dialogTitle = computed(() => form.itemId
 const rules = computed(() => ({{
   itemName: [{{ required: true, message: t('plugin.{plugin_id}:nameRequired'), trigger: 'blur' }}]
 }}))
-watch(() => localeState.locale, () => {{
-  const fields = (proxy.$refs.itemRef?.fields || []).filter(field => field.validateState === 'error').map(field => field.prop)
-  nextTick(() => {{ if (fields.length) proxy.$refs.itemRef?.validateField(fields, () => {{}}) }})
-}})
 
 function resetForm() {{
   form.itemId = undefined
@@ -140,8 +143,7 @@ function resetForm() {{
 function getList() {{
   loading.value = true
   list{class_name}Items(queryParams).then(response => {{
-    const data = response.data || response
-    itemList.value = data.rows || []
+    itemList.value = response.rows
   }}).finally(() => {{
     loading.value = false
   }})
@@ -157,7 +159,7 @@ function handleAdd() {{
   open.value = true
 }}
 
-function handleUpdate(row) {{
+function handleUpdate(row: PluginItem) {{
   resetForm()
   form.itemId = row.itemId
   form.itemName = row.itemName
@@ -167,24 +169,24 @@ function handleUpdate(row) {{
 }}
 
 function submitForm() {{
-  proxy.$refs.itemRef.validate(valid => {{
+  itemRef.value?.validate(valid => {{
     if (!valid) {{
       return
     }}
     const request = form.itemId ? update{class_name}Item(form.itemId, form) : add{class_name}Item(form)
     request.then(() => {{
-      proxy.$modal.msgSuccess(t('plugin.{plugin_id}:saved'))
+      modal.msgSuccess(t('plugin.{plugin_id}:saved'))
       open.value = false
       getList()
     }})
   }})
 }}
 
-function handleDelete(row) {{
-  proxy.$modal.confirm(t('plugin.{plugin_id}:deleteConfirm', {{ name: row.itemName }})).then(function () {{
+function handleDelete(row: PluginItem) {{
+  modal.confirm(t('plugin.{plugin_id}:deleteConfirm', {{ name: row.itemName }})).then(function () {{
     return del{class_name}Item(row.itemId)
   }}).then(() => {{
-    proxy.$modal.msgSuccess(t('plugin.{plugin_id}:deleted'))
+    modal.msgSuccess(t('plugin.{plugin_id}:deleted'))
     getList()
   }})
 }}
@@ -233,7 +235,7 @@ import {{ existsSync }} from 'node:fs'
 import {{ dirname, resolve }} from 'node:path'
 import {{ fileURLToPath }} from 'node:url'
 
-import {{ resolvePluginViewPath }} from '../../../src/utils/pluginViewResolver.js'
+import {{ resolvePluginViewPath }} from '../../../src/utils/pluginViewResolver.ts'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -247,28 +249,8 @@ console.log('{plugin_id} plugin frontend tests passed')
 """
 
 
-class PluginFrontendScaffoldTemplateBuilder:
+class PluginFrontendScaffoldTemplateBuilder(PluginFrontendApiScaffoldTemplateBuilder):
     """根据目标前端框架分派已实现的插件源码模板。"""
-
-    @staticmethod
-    def build_api(plugin_id: str) -> str:
-        """
-        生成插件前端的 API 访问模块。
-
-        :param plugin_id: 插件清单中的唯一标识
-        :return: 插件前端的 API 访问模块
-        """
-        return PluginFrontendApiScaffoldTemplateBuilder.build_api(plugin_id)
-
-    @staticmethod
-    def build_crud_api(plugin_id: str) -> str:
-        """
-        生成插件前端的增删改查请求函数。
-
-        :param plugin_id: 插件清单中的唯一标识
-        :return: 插件前端的增删改查请求函数
-        """
-        return PluginFrontendApiScaffoldTemplateBuilder.build_crud_api(plugin_id)
 
     @classmethod
     def view_filename(cls, frontend_framework: FrontendFramework = 'vue3') -> str:
@@ -279,7 +261,7 @@ class PluginFrontendScaffoldTemplateBuilder:
         :return: 该宿主加载的页面文件名
         """
         cls._resolve_builder(frontend_framework)
-        return 'index.jsx' if frontend_framework == 'react' else 'index.vue'
+        return 'index.tsx' if frontend_framework == 'react' else 'index.vue'
 
     @classmethod
     def build_view(cls, plugin_id: str, frontend_framework: FrontendFramework = 'vue3') -> str:

@@ -1,16 +1,18 @@
+from collections.abc import Callable
 from datetime import UTC, datetime
 from inspect import unwrap
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
-from fastapi import Request
+from fastapi import APIRouter, Request
 from fastapi.routing import APIRoute
+from httpx import AsyncClient
 
 from exceptions.exception import ServiceException
 from module_identity.controller.oidc_key_controller import (
     activate_oidc_key,
     delete_oidc_key,
-    list_oidc_keys,
     oidc_key_controller,
     retire_oidc_key,
 )
@@ -124,36 +126,28 @@ async def test_key_activation_returns_clear_message_before_publication(monkeypat
 
 
 @pytest.mark.asyncio
-async def test_key_list_exposes_only_safe_enabled_capability(monkeypatch: pytest.MonkeyPatch) -> None:
-    """密钥列表向管理页暴露启用能力，但不阻断 OIDC 关闭时的引导。"""
-
-    async def list_page(*args: object, **kwargs: object) -> tuple[list[object], int]:
-        """
-        提供分页查询的测试结果。
-
-        :param args: 传给被调用对象的位置参数
-        :param kwargs: 传给被调用对象的关键字参数
-        :return: 分页查询的测试结果
-        """
-        return [], 0
-
+@pytest.mark.parametrize('fields', [('pageNum', 'pageSize'), ('page_num', 'page_size')])
+async def test_key_list_uses_requested_page_and_exposes_readiness(
+    fields: tuple[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    oauth_management_client: Callable[[APIRouter, object, object], AsyncClient],
+) -> None:
+    """使用前端或旧版分页参数时，列表都返回指定页和公开的就绪状态。"""
+    session = RecordingSession()
+    total = 35
+    list_page = AsyncMock(return_value=([], total))
     monkeypatch.setattr(OidcKeyManagementService, 'list_page', list_page)
     monkeypatch.setattr(
         OidcRuntimeService,
         'inspect_readiness',
-        lambda db: _async_readiness(OidcReadiness(False, False, 'disabled', datetime.now(UTC))),
+        AsyncMock(return_value=OidcReadiness(False, False, 'disabled', datetime.now(UTC))),
     )
-    response = await list_oidc_keys(RecordingSession())
-    assert b'"enabled":false' in response.body
-    assert b'"ready":false' in response.body
-    assert b'private_key' not in response.body
+    async with oauth_management_client(oidc_key_controller, session, _user()) as client:
+        response = await client.get('/system/oauth/key/list', params={fields[0]: 3, fields[1]: 15})
 
-
-async def _async_readiness(value: OidcReadiness) -> OidcReadiness:
-    """
-    返回可注入控制器的异步就绪状态。
-
-    :param value: OIDC 协议运行时就绪快照
-    :return: OIDC 协议运行时就绪快照
-    """
-    return value
+    list_page.assert_awaited_once_with(session, None, 3, 15)
+    payload = response.json()
+    assert payload['rows'] == [] and payload['total'] == total
+    assert payload['enabled'] is False and payload['ready'] is False
+    assert payload['readinessReason'] == 'disabled' and payload['readinessCheckedAt'].endswith('Z')
+    assert 'private_key' not in response.text

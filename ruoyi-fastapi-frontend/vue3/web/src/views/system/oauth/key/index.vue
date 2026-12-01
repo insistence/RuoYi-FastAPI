@@ -162,6 +162,7 @@
             </div>
           </template>
         </el-table-column>
+        <!-- @vue-generic {OidcKeyView} -->
         <el-table-column
           :label="$t('oauth:key.next')"
           min-width="220"
@@ -173,6 +174,7 @@
             </div>
           </template>
         </el-table-column>
+        <!-- @vue-generic {OidcKeyView} -->
         <el-table-column
           :label="$t('system:actions')"
           fixed="right"
@@ -368,7 +370,12 @@
   </div>
 </template>
 
-<script setup name="OAuthKey">
+<script setup lang="ts" name="OAuthKey">
+import { computed, nextTick, reactive, ref, useTemplateRef } from 'vue'
+import type { FormInstance, FormItemRule, FormRules, TagProps } from 'element-plus'
+import type { OidcKeyRotate, OidcKeyView } from '@/types/api/system/oauthSession.types'
+import type { Jwk } from '@/types/api/system/oauthTypes.types'
+import modal from '@/plugins/modal'
 import { t } from '@/i18n/adapter'
 import { useLocaleForm } from '@/composables/useLocaleForm'
 import {
@@ -381,12 +388,12 @@ import {
 import FieldLabel from '@/components/OAuthWorkspace/FieldLabel.vue'
 import PageFrame from '@/components/OAuthWorkspace/PageFrame.vue'
 import { parseTime } from '@/utils/ruoyi'
-import BusinessDateTimePicker from '@/components/BusinessDateTimePicker'
+import BusinessDateTimePicker from '@/components/BusinessDateTimePicker/index.vue'
 import { serializeTimeFieldsForSubmit } from '@/utils/time'
 
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.formRef))
-const rows = ref([])
+const formRef = useTemplateRef<FormInstance>('formRef')
+useLocaleForm(formRef)
+const rows = ref<OidcKeyView[]>([])
 const total = ref(0)
 const enabled = ref(true)
 const ready = ref(false)
@@ -394,7 +401,8 @@ const loading = ref(false)
 const saving = ref(false)
 const open = ref(false)
 const query = reactive({ pageNum: 1, pageSize: 10 })
-const form = reactive({
+type RotationForm = Omit<OidcKeyRotate, 'publishAt'> & { publishAt: string | null }
+const form = reactive<RotationForm>({
   alg: 'RS256',
   kid: '',
   publishAt: '',
@@ -444,14 +452,18 @@ const nextKey = computed(
       )[0]
 )
 
-const validateActivationTime = (_rule, value, callback) => {
+const validateActivationTime: NonNullable<FormItemRule['validator']> = (
+  _rule,
+  value: unknown,
+  callback
+) => {
   if (!value) {
     return callback(new Error(t('oauth:key.chooseASigningStartTime')))
   }
   callback()
 }
 
-const rules = {
+const rules: FormRules<RotationForm> = {
   kid: [
     {
       required: true,
@@ -481,7 +493,7 @@ const rules = {
 }
 
 /** 获取签名密钥状态名称 */
-function statusText(value) {
+function statusText(value: OidcKeyView['status']) {
   return (
     {
       get pending() {
@@ -504,20 +516,22 @@ function statusText(value) {
 }
 
 /** 获取签名密钥状态标签类型 */
-function statusType(value) {
+function statusType(value: OidcKeyView['status']): TagProps['type'] {
   return (
-    {
-      pending: 'primary',
-      active: 'success',
-      retiring: 'warning',
-      retired: 'info',
-      compromised: 'danger',
-    }[value] || 'info'
+    (
+      {
+        pending: 'primary',
+        active: 'success',
+        retiring: 'warning',
+        retired: 'info',
+        compromised: 'danger',
+      } as const
+    )[value] || 'info'
   )
 }
 
 /** 获取密钥当前承担的签名或验证用途 */
-function roleText(value) {
+function roleText(value: OidcKeyView['status']) {
   return (
     {
       get pending() {
@@ -540,7 +554,7 @@ function roleText(value) {
 }
 
 /** 缩略显示RSA公钥模数 */
-function publicFingerprint(jwk) {
+function publicFingerprint(jwk?: Jwk | null) {
   if (!jwk?.n) {
     return t('oauth:key.publicFingerprintUnavailable')
   }
@@ -548,7 +562,7 @@ function publicFingerprint(jwk) {
 }
 
 /** 获取密钥后续处理计划 */
-function nextActionText(row) {
+function nextActionText(row: OidcKeyView) {
   return (
     {
       get pending() {
@@ -571,7 +585,7 @@ function nextActionText(row) {
 }
 
 /** 显示密钥后续操作的时间条件 */
-function nextActionTime(row) {
+function nextActionTime(row: OidcKeyView) {
   if (row.status === 'pending') {
     return parseTime(row.signingStartAt) || t('oauth:key.manualActivationRequired')
   }
@@ -587,7 +601,7 @@ function nextActionTime(row) {
 }
 
 /** 检查密钥是否已到允许启用的公开时间 */
-function activationDisabledReason(row) {
+function activationDisabledReason(row: OidcKeyView) {
   const publishAt = new Date(row.publishAt).getTime()
   if (!Number.isFinite(publishAt)) {
     return t('oauth:key.invalidPublicKeyPublicationTimeRefreshTheListAndTry')
@@ -624,24 +638,24 @@ function openRotation() {
     remark: '',
   })
   open.value = true
-  nextTick(() => proxy.$refs.formRef?.clearValidate())
+  nextTick(() => formRef.value?.clearValidate())
 }
 
 /** 校验时间并提交密钥轮换计划 */
 async function rotate() {
-  await proxy.$refs.formRef.validate()
+  if (!formRef.value || !(await formRef.value.validate())) return
   const payload = await serializeTimeFieldsForSubmit(form, ['publishAt', 'activateAt'])
-  if (!payload) {
+  if (!payload?.publishAt) {
     return
   }
   if (payload.activateAt && new Date(payload.activateAt) < new Date(payload.publishAt)) {
-    proxy.$modal.msgError(t('oauth:key.signingCannotStartBeforePublicKeyPublication'))
+    modal.msgError(t('oauth:key.signingCannotStartBeforePublicKeyPublication'))
     return
   }
   saving.value = true
   try {
-    await rotateOidcKey(payload)
-    proxy.$modal.msgSuccess(t('oauth:key.rotationScheduledTheNewPublicKeyWillBePublishedFirst'))
+    await rotateOidcKey({ ...payload, publishAt: payload.publishAt })
+    modal.msgSuccess(t('oauth:key.rotationScheduledTheNewPublicKeyWillBePublishedFirst'))
     open.value = false
     await getList()
   } finally {
@@ -650,47 +664,47 @@ async function rotate() {
 }
 
 /** 确认后启用签名密钥 */
-async function activate(row) {
+async function activate(row: OidcKeyView) {
   const disabledReason = activationDisabledReason(row)
   if (disabledReason) {
-    proxy.$modal.msgWarning(disabledReason)
+    modal.msgWarning(disabledReason)
     return
   }
-  const signingStartAt = new Date(row.signingStartAt).getTime()
+  const signingStartAt = new Date(row.signingStartAt ?? '').getTime()
   const scheduleNotice =
     Number.isFinite(signingStartAt) && signingStartAt > Date.now()
       ? t('oauth:key.thisKeyWasScheduledToBeginSigningAtValueThis', {
           arg0: parseTime(row.signingStartAt),
         })
       : t('oauth:key.itWillImmediatelyTakeOverIssuanceOfNewCredentials')
-  await proxy.$modal.confirm(
+  await modal.confirm(
     t('oauth:key.startUsingKeyValueValueTheCurrentSigningKeyWillEnter', {
       kid: row.kid,
       scheduleNotice,
     })
   )
   await activateOidcKey(row.kid)
-  proxy.$modal.msgSuccess(t('oauth:key.theNewSigningKeyIsActive'))
+  modal.msgSuccess(t('oauth:key.theNewSigningKeyIsActive'))
   await getList()
 }
 
 /** 停止使用密钥签发新令牌 */
-async function retire(row) {
-  await proxy.$modal.confirm(
+async function retire(row: OidcKeyView) {
+  await modal.confirm(
     t('oauth:key.stopIssuingNewCredentialsWithKeyValueItsPublicKey', { kid: row.kid })
   )
   await retireOidcKey(row.kid)
-  proxy.$modal.msgSuccess(t('oauth:key.theKeyHasStoppedSigningAndIsNowUsedOnly'))
+  modal.msgSuccess(t('oauth:key.theKeyHasStoppedSigningAndIsNowUsedOnly'))
   await getList()
 }
 
 /** 删除按钮操作 */
-async function handleDelete(row) {
-  await proxy.$modal.confirm(
+async function handleDelete(row: OidcKeyView) {
+  await modal.confirm(
     t('oauth:key.deleteTheRecordForKeyValueMakeSureAllCredentials', { kid: row.kid })
   )
   await deleteOidcKey(row.kid)
-  proxy.$modal.msgSuccess(t('oauth:key.keyRecordDeleted'))
+  modal.msgSuccess(t('oauth:key.keyRecordDeleted'))
   await getList()
 }
 

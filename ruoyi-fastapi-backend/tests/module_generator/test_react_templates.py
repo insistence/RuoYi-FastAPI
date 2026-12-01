@@ -21,11 +21,12 @@ def test_react_templates_render_all_business_files(db_type: str, category: str) 
     assert '' not in files
     assert len(files) == len(rendered)
     assert {name for name in files if name.startswith('frontend/')} == {
-        'frontend/src/api/test/item.js',
-        'frontend/src/views/test/item/index.jsx',
-        'frontend/src/views/test/item/view.jsx',
+        'frontend/src/api/test/item.ts',
+        'frontend/src/types/api/test/item.types.ts',
+        'frontend/src/views/test/item/index.tsx',
+        'frontend/src/views/test/item/view.tsx',
     }
-    page = files['frontend/src/views/test/item/index.jsx']
+    page = files['frontend/src/views/test/item/index.tsx']
     assert 'serializeTimeFieldsForSubmit' in page
     assert 'prepareTimeFields' in page
     assert 'BusinessDateTimePicker' in page
@@ -79,13 +80,13 @@ def test_react_preview_preserves_unicode_and_safe_string_literals(category: str,
     values = json.loads(resource)
     assert values['fields']['itemName']['label'] == label
     label_key = f'{namespace}:fields.itemName.label'
-    sources = {name: content for name, content in files.items() if name.endswith('.jsx')}
-    assert {Path(name).name for name in sources} == {'index.jsx', 'view.jsx'}
+    sources = {name: content for name, content in files.items() if name.endswith('.tsx')}
+    assert {Path(name).name for name in sources} == {'index.tsx', 'view.tsx'}
     for name, rendered in sources.items():
-        # 预览和下载的 JSX 引用语言资源，避免将用户标签嵌入源码或原始 HTML。
+        # 预览和下载的 TSX 引用语言资源，避免将用户标签嵌入源码或原始 HTML。
         assert f"t('{label_key}')" in rendered
         assert '<标签>' not in rendered
-        if category == 'sub' and not name.endswith('/view.jsx'):
+        if category == 'sub' and not name.endswith('/view.tsx'):
             assert table.sub_table is not None and table.sub_table.columns
             child = table.sub_table.columns[2]
             child_key = f'{namespace}:subfields.{table.sub_table.business_name}.{child.python_field}.label'
@@ -108,7 +109,7 @@ const load = createRequire(process.argv[1] + '/package.json');
 const specimen = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 (async () => {
   for (const [name, source] of Object.entries(specimen.sources)) {
-    await load('vite').transformWithOxc(source, name, {lang:'jsx'});
+    await load('vite').transformWithOxc(source, name, {lang:'tsx'});
   }
   const engine = load('i18next').createInstance();
   await engine.init({lng:'zh-CN', defaultNS:specimen.namespace, initAsync:false,

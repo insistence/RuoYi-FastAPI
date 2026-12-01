@@ -43,7 +43,7 @@
         <el-tree-select
           v-model="form.deptId"
           :data="deptOptions"
-          :props="{ value: 'id', label: 'label', children: 'children' }"
+          :props="departmentTreeProps"
           value-key="id"
           :placeholder="$t('files:selectADepartmentLabel')"
           filterable
@@ -55,7 +55,8 @@
       </el-form-item>
       <el-form-item :label="$t('files:uploaderPermissions')">
         <el-switch
-          v-model="form.retainUploaderAccess"
+          :model-value="form.retainUploaderAccess"
+          @update:model-value="form.retainUploaderAccess = $event === true"
           :active-text="$t('files:retain')"
           :inactive-text="$t('files:remove')"
         />
@@ -96,23 +97,30 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import type {
+  FileInfoDisplay,
+  FileAclSubjectOption,
+  TransferFile,
+} from '@/types/api/system/file.types'
+import type { DeptTree } from '@/types/api/system/dept.types'
+import type { FormInstance } from 'element-plus'
 import { t } from '@/i18n/adapter'
 import { useLocaleForm } from '@/composables/useLocaleForm'
 import { getFileAclDeptTree, searchFileAclSubjects, transferFile } from '@/api/system/file'
 
-const emit = defineEmits(['refresh'])
-const { proxy } = getCurrentInstance()
-useLocaleForm(computed(() => proxy.$refs.formRef))
+const emit = defineEmits<{ refresh: [] }>()
+const proxy = getCurrentInstance()!.proxy!
+useLocaleForm(computed(() => formRef.value))
 const visible = ref(false)
 const saving = ref(false)
 const userLoading = ref(false)
 const fileIds = ref('')
 const fileName = ref('')
-const userOptions = ref([])
-const deptOptions = ref([])
-const formRef = ref()
-const form = reactive({
+const userOptions = ref<FileAclSubjectOption[]>([])
+const deptOptions = ref<DeptTree[]>([])
+const formRef = ref<FormInstance>()
+const form = reactive<Partial<TransferFile>>({
   ownerUserId: undefined,
   deptId: undefined,
   retainUploaderAccess: true,
@@ -148,7 +156,7 @@ const rules = {
   ],
 }
 
-function open(row, selectedIds) {
+function open(row: FileInfoDisplay | undefined, selectedIds: string[]) {
   const isSingle = row?.fileId
   fileIds.value = isSingle ? row.fileId : selectedIds.join(',')
   fileName.value = isSingle
@@ -169,7 +177,7 @@ function open(row, selectedIds) {
   searchUsers('')
 }
 
-function searchUsers(keyword) {
+function searchUsers(keyword: string) {
   userLoading.value = true
   searchFileAclSubjects({ subjectType: 'user', keyword })
     .then((response) => {
@@ -180,7 +188,7 @@ function searchUsers(keyword) {
     })
 }
 
-function handleUserChange(userId) {
+function handleUserChange(userId: number | undefined) {
   const targetUser = userOptions.value.find((item) => item.subjectId === userId)
   if (targetUser?.deptId) {
     form.deptId = targetUser.deptId
@@ -188,10 +196,11 @@ function handleUserChange(userId) {
 }
 
 function submit() {
-  formRef.value.validate((valid) => {
-    if (!valid) return
+  formRef.value?.validate((valid) => {
+    const { ownerUserId, deptId, reason } = form
+    if (!valid || ownerUserId == null || deptId == null || !reason) return
     saving.value = true
-    transferFile(fileIds.value, form)
+    transferFile(fileIds.value, { ...form, ownerUserId, deptId, reason })
       .then(() => {
         visible.value = false
         emit('refresh')
@@ -204,6 +213,7 @@ function submit() {
 }
 
 defineExpose({ open })
+const departmentTreeProps = { label: 'label', value: 'id', children: 'children' }
 </script>
 
 <style scoped>

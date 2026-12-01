@@ -244,7 +244,7 @@
           :active-text="$t('plugins:continueAfterFailure')"
           :inactive-text="$t('plugins:stopOnFailure')"
           class="mr12"
-          @update:model-value="emit('update:continueOnError', $event)"
+          @update:model-value="emit('update:continueOnError', $event === true)"
         />
         <el-button
           type="primary"
@@ -261,58 +261,41 @@
   </el-dialog>
 </template>
 
-<script setup name="PluginPlanDialog">
+<script setup lang="ts" name="PluginPlanDialog">
+import type {
+  normalizePluginBatchResponse,
+  normalizePluginPlanResponse,
+} from '@/utils/pluginPlanFormatter'
 import { t } from '@/i18n/adapter'
 import { computed } from 'vue'
 
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false,
-  },
-  title: {
-    type: String,
-    default: () => t('plugins:pluginDependencyPlan'),
-  },
-  planResult: {
-    type: Object,
-    required: true,
-  },
-  batchResult: {
-    type: Object,
-    required: true,
-  },
-  continueOnError: {
-    type: Boolean,
-    default: false,
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-  formatPluginOperation: {
-    type: Function,
-    required: true,
-  },
-  formatPluginIdsForDisplay: {
-    type: Function,
-    required: true,
-  },
-  formatPlanDependencies: {
-    type: Function,
-    required: true,
-  },
-  getPlanReadyTagType: {
-    type: Function,
-    required: true,
-  },
-  getPlanBlockerStatusLabel: {
-    type: Function,
-    required: true,
-  },
-})
+const props = withDefaults(
+  defineProps<{
+    modelValue?: boolean
+    title?: string
+    planResult: ReturnType<typeof normalizePluginPlanResponse>
+    batchResult: ReturnType<typeof normalizePluginBatchResponse>
+    continueOnError?: boolean
+    loading?: boolean
+    formatPluginOperation: (operation?: string | null) => string
+    formatPluginIdsForDisplay: (pluginIds: string[]) => string
+    formatPlanDependencies: (dependencies?: string[]) => string
+    getPlanReadyTagType: (ready?: boolean | null) => 'success' | 'danger'
+    getPlanBlockerStatusLabel: (status?: string | null) => string
+  }>(),
+  {
+    modelValue: false,
+    title: () => t('plugins:pluginDependencyPlan'),
+    continueOnError: false,
+    loading: false,
+  }
+)
 
-const emit = defineEmits(['update:modelValue', 'update:continueOnError', 'execute'])
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean]
+  'update:continueOnError': [value: boolean]
+  execute: []
+}>()
 
 const canExecuteBatchPlan = computed(() => {
   return props.planResult.ok && props.planResult.executablePluginIds.length > 0

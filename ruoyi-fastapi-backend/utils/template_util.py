@@ -1,4 +1,5 @@
 import json
+import keyword
 import os
 import re
 from typing import Any
@@ -9,7 +10,7 @@ from common.constant import GenConstant
 from config.env import DataBaseConfig
 from exceptions.exception import ServiceWarning
 from module_generator.entity.vo.gen_vo import GenTableColumnModel, GenTableModel
-from utils.common_util import CamelCaseUtil, SnakeCaseUtil
+from utils.common_util import CamelCaseUtil
 from utils.gen_i18n_util import GenI18nUtil
 from utils.gen_util import GenUtils
 from utils.string_util import StringUtil
@@ -37,10 +38,12 @@ class TemplateInitializer:
             )
             # 生成源码和预览时保留可读的 Unicode 标签。
             # tojson 仍会转义引号、反斜杠及 HTML 敏感字符。
-            env.policies['json.dumps_kwargs'] = {**env.policies['json.dumps_kwargs'], 'ensure_ascii': False}
+            json_options = env.policies['json.dumps_kwargs']
+            env.policies['json.dumps_kwargs'] = dict(json_options) if isinstance(json_options, dict) else {}
+            env.policies['json.dumps_kwargs']['ensure_ascii'] = False
             env.filters.update(
                 {
-                    'camel_to_snake': SnakeCaseUtil.camel_to_snake,
+                    'camel_to_snake': TemplateUtils.orm_field_name,
                     'snake_to_camel': CamelCaseUtil.snake_to_camel,
                     'get_sqlalchemy_type': TemplateUtils.get_sqlalchemy_type,
                     'model_field_label': TemplateUtils.model_field_label,
@@ -67,6 +70,31 @@ class TemplateUtils:
     BACKEND_PROJECT_PATH = 'backend'
     DEFAULT_PARENT_MENU_ID = '3'
     FORM_COL_SPAN_MAP = {2: '12', 3: '8'}
+
+    @staticmethod
+    def orm_field_name(field: str) -> str:
+        """
+        将前端字段转成可还原原始大小写的 ORM 属性名。
+
+        :param field: 小驼峰字段名，可包含连续大写字母
+        :return: 下划线分隔的 ORM 属性名
+        """
+        return re.sub(r'([A-Z])', r'_\1', field).lower()
+
+    @staticmethod
+    def has_json_fields(table: GenTableModel) -> bool:
+        """
+        检查主表及子表是否包含结构化 JSON 字段。
+
+        :param table: 生成表及其子表配置
+        :return: 是否需要生成 JSON 表单转换工具
+        """
+        return any(
+            (column.python_type or '').startswith(('dict', 'list'))
+            for source in (table, table.sub_table)
+            if source
+            for column in source.columns or []
+        )
 
     @classmethod
     def prepare_context(cls, gen_table: GenTableModel) -> dict[str, Any]:
@@ -101,6 +129,11 @@ class TemplateUtils:
         default_source_name = DataBaseConfig.db_default_source
         context = {
             'tplCategory': tpl_category,
+            'hasJsonFields': cls.has_json_fields(gen_table),
+            'hasJsonQueryFields': any(
+                column.query and (column.python_type or '').startswith(('dict', 'list'))
+                for column in gen_table.columns or []
+            ),
             'tableName': gen_table.table_name,
             'tableComment': gen_table.table_comment,
             'functionName': function_name or '【请填写功能名称】',
@@ -183,6 +216,31 @@ class TemplateUtils:
         return comment if re.search(r'[\u3400-\u9fff\U00020000-\U0002fa1f]', comment) else f'字段 {comment}'
 
     @classmethod
+    def validate_field_aliases(cls, table: GenTableModel) -> None:
+        """
+        校验生成模型和前端使用的业务字段名。
+
+        :param table: 生成表配置
+        :raises ServiceWarning: 配置的字段名不是有效标识符或在表内重复
+        """
+        fields: set[str] = set()
+        for column in table.columns or []:
+            name = column.python_field or ''
+            if not re.fullmatch(r'[a-z][A-Za-z0-9]*', name) or keyword.iskeyword(cls.orm_field_name(name)):
+                raise ServiceWarning(
+                    message=f'{table.table_name}.{column.column_name}: 无效的字段名 {name!r}',
+                    msg_key='generator.invalidFieldAlias',
+                    msg_params={'table': table.table_name, 'column': column.column_name, 'field': name},
+                )
+            if name in fields:
+                raise ServiceWarning(
+                    message=f'{table.table_name}: 字段名 {name!r} 重复',
+                    msg_key='generator.duplicateFieldAlias',
+                    msg_params={'table': table.table_name, 'field': name},
+                )
+            fields.add(name)
+
+    @classmethod
     def prepare_column_types(cls, gen_table: GenTableModel) -> None:
         """
         准备主表、子表及主键的 Python 类型和时间字段语义。
@@ -196,6 +254,7 @@ class TemplateUtils:
         for table in [gen_table, gen_table.sub_table]:
             if table is None:
                 continue
+            cls.validate_field_aliases(table)
             columns = list(table.columns or [])
             if table.pk_column is not None:
                 columns.append(table.pk_column)
@@ -216,6 +275,11 @@ class TemplateUtils:
                     column.python_type = semantics.python_type
                     column.vo_type = semantics.vo_type
                     column.html_type = semantics.control
+                elif (column.python_type or '').startswith(('dict', 'list')) or column.python_type == 'bool':
+                    # 结构化值和布尔值需要对应的编辑控件，表单中的复选字符串不能直接作为提交值。
+                    column.html_type = GenConstant.HTML_INPUT
+                elif column.html_type == GenConstant.HTML_CHECKBOX and column.python_type != 'str':
+                    column.html_type = GenConstant.HTML_SELECT
 
     @classmethod
     def set_extensions_context(cls, context: dict[str, Any], gen_table: GenTableModel) -> None:
@@ -248,9 +312,10 @@ class TemplateUtils:
         :param gen_table: 生成表的配置信息
         """
         params_obj = json.loads(gen_table.options or '{}')
-        context['treeCode'] = cls.get_tree_code(params_obj)
-        context['treeParentCode'] = cls.get_tree_parent_code(params_obj)
-        context['treeName'] = cls.get_tree_name(params_obj)
+        fields = {column.column_name: column.python_field for column in gen_table.columns or []}
+        for key in (GenConstant.TREE_CODE, GenConstant.TREE_PARENT_CODE, GenConstant.TREE_NAME):
+            column_name = params_obj.get(key) or ''
+            context[key] = fields.get(column_name) or cls.to_camel_case(column_name)
         context['expandColumn'] = cls.get_expand_column(gen_table)
 
     @classmethod
@@ -275,7 +340,10 @@ class TemplateUtils:
         context['subTableName'] = sub_table_name
         context['subTableFkName'] = sub_table_fk_name
         context['subTableFkClassName'] = sub_table_fk_class_name
-        context['subTableFkclassName'] = sub_table_fk_class_name[0].lower() + sub_table_fk_class_name[1:]
+        context['subTableFkclassName'] = next(
+            (column.python_field for column in sub_table.columns or [] if column.column_name == sub_table_fk_name),
+            cls.to_camel_case(sub_table_fk_name),
+        )
         context['subClassName'] = sub_class_name
         context['subclassName'] = sub_class_name.lower()
 
@@ -295,7 +363,7 @@ class TemplateUtils:
             use_web_type = 'vue/v3'
         elif tpl_web_type == 'react-antd':
             use_web_type = 'react'
-        extension = 'jsx' if tpl_web_type == 'react-antd' else 'vue'
+        extension = 'tsx' if tpl_web_type == 'react-antd' else 'vue'
         templates = [
             'python/controller.py.jinja2',
             'python/dao.py.jinja2',
@@ -303,8 +371,11 @@ class TemplateUtils:
             'python/service.py.jinja2',
             'python/vo.py.jinja2',
             'sql/sql.jinja2',
-            'js/api.js.jinja2',
+            'typescript/api.ts.jinja2',
+            'typescript/types.ts.jinja2',
         ]
+        if cls.has_json_fields(gen_table):
+            templates.append('typescript/fields.ts.jinja2')
         if tpl_category == GenConstant.TPL_CRUD:
             templates.append(f'{use_web_type}/index.{extension}.jinja2')
         elif tpl_category == GenConstant.TPL_TREE:
@@ -344,21 +415,19 @@ class TemplateUtils:
         vue_path = cls.FRONTEND_PROJECT_PATH
         python_path = f'{cls.BACKEND_PROJECT_PATH}/{package_name.replace(".", "/")}'
 
-        if 'controller.py.jinja2' in template:
-            return f'{python_path}/controller/{business_name}_controller.py'
-        if 'dao.py.jinja2' in template:
-            return f'{python_path}/dao/{business_name}_dao.py'
-        if 'do.py.jinja2' in template:
-            return f'{python_path}/entity/do/{business_name}_do.py'
-        if 'service.py.jinja2' in template:
-            return f'{python_path}/service/{business_name}_service.py'
-        if 'vo.py.jinja2' in template:
-            return f'{python_path}/entity/vo/{business_name}_vo.py'
+        module = template.rsplit('/', 1)[-1].removesuffix('.py.jinja2')
+        if module in {'controller', 'dao', 'do', 'service', 'vo'}:
+            directory = f'entity/{module}' if module in {'do', 'vo'} else module
+            return f'{python_path}/{directory}/{business_name}_{module}.py'
         if 'sql.jinja2' in template:
             return f'{cls.BACKEND_PROJECT_PATH}/sql/{business_name}_menu.sql'
-        if 'api.js.jinja2' in template:
-            return f'{vue_path}/api/{module_name}/{business_name}.js'
-        for extension in ('vue', 'jsx'):
+        if template == 'typescript/fields.ts.jinja2':
+            return f'{vue_path}/views/{module_name}/{business_name}/fields.ts'
+        if 'types.ts.jinja2' in template:
+            return f'{vue_path}/types/api/{module_name}/{business_name}.types.ts'
+        if 'api.ts.jinja2' in template:
+            return f'{vue_path}/api/{module_name}/{business_name}.ts'
+        for extension in ('vue', 'tsx'):
             if f'index.{extension}.jinja2' in template or f'index-tree.{extension}.jinja2' in template:
                 return f'{vue_path}/views/{module_name}/{business_name}/index.{extension}'
             if f'view.{extension}.jinja2' in template:
@@ -415,7 +484,9 @@ class TemplateUtils:
                     GenUtils.require_metadata(column.column_type), gen_table.data_source_name
                 )
                 if sqlalchemy_type == 'DbUtcDateTime' and column.column_name in {'create_time', 'update_time'}:
-                    continue
+                    if column.python_field == CamelCaseUtil.snake_to_camel(column.column_name):
+                        continue
+                    import_list.add('from utils.time_util import TimezoneUtil')
                 if column.python_type in [*GenConstant.TYPE_DATE, 'timedelta']:
                     import_list.add(f'from datetime import {column.python_type}')
                 elif column.python_type == GenConstant.TYPE_DECIMAL:

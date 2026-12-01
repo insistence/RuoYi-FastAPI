@@ -37,7 +37,7 @@
             :label="$t('tool:messages.columnDescription')"
             min-width="10%"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-input v-model="scope.row.columnComment"></el-input>
             </template>
           </el-table-column>
@@ -51,7 +51,7 @@
             :label="$t('tool:messages.pythonType')"
             min-width="11%"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-select v-model="scope.row.pythonType">
                 <el-option
                   label="str"
@@ -100,7 +100,7 @@
             :label="$t('tool:messages.pythonAttribute')"
             min-width="10%"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-input v-model="scope.row.pythonField"></el-input>
             </template>
           </el-table-column>
@@ -109,7 +109,7 @@
             :label="$t('tool:messages.insert')"
             min-width="5%"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-checkbox
                 true-label="1"
                 false-label="0"
@@ -121,7 +121,7 @@
             :label="$t('common:editAction')"
             min-width="5%"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-checkbox
                 true-label="1"
                 false-label="0"
@@ -133,7 +133,7 @@
             :label="$t('system:dict.list')"
             min-width="5%"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-checkbox
                 true-label="1"
                 false-label="0"
@@ -145,7 +145,7 @@
             :label="$t('monitor:messages.search')"
             min-width="5%"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-checkbox
                 true-label="1"
                 false-label="0"
@@ -157,7 +157,7 @@
             :label="$t('tool:messages.queryMethod')"
             min-width="10%"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-select v-model="scope.row.queryType">
                 <el-option
                   label="="
@@ -198,7 +198,7 @@
             :label="$t('pluginAdmin:messages.required')"
             min-width="5%"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-checkbox
                 true-label="1"
                 false-label="0"
@@ -210,7 +210,7 @@
             :label="$t('tool:messages.unique')"
             min-width="5%"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-checkbox
                 true-label="1"
                 false-label="0"
@@ -222,7 +222,7 @@
             :label="$t('tool:messages.displayType')"
             min-width="12%"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-select v-model="scope.row.htmlType">
                 <el-option
                   :label="$t('tool:messages.textInput')"
@@ -275,7 +275,7 @@
             :label="$t('system:dict.type')"
             min-width="12%"
           >
-            <template slot-scope="scope">
+            <template #default="scope">
               <el-select
                 v-model="scope.row.dictType"
                 clearable
@@ -326,17 +326,24 @@
   </el-card>
 </template>
 
-<script>
+<script lang="ts">
+import type { Menu } from '@/types/api/system/menu.types'
+import type { DictType } from '@/types/api/system/dict.types'
+import type Vue from 'vue'
+import type { GenTable, GenTableColumn } from '@/types/api/tool/gen.types'
+import type { ElForm as FormInstance } from 'element-ui/types/form'
+
+import { defineComponent } from 'vue'
 import { t } from '@/i18n/adapter'
 
 import { getGenTable, updateGenTable } from '@/api/tool/gen'
 import { optionselect as getDictOptionselect } from '@/api/system/dict/type'
 import { listMenu as getMenuTreeselect } from '@/api/system/menu'
-import basicInfoForm from './basicInfoForm'
-import genInfoForm from './genInfoForm'
+import basicInfoForm from './basicInfoForm.vue'
+import genInfoForm from './genInfoForm.vue'
 import Sortable from 'sortablejs'
 
-export default {
+export default defineComponent({
   name: 'GenEdit',
   components: {
     basicInfoForm,
@@ -345,19 +352,19 @@ export default {
   data() {
     return {
       // 选中选项卡的 name
-      activeName: 'columnInfo',
+      activeName: 'columnInfo' as string | number,
       // 表格的高度
       tableHeight: document.documentElement.scrollHeight - 245 + 'px',
       // 表信息
-      tables: [],
+      tables: [] as GenTable[],
       // 表列信息
-      columns: [],
+      columns: [] as GenTableColumn[],
       // 字典信息
-      dictOptions: [],
+      dictOptions: [] as DictType[],
       // 菜单信息
-      menus: [],
+      menus: [] as Menu[],
       // 表详细信息
-      info: {},
+      info: {} as GenTable,
     }
   },
   created() {
@@ -365,9 +372,9 @@ export default {
     if (tableId) {
       // 获取表详细信息
       getGenTable(tableId).then((res) => {
-        this.columns = res.data.rows
-        this.info = res.data.info
-        this.tables = res.data.tables
+        this.columns = res.data.rows ?? []
+        this.info = res.data.info ?? {}
+        this.tables = res.data.tables ?? []
       })
       /** 查询字典下拉列表 */
       getDictOptionselect().then((response) => {
@@ -382,19 +389,21 @@ export default {
   methods: {
     /** 提交按钮 */
     submitForm() {
-      const basicForm = this.$refs.basicInfo.$refs.basicInfoForm
-      const genForm = this.$refs.genInfo.$refs.genInfoForm
+      const basicForm = (this.$refs.basicInfo as Vue).$refs.basicInfoForm as FormInstance
+      const genForm = (this.$refs.genInfo as Vue).$refs.genInfoForm as FormInstance
       Promise.all([basicForm, genForm].map(this.getFormPromise)).then((res) => {
         const validateResult = res.every((item) => !!item)
         if (validateResult) {
-          const genTable = Object.assign({}, basicForm.model, genForm.model)
-          genTable.columns = this.columns
-          genTable.params = {
-            genView: genTable.view ? '1' : '0',
-            treeCode: genTable.treeCode,
-            treeName: genTable.treeName,
-            treeParentCode: genTable.treeParentCode,
-            parentMenuId: genTable.parentMenuId,
+          const genTable = {
+            ...this.info,
+            columns: this.columns,
+            params: {
+              genView: !!this.info.view,
+              treeCode: this.info.treeCode,
+              treeName: this.info.treeName,
+              treeParentCode: this.info.treeParentCode,
+              parentMenuId: this.info.parentMenuId,
+            },
           }
           updateGenTable(genTable).then((res) => {
             this.$modal.msgSuccess(res.msg)
@@ -407,7 +416,7 @@ export default {
         }
       })
     },
-    getFormPromise(form) {
+    getFormPromise(form: FormInstance) {
       return new Promise((resolve) => {
         form.validate((res) => {
           resolve(res)
@@ -418,18 +427,19 @@ export default {
     close() {
       const obj = {
         path: '/tool/gen',
-        query: { t: Date.now(), pageNum: this.$route.query.pageNum },
+        query: { t: String(Date.now()), pageNum: this.$route.query.pageNum },
       }
       this.$tab.closeOpenPage(obj)
     },
   },
   mounted() {
-    const el = this.$refs.dragTable.$el.querySelectorAll(
+    const el = (this.$refs.dragTable as Vue).$el.querySelectorAll<HTMLElement>(
       '.el-table__body-wrapper > table > tbody'
     )[0]
     const sortable = Sortable.create(el, {
       handle: '.allowDrag',
       onEnd: (evt) => {
+        if (evt.oldIndex == null || evt.newIndex == null) return
         const targetRow = this.columns.splice(evt.oldIndex, 1)[0]
         this.columns.splice(evt.newIndex, 0, targetRow)
         for (let index in this.columns) {
@@ -438,5 +448,5 @@ export default {
       },
     })
   },
-}
+})
 </script>
