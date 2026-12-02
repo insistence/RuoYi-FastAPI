@@ -597,7 +597,7 @@ export default defineComponent({
       // 菜单树选项
       menuOptions: [] as MenuNode[],
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'system:menu.add',
       // 是否显示弹出层
       open: false,
       // 是否展开，默认全部折叠

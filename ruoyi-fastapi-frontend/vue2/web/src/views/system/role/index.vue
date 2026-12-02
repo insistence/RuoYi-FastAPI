@@ -502,7 +502,7 @@ export default defineComponent({
       // 角色表格数据
       roleList: [] as Role[],
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'system:addRole',
       // 是否显示弹出层
       open: false,
       // 是否显示弹出层（数据权限）

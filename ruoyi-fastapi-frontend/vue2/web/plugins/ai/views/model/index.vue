@@ -462,7 +462,7 @@ export default defineComponent({
       // 模型表格数据
       modelList: [] as AiModel[],
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'plugin.ai:messages.addModel',
       // 是否显示弹出层
       open: false,
       // 查询参数

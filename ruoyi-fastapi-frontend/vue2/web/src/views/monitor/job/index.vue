@@ -704,7 +704,7 @@ export default defineComponent({
       // 定时任务表格数据
       jobList: [] as Omit<Job, 'jobArgs' | 'jobKwargs'>[],
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'monitor:messages.addTask',
       // 是否显示弹出层
       open: false,
       // 是否显示详细弹出层

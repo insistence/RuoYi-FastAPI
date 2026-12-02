@@ -393,7 +393,7 @@ export default defineComponent({
       // 字典表格数据
       typeList: [] as DictType[],
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'system:dict.addType',
       // 是否显示弹出层
       open: false,
       // 字典数据抽屉状态

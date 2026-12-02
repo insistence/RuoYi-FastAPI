@@ -362,7 +362,7 @@ export default defineComponent({
       // 参数表格数据
       configList: [] as Config[],
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'system:addParameter',
       // 是否显示弹出层
       open: false,
       // 日期范围

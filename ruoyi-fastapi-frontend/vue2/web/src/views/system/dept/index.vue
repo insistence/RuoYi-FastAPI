@@ -344,7 +344,7 @@ export default defineComponent({
       // 部门树选项
       deptOptions: [] as DeptNode[],
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'system:addDepartment',
       // 是否显示弹出层
       open: false,
       // 是否展开，默认全部展开

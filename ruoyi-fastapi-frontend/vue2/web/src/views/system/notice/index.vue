@@ -342,7 +342,7 @@ export default defineComponent({
       // 公告表格数据
       noticeList: [] as Notice[],
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'system:addAnnouncement',
       // 是否显示弹出层
       open: false,
       // 查询参数

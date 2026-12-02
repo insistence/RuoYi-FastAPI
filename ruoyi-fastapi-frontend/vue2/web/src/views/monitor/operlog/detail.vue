@@ -1,10 +1,10 @@
 <template>
   <el-dialog
     :title="$t('monitor:messages.operationLogDetails')"
-    :visible.sync="visible"
+    :visible="visible"
+    @update:visible="$emit('update:visible', $event)"
     width="780px"
     append-to-body
-    @close="$emit('update:visible', false)"
   >
     <div class="detail-wrap">
       <!-- 基本信息 -->

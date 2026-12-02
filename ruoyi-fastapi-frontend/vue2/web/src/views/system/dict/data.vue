@@ -399,7 +399,7 @@ export default defineComponent({
       // 默认字典类型
       defaultDictType: '',
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'system:dict.addData',
       // 是否显示弹出层
       open: false,
       // 数据标签回显样式

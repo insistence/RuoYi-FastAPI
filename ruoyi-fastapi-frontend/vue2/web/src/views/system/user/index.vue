@@ -559,7 +559,7 @@ export default defineComponent({
       // 用户表格数据
       userList: null as UserRow[] | null,
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'system:addUser',
       // 所有部门树选项
       deptOptions: undefined as DeptTree[] | undefined,
       // 过滤掉已禁用部门树选项

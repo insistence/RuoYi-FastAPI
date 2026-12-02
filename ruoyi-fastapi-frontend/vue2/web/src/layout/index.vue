@@ -82,10 +82,10 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-@import '~@/assets/styles/mixin.scss';
+@use '@/assets/styles/mixin';
 
 .app-wrapper {
-  @include clearfix;
+  @include mixin.clearfix;
   position: relative;
   width: 100%;
   min-height: 100dvh;

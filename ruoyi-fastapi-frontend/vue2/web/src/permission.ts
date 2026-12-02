@@ -1,4 +1,5 @@
 import router from './router'
+import type { AppRouteRecord } from '@/types/router/types'
 import { getAuthCenterStatus } from '@/api/authCenter'
 import { checkAuthCenterAccess } from '@/utils/authCenterAccess'
 import store from './store'
@@ -53,10 +54,10 @@ router.beforeEach(async (to, from, next) => {
           .dispatch('GetInfo')
           .then(() => {
             isRelogin.show = false
-            store.dispatch('GenerateRoutes').then((accessRoutes) => {
-              // 根据roles权限生成可访问的路由表
-              router.addRoutes(accessRoutes) // 动态添加可访问路由表
-              next({ path: to.path, query: to.query, hash: to.hash, replace: true }) // hack方法 确保addRoutes已完成
+            store.dispatch('GenerateRoutes').then((accessRoutes: AppRouteRecord[]) => {
+              accessRoutes.forEach((route) => router.addRoute(route))
+              // 用新注册的路由重新匹配当前地址。
+              next({ path: to.path, query: to.query, hash: to.hash, replace: true })
             })
           })
           .catch((err) => {

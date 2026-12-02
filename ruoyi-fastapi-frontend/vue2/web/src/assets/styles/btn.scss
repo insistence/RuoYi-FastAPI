@@ -1,4 +1,4 @@
-@import './variables.scss';
+@use './variables' as colors;
 
 @mixin colorBtn($color) {
   background: $color;
@@ -14,31 +14,31 @@
 }
 
 .blue-btn {
-  @include colorBtn($blue);
+  @include colorBtn(colors.$blue);
 }
 
 .light-blue-btn {
-  @include colorBtn($light-blue);
+  @include colorBtn(colors.$light-blue);
 }
 
 .red-btn {
-  @include colorBtn($red);
+  @include colorBtn(colors.$red);
 }
 
 .pink-btn {
-  @include colorBtn($pink);
+  @include colorBtn(colors.$pink);
 }
 
 .green-btn {
-  @include colorBtn($green);
+  @include colorBtn(colors.$green);
 }
 
 .tiffany-btn {
-  @include colorBtn($tiffany);
+  @include colorBtn(colors.$tiffany);
 }
 
 .yellow-btn {
-  @include colorBtn($yellow);
+  @include colorBtn(colors.$yellow);
 }
 
 .pan-btn {

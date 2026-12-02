@@ -273,16 +273,18 @@ module.exports = {
       [`${pluginBase}/plugin/runtime/`]: {
         target: 'http://127.0.0.1:9099',
         changeOrigin: false,
+        ws: false,
         pathRewrite: (requestPath) => requestPath.slice(pluginBase.length),
       },
       // 认证协议与交互 API 使用 issuer 同源根路径。
-      '/.well-known': { target: 'http://127.0.0.1:9099', changeOrigin: true },
-      '/oauth2': { target: 'http://127.0.0.1:9099', changeOrigin: true },
-      '/auth/interaction': { target: 'http://127.0.0.1:9099', changeOrigin: true },
+      '/.well-known': { target: 'http://127.0.0.1:9099', changeOrigin: true, ws: false },
+      '/oauth2': { target: 'http://127.0.0.1:9099', changeOrigin: true, ws: false },
+      '/auth/interaction': { target: 'http://127.0.0.1:9099', changeOrigin: true, ws: false },
       // detail: https://cli.vuejs.org/config/#devserver-proxy
       [process.env.VUE_APP_BASE_API]: {
         target: `http://127.0.0.1:9099`,
         changeOrigin: true,
+        ws: false,
         pathRewrite: {
           ['^' + process.env.VUE_APP_BASE_API]: '',
         },
@@ -294,6 +296,16 @@ module.exports = {
     loaderOptions: {
       sass: {
         sassOptions: { style: 'expanded' },
+      },
+      scss: {
+        sassOptions({ resourcePath }) {
+          const options = { style: 'expanded' }
+          // Element UI 2 通过这个入口的 @import 读取自定义主题变量。
+          if (resourcePath === resolve('src/assets/styles/element-variables.scss')) {
+            return { ...options, quietDeps: true, silenceDeprecations: ['import'] }
+          }
+          return options
+        },
       },
       less: {
         // Ant Design Vue 1.x 的样式仍使用 Less 3 的无括号除法。

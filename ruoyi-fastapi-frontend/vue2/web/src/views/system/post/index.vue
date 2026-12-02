@@ -320,7 +320,7 @@ export default defineComponent({
       // 岗位表格数据
       postList: [] as Post[],
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'system:addPost',
       // 是否显示弹出层
       open: false,
       // 查询参数

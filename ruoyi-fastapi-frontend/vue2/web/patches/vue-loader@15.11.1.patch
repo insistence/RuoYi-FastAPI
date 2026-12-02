@@ -1,0 +1,18 @@
+diff --git a/lib/codegen/styleInjection.js b/lib/codegen/styleInjection.js
+--- a/lib/codegen/styleInjection.js
++++ b/lib/codegen/styleInjection.js
+@@ -95,8 +95,12 @@ module.exports = function genStyleInjectionCode(
+       // do not generate requests for empty styles
+       if (isNotEmptyStyle(style)) {
+         const request = genStyleRequest(style, i)
+-        styleImportsCode += `import style${i} from ${request}\n`
+-        if (style.module) genCSSModulesCode(style, request, i)
++        if (style.module) {
++          styleImportsCode += `import style${i} from ${request}\n`
++          genCSSModulesCode(style, request, i)
++        } else {
++          styleImportsCode += `import ${request}\n`
++        }
+       }
+     })
+   } else {
