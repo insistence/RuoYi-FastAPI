@@ -109,11 +109,6 @@
       height: 44px;
       line-height: 44px;
     }
-    .el-menu--collapse .el-tooltip {
-      width: 100%;
-      height: 100%;
-      padding: 0 !important;
-    }
     .el-scrollbar__view > .el-menu {
       padding: 8px 12px 20px;
     }
@@ -178,7 +173,7 @@
       }
     }
 
-    &.theme-light .el-menu-item.is-active,
+    &.theme-light .el-menu--collapse .el-submenu.is-active > .el-submenu__title,
     .el-menu-item.is-active {
       color: var(--shell-active-text);
       background: var(--shell-active-bg);
@@ -186,7 +181,11 @@
       position: relative;
     }
 
-    &.theme-light .el-menu-item.is-active::before {
+    &.theme-light
+      :is(
+        .el-menu-item.is-active,
+        .el-menu--collapse .el-submenu.is-active > .el-submenu__title
+      )::before {
       content: '';
       position: absolute;
       inset: 5px auto 5px 0;
@@ -207,12 +206,18 @@
 
       .el-menu-item,
       .el-submenu__title,
-      .el-tooltip {
+      .el-menu-item > .el-tooltip {
         display: flex;
         justify-content: center;
         align-items: center;
         gap: 0;
-        padding: 0;
+        // Element UI adds 20px of inline padding to collapsed items and tooltip targets.
+        padding-inline: 0 !important;
+      }
+
+      .el-menu-item > .el-tooltip {
+        // The single-item tooltip sets display: inline-block on its full-size trigger.
+        display: flex !important;
       }
 
       .menu-title,
@@ -270,28 +275,86 @@
   }
 }
 
-.el-menu--vertical > .el-menu--popup {
-  max-height: 90vh;
-  overflow-y: auto;
-
-  .svg-icon {
-    margin-right: 10px;
+.shell-sidebar-menu-popup {
+  &.shell-dark-menu-popup {
+    --shell-popup-surface: var(--ui-nav-dark-popup);
+    --shell-popup-edge: var(--ui-nav-dark-edge);
+    --shell-brand-text: var(--ui-nav-dark-text);
+    --shell-menu-hover: var(--ui-nav-dark-hover);
+    --shell-active-text: var(--ui-nav-dark-bright);
+    --shell-active-bg: var(--ui-nav-dark-active);
+    --shell-marker: var(--ui-nav-dark-marker);
   }
-}
 
-.el-menu--vertical.shell-dark-menu-popup .el-menu--popup {
-  background: var(--ui-nav-dark-popup);
-  border: 1px solid var(--ui-nav-dark-edge);
+  > .el-menu--popup {
+    max-height: calc(100dvh - 16px);
+    max-width: min(24rem, calc(100vw - 16px));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding: 4px;
+    border: 1px solid var(--shell-popup-edge, var(--ui-glass-edge));
+    border-radius: var(--ui-radius-panel);
+    background: var(--shell-popup-surface, var(--ui-glass-sheen) var(--ui-overlay));
+    backdrop-filter: var(--ui-glass-filter);
+    box-shadow: var(--ui-overlay-shadow);
+  }
+
+  a {
+    display: block;
+  }
+
   .el-menu-item,
   .el-submenu__title {
-    color: var(--ui-nav-dark-text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    line-height: 1.4;
+    border-radius: var(--ui-radius-control);
+    color: var(--shell-brand-text, var(--ui-text));
   }
-  .el-menu-item:hover,
-  .el-submenu__title:hover {
-    background: var(--ui-nav-dark-hover);
+
+  .menu-glyph,
+  .svg-icon {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    font-size: 18px;
+    color: inherit;
   }
-  .el-menu-item.is-active {
-    color: var(--ui-nav-dark-bright);
-    background: var(--ui-nav-dark-active);
+
+  .menu-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .el-submenu__title .el-submenu__icon-arrow {
+    position: static;
+    flex: none;
+    margin: 0 0 0 auto;
+    color: inherit;
+    transform: none;
+  }
+
+  .el-menu-item:is(:hover, :focus),
+  .el-submenu__title:hover,
+  .el-submenu.is-opened > .el-submenu__title {
+    background: var(--shell-menu-hover, var(--ui-control-hover));
+  }
+
+  .el-menu-item.is-active,
+  .el-submenu.is-active > .el-submenu__title {
+    color: var(--shell-active-text, var(--ui-accent));
+    background: var(--shell-active-bg, var(--ui-accent-soft));
+    font-weight: 600;
+  }
+
+  a:focus-visible > .el-menu-item,
+  .el-menu-item:focus-visible,
+  .el-submenu:focus-visible > .el-submenu__title {
+    outline: 2px solid var(--shell-marker, var(--ui-accent));
+    outline-offset: -2px;
   }
 }
