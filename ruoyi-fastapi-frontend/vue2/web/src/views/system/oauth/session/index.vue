@@ -212,7 +212,7 @@
                 >{{ $t('common:view') }}</el-button
               >
               <el-button
-                class="oauth-button-danger"
+                data-action-tone="danger"
                 type="text"
                 v-if="scope.row.status !== 'revoked'"
                 icon="el-icon-switch-button"

@@ -225,7 +225,7 @@ export default function Logininfor() {
           <HasPermi value={['monitor:logininfor:unlock']}>
             <Button
               icon={<UnlockOutlined />}
-              type="primary"
+              className="ruoyi-plain-button"
               disabled={selected.length !== 1}
               onClick={unlock}
             >

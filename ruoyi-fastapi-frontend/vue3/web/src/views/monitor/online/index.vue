@@ -120,7 +120,7 @@
         <template #default="scope">
           <el-button
             link
-            type="primary"
+            type="danger"
             icon="Delete"
             @click="handleForceLogout(scope.row)"
             v-hasPermi="['monitor:online:forceLogout']"

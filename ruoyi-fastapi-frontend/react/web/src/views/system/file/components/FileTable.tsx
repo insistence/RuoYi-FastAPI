@@ -95,7 +95,7 @@ export default function FileTable({
                 purge: 'DeleteFilled',
               }[permission]
         }
-        tone={permission === 'restore' ? 'success' : 'primary'}
+        tone={permission === 'restore' ? 'success' : undefined}
         danger={danger}
         disabled={disabled}
         aria-label={label}

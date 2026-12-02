@@ -8,6 +8,7 @@ import type {
 import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import { useLocalizedFormErrors } from '@/i18n/form'
+import { TableAction } from '@/components/TableActions'
 import { CopyOutlined, DeleteOutlined, DownloadOutlined, EyeOutlined } from '@ant-design/icons'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Col, Form, Input, Modal, Row, Space, Typography } from 'antd'
@@ -234,22 +235,20 @@ export default function Build() {
           wrap
           className="builder-toolbar"
         >
-          <Button
-            type="link"
+          <TableAction
+            tone="warning"
             icon={<DownloadOutlined />}
             onClick={() => setOperation('download')}
           >
             {t('tool:exportReactFile')}
-          </Button>
-          <Button
-            type="link"
+          </TableAction>
+          <TableAction
             icon={<CopyOutlined />}
             onClick={() => setOperation('copy')}
           >
             {t('tool:copyCode')}
-          </Button>
-          <Button
-            type="link"
+          </TableAction>
+          <TableAction
             icon={<EyeOutlined />}
             onClick={() => {
               previewForm.resetFields()
@@ -258,9 +257,8 @@ export default function Build() {
             }}
           >
             {t('common:preview')}
-          </Button>
-          <Button
-            type="text"
+          </TableAction>
+          <TableAction
             icon={<DeleteOutlined />}
             danger
             onClick={async () => {
@@ -272,7 +270,7 @@ export default function Build() {
             }}
           >
             {t('common:clear')}
-          </Button>
+          </TableAction>
         </Space>
         <div
           className={`builder-canvas ${config.unFocusedComponentBorder ? 'show-borders' : ''}`}

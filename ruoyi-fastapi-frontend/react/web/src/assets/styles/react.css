@@ -61,56 +61,66 @@ select {
 }
 .table-toolbar {
   display: flex;
-  gap: 10px;
+  gap: 6px;
   flex-wrap: wrap;
   align-items: center;
   margin-bottom: 8px;
 }
 .table-toolbar > .ant-space {
-  gap: 10px !important;
+  flex-wrap: wrap;
+  gap: 6px !important;
 }
 .search-form .ant-space {
   gap: 12px !important;
 }
-/* Match the source Element Plus plain buttons while keeping native Ant controls. */
-.ruoyi-plain-button {
-  --plain-color: var(--ui-accent);
-  --plain-ink: var(--ui-on-accent);
-  --plain-bg: color-mix(in srgb, var(--plain-color) 9%, var(--ui-solid));
-  --plain-border: color-mix(in srgb, var(--plain-color) 44%, var(--ui-solid));
+.ruoyi-plain-button,
+.ruoyi-table-action {
+  --ui-action-tone: var(--ui-accent-ink);
 }
-.ruoyi-plain-button--success {
-  --plain-color: var(--ui-success);
-  --plain-ink: var(--ui-on-status);
+.ruoyi-plain-button--success,
+.ruoyi-table-action--success {
+  --ui-action-tone: var(--ui-success);
 }
-.ruoyi-plain-button--danger {
-  --plain-color: var(--ui-danger);
-  --plain-ink: var(--ui-on-status);
+.ruoyi-plain-button--danger,
+.ruoyi-table-action--danger {
+  --ui-action-tone: var(--ui-danger);
 }
-.ruoyi-plain-button--warning {
-  --plain-color: var(--ui-warning);
-  --plain-ink: var(--ui-on-status);
+.ruoyi-plain-button--warning,
+.ruoyi-table-action--warning {
+  --ui-action-tone: var(--ui-warning);
 }
-.ruoyi-plain-button--info {
-  --plain-color: var(--ui-info);
-  --plain-ink: var(--ui-on-status);
+.ruoyi-plain-button--info,
+.ruoyi-table-action--info {
+  --ui-action-tone: var(--ui-info);
 }
 .ant-btn.ruoyi-plain-button {
-  color: var(--plain-color);
-  background: var(--plain-bg);
-  border-color: var(--plain-border);
+  height: 32px;
+  padding-inline: 10px;
+  gap: 6px;
+  border-radius: 6px;
+  color: var(--ui-action-fg);
+  background: var(--ui-action-bg);
+  border-color: var(--ui-action-border);
   box-shadow: none;
 }
-.ant-btn.ruoyi-plain-button:not(:disabled):hover,
+.ant-btn.ruoyi-plain-button:not(:disabled):hover {
+  color: var(--ui-action-fg);
+  background: var(--ui-action-hover-bg);
+  border-color: var(--ui-action-tone);
+}
 .ant-btn.ruoyi-plain-button:not(:disabled):active {
-  color: var(--plain-ink);
-  background: var(--plain-color);
-  border-color: var(--plain-color);
+  color: var(--ui-action-fg);
+  background: var(--ui-action-active-bg);
+  border-color: var(--ui-action-tone);
 }
 .ant-btn.ruoyi-plain-button:disabled {
-  color: var(--ui-disabled-text);
-  background: var(--ui-disabled-bg);
-  border-color: var(--ui-divider);
+  color: var(--ui-action-disabled-fg);
+  background: var(--ui-action-disabled-bg);
+  border-color: var(--ui-action-disabled-border);
+}
+.ant-btn:is(.ruoyi-plain-button, .ruoyi-table-action):focus-visible {
+  outline: 2px solid var(--ui-action-tone);
+  outline-offset: 2px;
 }
 .ruoyi-table-actions {
   display: inline-flex;
@@ -128,7 +138,6 @@ select {
   white-space: nowrap;
 }
 .ant-btn.ruoyi-table-action {
-  --table-action-color: var(--ui-accent);
   height: auto;
   min-height: 0;
   width: auto;
@@ -140,32 +149,24 @@ select {
   font:
     500 14px/1 Arial,
     sans-serif;
-  color: var(--table-action-color);
+  color: var(--ui-action-fg);
   background: transparent;
   box-shadow: none;
 }
-.ant-btn.ruoyi-table-action--danger,
-.ant-btn.ruoyi-table-action.ant-btn-dangerous {
-  --table-action-color: var(--ui-danger);
-}
-.ant-btn.ruoyi-table-action--success {
-  --table-action-color: var(--ui-success);
-}
-.ant-btn.ruoyi-table-action--warning {
-  --table-action-color: var(--ui-warning);
-}
 .ant-btn.ruoyi-table-action:disabled {
-  color: var(--ui-disabled-text);
-}
-.ant-btn.ruoyi-table-action:not(:disabled):hover {
-  color: var(--table-action-color);
-  text-decoration: underline;
+  color: var(--ui-action-disabled-fg);
   background: transparent;
   border-color: transparent;
 }
+.ant-btn.ruoyi-table-action:not(:disabled):hover {
+  color: var(--ui-action-fg);
+  text-decoration: underline;
+  background: var(--ui-action-hover-bg);
+  border-color: transparent;
+}
 .ant-btn.ruoyi-table-action:not(:disabled):active {
-  color: color-mix(in srgb, var(--table-action-color) 80%, var(--ui-text));
-  background: transparent;
+  color: var(--ui-action-fg);
+  background: var(--ui-action-active-bg);
   border-color: transparent;
 }
 .ruoyi-table-action .ant-btn-icon,

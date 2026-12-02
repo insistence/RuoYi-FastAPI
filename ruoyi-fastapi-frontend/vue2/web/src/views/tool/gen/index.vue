@@ -223,6 +223,7 @@
           >
           <el-button
             type="text"
+            data-action-tone="success"
             size="small"
             icon="el-icon-edit"
             @click="handleEditTable(scope.row)"
@@ -231,6 +232,7 @@
           >
           <el-button
             type="text"
+            data-action-tone="danger"
             size="small"
             icon="el-icon-delete"
             @click="handleDelete(scope.row)"

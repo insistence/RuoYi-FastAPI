@@ -293,7 +293,7 @@ export default function Dict() {
           <HasPermi value={['system:dict:add']}>
             <Button
               icon={<PlusOutlined />}
-              type="primary"
+              className="ruoyi-plain-button"
               onClick={handleAdd}
             >
               {t('common:add')}

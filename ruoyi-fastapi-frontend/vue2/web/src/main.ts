@@ -23,6 +23,7 @@ import '@/assets/styles/index.scss' // global css
 import '@/assets/styles/ruoyi.scss' // ruoyi css
 import '@/assets/styles/oauth.scss' // 认证中心主题
 import '@/assets/styles/element-glass.scss'
+import '@/assets/styles/management-actions.scss'
 import App from './App.vue'
 import store from './store'
 import router from './router'

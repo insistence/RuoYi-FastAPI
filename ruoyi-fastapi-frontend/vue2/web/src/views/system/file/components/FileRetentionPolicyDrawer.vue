@@ -96,6 +96,7 @@
               >
                 <el-button
                   type="text"
+                  data-action-tone="success"
                   icon="el-icon-edit"
                   @click="handleEdit(scope.row)"
                 />
@@ -106,7 +107,7 @@
               >
                 <el-button
                   type="text"
-                  class="file-action-danger"
+                  data-action-tone="danger"
                   icon="el-icon-delete"
                   @click="handleDelete(scope.row)"
                 />
@@ -327,9 +328,5 @@ export default defineComponent({
 <style scoped>
 .drawer-content {
   padding: 0 20px 20px;
-}
-
-.file-action-danger {
-  color: #f56c6c;
 }
 </style>

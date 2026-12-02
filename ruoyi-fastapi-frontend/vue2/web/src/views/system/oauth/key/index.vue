@@ -229,7 +229,7 @@
                 >{{ $t('oauth:key.activate') }}</el-button
               >
               <el-button
-                class="oauth-button-warning"
+                data-action-tone="warning"
                 type="text"
                 v-if="scope.row.status === 'active'"
                 icon="el-icon-video-pause"
@@ -238,7 +238,7 @@
                 >{{ $t('oauth:key.stopSigning') }}</el-button
               >
               <el-button
-                class="oauth-button-danger"
+                data-action-tone="danger"
                 type="text"
                 v-if="scope.row.status === 'retired'"
                 icon="el-icon-delete"

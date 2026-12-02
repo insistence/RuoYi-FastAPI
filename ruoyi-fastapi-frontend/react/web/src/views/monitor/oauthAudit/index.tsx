@@ -286,7 +286,7 @@ export default function OAuthAudit() {
       actions={
         <HasPermi value={['monitor:oauthAudit:export']}>
           <Button
-            className="ruoyi-plain-button"
+            className="ruoyi-plain-button ruoyi-plain-button--warning"
             icon={<DownloadOutlined />}
             onClick={exportRows}
           >

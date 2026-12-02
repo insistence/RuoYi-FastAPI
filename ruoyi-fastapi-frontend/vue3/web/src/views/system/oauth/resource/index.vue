@@ -167,7 +167,7 @@
             <div class="table-actions">
               <el-button
                 link
-                type="primary"
+                type="success"
                 icon="Edit"
                 v-hasPermi="['system:oauthResource:edit']"
                 @click="handleUpdate(scope.row)"

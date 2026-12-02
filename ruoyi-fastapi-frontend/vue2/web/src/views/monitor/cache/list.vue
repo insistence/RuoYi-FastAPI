@@ -50,6 +50,7 @@
                 <el-button
                   size="mini"
                   type="text"
+                  data-action-tone="danger"
                   icon="el-icon-delete"
                   @click="handleClearCacheName(scope.row)"
                 ></el-button>
@@ -100,6 +101,7 @@
                 <el-button
                   size="mini"
                   type="text"
+                  data-action-tone="danger"
                   icon="el-icon-delete"
                   @click="handleClearCacheKey(scope.row)"
                 ></el-button>
@@ -119,6 +121,7 @@
             <el-button
               style="float: right; padding: 3px 0"
               type="text"
+              data-action-tone="danger"
               icon="el-icon-refresh-right"
               @click="handleClearCacheAll()"
               >{{ $t('monitor:messages.clearAll') }}</el-button

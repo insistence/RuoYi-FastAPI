@@ -806,7 +806,7 @@ export default function OAuthClient() {
         <HasPermi value={['system:oauthClient:add']}>
           <Button
             icon={<AddIcon />}
-            type="primary"
+            className="ruoyi-plain-button"
             onClick={add}
           >
             {t('oauth:client.registerApplication')}

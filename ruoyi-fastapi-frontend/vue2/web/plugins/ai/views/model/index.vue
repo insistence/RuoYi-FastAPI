@@ -79,6 +79,7 @@
         <el-col :span="1.5">
           <el-button
             type="primary"
+            plain
             icon="el-icon-plus"
             @click="handleAdd"
             v-hasPermi="['ai:model:add']"
@@ -201,6 +202,7 @@
         <template #default="scope">
           <el-button
             type="text"
+            data-action-tone="success"
             icon="el-icon-edit"
             @click="handleUpdate(scope.row)"
             v-hasPermi="['ai:model:edit']"
@@ -208,6 +210,7 @@
           >
           <el-button
             type="text"
+            data-action-tone="danger"
             icon="el-icon-delete"
             @click="handleDelete(scope.row)"
             v-hasPermi="['ai:model:remove']"

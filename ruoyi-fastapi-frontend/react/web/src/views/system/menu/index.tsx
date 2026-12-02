@@ -340,7 +340,7 @@ export default function Menu() {
           <HasPermi value={['system:menu:add']}>
             <Button
               icon={<PlusOutlined />}
-              type="primary"
+              className="ruoyi-plain-button"
               onClick={() => handleAdd()}
             >
               {t('common:add')}

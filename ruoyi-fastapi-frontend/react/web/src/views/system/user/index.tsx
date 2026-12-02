@@ -424,7 +424,7 @@ export default function User() {
           <HasPermi value={['system:user:add']}>
             <Button
               icon={<PlusOutlined />}
-              type="primary"
+              className="ruoyi-plain-button"
               onClick={() => handleEdit()}
             >
               {t('common:add')}

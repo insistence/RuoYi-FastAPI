@@ -256,7 +256,7 @@ export default function OAuthResource() {
         <HasPermi value={['system:oauthResource:add']}>
           <Button
             icon={<PlusOutlined />}
-            type="primary"
+            className="ruoyi-plain-button"
             onClick={add}
           >
             {t('oauth:resource.addService')}

@@ -196,7 +196,7 @@
         <template #default="scope">
           <el-button
             link
-            type="primary"
+            type="success"
             icon="Edit"
             @click="handleUpdate(scope.row)"
             v-hasPermi="['system:menu:edit']"
@@ -212,7 +212,7 @@
           >
           <el-button
             link
-            type="primary"
+            type="danger"
             icon="Delete"
             @click="handleDelete(scope.row)"
             v-hasPermi="['system:menu:remove']"

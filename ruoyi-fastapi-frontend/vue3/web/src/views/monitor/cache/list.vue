@@ -50,8 +50,9 @@
             >
               <template #default="scope">
                 <el-button
+                  :aria-label="$t('monitor:cache.clearName', { name: scope.row.cacheName })"
                   link
-                  type="primary"
+                  type="danger"
                   icon="Delete"
                   @click="handleClearCacheName(scope.row)"
                 ></el-button>
@@ -102,8 +103,9 @@
             >
               <template #default="scope">
                 <el-button
+                  :aria-label="$t('monitor:cache.clearKey', { key: scope.row.key })"
                   link
-                  type="primary"
+                  type="danger"
                   icon="Delete"
                   @click="handleClearCacheKey(scope.row.key)"
                 ></el-button>
@@ -121,7 +123,7 @@
             <el-button
               style="float: right; padding: 3px 0"
               link
-              type="primary"
+              type="danger"
               icon="Refresh"
               @click="handleClearCacheAll()"
               >{{ $t('monitor:clearAll') }}</el-button

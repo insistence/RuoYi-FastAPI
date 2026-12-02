@@ -201,6 +201,7 @@ export default function Gen() {
             <TableAction
               iconOnly={true}
               symbol="Download"
+              tone="primary"
               onClick={() => generate(row)}
             >
               {t('tool:generateCode')}
@@ -307,7 +308,7 @@ export default function Gen() {
             <HasPermi value={['tool:gen:code']}>
               <Button
                 icon={<DownloadOutlined />}
-                type="primary"
+                className="ruoyi-plain-button"
                 disabled={!selected.length}
                 onClick={() => generate()}
               >
@@ -317,7 +318,7 @@ export default function Gen() {
             {checkRole(['admin']) && (
               <Button
                 icon={<PlusOutlined />}
-                type="primary"
+                className="ruoyi-plain-button"
                 onClick={() => setDialog('create')}
               >
                 {t('tool:create')}

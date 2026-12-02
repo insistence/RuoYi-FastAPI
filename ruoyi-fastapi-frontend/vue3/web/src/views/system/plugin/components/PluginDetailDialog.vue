@@ -552,11 +552,13 @@
             <template #default="scope">
               <div class="detail-row-actions">
                 <el-tooltip
+                  :trigger-keys="[]"
                   v-if="canMarkMigrationSuccess(scope.row)"
                   :content="$t('plugins:markSuccessful')"
                   placement="top"
                 >
                   <el-button
+                    :aria-label="$t('plugins:markSuccessful')"
                     link
                     type="success"
                     icon="CircleCheck"
@@ -565,11 +567,13 @@
                   />
                 </el-tooltip>
                 <el-tooltip
+                  :trigger-keys="[]"
                   v-if="canMarkMigrationFailed(scope.row)"
                   :content="$t('plugins:markFailed')"
                   placement="top"
                 >
                   <el-button
+                    :aria-label="$t('plugins:markFailed')"
                     link
                     type="danger"
                     icon="CircleClose"

@@ -206,10 +206,12 @@
       >
         <template #default="scope">
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('components:preview')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('components:preview')"
               link
               type="primary"
               icon="View"
@@ -218,34 +220,40 @@
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('common:edit')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('common:edit')"
               link
-              type="primary"
+              type="success"
               icon="Edit"
               @click="handleEditTable(scope.row)"
               v-hasPermi="['tool:gen:edit']"
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('system:delete')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('system:delete')"
               link
-              type="primary"
+              type="danger"
               icon="Delete"
               @click="handleDelete(scope.row)"
               v-hasPermi="['tool:gen:remove']"
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('tools:synchronize')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('tools:synchronize')"
               link
               type="primary"
               icon="Refresh"
@@ -254,10 +262,12 @@
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('tools:generateCode')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('tools:generateCode')"
               link
               type="primary"
               icon="Download"

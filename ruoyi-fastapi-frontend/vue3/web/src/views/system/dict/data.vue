@@ -214,7 +214,7 @@
         <template #default="scope">
           <el-button
             link
-            type="primary"
+            type="success"
             icon="Edit"
             @click="handleUpdate(scope.row)"
             v-hasPermi="['system:dict:edit']"
@@ -222,7 +222,7 @@
           >
           <el-button
             link
-            type="primary"
+            type="danger"
             icon="Delete"
             @click="handleDelete(scope.row)"
             v-hasPermi="['system:dict:remove']"

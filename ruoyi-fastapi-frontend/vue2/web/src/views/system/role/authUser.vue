@@ -153,6 +153,7 @@
           <el-button
             size="mini"
             type="text"
+            data-action-tone="danger"
             icon="el-icon-circle-close"
             @click="cancelAuthUser(scope.row)"
             v-hasPermi="['system:role:remove']"

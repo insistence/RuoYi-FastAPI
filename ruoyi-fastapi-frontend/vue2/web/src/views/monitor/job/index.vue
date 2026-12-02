@@ -253,6 +253,7 @@
           <el-button
             size="mini"
             type="text"
+            data-action-tone="success"
             icon="el-icon-edit"
             @click="handleUpdate(scope.row)"
             v-hasPermi="['monitor:job:edit']"
@@ -261,6 +262,7 @@
           <el-button
             size="mini"
             type="text"
+            data-action-tone="danger"
             icon="el-icon-delete"
             @click="handleDelete(scope.row)"
             v-hasPermi="['monitor:job:remove']"

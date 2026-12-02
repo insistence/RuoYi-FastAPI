@@ -96,6 +96,7 @@
         <el-button
           icon="el-icon-download"
           type="text"
+          data-action-tone="warning"
           @click="download"
         >
           {{ $t('tool:builder.exportVueFile') }}
@@ -115,7 +116,7 @@
           >{{ $t('common:preview') }}</el-button
         >
         <el-button
-          class="delete-btn"
+          data-action-tone="danger"
           icon="el-icon-delete"
           type="text"
           @click="empty"
@@ -566,7 +567,7 @@ export default defineComponent({
 }
 .action-bar {
   & .el-button + .el-button {
-    margin-left: 15px;
+    margin-left: 0;
   }
   & i {
     font-size: 20px;
@@ -701,9 +702,6 @@ $lighterBlue: var(--ui-accent);
   border: 1px solid var(--ui-divider);
   border-top: none;
   border-left: none;
-  .delete-btn {
-    color: var(--ui-danger);
-  }
 }
 .logo-wrapper {
   position: relative;
@@ -896,7 +894,7 @@ $lighterBlue: var(--ui-accent);
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 .form-builder .left-board,
 .form-builder .center-board,
@@ -947,7 +945,7 @@ $lighterBlue: var(--ui-accent);
       height: auto;
       min-height: 42px;
       padding: 5px 8px;
-      gap: 2px;
+      gap: 6px;
       .el-button {
         margin: 0;
         padding-inline: 6px;

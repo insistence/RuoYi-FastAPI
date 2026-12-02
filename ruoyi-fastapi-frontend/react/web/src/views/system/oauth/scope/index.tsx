@@ -305,7 +305,7 @@ export default function OAuthScope() {
         <HasPermi value={['system:oauthScope:add']}>
           <Button
             icon={<PlusOutlined />}
-            type="primary"
+            className="ruoyi-plain-button"
             onClick={add}
           >
             {t('oauth:scope.addPermission')}

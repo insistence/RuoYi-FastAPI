@@ -436,7 +436,7 @@ export default function Job() {
           <HasPermi value={['monitor:job:add']}>
             <Button
               icon={<PlusOutlined />}
-              type="primary"
+              className="ruoyi-plain-button"
               onClick={add}
             >
               {t('common:add')}

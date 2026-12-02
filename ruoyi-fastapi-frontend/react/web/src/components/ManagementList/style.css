@@ -115,21 +115,7 @@
 .management-list-header .ant-btn {
   box-shadow: none;
 }
-.management-list-header .ant-btn.ruoyi-plain-button {
-  color: var(--ant-color-text);
-  background: var(--ant-color-bg-container);
-  border-color: var(--ant-color-border);
-}
-.management-list-header .ant-btn.ruoyi-plain-button:not(:disabled):hover {
-  color: var(--ant-color-primary);
-  background: var(--ant-color-bg-container);
-  border-color: var(--ant-color-primary);
-}
-.management-list-header .ant-btn.ruoyi-plain-button--danger:not(:disabled) {
-  color: var(--ant-color-error);
-  border-color: var(--ant-color-error-border);
-}
-.management-list-header .ant-btn:disabled {
+.management-list-header .ant-btn:disabled:not(.ruoyi-plain-button) {
   color: var(--ant-color-text-disabled);
   background: var(--ant-color-fill-quaternary);
   border-color: var(--ant-color-border-secondary);

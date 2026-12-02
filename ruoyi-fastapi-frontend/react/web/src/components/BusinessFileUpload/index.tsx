@@ -1,6 +1,7 @@
 import type { UploadProps } from 'antd'
 import type { UploadResponse } from '@/types/api/contracts'
 import type { SavedFile, FileInput, UploadFields } from './model'
+import { TableAction } from '@/components/TableActions'
 import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import './style.css'
@@ -215,25 +216,24 @@ export default function BusinessFileUpload({
                 reorder(dragged.current, index)
               }}
               actions={[
-                <Button
+                <TableAction
                   key="download"
-                  type="link"
+                  tone="warning"
                   onClick={() => download.file(file.url)}
                 >
                   {t('common:download')}
-                </Button>,
+                </TableAction>,
                 ...(!disabled
                   ? [
-                      <Button
+                      <TableAction
                         key="remove"
                         danger
-                        type="link"
                         onClick={() =>
                           publish(saved.current.filter((item) => item.fileId !== file.fileId))
                         }
                       >
                         {t('common:delete')}
-                      </Button>,
+                      </TableAction>,
                     ]
                   : []),
                 ...(drag && !disabled
@@ -277,26 +277,24 @@ export default function BusinessFileUpload({
               actions={
                 file.status === 'failed' && !disabled
                   ? [
-                      <Button
+                      <TableAction
                         key="retry"
-                        type="link"
                         onClick={() => {
                           if (reserve(file.raw)) void send(file.raw)
                         }}
                       >
                         {t('common:retry')}
-                      </Button>,
-                      <Button
+                      </TableAction>,
+                      <TableAction
                         key="remove"
                         danger
-                        type="link"
                         onClick={() => {
                           active.current.delete(file.uid)
                           syncPending()
                         }}
                       >
                         {t('common:delete')}
-                      </Button>,
+                      </TableAction>,
                     ]
                   : []
               }

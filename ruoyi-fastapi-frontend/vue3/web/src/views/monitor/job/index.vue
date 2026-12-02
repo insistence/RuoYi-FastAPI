@@ -237,30 +237,35 @@
       >
         <template #default="scope">
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('system:edit')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('system:edit')"
               link
-              type="primary"
+              type="success"
               icon="Edit"
               @click="handleUpdate(scope.row)"
               v-hasPermi="['monitor:job:edit']"
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('system:delete')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('system:delete')"
               link
-              type="primary"
+              type="danger"
               icon="Delete"
               @click="handleDelete(scope.row)"
               v-hasPermi="['monitor:job:remove']"
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('monitor:runOnce')"
             placement="top"
           >
@@ -275,10 +280,12 @@
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('layout:routes.jobLog')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('layout:routes.jobLog')"
               link
               type="primary"
               icon="Operation"

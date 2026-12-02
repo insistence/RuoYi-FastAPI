@@ -1,0 +1,77 @@
+// Element Plus already renders the declared action type as a class on the button.
+@each $type, $tone in (primary: accent-ink, success: success, danger: danger, warning: warning, info: info) {
+  .el-button--#{$type} {
+    --ui-action-tone: var(--ui-#{$tone});
+  }
+}
+
+.management-actions.el-row {
+  gap: 6px;
+  margin-inline: 0 !important; // el-row writes its gutter inline.
+
+  > .el-col {
+    padding-inline: 0 !important;
+  }
+}
+
+.management-actions .el-button:is(
+  .el-button--primary, .el-button--success, .el-button--danger, .el-button--warning, .el-button--info
+):not(.is-circle, .is-link, .is-text) {
+  height: 32px;
+  padding-inline: 10px;
+  margin-inline-start: 0;
+  border: 1px solid var(--ui-action-border);
+  border-radius: 6px;
+  color: var(--ui-action-fg);
+  background: var(--ui-action-bg);
+
+  &:is(:hover, :focus-visible):not(:disabled) {
+    color: var(--ui-action-fg);
+    background: var(--ui-action-hover-bg);
+    border-color: var(--ui-action-tone);
+  }
+
+  &:active:not(:disabled) {
+    background: var(--ui-action-active-bg);
+  }
+
+  &:disabled {
+    color: var(--ui-action-disabled-fg);
+    background: var(--ui-action-disabled-bg);
+    border-color: var(--ui-action-disabled-border);
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ui-action-tone);
+    outline-offset: 2px;
+  }
+}
+
+:is(.el-table .el-button.is-link, .management-actions .el-button.is-text):is(
+  .el-button--primary, .el-button--success, .el-button--danger, .el-button--warning, .el-button--info
+) {
+  color: var(--ui-action-fg);
+  background: transparent;
+  border-color: transparent;
+
+  &:is(:hover, :focus-visible):not(:disabled) {
+    color: var(--ui-action-fg);
+    background: var(--ui-action-hover-bg);
+  }
+
+  &:active:not(:disabled) {
+    background: var(--ui-action-active-bg);
+  }
+
+  &:disabled {
+    color: var(--ui-action-disabled-fg);
+    background: transparent;
+    border-color: transparent;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ui-action-tone);
+    outline-offset: 1px;
+  }
+}

@@ -454,6 +454,8 @@
   },
   "userUnlocked": "User “{{name}}” unlocked",
   "cache": {
+    "clearName": "Clear cache {{name}}",
+    "clearKey": "Clear cache key {{key}}",
     "nameCleared": "Cache [{{name}}] cleared",
     "keyCleared": "Cache key [{{key}}] cleared"
   },

@@ -12,7 +12,7 @@
         @keyup.enter.native="appendAfter(index)"
       />
       <el-button
-        class="oauth-button-danger"
+        data-action-tone="danger"
         type="text"
         icon="el-icon-delete"
         :aria-label="$t('common:action.removeItem', { index: index + 1 })"

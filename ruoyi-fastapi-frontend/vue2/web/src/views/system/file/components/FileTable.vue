@@ -207,6 +207,7 @@
         >
           <el-button
             type="text"
+            data-action-tone="warning"
             icon="el-icon-download"
             @click="$emit('download', scope.row)"
             v-hasPermi="['system:file:download']"
@@ -231,6 +232,7 @@
         >
           <el-button
             type="text"
+            data-action-tone="warning"
             icon="el-icon-sort"
             @click="$emit('transfer', scope.row)"
             v-hasPermi="['system:file:transfer']"
@@ -255,7 +257,7 @@
           <span class="file-action-disabled-wrapper">
             <el-button
               type="text"
-              class="file-action-danger"
+              data-action-tone="danger"
               icon="el-icon-delete"
               disabled
               v-hasPermi="['system:file:remove']"
@@ -269,7 +271,7 @@
         >
           <el-button
             type="text"
-            class="file-action-danger"
+            data-action-tone="danger"
             icon="el-icon-delete"
             @click="$emit('delete', scope.row)"
             v-hasPermi="['system:file:remove']"
@@ -282,7 +284,7 @@
         >
           <el-button
             type="text"
-            class="file-action-success"
+            data-action-tone="success"
             icon="el-icon-refresh-left"
             @click="$emit('restore', scope.row)"
             v-hasPermi="['system:file:restore']"
@@ -299,7 +301,7 @@
         >
           <el-button
             type="text"
-            class="file-action-danger"
+            data-action-tone="danger"
             icon="el-icon-delete-solid"
             @click="$emit('purge', scope.row)"
             v-hasPermi="['system:file:purge']"
@@ -350,13 +352,5 @@ export default defineComponent({
   align-items: center;
   margin-left: 10px;
   vertical-align: middle;
-}
-
-.file-action-danger {
-  color: #f56c6c;
-}
-
-.file-action-success {
-  color: #67c23a;
 }
 </style>

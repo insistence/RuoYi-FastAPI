@@ -122,6 +122,7 @@
         </el-col>
         <el-col :span="1.5">
           <el-button
+            type="primary"
             plain
             icon="Tickets"
             @click="handleOperationLog"
@@ -282,6 +283,7 @@
         <template #default="scope">
           <div class="plugin-action-buttons">
             <el-tooltip
+              :trigger-keys="[]"
               :content="$t('components:details')"
               placement="top"
             >
@@ -295,6 +297,7 @@
               />
             </el-tooltip>
             <el-tooltip
+              :trigger-keys="[]"
               :content="$t('plugins:configuration')"
               placement="top"
               v-if="!isOrphanPlugin(scope.row)"
@@ -309,6 +312,7 @@
               />
             </el-tooltip>
             <el-tooltip
+              :trigger-keys="[]"
               :content="$t('components:dependencies')"
               placement="top"
               v-if="!isOrphanPlugin(scope.row)"
@@ -323,6 +327,7 @@
               />
             </el-tooltip>
             <el-tooltip
+              :trigger-keys="[]"
               :content="$t('plugins:check')"
               placement="top"
               v-if="!isOrphanPlugin(scope.row)"
@@ -337,6 +342,7 @@
               />
             </el-tooltip>
             <el-tooltip
+              :trigger-keys="[]"
               :content="$t('plugins:healthCheck')"
               placement="top"
               v-if="!isOrphanPlugin(scope.row)"
@@ -351,6 +357,7 @@
               />
             </el-tooltip>
             <el-tooltip
+              :trigger-keys="[]"
               :content="$t('plugins:diagnosticBundle')"
               placement="top"
               v-if="!isOrphanPlugin(scope.row)"
@@ -365,6 +372,7 @@
               />
             </el-tooltip>
             <el-tooltip
+              :trigger-keys="[]"
               :content="getOperationTooltip(scope.row, 'install', $t('plugins:install'))"
               placement="top"
               v-if="canInstall(scope.row)"
@@ -380,6 +388,7 @@
               />
             </el-tooltip>
             <el-tooltip
+              :trigger-keys="[]"
               :content="getOperationTooltip(scope.row, 'upgrade', $t('plugins:upgrade'))"
               placement="top"
               v-if="canUpgrade(scope.row)"
@@ -395,6 +404,7 @@
               />
             </el-tooltip>
             <el-tooltip
+              :trigger-keys="[]"
               :content="getOperationTooltip(scope.row, 'uninstall', $t('plugins:uninstall'))"
               placement="top"
               v-if="canUninstall(scope.row)"
@@ -410,6 +420,7 @@
               />
             </el-tooltip>
             <el-tooltip
+              :trigger-keys="[]"
               :content="$t('plugins:cleanUpOrphanedMetadata')"
               placement="top"
               v-if="isOrphanPlugin(scope.row)"
@@ -607,8 +618,9 @@
                   style="width: 150px"
                 />
               </el-form-item>
-              <el-form-item>
+              <el-form-item class="management-actions">
                 <el-button
+                  type="primary"
                   icon="DocumentChecked"
                   :loading="operationLogRetentionLoading"
                   @click="handleOperationLogRetentionPreview"
@@ -639,7 +651,7 @@
           <div class="plugin-audit-table-toolbar">
             <el-row
               :gutter="10"
-              class="plugin-audit-table-actions"
+              class="plugin-audit-table-actions management-actions"
             >
               <el-col :span="1.5">
                 <el-button
@@ -725,6 +737,7 @@
             >
               <template #default="scope">
                 <el-tooltip
+                  :trigger-keys="[]"
                   :content="$t('components:details')"
                   placement="top"
                 >

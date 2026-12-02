@@ -97,10 +97,10 @@
       </el-scrollbar>
     </div>
     <div class="center-board">
-      <div class="action-bar">
+      <div class="action-bar management-actions">
         <el-button
           icon="Download"
-          type="primary"
+          type="warning"
           text
           @click="download"
           >{{ $t('tools:exportVueFile') }}</el-button
@@ -121,7 +121,6 @@
           >{{ $t('tools:builder.preview') }}</el-button
         >
         <el-button
-          class="delete-btn"
           icon="Delete"
           text
           @click="empty"
@@ -605,8 +604,9 @@ $lighterBlue: #409eff;
       align-items: center;
       justify-content: flex-end;
 
-      u .delete-btn {
-        color: #f56c6c;
+      gap: 6px;
+      .el-button {
+        margin: 0;
       }
     }
 
@@ -844,9 +844,7 @@ $lighterBlue: #409eff;
       height: auto;
       min-height: 42px;
       padding: 5px 8px;
-      gap: 2px;
       .el-button {
-        margin: 0;
         padding-inline: 6px;
       }
     }

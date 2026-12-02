@@ -223,10 +223,12 @@
       >
         <template #default="scope">
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('system:delete')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('system:delete')"
               link
               type="danger"
               icon="Delete"

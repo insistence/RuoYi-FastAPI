@@ -470,7 +470,7 @@ export default function Role() {
           <HasPermi value={['system:role:add']}>
             <Button
               icon={<PlusOutlined />}
-              type="primary"
+              className="ruoyi-plain-button"
               onClick={() => handleEdit()}
             >
               {t('common:add')}

@@ -251,37 +251,43 @@
       >
         <template #default="scope">
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('system:edit')"
             placement="top"
             v-if="scope.row.userId !== 1"
           >
             <el-button
+              :aria-label="$t('system:edit')"
               link
-              type="primary"
+              type="success"
               icon="Edit"
               @click="handleUpdate(scope.row)"
               v-hasPermi="['system:user:edit']"
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('system:delete')"
             placement="top"
             v-if="scope.row.userId !== 1"
           >
             <el-button
+              :aria-label="$t('system:delete')"
               link
-              type="primary"
+              type="danger"
               icon="Delete"
               @click="handleDelete(scope.row)"
               v-hasPermi="['system:user:remove']"
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('system:resetPassword')"
             placement="top"
             v-if="scope.row.userId !== 1"
           >
             <el-button
+              :aria-label="$t('system:resetPassword')"
               link
               type="primary"
               icon="Key"
@@ -290,11 +296,13 @@
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('layout:routes.assignRole')"
             placement="top"
             v-if="scope.row.userId !== 1"
           >
             <el-button
+              :aria-label="$t('layout:routes.assignRole')"
               link
               type="primary"
               icon="CircleCheck"

@@ -223,7 +223,7 @@ export default function Post() {
         <>
           <HasPermi value={['system:post:add']}>
             <Button
-              type="primary"
+              className="ruoyi-plain-button"
               icon={<PlusOutlined />}
               onClick={handleAdd}
             >

@@ -92,7 +92,8 @@
   padding: 0 8px;
   border-bottom: 1px solid var(--ant-color-border-secondary, #f1e8e8);
 }
-.builder-toolbar .ant-btn {
+.builder-toolbar .ruoyi-table-action {
+  height: 32px;
   padding-inline: 6px;
   gap: 4px;
 }

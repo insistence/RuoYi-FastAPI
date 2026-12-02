@@ -74,7 +74,7 @@
         >
       </el-form-item>
     </el-form>
-    <div class="policy-toolbar">
+    <div class="policy-toolbar management-actions">
       <span>{{ $t('oauth:grant.configured') }}{{ total }} {{ $t('oauth:grant.policies') }}</span>
       <el-button
         type="primary"

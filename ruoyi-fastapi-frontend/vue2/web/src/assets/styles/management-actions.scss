@@ -1,0 +1,120 @@
+@each $tone in success, danger, info, warning {
+  .el-button--#{$tone},
+  .el-button[data-action-tone='#{$tone}'] {
+    --ui-action-tone: var(--ui-#{$tone});
+  }
+}
+
+.el-row.mb8:has(> .el-col .el-button) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-inline: 0 !important;
+
+  &::before,
+  &::after,
+  > .el-col:empty {
+    display: none;
+  }
+
+  > .el-col {
+    width: auto;
+    padding-inline: 0 !important;
+  }
+}
+
+// The same toolbar is used in management lists, generated CRUD views and drawers.
+.el-row:is(.mb8, .plugin-audit-table-actions) > .el-col .el-button,
+.oauth-workspace .workspace-actions .el-button,
+.reconcile-toolbar__actions .el-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 10px;
+  font-size: 14px;
+  line-height: 1;
+  border: 1px solid var(--ui-action-border);
+  border-radius: 6px;
+  color: var(--ui-action-fg);
+  background: var(--ui-action-bg);
+
+  [class*='el-icon-'] + span {
+    margin-left: 0;
+  }
+
+  &:not(:disabled):is(:hover, :focus-visible) {
+    color: var(--ui-action-fg);
+    border-color: var(--ui-action-tone);
+    background: var(--ui-action-hover-bg);
+  }
+
+  &:not(:disabled):active {
+    color: var(--ui-action-fg);
+    border-color: var(--ui-action-tone);
+    background: var(--ui-action-active-bg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ui-action-tone);
+    outline-offset: 2px;
+  }
+
+  &:is(:disabled, .is-disabled),
+  &:is(:disabled, .is-disabled):is(:hover, :focus, :active) {
+    color: var(--ui-action-disabled-fg);
+    border-color: var(--ui-action-disabled-border);
+    background: var(--ui-action-disabled-bg);
+    cursor: not-allowed;
+  }
+}
+
+.el-table .el-button.el-button--text,
+.form-builder .action-bar .el-button--text,
+.el-button.el-button--text[data-action-tone] {
+  width: auto;
+  color: var(--ui-action-fg);
+  background: transparent;
+  border-color: transparent;
+  border-radius: 4px;
+
+  &:not(:disabled):is(:hover, :focus-visible) {
+    color: var(--ui-action-fg);
+    border-color: transparent;
+    background: var(--ui-action-hover-bg);
+  }
+
+  &:not(:disabled):active {
+    color: var(--ui-action-fg);
+    background: var(--ui-action-active-bg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ui-action-tone);
+    outline-offset: 2px;
+  }
+
+  &:is(:disabled, .is-disabled),
+  &:is(:disabled, .is-disabled):is(:hover, :focus, :active) {
+    color: var(--ui-action-disabled-fg);
+    border-color: transparent;
+    background: transparent;
+    cursor: not-allowed;
+  }
+}
+
+.el-table .fixed-width .cell:has(> .el-button--text) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 6px;
+
+  .el-button--text,
+  .file-action-disabled-wrapper {
+    margin-left: 0;
+  }
+}

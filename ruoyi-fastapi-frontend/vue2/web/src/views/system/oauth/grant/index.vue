@@ -258,7 +258,7 @@
                 >{{ $t('common:view') }}</el-button
               >
               <el-button
-                class="oauth-button-danger"
+                data-action-tone="danger"
                 type="text"
                 v-if="scope.row.status === 'active'"
                 icon="el-icon-circle-close"
@@ -268,7 +268,7 @@
               >
               <el-button
                 type="text"
-                :class="{ 'oauth-button-danger': scope.row.accessStatus !== 'blocked' }"
+                :data-action-tone="scope.row.accessStatus === 'blocked' ? 'primary' : 'danger'"
                 :icon="scope.row.accessStatus === 'blocked' ? 'el-icon-unlock' : 'el-icon-lock'"
                 v-hasPermi="['system:oauthGrant:revoke']"
                 @click="openAccess(scope.row)"

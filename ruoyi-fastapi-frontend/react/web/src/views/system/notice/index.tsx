@@ -258,7 +258,7 @@ export default function Notice() {
           <HasPermi value={['system:notice:add']}>
             <Button
               icon={<PlusOutlined />}
-              type="primary"
+              className="ruoyi-plain-button"
               onClick={() => handleEdit()}
             >
               {t('common:add')}

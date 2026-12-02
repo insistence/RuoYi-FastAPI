@@ -272,7 +272,7 @@ export default function Dept() {
           <HasPermi value={['system:dept:add']}>
             <Button
               icon={<PlusOutlined />}
-              type="primary"
+              className="ruoyi-plain-button"
               onClick={() => handleAdd()}
             >
               {t('common:add')}

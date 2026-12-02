@@ -250,7 +250,7 @@ export default function Config() {
           <HasPermi value={['system:config:add']}>
             <Button
               icon={<PlusOutlined />}
-              type="primary"
+              className="ruoyi-plain-button"
               onClick={handleAdd}
             >
               {t('common:add')}

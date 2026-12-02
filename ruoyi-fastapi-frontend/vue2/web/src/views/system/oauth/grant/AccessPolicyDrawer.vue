@@ -154,7 +154,7 @@
           <template #default="scope">
             <el-button
               type="text"
-              :class="{ 'oauth-button-danger': scope.row.accessStatus !== 'blocked' }"
+              :data-action-tone="scope.row.accessStatus === 'blocked' ? 'primary' : 'danger'"
               v-hasPermi="['system:oauthGrant:revoke']"
               @click="openAccess(scope.row)"
               >{{

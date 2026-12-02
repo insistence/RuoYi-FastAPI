@@ -123,6 +123,7 @@
         </el-col>
         <el-col :span="1.5">
           <el-button
+            type="primary"
             plain
             icon="el-icon-tickets"
             @click="handleOperationLog"
@@ -388,7 +389,7 @@
             >
               <el-button
                 type="text"
-                class="plugin-action-danger"
+                data-action-tone="danger"
                 icon="el-icon-switch-button"
                 :aria-label="$t('pluginAdmin:messages.uninstall')"
                 :disabled="isOperationBlocked(scope.row, 'uninstall')"
@@ -403,7 +404,7 @@
             >
               <el-button
                 type="text"
-                class="plugin-action-danger"
+                data-action-tone="danger"
                 icon="el-icon-delete"
                 :aria-label="$t('pluginAdmin:messages.cleanUpOrphanedMetadata')"
                 @click="handlePurgeDryRun(scope.row)"
@@ -2997,10 +2998,6 @@ getList()
 
 .plugin-audit-date-range ::v-deep .el-date-editor {
   width: 220px;
-}
-
-.plugin-action-danger {
-  color: #f56c6c;
 }
 
 .plugin-audit-table {

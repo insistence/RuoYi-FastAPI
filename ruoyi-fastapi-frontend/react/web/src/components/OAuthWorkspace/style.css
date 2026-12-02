@@ -47,7 +47,7 @@
   flex-shrink: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
 }
 .workspace-context,
 .workspace-filters,

@@ -120,6 +120,7 @@
           <el-button
             size="mini"
             type="text"
+            data-action-tone="danger"
             icon="el-icon-delete"
             @click="handleForceLogout(scope.row)"
             v-hasPermi="['monitor:online:forceLogout']"

@@ -124,8 +124,13 @@ defineProps({
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+  flex-wrap: wrap;
   padding-top: 0;
+
+  :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
 }
 
 .workspace-context,
@@ -218,8 +223,8 @@ defineProps({
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  white-space: nowrap;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .workspace-data :deep(.table-actions .el-button + .el-button) {

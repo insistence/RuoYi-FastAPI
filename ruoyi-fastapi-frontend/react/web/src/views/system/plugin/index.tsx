@@ -765,6 +765,7 @@ export default function Plugin() {
                 </Button>
               ))}
               <Button
+                className="ruoyi-plain-button"
                 icon={<AuditOutlined />}
                 onClick={() => setAuditOpen(true)}
               >

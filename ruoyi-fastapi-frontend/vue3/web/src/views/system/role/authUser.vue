@@ -47,7 +47,7 @@
 
     <el-row
       :gutter="10"
-      class="mb8"
+      class="mb8 management-actions"
     >
       <el-col :span="1.5">
         <el-button
@@ -145,7 +145,7 @@
         <template #default="scope">
           <el-button
             link
-            type="primary"
+            type="danger"
             icon="CircleClose"
             @click="cancelAuthUser(scope.row)"
             v-hasPermi="['system:role:remove']"

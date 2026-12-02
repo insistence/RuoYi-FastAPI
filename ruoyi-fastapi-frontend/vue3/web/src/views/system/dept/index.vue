@@ -150,7 +150,7 @@
         <template #default="scope">
           <el-button
             link
-            type="primary"
+            type="success"
             icon="Edit"
             @click="handleUpdate(scope.row)"
             v-hasPermi="['system:dept:edit']"
@@ -167,7 +167,7 @@
           <el-button
             v-if="scope.row.parentId != 0"
             link
-            type="primary"
+            type="danger"
             icon="Delete"
             @click="handleDelete(scope.row)"
             v-hasPermi="['system:dept:remove']"

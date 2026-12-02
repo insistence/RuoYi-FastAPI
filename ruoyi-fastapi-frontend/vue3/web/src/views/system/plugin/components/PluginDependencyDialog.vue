@@ -167,10 +167,12 @@
               <div class="dependency-command-cell">
                 <span class="dependency-command-text">{{ scope.row.commandText || '-' }}</span>
                 <el-tooltip
+                  :trigger-keys="[]"
                   :content="$t('plugins:copyCommand')"
                   placement="top"
                 >
                   <el-button
+                    :aria-label="$t('plugins:copyCommand')"
                     link
                     type="primary"
                     icon="CopyDocument"

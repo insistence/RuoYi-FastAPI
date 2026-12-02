@@ -195,40 +195,46 @@
       >
         <template #default="scope">
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('system:edit')"
             placement="top"
             :disabled="!pageActive || open || openDataScope"
             v-if="scope.row.roleId !== 1"
           >
             <el-button
+              :aria-label="$t('system:edit')"
               link
-              type="primary"
+              type="success"
               icon="Edit"
               @click="handleUpdate(scope.row)"
               v-hasPermi="['system:role:edit']"
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('system:delete')"
             placement="top"
             :disabled="!pageActive || open || openDataScope"
             v-if="scope.row.roleId !== 1"
           >
             <el-button
+              :aria-label="$t('system:delete')"
               link
-              type="primary"
+              type="danger"
               icon="Delete"
               @click="handleDelete(scope.row)"
               v-hasPermi="['system:role:remove']"
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('system:dataScope')"
             placement="top"
             :disabled="!pageActive || open || openDataScope"
             v-if="scope.row.roleId !== 1"
           >
             <el-button
+              :aria-label="$t('system:dataScope')"
               link
               type="primary"
               icon="CircleCheck"
@@ -237,12 +243,14 @@
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('layout:routes.assignUser')"
             placement="top"
             :disabled="!pageActive || open || openDataScope"
             v-if="scope.row.roleId !== 1"
           >
             <el-button
+              :aria-label="$t('layout:routes.assignUser')"
               link
               type="primary"
               icon="User"

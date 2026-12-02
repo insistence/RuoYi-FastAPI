@@ -182,6 +182,19 @@ html.dark {
   --sea-muted: var(--ui-text-muted);
 }
 
+/* Resolve the action palette on the control where its semantic tone is set. */
+:where(button, a) {
+  --ui-action-tone: var(--ui-accent-ink);
+  --ui-action-fg: color-mix(in srgb, var(--ui-action-tone) 84%, var(--ui-text));
+  --ui-action-bg: color-mix(in srgb, var(--ui-action-tone) 10%, var(--ui-solid));
+  --ui-action-border: color-mix(in srgb, var(--ui-action-tone) 44%, var(--ui-solid));
+  --ui-action-hover-bg: color-mix(in srgb, var(--ui-action-tone) 16%, var(--ui-solid));
+  --ui-action-active-bg: color-mix(in srgb, var(--ui-action-tone) 22%, var(--ui-solid));
+  --ui-action-disabled-fg: color-mix(in srgb, var(--ui-action-tone) 55%, var(--ui-solid));
+  --ui-action-disabled-bg: color-mix(in srgb, var(--ui-action-tone) 5%, var(--ui-solid));
+  --ui-action-disabled-border: color-mix(in srgb, var(--ui-action-tone) 23%, var(--ui-solid));
+}
+
 @media (prefers-reduced-transparency: reduce) {
   :root,
   html.dark {

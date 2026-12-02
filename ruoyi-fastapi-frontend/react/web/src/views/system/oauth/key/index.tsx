@@ -295,7 +295,7 @@ export default function OAuthKey() {
           <HasPermi value={['system:oauthKey:rotate']}>
             <Button
               icon={<ReloadOutlined />}
-              type="primary"
+              className="ruoyi-plain-button"
               onClick={start}
             >
               {t('oauth:key.scheduleKeyRotation')}

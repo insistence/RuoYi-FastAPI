@@ -202,7 +202,7 @@
         <template #default="scope">
           <el-button
             link
-            type="primary"
+            type="success"
             icon="Edit"
             @click="handleUpdate(scope.row as AiModel)"
             v-hasPermi="['ai:model:edit']"
@@ -210,7 +210,7 @@
           >
           <el-button
             link
-            type="primary"
+            type="danger"
             icon="Delete"
             @click="handleDelete(scope.row as AiModel)"
             v-hasPermi="['ai:model:remove']"

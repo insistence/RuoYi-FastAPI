@@ -8,7 +8,7 @@
       </div>
       <div
         v-if="$slots.actions"
-        class="workspace-actions"
+        class="workspace-actions management-actions"
       >
         <slot name="actions" />
       </div>
@@ -123,7 +123,8 @@ defineProps({
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 6px;
   padding-top: 0;
 }
 

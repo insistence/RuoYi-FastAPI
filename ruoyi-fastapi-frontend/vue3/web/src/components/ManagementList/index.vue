@@ -7,7 +7,7 @@
     <div class="list-column">
       <slot name="filters" />
       <div class="list-surface">
-        <header class="list-header">
+        <header class="list-header management-actions">
           <h1 class="list-title">{{ resolveRouteTitle(route) }}</h1>
           <slot name="actions" />
         </header>
@@ -170,24 +170,6 @@ const route = useRoute()
 
     .top-right-btn {
       margin-left: 0;
-    }
-
-    .el-button.is-plain:is(.el-button--success, .el-button--warning, .el-button--info) {
-      --el-button-bg-color: var(--el-bg-color);
-      --el-button-text-color: var(--el-text-color-regular);
-      --el-button-border-color: var(--el-border-color);
-      --el-button-hover-bg-color: var(--el-fill-color-light);
-      --el-button-hover-text-color: var(--el-text-color-primary);
-      --el-button-hover-border-color: var(--el-color-primary-light-5);
-    }
-
-    .el-button.is-disabled {
-      --el-button-disabled-bg-color: var(--el-fill-color-lighter);
-      --el-button-disabled-border-color: var(--el-border-color-lighter);
-      --el-button-disabled-text-color: var(--el-text-color-placeholder);
-      border-color: var(--el-button-disabled-border-color);
-      color: var(--el-button-disabled-text-color);
-      background: var(--el-button-disabled-bg-color);
     }
   }
 }

@@ -184,7 +184,7 @@ export default function AccessPolicyDrawer({
         <HasPermi value={['system:oauthGrant:revoke']}>
           <Button
             icon={<PlusOutlined />}
-            type="primary"
+            className="ruoyi-plain-button"
             onClick={() => edit()}
           >
             {t('oauth:grant.addAccessRestriction')}
