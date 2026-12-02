@@ -1,4 +1,7 @@
 {
+  "serverLoadError": "Could not load server monitoring data",
+  "cacheLoadError": "Could not load cache monitoring data",
+  "noMetrics": "No monitoring data available",
   "logID": "Log ID",
   "executionStatus": "Execution status",
   "failed": "Failed",

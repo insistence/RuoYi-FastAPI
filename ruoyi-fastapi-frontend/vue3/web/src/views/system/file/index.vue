@@ -1,126 +1,129 @@
 <template>
-  <div class="app-container">
-    <file-search-form
-      v-model:query-params="queryParams"
-      v-model:date-range="dateRange"
-      :show="showSearch"
-      :dept-options="fileDeptOptions"
-      @query="handleQuery"
-      @reset="resetQuery"
-    />
-
-    <file-statistics :stats="fileStats" />
-
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="Lock"
-          :disabled="privateMultiple"
-          @click="handleAcl()"
-          v-hasPermi="['system:file:edit']"
-        >
-          {{ $t('files:permissions') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="Switch"
-          :disabled="activeMultiple"
-          @click="handleTransfer()"
-          v-hasPermi="['system:file:transfer']"
-        >
-          {{ $t('files:transfer') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="success"
-          plain
-          icon="RefreshLeft"
-          :disabled="restoreMultiple"
-          @click="handleRestore()"
-          v-hasPermi="['system:file:restore']"
-        >
-          {{ $t('components:restore') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="DeleteFilled"
-          :disabled="purgeMultiple"
-          @click="handlePurge()"
-          v-hasPermi="['system:file:purge']"
-        >
-          {{ $t('files:deletePermanently') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-tooltip
-          :disabled="!selectedReferencedCount"
-          :content="$t('files:selectedFilesAreReferencedRemoveTheirReferencesFirst')"
-          placement="top"
-        >
-          <span>
-            <el-button
-              type="danger"
-              plain
-              icon="Delete"
-              :disabled="deleteMultiple"
-              @click="handleDelete()"
-              v-hasPermi="['system:file:remove']"
-            >
-              {{ $t('system:delete') }}</el-button
-            >
-          </span>
-        </el-tooltip>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="info"
-          plain
-          icon="Timer"
-          @click="retentionPolicyDrawerRef?.open()"
-          v-hasPermi="['system:file:edit']"
-        >
-          {{ $t('files:policy') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="info"
-          plain
-          icon="Connection"
-          @click="reconcileDrawerRef?.open()"
-          v-hasPermi="['system:file:reconcile']"
-        >
-          {{ $t('files:reconciliation') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="info"
-          plain
-          icon="Bell"
-          @click="retentionReminderDrawerRef?.open()"
-          v-hasPermi="['system:file:list']"
-        >
-          {{ $t('files:reminders') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        v-model:showSearch="showSearch"
-        @queryTable="getList"
+  <ManagementList>
+    <template #filters>
+      <file-search-form
+        v-model:query-params="queryParams"
+        v-model:date-range="dateRange"
+        :show="showSearch"
+        :dept-options="fileDeptOptions"
+        @query="handleQuery"
+        @reset="resetQuery"
       />
-    </el-row>
+
+      <file-statistics :stats="fileStats" />
+    </template>
+
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            icon="Lock"
+            :disabled="privateMultiple"
+            @click="handleAcl()"
+            v-hasPermi="['system:file:edit']"
+          >
+            {{ $t('files:permissions') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="Switch"
+            :disabled="activeMultiple"
+            @click="handleTransfer()"
+            v-hasPermi="['system:file:transfer']"
+          >
+            {{ $t('files:transfer') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="success"
+            plain
+            icon="RefreshLeft"
+            :disabled="restoreMultiple"
+            @click="handleRestore()"
+            v-hasPermi="['system:file:restore']"
+          >
+            {{ $t('components:restore') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="DeleteFilled"
+            :disabled="purgeMultiple"
+            @click="handlePurge()"
+            v-hasPermi="['system:file:purge']"
+          >
+            {{ $t('files:deletePermanently') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-tooltip
+            :disabled="!selectedReferencedCount"
+            :content="$t('files:selectedFilesAreReferencedRemoveTheirReferencesFirst')"
+            placement="top"
+          >
+            <span>
+              <el-button
+                type="danger"
+                plain
+                icon="Delete"
+                :disabled="deleteMultiple"
+                @click="handleDelete()"
+                v-hasPermi="['system:file:remove']"
+              >
+                {{ $t('system:delete') }}</el-button
+              >
+            </span>
+          </el-tooltip>
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="info"
+            plain
+            icon="Timer"
+            @click="retentionPolicyDrawerRef?.open()"
+            v-hasPermi="['system:file:edit']"
+          >
+            {{ $t('files:policy') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="info"
+            plain
+            icon="Connection"
+            @click="reconcileDrawerRef?.open()"
+            v-hasPermi="['system:file:reconcile']"
+          >
+            {{ $t('files:reconciliation') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="info"
+            plain
+            icon="Bell"
+            @click="retentionReminderDrawerRef?.open()"
+            v-hasPermi="['system:file:list']"
+          >
+            {{ $t('files:reminders') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          v-model:showSearch="showSearch"
+          @queryTable="getList"
+        />
+      </el-row>
+    </template>
 
     <file-table
       :file-list="fileList"
@@ -169,7 +172,7 @@
       ref="reconcileDrawerRef"
       @refresh="getList"
     />
-  </div>
+  </ManagementList>
 </template>
 
 <script setup lang="ts" name="File">

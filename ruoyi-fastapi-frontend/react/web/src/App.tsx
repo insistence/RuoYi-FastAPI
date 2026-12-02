@@ -2,12 +2,19 @@ import { App as AntApp, ConfigProvider, theme } from 'antd'
 import { componentLocales } from './utils/locale'
 import { useI18n } from '@/i18n/adapter'
 import { RouterProvider } from 'react-router-dom'
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import LoadingProgress from './components/LoadingProgress'
 import { finishSystemLoading } from './components/SystemLoading'
 import router from './router'
 import { bindFeedback } from './plugins/modal'
 import useSettingsStore from './store/modules/settings'
+import { applyGlassAccent, readGlassAntTokens } from './utils/glassTheme'
+
+// The semantic accent is already adjusted for dark surfaces.
+const glassDarkAlgorithm: typeof theme.darkAlgorithm = (seed) => ({
+  ...theme.darkAlgorithm(seed),
+  colorPrimary: seed.colorPrimary,
+})
 
 function Content() {
   const feedback = AntApp.useApp()
@@ -33,34 +40,47 @@ function Content() {
 export default function App() {
   const { locale } = useI18n()
   const { dark, colorPrimary, size } = useSettingsStore()
+  const [tokens, setTokens] = useState(readGlassAntTokens)
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
-  }, [dark])
+    applyGlassAccent(colorPrimary, dark)
+    setTokens(readGlassAntTokens())
+  }, [dark, colorPrimary])
   return (
     <ConfigProvider
       locale={componentLocales[locale]}
       componentSize={size}
       theme={{
         cssVar: {},
-        algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
+        algorithm: dark ? glassDarkAlgorithm : theme.defaultAlgorithm,
         token: {
-          colorPrimary,
-          borderRadius: 4,
-          colorBgLayout: dark ? '#141414' : '#ffffff',
-          colorBgContainer: dark ? '#141414' : '#ffffff',
-          colorBgElevated: dark ? '#1d1e1f' : '#ffffff',
-          colorText: dark ? '#d0d0d0' : '#606266',
-          colorTextSecondary: dark ? '#a3a6ad' : '#909399',
-          colorBorderSecondary: dark ? '#434343' : '#ebeef5',
+          ...tokens,
           motionDurationMid: '0.28s',
           motionDurationSlow: '0.3s',
-          colorTextHeading: dark ? '#ffffff' : '#303133',
-          colorBorder: dark ? '#434343' : '#dcdfe6',
-          fontFamily:
-            '"Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif',
+          fontFamily: 'Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif',
         },
         components: {
-          Button: { primaryShadow: 'none', defaultShadow: 'none', paddingInline: 15, iconGap: 6 },
+          Button: {
+            primaryColor: 'var(--ui-on-accent)',
+            dangerColor: 'var(--ui-on-status)',
+            defaultBg: 'var(--ui-control-bg)',
+            primaryShadow: 'none',
+            defaultShadow: 'none',
+            paddingInline: 15,
+            iconGap: 6,
+          },
+          Table: {
+            headerBg: 'var(--ui-table-head)',
+            rowHoverBg: 'var(--ui-control-hover)',
+            rowSelectedBg: 'var(--ui-accent-soft)',
+          },
+          Tree: { nodeHoverBg: 'var(--ui-control-hover)', nodeSelectedBg: 'var(--ui-accent-soft)' },
+          Select: {
+            selectorBg: 'var(--ui-control-bg)',
+            optionSelectedBg: 'var(--ui-accent-soft)',
+            optionActiveBg: 'var(--ui-control-hover)',
+          },
+          Menu: { itemSelectedBg: 'var(--ui-accent-soft)' },
         },
       }}
     >

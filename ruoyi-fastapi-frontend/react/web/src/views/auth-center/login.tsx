@@ -170,7 +170,7 @@ export default function AuthCenterLogin() {
                   <Button
                     aria-label={t('authCenter:getADifferentVerificationImage')}
                     onClick={loadCaptcha}
-                    style={{ height: 40, padding: 0 }}
+                    className="captcha-image"
                   >
                     {captcha.img ? (
                       <img

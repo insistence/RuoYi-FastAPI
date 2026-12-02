@@ -20,6 +20,7 @@
   "navbar": {
     "source": "源码地址",
     "docs": "文档地址",
+    "fullscreenUnavailable": "浏览器未允许切换全屏。",
     "theme": "主题模式",
     "size": "布局大小",
     "notices": "消息通知",
@@ -31,6 +32,9 @@
     "more": "更多菜单"
   },
   "tags": {
+    "first": "滚动到首个页签",
+    "last": "滚动到末尾页签",
+    "actions": "页签操作",
     "close": "关闭当前",
     "closeOthers": "关闭其他",
     "closeLeft": "关闭左侧",
@@ -41,6 +45,7 @@
     "refresh": "刷新"
   },
   "search": {
+    "trigger": "搜索菜单",
     "placeholder": "菜单搜索，支持标题、URL模糊查询",
     "results_other": "找到 {{count}} 个结果",
     "noResults": "未找到“{{query}}”相关菜单",
@@ -60,7 +65,9 @@
     "sidebar": "左侧菜单",
     "mixed": "混合菜单",
     "top": "顶部菜单",
-    "theme": "主题风格设置",
+    "theme": "侧边栏风格",
+    "sidebarStyleDarkNote": "深色模式使用石墨侧边栏，此选择在浅色模式生效。",
+    "sidebarStyleTopNote": "使用侧边菜单或混合菜单时生效。",
     "dark": "深色侧边栏",
     "light": "浅色侧边栏",
     "selected": "已选中",

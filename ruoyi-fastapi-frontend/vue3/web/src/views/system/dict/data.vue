@@ -1,132 +1,135 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :model="queryParams"
-      ref="queryRef"
-      :inline="true"
-      v-show="showSearch"
-    >
-      <el-form-item
-        :label="$t('system:dictionaryName')"
-        prop="dictType"
+  <ManagementList>
+    <template #filters>
+      <el-form
+        :model="queryParams"
+        ref="queryRef"
+        :inline="true"
+        v-show="showSearch"
       >
-        <el-select
-          v-model="queryParams.dictType"
-          style="width: 200px"
+        <el-form-item
+          :label="$t('system:dictionaryName')"
+          prop="dictType"
         >
-          <el-option
-            v-for="item in typeOptions"
-            :key="item.dictId ?? item.dictType"
-            :label="resolveText(item.dictName, item.dictNameI18n)"
-            :value="item.dictType"
+          <el-select
+            v-model="queryParams.dictType"
+            style="width: 200px"
+          >
+            <el-option
+              v-for="item in typeOptions"
+              :key="item.dictId ?? item.dictType"
+              :label="resolveText(item.dictName, item.dictNameI18n)"
+              :value="item.dictType"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:dictionaryLabel')"
+          prop="dictLabel"
+        >
+          <el-input
+            v-model="queryParams.dictLabel"
+            :placeholder="$t('system:translations.search', { language: sourceLanguage })"
+            clearable
+            style="width: 200px"
+            @keyup.enter="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:dictionaryLabel')"
-        prop="dictLabel"
-      >
-        <el-input
-          v-model="queryParams.dictLabel"
-          :placeholder="$t('system:translations.search', { language: sourceLanguage })"
-          clearable
-          style="width: 200px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:status')"
-        prop="status"
-      >
-        <el-select
-          v-model="queryParams.status"
-          :placeholder="$t('system:dataStatus')"
-          clearable
-          style="width: 200px"
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:status')"
+          prop="status"
         >
-          <el-option
-            v-for="dict in sys_normal_disable"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="Search"
-          @click="handleQuery"
-          >{{ $t('system:search') }}</el-button
-        >
-        <el-button
-          icon="Refresh"
-          @click="resetQuery"
-          >{{ $t('system:reset') }}</el-button
-        >
-      </el-form-item>
-    </el-form>
+          <el-select
+            v-model="queryParams.status"
+            :placeholder="$t('system:dataStatus')"
+            clearable
+            style="width: 200px"
+          >
+            <el-option
+              v-for="dict in sys_normal_disable"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            icon="Refresh"
+            @click="resetQuery"
+            >{{ $t('system:reset') }}</el-button
+          >
+          <el-button
+            type="primary"
+            icon="Search"
+            @click="handleQuery"
+            >{{ $t('system:search') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
 
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="Plus"
-          @click="handleAdd"
-          v-hasPermi="['system:dict:add']"
-          >{{ $t('system:add') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="success"
-          plain
-          icon="Edit"
-          :disabled="single"
-          @click="handleUpdate()"
-          v-hasPermi="['system:dict:edit']"
-          >{{ $t('system:edit') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="Delete"
-          :disabled="multiple"
-          @click="handleDelete()"
-          v-hasPermi="['system:dict:remove']"
-          >{{ $t('system:delete') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="Download"
-          @click="handleExport"
-          v-hasPermi="['system:dict:export']"
-          >{{ $t('system:export') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="Close"
-          @click="handleClose"
-          >{{ $t('layout:search.close') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        v-model:showSearch="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            icon="Plus"
+            @click="handleAdd"
+            v-hasPermi="['system:dict:add']"
+            >{{ $t('system:add') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="success"
+            plain
+            icon="Edit"
+            :disabled="single"
+            @click="handleUpdate()"
+            v-hasPermi="['system:dict:edit']"
+            >{{ $t('system:edit') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            :disabled="multiple"
+            @click="handleDelete()"
+            v-hasPermi="['system:dict:remove']"
+            >{{ $t('system:delete') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="Download"
+            @click="handleExport"
+            v-hasPermi="['system:dict:export']"
+            >{{ $t('system:export') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="Close"
+            @click="handleClose"
+            >{{ $t('layout:search.close') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          v-model:showSearch="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
 
     <el-table
       v-loading="loading"
@@ -359,7 +362,7 @@
         </div>
       </template>
     </el-dialog>
-  </div>
+  </ManagementList>
 </template>
 
 <script setup lang="ts" name="Data">

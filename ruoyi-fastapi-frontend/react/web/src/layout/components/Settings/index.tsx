@@ -1,13 +1,14 @@
 import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import { App, Button, ColorPicker, Divider, Drawer, Radio, Switch, Tooltip } from 'antd'
-import { CheckOutlined, DownOutlined, ReloadOutlined, SaveOutlined } from '@ant-design/icons'
+import { DownOutlined, ReloadOutlined, SaveOutlined } from '@ant-design/icons'
 import useSettingsStore from '@/store/modules/settings'
 import useTagsViewStore from '@/store/modules/tagsView'
-import darkPreview from '@/assets/images/dark.svg'
-import lightPreview from '@/assets/images/light.svg'
+import defaultSettings from '@/settings'
+import '@/assets/styles/layout-previews.css'
 
 const colors = [
+  defaultSettings.colorPrimary,
   '#409EFF',
   '#ff4500',
   '#ff8c00',
@@ -28,6 +29,11 @@ export default function Settings({ open, onClose }: { open: boolean; onClose: ()
 
   const settings = useSettingsStore()
   const { message } = App.useApp()
+  const sidebarStyleNote = settings.dark
+    ? t('layout:settings.sidebarStyleDarkNote')
+    : settings.navType === 3
+      ? t('layout:settings.sidebarStyleTopNote')
+      : undefined
   function switchRow(
     key:
       | 'tagsView'
@@ -72,7 +78,7 @@ export default function Settings({ open, onClose }: { open: boolean; onClose: ()
   }
   return (
     <Drawer
-      size="300px"
+      size={300}
       rootClassName="layout-settings"
       aria-label={t('layout:navbar.settings')}
       closable={false}
@@ -104,34 +110,48 @@ export default function Settings({ open, onClose }: { open: boolean; onClose: ()
           </Tooltip>
         ))}
       </div>
-      <h3 className="layout-settings-title">{t('layout:settings.theme')}</h3>
+      <h3
+        className="layout-settings-title"
+        id="sidebar-style-title"
+      >
+        {t('layout:settings.theme')}
+      </h3>
       <div
-        className="layout-theme-options"
+        className="sidebar-style-options"
         role="group"
-        aria-label={t('layout:settings.theme')}
+        aria-labelledby="sidebar-style-title"
+        aria-describedby={sidebarStyleNote ? 'sidebar-style-note' : undefined}
       >
         {(
           [
-            ['dark', t('layout:darkSidebar'), darkPreview],
-            ['light', t('layout:lightSidebar'), lightPreview],
+            ['dark', t('layout:darkSidebar')],
+            ['light', t('layout:lightSidebar')],
           ] as const
-        ).map(([value, label, image]) => (
+        ).map(([value, label]) => (
           <button
             type="button"
             key={value}
-            aria-label={label}
             aria-pressed={settings.sideTheme === value}
-            className="layout-theme-option"
+            className="sidebar-style-option"
             onClick={() => settings.update({ sideTheme: value })}
           >
-            <img
-              src={image}
-              alt=""
+            <span
+              aria-hidden="true"
+              className="sidebar-style-sample"
+              data-sidebar={value}
             />
-            {settings.sideTheme === value && <CheckOutlined />}
+            <span>{label}</span>
           </button>
         ))}
       </div>
+      {sidebarStyleNote && (
+        <p
+          id="sidebar-style-note"
+          className="sidebar-style-note"
+        >
+          {sidebarStyleNote}
+        </p>
+      )}
       <div className="layout-setting-row">
         <span>{t('layout:settings.color')}</span>
         <ColorPicker

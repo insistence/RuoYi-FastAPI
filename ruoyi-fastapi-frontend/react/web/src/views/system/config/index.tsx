@@ -1,3 +1,4 @@
+import ManagementList from '@/components/ManagementList'
 import type { Config as ConfigRow, ConfigPageQuery } from '@/types/api/system/config.types'
 import type { Dayjs } from 'dayjs'
 import type { EntityId, PageQuery } from '@/types/api/contracts'
@@ -139,7 +140,8 @@ export default function Config() {
       align: 'center',
       title: t('common:createdTime'),
       dataIndex: 'createTime',
-      width: 180,
+      width: 208,
+      className: 'management-time-cell',
       render: (value) => parseTime(value),
     },
     {
@@ -170,146 +172,150 @@ export default function Config() {
     },
   ]
   return (
-    <div className="app-container">
-      {showSearch && (
-        <Form
-          form={queryRef}
-          layout="inline"
-          className="search-form"
-          onFinish={handleQuery}
-        >
-          <Form.Item
-            label={t('system:config.name')}
-            name="configName"
+    <ManagementList
+      filters={
+        showSearch && (
+          <Form
+            form={queryRef}
+            layout="inline"
+            className="search-form"
+            onFinish={handleQuery}
           >
-            <Input
-              style={{ width: 240 }}
-              placeholder={t('system:config.enterParameterName')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('system:config.key')}
-            name="configKey"
-          >
-            <Input
-              style={{ width: 240 }}
-              placeholder={t('system:config.enterParameterKey')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('system:config.builtIn')}
-            name="configType"
-          >
-            <Select
-              style={{ width: 240 }}
-              placeholder={t('system:config.builtIn')}
-              allowClear
-              options={sys_yes_no}
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('common:createdTime')}
-            name="dateRange"
-          >
-            <DatePicker.RangePicker
-              style={{ width: 308 }}
-              placeholder={[t('common:startDate'), t('common:endDate')]}
-              aria-label={t('monitor:dateRangeValue', { arg0: getDisplayTimezone() })}
-            />
-          </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button
-                icon={<SearchOutlined />}
-                type="primary"
-                htmlType="submit"
-              >
-                {t('common:search')}
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={() => {
-                  queryRef.resetFields()
-                  handleQuery({})
-                }}
-              >
-                {t('common:reset')}
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      )}
-      <div className="table-toolbar">
-        <HasPermi value={['system:config:add']}>
-          <Button
-            icon={<PlusOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--primary"
-            type="default"
-            onClick={handleAdd}
-          >
-            {t('common:add')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['system:config:edit']}>
-          <Button
-            icon={<EditOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--success"
-            type="default"
-            disabled={ids.length !== 1}
-            onClick={() => handleUpdate(ids[0])}
-          >
-            {t('common:edit')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['system:config:remove']}>
-          <Button
-            icon={<DeleteOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--danger"
-            type="default"
-            disabled={!ids.length}
-            onClick={() => handleDelete(ids)}
-          >
-            {t('common:delete')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['system:config:export']}>
-          <Button
-            icon={<DownloadOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--warning"
-            type="default"
-            onClick={() =>
-              download(
-                '/system/config/export',
-                queryParams,
-                `${t('common:exportFiles.settings')}_${Date.now()}.xlsx`
-              ).catch(() => {})
-            }
-          >
-            {t('common:export')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['system:config:remove']}>
-          <Button
-            icon={<ReloadOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--danger"
-            type="default"
-            onClick={() =>
-              refreshCache()
-                .then(() => message.success(t('system:shared.cacheRefreshed')))
-                .catch(() => {})
-            }
-          >
-            {t('system:shared.refreshCache')}
-          </Button>
-        </HasPermi>
-        <RightToolbar
-          showSearch={showSearch}
-          onShowSearch={setShowSearch}
-          onQuery={getList}
-        />
-      </div>
+            <Form.Item
+              label={t('system:config.name')}
+              name="configName"
+            >
+              <Input
+                style={{ width: 240 }}
+                placeholder={t('system:config.enterParameterName')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('system:config.key')}
+              name="configKey"
+            >
+              <Input
+                style={{ width: 240 }}
+                placeholder={t('system:config.enterParameterKey')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('system:config.builtIn')}
+              name="configType"
+            >
+              <Select
+                style={{ width: 240 }}
+                placeholder={t('system:config.builtIn')}
+                allowClear
+                options={sys_yes_no}
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('common:createdTime')}
+              name="dateRange"
+            >
+              <DatePicker.RangePicker
+                style={{ width: 308 }}
+                placeholder={[t('common:startDate'), t('common:endDate')]}
+                aria-label={t('monitor:dateRangeValue', { arg0: getDisplayTimezone() })}
+              />
+            </Form.Item>
+            <Form.Item>
+              <Space>
+                <Button
+                  icon={<SearchOutlined />}
+                  type="primary"
+                  htmlType="submit"
+                >
+                  {t('common:search')}
+                </Button>
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={() => {
+                    queryRef.resetFields()
+                    handleQuery({})
+                  }}
+                >
+                  {t('common:reset')}
+                </Button>
+              </Space>
+            </Form.Item>
+          </Form>
+        )
+      }
+      actions={
+        <>
+          <HasPermi value={['system:config:add']}>
+            <Button
+              icon={<PlusOutlined />}
+              type="primary"
+              onClick={handleAdd}
+            >
+              {t('common:add')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:config:edit']}>
+            <Button
+              icon={<EditOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--success"
+              type="default"
+              disabled={ids.length !== 1}
+              onClick={() => handleUpdate(ids[0])}
+            >
+              {t('common:edit')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:config:remove']}>
+            <Button
+              icon={<DeleteOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--danger"
+              type="default"
+              disabled={!ids.length}
+              onClick={() => handleDelete(ids)}
+            >
+              {t('common:delete')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:config:export']}>
+            <Button
+              icon={<DownloadOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--warning"
+              type="default"
+              onClick={() =>
+                download(
+                  '/system/config/export',
+                  queryParams,
+                  `${t('common:exportFiles.settings')}_${Date.now()}.xlsx`
+                ).catch(() => {})
+              }
+            >
+              {t('common:export')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:config:remove']}>
+            <Button
+              icon={<ReloadOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--danger"
+              type="default"
+              onClick={() =>
+                refreshCache()
+                  .then(() => message.success(t('system:shared.cacheRefreshed')))
+                  .catch(() => {})
+              }
+            >
+              {t('system:shared.refreshCache')}
+            </Button>
+          </HasPermi>
+          <RightToolbar
+            showSearch={showSearch}
+            onShowSearch={setShowSearch}
+            onQuery={getList}
+          />
+        </>
+      }
+    >
       <Table
         rowKey="configId"
         loading={loading}
@@ -393,6 +399,6 @@ export default function Config() {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </ManagementList>
   )
 }

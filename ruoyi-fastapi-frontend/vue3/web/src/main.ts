@@ -43,6 +43,7 @@ import {
 } from '@/utils/ruoyi'
 
 // 分页组件
+import ManagementList from '@/components/ManagementList/index.vue'
 import Pagination from '@/components/Pagination/index.vue'
 // 自定义表格工具组件
 import RightToolbar from '@/components/RightToolbar/index.vue'
@@ -82,6 +83,7 @@ app.config.globalProperties.selectDictLabels = selectDictLabels
 
 // 全局组件挂载
 app.component('DictTag', DictTag)
+app.component('ManagementList', ManagementList)
 app.component('Pagination', Pagination)
 app.component('FileUpload', FileUpload)
 app.component('BusinessFileUpload', BusinessFileUpload)

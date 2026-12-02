@@ -2,128 +2,130 @@
   <el-drawer
     v-model="showSettings"
     :withHeader="false"
+    :aria-label="$t('layout:navbar.settings')"
     :lock-scroll="false"
     direction="rtl"
-    size="min(360px, 100vw)"
+    size="min(300px, 100vw)"
   >
     <div class="setting-drawer-title">
       <h3 class="drawer-title">{{ $t('layout:settings.navigation') }}</h3>
     </div>
-    <div class="nav-wrap">
+    <div
+      class="layout-nav-options"
+      role="group"
+      :aria-label="$t('layout:settings.navigation')"
+    >
       <el-tooltip
         :content="$t('layout:settings.sidebar')"
+        :trigger="['hover', 'focus']"
+        :trigger-keys="[]"
         placement="bottom"
       >
-        <div
-          class="item left"
-          @click="handleNavType(1)"
-          :class="{ activeItem: navType == 1 }"
+        <button
+          type="button"
+          :aria-label="$t('layout:settings.sidebar')"
+          :aria-pressed="settingsStore.navType === 1"
+          class="layout-nav-option left"
+          @click="settingsStore.navType = 1"
         >
           <b></b><b></b>
-        </div>
+        </button>
       </el-tooltip>
 
       <el-tooltip
         :content="$t('layout:settings.mixed')"
+        :trigger="['hover', 'focus']"
+        :trigger-keys="[]"
         placement="bottom"
       >
-        <div
-          class="item mix"
-          @click="handleNavType(2)"
-          :class="{ activeItem: navType == 2 }"
+        <button
+          type="button"
+          :aria-label="$t('layout:settings.mixed')"
+          :aria-pressed="settingsStore.navType === 2"
+          class="layout-nav-option mix"
+          @click="settingsStore.navType = 2"
         >
           <b></b><b></b>
-        </div>
+        </button>
       </el-tooltip>
       <el-tooltip
         :content="$t('layout:settings.top')"
+        :trigger="['hover', 'focus']"
+        :trigger-keys="[]"
         placement="bottom"
       >
-        <div
-          class="item top"
-          @click="handleNavType(3)"
-          :class="{ activeItem: navType == 3 }"
+        <button
+          type="button"
+          :aria-label="$t('layout:settings.top')"
+          :aria-pressed="settingsStore.navType === 3"
+          class="layout-nav-option top"
+          @click="settingsStore.navType = 3"
         >
           <b></b><b></b>
-        </div>
+        </button>
       </el-tooltip>
     </div>
     <div class="setting-drawer-title">
-      <h3 class="drawer-title">{{ $t('layout:settings.theme') }}</h3>
-    </div>
-    <div class="setting-drawer-block-checbox">
-      <div
-        class="setting-drawer-block-checbox-item"
-        @click="handleTheme('theme-dark')"
+      <h3
+        id="sidebar-style-heading"
+        class="drawer-title"
       >
-        <img
-          src="@/assets/images/dark.svg"
-          :alt="$t('layout:settings.dark')"
-        />
-        <div
-          v-if="sideTheme === 'theme-dark'"
-          class="setting-drawer-block-checbox-selectIcon"
-          style="display: block"
-        >
-          <i
-            :aria-label="$t('layout:settings.selected')"
-            class="anticon anticon-check"
-          >
-            <svg
-              viewBox="64 64 896 896"
-              v-bind="{ 'data-icon': 'check' }"
-              width="1em"
-              height="1em"
-              :fill="theme"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M912 190h-69.9c-9.8 0-19.1 4.5-25.1 12.2L404.7 724.5 207 474a32 32 0 0 0-25.1-12.2H112c-6.7 0-10.4 7.7-6.3 12.9l273.9 347c12.8 16.2 37.4 16.2 50.3 0l488.4-618.9c4.1-5.1.4-12.8-6.3-12.8z"
-              />
-            </svg>
-          </i>
-        </div>
-      </div>
-      <div
-        class="setting-drawer-block-checbox-item"
-        @click="handleTheme('theme-light')"
-      >
-        <img
-          src="@/assets/images/light.svg"
-          :alt="$t('layout:settings.light')"
-        />
-        <div
-          v-if="sideTheme === 'theme-light'"
-          class="setting-drawer-block-checbox-selectIcon"
-          style="display: block"
-        >
-          <i
-            :aria-label="$t('layout:settings.selected')"
-            class="anticon anticon-check"
-          >
-            <svg
-              viewBox="64 64 896 896"
-              v-bind="{ 'data-icon': 'check' }"
-              width="1em"
-              height="1em"
-              :fill="theme"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M912 190h-69.9c-9.8 0-19.1 4.5-25.1 12.2L404.7 724.5 207 474a32 32 0 0 0-25.1-12.2H112c-6.7 0-10.4 7.7-6.3 12.9l273.9 347c12.8 16.2 37.4 16.2 50.3 0l488.4-618.9c4.1-5.1.4-12.8-6.3-12.8z"
-              />
-            </svg>
-          </i>
-        </div>
-      </div>
+        {{ $t('layout:settings.theme') }}
+      </h3>
     </div>
+    <div
+      class="sidebar-style-options"
+      role="group"
+      aria-labelledby="sidebar-style-heading"
+      :aria-describedby="
+        settingsStore.isDark || settingsStore.navType === 3 ? 'sidebar-style-hint' : undefined
+      "
+    >
+      <button
+        type="button"
+        class="sidebar-style-option"
+        :aria-pressed="settingsStore.sideTheme === 'theme-dark'"
+        @click="settingsStore.sideTheme = 'theme-dark'"
+      >
+        <span
+          aria-hidden="true"
+          class="sidebar-style-sample"
+          v-bind="{ 'data-sidebar': 'dark' }"
+        ></span>
+        <span>{{ $t('layout:settings.dark') }}</span>
+      </button>
+      <button
+        type="button"
+        class="sidebar-style-option"
+        :aria-pressed="settingsStore.sideTheme === 'theme-light'"
+        @click="settingsStore.sideTheme = 'theme-light'"
+      >
+        <span
+          aria-hidden="true"
+          class="sidebar-style-sample"
+          v-bind="{ 'data-sidebar': 'light' }"
+        ></span>
+        <span>{{ $t('layout:settings.light') }}</span>
+      </button>
+    </div>
+    <p
+      v-if="settingsStore.isDark || settingsStore.navType === 3"
+      id="sidebar-style-hint"
+      class="sidebar-style-note"
+    >
+      {{
+        settingsStore.isDark
+          ? $t('layout:settings.sidebarStyleDarkNote')
+          : $t('layout:settings.sidebarStyleTopNote')
+      }}
+    </p>
     <div class="drawer-item">
       <span>{{ $t('layout:settings.color') }}</span>
       <span class="comp-style">
         <el-color-picker
-          :model-value="theme"
+          :model-value="settingsStore.theme"
+          color-format="hex"
+          :aria-label="$t('layout:settings.color')"
           :predefine="predefineColors"
           @change="themeChange"
         />
@@ -137,6 +139,7 @@
       <span>{{ $t('layout:settings.tabs') }}</span>
       <span class="comp-style">
         <el-switch
+          :aria-label="$t('layout:settings.tabs')"
           :model-value="settingsStore.tagsView"
           @update:model-value="settingsStore.tagsView = $event === true"
           class="drawer-switch"
@@ -148,6 +151,7 @@
       <span>{{ $t('layout:settings.persistTabs') }}</span>
       <span class="comp-style">
         <el-switch
+          :aria-label="$t('layout:settings.persistTabs')"
           :model-value="settingsStore.tagsViewPersist"
           @update:model-value="settingsStore.tagsViewPersist = $event === true"
           :disabled="!settingsStore.tagsView"
@@ -161,6 +165,7 @@
       <span>{{ $t('layout:settings.tabIcons') }}</span>
       <span class="comp-style">
         <el-switch
+          :aria-label="$t('layout:settings.tabIcons')"
           :model-value="settingsStore.tagsIcon"
           @update:model-value="settingsStore.tagsIcon = $event === true"
           :disabled="!settingsStore.tagsView"
@@ -173,6 +178,7 @@
       <span>{{ $t('layout:settings.tabStyle') }}</span>
       <span class="comp-style">
         <el-radio-group
+          :aria-label="$t('layout:settings.tabStyle')"
           :model-value="settingsStore.tagsViewStyle"
           @update:model-value="handleTagsStyle"
           :disabled="!settingsStore.tagsView"
@@ -188,6 +194,7 @@
       <span>{{ $t('layout:settings.fixedHeader') }}</span>
       <span class="comp-style">
         <el-switch
+          :aria-label="$t('layout:settings.fixedHeader')"
           :model-value="settingsStore.fixedHeader"
           @update:model-value="settingsStore.fixedHeader = $event === true"
           class="drawer-switch"
@@ -199,6 +206,7 @@
       <span>{{ $t('layout:settings.logo') }}</span>
       <span class="comp-style">
         <el-switch
+          :aria-label="$t('layout:settings.logo')"
           :model-value="settingsStore.sidebarLogo"
           @update:model-value="settingsStore.sidebarLogo = $event === true"
           class="drawer-switch"
@@ -210,6 +218,7 @@
       <span>{{ $t('layout:settings.dynamicTitle') }}</span>
       <span class="comp-style">
         <el-switch
+          :aria-label="$t('layout:settings.dynamicTitle')"
           :model-value="settingsStore.dynamicTitle"
           @update:model-value="settingsStore.dynamicTitle = $event === true"
           class="drawer-switch"
@@ -221,6 +230,7 @@
       <span>{{ $t('layout:settings.footer') }}</span>
       <span class="comp-style">
         <el-switch
+          :aria-label="$t('layout:settings.footer')"
           :model-value="settingsStore.footerVisible"
           @update:model-value="settingsStore.footerVisible = $event === true"
           class="drawer-switch"
@@ -249,23 +259,21 @@
 <script lang="ts" setup>
 import cache from '@/plugins/cache'
 import modal from '@/plugins/modal'
-import type { LayoutSettings } from '@/settings'
+import defaultSettings from '@/settings'
+import '@/assets/styles/layout-previews.css'
 import { t } from '@/i18n/adapter'
 import useAppStore from '@/store/modules/app'
 import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
-import { handleThemeStyle } from '@/utils/theme'
 
 const appStore = useAppStore()
 const settingsStore = useSettingsStore()
 const permissionStore = usePermissionStore()
 const showSettings = ref(false)
-const navType = ref(settingsStore.navType)
-const theme = ref(settingsStore.theme)
-const sideTheme = ref(settingsStore.sideTheme)
 const tagsViewPersist = ref(settingsStore.tagsViewPersist)
 const storeSettings = computed(() => settingsStore)
 const predefineColors = ref([
+  defaultSettings.theme,
   '#409EFF',
   '#ff4500',
   '#ff8c00',
@@ -283,46 +291,33 @@ function tagsViewPersistChange(val: string | number | boolean) {
 }
 
 function themeChange(val: string | null) {
-  if (!val) return
-  theme.value = val
-  settingsStore.theme = val
-  handleThemeStyle(val)
+  settingsStore.theme = val || defaultSettings.theme
 }
 
 function handleTagsStyle(value: unknown) {
   if (value === 'card' || value === 'chrome') settingsStore.tagsViewStyle = value
 }
 
-function handleTheme(val: LayoutSettings['sideTheme']) {
-  settingsStore.sideTheme = val
-  sideTheme.value = val
-}
-
-function handleNavType(val: LayoutSettings['navType']) {
-  settingsStore.navType = val
-  navType.value = val
-}
-
 /** 菜单导航设置 */
 watch(
-  () => navType,
+  () => settingsStore.navType,
   (val) => {
-    if (val.value == 1) {
-      appStore.sidebar.opened = true
+    if (val === 1) {
+      appStore.sidebar.opened = appStore.device !== 'mobile'
       appStore.toggleSideBarHide(false)
     }
-    if (val.value == 2) {
-      appStore.sidebar.opened = true
+    if (val === 2) {
+      appStore.sidebar.opened = appStore.device !== 'mobile'
     }
-    if (val.value == 3) {
+    if (val === 3) {
       appStore.sidebar.opened = false
       appStore.toggleSideBarHide(true)
     }
-    if ([1, 3].includes(val.value)) {
+    if ([1, 3].includes(val)) {
       permissionStore.setSidebarRouters(permissionStore.defaultRoutes)
     }
   },
-  { immediate: true, deep: true }
+  { immediate: true }
 )
 
 function saveSetting() {
@@ -375,113 +370,24 @@ defineExpose({
   }
 }
 
-.setting-drawer-block-checbox {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  margin-top: 10px;
-  margin-bottom: 20px;
-
-  .setting-drawer-block-checbox-item {
-    position: relative;
-    margin-right: 16px;
-    border-radius: 2px;
-    cursor: pointer;
-
-    img {
-      width: 48px;
-      height: 48px;
-    }
-
-    .setting-drawer-block-checbox-selectIcon {
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 100%;
-      height: 100%;
-      padding-top: 15px;
-      padding-left: 24px;
-      color: #1890ff;
-      font-weight: 700;
-      font-size: 14px;
-    }
-  }
-}
-
 .drawer-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   color: var(--el-text-color-regular, rgba(0, 0, 0, 0.65));
-  padding: 12px 0;
+  min-height: 42px;
+  padding: 12px 8px 12px 0;
   font-size: 14px;
 
   .comp-style {
+    display: inline-flex;
+    align-items: center;
     flex-shrink: 0;
   }
-}
 
-// 导航模式
-.nav-wrap {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  margin-top: 10px;
-  margin-bottom: 20px;
-
-  .activeItem {
-    border: 2px solid var(--el-color-primary) !important;
-  }
-
-  .item {
-    position: relative;
-    margin-right: 16px;
-    cursor: pointer;
-    width: 56px;
-    height: 48px;
-    border-radius: 4px;
-    background: #f0f2f5;
-    border: 2px solid transparent;
-  }
-
-  .left {
-    b:first-child {
-      display: block;
-      height: 30%;
-      background: #fff;
-    }
-    b:last-child {
-      width: 30%;
-      background: #1b2a47;
-      position: absolute;
-      height: 100%;
-      top: 0;
-      border-radius: 4px 0 0 4px;
-    }
-  }
-  .mix {
-    b:first-child {
-      border-radius: 4px 4px 0 0;
-      display: block;
-      height: 30%;
-      background: #1b2a47;
-    }
-    b:last-child {
-      width: 30%;
-      background: #1b2a47;
-      position: absolute;
-      height: 70%;
-      border-radius: 0 0 0 4px;
-    }
-  }
-  .top {
-    b:first-child {
-      display: block;
-      height: 30%;
-      background: #1b2a47;
-      border-radius: 4px 4px 0 0;
-    }
+  :deep(.el-switch) {
+    height: 20px;
   }
 }
 </style>

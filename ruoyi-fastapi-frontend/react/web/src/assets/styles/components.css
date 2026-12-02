@@ -54,7 +54,7 @@
   margin-inline-end: 8px;
   border: 0;
   border-radius: 2px;
-  background: var(--ruoyi-pagination-fill, #f4f4f5);
+  background: var(--ui-table-head);
 }
 :is(
     .file-management,
@@ -79,7 +79,7 @@
   .ant-pagination
   .ant-pagination-item-active
   a {
-  color: #fff;
+  color: var(--ui-on-accent);
 }
 :is(
     .file-management,
@@ -93,9 +93,6 @@
   .ant-pagination-item-link {
   border: 0;
   background: transparent;
-}
-html.dark {
-  --ruoyi-pagination-fill: #262727;
 }
 :is(.file-dialog, .oauth-client-editor, .oauth-resource-editor)
   .ant-input-number.ant-input-number-mode-input

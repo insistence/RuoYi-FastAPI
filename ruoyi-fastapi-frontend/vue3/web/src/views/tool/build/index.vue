@@ -1,5 +1,5 @@
 <template>
-  <div class="container">
+  <div class="container form-builder">
     <div class="left-board">
       <div class="logo-wrapper">
         <div class="logo">
@@ -26,16 +26,17 @@
             item-key="label"
           >
             <template #item="{ element, index }">
-              <div
+              <button
+                type="button"
                 :key="index"
                 class="components-item"
                 @click="addComponent(element)"
               >
-                <div class="components-body">
+                <span class="components-body">
                   <svg-icon :icon-class="element.tagIcon" />
                   {{ element.label }}
-                </div>
-              </div>
+                </span>
+              </button>
             </template>
           </draggable>
           <div class="components-title">
@@ -52,16 +53,17 @@
             item-key="label"
           >
             <template #item="{ element, index }">
-              <div
+              <button
+                type="button"
                 :key="index"
                 class="components-item"
                 @click="addComponent(element)"
               >
-                <div class="components-body">
+                <span class="components-body">
                   <svg-icon :icon-class="element.tagIcon" />
                   {{ element.label }}
-                </div>
-              </div>
+                </span>
+              </button>
             </template>
           </draggable>
           <div class="components-title">
@@ -78,16 +80,17 @@
             item-key="label"
           >
             <template #item="{ element, index }">
-              <div
+              <button
+                type="button"
                 :key="index"
                 class="components-item"
                 @click="addComponent(element)"
               >
-                <div class="components-body">
+                <span class="components-body">
                   <svg-icon :icon-class="element.tagIcon" />
                   {{ element.label }}
-                </div>
-              </div>
+                </span>
+              </button>
             </template>
           </draggable>
         </div>
@@ -109,6 +112,13 @@
           text
           @click="copy"
           >{{ $t('tools:copyCode') }}</el-button
+        >
+        <el-button
+          icon="View"
+          type="primary"
+          text
+          @click="showPreview = true"
+          >{{ $t('tools:builder.preview') }}</el-button
         >
         <el-button
           class="delete-btn"
@@ -168,6 +178,12 @@
       @tag-change="tagChange"
     />
 
+    <FormPreview
+      v-if="showPreview"
+      :fields="drawingList"
+      :config="formConf"
+      @close="showPreview = false"
+    />
     <code-type-dialog
       v-model="dialogVisible"
       :title="$t('tools:chooseGenerationType')"
@@ -201,11 +217,7 @@ import {
   formConf as formConfData,
 } from '@/utils/generator/config'
 import { beautifierConf, deepClone } from '@/utils/index'
-import {
-  drawingDefaultValue,
-  initDrawingDefaultValue,
-  cleanDrawingDefaultValue,
-} from '@/utils/generator/drawingDefault'
+import { drawingDefaultValue, initDrawingDefaultValue } from '@/utils/generator/drawingDefault'
 import { makeUpHtml, vueTemplate, vueScript, cssStyle } from '@/utils/generator/html'
 import { makeUpJs } from '@/utils/generator/js'
 import { makeUpCss } from '@/utils/generator/css'
@@ -216,18 +228,35 @@ import DraggableItem from './DraggableItem.vue'
 import RightPanel from './RightPanel.vue'
 import CodeTypeDialog from './CodeTypeDialog.vue'
 import { onMounted, watch } from 'vue'
+import FormPreview from './FormPreview.vue'
+import { draftKey, flattenFields, restoreDraft } from './draft'
 
 initDrawingDefaultValue()
 
-const drawingList = ref(drawingDefaultValue)
+const draft = restoreDraft(deepClone(drawingDefaultValue), deepClone(formConfData))
+const drawingList = ref(draft.fields)
+const showPreview = ref(false)
 const dialogVisible = ref(false)
 const showFileName = ref(false)
 const operationType = ref('')
-const idGlobal = ref(100)
-const activeData = ref(drawingDefaultValue[0])
-const activeId = ref(drawingDefaultValue[0].formId)
+const idGlobal = ref(
+  flattenFields(draft.fields).reduce((max, field) => Math.max(max, field.formId ?? 0), 100)
+)
+const activeData = ref(drawingList.value[0] ?? deepClone(drawingDefaultValue[0]))
+const activeId = ref(drawingList.value[0]?.formId)
 const generateConf = ref<GenerationOptions>()
-const formConf = ref(formConfData)
+const formConf = ref(draft.config)
+watch(
+  [drawingList, formConf],
+  ([fields, config]) => {
+    try {
+      localStorage.setItem(draftKey, JSON.stringify({ fields, config }))
+    } catch {
+      // Keep the current draft usable when browser storage is unavailable.
+    }
+  },
+  { deep: true }
+)
 let oldActiveId: number | undefined
 let tempActiveData: FieldConfig | undefined
 
@@ -249,7 +278,7 @@ function empty() {
   modal.confirm(t('tools:builder.clearConfirm')).then(() => {
     idGlobal.value = 100
     drawingList.value = []
-    cleanDrawingDefaultValue()
+    activeId.value = undefined
   })
 }
 
@@ -506,14 +535,29 @@ $lighterBlue: #409eff;
 
           .components-draggable {
             padding-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(var(--palette-columns, 2), minmax(0, 1fr));
+            gap: 5px;
 
             .components-item {
-              display: inline-block;
-              width: 48%;
-              margin: 1%;
+              display: block;
+              min-width: 0;
+              width: 100%;
+              margin: 0;
               transition: transform 0ms !important;
+              padding: 0;
+              border: 0;
+              border-radius: 3px;
+              color: inherit;
+              background: transparent;
+              text-align: start;
+              font: inherit;
+              &:focus-visible {
+                outline: 2px solid var(--ui-focus-ring);
+              }
 
               .components-body {
+                display: block;
                 padding: 8px 10px;
                 background: var(--el-border-color-extra-light);
                 font-size: 12px;
@@ -768,6 +812,55 @@ $lighterBlue: #409eff;
         }
       }
     }
+  }
+}
+@media (max-width: 850px) {
+  .container.form-builder {
+    --palette-columns: 4;
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    overflow: visible;
+
+    .left-board,
+    .center-board,
+    .right-board {
+      position: relative;
+      inset: auto;
+      margin: 0;
+      width: 100%;
+      min-width: 0;
+      height: auto;
+    }
+    .left-scrollbar,
+    .center-board .center-scrollbar,
+    .right-board .field-box,
+    .center-board .center-scrollbar .center-board-row > .el-form {
+      height: auto;
+    }
+    .center-board .action-bar {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      height: auto;
+      min-height: 42px;
+      padding: 5px 8px;
+      gap: 2px;
+      .el-button {
+        margin: 0;
+        padding-inline: 6px;
+      }
+    }
+    .center-board .drawing-board {
+      min-height: 340px;
+    }
+    .center-board .center-scrollbar .center-board-row {
+      margin-inline: 0 !important;
+    }
+  }
+}
+@media (max-width: 480px) {
+  .container.form-builder {
+    --palette-columns: 3;
   }
 }
 </style>

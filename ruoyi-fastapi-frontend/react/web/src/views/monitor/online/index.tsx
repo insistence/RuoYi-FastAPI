@@ -1,3 +1,4 @@
+import ManagementList from '@/components/ManagementList'
 import type { Online as OnlineRow, OnlineQuery } from '@/types/api/monitor/online.types'
 import type { TableColumnsType } from 'antd'
 import { useLocalizedFormErrors } from '@/i18n/form'
@@ -69,7 +70,8 @@ export default function Online() {
       align: 'center',
       title: t('monitor:login.time'),
       dataIndex: 'loginTime',
-      width: 180,
+      width: 208,
+      className: 'management-time-cell',
       render: (value) => parseTime(value),
     },
     {
@@ -90,55 +92,58 @@ export default function Online() {
     },
   ]
   return (
-    <div className="app-container">
-      <Form
-        form={form}
-        layout="inline"
-        className="search-form"
-        onFinish={search}
-      >
-        <Form.Item
-          label={t('monitor:login.location')}
-          name="ipaddr"
+    <ManagementList
+      filters={
+        <Form
+          form={form}
+          layout="inline"
+          className="search-form"
+          onFinish={search}
         >
-          <Input
-            style={{ width: 200 }}
-            placeholder={t('monitor:enterSignInAddress')}
-            allowClear
-          />
-        </Form.Item>
-        <Form.Item
-          label={t('system:user.username')}
-          name="userName"
-        >
-          <Input
-            style={{ width: 200 }}
-            placeholder={t('system:user.usernamePlaceholder')}
-            allowClear
-          />
-        </Form.Item>
-        <Form.Item>
-          <Space>
-            <Button
-              icon={<SearchOutlined />}
-              type="primary"
-              htmlType="submit"
-            >
-              {t('common:search')}
-            </Button>
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={() => {
-                form.resetFields()
-                search({})
-              }}
-            >
-              {t('common:reset')}
-            </Button>
-            <Button onClick={getList}>{t('layout:tags.refresh')}</Button>
-          </Space>
-        </Form.Item>
-      </Form>
+          <Form.Item
+            label={t('monitor:login.location')}
+            name="ipaddr"
+          >
+            <Input
+              style={{ width: 200 }}
+              placeholder={t('monitor:enterSignInAddress')}
+              allowClear
+            />
+          </Form.Item>
+          <Form.Item
+            label={t('system:user.username')}
+            name="userName"
+          >
+            <Input
+              style={{ width: 200 }}
+              placeholder={t('system:user.usernamePlaceholder')}
+              allowClear
+            />
+          </Form.Item>
+          <Form.Item>
+            <Space>
+              <Button
+                icon={<SearchOutlined />}
+                type="primary"
+                htmlType="submit"
+              >
+                {t('common:search')}
+              </Button>
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={() => {
+                  form.resetFields()
+                  search({})
+                }}
+              >
+                {t('common:reset')}
+              </Button>
+              <Button onClick={getList}>{t('layout:tags.refresh')}</Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      }
+    >
       <Table
         loading={loading}
         rowKey="tokenId"
@@ -153,6 +158,6 @@ export default function Online() {
         limit={page.pageSize}
         onChange={setPage}
       />
-    </div>
+    </ManagementList>
   )
 }

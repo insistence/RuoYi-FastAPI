@@ -384,8 +384,8 @@
 .oauth-editor-map {
   margin-bottom: 20px;
   padding: 14px;
-  background: color-mix(in srgb, var(--ant-color-primary) 10%, var(--ant-color-bg-elevated));
-  border: 1px solid color-mix(in srgb, var(--ant-color-primary) 30%, var(--ant-color-bg-elevated));
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-glass-edge);
   border-radius: 9px;
 }
 .oauth-editor-map > span {
@@ -442,7 +442,7 @@
   line-height: 1.6;
 }
 .oauth-client-editor .oauth-choice-grid .ant-radio-wrapper-checked {
-  background: var(--ant-color-bg-container);
+  background: var(--ui-accent-soft);
 }
 .oauth-client-editor .oauth-choice-grid .ant-radio-wrapper {
   align-items: center;
@@ -453,8 +453,8 @@
 }
 
 .oauth-tag.ant-tag {
-  --oauth-tag-color: var(--ant-color-primary, #409eff);
-  --oauth-tag-base: var(--ant-color-bg-container, #fff);
+  --oauth-tag-color: var(--ui-accent-ink);
+  --oauth-tag-base: var(--ui-surface-raised);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -471,16 +471,16 @@
   white-space: nowrap;
 }
 .oauth-tag.oauth-tag--success {
-  --oauth-tag-color: #67c23a;
+  --oauth-tag-color: var(--ui-success);
 }
 .oauth-tag.oauth-tag--danger {
-  --oauth-tag-color: #f56c6c;
+  --oauth-tag-color: var(--ui-danger);
 }
 .oauth-tag.oauth-tag--warning {
-  --oauth-tag-color: #e6a23c;
+  --oauth-tag-color: var(--ui-warning);
 }
 .oauth-tag.oauth-tag--info {
-  --oauth-tag-color: #909399;
+  --oauth-tag-color: var(--ui-info);
 }
 .oauth-tag.oauth-tag--plain {
   border-color: color-mix(in srgb, var(--oauth-tag-color) 50%, var(--oauth-tag-base));
@@ -543,11 +543,8 @@
   .ant-table-thead
   > tr
   > th {
-  background: var(--oauth-table-header, #f5f7fa);
+  background: var(--ui-table-head);
   color: var(--ant-color-text, #606266);
-}
-html.dark :is(.oauth-scope-page, .oauth-session-page, .oauth-grant-page) {
-  --oauth-table-header: #262727;
 }
 
 .oauth-access-policy-drawer .ant-drawer-header {
@@ -563,15 +560,15 @@ html.dark :is(.oauth-scope-page, .oauth-session-page, .oauth-grant-page) {
   padding: 0 20px 20px;
 }
 .oauth-policy-note.ant-alert {
-  --oauth-note-color: #909399;
+  --oauth-note-color: var(--ui-info);
   margin-bottom: 20px;
   padding: 8px 16px;
   border: 0;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--oauth-note-color) 10%, var(--ant-color-bg-container, #fff));
+  background: color-mix(in srgb, var(--oauth-note-color) 10%, var(--ui-surface-raised));
 }
 .oauth-policy-note.ant-alert-warning {
-  --oauth-note-color: #e6a23c;
+  --oauth-note-color: var(--ui-warning);
 }
 .oauth-policy-note .ant-alert-title,
 .oauth-policy-note .ant-alert-icon {
@@ -613,11 +610,8 @@ html.dark :is(.oauth-scope-page, .oauth-session-page, .oauth-grant-page) {
   width: 56px;
 }
 .oauth-access-policy-drawer .ant-table-thead > tr > th {
-  background: var(--oauth-table-header, #f5f7fa);
+  background: var(--ui-table-head);
   color: var(--ant-color-text);
-}
-html.dark .oauth-access-policy-drawer {
-  --oauth-table-header: #262727;
 }
 .oauth-access-policy-editor .ant-form-item {
   margin-bottom: 18px;
@@ -642,14 +636,6 @@ html.dark .oauth-access-policy-drawer {
 }
 .ant-modal.oauth-access-policy-editor .ant-modal-footer {
   margin-top: 32px;
-}
-.oauth-access-policy-editor .ant-btn-primary.ant-btn-dangerous {
-  background: #f56c6c;
-  border-color: #f56c6c;
-}
-.oauth-access-policy-editor .ant-btn-primary.ant-btn-dangerous:hover {
-  background: #f89898;
-  border-color: #f89898;
 }
 
 .oauth-detail-drawer .ant-drawer-header {
@@ -732,7 +718,7 @@ html.dark .oauth-access-policy-drawer {
   .ant-descriptions-row
   > .ant-descriptions-item-label {
   width: auto;
-  background: #f5f7fa;
+  background: var(--ui-table-head);
   color: var(--ant-color-text);
   font-weight: 700;
   font-size: 14px;
@@ -781,9 +767,9 @@ html.dark .oauth-access-policy-drawer {
   gap: 12px;
   margin-bottom: 20px;
   padding: 14px 16px;
-  color: #b88230;
-  background: #fdf6ec;
-  border: 1px solid #faecd8;
+  color: var(--ui-warning);
+  background: var(--ui-warning-soft);
+  border: 1px solid color-mix(in srgb, var(--ui-warning) 32%, var(--ui-divider));
   border-radius: 8px;
 }
 .oauth-impact-dialog .impact-summary > .anticon {
@@ -824,17 +810,7 @@ html.dark .oauth-access-policy-drawer {
   height: 72px;
   line-height: 21px;
 }
-.oauth-impact-dialog .ant-btn-primary.ant-btn-dangerous {
-  background: #f56c6c;
-  border-color: #f56c6c;
-}
-.oauth-impact-dialog .ant-btn-primary.ant-btn-dangerous:disabled {
-  background: #fab6b6;
-  border-color: #fab6b6;
-  color: #fff;
-}
 .oauth-client-editor .oauth-access-node {
-  background: var(--oauth-node-fill, #fafafa);
   line-height: normal;
 }
 .oauth-client-editor .oauth-choice-grid .ant-radio-wrapper {
@@ -890,7 +866,7 @@ html.dark .oauth-access-policy-drawer {
   padding: 5px 11px;
 }
 .oauth-workspace .ant-table-wrapper .ant-table-thead > tr > th {
-  background: var(--oauth-table-header, #f5f7fa);
+  background: var(--ui-table-head);
   color: var(--ant-color-text);
 }
 .oauth-workspace .result-count {
@@ -903,9 +879,9 @@ html.dark .oauth-access-policy-drawer {
   font-size: 12px;
 }
 .oauth-resource-page .entity-mark {
-  color: #67c23a;
-  background: #f0f9eb;
-  border: 1px solid #e1f3d8;
+  color: var(--ui-success);
+  background: var(--ui-success-soft);
+  border: 1px solid color-mix(in srgb, var(--ui-success) 32%, var(--ui-divider));
 }
 .oauth-client-page .entity-mark {
   border: 1px solid var(--ant-color-primary-border);
@@ -928,17 +904,13 @@ html.dark .oauth-access-policy-drawer {
 .oauth-impact-dialog .ant-form-item-label {
   padding-bottom: 8px;
 }
-html.dark .oauth-workspace {
-  --oauth-table-header: #262727;
-}
-html.dark .oauth-client-editor {
-  --oauth-node-fill: #1d1d1d;
-}
-html.dark .oauth-resource-page .entity-mark {
-  background: #1c2518;
-  border-color: #25371c;
-}
 @media (max-width: 768px) {
+  .oauth-client-page .workspace-data .entity-copy {
+    gap: 4px;
+  }
+  .oauth-client-page .workspace-data .entity-copy > .ant-typography {
+    line-height: 23px;
+  }
   .oauth-client-editor .ant-tabs-nav {
     min-width: 0;
   }
@@ -957,14 +929,4 @@ html.dark .oauth-resource-page .entity-mark {
   .oauth-client-editor .oauth-choice-grid .ant-radio-wrapper {
     min-height: 70px;
   }
-}
-html.dark .oauth-impact-dialog .impact-summary {
-  background: #292218;
-  border-color: #5b421b;
-}
-html.dark
-  .oauth-detail-drawer
-  .ant-descriptions.ant-descriptions-bordered
-  .ant-descriptions-item-label {
-  background: #262727;
 }

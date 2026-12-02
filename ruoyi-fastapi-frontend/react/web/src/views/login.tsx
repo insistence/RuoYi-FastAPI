@@ -2,11 +2,10 @@ import type { CaptchaChallenge } from '@/types/api/login.types'
 import { getErrorMessage } from '@/utils/error'
 import { useLocalizedFormErrors } from '@/i18n/form'
 import { useI18n } from '@/i18n/adapter'
-import LanguageSelect from '@/components/LanguageSelect'
-import defaultSettings from '@/settings'
+import AccountEntry from '@/components/AccountEntry'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Checkbox, Form, Input } from 'antd'
-import { UserOutlined, LockOutlined, SafetyOutlined } from '@ant-design/icons'
+import { ReloadOutlined } from '@ant-design/icons'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Cookies from 'js-cookie'
 import { getCodeImg } from '@/api/login'
@@ -70,105 +69,101 @@ export default function Login() {
     }
   }
   return (
-    <main className="login-page">
-      <section className="login-card">
-        <div className="login-heading">
-          <h1>{import.meta.env.VITE_APP_TITLE}</h1>
-          <LanguageSelect />
-        </div>
-        {error && (
-          <Alert
-            type="error"
-            title={error}
-            showIcon
-          />
-        )}
-        <Form
-          form={form}
-          layout="vertical"
-          size="large"
-          initialValues={{
-            username: Cookies.get('username') || '',
-            password: savedPassword ? decrypt(savedPassword) || '' : '',
-            rememberMe: Cookies.get('rememberMe') === 'true',
-          }}
-          onFinish={handleLogin}
+    <AccountEntry
+      heading={t('auth:login.heading')}
+      description={t('auth:login.description')}
+    >
+      {error && (
+        <Alert
+          type="error"
+          title={error}
+          showIcon
+        />
+      )}
+      <Form
+        form={form}
+        layout="vertical"
+        size="large"
+        initialValues={{
+          username: Cookies.get('username') || '',
+          password: savedPassword ? decrypt(savedPassword) || '' : '',
+          rememberMe: Cookies.get('rememberMe') === 'true',
+        }}
+        onFinish={handleLogin}
+      >
+        <Form.Item
+          name="username"
+          label={t('auth:login.username')}
+          rules={[{ required: true, message: t('auth:login.usernameRequired') }]}
         >
-          <Form.Item
-            name="username"
-            label={t('auth:login.username')}
-            rules={[{ required: true, message: t('auth:login.usernameRequired') }]}
-          >
-            <Input
-              placeholder={t('auth:login.username')}
-              prefix={<UserOutlined />}
-              autoComplete="username"
-            />
-          </Form.Item>
-          <Form.Item
-            name="password"
-            label={t('auth:login.password')}
-            rules={[{ required: true, message: t('auth:login.passwordRequired') }]}
-          >
-            <Input.Password
-              placeholder={t('auth:login.password')}
-              prefix={<LockOutlined />}
-              autoComplete="current-password"
-            />
-          </Form.Item>
-          {captcha.captchaEnabled !== false && (
-            <div className="captcha-row">
-              <Form.Item
-                name="code"
-                label={t('auth:login.code')}
-                rules={[{ required: true, message: t('auth:login.codeRequired') }]}
-              >
-                <Input
-                  placeholder={t('auth:login.code')}
-                  prefix={<SafetyOutlined />}
-                  maxLength={8}
-                  autoComplete="off"
+          <Input
+            placeholder={t('auth:login.username')}
+            autoComplete="username"
+          />
+        </Form.Item>
+        <Form.Item
+          name="password"
+          label={t('auth:login.password')}
+          rules={[{ required: true, message: t('auth:login.passwordRequired') }]}
+        >
+          <Input.Password
+            placeholder={t('auth:login.password')}
+            autoComplete="current-password"
+          />
+        </Form.Item>
+        {captcha.captchaEnabled !== false && (
+          <div className="captcha-row">
+            <Form.Item
+              name="code"
+              label={t('auth:login.code')}
+              rules={[{ required: true, message: t('auth:login.codeRequired') }]}
+            >
+              <Input
+                placeholder={t('auth:login.code')}
+                maxLength={8}
+                autoComplete="off"
+              />
+            </Form.Item>
+            <button
+              type="button"
+              aria-label={t('auth:refreshVerificationCode')}
+              onClick={getCode}
+            >
+              {captcha.img ? (
+                <img
+                  alt={t('auth:signInVerificationCode')}
+                  src={`data:image/gif;base64,${captcha.img}`}
                 />
-              </Form.Item>
-              <button
-                type="button"
-                aria-label={t('auth:refreshVerificationCode')}
-                onClick={getCode}
-              >
-                {captcha.img && (
-                  <img
-                    alt={t('auth:signInVerificationCode')}
-                    src={`data:image/gif;base64,${captcha.img}`}
-                  />
-                )}
-              </button>
+              ) : (
+                <ReloadOutlined />
+              )}
+            </button>
+          </div>
+        )}
+        <Form.Item
+          name="rememberMe"
+          valuePropName="checked"
+          className="login-remember"
+        >
+          <Checkbox>{t('auth:login.remember')}</Checkbox>
+        </Form.Item>
+        <Form.Item className="login-submit">
+          <Button
+            block
+            type="primary"
+            htmlType="submit"
+            loading={loading}
+          >
+            {t('auth:login.submit')}
+          </Button>
+          {captcha.registerEnabled && (
+            <div className="login-link">
+              <span>{t('auth:login.registrationPrompt')}</span>{' '}
+              <Link to="/register">{t('auth:register.link')}</Link>
             </div>
           )}
-          <Form.Item
-            name="rememberMe"
-            valuePropName="checked"
-            className="login-remember"
-          >
-            <Checkbox>{t('auth:login.remember')}</Checkbox>
-          </Form.Item>
-          <Form.Item className="login-submit">
-            <Button
-              block
-              type="primary"
-              htmlType="submit"
-              loading={loading}
-            >
-              {t('auth:login.submit')}
-            </Button>
-            {captcha.registerEnabled && (
-              <div className="login-link">
-                <Link to="/register">{t('auth:register.link')}</Link>
-              </div>
-            )}
-          </Form.Item>
-        </Form>
-      </section>
-      <footer className="login-footer">{defaultSettings.footerContent}</footer>
-    </main>
+        </Form.Item>
+      </Form>
+    </AccountEntry>
   )
 }

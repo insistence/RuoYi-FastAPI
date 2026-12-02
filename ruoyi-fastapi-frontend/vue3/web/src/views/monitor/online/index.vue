@@ -1,48 +1,50 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :model="queryParams"
-      ref="queryRef"
-      :inline="true"
-    >
-      <el-form-item
-        :label="$t('monitor:signInLocation')"
-        prop="ipaddr"
+  <ManagementList>
+    <template #filters>
+      <el-form
+        :model="queryParams"
+        ref="queryRef"
+        :inline="true"
       >
-        <el-input
-          v-model="queryParams.ipaddr"
-          :placeholder="$t('monitor:enterSignInAddress')"
-          clearable
-          style="width: 200px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:userName')"
-        prop="userName"
-      >
-        <el-input
-          v-model="queryParams.userName"
-          :placeholder="$t('system:enterUserName')"
-          clearable
-          style="width: 200px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="Search"
-          @click="handleQuery"
-          >{{ $t('system:search') }}</el-button
+        <el-form-item
+          :label="$t('monitor:signInLocation')"
+          prop="ipaddr"
         >
-        <el-button
-          icon="Refresh"
-          @click="resetQuery"
-          >{{ $t('system:reset') }}</el-button
+          <el-input
+            v-model="queryParams.ipaddr"
+            :placeholder="$t('monitor:enterSignInAddress')"
+            clearable
+            style="width: 200px"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:userName')"
+          prop="userName"
         >
-      </el-form-item>
-    </el-form>
+          <el-input
+            v-model="queryParams.userName"
+            :placeholder="$t('system:enterUserName')"
+            clearable
+            style="width: 200px"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            icon="Refresh"
+            @click="resetQuery"
+            >{{ $t('system:reset') }}</el-button
+          >
+          <el-button
+            type="primary"
+            icon="Search"
+            @click="handleQuery"
+            >{{ $t('system:search') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
     <el-table
       v-loading="loading"
       :data="onlineList.slice((pageNum - 1) * pageSize, pageNum * pageSize)"
@@ -134,7 +136,7 @@
       v-model:page="pageNum"
       v-model:limit="pageSize"
     />
-  </div>
+  </ManagementList>
 </template>
 
 <script setup lang="ts" name="Online">

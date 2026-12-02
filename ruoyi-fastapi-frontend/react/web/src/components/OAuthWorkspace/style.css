@@ -14,7 +14,8 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   min-width: 0;
 }
 .workspace-heading h2 {
@@ -34,12 +35,9 @@
   font-weight: 600;
 }
 .workspace-heading p {
-  flex: 1;
+  flex-basis: 100%;
   min-width: 0;
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--ant-color-text-secondary);
   font-size: 13px;
   line-height: 1.4;
@@ -55,9 +53,12 @@
 .workspace-filters,
 .workspace-data {
   margin-bottom: 16px;
-  background: var(--ant-color-bg-container);
-  border: 1px solid var(--ant-color-border-secondary);
-  border-radius: 10px;
+  background: var(--ui-glass-sheen) var(--ui-surface);
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: var(--ui-radius-panel);
+  box-shadow: var(--ui-glass-shadow);
+  -webkit-backdrop-filter: var(--ui-glass-filter);
+  backdrop-filter: var(--ui-glass-filter);
   min-width: 0;
 }
 .workspace-context {
@@ -90,7 +91,13 @@
   margin-bottom: 14px;
 }
 .workspace-data {
+  background-color: var(--ui-surface-raised);
   overflow: hidden;
+}
+.oauth-workspace .workspace-data .ant-table,
+.oauth-workspace .workspace-data .ant-table-placeholder,
+.oauth-workspace .ant-table .ant-table-tbody > tr.ant-table-placeholder:hover > :is(th, td) {
+  background: transparent;
 }
 .data-toolbar {
   display: flex;
@@ -98,17 +105,17 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 54px;
+  min-height: 48px;
   padding: 0 16px;
   border-bottom: 1px solid var(--ant-color-border-secondary);
 }
 .workspace-data .ant-table-thead > tr > th {
   min-height: 46px;
-  background: var(--ant-color-fill-alter);
+  background: var(--ui-table-head);
   font-weight: 600;
 }
 .workspace-data .ant-table-tbody > tr > td {
-  height: 58px;
+  height: 46px;
 }
 .workspace-data > .pagination {
   margin: 0;
@@ -123,8 +130,8 @@
 .oauth-access-node {
   min-width: 0;
   padding: 14px 16px;
-  background: var(--ant-color-fill-quaternary, #fafafa);
-  border: 1px solid var(--ant-color-border-secondary);
+  background: var(--ui-surface-raised);
+  border: 1px solid var(--ui-divider);
   border-radius: 8px;
 }
 .oauth-node-label {
@@ -202,12 +209,14 @@
   }
   .workspace-header {
     display: block;
+    padding-bottom: 20px;
   }
   .workspace-heading {
     flex-wrap: wrap;
     gap: 4px 10px;
   }
   .workspace-heading p {
+    line-height: 1.5;
     flex-basis: 100%;
     overflow: visible;
     white-space: normal;
@@ -215,15 +224,27 @@
   .workspace-actions {
     padding-top: 10px;
   }
-  .workspace-filters {
-    padding: 12px;
+  .oauth-workspace .workspace-filters {
+    padding: 16px 18px 4px;
   }
-  .filter-heading {
-    align-items: flex-start;
+  .oauth-workspace .filter-heading {
+    margin-bottom: 14px;
   }
-  .filter-hint {
-    display: block;
-    margin: 4px 0 0;
+  .oauth-workspace .filter-hint {
+    display: inline;
+    margin-inline-start: 10px;
+  }
+  .oauth-workspace .workspace-filters .ant-form-item {
+    margin-bottom: 14px;
+  }
+  .oauth-workspace .workspace-filters .ant-form-item .ant-form-item-row > .ant-form-item-label {
+    padding: 0 12px 0 0;
+  }
+  .oauth-workspace .workspace-filters .ant-form {
+    row-gap: 0;
+  }
+  .oauth-workspace .pagination > :is(.ant-select, .pagination-jumper) {
+    display: none;
   }
   .oauth-access-map {
     grid-template-columns: minmax(0, 1fr);
@@ -244,11 +265,6 @@
 .workspace-heading h2,
 .filter-title {
   color: var(--ant-color-text-heading, #303133);
-}
-.workspace-context,
-.workspace-filters,
-.workspace-data {
-  background: var(--ant-color-bg-elevated, #fff);
 }
 .result-count {
   color: var(--ant-color-text-secondary, #909399);

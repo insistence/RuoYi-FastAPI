@@ -4,8 +4,8 @@ import type useUserStore from '@/store/modules/user'
 import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import LanguageSelect from '@/components/LanguageSelect'
-import { Avatar, Button, Dropdown, Layout as AntLayout } from 'antd'
-import { MoonOutlined, SunOutlined } from '@ant-design/icons'
+import { Avatar, Button, Dropdown, Grid, Layout as AntLayout } from 'antd'
+import { MoonOutlined, SettingOutlined, SunOutlined } from '@ant-design/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { confirm } from '@/plugins/modal'
 import useTagsViewStore from '@/store/modules/tagsView'
@@ -38,6 +38,7 @@ export default function Navbar({
   onSettings: () => void
 }) {
   useI18n()
+  const { lg: desktop } = Grid.useBreakpoint()
 
   const location = useLocation(),
     navigate = useNavigate()
@@ -55,9 +56,20 @@ export default function Navbar({
         />
       )}
       <div className="header-actions">
-        <LanguageSelect />
         <div className="header-secondary">
           <HeaderSearch />
+          {settings.showSettings && (
+            <Button
+              type="text"
+              icon={<SettingOutlined />}
+              aria-label={t('layout:navbar.settings')}
+              title={t('layout:navbar.settings')}
+              onClick={onSettings}
+            />
+          )}
+        </div>
+        <LanguageSelect />
+        <div className="header-secondary">
           <RuoYiGit />
           <RuoYiDoc />
           <Screenfull />
@@ -67,16 +79,15 @@ export default function Navbar({
             }
             type="text"
             icon={settings.dark ? <SunOutlined /> : <MoonOutlined />}
-            onClick={(event) =>
-              changeTheme(event, settings.dark, useSettingsStore.getState().update)
-            }
+            aria-pressed={settings.dark}
+            onClick={(event) => changeTheme(event, settings.dark, settings.update)}
           />
           <SizeSelect />
           <HeaderNotice />
         </div>
         <Dropdown
           arrow
-          trigger={['hover', 'click']}
+          trigger={desktop ? ['hover', 'click'] : ['click']}
           placement="bottomRight"
           align={{ offset: [-4, 8] }}
           classNames={{ root: 'header-user-menu' }}
@@ -113,12 +124,12 @@ export default function Navbar({
             type="text"
             className="header-avatar"
             aria-label={t('layout:userMenu')}
+            title={user.nickName || user.name}
           >
             <Avatar
-              size={30}
+              size={34}
               src={user.avatar}
             />
-            <span className="header-user-name">{user.nickName || user.name}</span>
           </Button>
         </Dropdown>
       </div>

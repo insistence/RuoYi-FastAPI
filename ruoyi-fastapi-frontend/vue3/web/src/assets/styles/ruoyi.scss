@@ -83,10 +83,21 @@ h6 {
 }
 
 .el-form .el-form-item__label {
-  font-weight: 700;
+  font-weight: 550;
 }
+
+.el-button--primary:not(.is-plain, .is-link, .is-text, .is-disabled) {
+  --el-button-text-color: var(--ui-on-accent);
+  --el-button-hover-text-color: var(--el-button-text-color);
+  --el-button-active-text-color: var(--el-button-text-color);
+  --el-button-hover-bg-color: var(--el-color-primary-dark-2);
+  --el-button-hover-border-color: var(--el-button-hover-bg-color);
+}
+
 .el-dialog:not(.is-fullscreen) {
   margin-top: 6vh !important;
+  max-width: calc(100vw - 24px);
+  border-radius: var(--workspace-radius);
 }
 
 .el-dialog.scrollbar .el-dialog__body {
@@ -97,14 +108,20 @@ h6 {
 }
 
 .el-table {
+  --el-table-header-bg-color: var(--el-fill-color-light);
+  --el-table-header-text-color: var(--el-text-color-regular);
+  --el-table-row-hover-bg-color: var(--el-fill-color-lighter);
+  font-variant-numeric: tabular-nums;
+
   .el-table__header-wrapper,
   .el-table__fixed-header-wrapper {
     th {
       word-break: break-word;
-      background-color: #f8f8f9 !important;
-      color: #515a6e;
-      height: 40px !important;
+      background-color: var(--el-table-header-bg-color);
+      color: var(--el-table-header-text-color);
+      height: 42px;
       font-size: 13px;
+      font-weight: 600;
     }
   }
   .el-table__body-wrapper {
@@ -117,7 +134,7 @@ h6 {
 /** 表单布局 **/
 .form-header {
   font-size: 15px;
-  color: #6379bb;
+  color: var(--ui-accent);
   border-bottom: 1px solid #ddd;
   margin: 8px 10px 25px 10px;
   padding-bottom: 5px;
@@ -184,7 +201,7 @@ h6 {
 /** 表格更多操作下拉样式 */
 .el-table .el-dropdown-link {
   cursor: pointer;
-  color: #409eff;
+  color: var(--ui-accent);
   margin-left: 10px;
 }
 
@@ -270,7 +287,7 @@ h6 {
   }
   .section-header {
     font-size: 15px;
-    color: #6379bb;
+    color: var(--ui-accent);
     border-bottom: 1px solid #ddd;
     margin: 12px 0 16px 0;
     padding-bottom: 8px;
@@ -330,7 +347,7 @@ h6 {
 }
 .detail-card-title i {
   margin-right: 5px;
-  color: #409eff;
+  color: var(--ui-accent);
 }
 
 .detail-row {
@@ -405,7 +422,7 @@ h6 {
 }
 .code-action .el-button:hover {
   background: #ffffff;
-  border-color: #409eff;
+  border-color: var(--ui-accent);
 }
 .code-pre {
   margin: 0;
@@ -474,7 +491,7 @@ h6 {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  background: #fff;
+  background: var(--el-bg-color);
 
   .content-inner {
     padding: 12px 16px;

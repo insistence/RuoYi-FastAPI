@@ -31,23 +31,27 @@
           :content="isExpandedAll ? $t('components:collapseAll') : $t('components:expandAll')"
           placement="right"
         >
-          <el-icon
+          <button
             class="tree-action-icon"
+            type="button"
+            :aria-label="isExpandedAll ? $t('components:collapseAll') : $t('components:expandAll')"
             @click="toggleExpandAll"
           >
-            <ArrowDown v-if="isExpandedAll" />
-            <ArrowUp v-else />
-          </el-icon>
+            <el-icon><ArrowUp v-if="isExpandedAll" /><ArrowDown v-else /></el-icon>
+          </button>
         </el-tooltip>
         <el-tooltip
           :content="$t('layout:tags.refresh')"
           placement="right"
         >
-          <el-icon
+          <button
             class="tree-action-icon"
+            type="button"
+            :aria-label="$t('layout:tags.refresh')"
             @click="handleRefresh"
-            ><Refresh
-          /></el-icon>
+          >
+            <el-icon><Refresh /></el-icon>
+          </button>
         </el-tooltip>
         <slot name="actions"></slot>
       </div>
@@ -59,13 +63,15 @@
         :content="collapsed ? $t('components:expand') : $t('components:collapse')"
         placement="right"
       >
-        <el-icon
+        <button
           class="collapse-button"
+          type="button"
+          :aria-expanded="!collapsed"
+          :aria-label="collapsed ? $t('components:expand') : $t('components:collapse')"
           @click="toggleCollapsed"
         >
-          <DArrowRight v-if="collapsed" />
-          <DArrowLeft v-else />
-        </el-icon>
+          <el-icon><DArrowRight v-if="collapsed" /><DArrowLeft v-else /></el-icon>
+        </button>
       </el-tooltip>
     </div>
 
@@ -623,8 +629,9 @@ onBeforeUnmount(() => {
 .tree-sidebar {
   flex-shrink: 0;
   width: 220px;
-  background: #fff;
-  border-right: 1px solid #e8eaed;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -661,69 +668,60 @@ onBeforeUnmount(() => {
   transition: background 0.2s;
 
   &:hover {
-    background: rgba(64, 158, 255, 0.3);
+    background: var(--el-color-primary-light-8);
   }
 
   &.active {
-    background: rgba(64, 158, 255, 0.5);
+    background: var(--el-color-primary-light-5);
   }
 }
 
 .collapse-button-container {
   position: absolute;
-  top: 50%;
   right: 0;
+  top: 50%;
+  z-index: 2;
   transform: translateY(-50%);
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 15px;
-  height: 20px;
-  background: #fff;
-  border-radius: 0 4px 4px 0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  transition: all 0.2s ease;
+}
 
-  .tree-sidebar.collapsed & {
-    right: 0;
-    background: #f7f8fa;
-    border-radius: 0 4px 4px 0;
-  }
+.collapse-button,
+.tree-action-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+  background: transparent;
+  cursor: pointer;
 
-  .tree-sidebar.resizing & {
-    pointer-events: none;
+  &:hover {
+    color: var(--el-color-primary);
+    background: var(--el-fill-color-light);
   }
 }
 
 .collapse-button {
-  font-size: 20px;
-  color: #909399;
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
-  transition: all 0.2s;
-
-  &:hover {
-    color: #409eff;
-    background: #ecf5ff;
-  }
+  width: 18px;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-light);
 }
 
 .tree-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 10px;
-  height: 40px;
-  border-bottom: 1px solid #e8eaed;
-  background: #f7f8fa;
+  padding: 6px 8px 0 12px;
+  height: 36px;
   flex-shrink: 0;
 
   .tree-title {
     font-size: 13px;
     font-weight: 600;
-    color: #303133;
+    color: var(--el-text-color-primary);
     white-space: nowrap;
     overflow: hidden;
     display: flex;
@@ -731,42 +729,28 @@ onBeforeUnmount(() => {
     gap: 5px;
 
     .el-icon {
-      color: #409eff;
-      font-size: 16px;
+      color: var(--el-text-color-secondary);
+      font-size: 14px;
     }
   }
 
   .tree-actions {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 1px;
     flex-shrink: 0;
   }
 }
 
-.tree-action-icon {
-  font-size: 20px;
-  color: #909399;
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
-  transition: all 0.2s;
-
-  &:hover {
-    color: #409eff;
-    background: #ecf5ff;
-  }
-}
-
 .tree-search {
-  padding: 10px 10px 4px;
+  padding: 6px 12px 4px;
   flex-shrink: 0;
 }
 
 .tree-wrap {
   flex: 1;
   overflow-y: auto;
-  padding: 6px 6px 12px;
+  padding: 4px 8px 12px;
 
   .tree-sidebar.resizing & {
     overflow: hidden;
@@ -777,31 +761,31 @@ onBeforeUnmount(() => {
   }
 
   &::-webkit-scrollbar-thumb {
-    background: #dcdfe6;
+    background: var(--el-border-color);
     border-radius: 4px;
 
     &:hover {
-      background: #c0c4cc;
+      background: var(--el-text-color-placeholder);
     }
   }
 
   :deep(.el-tree-node__content) {
-    height: 32px;
+    height: 30px;
     border-radius: 4px;
     margin-bottom: 1px;
 
     &:hover {
-      background: #f0f7ff;
+      background: var(--el-fill-color-lighter);
     }
   }
 
   :deep(.el-tree-node.is-current > .el-tree-node__content) {
-    background: #e6f0fd;
-    color: #409eff;
+    background: var(--el-color-primary-light-9);
+    color: var(--el-color-primary);
     font-weight: 600;
 
     .node-icon {
-      color: #409eff !important;
+      color: var(--el-color-primary) !important;
     }
   }
 }
@@ -815,7 +799,7 @@ onBeforeUnmount(() => {
 
   .node-icon {
     font-size: 14px;
-    color: #f5a623;
+    color: var(--el-text-color-secondary);
     flex-shrink: 0;
   }
 

@@ -1,0 +1,20 @@
+.app-container.monitor-status-page {
+  padding: clamp(14px, 2vw, 32px);
+  background: transparent;
+}
+
+.monitor-status {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  min-height: 180px;
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-glass-sheen) var(--ui-surface-raised);
+  box-shadow: var(--ui-glass-shadow);
+  color: var(--ui-text-muted);
+}
+.monitor-status p {
+  margin: 0;
+}

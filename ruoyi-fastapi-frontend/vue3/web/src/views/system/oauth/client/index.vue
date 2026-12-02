@@ -1208,8 +1208,8 @@ Promise.all([getList(), loadAccessOptions().catch(() => {})])
 .editor-map {
   margin-bottom: 20px;
   padding: 14px;
-  background: color-mix(in srgb, var(--el-color-primary) 10%, var(--el-bg-color-overlay));
-  border: 1px solid color-mix(in srgb, var(--el-color-primary) 30%, var(--el-bg-color-overlay));
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-glass-edge);
   border-radius: 9px;
 }
 

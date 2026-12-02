@@ -1,3 +1,4 @@
+import ManagementList from '@/components/ManagementList'
 import type { Menu as MenuRow, MenuQuery } from '@/types/api/system/menu.types'
 import type { Key } from 'react'
 import type { TableColumnsType } from 'antd'
@@ -281,91 +282,95 @@ export default function Menu() {
     },
   ]
   return (
-    <div className="app-container">
-      {showSearch && (
-        <Form
-          form={queryRef}
-          className="search-form"
-          layout="inline"
-          onFinish={setQuery}
-        >
-          <Form.Item
-            name="menuName"
-            label={<SourceLocaleLabel>{t('system:menu.name')}</SourceLocaleLabel>}
+    <ManagementList
+      filters={
+        showSearch && (
+          <Form
+            form={queryRef}
+            className="search-form"
+            layout="inline"
+            onFinish={setQuery}
           >
-            <Input
-              style={{ width: 200 }}
-              placeholder={t('system:menu.placeholder')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            name="status"
-            label={t('common:status')}
-          >
-            <Select
-              style={{ width: 200 }}
-              placeholder={t('system:menu.menuStatus')}
-              allowClear
-              options={sys_normal_disable}
-            />
-          </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button
-                icon={<SearchOutlined />}
-                htmlType="submit"
-                type="primary"
-              >
-                {t('common:search')}
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={() => {
-                  queryRef.resetFields()
-                  setQuery({})
-                }}
-              >
-                {t('common:reset')}
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      )}
-      <div className="table-toolbar">
-        <HasPermi value={['system:menu:add']}>
+            <Form.Item
+              name="menuName"
+              label={<SourceLocaleLabel>{t('system:menu.name')}</SourceLocaleLabel>}
+            >
+              <Input
+                style={{ width: 200 }}
+                placeholder={t('system:menu.placeholder')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              name="status"
+              label={t('common:status')}
+            >
+              <Select
+                style={{ width: 200 }}
+                placeholder={t('system:menu.menuStatus')}
+                allowClear
+                options={sys_normal_disable}
+              />
+            </Form.Item>
+            <Form.Item>
+              <Space>
+                <Button
+                  icon={<SearchOutlined />}
+                  htmlType="submit"
+                  type="primary"
+                >
+                  {t('common:search')}
+                </Button>
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={() => {
+                    queryRef.resetFields()
+                    setQuery({})
+                  }}
+                >
+                  {t('common:reset')}
+                </Button>
+              </Space>
+            </Form.Item>
+          </Form>
+        )
+      }
+      actions={
+        <>
+          <HasPermi value={['system:menu:add']}>
+            <Button
+              icon={<PlusOutlined />}
+              type="primary"
+              onClick={() => handleAdd()}
+            >
+              {t('common:add')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:menu:edit']}>
+            <Button
+              icon={<CheckOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--warning"
+              type="default"
+              onClick={handleSaveSort}
+            >
+              {t('system:shared.saveSortOrder')}
+            </Button>
+          </HasPermi>
           <Button
-            icon={<PlusOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--primary"
+            className="ruoyi-plain-button ruoyi-plain-button--info"
             type="default"
-            onClick={() => handleAdd()}
+            onClick={() => setExpanded(expanded.length ? [] : rows.map((row) => row.menuId))}
           >
-            {t('common:add')}
+            {t('system:shared.expandCollapse')}
           </Button>
-        </HasPermi>
-        <HasPermi value={['system:menu:edit']}>
-          <Button
-            icon={<CheckOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--warning"
-            type="default"
-            onClick={handleSaveSort}
-          >
-            {t('system:shared.saveSortOrder')}
-          </Button>
-        </HasPermi>
-        <Button
-          className="ruoyi-plain-button ruoyi-plain-button--info"
-          type="default"
-          onClick={() => setExpanded(expanded.length ? [] : rows.map((row) => row.menuId))}
-        >
-          {t('system:shared.expandCollapse')}
-        </Button>
-        <RightToolbar
-          showSearch={showSearch}
-          onShowSearch={setShowSearch}
-          onQuery={getList}
-        />
-      </div>
+          <RightToolbar
+            showSearch={showSearch}
+            onShowSearch={setShowSearch}
+            onQuery={getList}
+          />
+        </>
+      }
+    >
       <Table
         className="menu-table"
         size="small"
@@ -690,6 +695,6 @@ export default function Menu() {
           </Row>
         </Form>
       </Modal>
-    </div>
+    </ManagementList>
   )
 }

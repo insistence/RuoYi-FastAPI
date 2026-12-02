@@ -163,7 +163,7 @@ function markAllRead() {
     position: absolute;
     top: 7px;
     right: -3px;
-    background: #f56c6c;
+    background: var(--el-color-danger);
     color: #fff;
     border-radius: 10px;
     font-size: 10px;
@@ -184,11 +184,11 @@ function markAllRead() {
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
-  background: #f7f9fb;
-  border-bottom: 1px solid #eee;
+  background: var(--ui-control-hover);
+  border-bottom: 1px solid var(--ui-divider);
   font-size: 13px;
   font-weight: 600;
-  color: #333;
+  color: var(--ui-text);
 }
 .notice-popover .notice-mark-all {
   font-size: 12px;
@@ -197,13 +197,13 @@ function markAllRead() {
   cursor: pointer;
 }
 .notice-popover .notice-mark-all:hover {
-  color: #2b7cc1;
+  text-decoration: underline;
 }
 .notice-popover .notice-loading,
 .notice-popover .notice-empty {
   padding: 24px;
   text-align: center;
-  color: #bbb;
+  color: var(--ui-text-muted);
   font-size: 12px;
   line-height: 1.8;
 }
@@ -212,7 +212,7 @@ function markAllRead() {
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
-  border-bottom: 1px solid #f5f5f5;
+  border-bottom: 1px solid var(--ui-divider);
   cursor: pointer;
   transition: background 0.15s;
 }
@@ -220,14 +220,12 @@ function markAllRead() {
   border-bottom: none;
 }
 .notice-popover .notice-item:hover {
-  background: #f7f9fb;
+  background: var(--ui-control-hover);
 }
 .notice-popover .notice-item.is-read .notice-tag,
 .notice-popover .notice-item.is-read .notice-item-title,
 .notice-popover .notice-item.is-read .notice-item-date {
-  opacity: 0.45;
-  filter: grayscale(1);
-  color: #999;
+  color: var(--ui-text-muted);
 }
 .notice-popover .notice-tag {
   flex-shrink: 0;
@@ -235,7 +233,7 @@ function markAllRead() {
 .notice-popover .notice-item-title {
   flex: 1;
   font-size: 12px;
-  color: #333;
+  color: var(--ui-text);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -243,6 +241,6 @@ function markAllRead() {
 .notice-popover .notice-item-date {
   flex-shrink: 0;
   font-size: 11px;
-  color: #bbb;
+  color: var(--ui-text-muted);
 }
 </style>

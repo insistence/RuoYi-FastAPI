@@ -14,7 +14,7 @@ export default function NotFound() {
           <img
             className="pic-404__parent"
             src={image}
-            alt="404"
+            alt=""
           />
           {['left', 'mid', 'right'].map((side) => (
             <img
@@ -26,9 +26,9 @@ export default function NotFound() {
           ))}
         </div>
         <div className="bullshit">
-          <div className="bullshit__oops">{t('auth:404Error')}</div>
-          <div className="bullshit__headline">{t('layout:error.notFound')}</div>
-          <div className="bullshit__info">{t('auth:thePageYouAreLookingForDoesNotExist')}</div>
+          <h1 className="bullshit__oops">{t('auth:404Error')}</h1>
+          <h2 className="bullshit__headline">{t('layout:error.notFound')}</h2>
+          <p className="bullshit__info">{t('auth:thePageYouAreLookingForDoesNotExist')}</p>
           <Link
             className="bullshit__return-home"
             to="/index"

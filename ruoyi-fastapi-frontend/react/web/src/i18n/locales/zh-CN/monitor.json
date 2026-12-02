@@ -1,4 +1,7 @@
 {
+  "serverLoadError": "服务监控数据加载失败",
+  "cacheLoadError": "缓存监控数据加载失败",
+  "noMetrics": "暂无监控数据",
   "job": {
     "positionalArgumentsMustBeAJsonArrayEG": "位置参数必须是JSON数组，例如 [\"test\", 1]",
     "keywordArgumentsMustBeAJsonObjectEG": "关键字参数必须是JSON对象，例如 {\"enabled\": true}",

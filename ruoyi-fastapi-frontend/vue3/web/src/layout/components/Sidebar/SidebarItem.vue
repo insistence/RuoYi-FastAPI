@@ -11,7 +11,7 @@
           :index="resolvePath(onlyOneChild.path)"
           :class="{ 'submenu-title-noDropdown': !isNest }"
         >
-          <svg-icon :icon-class="onlyOneChild.meta.icon || item.meta?.icon || ''" />
+          <menu-glyph :name="onlyOneChild.meta.icon || item.meta?.icon || ''" />
           <template #title
             ><span
               class="menu-title"
@@ -33,7 +33,7 @@
         v-if="item.meta"
         #title
       >
-        <svg-icon :icon-class="item.meta.icon || ''" />
+        <menu-glyph :name="item.meta.icon || ''" />
         <span
           class="menu-title"
           :title="hasTitle(resolveRouteTitle(item))"
@@ -54,6 +54,7 @@
 </template>
 
 <script lang="ts" setup>
+import MenuGlyph from '../MenuGlyph.vue'
 import type { PropType } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import type { AppRouteRecord } from '@/types/router/types'

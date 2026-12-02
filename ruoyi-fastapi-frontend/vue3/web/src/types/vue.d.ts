@@ -20,6 +20,7 @@ import type {
 } from '@/utils/ruoyi'
 
 import type DictTag from '@/components/DictTag/index.vue'
+import type ManagementList from '@/components/ManagementList/index.vue'
 import type Pagination from '@/components/Pagination/index.vue'
 import type FileUpload from '@/components/FileUpload/index.vue'
 import type BusinessFileUpload from '@/components/BusinessFileUpload/index.vue'
@@ -58,6 +59,7 @@ declare module 'vue' {
 
   interface GlobalComponents {
     DictTag: typeof DictTag
+    ManagementList: typeof ManagementList
     Pagination: typeof Pagination
     FileUpload: typeof FileUpload
     BusinessFileUpload: typeof BusinessFileUpload

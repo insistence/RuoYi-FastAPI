@@ -10,7 +10,7 @@ import usePermissionStore from '@/store/modules/permission'
 import useSettingsStore from '@/store/modules/settings'
 import useAppStore from '@/store/modules/app'
 import { routeLocation } from '@/utils/router'
-import SvgIcon from '@/components/SvgIcon'
+import MenuGlyph from '../MenuGlyph'
 import SidebarScrollbar from './Scrollbar'
 import { findMenuPath, resolveOpenKeys } from './menuState'
 export function menuItems(routes: AppRouteRecord[]): MenuItem[] {
@@ -21,7 +21,7 @@ export function menuItems(routes: AppRouteRecord[]): MenuItem[] {
       if (!route.alwaysShow && children?.length === 1) return menuItems(children)[0]
       return {
         key: route.path,
-        icon: route.meta?.icon ? <SvgIcon iconClass={route.meta.icon} /> : undefined,
+        icon: route.meta?.icon ? <MenuGlyph name={route.meta.icon} /> : undefined,
         label: children?.length ? (
           resolveRouteTitle(route)
         ) : /^https?:/.test(route.path) ? (
@@ -50,7 +50,6 @@ export default function Sidebar({
 
   const allRoutes = usePermissionStore((state) => state.sidebarRouters)
   const theme = useSettingsStore((state) => state.sideTheme)
-  const colorPrimary = useSettingsStore((state) => state.colorPrimary)
   const dark = useSettingsStore((state) => state.dark)
   const collapsed = useAppStore((state) => !state.sidebarOpened)
   const routes = suppliedRoutes || allRoutes
@@ -62,7 +61,7 @@ export default function Sidebar({
         ? [
             {
               key: '/index',
-              icon: <SvgIcon iconClass="dashboard" />,
+              icon: <MenuGlyph name="dashboard" />,
               label: <Link to="/index">{t('layout:route.home')}</Link>,
             },
           ]
@@ -82,36 +81,43 @@ export default function Sidebar({
           components: {
             Menu: {
               itemHeight: 44,
-              itemMarginInline: 0,
-              itemMarginBlock: 0,
-              itemBorderRadius: 0,
-              subMenuItemBorderRadius: 0,
+              itemMarginInline: 12,
+              itemMarginBlock: 2,
+              itemBorderRadius: 8,
+              subMenuItemBorderRadius: 8,
               collapsedWidth: 54,
-              collapsedIconSize: 14,
-              iconSize: 14,
-              iconMarginInlineEnd: 10,
-              darkItemBg: '#1a1f2e',
-              darkSubMenuItemBg: '#141824',
-              darkItemColor: '#bfcbd9',
-              darkItemHoverBg: '#263445',
-              darkItemSelectedBg: `${colorPrimary}33`,
-              darkItemSelectedColor: colorPrimary,
-              itemColor: dark ? '#cfd3dc' : '#303133',
-              itemSelectedColor: colorPrimary,
-              itemSelectedBg: `${colorPrimary}1a`,
+              collapsedIconSize: 18,
+              iconSize: 18,
+              iconMarginInlineEnd: 11,
+              darkItemBg: 'transparent',
+              darkSubMenuItemBg: 'transparent',
+              darkPopupBg: 'var(--ui-nav-dark-popup)',
+              darkItemColor: 'var(--ui-nav-dark-text)',
+              darkItemHoverBg: 'var(--ui-nav-dark-hover)',
+              darkItemHoverColor: 'var(--ui-nav-dark-bright)',
+              darkItemSelectedBg: 'var(--ui-nav-dark-active)',
+              darkItemSelectedColor: 'var(--ui-nav-dark-bright)',
+              subMenuItemBg: 'transparent',
+              itemSelectedColor: 'var(--ui-accent-source)',
+              itemSelectedBg: 'var(--ui-accent-soft)',
             },
           },
         }}
       >
         <Menu
           className="layout-sidebar-menu"
-          theme={theme}
+          classNames={{ popup: { root: 'shell-sidebar-popup' } }}
+          theme={dark ? 'dark' : theme}
           mode="inline"
-          inlineIndent={20}
+          inlineIndent={16}
           selectedKeys={[selectedKey]}
           openKeys={openKeys}
           onOpenChange={(next) => setOpenKeys((previous) => resolveOpenKeys(items, previous, next))}
           items={items}
+          onClick={() => {
+            if (window.matchMedia('(max-width: 991px)').matches)
+              useAppStore.getState().setSidebarOpened(false)
+          }}
         />
       </ConfigProvider>
     </SidebarScrollbar>

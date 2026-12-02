@@ -1,4 +1,7 @@
 {
+  "serverLoadError": "服务监控数据加载失败",
+  "cacheLoadError": "缓存监控数据加载失败",
+  "noMetrics": "暂无监控数据",
   "logID": "日志编号",
   "executionStatus": "执行状态",
   "failed": "失败",

@@ -2,7 +2,7 @@
 @keyframes page-enter {
   from {
     opacity: 0;
-    transform: translateX(-30px);
+    transform: translateX(-4px);
   }
   to {
     opacity: 1;
@@ -16,13 +16,13 @@
   }
   to {
     opacity: 0;
-    transform: translateX(30px);
+    transform: translateX(4px);
   }
 }
 @keyframes breadcrumb-enter {
   from {
     opacity: 0;
-    transform: translateX(20px);
+    transform: translateX(4px);
   }
   to {
     opacity: 1;
@@ -30,14 +30,14 @@
   }
 }
 .app-main.page-enter {
-  animation: page-enter 0.5s both;
+  animation: page-enter 160ms ease-out both;
 }
 .app-main.page-leave {
-  animation: page-leave 0.5s both;
+  animation: page-leave 160ms ease-out both;
   pointer-events: none;
 }
 .app-breadcrumb li:not(:first-child) {
-  animation: breadcrumb-enter 0.5s both;
+  animation: breadcrumb-enter 160ms ease-out both;
 }
 ::view-transition-new(root),
 ::view-transition-old(root) {
@@ -69,7 +69,7 @@
 }
 .route-progress > div {
   height: 100%;
-  background: #29d;
+  background: var(--ant-color-primary, #2563eb);
   transition: transform 0.2s ease;
 }
 .route-progress span {
@@ -78,8 +78,8 @@
   width: 100px;
   height: 100%;
   box-shadow:
-    0 0 10px #29d,
-    0 0 5px #29d;
+    0 0 10px var(--ant-color-primary, #2563eb),
+    0 0 5px var(--ant-color-primary, #2563eb);
   transform: rotate(3deg) translateY(-4px);
 }
 ::-webkit-scrollbar {

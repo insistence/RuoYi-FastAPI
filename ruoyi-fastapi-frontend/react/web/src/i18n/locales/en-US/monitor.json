@@ -1,4 +1,7 @@
 {
+  "serverLoadError": "Could not load server monitoring data",
+  "cacheLoadError": "Could not load cache monitoring data",
+  "noMetrics": "No monitoring data available",
   "job": {
     "positionalArgumentsMustBeAJsonArrayEG": "Positional arguments must be a JSON array, e.g. [\"test\", 1]",
     "keywordArgumentsMustBeAJsonObjectEG": "Keyword arguments must be a JSON object, e.g. {\"enabled\": true}",

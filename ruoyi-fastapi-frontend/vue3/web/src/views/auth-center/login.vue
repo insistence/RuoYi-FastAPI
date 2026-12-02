@@ -276,7 +276,7 @@ initialize()
 
 .panel-kicker {
   margin: 0 0 8px;
-  color: var(--el-color-primary);
+  color: var(--ui-accent);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -284,7 +284,7 @@ initialize()
 
 h2 {
   margin: 0;
-  color: var(--el-text-color-primary);
+  color: var(--ui-text);
   font-size: 25px;
   font-weight: 650;
   line-height: 1.4;
@@ -292,13 +292,13 @@ h2 {
 
 .panel-lead {
   margin: 12px 0 24px;
-  color: var(--el-text-color-regular);
+  color: var(--ui-text);
   font-size: 13px;
   line-height: 1.7;
 }
 
 .panel-lead strong {
-  color: var(--el-text-color-primary);
+  color: var(--ui-text);
 }
 
 .el-alert {
@@ -316,10 +316,10 @@ h2 {
   height: 40px;
   padding: 0;
   overflow: hidden;
-  color: var(--el-text-color-regular);
-  background: var(--el-fill-color-light);
-  border: 1px solid var(--el-border-color);
-  border-radius: var(--el-border-radius-base);
+  color: var(--ui-text);
+  background: var(--ui-control-hover);
+  border: 1px solid var(--ui-control-border);
+  border-radius: var(--ui-radius-control);
 }
 
 .captcha-image img {
@@ -337,7 +337,7 @@ h2 {
 }
 
 .preference-row small {
-  color: var(--el-text-color-secondary);
+  color: var(--ui-text-muted);
   font-size: 11px;
 }
 
@@ -350,7 +350,7 @@ h2 {
 .cancel-action {
   display: block;
   margin: 14px auto 0;
-  color: var(--el-text-color-regular);
+  color: var(--ui-text);
 }
 
 @media (max-width: 440px) {

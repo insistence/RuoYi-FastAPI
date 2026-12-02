@@ -1,3 +1,4 @@
+import ManagementList from '@/components/ManagementList'
 import type { JobLog as JobLogRow, JobLogPageQuery } from '@/types/api/monitor/job.types'
 import type { Dayjs } from 'dayjs'
 import type { DynamicViewProps } from '@/types/router/types'
@@ -117,7 +118,8 @@ export default function JobLog({ params }: DynamicViewProps) {
       align: 'center',
       title: t('monitor:executionTime'),
       dataIndex: 'createTime',
-      width: 180,
+      width: 208,
+      className: 'management-time-cell',
       render: (value) => parseTime(value),
     },
     {
@@ -138,134 +140,139 @@ export default function JobLog({ params }: DynamicViewProps) {
     },
   ]
   return (
-    <div className="app-container">
-      {showSearch && (
-        <Form
-          form={form}
-          layout="inline"
-          className="search-form"
-          onFinish={search}
-        >
-          {[
-            ['jobName', t('monitor:job.name'), t('monitor:job.namePlaceholder')],
-            ['jobGroup', t('monitor:businessGroup'), t('monitor:enterBusinessGroup')],
-            ['executionId', t('monitor:executionId'), t('monitor:exactExecutionId')],
-          ].map(([name, label, placeholder]) => (
+    <ManagementList
+      filters={
+        showSearch && (
+          <Form
+            form={form}
+            layout="inline"
+            className="search-form"
+            onFinish={search}
+          >
+            {[
+              ['jobName', t('monitor:job.name'), t('monitor:job.namePlaceholder')],
+              ['jobGroup', t('monitor:businessGroup'), t('monitor:enterBusinessGroup')],
+              ['executionId', t('monitor:executionId'), t('monitor:exactExecutionId')],
+            ].map(([name, label, placeholder]) => (
+              <Form.Item
+                key={name}
+                name={name}
+                label={label}
+              >
+                <Input
+                  placeholder={placeholder}
+                  allowClear
+                />
+              </Form.Item>
+            ))}
             <Form.Item
-              key={name}
-              name={name}
-              label={label}
+              label={t('monitor:job.id')}
+              name="jobId"
             >
-              <Input
-                placeholder={placeholder}
-                allowClear
+              <InputNumber
+                placeholder={t('monitor:exactTaskId')}
+                min={1}
+                precision={0}
               />
             </Form.Item>
-          ))}
-          <Form.Item
-            label={t('monitor:job.id')}
-            name="jobId"
-          >
-            <InputNumber
-              placeholder={t('monitor:exactTaskId')}
-              min={1}
-              precision={0}
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('monitor:job.executionStatus')}
-            name="status"
-          >
-            <Select
-              style={{ width: 240 }}
-              placeholder={t('monitor:selectExecutionStatus')}
-              allowClear
-              options={sys_common_status}
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('monitor:executionTime')}
-            name="dateRange"
-          >
-            <DatePicker.RangePicker
-              style={{ width: 308 }}
-              placeholder={[t('common:startDate'), t('common:endDate')]}
-            />
-          </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button
-                icon={<SearchOutlined />}
-                type="primary"
-                htmlType="submit"
-              >
-                {t('common:search')}
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={() => {
-                  form.resetFields()
-                  search({})
-                }}
-              >
-                {t('common:reset')}
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      )}
-      <div className="table-toolbar">
-        <HasPermi value={['monitor:job:remove']}>
+            <Form.Item
+              label={t('monitor:job.executionStatus')}
+              name="status"
+            >
+              <Select
+                style={{ width: 240 }}
+                placeholder={t('monitor:selectExecutionStatus')}
+                allowClear
+                options={sys_common_status}
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('monitor:executionTime')}
+              name="dateRange"
+            >
+              <DatePicker.RangePicker
+                style={{ width: 308 }}
+                placeholder={[t('common:startDate'), t('common:endDate')]}
+              />
+            </Form.Item>
+            <Form.Item>
+              <Space>
+                <Button
+                  icon={<SearchOutlined />}
+                  type="primary"
+                  htmlType="submit"
+                >
+                  {t('common:search')}
+                </Button>
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={() => {
+                    form.resetFields()
+                    search({})
+                  }}
+                >
+                  {t('common:reset')}
+                </Button>
+              </Space>
+            </Form.Item>
+          </Form>
+        )
+      }
+      actions={
+        <>
+          <HasPermi value={['monitor:job:remove']}>
+            <Button
+              icon={<DeleteOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--danger"
+              type="default"
+              disabled={!ids.length}
+              onClick={() => remove(false)}
+            >
+              {t('common:delete')}
+            </Button>
+            <Button
+              icon={<DeleteOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--danger"
+              type="default"
+              onClick={() => remove(true)}
+            >
+              {t('common:clear')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['monitor:job:export']}>
+            <Button
+              icon={<DownloadOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--warning"
+              type="default"
+              onClick={() =>
+                download(
+                  '/monitor/jobLog/export',
+                  query,
+                  `${t('common:exportFiles.jobLogs')}_${Date.now()}.xlsx`
+                ).catch(() => {})
+              }
+            >
+              {t('common:export')}
+            </Button>
+          </HasPermi>
           <Button
-            icon={<DeleteOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--danger"
-            type="default"
-            disabled={!ids.length}
-            onClick={() => remove(false)}
-          >
-            {t('common:delete')}
-          </Button>
-          <Button
-            icon={<DeleteOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--danger"
-            type="default"
-            onClick={() => remove(true)}
-          >
-            {t('common:clear')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['monitor:job:export']}>
-          <Button
-            icon={<DownloadOutlined />}
+            icon={<CloseOutlined />}
             className="ruoyi-plain-button ruoyi-plain-button--warning"
-            type="default"
-            onClick={() =>
-              download(
-                '/monitor/jobLog/export',
-                query,
-                `${t('common:exportFiles.jobLogs')}_${Date.now()}.xlsx`
-              ).catch(() => {})
-            }
+            onClick={() => {
+              useTagsViewStore.getState().closeView(location.pathname)
+              navigate('/monitor/job')
+            }}
           >
-            {t('common:export')}
+            {t('layout:search.close')}
           </Button>
-        </HasPermi>
-        <Button
-          icon={<CloseOutlined />}
-          className="ruoyi-plain-button ruoyi-plain-button--warning"
-          onClick={() => {
-            useTagsViewStore.getState().closeView(location.pathname)
-            navigate('/monitor/job')
-          }}
-        >
-          {t('layout:search.close')}
-        </Button>
-        <RightToolbar
-          showSearch={showSearch}
-          onShowSearch={setShowSearch}
-          onQuery={getList}
-        />
-      </div>
+          <RightToolbar
+            showSearch={showSearch}
+            onShowSearch={setShowSearch}
+            onQuery={getList}
+          />
+        </>
+      }
+    >
       <Table
         rowKey="jobLogId"
         loading={loading}
@@ -291,6 +298,6 @@ export default function JobLog({ params }: DynamicViewProps) {
         row={detail || {}}
         onClose={() => setDetail(null)}
       />
-    </div>
+    </ManagementList>
   )
 }

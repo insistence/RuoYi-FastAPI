@@ -1,3 +1,4 @@
+import ManagementList from '@/components/ManagementList'
 import type { FileInfoDisplay, FileInfoPageQuery, FileStats } from '@/types/api/system/file.types'
 import type { PageQuery, RowsResponse } from '@/types/api/contracts'
 import type { DeptTree } from '@/types/api/system/dept.types'
@@ -125,115 +126,123 @@ export default function File() {
     setAcl({ files: privateFiles, batch: true })
   }
   return (
-    <div className="app-container file-management">
-      <FileSearchForm
-        show={showSearch}
-        deptOptions={departments}
-        onQuery={(values) => {
-          setQuery({ ...values, pageNum: 1, pageSize: query.pageSize })
-          setSelected([])
-        }}
-      />
-      <FileStatistics stats={stats} />
-      <div className="table-toolbar">
-        <Space wrap>
-          <HasPermi value={['system:file:edit']}>
-            <Button
-              className="ruoyi-plain-button"
-              icon={<LockOutlined />}
-              disabled={!privateFiles.length}
-              onClick={batchAcl}
-            >
-              {t('file:shared.permissions')}
-            </Button>
-          </HasPermi>
-          <HasPermi value={['system:file:transfer']}>
-            <Button
-              className="ruoyi-plain-button ruoyi-plain-button--warning"
-              icon={<SwapOutlined />}
-              disabled={!allActive}
-              onClick={() => setTransfer(selected)}
-            >
-              {t('file:shared.transfer')}
-            </Button>
-          </HasPermi>
-          <HasPermi value={['system:file:restore']}>
-            <Button
-              className="ruoyi-plain-button ruoyi-plain-button--success"
-              icon={<UndoOutlined />}
-              disabled={!selected.length || selected.some((row) => row.status !== 'deleted')}
-              onClick={() => mutate('restore')}
-            >
-              {t('common:restore')}
-            </Button>
-          </HasPermi>
-          <HasPermi value={['system:file:purge']}>
-            <Button
-              className="ruoyi-plain-button ruoyi-plain-button--danger"
-              icon={<DeleteFilled />}
-              disabled={
-                !selected.length ||
-                selected.some((row) => !['deleted', 'purging'].includes(row.status ?? ''))
-              }
-              onClick={() => mutate('purge')}
-            >
-              {t('monitor:deletePermanently')}
-            </Button>
-          </HasPermi>
-          <HasPermi value={['system:file:remove']}>
-            <Tooltip
-              title={
-                references
-                  ? t('file:list.selectedFilesAreReferencedRemoveTheirReferencesFirst')
-                  : ''
-              }
-            >
-              <span>
-                <Button
-                  className="ruoyi-plain-button ruoyi-plain-button--danger"
-                  icon={<DeleteOutlined />}
-                  disabled={!allActive || !!references}
-                  onClick={() => mutate('delete')}
-                >
-                  {t('common:delete')}
-                </Button>
-              </span>
-            </Tooltip>
-          </HasPermi>
-          <HasPermi value={['system:file:edit']}>
-            <Button
-              className="ruoyi-plain-button ruoyi-plain-button--info"
-              icon={<ClockCircleOutlined />}
-              onClick={() => setPolicyOpen(true)}
-            >
-              {t('system:policies')}
-            </Button>
-          </HasPermi>
-          <HasPermi value={['system:file:reconcile']}>
-            <Button
-              className="ruoyi-plain-button ruoyi-plain-button--info"
-              icon={<ApiOutlined />}
-              onClick={() => setReconcileOpen(true)}
-            >
-              {t('file:list.reconciliation')}
-            </Button>
-          </HasPermi>
-          <HasPermi value={['system:file:list']}>
-            <Button
-              className="ruoyi-plain-button ruoyi-plain-button--info"
-              icon={<BellOutlined />}
-              onClick={() => setReminderOpen(true)}
-            >
-              {t('file:list.reminders')}
-            </Button>
-          </HasPermi>
-        </Space>
-        <RightToolbar
-          showSearch={showSearch}
-          onShowSearch={setShowSearch}
-          onQuery={refresh}
-        />
-      </div>
+    <ManagementList
+      className="file-management"
+      filters={
+        <>
+          <FileSearchForm
+            show={showSearch}
+            deptOptions={departments}
+            onQuery={(values) => {
+              setQuery({ ...values, pageNum: 1, pageSize: query.pageSize })
+              setSelected([])
+            }}
+          />
+          <FileStatistics stats={stats} />
+        </>
+      }
+      actions={
+        <>
+          <Space wrap>
+            <HasPermi value={['system:file:edit']}>
+              <Button
+                className="ruoyi-plain-button"
+                icon={<LockOutlined />}
+                disabled={!privateFiles.length}
+                onClick={batchAcl}
+              >
+                {t('file:shared.permissions')}
+              </Button>
+            </HasPermi>
+            <HasPermi value={['system:file:transfer']}>
+              <Button
+                className="ruoyi-plain-button ruoyi-plain-button--warning"
+                icon={<SwapOutlined />}
+                disabled={!allActive}
+                onClick={() => setTransfer(selected)}
+              >
+                {t('file:shared.transfer')}
+              </Button>
+            </HasPermi>
+            <HasPermi value={['system:file:restore']}>
+              <Button
+                className="ruoyi-plain-button ruoyi-plain-button--success"
+                icon={<UndoOutlined />}
+                disabled={!selected.length || selected.some((row) => row.status !== 'deleted')}
+                onClick={() => mutate('restore')}
+              >
+                {t('common:restore')}
+              </Button>
+            </HasPermi>
+            <HasPermi value={['system:file:purge']}>
+              <Button
+                className="ruoyi-plain-button ruoyi-plain-button--danger"
+                icon={<DeleteFilled />}
+                disabled={
+                  !selected.length ||
+                  selected.some((row) => !['deleted', 'purging'].includes(row.status ?? ''))
+                }
+                onClick={() => mutate('purge')}
+              >
+                {t('monitor:deletePermanently')}
+              </Button>
+            </HasPermi>
+            <HasPermi value={['system:file:remove']}>
+              <Tooltip
+                title={
+                  references
+                    ? t('file:list.selectedFilesAreReferencedRemoveTheirReferencesFirst')
+                    : ''
+                }
+              >
+                <span>
+                  <Button
+                    className="ruoyi-plain-button ruoyi-plain-button--danger"
+                    icon={<DeleteOutlined />}
+                    disabled={!allActive || !!references}
+                    onClick={() => mutate('delete')}
+                  >
+                    {t('common:delete')}
+                  </Button>
+                </span>
+              </Tooltip>
+            </HasPermi>
+            <HasPermi value={['system:file:edit']}>
+              <Button
+                className="ruoyi-plain-button ruoyi-plain-button--info"
+                icon={<ClockCircleOutlined />}
+                onClick={() => setPolicyOpen(true)}
+              >
+                {t('system:policies')}
+              </Button>
+            </HasPermi>
+            <HasPermi value={['system:file:reconcile']}>
+              <Button
+                className="ruoyi-plain-button ruoyi-plain-button--info"
+                icon={<ApiOutlined />}
+                onClick={() => setReconcileOpen(true)}
+              >
+                {t('file:list.reconciliation')}
+              </Button>
+            </HasPermi>
+            <HasPermi value={['system:file:list']}>
+              <Button
+                className="ruoyi-plain-button ruoyi-plain-button--info"
+                icon={<BellOutlined />}
+                onClick={() => setReminderOpen(true)}
+              >
+                {t('file:list.reminders')}
+              </Button>
+            </HasPermi>
+          </Space>
+          <RightToolbar
+            showSearch={showSearch}
+            onShowSearch={setShowSearch}
+            onQuery={refresh}
+          />
+        </>
+      }
+    >
       <FileTable
         fileList={data.rows}
         loading={loading}
@@ -305,6 +314,6 @@ export default function File() {
         onClose={() => setReconcileOpen(false)}
         onSuccess={refresh}
       />
-    </div>
+    </ManagementList>
   )
 }

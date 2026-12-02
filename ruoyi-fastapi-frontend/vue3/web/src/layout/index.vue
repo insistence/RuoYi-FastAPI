@@ -2,11 +2,6 @@
   <div
     :class="classObj"
     class="app-wrapper"
-    :style="{
-      '--current-color': theme,
-      '--current-color-light': theme + '1a',
-      '--current-color-dark-bg': theme + '33',
-    }"
   >
     <div
       v-if="device === 'mobile' && sidebar.opened"
@@ -32,14 +27,13 @@
 </template>
 
 <script lang="ts" setup>
-import { useWindowSize } from '@vueuse/core'
+import { useMediaQuery } from '@vueuse/core'
 import Sidebar from './components/Sidebar/index.vue'
 import { AppMain, Navbar, Settings, TagsView } from './components'
 import useAppStore from '@/store/modules/app'
 import useSettingsStore from '@/store/modules/settings'
 
 const settingsStore = useSettingsStore()
-const theme = computed(() => settingsStore.theme)
 const sidebar = computed(() => useAppStore().sidebar)
 const device = computed(() => useAppStore().device)
 const needTagsView = computed(() => settingsStore.tagsView)
@@ -52,26 +46,16 @@ const classObj = computed(() => ({
   mobile: device.value === 'mobile',
 }))
 
-const { width, height } = useWindowSize()
-const WIDTH = 992 // refer to Bootstrap's responsive design
-
+const mobileViewport = useMediaQuery('(max-width: 991px)')
 watch(
-  () => device.value,
-  () => {
-    if (device.value === 'mobile' && sidebar.value.opened) {
-      useAppStore().closeSideBar({ withoutAnimation: false })
-    }
-  }
+  mobileViewport,
+  (mobile) => {
+    const app = useAppStore()
+    app.toggleDevice(mobile ? 'mobile' : 'desktop')
+    if (mobile) app.closeSideBar({ withoutAnimation: true })
+  },
+  { immediate: true }
 )
-
-watchEffect(() => {
-  if (width.value - 1 < WIDTH) {
-    useAppStore().toggleDevice('mobile')
-    useAppStore().closeSideBar({ withoutAnimation: true })
-  } else {
-    useAppStore().toggleDevice('desktop')
-  }
-})
 
 function handleClickOutside() {
   useAppStore().closeSideBar({ withoutAnimation: false })
@@ -85,17 +69,28 @@ function setLayout() {
 
 <style lang="scss" scoped>
 @use '@/assets/styles/mixin.scss' as mix;
-@use '@/assets/styles/variables.module.scss' as vars;
+@use '@/assets/styles/palette' as vars;
 
 .app-wrapper {
   @include mix.clearfix;
   position: relative;
-  height: 100%;
   width: 100%;
+  min-height: 100dvh;
+  --shell-sidebar-width: clamp(220px, 16vw, 248px);
+  --shell-navbar-height: 58px;
+  --shell-tabs-height: 40px;
+  background: var(--ui-canvas, var(--el-bg-color-page));
 
   &.mobile.openSidebar {
     position: fixed;
     top: 0;
+  }
+}
+
+@media (max-width: 991px) {
+  .app-wrapper {
+    --shell-navbar-height: 52px;
+    --shell-tabs-height: 36px;
   }
 }
 
@@ -105,8 +100,7 @@ function setLayout() {
 }
 
 .drawer-bg {
-  background: #000;
-  opacity: 0.3;
+  background: var(--ui-mask);
   width: 100%;
   top: 0;
   height: 100%;
@@ -119,7 +113,7 @@ function setLayout() {
   top: 0;
   right: 0;
   z-index: 9;
-  width: calc(100% - #{vars.$base-sidebar-width});
+  width: calc(100% - var(--shell-sidebar-width, #{vars.$base-sidebar-width}));
   transition: width 0.28s;
 }
 

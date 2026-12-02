@@ -151,7 +151,7 @@ defineExpose({
     bottom: 0px;
   }
   :deep(.el-scrollbar__wrap) {
-    height: 34px;
+    height: calc(var(--shell-tabs-height) - 1px);
     display: flex;
     align-items: center;
   }

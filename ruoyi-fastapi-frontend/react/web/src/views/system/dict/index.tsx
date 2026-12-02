@@ -1,3 +1,4 @@
+import ManagementList from '@/components/ManagementList'
 import type { DictType, DictTypePageQuery } from '@/types/api/system/dict.types'
 import type { Dayjs } from 'dayjs'
 import type { EntityId, PageQuery } from '@/types/api/contracts'
@@ -174,7 +175,8 @@ export default function Dict() {
       align: 'center',
       title: t('common:createdTime'),
       dataIndex: 'createTime',
-      width: 180,
+      width: 208,
+      className: 'management-time-cell',
       render: (value) => parseTime(value),
     },
     {
@@ -213,149 +215,153 @@ export default function Dict() {
     },
   ]
   return (
-    <div className="app-container">
-      {showSearch && (
-        <Form
-          form={queryRef}
-          layout="inline"
-          className="search-form"
-          onFinish={handleQuery}
-        >
-          <Form.Item
-            label={<SourceLocaleLabel>{t('system:dict.name')}</SourceLocaleLabel>}
-            name="dictName"
+    <ManagementList
+      filters={
+        showSearch && (
+          <Form
+            form={queryRef}
+            layout="inline"
+            className="search-form"
+            onFinish={handleQuery}
           >
-            <Input
-              style={{ width: 240 }}
-              placeholder={t('system:dict.namePlaceholder')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('system:dict.type')}
-            name="dictType"
-          >
-            <Input
-              style={{ width: 240 }}
-              placeholder={t('system:dict.typePlaceholder')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('common:status')}
-            name="status"
-          >
-            <Select
-              style={{ width: 240 }}
-              placeholder={t('system:dict.dictionaryStatus')}
-              allowClear
-              options={sys_normal_disable}
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('common:createdTime')}
-            name="dateRange"
-          >
-            <DatePicker.RangePicker
-              style={{ width: 308 }}
-              placeholder={[t('common:startDate'), t('common:endDate')]}
-              aria-label={t('monitor:dateRangeValue', { arg0: getDisplayTimezone() })}
-            />
-          </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button
-                icon={<SearchOutlined />}
-                type="primary"
-                htmlType="submit"
-              >
-                {t('common:search')}
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={() => {
-                  queryRef.resetFields()
-                  handleQuery({})
-                }}
-              >
-                {t('common:reset')}
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      )}
-      <div className="table-toolbar">
-        <HasPermi value={['system:dict:add']}>
-          <Button
-            icon={<PlusOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--primary"
-            type="default"
-            onClick={handleAdd}
-          >
-            {t('common:add')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['system:dict:edit']}>
-          <Button
-            icon={<EditOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--success"
-            type="default"
-            disabled={ids.length !== 1}
-            onClick={() => handleUpdate(ids[0])}
-          >
-            {t('common:edit')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['system:dict:remove']}>
-          <Button
-            icon={<DeleteOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--danger"
-            type="default"
-            disabled={!ids.length}
-            onClick={() => handleDelete(ids)}
-          >
-            {t('common:delete')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['system:dict:export']}>
-          <Button
-            icon={<DownloadOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--warning"
-            type="default"
-            onClick={() =>
-              download(
-                '/system/dict/type/export',
-                queryParams,
-                `${t('common:exportFiles.dictTypes')}_${Date.now()}.xlsx`
-              ).catch(() => {})
-            }
-          >
-            {t('common:export')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['system:dict:remove']}>
-          <Button
-            icon={<ReloadOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--danger"
-            type="default"
-            onClick={() =>
-              refreshCache()
-                .then(() => {
-                  clearDictCache()
-                  message.success(t('system:shared.cacheRefreshed'))
-                })
-                .catch(() => {})
-            }
-          >
-            {t('system:shared.refreshCache')}
-          </Button>
-        </HasPermi>
-        <RightToolbar
-          showSearch={showSearch}
-          onShowSearch={setShowSearch}
-          onQuery={getList}
-        />
-      </div>
+            <Form.Item
+              label={<SourceLocaleLabel>{t('system:dict.name')}</SourceLocaleLabel>}
+              name="dictName"
+            >
+              <Input
+                style={{ width: 240 }}
+                placeholder={t('system:dict.namePlaceholder')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('system:dict.type')}
+              name="dictType"
+            >
+              <Input
+                style={{ width: 240 }}
+                placeholder={t('system:dict.typePlaceholder')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('common:status')}
+              name="status"
+            >
+              <Select
+                style={{ width: 240 }}
+                placeholder={t('system:dict.dictionaryStatus')}
+                allowClear
+                options={sys_normal_disable}
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('common:createdTime')}
+              name="dateRange"
+            >
+              <DatePicker.RangePicker
+                style={{ width: 308 }}
+                placeholder={[t('common:startDate'), t('common:endDate')]}
+                aria-label={t('monitor:dateRangeValue', { arg0: getDisplayTimezone() })}
+              />
+            </Form.Item>
+            <Form.Item>
+              <Space>
+                <Button
+                  icon={<SearchOutlined />}
+                  type="primary"
+                  htmlType="submit"
+                >
+                  {t('common:search')}
+                </Button>
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={() => {
+                    queryRef.resetFields()
+                    handleQuery({})
+                  }}
+                >
+                  {t('common:reset')}
+                </Button>
+              </Space>
+            </Form.Item>
+          </Form>
+        )
+      }
+      actions={
+        <>
+          <HasPermi value={['system:dict:add']}>
+            <Button
+              icon={<PlusOutlined />}
+              type="primary"
+              onClick={handleAdd}
+            >
+              {t('common:add')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:dict:edit']}>
+            <Button
+              icon={<EditOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--success"
+              type="default"
+              disabled={ids.length !== 1}
+              onClick={() => handleUpdate(ids[0])}
+            >
+              {t('common:edit')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:dict:remove']}>
+            <Button
+              icon={<DeleteOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--danger"
+              type="default"
+              disabled={!ids.length}
+              onClick={() => handleDelete(ids)}
+            >
+              {t('common:delete')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:dict:export']}>
+            <Button
+              icon={<DownloadOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--warning"
+              type="default"
+              onClick={() =>
+                download(
+                  '/system/dict/type/export',
+                  queryParams,
+                  `${t('common:exportFiles.dictTypes')}_${Date.now()}.xlsx`
+                ).catch(() => {})
+              }
+            >
+              {t('common:export')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:dict:remove']}>
+            <Button
+              icon={<ReloadOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--danger"
+              type="default"
+              onClick={() =>
+                refreshCache()
+                  .then(() => {
+                    clearDictCache()
+                    message.success(t('system:shared.cacheRefreshed'))
+                  })
+                  .catch(() => {})
+              }
+            >
+              {t('system:shared.refreshCache')}
+            </Button>
+          </HasPermi>
+          <RightToolbar
+            showSearch={showSearch}
+            onShowSearch={setShowSearch}
+            onQuery={getList}
+          />
+        </>
+      }
+    >
       <Table
         rowKey="dictId"
         loading={loading}
@@ -436,6 +442,6 @@ export default function Dict() {
         row={drawerRow}
         onClose={() => setDrawerRow(null)}
       />
-    </div>
+    </ManagementList>
   )
 }

@@ -202,7 +202,8 @@ export default function FileTable({
       align: 'center',
       title: t('file:shared.uploadedAt'),
       dataIndex: 'createTime',
-      width: 180,
+      width: 208,
+      className: 'management-time-cell',
       render: (value) => parseTime(value),
     },
     {

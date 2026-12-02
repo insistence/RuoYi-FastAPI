@@ -254,6 +254,9 @@
   },
   "editTable": "Edit generation settings for [{{name}}]",
   "builder": {
+    "preview": "Preview",
+    "previewTitle": "Form preview",
+    "invalidPattern": "Invalid validation pattern",
     "generationRequired": "Generation type is required",
     "page": "Page",
     "dialog": "Dialog",

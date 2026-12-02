@@ -1,25 +1,27 @@
 <template>
-  <div>
-    <svg-icon
-      :icon-class="isFullscreen ? 'exit-fullscreen' : 'fullscreen'"
-      @click="toggle"
-    />
-  </div>
+  <button
+    type="button"
+    :disabled="!isSupported"
+    :aria-label="$t('layout:tags.fullscreen')"
+    :aria-pressed="isFullscreen"
+    @click="toggleFullscreen"
+  >
+    <svg-icon :icon-class="isFullscreen ? 'exit-fullscreen' : 'fullscreen'" />
+  </button>
 </template>
 
 <script lang="ts" setup>
 import { useFullscreen } from '@vueuse/core'
+import { ElMessage } from 'element-plus'
+import { t } from '@/i18n/adapter'
 
-const { isFullscreen, toggle } = useFullscreen()
-</script>
+const { isFullscreen, isSupported, toggle } = useFullscreen()
 
-<style lang="scss" scoped>
-.screenfull-svg {
-  display: inline-block;
-  cursor: pointer;
-  fill: #5a5e66;
-  width: 20px;
-  height: 20px;
-  vertical-align: 10px;
+async function toggleFullscreen() {
+  try {
+    await toggle()
+  } catch {
+    ElMessage.warning(t('layout:navbar.fullscreenUnavailable'))
+  }
 }
-</style>
+</script>

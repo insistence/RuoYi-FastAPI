@@ -1,94 +1,144 @@
+import { Button, Form, Input, Modal, App } from 'antd'
+import { useState } from 'react'
+import { LinkOutlined, PlusOutlined } from '@ant-design/icons'
 import { useLocalizedFormErrors } from '@/i18n/form'
 import { useI18n } from '@/i18n/adapter'
-import { t } from '@/i18n'
-import './style.css'
-import { Button, Form, Input, Modal } from 'antd'
-import { useState } from 'react'
-import { PlusOutlined } from '@ant-design/icons'
+import MenuGlyph from '@/layout/components/MenuGlyph'
+import MenuLink from './menu-link'
+import { workspaceTones, type MenuEntry } from './data'
+
 interface Shortcut {
   href: string
-  preset?: number
-  title?: string
+  title: string
 }
 
-function isShortcut(value: unknown): value is Shortcut {
+const shortcutGlyphs: Record<string, string> = {
+  'system/role/index': 'key',
+  'monitor/online/index': 'online',
+  'system/notice/index': 'message',
+  'system/dict/index': 'dict',
+  'monitor/server/index': 'server',
+  'system/menu/index': 'tree-table',
+}
+
+const storageKey = 'react-dashboard-links'
+
+function isSupportedAddress(href: string) {
+  try {
+    const target = new URL(href, window.location.origin)
+    if (/^https?:\/\//i.test(href)) return true
+    return (
+      href.startsWith('/') && !href.startsWith('//') && target.origin === window.location.origin
+    )
+  } catch {
+    return false
+  }
+}
+
+function readSavedLinks(): unknown[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
+    return Array.isArray(saved) ? saved : []
+  } catch {
+    return []
+  }
+}
+
+// Earlier versions stored six empty preset links together with the user's links.
+function isCustomLink(entry: unknown): entry is Shortcut {
   return (
-    typeof value === 'object' &&
-    value !== null &&
-    'href' in value &&
-    typeof value.href === 'string' &&
-    (!('preset' in value) || typeof value.preset === 'number') &&
-    (!('title' in value) || typeof value.title === 'string')
+    typeof entry === 'object' &&
+    entry !== null &&
+    'href' in entry &&
+    typeof entry.href === 'string' &&
+    isSupportedAddress(entry.href) &&
+    'title' in entry &&
+    typeof entry.title === 'string'
   )
 }
-const defaultLinks = [1, 2, 3, 4, 5, 6].map((preset) => ({
-  preset,
-  href: '',
-}))
-export default function EditableLinkGroup() {
-  useI18n()
 
-  const [links, setLinks] = useState<Shortcut[]>(() => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem('react-dashboard-links') ?? 'null')
-      return Array.isArray(saved) && saved.every(isShortcut) ? saved : defaultLinks
-    } catch {
-      return defaultLinks
-    }
-  })
-  const [open, setOpen] = useState(false),
-    [form] = Form.useForm<Shortcut>()
+export default function EditableLinkGroup({ shortcuts }: { shortcuts: MenuEntry[] }) {
+  const { t } = useI18n()
+  const { message } = App.useApp()
+  const [savedLinks, setSavedLinks] = useState(readSavedLinks)
+  const links = savedLinks.filter(isCustomLink)
+  const [open, setOpen] = useState(false)
+  const [form] = Form.useForm<Shortcut>()
   useLocalizedFormErrors(form)
-  async function add() {
+  function add(values: Shortcut) {
+    const next = [...readSavedLinks(), values]
     try {
-      const values = await form.validateFields()
-      const next = [...links, values]
-      setLinks(next)
-      localStorage.setItem('react-dashboard-links', JSON.stringify(next))
-      setOpen(false)
-      form.resetFields()
-    } catch {}
+      localStorage.setItem(storageKey, JSON.stringify(next))
+    } catch {
+      message.error(t('dashboard:saveFailure'))
+      return
+    }
+    setSavedLinks(next)
+    setOpen(false)
+    form.resetFields()
   }
   return (
-    <>
-      <div className="dashboard-links">
-        {links.map((item, index) => (
-          <a
-            key={index}
-            href={item.href}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {item.preset
-              ? t('dashboard:overview.actionValue', { number: item.preset })
-              : item.title}
-          </a>
-        ))}
+    <section className="wb-panel">
+      <header className="wb-heading">
+        <h2>{t('dashboard:shortcuts')}</h2>
         <Button
+          type="text"
           size="small"
-          type="primary"
-          ghost
           icon={<PlusOutlined />}
           onClick={() => setOpen(true)}
         >
           {t('dashboard:add')}
         </Button>
-      </div>
+      </header>
+      {shortcuts.length || links.length ? (
+        <ul className="wb-shortcut-grid">
+          {shortcuts.map((entry) => (
+            <li
+              key={entry.path}
+              className={workspaceTones.get(entry.component)}
+            >
+              <MenuLink
+                href={entry.href}
+                className="wb-shortcut"
+              >
+                <MenuGlyph name={shortcutGlyphs[entry.component] || entry.icon} />
+                <span>{entry.title}</span>
+              </MenuLink>
+            </li>
+          ))}
+          {links.map((item, index) => (
+            <li key={item.href + index}>
+              <a
+                className="wb-shortcut"
+                href={item.href}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <LinkOutlined className="wb-custom-icon" />
+                <span>{item.title}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="wb-empty">{t('dashboard:customLinkHint')}</p>
+      )}
       <Modal
-        title={t('dashboard:overview.addShortcut')}
+        title={t('dashboard:addShortcut')}
         open={open}
         onCancel={() => setOpen(false)}
-        onOk={add}
+        onOk={() => form.submit()}
         forceRender
       >
         <Form
           form={form}
           layout="vertical"
+          onFinish={add}
         >
           <Form.Item
             label={t('common:name')}
             name="title"
-            rules={[{ required: true }]}
+            rules={[{ required: true, whitespace: true }]}
           >
             <Input />
           </Form.Item>
@@ -98,8 +148,10 @@ export default function EditableLinkGroup() {
             rules={[
               { required: true },
               {
-                pattern: /^(https?:\/\/|\/(?!\/))/,
-                message: t('dashboard:overview.enterAnApplicationPathOrAnHttpSUrl'),
+                validator: async (_, value: string | undefined) => {
+                  if (value && !isSupportedAddress(value))
+                    throw new Error(t('dashboard:invalidAddress'))
+                },
               },
             ]}
           >
@@ -107,6 +159,6 @@ export default function EditableLinkGroup() {
           </Form.Item>
         </Form>
       </Modal>
-    </>
+    </section>
   )
 }

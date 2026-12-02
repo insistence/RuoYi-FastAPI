@@ -1,7 +1,7 @@
 .monitor-page .monitor-panel {
   height: 100%;
   border: 1px solid var(--ant-color-border-secondary, #e4e7ed);
-  box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
+  box-shadow: var(--ui-glass-shadow);
 }
 .monitor-panel .ant-card-head {
   min-height: 40px;
@@ -44,5 +44,5 @@
   background: var(--ant-color-fill-alter, #f5f7fa);
 }
 .monitor-danger {
-  color: #f56c6c;
+  color: var(--ui-danger);
 }

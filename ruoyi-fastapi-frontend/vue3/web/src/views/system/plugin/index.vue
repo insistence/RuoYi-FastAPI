@@ -1,153 +1,156 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :model="queryParams"
-      ref="queryRef"
-      :inline="true"
-      v-show="showSearch"
-      label-width="68px"
-      class="plugin-query-form"
-    >
-      <el-form-item
-        :label="$t('components:pluginID')"
-        prop="pluginId"
+  <ManagementList>
+    <template #filters>
+      <el-form
+        :model="queryParams"
+        ref="queryRef"
+        :inline="true"
+        v-show="showSearch"
+        label-width="68px"
+        class="plugin-query-form"
       >
-        <el-input
-          v-model="queryParams.pluginId"
-          :placeholder="$t('plugins:enterAPluginID')"
-          clearable
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('components:pluginName')"
-        prop="pluginName"
-      >
-        <el-input
-          v-model="queryParams.pluginName"
-          :placeholder="$t('plugins:enterAPluginName')"
-          clearable
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('components:enableSettings')"
-        prop="enabled"
-      >
-        <el-select
-          v-model="queryParams.enabled"
-          :placeholder="$t('components:enableSettings')"
-          clearable
+        <el-form-item
+          :label="$t('components:pluginID')"
+          prop="pluginId"
         >
-          <el-option
-            :label="$t('system:enable')"
-            value="0"
+          <el-input
+            v-model="queryParams.pluginId"
+            :placeholder="$t('plugins:enterAPluginID')"
+            clearable
+            @keyup.enter="handleQuery"
           />
-          <el-option
-            :label="$t('system:disabled')"
-            value="1"
+        </el-form-item>
+        <el-form-item
+          :label="$t('components:pluginName')"
+          prop="pluginName"
+        >
+          <el-input
+            v-model="queryParams.pluginName"
+            :placeholder="$t('plugins:enterAPluginName')"
+            clearable
+            @keyup.enter="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item
-        :label="$t('components:pluginStatus')"
-        prop="status"
-      >
-        <el-select
-          v-model="queryParams.status"
-          :placeholder="$t('components:pluginStatus')"
-          clearable
+        </el-form-item>
+        <el-form-item
+          :label="$t('components:enableSettings')"
+          prop="enabled"
         >
-          <el-option
-            v-for="item in pluginStatusOptions"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="Search"
-          @click="handleQuery"
-          >{{ $t('system:search') }}</el-button
-        >
-        <el-button
-          icon="Refresh"
-          @click="resetQuery"
-          >{{ $t('system:reset') }}</el-button
-        >
-      </el-form-item>
-    </el-form>
-
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="Share"
-          :disabled="!selectedPluginIds.length"
-          @click="handlePlan('install')"
-          v-hasPermi="['system:plugin:query']"
-          >{{ $t('plugins:installationPlan') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="success"
-          plain
-          icon="Connection"
-          :disabled="!selectedPluginIds.length"
-          @click="handlePlan('enable')"
-          v-hasPermi="['system:plugin:query']"
-          >{{ $t('plugins:enablementPlan') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="Upload"
-          :disabled="!selectedPluginIds.length"
-          @click="handlePlan('upgrade')"
-          v-hasPermi="['system:plugin:query']"
-          >{{ $t('plugins:upgradePlan') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          plain
-          icon="Tickets"
-          @click="handleOperationLog"
-          v-hasPermi="['system:plugin:query']"
-          >{{ $t('plugins:auditRecords') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-tooltip
-          :content="formatPluginIdsForDisplay(selectedPluginIds)"
-          :disabled="!selectedPluginIds.length"
-          placement="top"
-        >
-          <el-tag
-            :type="selectedPluginIds.length ? 'success' : 'info'"
-            :closable="!!selectedPluginIds.length"
-            :disable-transitions="true"
-            class="plugin-selection-tag"
-            @close="clearSelectedPlugins"
-            >{{ planTargetSummary }}</el-tag
+          <el-select
+            v-model="queryParams.enabled"
+            :placeholder="$t('components:enableSettings')"
+            clearable
           >
-        </el-tooltip>
-      </el-col>
-      <right-toolbar
-        v-model:showSearch="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
+            <el-option
+              :label="$t('system:enable')"
+              value="0"
+            />
+            <el-option
+              :label="$t('system:disabled')"
+              value="1"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item
+          :label="$t('components:pluginStatus')"
+          prop="status"
+        >
+          <el-select
+            v-model="queryParams.status"
+            :placeholder="$t('components:pluginStatus')"
+            clearable
+          >
+            <el-option
+              v-for="item in pluginStatusOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            icon="Refresh"
+            @click="resetQuery"
+            >{{ $t('system:reset') }}</el-button
+          >
+          <el-button
+            type="primary"
+            icon="Search"
+            @click="handleQuery"
+            >{{ $t('system:search') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
+
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            icon="Share"
+            :disabled="!selectedPluginIds.length"
+            @click="handlePlan('install')"
+            v-hasPermi="['system:plugin:query']"
+            >{{ $t('plugins:installationPlan') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="success"
+            plain
+            icon="Connection"
+            :disabled="!selectedPluginIds.length"
+            @click="handlePlan('enable')"
+            v-hasPermi="['system:plugin:query']"
+            >{{ $t('plugins:enablementPlan') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="Upload"
+            :disabled="!selectedPluginIds.length"
+            @click="handlePlan('upgrade')"
+            v-hasPermi="['system:plugin:query']"
+            >{{ $t('plugins:upgradePlan') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            plain
+            icon="Tickets"
+            @click="handleOperationLog"
+            v-hasPermi="['system:plugin:query']"
+            >{{ $t('plugins:auditRecords') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-tooltip
+            :content="formatPluginIdsForDisplay(selectedPluginIds)"
+            :disabled="!selectedPluginIds.length"
+            placement="top"
+          >
+            <el-tag
+              :type="selectedPluginIds.length ? 'success' : 'info'"
+              :closable="!!selectedPluginIds.length"
+              :disable-transitions="true"
+              class="plugin-selection-tag"
+              @close="clearSelectedPlugins"
+              >{{ planTargetSummary }}</el-tag
+            >
+          </el-tooltip>
+        </el-col>
+        <right-toolbar
+          v-model:showSearch="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
 
     <el-table
       ref="pluginTableRef"
@@ -1440,7 +1443,7 @@
         </div>
       </template>
     </el-dialog>
-  </div>
+  </ManagementList>
 </template>
 
 <script setup lang="ts" name="Plugin">

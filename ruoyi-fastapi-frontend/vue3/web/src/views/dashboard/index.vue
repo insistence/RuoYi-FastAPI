@@ -1,896 +1,242 @@
 <template>
-  <div>
-    <AConfigProvider
-      :locale="getComponentLocales(localeState.locale).ant"
-      :theme="{
-        algorithm: settingsStore.isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
-      }"
-    >
-      <div class="pageHeaderContent">
-        <div class="avatar">
-          <a-avatar
-            size="large"
-            :src="currentUser.avatar"
-          />
+  <div class="workbench dashboard-workspace">
+    <header class="wb-panel wb-welcome">
+      <div class="wb-identity">
+        <router-link
+          class="wb-avatar"
+          :to="{ name: 'Profile' }"
+          :aria-label="$t('layout:routes.profile')"
+          :title="$t('layout:routes.profile')"
+        >
+          <el-avatar
+            :size="78"
+            :src="user.avatar"
+            >{{ displayName.slice(0, 1) }}</el-avatar
+          >
+        </router-link>
+        <div class="wb-copy">
+          <h1>{{ $t('dashboard:welcome', { name: displayName }) }}</h1>
+          <p>{{ today }}</p>
         </div>
-        <div class="content">
-          <div class="contentTitle">
-            {{ $t('dashboard:greeting', { name: currentUser.name }) }}
-          </div>
-          <div>{{ currentUser.title }} |{{ currentUser.group }}</div>
+      </div>
+      <dl class="wb-summary">
+        <div>
+          <dt>{{ $t('dashboard:availableMenus') }}</dt>
+          <dd>{{ allEntries.length }}</dd>
         </div>
-        <div class="extraContent">
-          <div class="statItem">
-            <a-statistic
-              :title="$t('dashboard:projects')"
-              :value="56"
-            />
-          </div>
-          <div class="statItem">
-            <a-statistic
-              :title="$t('dashboard:teamRanking')"
-              :value="8"
-              suffix="/ 24"
-            />
-          </div>
-          <div class="statItem">
-            <a-statistic
-              :title="$t('dashboard:projectVisits')"
-              :value="2223"
-            />
-          </div>
+        <div>
+          <dt>{{ $t('dashboard:groups') }}</dt>
+          <dd>{{ groups.length }}</dd>
         </div>
+        <div v-if="settings.tagsView">
+          <dt>{{ $t('dashboard:openTabs') }}</dt>
+          <dd>{{ openPages.length }}</dd>
+        </div>
+      </dl>
+    </header>
+
+    <div class="wb-columns">
+      <div class="wb-column">
+        <applications
+          :groups="groups"
+          :featured="workspace.featured"
+        />
+
+        <section class="wb-panel wb-notices">
+          <header class="wb-heading">
+            <h2>{{ $t('layout:notices.title') }}</h2>
+            <button
+              type="button"
+              class="wb-action"
+              :aria-label="$t('dashboard:refreshNotices')"
+              :title="$t('dashboard:refreshNotices')"
+              :disabled="noticeState === 'loading'"
+              @click="loadNotices"
+            >
+              <ReloadOutlined aria-hidden="true" />
+            </button>
+          </header>
+          <div aria-live="polite">
+            <p
+              v-if="noticeState === 'error'"
+              class="wb-empty"
+            >
+              {{ $t('dashboard:noticeFailure') }}
+              <button
+                type="button"
+                class="wb-action"
+                @click="loadNotices"
+              >
+                {{ $t('common:retry') }}
+              </button>
+            </p>
+            <ul
+              v-else-if="notices.length"
+              class="wb-rows"
+            >
+              <li
+                v-for="notice in notices"
+                :key="notice.noticeId"
+              >
+                <button
+                  type="button"
+                  class="wb-notice"
+                  @click="openNotice(notice)"
+                >
+                  <span class="wb-notice-icon"
+                    ><BellOutlined
+                      v-if="notice.noticeType === '1'"
+                      aria-hidden="true" /><CommentOutlined
+                      v-else
+                      aria-hidden="true"
+                  /></span>
+                  <span class="wb-notice-copy"
+                    ><strong>{{ notice.noticeTitle }}</strong
+                    ><small
+                      >{{
+                        notice.noticeType === '1'
+                          ? $t('layout:notices.notification')
+                          : $t('layout:notices.announcement')
+                      }}<template v-if="notice.createBy"> · {{ notice.createBy }}</template></small
+                    ></span
+                  >
+                  <time
+                    v-if="notice.createTime"
+                    :datetime="notice.createTime"
+                    >{{ parseTime(notice.createTime, 'YYYY-MM-DD') }}</time
+                  >
+                </button>
+              </li>
+            </ul>
+            <p
+              v-else
+              class="wb-empty"
+            >
+              {{ noticeState === 'loading' ? $t('common:loading') : $t('layout:notices.empty') }}
+            </p>
+          </div>
+        </section>
       </div>
 
-      <div style="padding: 10px">
-        <a-row :gutter="24">
-          <a-col
-            :xl="16"
-            :lg="24"
-            :md="24"
-            :sm="24"
-            :xs="24"
+      <div class="wb-column">
+        <editable-links :shortcuts="workspace.shortcuts" />
+
+        <section
+          v-if="settings.tagsView"
+          class="wb-panel"
+        >
+          <header class="wb-heading">
+            <h2>{{ $t('dashboard:openMenus') }}</h2>
+          </header>
+          <ul
+            v-if="openPages.length"
+            class="wb-rows"
           >
-            <a-card
-              class="projectList"
-              :style="{ marginBottom: '24px' }"
-              :title="$t('dashboard:projectsInProgress')"
-              :bordered="false"
-              :loading="false"
-              :body-style="{ padding: 0 }"
+            <li
+              v-for="page in openPages"
+              :key="page.path"
             >
-              <template #extra>
-                <a href="">
-                  <span style="color: var(--el-color-primary)">{{
-                    $t('dashboard:allProjects')
-                  }}</span>
-                </a>
-              </template>
-              <a-card-grid
-                v-for="item in projectNotice"
-                :key="item.id"
-                class="projectGrid"
+              <router-link
+                class="wb-opened"
+                :to="page.fullPath"
               >
-                <a-card
-                  :body-style="{ padding: 0 }"
-                  style="box-shadow: none"
-                  :bordered="false"
-                >
-                  <a-card-meta
-                    :description="item.description"
-                    class="w-full"
-                  >
-                    <template #title>
-                      <div class="cardTitle">
-                        <a-avatar
-                          size="small"
-                          :src="item.logo"
-                        />
-                        <a :href="item.href">
-                          {{ item.title }}
-                        </a>
-                      </div>
-                    </template>
-                  </a-card-meta>
-                  <div class="projectItemContent">
-                    <a :href="item.memberLink">
-                      {{ item.member || '' }}
-                    </a>
-                    <span
-                      class="datetime"
-                      :title="item.updatedAt"
-                    >
-                      {{ item.updatedAt }}
-                    </span>
-                  </div>
-                </a-card>
-              </a-card-grid>
-            </a-card>
-            <a-card
-              :body-style="{ padding: 0 }"
-              :bordered="false"
-              class="activeCard"
-              :title="$t('dashboard:activity')"
-              :loading="false"
-            >
-              <a-list
-                :data-source="activities"
-                class="activitiesList"
-              >
-                <template #renderItem="{ item }">
-                  <a-list-item :key="item.id">
-                    <a-list-item-meta>
-                      <template #title>
-                        <span>
-                          <a class="username">{{ item.user.name }}</a
-                          >&nbsp;
-                          <span class="event">
-                            <span>{{ item.template1 }}</span
-                            >&nbsp;
-                            <a
-                              href=""
-                              style="color: var(--el-color-primary)"
-                            >
-                              {{ item?.group?.name }} </a
-                            >&nbsp; <span>{{ item.template2 }}</span
-                            >&nbsp;
-                            <a
-                              href=""
-                              style="color: var(--el-color-primary)"
-                            >
-                              {{ item?.project?.name }}
-                            </a>
-                          </span>
-                        </span>
-                      </template>
-                      <template #avatar>
-                        <a-avatar :src="item.user.avatar" />
-                      </template>
-                      <template #description>
-                        <span
-                          class="datetime"
-                          :title="item.updatedAt"
-                        >
-                          {{ item.updatedAt }}
-                        </span>
-                      </template>
-                    </a-list-item-meta>
-                  </a-list-item>
-                </template>
-              </a-list>
-            </a-card>
-          </a-col>
-          <a-col
-            :xl="8"
-            :lg="24"
-            :md="24"
-            :sm="24"
-            :xs="24"
+                <FileTextOutlined aria-hidden="true" /><span>{{
+                  page.customTitle || resolveRouteTitle(page)
+                }}</span
+                ><RightOutlined aria-hidden="true" />
+              </router-link>
+            </li>
+          </ul>
+          <p
+            v-else
+            class="wb-empty"
           >
-            <a-card
-              :style="{ marginBottom: '24px' }"
-              :title="$t('dashboard:quickStartShortcuts')"
-              :bordered="false"
-              :body-style="{ padding: 0 }"
-            >
-              <EditableLinkGroup />
-            </a-card>
-            <a-card
-              :style="{ marginBottom: '24px' }"
-              :bordered="false"
-              :title="$t('dashboard:performanceIndex')"
-            >
-              <div class="chart">
-                <div ref="radarContainer" />
-              </div>
-            </a-card>
-            <a-card
-              :body-style="{ paddingTop: '12px', paddingBottom: '12px' }"
-              :bordered="false"
-              :title="$t('dashboard:team')"
-            >
-              <div class="members">
-                <a-row :gutter="48">
-                  <a-col
-                    v-for="item in projectNotice"
-                    :key="`members-item-${item.id}`"
-                    :span="12"
-                  >
-                    <a :href="item.href">
-                      <a-avatar
-                        :src="item.logo"
-                        size="small"
-                      />
-                      <span class="member">{{ item.member }}</span>
-                    </a>
-                  </a-col>
-                </a-row>
-              </div>
-            </a-card>
-          </a-col>
-        </a-row>
+            {{ $t('dashboard:noOpenMenus') }}
+          </p>
+        </section>
       </div>
-    </AConfigProvider>
+    </div>
+    <notice-detail-view ref="noticeView" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { useTemplateRef, onMounted, onBeforeUnmount, watch } from 'vue'
-import { t, localeState } from '@/i18n/adapter'
-import { getComponentLocales } from '@/i18n/components'
+import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { useNow } from '@vueuse/core'
 import {
-  Statistic as AStatistic,
-  Row as ARow,
-  Col as ACol,
-  Card as ACard,
-  CardGrid as ACardGrid,
-  CardMeta as ACardMeta,
-  List as AList,
-  ListItem as AListItem,
-  ListItemMeta as AListItemMeta,
-  Avatar as AAvatar,
-  ConfigProvider as AConfigProvider,
-  theme,
-} from 'ant-design-vue'
-import 'ant-design-vue/dist/reset.css'
-import { Radar } from '@antv/g2plot'
-import EditableLinkGroup from './editable-link-group.vue'
+  BellOutlined,
+  CommentOutlined,
+  FileTextOutlined,
+  ReloadOutlined,
+  RightOutlined,
+} from '@ant-design/icons-vue'
+import { listNoticeTop, markNoticeRead } from '@/api/system/notice'
+import { localeState, resolveRouteTitle } from '@/i18n/adapter'
+import NoticeDetailView from '@/layout/components/HeaderNotice/DetailView.vue'
+import usePermissionStore from '@/store/modules/permission'
 import useSettingsStore from '@/store/modules/settings'
+import useTagsViewStore from '@/store/modules/tagsView'
+import useUserStore from '@/store/modules/user'
+import { parseTime } from '@/utils/ruoyi'
+import { getDisplayTimezone } from '@/utils/time'
+import Applications from './Applications.vue'
+import EditableLinks from './EditableLinks.vue'
+import { collectMenuGroups } from './menuGroups'
+import { workspaceEntries } from './workspaceApps'
 
-const settingsStore = useSettingsStore()
+defineOptions({ name: 'DashboardWorkspace' })
 
-defineOptions({
-  name: 'DashBoard',
+const permissions = usePermissionStore()
+const settings = useSettingsStore()
+const tags = useTagsViewStore()
+const user = useUserStore()
+const displayName = computed(() => user.nickName || user.name)
+const groups = computed(() => collectMenuGroups(permissions.topbarRouters))
+const allEntries = computed(() => groups.value.flatMap((group) => group.entries))
+const workspace = computed(() => workspaceEntries(groups.value))
+
+const openPages = computed(() => {
+  const paths = new Set(allEntries.value.map((entry) => entry.path))
+  return tags.visitedViews.filter((page) => paths.has(page.path)).reverse()
 })
 
-const currentUser = {
-  avatar: 'https://gw.alipayobjects.com/zos/rmsportal/BiazfanxmamNRoxxVxka.png',
-  name: '吴彦祖',
-  userid: '00000001',
-  email: 'antdesign@alipay.com',
-  signature: '海纳百川，有容乃大',
-  title: '交互专家',
-  group: '蚂蚁金服－某某某事业群－某某平台部－某某技术部－UED',
-}
-
-const projectNotice = [
-  {
-    id: 'xxx1',
-    title: 'Alipay',
-    logo: 'https://gw.alipayobjects.com/zos/rmsportal/WdGqmHpayyMjiEhcKoVE.png',
-    description: '那是一种内在的东西，他们到达不了，也无法触及的',
-    get updatedAt() {
-      return t('dashboard:justNow')
-    },
-    member: '科学搬砖组',
-    href: '',
-    memberLink: '',
-  },
-  {
-    id: 'xxx2',
-    title: 'Angular',
-    logo: 'https://gw.alipayobjects.com/zos/rmsportal/zOsKZmFRdUtvpqCImOVY.png',
-    description: '希望是一个好东西，也许是最好的，好东西是不会消亡的',
-    get updatedAt() {
-      return t('dashboard:6YearsAgo')
-    },
-    member: '全组都是吴彦祖',
-    href: '',
-    memberLink: '',
-  },
-  {
-    id: 'xxx3',
-    title: 'Ant Design',
-    logo: 'https://gw.alipayobjects.com/zos/rmsportal/dURIMkkrRFpPgTuzkwnB.png',
-    description: '城镇中有那么多的酒馆，她却偏偏走进了我的酒馆',
-    get updatedAt() {
-      return t('dashboard:justNow')
-    },
-    member: '中二少女团',
-    href: '',
-    memberLink: '',
-  },
-  {
-    id: 'xxx4',
-    title: 'Ant Design Pro',
-    logo: 'https://gw.alipayobjects.com/zos/rmsportal/sfjbOqnsXXJgNCjCzDBL.png',
-    description: '那时候我只会想自己想要什么，从不想自己拥有什么',
-    get updatedAt() {
-      return t('dashboard:6YearsAgo')
-    },
-    member: '程序员日常',
-    href: '',
-    memberLink: '',
-  },
-  {
-    id: 'xxx5',
-    title: 'Bootstrap',
-    logo: 'https://gw.alipayobjects.com/zos/rmsportal/siCrBXXhmvTQGWPNLBow.png',
-    description: '凛冬将至',
-    get updatedAt() {
-      return t('dashboard:6YearsAgo')
-    },
-    member: '高逼格设计天团',
-    href: '',
-    memberLink: '',
-  },
-  {
-    id: 'xxx6',
-    title: 'React',
-    logo: 'https://gw.alipayobjects.com/zos/rmsportal/kZzEzemZyKLKFsojXItE.png',
-    description: '生命就像一盒巧克力，结果往往出人意料',
-    get updatedAt() {
-      return t('dashboard:6YearsAgo')
-    },
-    member: '骗你来学计算机',
-    href: '',
-    memberLink: '',
-  },
-]
-
-const activities = [
-  {
-    id: 'trend-1',
-    get updatedAt() {
-      return t('dashboard:justNow')
-    },
-    user: {
-      name: '曲丽丽',
-      avatar: 'https://gw.alipayobjects.com/zos/rmsportal/BiazfanxmamNRoxxVxka.png',
-    },
-    group: {
-      name: '高逼格设计天团',
-      link: 'http://github.com/',
-    },
-    project: {
-      name: '六月迭代',
-      link: 'http://github.com/',
-    },
-    get template1() {
-      return t('dashboard:in')
-    },
-    get template2() {
-      return t('dashboard:createdAProject')
-    },
-  },
-  {
-    id: 'trend-2',
-    get updatedAt() {
-      return t('dashboard:justNow')
-    },
-    user: {
-      name: '付小小',
-      avatar: 'https://gw.alipayobjects.com/zos/rmsportal/cnrhVkzwxjPwAaCfPbdc.png',
-    },
-    group: {
-      name: '高逼格设计天团',
-      link: 'http://github.com/',
-    },
-    project: {
-      name: '六月迭代',
-      link: 'http://github.com/',
-    },
-    get template1() {
-      return t('dashboard:in')
-    },
-    get template2() {
-      return t('dashboard:createdAProject')
-    },
-  },
-  {
-    id: 'trend-3',
-    get updatedAt() {
-      return t('dashboard:justNow')
-    },
-    user: {
-      name: '林东东',
-      avatar: 'https://gw.alipayobjects.com/zos/rmsportal/gaOngJwsRYRaVAuXXcmB.png',
-    },
-    group: {
-      name: '中二少女团',
-      link: 'http://github.com/',
-    },
-    project: {
-      name: '六月迭代',
-      link: 'http://github.com/',
-    },
-    get template1() {
-      return t('dashboard:in')
-    },
-    get template2() {
-      return t('dashboard:createdAProject')
-    },
-  },
-  {
-    id: 'trend-4',
-    get updatedAt() {
-      return t('dashboard:justNow')
-    },
-    user: {
-      name: '周星星',
-      avatar: 'https://gw.alipayobjects.com/zos/rmsportal/WhxKECPNujWoWEFNdnJE.png',
-    },
-    group: {
-      name: '5 月日常迭代',
-      link: 'http://github.com/',
-    },
-    get template1() {
-      return t('dashboard:marked')
-    },
-    get template2() {
-      return t('dashboard:asPublished')
-    },
-  },
-  {
-    id: 'trend-5',
-    get updatedAt() {
-      return t('dashboard:justNow')
-    },
-    user: {
-      name: '朱偏右',
-      avatar: 'https://gw.alipayobjects.com/zos/rmsportal/ubnKSIfAJTxIgXOKlciN.png',
-    },
-    group: {
-      name: '工程效能',
-      link: 'http://github.com/',
-    },
-    project: {
-      get name() {
-        return t('dashboard:leftAMessage')
-      },
-      link: 'http://github.com/',
-    },
-    get template1() {
-      return t('dashboard:in')
-    },
-    get template2() {
-      return t('dashboard:published')
-    },
-  },
-  {
-    id: 'trend-6',
-    get updatedAt() {
-      return t('dashboard:justNow')
-    },
-    user: {
-      name: '乐哥',
-      avatar: 'https://gw.alipayobjects.com/zos/rmsportal/jZUIxmJycoymBprLOUbT.png',
-    },
-    group: {
-      name: '程序员日常',
-      link: 'http://github.com/',
-    },
-    project: {
-      name: '品牌迭代',
-      link: 'http://github.com/',
-    },
-    get template1() {
-      return t('dashboard:in')
-    },
-    get template2() {
-      return t('dashboard:createdAProject')
-    },
-  },
-]
-
-const radarContainer = useTemplateRef<HTMLElement>('radarContainer')
-const radarData = [
-  {
-    get name() {
-      return t('dashboard:personal')
-    },
-    get label() {
-      return t('dashboard:reference')
-    },
-    value: 10,
-  },
-  {
-    get name() {
-      return t('dashboard:personal')
-    },
-    get label() {
-      return t('dashboard:reputation')
-    },
-    value: 8,
-  },
-  {
-    get name() {
-      return t('dashboard:personal')
-    },
-    get label() {
-      return t('dashboard:output')
-    },
-    value: 4,
-  },
-  {
-    get name() {
-      return t('dashboard:personal')
-    },
-    get label() {
-      return t('dashboard:contribution')
-    },
-    value: 5,
-  },
-  {
-    get name() {
-      return t('dashboard:personal')
-    },
-    get label() {
-      return t('dashboard:popularity')
-    },
-    value: 7,
-  },
-  {
-    get name() {
-      return t('dashboard:team')
-    },
-    get label() {
-      return t('dashboard:reference')
-    },
-    value: 3,
-  },
-  {
-    get name() {
-      return t('dashboard:team')
-    },
-    get label() {
-      return t('dashboard:reputation')
-    },
-    value: 9,
-  },
-  {
-    get name() {
-      return t('dashboard:team')
-    },
-    get label() {
-      return t('dashboard:output')
-    },
-    value: 6,
-  },
-  {
-    get name() {
-      return t('dashboard:team')
-    },
-    get label() {
-      return t('dashboard:contribution')
-    },
-    value: 3,
-  },
-  {
-    get name() {
-      return t('dashboard:team')
-    },
-    get label() {
-      return t('dashboard:popularity')
-    },
-    value: 1,
-  },
-  {
-    get name() {
-      return t('system:departmentLabel')
-    },
-    get label() {
-      return t('dashboard:reference')
-    },
-    value: 4,
-  },
-  {
-    get name() {
-      return t('system:departmentLabel')
-    },
-    get label() {
-      return t('dashboard:reputation')
-    },
-    value: 1,
-  },
-  {
-    get name() {
-      return t('system:departmentLabel')
-    },
-    get label() {
-      return t('dashboard:output')
-    },
-    value: 6,
-  },
-  {
-    get name() {
-      return t('system:departmentLabel')
-    },
-    get label() {
-      return t('dashboard:contribution')
-    },
-    value: 5,
-  },
-  {
-    get name() {
-      return t('system:departmentLabel')
-    },
-    get label() {
-      return t('dashboard:popularity')
-    },
-    value: 7,
-  },
-]
-let radar: Radar | undefined
-onMounted(() => {
-  if (!radarContainer.value) return
-  radar = new Radar(radarContainer.value, {
-    data: radarData,
-    xField: 'label',
-    yField: 'value',
-    seriesField: 'name',
-    point: {
-      size: 4,
-    },
-    legend: {
-      layout: 'horizontal',
-      position: 'bottom',
-    },
-  })
-  radar.render()
-})
-
-watch(
-  () => localeState.locale,
-  () => {
-    radar?.changeData(radarData.map((item) => ({ ...item })))
-  }
+const now = useNow({ interval: 60000 })
+const today = computed(() =>
+  new Intl.DateTimeFormat(localeState.locale, {
+    dateStyle: 'full',
+    timeZone: getDisplayTimezone(),
+  }).format(now.value)
 )
 
-onBeforeUnmount(() => {
-  radar?.destroy?.()
-})
+type WorkspaceNotice = Awaited<ReturnType<typeof listNoticeTop>>['data'][number]
+const noticeView = useTemplateRef<InstanceType<typeof NoticeDetailView>>('noticeView')
+const notices = ref<WorkspaceNotice[]>([])
+const noticeState = ref<'idle' | 'loading' | 'error'>('idle')
+
+async function loadNotices() {
+  if (noticeState.value === 'loading') return
+  noticeState.value = 'loading'
+  try {
+    const result = await listNoticeTop()
+    notices.value = result.data || []
+    noticeState.value = 'idle'
+  } catch {
+    noticeState.value = 'error'
+  }
+}
+
+function openNotice(notice: WorkspaceNotice) {
+  noticeView.value?.open(notice.noticeId)
+  if (!notice.isRead) {
+    markNoticeRead(notice.noticeId)
+      .then(() => {
+        notice.isRead = true
+      })
+      .catch(() => {})
+  }
+}
+
+onMounted(loadNotices)
 </script>
 
-<style scoped lang="less">
-.textOverflow() {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  word-break: break-all;
-}
-
-// mixins for clearfix
-// ------------------------
-.clearfix() {
-  zoom: 1;
-  &::before,
-  &::after {
-    display: table;
-    content: ' ';
-  }
-  &::after {
-    clear: both;
-    height: 0;
-    font-size: 0;
-    visibility: hidden;
-  }
-}
-
-.activitiesList {
-  padding: 0 24px 8px 24px;
-  .username {
-    color: var(--el-text-color-regular);
-  }
-  .event {
-    font-weight: normal;
-  }
-}
-
-.pageHeaderContent {
-  display: flex;
-  padding: 12px;
-  margin-bottom: 24px;
-  box-shadow: var(--el-box-shadow-light);
-  .avatar {
-    flex: 0 1 72px;
-    & > span {
-      display: block;
-      width: 72px;
-      height: 72px;
-      border-radius: 72px;
-    }
-  }
-  .content {
-    position: relative;
-    top: 4px;
-    flex: 1 1 auto;
-    margin-left: 24px;
-    color: var(--el-text-color-secondary);
-    line-height: 22px;
-    .contentTitle {
-      margin-bottom: 12px;
-      color: var(--el-text-color-primary);
-      font-weight: 500;
-      font-size: 20px;
-      line-height: 28px;
-    }
-  }
-}
-
-.extraContent {
-  .clearfix();
-
-  float: right;
-  white-space: nowrap;
-  .statItem {
-    position: relative;
-    display: inline-block;
-    padding: 0 32px;
-    > p:first-child {
-      margin-bottom: 4px;
-      color: var(--el-text-color-secondary);
-      font-size: 14px;
-      line-height: 22px;
-    }
-    > p {
-      margin: 0;
-      color: var(--el-text-color-primary);
-      font-size: 30px;
-      line-height: 38px;
-      > span {
-        color: var(--el-text-color-secondary);
-        font-size: 20px;
-      }
-    }
-    &::after {
-      position: absolute;
-      top: 8px;
-      right: 0;
-      width: 1px;
-      height: 40px;
-      background-color: var(--el-border-color);
-      content: '';
-    }
-    &:last-child {
-      padding-right: 0;
-      &::after {
-        display: none;
-      }
-    }
-  }
-}
-
-.members {
-  a {
-    display: block;
-    height: 24px;
-    margin: 12px 0;
-    color: var(--el-text-color-regular);
-    transition: all 0.3s;
-    .textOverflow();
-    .member {
-      margin-left: 12px;
-      font-size: 14px;
-      line-height: 24px;
-      vertical-align: top;
-    }
-    &:hover {
-      color: var(--el-color-primary);
-    }
-  }
-}
-
-.projectList {
-  :deep(.ant-card-meta-description) {
-    height: 44px;
-    overflow: hidden;
-    color: var(--el-text-color-secondary);
-    line-height: 22px;
-  }
-  .cardTitle {
-    font-size: 0;
-    a {
-      display: inline-block;
-      height: 24px;
-      margin-left: 12px;
-      color: var(--el-text-color-primary);
-      font-size: 14px;
-      line-height: 24px;
-      vertical-align: top;
-      &:hover {
-        color: var(--el-color-primary);
-      }
-    }
-  }
-  .projectGrid {
-    width: 33.33%;
-  }
-  .projectItemContent {
-    display: flex;
-    flex-basis: 100%;
-    height: 20px;
-    margin-top: 8px;
-    overflow: hidden;
-    font-size: 12px;
-    line-height: 20px;
-    .textOverflow();
-    a {
-      display: inline-block;
-      flex: 1 1 0;
-      color: var(--el-text-color-secondary);
-      .textOverflow();
-      &:hover {
-        color: var(--el-color-primary);
-      }
-    }
-    .datetime {
-      flex: 0 0 auto;
-      float: right;
-      color: var(--el-text-color-placeholder);
-    }
-  }
-}
-
-.datetime {
-  color: var(--el-text-color-placeholder);
-}
-
-@media screen and (max-width: 1200px) and (min-width: 992px) {
-  .activeCard {
-    margin-bottom: 24px;
-  }
-  .members {
-    margin-bottom: 0;
-  }
-  .extraContent {
-    margin-left: -44px;
-    .statItem {
-      padding: 0 16px;
-    }
-  }
-}
-
-@media screen and (max-width: 992px) {
-  .activeCard {
-    margin-bottom: 24px;
-  }
-  .members {
-    margin-bottom: 0;
-  }
-  .extraContent {
-    float: none;
-    margin-right: 0;
-    .statItem {
-      padding: 0 16px;
-      text-align: left;
-      &::after {
-        display: none;
-      }
-    }
-  }
-}
-
-@media screen and (max-width: 768px) {
-  .extraContent {
-    margin-left: -16px;
-  }
-  .projectList {
-    .projectGrid {
-      width: 50%;
-    }
-  }
-}
-
-@media screen and (max-width: 576px) {
-  .pageHeaderContent {
-    display: block;
-    .content {
-      margin-left: 0;
-    }
-  }
-  .extraContent {
-    .statItem {
-      float: none;
-    }
-  }
-}
-
-@media screen and (max-width: 480px) {
-  .projectList {
-    .projectGrid {
-      width: 100%;
-    }
-  }
-}
-</style>
+<style src="./workspace.scss" lang="scss"></style>

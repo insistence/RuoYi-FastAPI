@@ -179,10 +179,6 @@
 .gen-edit .ant-table-thead > tr > th::before {
   display: none;
 }
-.layout-content.layout-content-flush {
-  padding: 0;
-  background: var(--ant-color-bg-container, #fff);
-}
 .gen-page {
   border-radius: 0;
 }

@@ -1,3 +1,4 @@
+import ManagementList from '@/components/ManagementList'
 import type { GenDataSource, GenTablePageQuery, GenTableRow } from '@/types/api/tool/gen.types'
 import type { PageQuery } from '@/types/api/contracts'
 import type { TableColumnsType } from 'antd'
@@ -143,7 +144,8 @@ export default function Gen() {
     ].map(([title, dataIndex]) => ({
       title,
       dataIndex,
-      width: 160,
+      width: 208,
+      className: 'management-time-cell',
       align: 'center' as const,
       render: (value: string | null) => parseTime(value),
     })),
@@ -209,155 +211,159 @@ export default function Gen() {
     },
   ]
   return (
-    <div className="app-container gen-page">
-      {showSearch && (
-        <Form
-          name="gen-search"
-          form={form}
-          layout="inline"
-          colon={false}
-          className="search-form"
-          onFinish={({ dateRange, ...values }) =>
-            setQuery({
-              ...values,
-              pageNum: 1,
-              pageSize: query.pageSize,
-              beginTime: dateRange?.[0]?.format('YYYY-MM-DD'),
-              endTime: dateRange?.[1]?.format('YYYY-MM-DD'),
-            })
-          }
-        >
-          <Form.Item
-            label={t('tool:gen.tableName')}
-            name="tableName"
+    <ManagementList
+      className="gen-page"
+      filters={
+        showSearch && (
+          <Form
+            name="gen-search"
+            form={form}
+            layout="inline"
+            colon={false}
+            className="search-form"
+            onFinish={({ dateRange, ...values }) =>
+              setQuery({
+                ...values,
+                pageNum: 1,
+                pageSize: query.pageSize,
+                beginTime: dateRange?.[0]?.format('YYYY-MM-DD'),
+                endTime: dateRange?.[1]?.format('YYYY-MM-DD'),
+              })
+            }
           >
-            <Input
-              placeholder={t('tool:enterTableName')}
-              allowClear
-              style={{ width: 200 }}
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('tool:gen.tableComment')}
-            name="tableComment"
-          >
-            <Input
-              placeholder={t('tool:enterTableDescription')}
-              allowClear
-              style={{ width: 200 }}
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('tool:datasource.title')}
-            name="dataSourceName"
-          >
-            <Select
-              placeholder={t('tool:datasource.select')}
-              style={{ width: 220 }}
-              allowClear
-              showSearch
-              optionFilterProp="label"
-              options={sources.map((s) => ({
-                label: `${s.name}（${s.dbType}）`,
-                value: s.name,
-              }))}
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('common:createdTime')}
-            name="dateRange"
-            style={{ width: 308 }}
-          >
-            <DatePicker.RangePicker
+            <Form.Item
+              label={t('tool:gen.tableName')}
+              name="tableName"
+            >
+              <Input
+                placeholder={t('tool:enterTableName')}
+                allowClear
+                style={{ width: 200 }}
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('tool:gen.tableComment')}
+              name="tableComment"
+            >
+              <Input
+                placeholder={t('tool:enterTableDescription')}
+                allowClear
+                style={{ width: 200 }}
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('tool:datasource.title')}
+              name="dataSourceName"
+            >
+              <Select
+                placeholder={t('tool:datasource.select')}
+                style={{ width: 220 }}
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                options={sources.map((s) => ({
+                  label: `${s.name}（${s.dbType}）`,
+                  value: s.name,
+                }))}
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('common:createdTime')}
+              name="dateRange"
               style={{ width: 308 }}
-              separator="-"
-              placeholder={[t('common:startDate'), t('common:endDate')]}
-            />
-          </Form.Item>
-          <Form.Item>
-            <Space>
+            >
+              <DatePicker.RangePicker
+                style={{ width: 308 }}
+                separator="-"
+                placeholder={[t('common:startDate'), t('common:endDate')]}
+              />
+            </Form.Item>
+            <Form.Item>
+              <Space>
+                <Button
+                  icon={<SearchOutlined />}
+                  type="primary"
+                  htmlType="submit"
+                >
+                  {t('common:search')}
+                </Button>
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={() => {
+                    form.resetFields()
+                    setQuery({ pageNum: 1, pageSize: 10 })
+                  }}
+                >
+                  {t('common:reset')}
+                </Button>
+              </Space>
+            </Form.Item>
+          </Form>
+        )
+      }
+      actions={
+        <>
+          <Space wrap>
+            <HasPermi value={['tool:gen:code']}>
               <Button
-                icon={<SearchOutlined />}
+                icon={<DownloadOutlined />}
                 type="primary"
-                htmlType="submit"
+                disabled={!selected.length}
+                onClick={() => generate()}
               >
-                {t('common:search')}
+                {t('tool:generate')}
               </Button>
+            </HasPermi>
+            {checkRole(['admin']) && (
               <Button
-                icon={<ReloadOutlined />}
-                onClick={() => {
-                  form.resetFields()
-                  setQuery({ pageNum: 1, pageSize: 10 })
-                }}
+                icon={<PlusOutlined />}
+                type="primary"
+                onClick={() => setDialog('create')}
               >
-                {t('common:reset')}
+                {t('tool:create')}
               </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      )}
-      <div className="table-toolbar">
-        <Space wrap>
-          <HasPermi value={['tool:gen:code']}>
-            <Button
-              icon={<DownloadOutlined />}
-              className="ruoyi-plain-button ruoyi-plain-button--primary"
-              type="default"
-              disabled={!selected.length}
-              onClick={() => generate()}
-            >
-              {t('tool:generate')}
-            </Button>
-          </HasPermi>
-          {checkRole(['admin']) && (
-            <Button
-              icon={<PlusOutlined />}
-              className="ruoyi-plain-button ruoyi-plain-button--primary"
-              type="default"
-              onClick={() => setDialog('create')}
-            >
-              {t('tool:create')}
-            </Button>
-          )}
-          <HasPermi value={['tool:gen:import']}>
-            <Button
-              icon={<UploadOutlined />}
-              className="ruoyi-plain-button ruoyi-plain-button--info"
-              type="default"
-              onClick={() => setDialog('import')}
-            >
-              {t('common:import')}
-            </Button>
-          </HasPermi>
-          <HasPermi value={['tool:gen:edit']}>
-            <Button
-              icon={<EditOutlined />}
-              className="ruoyi-plain-button ruoyi-plain-button--success"
-              type="default"
-              disabled={selected.length !== 1}
-              onClick={() => edit(selected[0])}
-            >
-              {t('common:edit')}
-            </Button>
-          </HasPermi>
-          <HasPermi value={['tool:gen:remove']}>
-            <Button
-              icon={<DeleteOutlined />}
-              className="ruoyi-plain-button ruoyi-plain-button--danger"
-              type="default"
-              disabled={!selected.length}
-              onClick={() => remove(selected.map((r) => r.tableId).join(','))}
-            >
-              {t('common:delete')}
-            </Button>
-          </HasPermi>
-        </Space>
-        <RightToolbar
-          showSearch={showSearch}
-          onShowSearch={setShowSearch}
-          onQuery={load}
-        />
-      </div>
+            )}
+            <HasPermi value={['tool:gen:import']}>
+              <Button
+                icon={<UploadOutlined />}
+                className="ruoyi-plain-button ruoyi-plain-button--info"
+                type="default"
+                onClick={() => setDialog('import')}
+              >
+                {t('common:import')}
+              </Button>
+            </HasPermi>
+            <HasPermi value={['tool:gen:edit']}>
+              <Button
+                icon={<EditOutlined />}
+                className="ruoyi-plain-button ruoyi-plain-button--success"
+                type="default"
+                disabled={selected.length !== 1}
+                onClick={() => edit(selected[0])}
+              >
+                {t('common:edit')}
+              </Button>
+            </HasPermi>
+            <HasPermi value={['tool:gen:remove']}>
+              <Button
+                icon={<DeleteOutlined />}
+                className="ruoyi-plain-button ruoyi-plain-button--danger"
+                type="default"
+                disabled={!selected.length}
+                onClick={() => remove(selected.map((r) => r.tableId).join(','))}
+              >
+                {t('common:delete')}
+              </Button>
+            </HasPermi>
+          </Space>
+          <RightToolbar
+            showSearch={showSearch}
+            onShowSearch={setShowSearch}
+            onQuery={load}
+          />
+        </>
+      }
+    >
       <Table
         rowKey="tableId"
         loading={loading}
@@ -393,6 +399,6 @@ export default function Gen() {
         onClose={() => setDialog('')}
         onSuccess={load}
       />
-    </div>
+    </ManagementList>
   )
 }

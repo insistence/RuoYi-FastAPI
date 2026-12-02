@@ -20,6 +20,7 @@
   "navbar": {
     "source": "Source code",
     "docs": "Documentation",
+    "fullscreenUnavailable": "The browser did not allow full screen.",
     "theme": "Theme mode",
     "size": "Layout size",
     "notices": "Notifications",
@@ -31,6 +32,9 @@
     "more": "More menus"
   },
   "tags": {
+    "first": "Scroll to first tab",
+    "last": "Scroll to last tab",
+    "actions": "Tab actions",
     "close": "Close tab",
     "closeOthers": "Close other tabs",
     "closeLeft": "Close tabs to the left",
@@ -41,6 +45,7 @@
     "refresh": "Refresh"
   },
   "search": {
+    "trigger": "Search menus",
     "placeholder": "Search menus by title or URL",
     "results_other": "Found {{count}} results",
     "noResults": "No menus found for “{{query}}”",
@@ -61,7 +66,9 @@
     "sidebar": "Side menu",
     "mixed": "Mixed menu",
     "top": "Top menu",
-    "theme": "Theme style",
+    "theme": "Sidebar style",
+    "sidebarStyleDarkNote": "Dark mode uses a graphite sidebar. This choice applies in light mode.",
+    "sidebarStyleTopNote": "Applies when using the side menu or mixed menu.",
     "dark": "Dark sidebar",
     "light": "Light sidebar",
     "selected": "Selected",
