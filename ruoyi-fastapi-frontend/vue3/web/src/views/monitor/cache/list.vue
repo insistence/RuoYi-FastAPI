@@ -1,8 +1,11 @@
 <template>
-  <div class="app-container">
+  <div class="app-container cache-list">
     <el-row :gutter="10">
-      <el-col :span="8">
-        <el-card style="height: calc(100vh - 125px)">
+      <el-col
+        :xs="24"
+        :sm="8"
+      >
+        <el-card>
           <template #header>
             <Collection style="width: 1em; height: 1em; vertical-align: middle" />
             <span style="vertical-align: middle">{{ $t('monitor:cacheList') }}</span>
@@ -17,7 +20,7 @@
           <el-table
             v-loading="loading"
             :data="cacheNames"
-            :height="tableHeight"
+            height="var(--cache-table-height)"
             highlight-current-row
             @row-click="getCacheKeys"
             style="width: 100%"
@@ -62,8 +65,11 @@
         </el-card>
       </el-col>
 
-      <el-col :span="8">
-        <el-card style="height: calc(100vh - 125px)">
+      <el-col
+        :xs="24"
+        :sm="8"
+      >
+        <el-card>
           <template #header>
             <Key style="width: 1em; height: 1em; vertical-align: middle" />
             <span style="vertical-align: middle">{{ $t('monitor:keyList') }}</span>
@@ -78,7 +84,7 @@
           <el-table
             v-loading="subLoading"
             :data="cacheKeys"
-            :height="tableHeight"
+            height="var(--cache-table-height)"
             highlight-current-row
             @row-click="handleCacheValue"
             style="width: 100%"
@@ -115,8 +121,11 @@
         </el-card>
       </el-col>
 
-      <el-col :span="8">
-        <el-card style="height: calc(100vh - 125px)">
+      <el-col
+        :xs="24"
+        :sm="8"
+      >
+        <el-card>
           <template #header>
             <Document style="width: 1em; height: 1em; vertical-align: middle" />
             <span style="vertical-align: middle">{{ $t('monitor:cacheContent') }}</span>
@@ -206,7 +215,6 @@ const cacheForm = ref<CacheInfo>({})
 const loading = ref(true)
 const subLoading = ref(false)
 const nowCacheName = ref('')
-const tableHeight = ref(window.innerHeight - 200)
 
 /** 查询缓存名称列表 */
 function getCacheNames() {
@@ -286,3 +294,50 @@ function handleClearCacheAll() {
 
 getCacheNames()
 </script>
+
+<style scoped>
+.cache-list {
+  --cache-table-height: 100%;
+  height: var(--shell-content-height);
+  box-sizing: border-box;
+}
+
+.cache-list > .el-row {
+  height: 100%;
+  flex-wrap: nowrap;
+  row-gap: 10px;
+}
+
+.cache-list > .el-row > .el-col,
+.cache-list .el-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cache-list .el-card,
+.cache-list :deep(.el-card__body) {
+  flex: 1;
+  min-height: 0;
+}
+
+.cache-list :deep(.el-card__body) {
+  overflow: auto;
+}
+
+@media (max-width: 767px) {
+  .cache-list {
+    --cache-table-height: auto;
+    height: auto;
+  }
+
+  .cache-list > .el-row {
+    height: auto;
+    flex-wrap: wrap;
+  }
+
+  .cache-list :deep(.el-table__body-wrapper .el-scrollbar__wrap) {
+    max-height: var(--shell-content-height);
+  }
+}
+</style>

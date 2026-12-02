@@ -267,8 +267,8 @@ onBeforeUnmount(deactivate)
 
 <style scoped>
 .plugin-frame {
-  min-height: 360px;
-  height: calc(100dvh - 130px);
+  height: var(--shell-content-height);
+  overflow: auto;
   display: flex;
   flex-direction: column;
   background: var(--el-bg-color);

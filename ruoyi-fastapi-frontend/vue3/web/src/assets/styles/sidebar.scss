@@ -254,13 +254,32 @@
   }
 }
 
-.el-menu--vertical > .el-menu--popup {
-  max-height: 90vh;
+// Keep the sidebar's teleported menus inside the viewport, even at fractional zoom.
+body > div:has(> .el-popper.shell-sidebar-menu-popup) {
+  position: fixed;
+  inset: 0;
+  z-index: 1002;
+  overflow: clip;
+  pointer-events: none;
+
+  > .el-popper {
+    pointer-events: auto;
+  }
+}
+
+.shell-sidebar-menu-popup.el-menu--vertical > .el-menu--popup {
+  max-height: calc(100dvh - 16px);
   overflow-y: auto;
+  overscroll-behavior-y: contain;
 
   .svg-icon {
     margin-right: 10px;
   }
+}
+
+// A clipped trigger can leave its teleported popup positioned beyond the viewport.
+.el-popper.shell-sidebar-menu-popup[data-popper-reference-hidden='true'] {
+  display: none;
 }
 
 .el-popper.shell-dark-menu-popup:is(.is-dark, .is-light) {

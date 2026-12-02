@@ -15,7 +15,7 @@
       <el-menu
         :default-active="activeMenu"
         :collapse="isCollapse"
-        :popper-class="darkSidebar ? 'shell-dark-menu-popup' : undefined"
+        :popper-class="['shell-sidebar-menu-popup', { 'shell-dark-menu-popup': darkSidebar }]"
         :unique-opened="true"
         :collapse-transition="false"
         @select="closeMobileSidebar"
@@ -33,11 +33,15 @@
 </template>
 
 <script lang="ts" setup>
+import { ID_INJECTION_KEY } from 'element-plus'
 import Logo from './Logo.vue'
 import SidebarItem from './SidebarItem.vue'
 import useAppStore from '@/store/modules/app'
 import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
+
+// A negative prefix gives the sidebar its own Element Plus popper container.
+provide(ID_INJECTION_KEY, { prefix: -1, current: 0 })
 
 const route = useRoute()
 const appStore = useAppStore()

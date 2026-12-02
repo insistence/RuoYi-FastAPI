@@ -29,7 +29,7 @@ const route = useRoute()
   align-items: stretch;
   gap: 14px;
   padding: 14px 16px 16px;
-  min-height: calc(100svh - 92px);
+  min-height: var(--shell-content-height);
 }
 
 .management-list > .list-column {

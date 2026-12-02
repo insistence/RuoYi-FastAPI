@@ -65,7 +65,7 @@ defineProps({
 
 <style scoped>
 .oauth-workspace {
-  min-height: calc(100vh - 84px);
+  min-height: var(--shell-content-height);
   padding: var(--workspace-inset);
   background: transparent;
 }
@@ -238,10 +238,6 @@ defineProps({
 }
 
 @media (max-width: 768px) {
-  .oauth-workspace {
-    min-height: 100%;
-  }
-
   .workspace-header {
     display: block;
   }

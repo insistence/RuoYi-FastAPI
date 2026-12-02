@@ -1462,7 +1462,14 @@ function tagChange(tagIcon: ChangeValue) {
   position: absolute;
   right: 0;
   top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
   padding-top: 3px;
+
+  .center-tabs {
+    flex: none;
+  }
 
   &:deep() {
     .el-tabs__header {
@@ -1476,7 +1483,8 @@ function tagChange(tagIcon: ChangeValue) {
 
   .field-box {
     position: relative;
-    height: calc(100vh - 50px - 40px - 42px);
+    flex: 1;
+    min-height: 0;
     box-sizing: border-box;
     overflow: hidden;
   }

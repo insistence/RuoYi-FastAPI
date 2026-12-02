@@ -22,8 +22,9 @@ const content = computed(() => settingsStore.footerContent)
   bottom: 0;
   left: 0;
   right: 0;
-  height: 36px;
+  height: var(--shell-bottom-space);
   padding: 10px 20px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   text-align: right;
   background-color: var(--ui-surface-raised);
   color: var(--ui-text-muted);

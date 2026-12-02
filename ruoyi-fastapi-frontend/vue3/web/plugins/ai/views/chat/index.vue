@@ -882,7 +882,7 @@ onMounted(() => {
 <style scoped lang="scss">
 .chat-container {
   container-type: inline-size;
-  height: calc(100dvh - var(--shell-header-offset, 84px));
+  height: var(--shell-content-height, 100dvh);
   min-height: 430px;
   padding: var(--workspace-inset);
   overflow: hidden;

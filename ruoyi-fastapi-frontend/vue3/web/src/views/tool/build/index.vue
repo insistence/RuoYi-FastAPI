@@ -461,11 +461,11 @@ onUnmounted(() => {
 <style lang="scss">
 $lighterBlue: #409eff;
 
-.container {
+.container.form-builder {
   position: relative;
   width: 100%;
   background-color: var(--el-bg-color-overlay);
-  height: calc(100vh - 50px - 40px);
+  height: var(--shell-content-height);
   overflow: hidden;
 
   .left-board {
@@ -473,9 +473,12 @@ $lighterBlue: #409eff;
     position: absolute;
     left: 0;
     top: 0;
-    height: calc(100vh - 50px - 40px);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
 
     .logo-wrapper {
+      flex: none;
       position: relative;
       height: 42px;
       border-bottom: 1px solid var(--el-border-color-extra-light);
@@ -510,6 +513,9 @@ $lighterBlue: #409eff;
     }
 
     .left-scrollbar {
+      flex: 1;
+      min-height: 0;
+
       .el-scrollbar__wrap {
         box-sizing: border-box;
         overflow-x: hidden !important;
@@ -587,12 +593,15 @@ $lighterBlue: #409eff;
   }
 
   .center-board {
-    height: calc(100vh - 50px - 40px);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
     width: auto;
     margin: 0 350px 0 260px;
     box-sizing: border-box;
 
     .action-bar {
+      flex: none;
       position: relative;
       height: 42px;
       padding: 0 15px;
@@ -611,27 +620,33 @@ $lighterBlue: #409eff;
     }
 
     .center-scrollbar {
-      height: calc(100vh - 50px - 40px - 42px);
+      flex: 1;
+      min-height: 0;
       overflow: hidden;
       border-left: 1px solid var(--el-border-color-extra-light);
       border-right: 1px solid var(--el-border-color-extra-light);
       box-sizing: border-box;
 
       .el-scrollbar__view {
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
         overflow-x: hidden;
       }
 
       .center-board-row {
+        flex: 1;
         padding: 12px 12px 15px 12px;
         box-sizing: border-box;
 
         & > .el-form {
-          // 69 = 12+15+42
-          height: calc(100vh - 50px - 40px - 69px);
+          display: flex;
+          flex-direction: column;
+          min-width: 0;
           flex: 1;
 
           .drawing-board {
-            height: 100%;
+            flex: 1;
             position: relative;
 
             .components-body {
@@ -834,8 +849,8 @@ $lighterBlue: #409eff;
     }
     .left-scrollbar,
     .center-board .center-scrollbar,
-    .right-board .field-box,
-    .center-board .center-scrollbar .center-board-row > .el-form {
+    .right-board .field-box {
+      flex: none;
       height: auto;
     }
     .center-board .action-bar {

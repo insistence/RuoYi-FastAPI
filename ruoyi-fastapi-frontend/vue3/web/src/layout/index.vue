@@ -95,7 +95,7 @@ function setLayout() {
 }
 
 .main-container:has(.fixed-header) {
-  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
