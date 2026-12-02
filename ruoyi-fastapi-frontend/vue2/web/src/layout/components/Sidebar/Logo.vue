@@ -1,150 +1,85 @@
 <template>
   <div
     class="sidebar-logo-container"
-    :class="{ collapse: collapse }"
-    :style="{
-      backgroundColor:
-        sideTheme === 'theme-dark' && navType !== 3
-          ? variables.menuBackground
-          : variables.menuLightBackground,
-    }"
+    :class="{ collapse }"
   >
-    <transition name="sidebarLogoFade">
-      <router-link
-        v-if="collapse"
-        key="collapse"
-        class="sidebar-logo-link"
-        to="/"
-      >
-        <img
-          v-if="logo"
+    <router-link
+      class="sidebar-logo-link"
+      to="/"
+      :aria-label="title"
+      :title="title"
+    >
+      <span class="logo-mark"
+        ><img
           :src="logo"
+          alt=""
           class="sidebar-logo"
-        />
-        <h1
-          v-else
-          class="sidebar-title"
-          :style="{
-            color:
-              sideTheme === 'theme-dark' && navType !== 3
-                ? variables.logoTitleColor
-                : variables.logoLightTitleColor,
-          }"
-        >
-          {{ title }}
-        </h1>
-      </router-link>
-      <router-link
-        v-else
-        key="expand"
-        class="sidebar-logo-link"
-        to="/"
+      /></span>
+      <span
+        v-if="!collapse"
+        class="sidebar-title"
+        >{{ title }}</span
       >
-        <img
-          v-if="logo"
-          :src="logo"
-          class="sidebar-logo"
-        />
-        <h1
-          class="sidebar-title"
-          :style="{
-            color:
-              sideTheme === 'theme-dark' && navType !== 3
-                ? variables.logoTitleColor
-                : variables.logoLightTitleColor,
-          }"
-        >
-          {{ title }}
-        </h1>
-      </router-link>
-    </transition>
+    </router-link>
   </div>
 </template>
 
-<script lang="ts">
-import { defineComponent } from 'vue'
-import store from '@/store'
-import logoImg from '@/assets/logo/logo.png'
-import variables from '@/assets/styles/variables.scss'
+<script lang="ts" setup>
+import logo from '@/assets/logo/logo.png'
 
-export default defineComponent({
-  name: 'SidebarLogo',
-  props: {
-    collapse: {
-      type: Boolean,
-      required: true,
-    },
-  },
-  computed: {
-    variables() {
-      return variables
-    },
-    sideTheme() {
-      return store.state.settings.sideTheme
-    },
-    navType() {
-      return store.state.settings.navType
-    },
-  },
-  data() {
-    return {
-      title: process.env.VUE_APP_TITLE,
-      logo: logoImg,
-    }
-  },
-})
+defineProps<{ collapse: boolean }>()
+const title = process.env.VUE_APP_TITLE
 </script>
 
 <style lang="scss" scoped>
-.sidebarLogoFade-enter-active {
-  transition: opacity 1.5s;
-}
-
-.sidebarLogoFade-enter,
-.sidebarLogoFade-leave-to {
-  opacity: 0;
-}
-
 .sidebar-logo-container {
-  position: relative;
-  height: 50px;
-  line-height: 50px;
-  background: #2b2f3a;
-  text-align: center;
+  color: var(--shell-brand-text, var(--ui-text));
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.sidebar-logo-link {
+  display: flex;
+  min-width: 0;
+  height: var(--shell-navbar-height, 58px);
+  align-items: center;
+  gap: 11px;
+  padding: 0 22px;
+  color: inherit;
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+}
+
+.logo-mark {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: transparent;
+}
+
+.sidebar-logo {
+  display: block;
+  width: 30px;
+  height: 30px;
+}
+
+.sidebar-title {
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
 
-  & .sidebar-logo-link {
-    height: 100%;
-    width: 100%;
-
-    & .sidebar-logo {
-      width: 32px;
-      height: 32px;
-      vertical-align: middle;
-      margin-right: 12px;
-    }
-
-    & .sidebar-title {
-      display: inline-block;
-      margin: 0;
-      color: #fff;
-      font-weight: 600;
-      line-height: 50px;
-      font-size: 14px;
-      font-family:
-        Avenir,
-        Helvetica Neue,
-        Arial,
-        Helvetica,
-        sans-serif;
-      vertical-align: middle;
-    }
-  }
-
-  &.collapse {
-    .sidebar-logo {
-      margin-right: 0px;
-    }
-  }
+.collapse .sidebar-logo-link {
+  padding: 0;
+  justify-content: center;
 }
 </style>

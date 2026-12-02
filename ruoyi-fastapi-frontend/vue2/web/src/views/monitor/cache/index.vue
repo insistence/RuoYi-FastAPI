@@ -1,14 +1,27 @@
 <template>
   <div class="app-container">
-    <el-row :gutter="10">
+    <MonitorStatus
+      v-if="loading || failed"
+      :failed="failed"
+      :error-text="$t('monitor:cacheLoadError')"
+      @retry="reload"
+    />
+    <el-row
+      v-else
+      :gutter="10"
+    >
       <el-col
         :span="24"
         class="card-box"
       >
         <el-card>
-          <div slot="header">
-            <span><i class="el-icon-monitor"></i> {{ $t('common:basicInfo') }}</span>
-          </div>
+          <template #header
+            ><i
+              aria-hidden="true"
+              class="el-icon-monitor"
+            ></i>
+            <span style="vertical-align: middle">{{ $t('common:basicInfo') }}</span></template
+          >
           <div class="el-table el-table--enable-row-hover el-table--medium">
             <table
               cellspacing="0"
@@ -20,25 +33,21 @@
                     <div class="cell">{{ $t('monitor:messages.redisVersion') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="cache.info"
-                    >
-                      {{ cache.info.redis_version }}
+                    <div class="cell">
+                      {{ metricValue(info.redis_version) }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div class="cell">{{ $t('monitor:messages.runMode') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="cache.info"
-                    >
+                    <div class="cell">
                       {{
-                        cache.info.redis_mode == 'standalone'
-                          ? $t('monitor:expression.standalone')
-                          : $t('monitor:expression.cluster')
+                        info.redis_mode == null
+                          ? '—'
+                          : info.redis_mode == 'standalone'
+                            ? $t('monitor:expression.standalone')
+                            : $t('monitor:expression.cluster')
                       }}
                     </div>
                   </td>
@@ -46,22 +55,16 @@
                     <div class="cell">{{ $t('monitor:messages.port') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="cache.info"
-                    >
-                      {{ cache.info.tcp_port }}
+                    <div class="cell">
+                      {{ metricValue(info.tcp_port) }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div class="cell">{{ $t('monitor:messages.clients') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="cache.info"
-                    >
-                      {{ cache.info.connected_clients }}
+                    <div class="cell">
+                      {{ metricValue(info.connected_clients) }}
                     </div>
                   </td>
                 </tr>
@@ -70,44 +73,32 @@
                     <div class="cell">{{ $t('monitor:messages.uptimeDays') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="cache.info"
-                    >
-                      {{ cache.info.uptime_in_days }}
+                    <div class="cell">
+                      {{ metricValue(info.uptime_in_days) }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">{{ $t('monitor:messages.usedMemory') }}</div>
+                    <div class="cell">{{ $t('monitor:usedMemory') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="cache.info"
-                    >
-                      {{ cache.info.used_memory_human }}
+                    <div class="cell">
+                      {{ metricValue(info.used_memory_human) }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div class="cell">{{ $t('monitor:messages.cPUUsage') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="cache.info"
-                    >
-                      {{ Number.parseFloat(String(cache.info.used_cpu_user_children)).toFixed(2) }}
+                    <div class="cell">
+                      {{ fixedMetric(info.used_cpu_user_children) }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div class="cell">{{ $t('monitor:messages.memoryConfiguration') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="cache.info"
-                    >
-                      {{ cache.info.maxmemory_human }}
+                    <div class="cell">
+                      {{ metricValue(info.maxmemory_human) }}
                     </div>
                   </td>
                 </tr>
@@ -116,46 +107,39 @@
                     <div class="cell">{{ $t('monitor:messages.aOFEnabled') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="cache.info"
-                    >
-                      {{ cache.info.aof_enabled == '0' ? $t('common:no') : $t('common:yes') }}
+                    <div class="cell">
+                      {{
+                        String(info.aof_enabled) === '0'
+                          ? $t('common:no')
+                          : String(info.aof_enabled) === '1'
+                            ? $t('common:yes')
+                            : '—'
+                      }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div class="cell">{{ $t('monitor:messages.rDBSuccessful') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="cache.info"
-                    >
-                      {{ cache.info.rdb_last_bgsave_status }}
+                    <div class="cell">
+                      {{ metricValue(info.rdb_last_bgsave_status) }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div class="cell">{{ $t('monitor:messages.keyCount') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="cache.dbSize"
-                    >
-                      {{ cache.dbSize }}
+                    <div class="cell">
+                      {{ metricValue(cache.dbSize) }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div class="cell">{{ $t('monitor:messages.networkInOut') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="cache.info"
-                    >
-                      {{ cache.info.instantaneous_input_kbps }}kps/{{
-                        cache.info.instantaneous_output_kbps
-                      }}kps
+                    <div class="cell">
+                      {{ metricValue(info.instantaneous_input_kbps, ' kB/s') }} /
+                      {{ metricValue(info.instantaneous_output_kbps, ' kB/s') }}
                     </div>
                   </td>
                 </tr>
@@ -166,40 +150,53 @@
       </el-col>
 
       <el-col
-        :span="12"
+        :xs="24"
+        :sm="12"
         class="card-box"
       >
         <el-card>
-          <div slot="header">
-            <span
-              ><i class="el-icon-pie-chart"></i>
-              {{ $t('monitor:messages.commandStatistics') }}</span
-            >
-          </div>
+          <template #header
+            ><i
+              aria-hidden="true"
+              class="el-icon-pie-chart"
+            ></i>
+            <span style="vertical-align: middle">{{
+              $t('monitor:messages.commandStatistics')
+            }}</span></template
+          >
           <div class="el-table el-table--enable-row-hover el-table--medium">
             <div
+              v-if="cache.commandStats?.length"
               ref="commandstats"
               style="height: 420px"
             />
+            <p v-else>{{ $t('monitor:noMetrics') }}</p>
           </div>
         </el-card>
       </el-col>
 
       <el-col
-        :span="12"
+        :xs="24"
+        :sm="12"
         class="card-box"
       >
         <el-card>
-          <div slot="header">
-            <span
-              ><i class="el-icon-odometer"></i> {{ $t('monitor:messages.memoryInformation') }}</span
-            >
-          </div>
+          <template #header
+            ><i
+              aria-hidden="true"
+              class="el-icon-odometer"
+            ></i>
+            <span style="vertical-align: middle">{{
+              $t('monitor:messages.memoryInformation')
+            }}</span></template
+          >
           <div class="el-table el-table--enable-row-hover el-table--medium">
             <div
+              v-if="Number.isFinite(memory)"
               ref="usedmemory"
               style="height: 420px"
             />
+            <p v-else>{{ $t('monitor:noMetrics') }}</p>
           </div>
         </el-card>
       </el-col>
@@ -208,89 +205,124 @@
 </template>
 
 <script lang="ts">
-import type { CacheMonitor } from '@/types/api/monitor/cache.types'
-
-import { defineComponent } from 'vue'
-import { t } from '@/i18n/adapter'
-
+import { defineComponent, computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { t, localeState } from '@/i18n/adapter'
 import { getCache } from '@/api/monitor/cache'
+import store from '@/store'
+import { readChartTheme } from '@/views/dashboard/chartTheme'
+import MonitorStatus from '../MonitorStatus.vue'
+import { useMonitorReadout } from '../useMonitorReadout'
+import { metricValue, fixedMetric } from '../metrics'
 import * as echarts from 'echarts'
 
 export default defineComponent({
   name: 'Cache',
-  data() {
-    return {
-      // 统计命令信息
-      commandstats: null as echarts.ECharts | null,
-      // 使用内存
-      usedmemory: null as echarts.ECharts | null,
-      // cache信息
-      cache: {} as CacheMonitor,
-    }
-  },
-  created() {
-    this.getList()
-    this.openLoading()
-  },
-  methods: {
-    /** 查缓存询信息 */
-    getList() {
-      getCache().then((response) => {
-        this.cache = response.data
-        this.$modal.closeLoading()
-
-        this.commandstats = echarts.init(this.$refs.commandstats as HTMLElement, 'macarons')
-        this.commandstats.setOption({
+  components: { MonitorStatus },
+  setup() {
+    const locale = computed(() => localeState.locale)
+    const dark = computed(() => store.state.settings.isDark)
+    const { data, loading, failed, reload } = useMonitorReadout(getCache)
+    const cache = computed(() => data.value ?? {})
+    const info = computed(() => cache.value.info ?? {})
+    const memory = computed(() => Number.parseFloat(String(info.value.used_memory_human ?? '')))
+    const commandstats = ref<HTMLElement | null>(null)
+    const usedmemory = ref<HTMLElement | null>(null)
+    function renderCharts() {
+      const theme = readChartTheme()
+      const tooltip = {
+        backgroundColor: theme.surface,
+        borderColor: theme.grid,
+        textStyle: { color: theme.ink },
+      }
+      if (commandstats.value) {
+        const commandsChart =
+          echarts.getInstanceByDom(commandstats.value) ||
+          echarts.init(commandstats.value, 'macarons')
+        commandsChart.setOption({
+          color: theme.palette,
+          textStyle: { color: theme.ink },
           tooltip: {
+            ...tooltip,
             trigger: 'item',
             formatter: '{a} <br/>{b} : {c} ({d}%)',
           },
           series: [
             {
-              name: t('monitor:messages.command'),
+              get name() {
+                return t('monitor:messages.command')
+              },
               type: 'pie',
+              label: { color: theme.ink },
               roseType: 'radius',
               radius: [15, 95],
               center: ['50%', '38%'],
-              data: response.data.commandStats,
+              data: cache.value.commandStats ?? [],
               animationEasing: 'cubicInOut',
               animationDuration: 1000,
             },
           ],
         })
-        this.usedmemory = echarts.init(this.$refs.usedmemory as HTMLElement, 'macarons')
-        this.usedmemory.setOption({
-          tooltip: {
-            formatter: '{b} <br/>{a} : ' + String(this.cache.info?.used_memory_human || '0'),
-          },
-          series: [
-            {
-              name: t('monitor:messages.peak'),
-              type: 'gauge',
-              min: 0,
-              max: 1000,
-              detail: {
-                formatter: String(this.cache.info?.used_memory_human || '0'),
-              },
-              data: [
-                {
-                  value: parseFloat(String(this.cache.info?.used_memory_human || '0')),
-                  name: t('monitor:messages.memoryUsage'),
-                },
-              ],
+      }
+      if (!usedmemory.value) return
+      const usedmemoryInstance =
+        echarts.getInstanceByDom(usedmemory.value) || echarts.init(usedmemory.value, 'macarons')
+      usedmemoryInstance.setOption({
+        textStyle: { color: theme.ink },
+        tooltip: {
+          ...tooltip,
+          formatter: '{b} <br/>{a} : ' + info.value.used_memory_human,
+        },
+        series: [
+          {
+            get name() {
+              return t('monitor:messages.peak')
             },
-          ],
-        })
-        window.addEventListener('resize', () => {
-          this.commandstats?.resize()
-          this.usedmemory?.resize()
-        })
+            type: 'gauge',
+            axisLabel: { color: theme.axis },
+            title: { color: theme.ink },
+            min: 0,
+            max: 1000,
+            detail: {
+              color: theme.ink,
+              formatter: String(info.value.used_memory_human ?? ''),
+            },
+            data: [
+              {
+                value: memory.value,
+                get name() {
+                  return t('monitor:messages.memoryUsage')
+                },
+              },
+            ],
+          },
+        ],
       })
-    },
-    // 打开加载层
-    openLoading() {
-      this.$modal.loading(t('monitor:messages.loadingCacheMonitoringDataPleaseWait'))
-    },
+    }
+
+    function resizeCharts() {
+      if (commandstats.value) echarts.getInstanceByDom(commandstats.value)?.resize()
+      if (usedmemory.value) echarts.getInstanceByDom(usedmemory.value)?.resize()
+    }
+
+    watch([data, loading, locale, dark], renderCharts, { flush: 'post' })
+    onMounted(() => window.addEventListener('resize', resizeCharts))
+    onBeforeUnmount(() => {
+      window.removeEventListener('resize', resizeCharts)
+      if (commandstats.value) echarts.getInstanceByDom(commandstats.value)?.dispose()
+      if (usedmemory.value) echarts.getInstanceByDom(usedmemory.value)?.dispose()
+    })
+    return {
+      cache,
+      info,
+      memory,
+      commandstats,
+      usedmemory,
+      metricValue,
+      fixedMetric,
+      loading,
+      failed,
+      reload,
+    }
   },
 })
 </script>

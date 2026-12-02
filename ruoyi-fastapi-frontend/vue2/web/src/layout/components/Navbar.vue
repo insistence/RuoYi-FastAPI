@@ -4,6 +4,8 @@
     :class="'nav' + navType"
   >
     <hamburger
+      :aria-label="$t('layout:settings.sidebar')"
+      :aria-expanded="sidebar.opened ? 'true' : 'false'"
       id="hamburger-container"
       :is-active="sidebar.opened"
       class="hamburger-container"
@@ -31,13 +33,25 @@
       />
     </template>
     <div class="right-menu">
+      <search
+        v-if="device !== 'mobile'"
+        id="header-search"
+      />
+      <button
+        v-if="setting && device !== 'mobile'"
+        type="button"
+        class="right-menu-item hover-effect"
+        :aria-label="$t('layout:navbar.settings')"
+        :title="$t('layout:navbar.settings')"
+        @click="setLayout"
+      >
+        <i
+          class="el-icon-setting"
+          aria-hidden="true"
+        />
+      </button>
       <LanguageSelect />
       <template v-if="device !== 'mobile'">
-        <search
-          id="header-search"
-          class="right-menu-item"
-        />
-
         <el-tooltip
           :content="$t('layout:navbar.source')"
           effect="dark"
@@ -65,6 +79,19 @@
           class="right-menu-item hover-effect"
         />
 
+        <button
+          type="button"
+          class="right-menu-item hover-effect theme-switch-wrapper"
+          :aria-label="$t('layout:navbar.theme')"
+          :title="$t('layout:navbar.theme')"
+          :aria-pressed="isDark ? 'true' : 'false'"
+          @click="toggleTheme"
+        >
+          <i
+            :class="isDark ? 'el-icon-sunny' : 'el-icon-moon'"
+            aria-hidden="true"
+          />
+        </button>
         <el-tooltip
           :content="$t('layout:navbar.size')"
           effect="dark"
@@ -89,32 +116,45 @@
       </template>
 
       <el-dropdown
+        :key="device"
         class="avatar-container right-menu-item hover-effect"
-        trigger="hover"
+        :trigger="device === 'mobile' ? 'click' : 'hover'"
+        @command="handleAccountCommand"
       >
-        <div class="avatar-wrapper">
+        <button
+          type="button"
+          class="avatar-wrapper"
+          :title="nickName"
+          :aria-label="nickName || $t('layout:routes.profile')"
+        >
           <img
+            alt=""
             :src="avatar"
             class="user-avatar"
           />
-          <span class="user-nickname"> {{ nickName }} </span>
-        </div>
+        </button>
         <el-dropdown-menu slot="dropdown">
           <router-link to="/user/profile">
             <el-dropdown-item>{{ $t('layout:routes.profile') }}</el-dropdown-item>
           </router-link>
           <el-dropdown-item
-            @click.native="setLayout"
+            command="settings"
             v-if="setting"
           >
             <span>{{ $t('layout:navbar.settings') }}</span>
           </el-dropdown-item>
-          <el-dropdown-item @click.native="lockScreen">
+          <el-dropdown-item
+            v-if="device === 'mobile'"
+            command="theme"
+          >
+            <i :class="isDark ? 'el-icon-sunny' : 'el-icon-moon'" /> {{ $t('layout:navbar.theme') }}
+          </el-dropdown-item>
+          <el-dropdown-item command="lock">
             <span>{{ $t('layout:routes.lock') }}</span>
           </el-dropdown-item>
           <el-dropdown-item
             divided
-            @click.native="logout"
+            command="logout"
           >
             <span>{{ $t('layout:navbar.signOut') }}</span>
           </el-dropdown-item>
@@ -157,6 +197,7 @@ export default defineComponent({
     HeaderNotice,
   },
   computed: {
+    isDark: () => store.state.settings.isDark,
     sidebar: () => store.state.app.sidebar,
     avatar: () => store.state.user.avatar,
     device: () => store.state.app.device,
@@ -166,6 +207,25 @@ export default defineComponent({
     showLogo: () => store.state.settings.sidebarLogo,
   },
   methods: {
+    handleAccountCommand(command: string) {
+      switch (command) {
+        case 'settings':
+          this.setLayout()
+          break
+        case 'theme':
+          this.toggleTheme()
+          break
+        case 'lock':
+          this.lockScreen()
+          break
+        case 'logout':
+          this.logout()
+          break
+      }
+    },
+    toggleTheme() {
+      store.dispatch('settings/toggleTheme')
+    },
     toggleSideBar() {
       store.dispatch('app/toggleSideBar')
     },
@@ -196,121 +256,157 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.navbar.nav3 {
-  .hamburger-container {
-    display: none !important;
-  }
-}
-
 .navbar {
-  height: 50px;
-  overflow: hidden;
-  position: relative;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
   display: flex;
   align-items: center;
-  // padding: 0 8px;
-  box-sizing: border-box;
+  height: var(--shell-navbar-height);
+  gap: 8px;
+  padding: 0 16px;
+  background: var(--ui-chrome, var(--ui-solid));
+  color: var(--ui-text, var(--ui-text));
+  border-bottom: 1px solid var(--ui-divider, var(--ui-divider));
+  box-shadow: inset 0 -1px var(--ui-glass-edge, transparent);
+
+  &.nav3 .hamburger-container {
+    display: none;
+  }
 
   .hamburger-container {
-    line-height: 46px;
-    height: 100%;
+    flex: 0 0 32px;
+    display: grid;
+    place-items: center;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    color: inherit;
+    background: transparent;
+    border-radius: 6px;
     cursor: pointer;
-    transition: background 0.3s;
-    -webkit-tap-highlight-color: transparent;
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-    margin-right: 8px;
 
     &:hover {
-      background: rgba(0, 0, 0, 0.025);
+      background: var(--ui-control-hover);
     }
   }
 
   .breadcrumb-container {
-    flex-shrink: 0;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    height: var(--shell-navbar-height);
+    line-height: var(--shell-navbar-height);
+    font-size: 15px;
+    ::v-deep .el-breadcrumb__separator {
+      margin-inline: 10px;
+      color: var(--ui-text-muted);
+      font-weight: 400;
+    }
+    ::v-deep .el-breadcrumb__item:last-of-type .el-breadcrumb__separator {
+      display: none;
+    }
+    ::v-deep .no-redirect {
+      font-weight: 500;
+      color: var(--ui-text);
+    }
   }
 
-  .topmenu-container {
-    position: absolute;
-    left: 50px;
-  }
-
+  .topmenu-container,
   .topbar-container {
     flex: 1;
     min-width: 0;
-    display: flex;
-    align-items: center;
-    overflow: hidden;
-    margin-left: 8px;
+  }
+
+  .sidebar-logo-container {
+    max-width: 32%;
+    ::v-deep .sidebar-logo-link {
+      height: var(--shell-navbar-height);
+      padding: 0;
+    }
   }
 
   .right-menu {
-    height: 100%;
-    line-height: 50px;
     display: flex;
     align-items: center;
+    flex-shrink: 0;
+    gap: 3px;
     margin-left: auto;
+  }
 
-    &:focus {
-      outline: none;
-    }
+  .right-menu-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ui-text);
+    font-size: 18px;
 
-    .right-menu-item {
-      display: inline-block;
-      padding: 0 8px;
-      height: 100%;
-      font-size: 18px;
-      color: #5a5e66;
-      vertical-align: text-bottom;
-
-      &.hover-effect {
-        cursor: pointer;
-        transition: background 0.3s;
-
-        &:hover {
-          background: rgba(0, 0, 0, 0.025);
-        }
+    &.hover-effect {
+      cursor: pointer;
+      &:hover,
+      &:focus-visible {
+        color: var(--ui-text);
+        background: var(--ui-control-hover);
       }
     }
 
-    .avatar-container {
-      margin-right: 0px;
-      padding-right: 0px;
+    &:focus-visible {
+      outline: 2px solid var(--ui-accent);
+      outline-offset: -2px;
+    }
 
-      .avatar-wrapper {
-        // margin-top: 10px;
-        right: 8px;
-        position: relative;
-
-        .user-avatar {
-          cursor: pointer;
-          width: 30px;
-          height: 30px;
-          border-radius: 50%;
-          vertical-align: middle;
-          border-style: none;
-        }
-
-        .user-nickname {
-          position: relative;
-          // bottom: 10px;
-          left: 2px;
-          font-size: 14px;
-          font-weight: bold;
-        }
-
-        .el-icon-caret-bottom {
-          cursor: pointer;
-          position: absolute;
-          right: -20px;
-          top: 25px;
-          font-size: 12px;
-        }
-      }
+    ::v-deep .size-icon--style {
+      padding: 0;
+      line-height: 32px;
     }
   }
+
+  .avatar-container {
+    margin-left: 4px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .avatar-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+    color: var(--ui-text);
+  }
+
+  .user-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+}
+
+@media (max-width: 640px) {
+  .navbar {
+    padding: 0 8px;
+    gap: 3px;
+    .right-menu-item {
+      min-width: 32px;
+      height: 32px;
+    }
+    .user-avatar {
+      width: 30px;
+      height: 30px;
+    }
+    &.nav3 ::v-deep .sidebar-title {
+      display: none;
+    }
+  }
+}
+.avatar-wrapper {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
 }
 </style>

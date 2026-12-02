@@ -36,6 +36,7 @@ export interface TagsState {
   iframeViews: VisitedView[]
 }
 export interface SettingsState {
+  isDark: boolean
   title: string
   theme: string
   sideTheme: string

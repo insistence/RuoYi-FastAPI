@@ -310,7 +310,7 @@ initialize()
 
 .panel-kicker {
   margin: 0 0 8px;
-  color: var(--oauth-color-warning-dark-2);
+  color: var(--ui-warning);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -318,7 +318,7 @@ initialize()
 
 h2 {
   margin: 0;
-  color: var(--oauth-text-color-primary);
+  color: var(--ui-text);
   font-size: 25px;
   font-weight: 650;
   line-height: 1.4;
@@ -326,13 +326,13 @@ h2 {
 
 .panel-lead {
   margin: 12px 0 18px;
-  color: var(--oauth-text-color-regular);
+  color: var(--ui-text);
   font-size: 13px;
   line-height: 1.7;
 }
 
 .panel-lead strong {
-  color: var(--oauth-text-color-primary);
+  color: var(--ui-text);
 }
 
 .security-impact {
@@ -341,9 +341,9 @@ h2 {
   gap: 10px;
   margin-bottom: 18px;
   padding: 12px 14px;
-  color: var(--oauth-color-warning-dark-2);
-  background: var(--oauth-color-warning-light-9);
-  border: 1px solid var(--oauth-color-warning-light-7);
+  color: var(--ui-warning);
+  background: var(--ui-warning-soft);
+  border: 1px solid color-mix(in srgb, var(--ui-warning) 36%, transparent);
   border-radius: 8px;
 }
 
@@ -358,13 +358,13 @@ h2 {
 }
 
 .security-impact strong {
-  color: var(--oauth-text-color-primary);
+  color: var(--ui-text);
   font-size: 12px;
 }
 
 .security-impact small {
   margin-top: 3px;
-  color: var(--oauth-text-color-regular);
+  color: var(--ui-text);
   font-size: 11px;
   line-height: 1.5;
 }
@@ -381,24 +381,24 @@ h2 {
 .meter-heading {
   display: flex;
   justify-content: space-between;
-  color: var(--oauth-text-color-secondary);
+  color: var(--ui-text-muted);
   font-size: 11px;
 }
 
 .meter-heading strong.is-0 {
-  color: var(--oauth-text-color-secondary);
+  color: var(--ui-text-muted);
 }
 
 .meter-heading strong.is-1 {
-  color: var(--oauth-color-danger);
+  color: var(--ui-danger);
 }
 
 .meter-heading strong.is-2 {
-  color: var(--oauth-color-warning-dark-2);
+  color: var(--ui-warning);
 }
 
 .meter-heading strong.is-3 {
-  color: var(--oauth-color-success);
+  color: var(--ui-success);
 }
 
 .meter-bars {
@@ -410,20 +410,20 @@ h2 {
 
 .meter-bars i {
   height: 3px;
-  background: var(--oauth-fill-color-dark);
+  background: var(--ui-divider);
   border-radius: 3px;
 }
 
 .meter-bars i.active {
-  background: var(--oauth-color-warning);
+  background: var(--ui-warning);
 }
 
 .meter-bars i:nth-child(3).active {
-  background: var(--oauth-color-success);
+  background: var(--ui-success);
 }
 
 .password-meter > small {
-  color: var(--oauth-text-color-secondary);
+  color: var(--ui-text-muted);
   font-size: 11px;
   line-height: 1.5;
 }

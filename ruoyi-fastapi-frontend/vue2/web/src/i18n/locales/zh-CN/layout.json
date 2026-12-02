@@ -16,7 +16,8 @@
     "select": "选择",
     "close": "关闭",
     "results_other": "找到 {{count}} 个结果",
-    "noResults": "未找到“{{query}}”相关菜单"
+    "noResults": "未找到“{{query}}”相关菜单",
+    "trigger": "搜索菜单"
   },
   "tags": {
     "refresh": "刷新",
@@ -26,7 +27,9 @@
     "closeRight": "关闭右侧",
     "closeAll": "全部关闭",
     "fullscreen": "全屏显示",
-    "refreshPage": "刷新页面"
+    "refreshPage": "刷新页面",
+    "scrollLeft": "向左滚动标签页",
+    "scrollRight": "向右滚动标签页"
   },
   "notices": {
     "details": "公告详情",
@@ -48,7 +51,9 @@
     "size": "布局大小",
     "notices": "消息通知",
     "settings": "布局设置",
-    "signOut": "退出登录"
+    "signOut": "退出登录",
+    "theme": "主题模式",
+    "fullscreenUnavailable": "浏览器未允许切换全屏。"
   },
   "settings": {
     "navigation": "菜单导航设置",
@@ -72,7 +77,11 @@
     "reset": "重置配置",
     "savingLocally": "正在保存到本地，请稍候...",
     "clearingCache": "正在清除设置缓存并刷新，请稍候...",
-    "selected": "已选择"
+    "selected": "已选择",
+    "dark": "深色侧边栏",
+    "light": "浅色侧边栏",
+    "sidebarStyleDarkNote": "深色模式使用石墨侧边栏，此选择在浅色模式生效。",
+    "sidebarStyleTopNote": "使用侧边菜单或混合菜单时生效。"
   },
   "menu": {
     "more": "更多菜单"

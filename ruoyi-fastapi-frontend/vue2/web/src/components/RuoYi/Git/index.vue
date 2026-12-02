@@ -1,25 +1,11 @@
 <template>
-  <div>
-    <svg-icon
+  <a
+    href="https://gitee.com/insistence2022/RuoYi-FastAPI"
+    target="_blank"
+    rel="noopener noreferrer"
+    :aria-label="$t('layout:navbar.source')"
+    ><svg-icon
       icon-class="github"
-      @click="goto"
-    />
-  </div>
+      aria-hidden="true"
+  /></a>
 </template>
-
-<script lang="ts">
-import { defineComponent } from 'vue'
-export default defineComponent({
-  name: 'RuoYiGit',
-  data() {
-    return {
-      url: 'https://gitee.com/insistence2022/RuoYi-FastAPI',
-    }
-  },
-  methods: {
-    goto() {
-      window.open(this.url)
-    },
-  },
-})
-</script>

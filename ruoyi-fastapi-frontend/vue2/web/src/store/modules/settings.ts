@@ -20,11 +20,54 @@ const {
   footerContent,
 } = defaultSettings
 
-const storageSetting: Partial<SettingsState> =
-  JSON.parse(localStorage.getItem('layout-setting') || '{}') || {}
+function readLayoutSettings(): Partial<SettingsState> {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem('layout-setting') ?? 'null')
+    if (!value || typeof value !== 'object') return {}
+    const settings: Partial<SettingsState> = {}
+    if ('theme' in value && typeof value.theme === 'string' && value.theme)
+      settings.theme = value.theme
+    if (
+      'sideTheme' in value &&
+      (value.sideTheme === 'theme-dark' || value.sideTheme === 'theme-light')
+    ) {
+      settings.sideTheme = value.sideTheme
+    }
+    if ('navType' in value && (value.navType === 1 || value.navType === 2 || value.navType === 3)) {
+      settings.navType = value.navType
+    }
+    if (
+      'tagsViewStyle' in value &&
+      (value.tagsViewStyle === 'card' || value.tagsViewStyle === 'chrome')
+    ) {
+      settings.tagsViewStyle = value.tagsViewStyle
+    }
+    const booleans = [
+      'tagsView',
+      'tagsViewPersist',
+      'tagsIcon',
+      'fixedHeader',
+      'sidebarLogo',
+      'dynamicTitle',
+      'footerVisible',
+    ] as const
+    const stored = value as Record<string, unknown>
+    for (const key of booleans) {
+      const enabled = stored[key]
+      if (typeof enabled === 'boolean') settings[key] = enabled
+    }
+    return settings
+  } catch {
+    return {}
+  }
+}
+
+const storageSetting = readLayoutSettings()
+
 const state: SettingsState = {
   title: '',
-  theme: storageSetting.theme || '#409EFF',
+  theme: storageSetting.theme || '#2563eb',
+  isDark: document.documentElement.classList.contains('dark'),
   sideTheme: storageSetting.sideTheme || sideTheme,
   showSettings: showSettings,
   navType: storageSetting.navType === undefined ? navType : storageSetting.navType,
@@ -57,6 +100,15 @@ const actions = {
   // 修改布局设置
   changeSetting({ commit }: ModuleContext<SettingsState>, data: SettingChange) {
     commit('CHANGE_SETTING', data)
+  },
+  toggleTheme({ state, commit }: ModuleContext<SettingsState>) {
+    const isDark = !state.isDark
+    commit('CHANGE_SETTING', { key: 'isDark', value: isDark })
+    try {
+      localStorage.setItem('vueuse-color-scheme', isDark ? 'dark' : 'light')
+    } catch {
+      /* Storage can be unavailable in private windows. */
+    }
   },
   // 设置网页标题
   setTitle({ commit }: ModuleContext<SettingsState>, title: string) {

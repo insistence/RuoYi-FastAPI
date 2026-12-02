@@ -61,11 +61,16 @@
                   <el-tooltip
                     v-if="scope.name && scope.name !== scope.scope"
                     :content="$t('auth:scope.systemCode', { code: scope.scope })"
+                    effect="light"
+                    popper-class="auth-scope-hint"
                     placement="top"
                   >
                     <i
-                      class="el-icon el-icon-question"
-                      aria-hidden="true"
+                      class="scope-help el-icon-question"
+                      role="img"
+                      tabindex="0"
+                      :aria-label="$t('auth:scope.systemCode', { code: scope.scope })"
+                      @click.prevent
                     ></i>
                   </el-tooltip>
                 </span>
@@ -114,11 +119,16 @@
                   <el-tooltip
                     v-if="scope.name && scope.name !== scope.scope"
                     :content="$t('auth:scope.systemCode', { code: scope.scope })"
+                    effect="light"
+                    popper-class="auth-scope-hint"
                     placement="top"
                   >
                     <i
-                      class="el-icon el-icon-question"
-                      aria-hidden="true"
+                      class="scope-help el-icon-question"
+                      role="img"
+                      tabindex="0"
+                      :aria-label="$t('auth:scope.systemCode', { code: scope.scope })"
+                      @click.prevent
                     ></i>
                   </el-tooltip>
                 </span>
@@ -293,7 +303,7 @@ initialize()
 
 .panel-kicker {
   margin: 0 0 8px;
-  color: var(--oauth-color-primary);
+  color: var(--ui-accent);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -301,7 +311,7 @@ initialize()
 
 h2 {
   margin: 0;
-  color: var(--oauth-text-color-primary);
+  color: var(--ui-text);
   font-size: 25px;
   font-weight: 650;
   line-height: 1.4;
@@ -309,13 +319,13 @@ h2 {
 
 .panel-lead {
   margin: 12px 0 22px;
-  color: var(--oauth-text-color-regular);
+  color: var(--ui-text);
   font-size: 13px;
   line-height: 1.7;
 }
 
 .panel-lead strong {
-  color: var(--oauth-text-color-primary);
+  color: var(--ui-text);
 }
 
 .el-alert {
@@ -341,25 +351,25 @@ h2 {
 
 .group-heading h3 {
   margin: 0;
-  color: var(--oauth-text-color-primary);
+  color: var(--ui-text);
   font-size: 14px;
 }
 
 .group-heading p {
   margin: 4px 0 0;
-  color: var(--oauth-text-color-secondary);
+  color: var(--ui-text-muted);
   font-size: 11px;
 }
 
 .group-heading > span {
-  color: var(--oauth-text-color-secondary);
+  color: var(--ui-text-muted);
   font-size: 11px;
   white-space: nowrap;
 }
 
 .scope-list {
   overflow: hidden;
-  border: 1px solid var(--oauth-border-color-light);
+  border: 1px solid var(--ui-divider);
   border-radius: 9px;
 }
 
@@ -370,32 +380,32 @@ h2 {
   gap: 11px;
   min-height: 68px;
   padding: 13px 15px;
-  background: var(--oauth-bg-color-overlay);
+  background: var(--ui-control-bg);
   cursor: pointer;
 }
 
-/* Element UI 的 label 同时作为选项值，隐藏重复文字并保留读屏名称。 */
-.scope-item :deep(.el-checkbox__label) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-}
-
 .scope-item:hover {
-  background: var(--oauth-fill-color-light);
+  background: var(--ui-control-hover);
 }
 
 .scope-item.is-required {
-  background: var(--oauth-fill-color-lighter);
+  background: var(--ui-surface);
   cursor: default;
 }
 
 .scope-item + .scope-item {
-  border-top: 1px solid var(--oauth-border-color-lighter);
+  border-top: 1px solid var(--ui-divider);
+}
+
+.scope-item :deep(.el-checkbox__label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.scope-item > .el-checkbox {
+  margin-right: 0;
 }
 
 .scope-title {
@@ -410,27 +420,34 @@ h2 {
 }
 
 .scope-copy strong {
-  color: var(--oauth-text-color-primary);
+  color: var(--ui-text);
   font-size: 13px;
 }
 
 .scope-copy small {
   margin-top: 4px;
-  color: var(--oauth-text-color-secondary);
+  color: var(--ui-text-muted);
   font-size: 11px;
   line-height: 1.5;
 }
 
 .scope-help {
-  color: var(--oauth-text-color-secondary);
+  display: inline-flex;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  font-size: 14px;
+  color: var(--ui-text-muted);
   cursor: help;
   outline: none;
 }
 
 .scope-help:focus-visible {
-  color: var(--oauth-color-primary);
+  color: var(--ui-accent);
   border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--oauth-color-primary-light-7);
+  box-shadow: 0 0 0 2px var(--ui-accent-border);
 }
 
 .remember-card {
@@ -439,7 +456,7 @@ h2 {
   gap: 10px;
   margin-top: 18px;
   padding: 13px 15px;
-  background: var(--oauth-fill-color-lighter);
+  background: var(--ui-surface);
   border-radius: 9px;
   cursor: pointer;
 }
@@ -454,13 +471,13 @@ h2 {
 }
 
 .remember-card strong {
-  color: var(--oauth-text-color-primary);
+  color: var(--ui-text);
   font-size: 13px;
 }
 
 .remember-card small {
   margin-top: 4px;
-  color: var(--oauth-text-color-secondary);
+  color: var(--ui-text-muted);
   font-size: 11px;
   line-height: 1.5;
 }
@@ -503,5 +520,15 @@ h2 {
   .actions .el-button:first-child {
     order: 2;
   }
+}
+</style>
+
+<style>
+.auth-scope-hint.el-tooltip__popper.is-light {
+  color: var(--ui-text);
+  background: var(--ui-glass-sheen) var(--ui-overlay);
+  border-color: var(--ui-glass-edge);
+  box-shadow: var(--ui-overlay-shadow);
+  backdrop-filter: var(--ui-glass-filter);
 }
 </style>

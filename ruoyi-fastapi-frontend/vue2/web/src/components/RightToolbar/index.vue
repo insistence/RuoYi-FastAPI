@@ -17,6 +17,10 @@
           size="mini"
           circle
           icon="el-icon-search"
+          :aria-label="
+            showSearch ? $t('common:expression.hideSearch') : $t('common:expression.showSearch')
+          "
+          :aria-pressed="showSearch ? 'true' : 'false'"
           @click="toggleSearch()"
         />
       </el-tooltip>
@@ -30,6 +34,7 @@
           size="mini"
           circle
           icon="el-icon-refresh"
+          :aria-label="$t('layout:tags.refresh')"
           @click="refresh()"
         />
       </el-tooltip>
@@ -44,6 +49,7 @@
           size="mini"
           circle
           icon="el-icon-menu"
+          :aria-label="$t('common:columnVisibility')"
           @click="showColumn()"
           v-if="showColumnsType == 'transfer'"
         />
@@ -57,6 +63,7 @@
             size="mini"
             circle
             icon="el-icon-menu"
+            :aria-label="$t('common:columnVisibility')"
           />
           <el-dropdown-menu slot="dropdown">
             <!-- 全选/反选 按钮 -->

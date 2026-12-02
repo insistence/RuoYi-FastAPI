@@ -191,21 +191,21 @@ export default defineComponent({
 }
 
 .type-notify {
-  background: #fff8e6;
-  color: #b7791f;
-  border-left: 3px solid #d97706;
+  background: var(--ui-control-bg);
+  color: var(--ui-warning);
+  border-left: 3px solid var(--ui-warning);
 }
 
 .type-announce {
-  background: #e8f5e9;
-  color: #276749;
-  border-left: 3px solid #38a169;
+  background: var(--ui-control-bg);
+  color: var(--ui-success);
+  border-left: 3px solid var(--ui-success);
 }
 
 .notice-title {
   font-size: 22px;
   font-weight: 700;
-  color: #1a202c;
+  color: var(--ui-text);
   line-height: 1.45;
   margin: 0 0 16px;
   letter-spacing: -0.2px;
@@ -217,8 +217,8 @@ export default defineComponent({
   flex-wrap: wrap;
   gap: 16px;
   padding: 12px 0;
-  border-top: 1px solid #e9ecef;
-  border-bottom: 1px solid #e9ecef;
+  border-top: 1px solid var(--ui-divider);
+  border-bottom: 1px solid var(--ui-divider);
   margin-bottom: 28px;
 }
 
@@ -227,12 +227,12 @@ export default defineComponent({
   align-items: center;
   gap: 5px;
   font-size: 12px;
-  color: #718096;
+  color: var(--ui-text-muted);
 }
 
 .meta-item i {
   font-size: 12px;
-  color: #a0aec0;
+  color: var(--ui-text-muted);
 }
 
 .status-dot {
@@ -244,11 +244,11 @@ export default defineComponent({
 }
 
 .status-ok {
-  background: #38a169;
+  background: var(--ui-success);
 }
 
 .status-off {
-  background: #e53e3e;
+  background: var(--ui-danger);
 }
 
 .notice-divider {
@@ -263,18 +263,18 @@ export default defineComponent({
   content: '';
   flex: 1;
   height: 1px;
-  background: linear-gradient(to right, transparent, #dee2e6, transparent);
+  background: linear-gradient(to right, transparent, var(--ui-divider), transparent);
 }
 
 .notice-divider-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #cbd5e0;
+  background: var(--ui-divider);
 }
 
 .notice-body {
-  background: #fff;
+  background: var(--ui-solid);
   border-radius: 6px;
   padding: 28px 32px;
   box-shadow:
@@ -286,7 +286,7 @@ export default defineComponent({
 .notice-content {
   font-size: 14px;
   line-height: 1.85;
-  color: #2d3748;
+  color: var(--ui-text);
   word-break: break-word;
 }
 
@@ -298,7 +298,7 @@ export default defineComponent({
 .notice-content ::v-deep h2,
 .notice-content ::v-deep h3 {
   font-weight: 700;
-  color: #1a202c;
+  color: var(--ui-text);
   margin: 1.4em 0 0.6em;
 }
 
@@ -315,12 +315,12 @@ export default defineComponent({
 }
 
 .notice-content ::v-deep a {
-  color: #3182ce;
+  color: var(--ui-accent-ink);
   text-decoration: underline;
 }
 
 .notice-content ::v-deep a:hover {
-  color: #2b6cb0;
+  color: var(--ui-accent-hover);
 }
 
 .notice-content ::v-deep img {
@@ -340,11 +340,11 @@ export default defineComponent({
 }
 
 .notice-content ::v-deep blockquote {
-  border-left: 3px solid #cbd5e0;
+  border-left: 3px solid var(--ui-divider);
   margin: 1em 0;
   padding: 6px 16px;
-  color: #718096;
-  background: #f7fafc;
+  color: var(--ui-text-muted);
+  background: var(--ui-control-bg);
 }
 
 .notice-content ::v-deep table {
@@ -361,14 +361,14 @@ export default defineComponent({
 }
 
 .notice-content ::v-deep table th {
-  background: #f7fafc;
+  background: var(--ui-control-bg);
   font-weight: 600;
 }
 
 .notice-empty {
   text-align: center;
   padding: 40px 0;
-  color: #a0aec0;
+  color: var(--ui-text-muted);
   font-size: 13px;
 }
 

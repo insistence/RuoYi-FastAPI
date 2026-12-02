@@ -1,14 +1,28 @@
 <template>
-  <div class="app-container">
-    <el-row :gutter="10">
+  <div class="app-container server-monitor">
+    <MonitorStatus
+      v-if="loading || failed"
+      :failed="failed"
+      :error-text="$t('monitor:serverLoadError')"
+      @retry="reload"
+    />
+    <el-row
+      v-else
+      :gutter="10"
+    >
       <el-col
-        :span="12"
+        :xs="24"
+        :sm="12"
         class="card-box"
       >
         <el-card>
-          <div slot="header">
-            <span><i class="el-icon-cpu"></i> CPU</span>
-          </div>
+          <template #header
+            ><i
+              aria-hidden="true"
+              class="el-icon-cpu"
+            ></i>
+            <span style="vertical-align: middle">CPU</span></template
+          >
           <div class="el-table el-table--enable-row-hover el-table--medium">
             <table
               cellspacing="0"
@@ -30,11 +44,8 @@
                     <div class="cell">{{ $t('monitor:messages.cPUCores') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.cpu"
-                    >
-                      {{ server.cpu.cpuNum }}
+                    <div class="cell">
+                      {{ metricValue(server.cpu?.cpuNum) }}
                     </div>
                   </td>
                 </tr>
@@ -43,11 +54,8 @@
                     <div class="cell">{{ $t('monitor:messages.userCPUUsage') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.cpu"
-                    >
-                      {{ server.cpu.used }}%
+                    <div class="cell">
+                      {{ metricValue(server.cpu?.used, '%') }}
                     </div>
                   </td>
                 </tr>
@@ -56,11 +64,8 @@
                     <div class="cell">{{ $t('monitor:messages.systemCPUUsage') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.cpu"
-                    >
-                      {{ server.cpu.sys }}%
+                    <div class="cell">
+                      {{ metricValue(server.cpu?.sys, '%') }}
                     </div>
                   </td>
                 </tr>
@@ -69,11 +74,8 @@
                     <div class="cell">{{ $t('monitor:messages.idleCPU') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.cpu"
-                    >
-                      {{ server.cpu.free }}%
+                    <div class="cell">
+                      {{ metricValue(server.cpu?.free, '%') }}
                     </div>
                   </td>
                 </tr>
@@ -84,13 +86,20 @@
       </el-col>
 
       <el-col
-        :span="12"
+        :xs="24"
+        :sm="12"
         class="card-box"
       >
         <el-card>
-          <div slot="header">
-            <span><i class="el-icon-tickets"></i> {{ $t('monitor:messages.memory') }}</span>
-          </div>
+          <template #header
+            ><i
+              aria-hidden="true"
+              class="el-icon-tickets"
+            ></i>
+            <span style="vertical-align: middle">{{
+              $t('monitor:messages.memory')
+            }}</span></template
+          >
           <div class="el-table el-table--enable-row-hover el-table--medium">
             <table
               cellspacing="0"
@@ -113,19 +122,13 @@
                     <div class="cell">{{ $t('monitor:messages.totalMemory') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.mem"
-                    >
-                      {{ server.mem.total }}
+                    <div class="cell">
+                      {{ metricValue(server.mem?.total) }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.py"
-                    >
-                      {{ server.py.total }}
+                    <div class="cell">
+                      {{ metricValue(server.py?.total) }}
                     </div>
                   </td>
                 </tr>
@@ -134,19 +137,13 @@
                     <div class="cell">{{ $t('monitor:messages.usedMemory') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.mem"
-                    >
-                      {{ server.mem.used }}
+                    <div class="cell">
+                      {{ metricValue(server.mem?.used) }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.py"
-                    >
-                      {{ server.py.used }}
+                    <div class="cell">
+                      {{ metricValue(server.py?.used) }}
                     </div>
                   </td>
                 </tr>
@@ -155,19 +152,13 @@
                     <div class="cell">{{ $t('monitor:messages.availableMemory') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.mem"
-                    >
-                      {{ server.mem.free }}
+                    <div class="cell">
+                      {{ metricValue(server.mem?.free) }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.py"
-                    >
-                      {{ server.py.free }}
+                    <div class="cell">
+                      {{ metricValue(server.py?.free) }}
                     </div>
                   </td>
                 </tr>
@@ -178,19 +169,17 @@
                   <td class="el-table__cell is-leaf">
                     <div
                       class="cell"
-                      v-if="server.mem"
-                      :class="{ 'text-danger': Number(server.mem.usage) > 80 }"
+                      :class="{ 'text-danger': Number(server.mem?.usage) > 80 }"
                     >
-                      {{ server.mem.usage }}%
+                      {{ metricValue(server.mem?.usage, '%') }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div
                       class="cell"
-                      v-if="server.py"
-                      :class="{ 'text-danger': Number(server.py.usage) > 80 }"
+                      :class="{ 'text-danger': Number(server.py?.usage) > 80 }"
                     >
-                      {{ server.py.usage }}%
+                      {{ metricValue(server.py?.usage, '%') }}
                     </div>
                   </td>
                 </tr>
@@ -205,11 +194,15 @@
         class="card-box"
       >
         <el-card>
-          <div slot="header">
-            <span
-              ><i class="el-icon-monitor"></i> {{ $t('monitor:messages.serverInformation') }}</span
-            >
-          </div>
+          <template #header
+            ><i
+              aria-hidden="true"
+              class="el-icon-monitor"
+            ></i>
+            <span style="vertical-align: middle">{{
+              $t('monitor:messages.serverInformation')
+            }}</span></template
+          >
           <div class="el-table el-table--enable-row-hover el-table--medium">
             <table
               cellspacing="0"
@@ -221,22 +214,16 @@
                     <div class="cell">{{ $t('monitor:messages.serverName') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.sys"
-                    >
-                      {{ server.sys.computerName }}
+                    <div class="cell">
+                      {{ metricValue(server.sys?.computerName) }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div class="cell">{{ $t('monitor:server.os') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.sys"
-                    >
-                      {{ server.sys.osName }}
+                    <div class="cell">
+                      {{ metricValue(server.sys?.osName) }}
                     </div>
                   </td>
                 </tr>
@@ -245,22 +232,16 @@
                     <div class="cell">{{ $t('monitor:messages.serverIP') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.sys"
-                    >
-                      {{ server.sys.computerIp }}
+                    <div class="cell">
+                      {{ metricValue(server.sys?.computerIp) }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div class="cell">{{ $t('monitor:messages.systemArchitecture') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.sys"
-                    >
-                      {{ server.sys.osArch }}
+                    <div class="cell">
+                      {{ metricValue(server.sys?.osArch) }}
                     </div>
                   </td>
                 </tr>
@@ -275,12 +256,15 @@
         class="card-box"
       >
         <el-card>
-          <div slot="header">
-            <span
-              ><i class="el-icon-coffee-cup"></i>
-              {{ $t('monitor:messages.pythonInterpreter') }}</span
-            >
-          </div>
+          <template #header
+            ><i
+              aria-hidden="true"
+              class="el-icon-coffee-cup"
+            ></i>
+            <span style="vertical-align: middle">{{
+              $t('monitor:messages.pythonInterpreter')
+            }}</span></template
+          >
           <div class="el-table el-table--enable-row-hover el-table--medium">
             <table
               cellspacing="0"
@@ -292,22 +276,16 @@
                     <div class="cell">{{ $t('monitor:messages.pythonName') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.py"
-                    >
-                      {{ server.py.name }}
+                    <div class="cell">
+                      {{ metricValue(server.py?.name) }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div class="cell">{{ $t('monitor:messages.pythonVersion') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.py"
-                    >
-                      {{ server.py.version }}
+                    <div class="cell">
+                      {{ metricValue(server.py?.version) }}
                     </div>
                   </td>
                 </tr>
@@ -316,22 +294,16 @@
                     <div class="cell">{{ $t('monitor:messages.startedAt') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.py"
-                    >
-                      {{ parseTime(server.py.startTime) }}
+                    <div class="cell">
+                      {{ metricValue(parseTime(server.py?.startTime)) }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div class="cell">{{ $t('monitor:messages.uptime') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div
-                      class="cell"
-                      v-if="server.py"
-                    >
-                      {{ server.py.runTime }}
+                    <div class="cell">
+                      {{ metricValue(server.py?.runTime) }}
                     </div>
                   </td>
                 </tr>
@@ -346,11 +318,8 @@
                     colspan="3"
                     class="el-table__cell is-leaf"
                   >
-                    <div
-                      class="cell"
-                      v-if="server.py"
-                    >
-                      {{ server.py.home }}
+                    <div class="cell">
+                      {{ metricValue(server.py?.home) }}
                     </div>
                   </td>
                 </tr>
@@ -365,11 +334,8 @@
                     colspan="3"
                     class="el-table__cell is-leaf"
                   >
-                    <div
-                      class="cell"
-                      v-if="server.sys"
-                    >
-                      {{ server.sys.userDir }}
+                    <div class="cell">
+                      {{ metricValue(server.sys?.userDir) }}
                     </div>
                   </td>
                 </tr>
@@ -384,9 +350,15 @@
         class="card-box"
       >
         <el-card>
-          <div slot="header">
-            <span><i class="el-icon-receiving"></i> {{ $t('monitor:messages.diskStatus') }}</span>
-          </div>
+          <template #header
+            ><i
+              aria-hidden="true"
+              class="el-icon-message"
+            ></i>
+            <span style="vertical-align: middle">{{
+              $t('monitor:messages.diskStatus')
+            }}</span></template
+          >
           <div class="el-table el-table--enable-row-hover el-table--medium">
             <table
               cellspacing="0"
@@ -423,29 +395,29 @@
                   :key="index"
                 >
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">{{ sysFile.dirName }}</div>
+                    <div class="cell">{{ metricValue(sysFile.dirName) }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">{{ sysFile.sysTypeName }}</div>
+                    <div class="cell">{{ metricValue(sysFile.sysTypeName) }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">{{ sysFile.typeName }}</div>
+                    <div class="cell">{{ metricValue(sysFile.typeName) }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">{{ sysFile.total }}</div>
+                    <div class="cell">{{ metricValue(sysFile.total) }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">{{ sysFile.free }}</div>
+                    <div class="cell">{{ metricValue(sysFile.free) }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">{{ sysFile.used }}</div>
+                    <div class="cell">{{ metricValue(sysFile.used) }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div
                       class="cell"
                       :class="{ 'text-danger': Number(sysFile.usage) > 80 }"
                     >
-                      {{ sysFile.usage }}%
+                      {{ metricValue(sysFile.usage, '%') }}
                     </div>
                   </td>
                 </tr>
@@ -459,37 +431,28 @@
 </template>
 
 <script lang="ts">
-import type { ServerMonitor } from '@/types/api/monitor/server.types'
-
-import { defineComponent } from 'vue'
-import { t } from '@/i18n/adapter'
-
+import { defineComponent, computed } from 'vue'
 import { getServer } from '@/api/monitor/server'
+import type { ServerMonitor } from '@/types/api/monitor/server.types'
+import MonitorStatus from '../MonitorStatus.vue'
+import { useMonitorReadout } from '../useMonitorReadout'
+import { metricValue } from '../metrics'
 
 export default defineComponent({
   name: 'Server',
-  data() {
-    return {
-      // 服务器信息
-      server: [] as Partial<ServerMonitor>,
-    }
-  },
-  created() {
-    this.getList()
-    this.openLoading()
-  },
-  methods: {
-    /** 查询服务器信息 */
-    getList() {
-      getServer().then((response) => {
-        this.server = response.data
-        this.$modal.closeLoading()
-      })
-    },
-    // 打开加载层
-    openLoading() {
-      this.$modal.loading(t('monitor:messages.loadingServerMonitoringDataPleaseWait'))
-    },
+  components: { MonitorStatus },
+  setup() {
+    const { data, loading, failed, reload } = useMonitorReadout(getServer)
+    const server = computed<Partial<ServerMonitor>>(() => data.value ?? {})
+    return { server, metricValue, loading, failed, reload }
   },
 })
 </script>
+
+<style scoped>
+@media (max-width: 767px) {
+  .server-monitor:has(> .el-row) {
+    padding: var(--workspace-inset);
+  }
+}
+</style>

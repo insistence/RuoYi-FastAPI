@@ -8,20 +8,21 @@
       <aside class="trust-panel">
         <div>
           <div class="brand-row">
-            <span class="brand-mark"
-              ><i
-                class="el-icon el-icon-lock"
-                aria-hidden="true"
-              ></i
-            ></span>
+            <span
+              class="brand-mark"
+              aria-hidden="true"
+              ><img
+                :src="logo"
+                alt=""
+            /></span>
             <div>
               <strong>{{ productTitle }}</strong
               ><small>{{ $t('authCenter:shell.authenticationCenter') }}</small>
             </div>
+            <LanguageSelect />
           </div>
 
           <div class="trust-copy">
-            <p class="trust-kicker">{{ $t('authCenter:shell.secureConnection') }}</p>
             <h1>{{ $t('authCenter:shell.verifyYourIdentityAndReturnSecurelyToTheApp') }}</h1>
             <p>
               {{
@@ -51,8 +52,7 @@
               <i
                 class="el-icon el-icon-circle-check"
                 aria-hidden="true"
-              ></i
-              ><span>{{
+              /><span>{{
                 $t('authCenter:shell.onlyInformationYouExplicitlyApproveWillBeShared')
               }}</span>
             </li>
@@ -60,8 +60,7 @@
               <i
                 class="el-icon el-icon-circle-check"
                 aria-hidden="true"
-              ></i
-              ><span>{{
+              /><span>{{
                 $t('authCenter:shell.youCanCancelAndReturnToTheAppThatRequestedSignIn')
               }}</span>
             </li>
@@ -87,24 +86,31 @@
           :aria-label="$t('authCenter:shell.authenticationProgress')"
         >
           <span>{{ $t('authCenter:shell.authenticationProgress') }}</span>
-          <el-steps
-            :active="currentStep"
-            finish-status="success"
-            align-center
+          <ol
+            class="auth-steps"
+            :aria-label="$t('authCenter:shell.authenticationProgress')"
           >
-            <el-step
-              v-for="step in steps"
+            <li
+              v-for="(step, index) in displaySteps"
               :key="step"
-              :title="step"
-            />
-          </el-steps>
+              :class="{ 'is-complete': index < currentStep }"
+              :aria-current="index === currentStep ? 'step' : undefined"
+            >
+              <span
+                class="step-marker"
+                aria-hidden="true"
+                >{{ index < currentStep ? '✓' : index + 1 }}</span
+              >
+              <span>{{ step }}</span>
+            </li>
+          </ol>
         </div>
         <div class="auth-content"><slot /></div>
         <footer class="mobile-security-note">
           <i
             class="el-icon el-icon-lock"
             aria-hidden="true"
-          ></i>
+          />
           <span
             >{{ productTitle }}
             {{
@@ -117,24 +123,28 @@
   </main>
 </template>
 
-<script setup lang="ts">
+<script lang="ts" setup>
+import { computed, onBeforeUnmount, onMounted, ref, watch, type PropType } from 'vue'
 import { t } from '@/i18n/adapter'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-
+import LanguageSelect from '@/components/LanguageSelect/index.vue'
+import logo from '@/assets/logo/logo.png'
 const props = defineProps({
   currentStep: { type: Number, default: 0 },
   steps: {
-    type: Array,
-    default: () => [
-      t('authCenter:shared.verifyIdentity'),
-      t('authCenter:shared.confirmPermissions'),
-    ],
+    type: Array as PropType<string[]>,
+    default: () => [],
   },
   expiresIn: { type: Number, default: 0 },
   applicationName: { type: String, default: '' },
   applicationId: { type: String, default: '' },
   showProgress: { type: Boolean, default: true },
 })
+
+const displaySteps = computed(() =>
+  props.steps.length
+    ? props.steps
+    : [t('authCenter:shared.verifyIdentity'), t('authCenter:shared.confirmPermissions')]
+)
 
 const productTitle = process.env.VUE_APP_TITLE
 const remainingSeconds = ref(0)
@@ -173,25 +183,24 @@ onBeforeUnmount(() => window.clearInterval(countdownTimer))
 
 <style scoped>
 .auth-center {
-  --trust-bg: #16324f;
-  --trust-text: #f5f8fb;
   display: grid;
   min-height: 100vh;
+  min-height: 100dvh;
+  color: var(--ui-text);
   padding: 32px;
-  background: var(--oauth-bg-color-page);
+  background: var(--ui-canvas);
   place-items: center;
 }
 
 .auth-shell {
   display: grid;
-  grid-template-columns: 330px minmax(0, 1fr);
-  width: min(960px, 100%);
+  grid-template-columns: minmax(300px, 36%) minmax(0, 1fr);
+  width: min(1040px, 100%);
   min-height: 620px;
   overflow: hidden;
-  background: var(--oauth-bg-color-overlay);
-  border: 1px solid var(--oauth-border-color-lighter);
-  border-radius: 16px;
-  box-shadow: 0 18px 50px rgb(15 35 55 / 10%);
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: calc(var(--ui-radius-panel) + 4px);
+  box-shadow: var(--ui-glass-shadow);
 }
 
 .auth-shell.is-compact {
@@ -199,12 +208,25 @@ onBeforeUnmount(() => window.clearInterval(countdownTimer))
 }
 
 .trust-panel {
+  margin: 0;
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: 34px 30px 28px;
-  color: var(--trust-text);
-  background: var(--trust-bg);
+  color: var(--ui-text);
+  gap: 40px;
+  min-width: 0;
+  line-height: 1.5;
+  background-color: var(--ui-surface);
+  border-inline-end: 1px solid var(--ui-divider);
+}
+
+.trust-panel,
+.auth-main {
+  background-image: var(--ui-glass-sheen);
+  -webkit-backdrop-filter: var(--ui-glass-filter);
+  backdrop-filter: var(--ui-glass-filter);
 }
 
 .brand-row,
@@ -224,11 +246,25 @@ onBeforeUnmount(() => window.clearInterval(countdownTimer))
   display: grid;
   width: 38px;
   height: 38px;
-  color: #16324f;
-  background: #fff;
+  flex-shrink: 0;
+  padding: 5px;
+  background: var(--ui-surface-raised);
   border-radius: 10px;
-  font-size: 19px;
   place-items: center;
+}
+
+.brand-mark img {
+  width: 100%;
+  height: 100%;
+}
+
+.brand-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.brand-row :deep(.language-select) {
+  margin-left: auto;
 }
 
 .brand-row strong,
@@ -237,40 +273,34 @@ onBeforeUnmount(() => window.clearInterval(countdownTimer))
 }
 
 .brand-row strong {
-  color: #fff;
+  color: var(--ui-text);
   font-size: 15px;
 }
 
 .brand-row small {
   margin-top: 3px;
-  color: rgb(255 255 255 / 66%);
+  color: var(--ui-text-muted);
   font-size: 11px;
   letter-spacing: 0.08em;
 }
 
 .trust-copy {
-  margin-top: 70px;
-}
-
-.trust-kicker {
-  margin: 0 0 10px;
-  color: #99c4ee;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  margin-top: clamp(36px, 5vw, 68px);
 }
 
 .trust-copy h1 {
+  text-wrap: balance;
   margin: 0;
-  color: #fff;
-  font-size: 27px;
+  color: var(--ui-text);
+  font-size: clamp(24px, 2.2vw, 31px);
+  letter-spacing: -0.025em;
   font-weight: 650;
   line-height: 1.35;
 }
 
 .trust-copy > p:last-child {
   margin: 16px 0 0;
-  color: rgb(255 255 255 / 70%);
+  color: var(--ui-text);
   font-size: 13px;
   line-height: 1.75;
 }
@@ -278,13 +308,13 @@ onBeforeUnmount(() => window.clearInterval(countdownTimer))
 .application-card {
   margin-top: 30px;
   padding: 16px;
-  background: rgb(255 255 255 / 8%);
-  border: 1px solid rgb(255 255 255 / 13%);
-  border-radius: 11px;
+  background: var(--ui-surface-raised);
+  border: 1px solid var(--ui-divider);
+  border-radius: var(--ui-radius-panel);
 }
 
 .application-card > small {
-  color: rgb(255 255 255 / 58%);
+  color: var(--ui-text-muted);
   font-size: 11px;
 }
 
@@ -298,8 +328,8 @@ onBeforeUnmount(() => window.clearInterval(countdownTimer))
   flex: 0 0 34px;
   width: 34px;
   height: 34px;
-  color: #16324f;
-  background: #fff;
+  color: var(--ui-accent);
+  background: var(--ui-accent-soft);
   border-radius: 9px;
   font-weight: 700;
   place-items: center;
@@ -318,13 +348,13 @@ onBeforeUnmount(() => window.clearInterval(countdownTimer))
 }
 
 .application-identity strong {
-  color: #fff;
+  color: var(--ui-text);
   font-size: 14px;
 }
 
 .application-identity code {
   margin-top: 3px;
-  color: rgb(255 255 255 / 56%);
+  color: var(--ui-text-muted);
   font-size: 11px;
 }
 
@@ -336,7 +366,7 @@ onBeforeUnmount(() => window.clearInterval(countdownTimer))
 
 .trust-points li {
   gap: 8px;
-  color: rgb(255 255 255 / 72%);
+  color: var(--ui-text);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -347,21 +377,20 @@ onBeforeUnmount(() => window.clearInterval(countdownTimer))
 
 .trust-points .el-icon {
   flex: 0 0 auto;
-  color: #76d5a8;
+  color: var(--ui-accent);
 }
 
 .request-status {
   gap: 8px;
-  color: rgb(255 255 255 / 62%);
+  color: var(--ui-text-muted);
   font-size: 11px;
 }
 
 .status-dot {
   width: 7px;
   height: 7px;
-  background: #76d5a8;
+  background: var(--ui-success);
   border-radius: 50%;
-  box-shadow: 0 0 0 4px rgb(118 213 168 / 12%);
 }
 
 .auth-main {
@@ -369,34 +398,84 @@ onBeforeUnmount(() => window.clearInterval(countdownTimer))
   flex-direction: column;
   min-width: 0;
   padding: 32px 44px 24px;
+  background-color: var(--ui-surface-raised);
 }
 
 .progress-wrap {
   padding-bottom: 24px;
-  border-bottom: 1px solid var(--oauth-border-color-lighter);
+  border-bottom: 1px solid var(--ui-divider);
 }
 
 .progress-wrap > span {
   display: block;
   margin-bottom: 17px;
-  color: var(--oauth-text-color-secondary);
+  color: var(--ui-text-muted);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
 }
 
-.progress-wrap :deep(.el-step__title) {
-  font-size: 12px;
+.auth-steps {
+  display: flex;
+  padding: 0;
+  margin: 0;
+  list-style: none;
 }
-
-.progress-wrap :deep(.el-step__icon) {
+.auth-steps li {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+.auth-steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(50% + 16px);
+  inset-block-start: 13px;
+  width: calc(100% - 32px);
+  height: 1px;
+  background: var(--ui-control-border);
+}
+.auth-steps .step-marker {
+  display: grid;
   width: 26px;
   height: 26px;
+  place-items: center;
+  border: 1px solid var(--ui-control-border);
+  border-radius: 50%;
+  background: var(--ui-surface-raised);
   font-size: 12px;
+  font-weight: 600;
+}
+.auth-steps li[aria-current='step'] {
+  color: var(--ui-text);
+  font-weight: 600;
+}
+.auth-steps li[aria-current='step'] .step-marker {
+  color: var(--ui-on-accent);
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+}
+.auth-steps .is-complete .step-marker {
+  color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-accent-border);
+}
+.auth-steps li.is-complete:not(:last-child)::after {
+  background: var(--ui-accent);
 }
 
 .auth-content {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 28px 8px 16px;
 }
 
@@ -404,9 +483,9 @@ onBeforeUnmount(() => window.clearInterval(countdownTimer))
   display: none;
   gap: 7px;
   padding-top: 16px;
-  color: var(--oauth-text-color-secondary);
+  color: var(--ui-text-muted);
   font-size: 11px;
-  border-top: 1px solid var(--oauth-border-color-lighter);
+  border-top: 1px solid var(--ui-divider);
 }
 
 @media (max-width: 800px) {
@@ -415,14 +494,17 @@ onBeforeUnmount(() => window.clearInterval(countdownTimer))
     place-items: start center;
   }
 
-  .auth-shell {
-    grid-template-columns: 1fr;
+  .auth-shell,
+  .auth-shell.is-compact {
+    grid-template-columns: minmax(0, 1fr);
     min-height: 0;
   }
 
   .trust-panel {
     display: block;
     padding: 20px 22px;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--ui-divider);
   }
 
   .trust-copy,
@@ -454,14 +536,7 @@ onBeforeUnmount(() => window.clearInterval(countdownTimer))
 
 @media (max-width: 460px) {
   .auth-center {
-    padding: 0;
-    background: var(--oauth-bg-color-overlay);
-  }
-
-  .auth-shell {
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
+    padding: 10px;
   }
 
   .auth-main {

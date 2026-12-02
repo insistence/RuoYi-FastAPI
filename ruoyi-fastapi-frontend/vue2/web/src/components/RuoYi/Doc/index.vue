@@ -1,25 +1,11 @@
 <template>
-  <div>
-    <svg-icon
+  <a
+    href="https://doc.ruoyi.vip/ruoyi-vue"
+    target="_blank"
+    rel="noopener noreferrer"
+    :aria-label="$t('layout:navbar.docs')"
+    ><svg-icon
       icon-class="question"
-      @click="goto"
-    />
-  </div>
+      aria-hidden="true"
+  /></a>
 </template>
-
-<script lang="ts">
-import { defineComponent } from 'vue'
-export default defineComponent({
-  name: 'RuoYiDoc',
-  data() {
-    return {
-      url: 'http://doc.ruoyi.vip/ruoyi-vue',
-    }
-  },
-  methods: {
-    goto() {
-      window.open(this.url)
-    },
-  },
-})
-</script>

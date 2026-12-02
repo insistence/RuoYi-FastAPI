@@ -82,8 +82,8 @@ const resourceHint = computed(() =>
 .access-node {
   min-width: 0;
   padding: 14px 16px;
-  background: var(--oauth-fill-color-lighter);
-  border: 1px solid var(--oauth-border-color-lighter);
+  background: var(--ui-glass-sheen) var(--ui-surface);
+  border: 1px solid var(--ui-glass-edge);
   border-radius: 8px;
 }
 

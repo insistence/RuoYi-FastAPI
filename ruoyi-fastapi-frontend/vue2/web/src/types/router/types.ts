@@ -3,6 +3,7 @@ export type AppRouteRecord = Extract<RouteConfig, { component?: unknown }> & {
   permissions?: string[]
   roles?: string[]
   hidden?: boolean
+  viewPath?: string
   alwaysShow?: boolean
   query?: string
   children?: AppRouteRecord[]

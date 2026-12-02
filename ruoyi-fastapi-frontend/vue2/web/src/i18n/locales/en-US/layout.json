@@ -17,7 +17,8 @@
     "close": "Close",
     "results_other": "Found {{count}} results",
     "noResults": "No menus found for “{{query}}”",
-    "results_one": "Found {{count}} result"
+    "results_one": "Found {{count}} result",
+    "trigger": "Search menus"
   },
   "tags": {
     "refresh": "Refresh",
@@ -27,7 +28,9 @@
     "closeRight": "Close tabs to the right",
     "closeAll": "Close all tabs",
     "fullscreen": "Full screen",
-    "refreshPage": "Refresh page"
+    "refreshPage": "Refresh page",
+    "scrollLeft": "Scroll tabs left",
+    "scrollRight": "Scroll tabs right"
   },
   "notices": {
     "details": "Announcement details",
@@ -49,7 +52,9 @@
     "size": "Layout size",
     "notices": "Notifications",
     "settings": "Layout settings",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "theme": "Theme mode",
+    "fullscreenUnavailable": "The browser did not allow full screen."
   },
   "settings": {
     "navigation": "Menu navigation",
@@ -73,7 +78,11 @@
     "reset": "Reset settings",
     "savingLocally": "Saving locally. Please wait...",
     "clearingCache": "Clearing settings and refreshing. Please wait...",
-    "selected": "Selected"
+    "selected": "Selected",
+    "dark": "Dark sidebar",
+    "light": "Light sidebar",
+    "sidebarStyleDarkNote": "Dark mode uses a graphite sidebar. This choice applies in light mode.",
+    "sidebarStyleTopNote": "Applies when using the side menu or mixed menu."
   },
   "menu": {
     "more": "More menus"

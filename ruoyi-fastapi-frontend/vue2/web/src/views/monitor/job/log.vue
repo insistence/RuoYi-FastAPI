@@ -1,163 +1,165 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :validate-on-rule-change="false"
-      :model="queryParams"
-      ref="queryForm"
-      size="small"
-      :inline="true"
-      v-show="showSearch"
-      label-width="68px"
-    >
-      <el-form-item
-        :label="$t('monitor:job.id')"
-        prop="jobId"
+  <management-list>
+    <template #filters>
+      <el-form
+        :validate-on-rule-change="false"
+        :model="queryParams"
+        ref="queryForm"
+        size="small"
+        :inline="true"
+        v-show="showSearch"
+        label-width="68px"
       >
-        <el-input
-          v-model="queryParams.jobId"
-          :placeholder="$t('monitor:interface.enterATaskID')"
-          clearable
-          style="width: 240px"
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('monitor:messages.executionID')"
-        prop="executionId"
-      >
-        <el-input
-          v-model="queryParams.executionId"
-          :placeholder="$t('monitor:interface.enterAnExecutionID')"
-          clearable
-          style="width: 240px"
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('monitor:job.name')"
-        prop="jobName"
-      >
-        <el-input
-          v-model="queryParams.jobName"
-          :placeholder="$t('monitor:job.namePlaceholder')"
-          clearable
-          style="width: 240px"
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('monitor:job.groupName')"
-        prop="jobGroup"
-      >
-        <el-input
-          v-model="queryParams.jobGroup"
-          :placeholder="$t('monitor:interface.enterATaskGroupName')"
-          clearable
-          style="width: 240px"
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('monitor:job.executionStatus')"
-        prop="status"
-      >
-        <el-select
-          v-model="queryParams.status"
-          :placeholder="$t('monitor:messages.selectExecutionStatus')"
-          clearable
-          style="width: 240px"
+        <el-form-item
+          :label="$t('monitor:job.id')"
+          prop="jobId"
         >
-          <el-option
-            v-for="dict in dict.type.sys_common_status"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.jobId"
+            :placeholder="$t('monitor:interface.enterATaskID')"
+            clearable
+            style="width: 240px"
+            @keyup.enter.native="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item :label="$t('monitor:messages.executionTime')">
-        <el-date-picker
-          v-model="dateRange"
-          :aria-label="$t('monitor:job.executionDateInZone', { zone: displayTimezone })"
-          style="width: 240px"
-          value-format="yyyy-MM-dd"
-          type="daterange"
-          range-separator="-"
-          :start-placeholder="$t('common:startDate')"
-          :end-placeholder="$t('common:endDate')"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="el-icon-search"
-          size="mini"
-          @click="handleQuery"
-          >{{ $t('common:search') }}</el-button
+        </el-form-item>
+        <el-form-item
+          :label="$t('monitor:messages.executionID')"
+          prop="executionId"
         >
-        <el-button
-          icon="el-icon-refresh"
-          size="mini"
-          @click="resetQuery"
-          >{{ $t('common:reset') }}</el-button
+          <el-input
+            v-model="queryParams.executionId"
+            :placeholder="$t('monitor:interface.enterAnExecutionID')"
+            clearable
+            style="width: 240px"
+            @keyup.enter.native="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('monitor:job.name')"
+          prop="jobName"
         >
-      </el-form-item>
-    </el-form>
-
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="el-icon-delete"
-          size="mini"
-          :disabled="multiple"
-          @click="handleDelete"
-          v-hasPermi="['monitor:job:remove']"
-          >{{ $t('common:delete') }}</el-button
+          <el-input
+            v-model="queryParams.jobName"
+            :placeholder="$t('monitor:job.namePlaceholder')"
+            clearable
+            style="width: 240px"
+            @keyup.enter.native="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('monitor:job.groupName')"
+          prop="jobGroup"
         >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="el-icon-delete"
-          size="mini"
-          @click="handleClean"
-          v-hasPermi="['monitor:job:remove']"
-          >{{ $t('common:clear') }}</el-button
+          <el-input
+            v-model="queryParams.jobGroup"
+            :placeholder="$t('monitor:interface.enterATaskGroupName')"
+            clearable
+            style="width: 240px"
+            @keyup.enter.native="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('monitor:job.executionStatus')"
+          prop="status"
         >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="el-icon-download"
-          size="mini"
-          @click="handleExport"
-          v-hasPermi="['monitor:job:export']"
-          >{{ $t('common:export') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="el-icon-close"
-          size="mini"
-          @click="handleClose"
-          >{{ $t('layout:search.close') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        :showSearch.sync="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
-
+          <el-select
+            v-model="queryParams.status"
+            :placeholder="$t('monitor:messages.selectExecutionStatus')"
+            clearable
+            style="width: 240px"
+          >
+            <el-option
+              v-for="dict in dict.type.sys_common_status"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="$t('monitor:messages.executionTime')">
+          <el-date-picker
+            v-model="dateRange"
+            :aria-label="$t('monitor:job.executionDateInZone', { zone: displayTimezone })"
+            style="width: 240px"
+            value-format="yyyy-MM-dd"
+            type="daterange"
+            range-separator="-"
+            :start-placeholder="$t('common:startDate')"
+            :end-placeholder="$t('common:endDate')"
+          ></el-date-picker>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            type="primary"
+            icon="el-icon-search"
+            size="mini"
+            @click="handleQuery"
+            >{{ $t('common:search') }}</el-button
+          >
+          <el-button
+            icon="el-icon-refresh"
+            size="mini"
+            @click="resetQuery"
+            >{{ $t('common:reset') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="el-icon-delete"
+            size="mini"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['monitor:job:remove']"
+            >{{ $t('common:delete') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="el-icon-delete"
+            size="mini"
+            @click="handleClean"
+            v-hasPermi="['monitor:job:remove']"
+            >{{ $t('common:clear') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="el-icon-download"
+            size="mini"
+            @click="handleExport"
+            v-hasPermi="['monitor:job:export']"
+            >{{ $t('common:export') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="el-icon-close"
+            size="mini"
+            @click="handleClose"
+            >{{ $t('layout:search.close') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          :showSearch.sync="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
     <el-table
       v-loading="loading"
       :data="jobLogList"
@@ -237,7 +239,6 @@
         </template>
       </el-table-column>
     </el-table>
-
     <pagination
       v-show="total > 0"
       :total="total"
@@ -245,14 +246,14 @@
       :limit.sync="queryParams.pageSize"
       @pagination="getList"
     />
-
-    <!-- 调度日志详细 -->
-    <job-log-detail
-      :visible.sync="open"
-      :row="form"
-      type="log"
-    />
-  </div>
+    <template #dialogs>
+      <job-log-detail
+        :visible.sync="open"
+        :row="form"
+        type="log"
+      />
+    </template>
+  </management-list>
 </template>
 
 <script lang="ts">

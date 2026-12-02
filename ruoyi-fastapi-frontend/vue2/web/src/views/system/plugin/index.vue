@@ -1,155 +1,157 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :validate-on-rule-change="false"
-      :model="queryParams"
-      ref="queryRef"
-      :inline="true"
-      v-show="showSearch"
-      label-width="68px"
-      class="plugin-query-form"
-    >
-      <el-form-item
-        :label="$t('pluginAdmin:id')"
-        prop="pluginId"
+  <management-list>
+    <template #filters>
+      <el-form
+        :validate-on-rule-change="false"
+        :model="queryParams"
+        ref="queryRef"
+        :inline="true"
+        v-show="showSearch"
+        label-width="68px"
+        class="plugin-query-form"
       >
-        <el-input
-          v-model="queryParams.pluginId"
-          :placeholder="$t('pluginAdmin:messages.enterAPluginID')"
-          clearable
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('pluginAdmin:name')"
-        prop="pluginName"
-      >
-        <el-input
-          v-model="queryParams.pluginName"
-          :placeholder="$t('pluginAdmin:messages.enterAPluginName')"
-          clearable
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('pluginAdmin:enableSettings')"
-        prop="enabled"
-      >
-        <el-select
-          v-model="queryParams.enabled"
-          :placeholder="$t('pluginAdmin:enableSettings')"
-          clearable
+        <el-form-item
+          :label="$t('pluginAdmin:id')"
+          prop="pluginId"
         >
-          <el-option
-            :label="$t('common:enable')"
-            value="0"
+          <el-input
+            v-model="queryParams.pluginId"
+            :placeholder="$t('pluginAdmin:messages.enterAPluginID')"
+            clearable
+            @keyup.enter.native="handleQuery"
           />
-          <el-option
-            :label="$t('common:disable')"
-            value="1"
+        </el-form-item>
+        <el-form-item
+          :label="$t('pluginAdmin:name')"
+          prop="pluginName"
+        >
+          <el-input
+            v-model="queryParams.pluginName"
+            :placeholder="$t('pluginAdmin:messages.enterAPluginName')"
+            clearable
+            @keyup.enter.native="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item
-        :label="$t('pluginAdmin:status')"
-        prop="status"
-      >
-        <el-select
-          v-model="queryParams.status"
-          :placeholder="$t('pluginAdmin:status')"
-          clearable
+        </el-form-item>
+        <el-form-item
+          :label="$t('pluginAdmin:enableSettings')"
+          prop="enabled"
         >
-          <el-option
-            v-for="item in pluginStatusOptions"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="el-icon-search"
-          @click="handleQuery"
-          >{{ $t('common:search') }}</el-button
-        >
-        <el-button
-          icon="el-icon-refresh"
-          @click="resetQuery"
-          >{{ $t('common:reset') }}</el-button
-        >
-      </el-form-item>
-    </el-form>
-
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="el-icon-share"
-          :disabled="!selectedPluginIds.length"
-          @click="handlePlan('install')"
-          v-hasPermi="['system:plugin:query']"
-          >{{ $t('pluginAdmin:messages.installationPlan') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="success"
-          plain
-          icon="el-icon-connection"
-          :disabled="!selectedPluginIds.length"
-          @click="handlePlan('enable')"
-          v-hasPermi="['system:plugin:query']"
-          >{{ $t('pluginAdmin:messages.enablementPlan') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="el-icon-upload2"
-          :disabled="!selectedPluginIds.length"
-          @click="handlePlan('upgrade')"
-          v-hasPermi="['system:plugin:query']"
-          >{{ $t('pluginAdmin:messages.upgradePlan') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          plain
-          icon="el-icon-tickets"
-          @click="handleOperationLog"
-          v-hasPermi="['system:plugin:query']"
-          >{{ $t('pluginAdmin:messages.auditRecords') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-tooltip
-          :content="formatPluginIdsForDisplay(selectedPluginIds)"
-          :disabled="!selectedPluginIds.length"
-          placement="top"
-        >
-          <el-tag
-            :type="selectedPluginIds.length ? 'success' : 'info'"
-            :closable="!!selectedPluginIds.length"
-            :disable-transitions="true"
-            class="plugin-selection-tag"
-            @close="clearSelectedPlugins"
-            >{{ planTargetSummary }}</el-tag
+          <el-select
+            v-model="queryParams.enabled"
+            :placeholder="$t('pluginAdmin:enableSettings')"
+            clearable
           >
-        </el-tooltip>
-      </el-col>
-      <right-toolbar
-        :showSearch.sync="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
-
+            <el-option
+              :label="$t('common:enable')"
+              value="0"
+            />
+            <el-option
+              :label="$t('common:disable')"
+              value="1"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item
+          :label="$t('pluginAdmin:status')"
+          prop="status"
+        >
+          <el-select
+            v-model="queryParams.status"
+            :placeholder="$t('pluginAdmin:status')"
+            clearable
+          >
+            <el-option
+              v-for="item in pluginStatusOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            type="primary"
+            icon="el-icon-search"
+            @click="handleQuery"
+            >{{ $t('common:search') }}</el-button
+          >
+          <el-button
+            icon="el-icon-refresh"
+            @click="resetQuery"
+            >{{ $t('common:reset') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            plain
+            icon="el-icon-share"
+            :disabled="!selectedPluginIds.length"
+            @click="handlePlan('install')"
+            v-hasPermi="['system:plugin:query']"
+            >{{ $t('pluginAdmin:messages.installationPlan') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="success"
+            plain
+            icon="el-icon-connection"
+            :disabled="!selectedPluginIds.length"
+            @click="handlePlan('enable')"
+            v-hasPermi="['system:plugin:query']"
+            >{{ $t('pluginAdmin:messages.enablementPlan') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="el-icon-upload2"
+            :disabled="!selectedPluginIds.length"
+            @click="handlePlan('upgrade')"
+            v-hasPermi="['system:plugin:query']"
+            >{{ $t('pluginAdmin:messages.upgradePlan') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            plain
+            icon="el-icon-tickets"
+            @click="handleOperationLog"
+            v-hasPermi="['system:plugin:query']"
+            >{{ $t('pluginAdmin:messages.auditRecords') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-tooltip
+            :content="formatPluginIdsForDisplay(selectedPluginIds)"
+            :disabled="!selectedPluginIds.length"
+            placement="top"
+          >
+            <el-tag
+              :type="selectedPluginIds.length ? 'success' : 'info'"
+              :closable="!!selectedPluginIds.length"
+              :disable-transitions="true"
+              class="plugin-selection-tag"
+              @close="clearSelectedPlugins"
+              >{{ planTargetSummary }}</el-tag
+            >
+          </el-tooltip>
+        </el-col>
+        <right-toolbar
+          :showSearch.sync="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
     <el-table
       ref="pluginTableRef"
       v-loading="loading"
@@ -412,7 +414,6 @@
         </template>
       </el-table-column>
     </el-table>
-
     <pagination
       v-show="total > 0"
       :total="total"
@@ -420,1014 +421,1012 @@
       :limit.sync="queryParams.pageSize"
       @pagination="getList"
     />
-
-    <plugin-detail-dialog
-      :visible.sync="detailOpen"
-      :detail="detail"
-      :get-status-label="getStatusLabel"
-      :format-plugin-time="formatPluginTime"
-      :format-config-default-value="formatConfigDefaultValue"
-      :format-config-constraint="formatConfigConstraint"
-      :migration-history="migrationHistory"
-      :migration-loading="migrationLoading"
-      @repair="handleRepairFromDetail"
-      @mark-migration-success="handleMarkMigrationSuccess"
-      @mark-migration-failed="handleMarkMigrationFailed"
-    />
-
-    <plugin-dependency-dialog
-      :visible.sync="dependencyOpen"
-      :result="dependencyResult"
-      :loading="dependencyLoading"
-      :is-capability-operation-blocked="isCapabilityOperationBlocked"
-      :format-boolean="formatBoolean"
-      :get-dependency-tag-type="getDependencyTagType"
-      :format-dependency-installed="formatDependencyInstalled"
-      :format-dependency-version-satisfied="formatDependencyVersionSatisfied"
-      @dry-run="handleDependencyDryRun"
-      @install="handleDependencyInstall"
-    />
-
-    <plugin-diagnostic-dialog
-      :visible.sync="diagnosticOpen"
-      :title="diagnosticTitle"
-      :result="diagnosticResult"
-      :loading="diagnosticLoading"
-      :format-json="formatJson"
-      :format-boolean="formatBoolean"
-      :get-validation-level-label="getValidationLevelLabel"
-      :get-validation-level-tag-type="getValidationLevelTagType"
-    />
-
-    <plugin-plan-dialog
-      :visible.sync="planOpen"
-      :continue-on-error.sync="batchContinueOnError"
-      :title="planTitle"
-      :plan-result="planResult"
-      :batch-result="batchResult"
-      :loading="planLoading"
-      :format-plugin-operation="formatPluginOperation"
-      :format-plugin-ids-for-display="formatPluginIdsForDisplay"
-      :format-plan-dependencies="formatPlanDependencies"
-      :get-plan-ready-tag-type="getPlanReadyTagType"
-      :get-plan-blocker-status-label="getPlanBlockerStatusLabel"
-      @execute="handleExecuteBatch(false)"
-    />
-
-    <el-drawer
-      :title="$t('pluginAdmin:messages.pluginOperationAudit')"
-      :visible.sync="operationLogOpen"
-      size="max(50vw, min(600px, 100vw))"
-      append-to-body
-    >
-      <div class="plugin-audit-drawer">
-        <div
-          class="plugin-audit-search"
-          v-show="operationLogShowSearch"
-        >
-          <el-form
-            :validate-on-rule-change="false"
-            :model="operationLogQueryParams"
-            :inline="true"
-            label-width="68px"
-            class="plugin-query-form plugin-log-toolbar"
+    <template #dialogs>
+      <plugin-detail-dialog
+        :visible.sync="detailOpen"
+        :detail="detail"
+        :get-status-label="getStatusLabel"
+        :format-plugin-time="formatPluginTime"
+        :format-config-default-value="formatConfigDefaultValue"
+        :format-config-constraint="formatConfigConstraint"
+        :migration-history="migrationHistory"
+        :migration-loading="migrationLoading"
+        @repair="handleRepairFromDetail"
+        @mark-migration-success="handleMarkMigrationSuccess"
+        @mark-migration-failed="handleMarkMigrationFailed"
+      />
+      <plugin-dependency-dialog
+        :visible.sync="dependencyOpen"
+        :result="dependencyResult"
+        :loading="dependencyLoading"
+        :is-capability-operation-blocked="isCapabilityOperationBlocked"
+        :format-boolean="formatBoolean"
+        :get-dependency-tag-type="getDependencyTagType"
+        :format-dependency-installed="formatDependencyInstalled"
+        :format-dependency-version-satisfied="formatDependencyVersionSatisfied"
+        @dry-run="handleDependencyDryRun"
+        @install="handleDependencyInstall"
+      />
+      <plugin-diagnostic-dialog
+        :visible.sync="diagnosticOpen"
+        :title="diagnosticTitle"
+        :result="diagnosticResult"
+        :loading="diagnosticLoading"
+        :format-json="formatJson"
+        :format-boolean="formatBoolean"
+        :get-validation-level-label="getValidationLevelLabel"
+        :get-validation-level-tag-type="getValidationLevelTagType"
+      />
+      <plugin-plan-dialog
+        :visible.sync="planOpen"
+        :continue-on-error.sync="batchContinueOnError"
+        :title="planTitle"
+        :plan-result="planResult"
+        :batch-result="batchResult"
+        :loading="planLoading"
+        :format-plugin-operation="formatPluginOperation"
+        :format-plugin-ids-for-display="formatPluginIdsForDisplay"
+        :format-plan-dependencies="formatPlanDependencies"
+        :get-plan-ready-tag-type="getPlanReadyTagType"
+        :get-plan-blocker-status-label="getPlanBlockerStatusLabel"
+        @execute="handleExecuteBatch(false)"
+      />
+      <el-drawer
+        :title="$t('pluginAdmin:messages.pluginOperationAudit')"
+        :visible.sync="operationLogOpen"
+        size="max(50vw, min(600px, 100vw))"
+        append-to-body
+      >
+        <div class="plugin-audit-drawer">
+          <div
+            class="plugin-audit-search"
+            v-show="operationLogShowSearch"
           >
-            <el-form-item :label="$t('pluginAdmin:id')">
-              <el-input
-                v-model="operationLogQueryParams.pluginId"
-                :placeholder="$t('pluginAdmin:messages.enterAPluginID')"
-                clearable
-                @keyup.enter.native="handleOperationLogQuery"
-              />
-            </el-form-item>
-            <el-form-item :label="$t('common:actions')">
-              <el-select
-                v-model="operationLogQueryParams.operation"
-                :placeholder="$t('monitor:log.operationType')"
-                clearable
-              >
-                <el-option
-                  v-for="item in plugin_operation_type"
-                  :key="item.value"
-                  :label="item.label"
-                  :value="item.value"
-                />
-              </el-select>
-            </el-form-item>
-            <el-form-item :label="$t('common:status')">
-              <el-select
-                v-model="operationLogQueryParams.status"
-                :placeholder="$t('monitor:job.executionStatus')"
-                clearable
-              >
-                <el-option
-                  v-for="item in operationLogStatusOptions"
-                  :key="item.value"
-                  :label="item.label"
-                  :value="item.value"
-                />
-              </el-select>
-            </el-form-item>
-            <el-form-item
-              :label="$t('common:createdTime')"
-              class="plugin-audit-date-range"
-            >
-              <el-date-picker
-                v-model="operationLogDateRange"
-                value-format="YYYY-MM-DD"
-                type="daterange"
-                range-separator="-"
-                :start-placeholder="$t('common:startDate')"
-                :end-placeholder="$t('common:endDate')"
-              />
-            </el-form-item>
-            <el-form-item>
-              <el-button
-                type="primary"
-                icon="el-icon-search"
-                @click="handleOperationLogQuery"
-                >{{ $t('common:search') }}</el-button
-              >
-              <el-button
-                icon="el-icon-refresh"
-                @click="resetOperationLogQuery"
-                >{{ $t('common:reset') }}</el-button
-              >
-            </el-form-item>
-          </el-form>
-        </div>
-
-        <el-collapse
-          v-model="operationLogMaintenanceActive"
-          class="plugin-audit-maintenance"
-        >
-          <el-collapse-item name="retention">
-            <template slot="title">
-              <span class="plugin-audit-maintenance-title">{{
-                $t('pluginAdmin:messages.auditRetentionPolicy')
-              }}</span>
-              <el-tag
-                size="small"
-                type="info"
-                >{{ $t('layout:size.default') }} {{ operationLogRetentionDefaultDays }}
-                {{ $t('pluginAdmin:messages.days') }}</el-tag
-              >
-            </template>
             <el-form
               :validate-on-rule-change="false"
-              :model="operationLogRetentionForm"
+              :model="operationLogQueryParams"
               :inline="true"
-              label-width="84px"
-              class="plugin-log-toolbar"
+              label-width="68px"
+              class="plugin-query-form plugin-log-toolbar"
             >
-              <el-form-item :label="$t('file:messages.retentionDays')">
-                <el-input-number
-                  v-model="operationLogRetentionForm.retentionDays"
-                  :min="0"
-                  :max="3650"
-                  controls-position="right"
-                  style="width: 150px"
+              <el-form-item :label="$t('pluginAdmin:id')">
+                <el-input
+                  v-model="operationLogQueryParams.pluginId"
+                  :placeholder="$t('pluginAdmin:messages.enterAPluginID')"
+                  clearable
+                  @keyup.enter.native="handleOperationLogQuery"
+                />
+              </el-form-item>
+              <el-form-item :label="$t('common:actions')">
+                <el-select
+                  v-model="operationLogQueryParams.operation"
+                  :placeholder="$t('monitor:log.operationType')"
+                  clearable
+                >
+                  <el-option
+                    v-for="item in plugin_operation_type"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
+              </el-form-item>
+              <el-form-item :label="$t('common:status')">
+                <el-select
+                  v-model="operationLogQueryParams.status"
+                  :placeholder="$t('monitor:job.executionStatus')"
+                  clearable
+                >
+                  <el-option
+                    v-for="item in operationLogStatusOptions"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
+              </el-form-item>
+              <el-form-item
+                :label="$t('common:createdTime')"
+                class="plugin-audit-date-range"
+              >
+                <el-date-picker
+                  v-model="operationLogDateRange"
+                  value-format="YYYY-MM-DD"
+                  type="daterange"
+                  range-separator="-"
+                  :start-placeholder="$t('common:startDate')"
+                  :end-placeholder="$t('common:endDate')"
                 />
               </el-form-item>
               <el-form-item>
                 <el-button
-                  icon="el-icon-document-checked"
-                  :loading="operationLogRetentionLoading"
-                  @click="handleOperationLogRetentionPreview"
-                  >{{ $t('pluginAdmin:messages.previewCleanup') }}</el-button
+                  type="primary"
+                  icon="el-icon-search"
+                  @click="handleOperationLogQuery"
+                  >{{ $t('common:search') }}</el-button
                 >
                 <el-button
-                  type="danger"
-                  plain
-                  icon="el-icon-delete"
-                  :loading="operationLogRetentionLoading"
-                  @click="handleOperationLogRetentionClean"
-                  v-hasPermi="['system:plugin:edit']"
-                  >{{ $t('pluginAdmin:messages.confirmCleanup') }}</el-button
+                  icon="el-icon-refresh"
+                  @click="resetOperationLogQuery"
+                  >{{ $t('common:reset') }}</el-button
                 >
               </el-form-item>
             </el-form>
+          </div>
+
+          <el-collapse
+            v-model="operationLogMaintenanceActive"
+            class="plugin-audit-maintenance"
+          >
+            <el-collapse-item name="retention">
+              <template slot="title">
+                <span class="plugin-audit-maintenance-title">{{
+                  $t('pluginAdmin:messages.auditRetentionPolicy')
+                }}</span>
+                <el-tag
+                  size="small"
+                  type="info"
+                  >{{ $t('layout:size.default') }} {{ operationLogRetentionDefaultDays }}
+                  {{ $t('pluginAdmin:messages.days') }}</el-tag
+                >
+              </template>
+              <el-form
+                :validate-on-rule-change="false"
+                :model="operationLogRetentionForm"
+                :inline="true"
+                label-width="84px"
+                class="plugin-log-toolbar"
+              >
+                <el-form-item :label="$t('file:messages.retentionDays')">
+                  <el-input-number
+                    v-model="operationLogRetentionForm.retentionDays"
+                    :min="0"
+                    :max="3650"
+                    controls-position="right"
+                    style="width: 150px"
+                  />
+                </el-form-item>
+                <el-form-item>
+                  <el-button
+                    icon="el-icon-document-checked"
+                    :loading="operationLogRetentionLoading"
+                    @click="handleOperationLogRetentionPreview"
+                    >{{ $t('pluginAdmin:messages.previewCleanup') }}</el-button
+                  >
+                  <el-button
+                    type="danger"
+                    plain
+                    icon="el-icon-delete"
+                    :loading="operationLogRetentionLoading"
+                    @click="handleOperationLogRetentionClean"
+                    v-hasPermi="['system:plugin:edit']"
+                    >{{ $t('pluginAdmin:messages.confirmCleanup') }}</el-button
+                  >
+                </el-form-item>
+              </el-form>
+              <el-alert
+                v-if="
+                  operationLogRetentionResult &&
+                  operationLogRetentionResult.matchedCount !== undefined
+                "
+                :title="formatRetentionMessage(operationLogRetentionResult)"
+                :type="operationLogRetentionResult.deletedCount ? 'success' : 'info'"
+                show-icon
+                :closable="false"
+              />
+            </el-collapse-item>
+          </el-collapse>
+
+          <div class="plugin-audit-table">
+            <div class="plugin-audit-table-toolbar">
+              <el-row
+                :gutter="10"
+                class="plugin-audit-table-actions"
+              >
+                <el-col :span="1.5">
+                  <el-button
+                    type="warning"
+                    plain
+                    icon="el-icon-download"
+                    :loading="operationLogExportLoading"
+                    @click="handleOperationLogExport"
+                    v-hasPermi="['system:plugin:export']"
+                    >{{ $t('common:export') }}</el-button
+                  >
+                </el-col>
+              </el-row>
+              <right-toolbar
+                :showSearch.sync="operationLogShowSearch"
+                @queryTable="getOperationLogList"
+              ></right-toolbar>
+            </div>
+            <el-table
+              v-loading="operationLogLoading"
+              :data="operationLogList"
+              size="small"
+              border
+            >
+              <el-table-column
+                :label="$t('pluginAdmin:messages.logID')"
+                prop="operationId"
+                width="90"
+                align="center"
+              />
+              <el-table-column
+                :label="$t('common:actions')"
+                width="90"
+                align="center"
+              >
+                <template #default="scope">{{
+                  formatPluginOperation(scope.row.operation)
+                }}</template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:status')"
+                width="90"
+                align="center"
+              >
+                <template #default="scope">
+                  <el-tag :type="getOperationLogStatusTagType(scope.row.status)">{{
+                    getOperationLogStatusLabel(scope.row.status)
+                  }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('pluginAdmin:messages.plugin')"
+                min-width="180"
+                :show-overflow-tooltip="true"
+              >
+                <template #default="scope">{{
+                  formatPlanDependencies(scope.row.pluginIds)
+                }}</template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:success')"
+                width="70"
+                align="center"
+              >
+                <template #default="scope">{{ getSummaryCount(scope.row, 'succeeded') }}</template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:failed')"
+                width="70"
+                align="center"
+              >
+                <template #default="scope">{{ getSummaryCount(scope.row, 'failed') }}</template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:createdTime')"
+                width="170"
+                align="center"
+              >
+                <template #default="scope">{{ parseTime(scope.row.createTime) }}</template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:actions')"
+                width="70"
+                align="center"
+              >
+                <template #default="scope">
+                  <el-tooltip
+                    :content="$t('common:details')"
+                    placement="top"
+                  >
+                    <el-button
+                      type="text"
+                      icon="el-icon-view"
+                      :aria-label="$t('file:messages.auditDetails')"
+                      @click="handleOperationLogDetail(scope.row)"
+                    />
+                  </el-tooltip>
+                </template>
+              </el-table-column>
+            </el-table>
+            <pagination
+              v-show="operationLogTotal > 0"
+              :total="operationLogTotal"
+              :page.sync="operationLogQueryParams.pageNum"
+              :limit.sync="operationLogQueryParams.pageSize"
+              @pagination="getOperationLogList"
+            />
+          </div>
+
+          <div class="drawer-footer">
+            <el-button @click="operationLogOpen = false">{{ $t('common:close') }}</el-button>
+          </div>
+        </div>
+      </el-drawer>
+      <el-dialog
+        :title="$t('file:messages.auditDetails')"
+        :visible.sync="operationLogDetailOpen"
+        width="min(920px, calc(100vw - 32px))"
+        append-to-body
+      >
+        <el-descriptions
+          :column="3"
+          border
+          class="mb16"
+        >
+          <el-descriptions-item :label="$t('pluginAdmin:messages.logID')">{{
+            operationLogDetail.operationId || '-'
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('common:actions')">{{
+            formatPluginOperation(operationLogDetail.operation)
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('common:status')">{{
+            getOperationLogStatusLabel(operationLogDetail.status)
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('pluginAdmin:messages.dryRun')">{{
+            operationLogDetail.dryRun ? $t('common:yes') : $t('common:no')
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('pluginAdmin:messages.continueAfterFailure')">{{
+            operationLogDetail.continueOnError ? $t('common:yes') : $t('common:no')
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('common:createdTime')">{{
+            parseTime(operationLogDetail.createTime) || '-'
+          }}</el-descriptions-item>
+          <el-descriptions-item
+            :label="$t('pluginAdmin:messages.plugin')"
+            :span="3"
+            >{{ formatPlanDependencies(operationLogDetail.pluginIds) }}</el-descriptions-item
+          >
+          <el-descriptions-item
+            :label="$t('common:remark')"
+            :span="3"
+            >{{ operationLogDetail.remark || '-' }}</el-descriptions-item
+          >
+        </el-descriptions>
+        <el-tabs>
+          <el-tab-pane :label="$t('pluginAdmin:messages.summary')">
+            <el-descriptions
+              :column="3"
+              border
+              class="mb16"
+            >
+              <el-descriptions-item :label="$t('pluginAdmin:messages.successCount')">{{
+                getSummaryCount(operationLogDetail, 'succeeded')
+              }}</el-descriptions-item>
+              <el-descriptions-item :label="$t('pluginAdmin:messages.failureCount')">{{
+                getSummaryCount(operationLogDetail, 'failed')
+              }}</el-descriptions-item>
+              <el-descriptions-item :label="$t('pluginAdmin:messages.skippedCount')">{{
+                getSummaryCount(operationLogDetail, 'skipped')
+              }}</el-descriptions-item>
+              <el-descriptions-item
+                :label="$t('pluginAdmin:messages.configurationChanges')"
+                :span="3"
+              >
+                {{ formatPlanDependencies(getSummaryChangedKeys(operationLogDetail)) }}
+              </el-descriptions-item>
+              <el-descriptions-item
+                :label="$t('pluginAdmin:messages.failureSuggestions')"
+                :span="3"
+              >
+                {{ operationLogDetail.failedSuggestion || $t('pluginAdmin:messages.none') }}
+              </el-descriptions-item>
+              <el-descriptions-item
+                :label="$t('pluginAdmin:messages.failedStep')"
+                :span="3"
+              >
+                {{ getOperationFailedStep(operationLogDetail) }}
+              </el-descriptions-item>
+            </el-descriptions>
+          </el-tab-pane>
+          <el-tab-pane :label="$t('pluginAdmin:messages.checkResults')">
+            <el-table
+              :data="operationLogDetail.validationItems || []"
+              size="small"
+              border
+              :empty-text="$t('pluginAdmin:messages.noCheckResults')"
+            >
+              <el-table-column
+                :label="$t('pluginAdmin:messages.category')"
+                prop="category"
+                width="120"
+                align="center"
+              />
+              <el-table-column
+                :label="$t('common:level')"
+                width="90"
+                align="center"
+              >
+                <template #default="scope">
+                  <el-tag :type="getValidationLevelTagType(scope.row.level)">{{
+                    getValidationLevelLabel(scope.row.level)
+                  }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:type')"
+                prop="kind"
+                width="180"
+                :show-overflow-tooltip="true"
+              />
+              <el-table-column
+                :label="$t('pluginAdmin:messages.object')"
+                prop="value"
+                min-width="180"
+                :show-overflow-tooltip="true"
+              />
+              <el-table-column
+                :label="$t('common:description')"
+                prop="message"
+                min-width="220"
+                :show-overflow-tooltip="true"
+              />
+            </el-table>
+          </el-tab-pane>
+          <el-tab-pane :label="$t('pluginAdmin:messages.actionPlan')">
+            <el-table
+              :data="operationLogDetail.actionItems || []"
+              size="small"
+              border
+              :empty-text="$t('pluginAdmin:messages.noActionPlan')"
+            >
+              <el-table-column
+                :label="$t('pluginAdmin:messages.action')"
+                prop="label"
+                min-width="180"
+                :show-overflow-tooltip="true"
+              />
+              <el-table-column
+                :label="$t('common:enable')"
+                width="80"
+                align="center"
+              >
+                <template #default="scope">
+                  <el-tag :type="scope.row.enabled ? 'success' : 'info'">{{
+                    scope.row.enabled ? $t('common:yes') : $t('common:no')
+                  }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:count')"
+                prop="count"
+                width="80"
+                align="center"
+              >
+                <template #default="scope">{{ formatNullable(scope.row.count) }}</template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:status')"
+                min-width="160"
+                :show-overflow-tooltip="true"
+              >
+                <template #default="scope">{{ formatActionPlanState(scope.row) }}</template>
+              </el-table-column>
+            </el-table>
+          </el-tab-pane>
+          <el-tab-pane :label="$t('pluginAdmin:messages.dependencyPlan')">
+            <el-table
+              :data="operationLogDetail.planItems || []"
+              size="small"
+              border
+              :empty-text="$t('pluginAdmin:messages.noDependencyPlan')"
+            >
+              <el-table-column
+                :label="$t('pluginAdmin:id')"
+                prop="pluginId"
+                width="150"
+                :show-overflow-tooltip="true"
+              />
+              <el-table-column
+                :label="$t('pluginAdmin:messages.version')"
+                prop="version"
+                width="110"
+                align="center"
+              />
+              <el-table-column
+                :label="$t('pluginAdmin:messages.ready')"
+                width="90"
+                align="center"
+              >
+                <template #default="scope">
+                  <el-tag :type="getPlanReadyTagType(scope.row.ready)">{{
+                    scope.row.ready ? $t('common:yes') : $t('common:no')
+                  }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('pluginAdmin:dependencies')"
+                min-width="200"
+                :show-overflow-tooltip="true"
+              >
+                <template #default="scope">{{
+                  formatPlanDependencies(scope.row.dependencies)
+                }}</template>
+              </el-table-column>
+            </el-table>
+          </el-tab-pane>
+          <el-tab-pane :label="$t('monitor:job.history')">
+            <el-table
+              :data="getExecutedResults(operationLogDetail)"
+              size="small"
+              border
+              :empty-text="$t('pluginAdmin:messages.noExecutionRecords')"
+            >
+              <el-table-column
+                :label="$t('pluginAdmin:id')"
+                prop="pluginId"
+                width="140"
+                :show-overflow-tooltip="true"
+              />
+              <el-table-column
+                :label="$t('common:actions')"
+                width="90"
+                align="center"
+              >
+                <template #default="scope">{{
+                  formatPluginOperation(scope.row.operation)
+                }}</template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:status')"
+                width="90"
+                align="center"
+              >
+                <template #default="scope">
+                  <el-tag :type="scope.row.ok ? 'success' : 'danger'">{{
+                    scope.row.status || '-'
+                  }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('monitor:job.duration')"
+                prop="durationMs"
+                width="90"
+                align="center"
+              >
+                <template #default="scope">{{ formatNullable(scope.row.durationMs) }}ms</template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('pluginAdmin:messages.failedStep')"
+                prop="failedStep"
+                width="150"
+                :show-overflow-tooltip="true"
+              >
+                <template #default="scope">{{ getExecutedFailedStep(scope.row) }}</template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:description')"
+                prop="message"
+                min-width="220"
+                :show-overflow-tooltip="true"
+              />
+              <el-table-column
+                :label="$t('common:suggestion')"
+                prop="suggestion"
+                min-width="260"
+                :show-overflow-tooltip="true"
+              />
+            </el-table>
+          </el-tab-pane>
+          <el-tab-pane :label="$t('pluginAdmin:messages.configurationChanges')">
+            <el-table
+              :data="operationLogDetail.configChanges || []"
+              size="small"
+              border
+              :empty-text="$t('pluginAdmin:messages.noConfigurationChanges')"
+            >
+              <el-table-column
+                :label="$t('pluginAdmin:messages.configurationKey')"
+                prop="key"
+                width="180"
+                :show-overflow-tooltip="true"
+              />
+              <el-table-column
+                :label="$t('common:name')"
+                prop="label"
+                width="160"
+                :show-overflow-tooltip="true"
+              />
+              <el-table-column
+                :label="$t('pluginAdmin:messages.sensitive')"
+                width="80"
+                align="center"
+              >
+                <template #default="scope">
+                  <el-tag :type="scope.row.secret ? 'warning' : 'info'">{{
+                    scope.row.secret ? $t('common:yes') : $t('common:no')
+                  }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('pluginAdmin:messages.before')"
+                prop="before"
+                min-width="180"
+                :show-overflow-tooltip="true"
+              />
+              <el-table-column
+                :label="$t('pluginAdmin:messages.after')"
+                prop="after"
+                min-width="180"
+                :show-overflow-tooltip="true"
+              />
+            </el-table>
+          </el-tab-pane>
+          <el-tab-pane :label="$t('pluginAdmin:messages.rawResult')">
+            <el-input
+              :value="formatJson(operationLogDetail.result)"
+              type="textarea"
+              :rows="14"
+              readonly
+            />
+          </el-tab-pane>
+        </el-tabs>
+        <div
+          slot="footer"
+          class="dialog-footer"
+        >
+          <el-button @click="operationLogDetailOpen = false">{{ $t('common:close') }}</el-button>
+        </div>
+      </el-dialog>
+      <plugin-config-dialog
+        :visible.sync="configOpen"
+        :title="configTitle"
+        :items="configItems"
+        :plugin-id="configPluginId"
+        :refresh-key="configStatusRevision"
+        :loading="configLoading"
+        :format-config-default-value="formatConfigDefaultValue"
+        :format-config-constraint="formatConfigConstraint"
+        @submit="submitConfig"
+      />
+      <el-dialog
+        :title="actionTitle"
+        :visible.sync="actionOpen"
+        width="min(860px, calc(100vw - 32px))"
+        append-to-body
+      >
+        <el-alert
+          v-if="actionResult.message"
+          :title="actionResult.message"
+          :type="actionResult.ok ? 'success' : 'warning'"
+          show-icon
+          :closable="false"
+          class="mb16"
+        />
+        <el-descriptions
+          :column="3"
+          border
+          class="mb16"
+        >
+          <el-descriptions-item :label="$t('pluginAdmin:id')">{{
+            actionResult.pluginId || '-'
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('pluginAdmin:messages.dependencyCheck')">{{
+            formatBoolean(actionResult.dependencyOk)
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('pluginAdmin:messages.structureCheck')">{{
+            formatBoolean(actionResult.structureOk)
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('pluginAdmin:menuConflict')">{{
+            formatBoolean(actionResult.menuConflictOk)
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('pluginAdmin:messages.dryRunMode')">{{
+            actionResult.dryRun ? $t('common:yes') : $t('common:no')
+          }}</el-descriptions-item>
+          <el-descriptions-item :label="$t('pluginAdmin:messages.upgradeRequired')">{{
+            formatBoolean(actionResult.needsUpgrade)
+          }}</el-descriptions-item>
+        </el-descriptions>
+
+        <el-tabs>
+          <el-tab-pane
+            v-if="actionError"
+            :label="$t('pluginAdmin:messages.errorDetails')"
+          >
             <el-alert
-              v-if="
-                operationLogRetentionResult &&
-                operationLogRetentionResult.matchedCount !== undefined
-              "
-              :title="formatRetentionMessage(operationLogRetentionResult)"
-              :type="operationLogRetentionResult.deletedCount ? 'success' : 'info'"
+              :title="actionError.message || $t('pluginAdmin:messages.pluginOperationFailed')"
+              type="error"
               show-icon
               :closable="false"
+              class="mb16"
             />
-          </el-collapse-item>
-        </el-collapse>
+            <el-descriptions
+              :column="2"
+              border
+              class="mb16"
+            >
+              <el-descriptions-item :label="$t('pluginAdmin:id')">{{
+                actionResult.pluginId || pendingAction.pluginId || '-'
+              }}</el-descriptions-item>
+              <el-descriptions-item :label="$t('common:actions')">{{
+                actionResult.operation
+                  ? formatPluginOperation(actionResult.operation)
+                  : pendingAction.label || '-'
+              }}</el-descriptions-item>
+              <el-descriptions-item :label="$t('pluginAdmin:messages.failedStep')">{{
+                actionResult.failedStep || actionError.failedStep || '-'
+              }}</el-descriptions-item>
+              <el-descriptions-item
+                v-if="actionResult.migrationRecovery"
+                :label="$t('pluginAdmin:dialog.migration')"
+              >
+                {{ actionResult.migrationRecovery.migrationPath || '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item
+                v-if="actionResult.migrationRecovery"
+                :label="$t('pluginAdmin:messages.migrationStatus')"
+              >
+                {{ actionResult.migrationRecovery.status || '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item
+                :label="$t('common:suggestion')"
+                :span="2"
+                >{{
+                  actionError.suggestion ||
+                  $t('pluginAdmin:expression.reviewBackendLogsOrRunTheChecksAgain')
+                }}</el-descriptions-item
+              >
+            </el-descriptions>
+            <el-input
+              :value="formatJson(actionError.raw)"
+              type="textarea"
+              :rows="10"
+              readonly
+            />
+          </el-tab-pane>
+          <el-tab-pane :label="$t('pluginAdmin:messages.actionPlan')">
+            <el-table
+              :data="actionResult.actions || []"
+              size="small"
+              border
+              :empty-text="$t('pluginAdmin:messages.noActionPlan')"
+            >
+              <el-table-column
+                :label="$t('pluginAdmin:messages.action')"
+                prop="label"
+                min-width="180"
+                :show-overflow-tooltip="true"
+              />
+              <el-table-column
+                :label="$t('common:enable')"
+                width="80"
+                align="center"
+              >
+                <template #default="scope">
+                  <el-tag :type="scope.row.enabled ? 'success' : 'info'">{{
+                    scope.row.enabled ? $t('common:yes') : $t('common:no')
+                  }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:status')"
+                width="90"
+                align="center"
+              >
+                <template #default="scope">
+                  <el-tag
+                    v-if="scope.row.ok !== undefined"
+                    :type="scope.row.ok ? 'success' : 'danger'"
+                  >
+                    {{
+                      scope.row.ok
+                        ? $t('pluginAdmin:messages.passed')
+                        : $t('pluginAdmin:interface.error')
+                    }}
+                  </el-tag>
+                  <span v-else>-</span>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:count')"
+                prop="count"
+                width="80"
+                align="center"
+              >
+                <template #default="scope">{{ formatNullable(scope.row.count) }}</template>
+              </el-table-column>
+            </el-table>
+          </el-tab-pane>
+          <el-tab-pane :label="$t('pluginAdmin:dependencies')">
+            <el-table
+              :data="actionResult.dependencies || []"
+              size="small"
+              border
+              :empty-text="$t('pluginAdmin:messages.noDependencyDeclarations')"
+            >
+              <el-table-column
+                :label="$t('common:level')"
+                width="90"
+                align="center"
+              >
+                <template #default="scope">
+                  <el-tag :type="getValidationLevelTagType(scope.row.level)">
+                    {{ getValidationLevelLabel(scope.row.level) }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:type')"
+                prop="kind"
+                width="90"
+                align="center"
+              />
+              <el-table-column
+                :label="$t('pluginAdmin:dependencies')"
+                prop="requirement"
+                min-width="180"
+                :show-overflow-tooltip="true"
+              />
+              <el-table-column
+                :label="$t('pluginAdmin:messages.installed')"
+                width="90"
+                align="center"
+              >
+                <template #default="scope">
+                  <el-tag :type="getDependencyTagType(scope.row)">{{
+                    formatDependencyInstalled(scope.row)
+                  }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('pluginAdmin:messages.versionRequirementMet')"
+                width="100"
+                align="center"
+              >
+                <template #default="scope">
+                  <el-tag :type="getDependencyTagType(scope.row)">{{
+                    formatDependencyVersionSatisfied(scope.row)
+                  }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:description')"
+                prop="message"
+                min-width="220"
+                :show-overflow-tooltip="true"
+              />
+            </el-table>
+          </el-tab-pane>
+          <el-tab-pane :label="$t('pluginAdmin:messages.manifestNotices')">
+            <el-table
+              :data="actionResult.manifestIssues || []"
+              size="small"
+              border
+              :empty-text="$t('pluginAdmin:messages.noManifestNotices')"
+            >
+              <el-table-column
+                :label="$t('common:level')"
+                width="90"
+                align="center"
+              >
+                <template #default="scope">
+                  <el-tag :type="getValidationLevelTagType(scope.row.level)">
+                    {{ getValidationLevelLabel(scope.row.level) }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:type')"
+                prop="kind"
+                width="170"
+                align="center"
+              />
+              <el-table-column
+                :label="$t('pluginAdmin:messages.path')"
+                prop="path"
+                min-width="220"
+                :show-overflow-tooltip="true"
+              />
+              <el-table-column
+                :label="$t('common:description')"
+                prop="message"
+                min-width="240"
+                :show-overflow-tooltip="true"
+              />
+              <el-table-column
+                :label="$t('common:suggestion')"
+                prop="suggestion"
+                min-width="240"
+                :show-overflow-tooltip="true"
+              />
+            </el-table>
+          </el-tab-pane>
+          <el-tab-pane :label="$t('pluginAdmin:messages.structureErrors')">
+            <el-table
+              :data="actionResult.structureErrors || []"
+              size="small"
+              border
+              :empty-text="$t('pluginAdmin:messages.noStructureErrors')"
+            >
+              <el-table-column
+                :label="$t('common:level')"
+                width="90"
+                align="center"
+              >
+                <template #default="scope">
+                  <el-tag :type="getValidationLevelTagType(scope.row.level)">
+                    {{ getValidationLevelLabel(scope.row.level) }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:type')"
+                prop="kind"
+                width="120"
+                align="center"
+              />
+              <el-table-column
+                :label="$t('pluginAdmin:messages.path')"
+                prop="path"
+                min-width="220"
+                :show-overflow-tooltip="true"
+              />
+              <el-table-column
+                :label="$t('common:description')"
+                prop="message"
+                min-width="240"
+                :show-overflow-tooltip="true"
+              />
+            </el-table>
+          </el-tab-pane>
+          <el-tab-pane :label="$t('pluginAdmin:menuConflict')">
+            <el-table
+              :data="actionResult.menuConflicts || []"
+              size="small"
+              border
+              :empty-text="$t('pluginAdmin:messages.noMenuConflicts')"
+            >
+              <el-table-column
+                :label="$t('common:level')"
+                width="90"
+                align="center"
+              >
+                <template #default="scope">
+                  <el-tag :type="getValidationLevelTagType(scope.row.level)">
+                    {{ getValidationLevelLabel(scope.row.level) }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="$t('common:type')"
+                prop="kind"
+                width="150"
+                align="center"
+              />
+              <el-table-column
+                :label="$t('pluginAdmin:messages.conflictingValue')"
+                prop="value"
+                min-width="160"
+                :show-overflow-tooltip="true"
+              />
+              <el-table-column
+                :label="$t('common:description')"
+                prop="message"
+                min-width="280"
+                :show-overflow-tooltip="true"
+              />
+            </el-table>
+          </el-tab-pane>
+        </el-tabs>
 
-        <div class="plugin-audit-table">
-          <div class="plugin-audit-table-toolbar">
-            <el-row
-              :gutter="10"
-              class="plugin-audit-table-actions"
-            >
-              <el-col :span="1.5">
-                <el-button
-                  type="warning"
-                  plain
-                  icon="el-icon-download"
-                  :loading="operationLogExportLoading"
-                  @click="handleOperationLogExport"
-                  v-hasPermi="['system:plugin:export']"
-                  >{{ $t('common:export') }}</el-button
-                >
-              </el-col>
-            </el-row>
-            <right-toolbar
-              :showSearch.sync="operationLogShowSearch"
-              @queryTable="getOperationLogList"
-            ></right-toolbar>
-          </div>
-          <el-table
-            v-loading="operationLogLoading"
-            :data="operationLogList"
-            size="small"
-            border
+        <div
+          slot="footer"
+          class="dialog-footer"
+        >
+          <el-button
+            v-if="pendingAction.type && pendingAction.type !== 'purge'"
+            type="primary"
+            :loading="actionLoading"
+            @click="handleExecutePendingAction"
+            v-hasPermi="['system:plugin:edit']"
+            >{{ $t('pluginAdmin:messages.execute') }}{{ pendingAction.label }}</el-button
           >
-            <el-table-column
-              :label="$t('pluginAdmin:messages.logID')"
-              prop="operationId"
-              width="90"
-              align="center"
-            />
-            <el-table-column
-              :label="$t('common:actions')"
-              width="90"
-              align="center"
-            >
-              <template #default="scope">{{ formatPluginOperation(scope.row.operation) }}</template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:status')"
-              width="90"
-              align="center"
-            >
-              <template #default="scope">
-                <el-tag :type="getOperationLogStatusTagType(scope.row.status)">{{
-                  getOperationLogStatusLabel(scope.row.status)
-                }}</el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('pluginAdmin:messages.plugin')"
-              min-width="180"
-              :show-overflow-tooltip="true"
-            >
-              <template #default="scope">{{
-                formatPlanDependencies(scope.row.pluginIds)
-              }}</template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:success')"
-              width="70"
-              align="center"
-            >
-              <template #default="scope">{{ getSummaryCount(scope.row, 'succeeded') }}</template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:failed')"
-              width="70"
-              align="center"
-            >
-              <template #default="scope">{{ getSummaryCount(scope.row, 'failed') }}</template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:createdTime')"
-              width="170"
-              align="center"
-            >
-              <template #default="scope">{{ parseTime(scope.row.createTime) }}</template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:actions')"
-              width="70"
-              align="center"
-            >
-              <template #default="scope">
-                <el-tooltip
-                  :content="$t('common:details')"
-                  placement="top"
-                >
-                  <el-button
-                    type="text"
-                    icon="el-icon-view"
-                    :aria-label="$t('file:messages.auditDetails')"
-                    @click="handleOperationLogDetail(scope.row)"
-                  />
-                </el-tooltip>
-              </template>
-            </el-table-column>
-          </el-table>
-          <pagination
-            v-show="operationLogTotal > 0"
-            :total="operationLogTotal"
-            :page.sync="operationLogQueryParams.pageNum"
-            :limit.sync="operationLogQueryParams.pageSize"
-            @pagination="getOperationLogList"
-          />
+          <el-button
+            v-if="pendingAction.type === 'purge'"
+            type="danger"
+            :loading="actionLoading"
+            @click="handleExecutePendingAction"
+            v-hasPermi="['system:plugin:remove']"
+            >{{ $t('pluginAdmin:messages.execute') }}{{ pendingAction.label }}</el-button
+          >
+          <el-button @click="actionOpen = false">{{ $t('common:close') }}</el-button>
         </div>
-
-        <div class="drawer-footer">
-          <el-button @click="operationLogOpen = false">{{ $t('common:close') }}</el-button>
-        </div>
-      </div>
-    </el-drawer>
-
-    <el-dialog
-      :title="$t('file:messages.auditDetails')"
-      :visible.sync="operationLogDetailOpen"
-      width="min(920px, calc(100vw - 32px))"
-      append-to-body
-    >
-      <el-descriptions
-        :column="3"
-        border
-        class="mb16"
-      >
-        <el-descriptions-item :label="$t('pluginAdmin:messages.logID')">{{
-          operationLogDetail.operationId || '-'
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('common:actions')">{{
-          formatPluginOperation(operationLogDetail.operation)
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('common:status')">{{
-          getOperationLogStatusLabel(operationLogDetail.status)
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('pluginAdmin:messages.dryRun')">{{
-          operationLogDetail.dryRun ? $t('common:yes') : $t('common:no')
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('pluginAdmin:messages.continueAfterFailure')">{{
-          operationLogDetail.continueOnError ? $t('common:yes') : $t('common:no')
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('common:createdTime')">{{
-          parseTime(operationLogDetail.createTime) || '-'
-        }}</el-descriptions-item>
-        <el-descriptions-item
-          :label="$t('pluginAdmin:messages.plugin')"
-          :span="3"
-          >{{ formatPlanDependencies(operationLogDetail.pluginIds) }}</el-descriptions-item
-        >
-        <el-descriptions-item
-          :label="$t('common:remark')"
-          :span="3"
-          >{{ operationLogDetail.remark || '-' }}</el-descriptions-item
-        >
-      </el-descriptions>
-      <el-tabs>
-        <el-tab-pane :label="$t('pluginAdmin:messages.summary')">
-          <el-descriptions
-            :column="3"
-            border
-            class="mb16"
-          >
-            <el-descriptions-item :label="$t('pluginAdmin:messages.successCount')">{{
-              getSummaryCount(operationLogDetail, 'succeeded')
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="$t('pluginAdmin:messages.failureCount')">{{
-              getSummaryCount(operationLogDetail, 'failed')
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="$t('pluginAdmin:messages.skippedCount')">{{
-              getSummaryCount(operationLogDetail, 'skipped')
-            }}</el-descriptions-item>
-            <el-descriptions-item
-              :label="$t('pluginAdmin:messages.configurationChanges')"
-              :span="3"
-            >
-              {{ formatPlanDependencies(getSummaryChangedKeys(operationLogDetail)) }}
-            </el-descriptions-item>
-            <el-descriptions-item
-              :label="$t('pluginAdmin:messages.failureSuggestions')"
-              :span="3"
-            >
-              {{ operationLogDetail.failedSuggestion || $t('pluginAdmin:messages.none') }}
-            </el-descriptions-item>
-            <el-descriptions-item
-              :label="$t('pluginAdmin:messages.failedStep')"
-              :span="3"
-            >
-              {{ getOperationFailedStep(operationLogDetail) }}
-            </el-descriptions-item>
-          </el-descriptions>
-        </el-tab-pane>
-        <el-tab-pane :label="$t('pluginAdmin:messages.checkResults')">
-          <el-table
-            :data="operationLogDetail.validationItems || []"
-            size="small"
-            border
-            :empty-text="$t('pluginAdmin:messages.noCheckResults')"
-          >
-            <el-table-column
-              :label="$t('pluginAdmin:messages.category')"
-              prop="category"
-              width="120"
-              align="center"
-            />
-            <el-table-column
-              :label="$t('common:level')"
-              width="90"
-              align="center"
-            >
-              <template #default="scope">
-                <el-tag :type="getValidationLevelTagType(scope.row.level)">{{
-                  getValidationLevelLabel(scope.row.level)
-                }}</el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:type')"
-              prop="kind"
-              width="180"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              :label="$t('pluginAdmin:messages.object')"
-              prop="value"
-              min-width="180"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              :label="$t('common:description')"
-              prop="message"
-              min-width="220"
-              :show-overflow-tooltip="true"
-            />
-          </el-table>
-        </el-tab-pane>
-        <el-tab-pane :label="$t('pluginAdmin:messages.actionPlan')">
-          <el-table
-            :data="operationLogDetail.actionItems || []"
-            size="small"
-            border
-            :empty-text="$t('pluginAdmin:messages.noActionPlan')"
-          >
-            <el-table-column
-              :label="$t('pluginAdmin:messages.action')"
-              prop="label"
-              min-width="180"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              :label="$t('common:enable')"
-              width="80"
-              align="center"
-            >
-              <template #default="scope">
-                <el-tag :type="scope.row.enabled ? 'success' : 'info'">{{
-                  scope.row.enabled ? $t('common:yes') : $t('common:no')
-                }}</el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:count')"
-              prop="count"
-              width="80"
-              align="center"
-            >
-              <template #default="scope">{{ formatNullable(scope.row.count) }}</template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:status')"
-              min-width="160"
-              :show-overflow-tooltip="true"
-            >
-              <template #default="scope">{{ formatActionPlanState(scope.row) }}</template>
-            </el-table-column>
-          </el-table>
-        </el-tab-pane>
-        <el-tab-pane :label="$t('pluginAdmin:messages.dependencyPlan')">
-          <el-table
-            :data="operationLogDetail.planItems || []"
-            size="small"
-            border
-            :empty-text="$t('pluginAdmin:messages.noDependencyPlan')"
-          >
-            <el-table-column
-              :label="$t('pluginAdmin:id')"
-              prop="pluginId"
-              width="150"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              :label="$t('pluginAdmin:messages.version')"
-              prop="version"
-              width="110"
-              align="center"
-            />
-            <el-table-column
-              :label="$t('pluginAdmin:messages.ready')"
-              width="90"
-              align="center"
-            >
-              <template #default="scope">
-                <el-tag :type="getPlanReadyTagType(scope.row.ready)">{{
-                  scope.row.ready ? $t('common:yes') : $t('common:no')
-                }}</el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('pluginAdmin:dependencies')"
-              min-width="200"
-              :show-overflow-tooltip="true"
-            >
-              <template #default="scope">{{
-                formatPlanDependencies(scope.row.dependencies)
-              }}</template>
-            </el-table-column>
-          </el-table>
-        </el-tab-pane>
-        <el-tab-pane :label="$t('monitor:job.history')">
-          <el-table
-            :data="getExecutedResults(operationLogDetail)"
-            size="small"
-            border
-            :empty-text="$t('pluginAdmin:messages.noExecutionRecords')"
-          >
-            <el-table-column
-              :label="$t('pluginAdmin:id')"
-              prop="pluginId"
-              width="140"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              :label="$t('common:actions')"
-              width="90"
-              align="center"
-            >
-              <template #default="scope">{{ formatPluginOperation(scope.row.operation) }}</template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:status')"
-              width="90"
-              align="center"
-            >
-              <template #default="scope">
-                <el-tag :type="scope.row.ok ? 'success' : 'danger'">{{
-                  scope.row.status || '-'
-                }}</el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('monitor:job.duration')"
-              prop="durationMs"
-              width="90"
-              align="center"
-            >
-              <template #default="scope">{{ formatNullable(scope.row.durationMs) }}ms</template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('pluginAdmin:messages.failedStep')"
-              prop="failedStep"
-              width="150"
-              :show-overflow-tooltip="true"
-            >
-              <template #default="scope">{{ getExecutedFailedStep(scope.row) }}</template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:description')"
-              prop="message"
-              min-width="220"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              :label="$t('common:suggestion')"
-              prop="suggestion"
-              min-width="260"
-              :show-overflow-tooltip="true"
-            />
-          </el-table>
-        </el-tab-pane>
-        <el-tab-pane :label="$t('pluginAdmin:messages.configurationChanges')">
-          <el-table
-            :data="operationLogDetail.configChanges || []"
-            size="small"
-            border
-            :empty-text="$t('pluginAdmin:messages.noConfigurationChanges')"
-          >
-            <el-table-column
-              :label="$t('pluginAdmin:messages.configurationKey')"
-              prop="key"
-              width="180"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              :label="$t('common:name')"
-              prop="label"
-              width="160"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              :label="$t('pluginAdmin:messages.sensitive')"
-              width="80"
-              align="center"
-            >
-              <template #default="scope">
-                <el-tag :type="scope.row.secret ? 'warning' : 'info'">{{
-                  scope.row.secret ? $t('common:yes') : $t('common:no')
-                }}</el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('pluginAdmin:messages.before')"
-              prop="before"
-              min-width="180"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              :label="$t('pluginAdmin:messages.after')"
-              prop="after"
-              min-width="180"
-              :show-overflow-tooltip="true"
-            />
-          </el-table>
-        </el-tab-pane>
-        <el-tab-pane :label="$t('pluginAdmin:messages.rawResult')">
-          <el-input
-            :value="formatJson(operationLogDetail.result)"
-            type="textarea"
-            :rows="14"
-            readonly
-          />
-        </el-tab-pane>
-      </el-tabs>
-      <div
-        slot="footer"
-        class="dialog-footer"
-      >
-        <el-button @click="operationLogDetailOpen = false">{{ $t('common:close') }}</el-button>
-      </div>
-    </el-dialog>
-
-    <plugin-config-dialog
-      :visible.sync="configOpen"
-      :title="configTitle"
-      :items="configItems"
-      :plugin-id="configPluginId"
-      :refresh-key="configStatusRevision"
-      :loading="configLoading"
-      :format-config-default-value="formatConfigDefaultValue"
-      :format-config-constraint="formatConfigConstraint"
-      @submit="submitConfig"
-    />
-
-    <el-dialog
-      :title="actionTitle"
-      :visible.sync="actionOpen"
-      width="min(860px, calc(100vw - 32px))"
-      append-to-body
-    >
-      <el-alert
-        v-if="actionResult.message"
-        :title="actionResult.message"
-        :type="actionResult.ok ? 'success' : 'warning'"
-        show-icon
-        :closable="false"
-        class="mb16"
-      />
-      <el-descriptions
-        :column="3"
-        border
-        class="mb16"
-      >
-        <el-descriptions-item :label="$t('pluginAdmin:id')">{{
-          actionResult.pluginId || '-'
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('pluginAdmin:messages.dependencyCheck')">{{
-          formatBoolean(actionResult.dependencyOk)
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('pluginAdmin:messages.structureCheck')">{{
-          formatBoolean(actionResult.structureOk)
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('pluginAdmin:menuConflict')">{{
-          formatBoolean(actionResult.menuConflictOk)
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('pluginAdmin:messages.dryRunMode')">{{
-          actionResult.dryRun ? $t('common:yes') : $t('common:no')
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('pluginAdmin:messages.upgradeRequired')">{{
-          formatBoolean(actionResult.needsUpgrade)
-        }}</el-descriptions-item>
-      </el-descriptions>
-
-      <el-tabs>
-        <el-tab-pane
-          v-if="actionError"
-          :label="$t('pluginAdmin:messages.errorDetails')"
-        >
-          <el-alert
-            :title="actionError.message || $t('pluginAdmin:messages.pluginOperationFailed')"
-            type="error"
-            show-icon
-            :closable="false"
-            class="mb16"
-          />
-          <el-descriptions
-            :column="2"
-            border
-            class="mb16"
-          >
-            <el-descriptions-item :label="$t('pluginAdmin:id')">{{
-              actionResult.pluginId || pendingAction.pluginId || '-'
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="$t('common:actions')">{{
-              actionResult.operation
-                ? formatPluginOperation(actionResult.operation)
-                : pendingAction.label || '-'
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="$t('pluginAdmin:messages.failedStep')">{{
-              actionResult.failedStep || actionError.failedStep || '-'
-            }}</el-descriptions-item>
-            <el-descriptions-item
-              v-if="actionResult.migrationRecovery"
-              :label="$t('pluginAdmin:dialog.migration')"
-            >
-              {{ actionResult.migrationRecovery.migrationPath || '-' }}
-            </el-descriptions-item>
-            <el-descriptions-item
-              v-if="actionResult.migrationRecovery"
-              :label="$t('pluginAdmin:messages.migrationStatus')"
-            >
-              {{ actionResult.migrationRecovery.status || '-' }}
-            </el-descriptions-item>
-            <el-descriptions-item
-              :label="$t('common:suggestion')"
-              :span="2"
-              >{{
-                actionError.suggestion ||
-                $t('pluginAdmin:expression.reviewBackendLogsOrRunTheChecksAgain')
-              }}</el-descriptions-item
-            >
-          </el-descriptions>
-          <el-input
-            :value="formatJson(actionError.raw)"
-            type="textarea"
-            :rows="10"
-            readonly
-          />
-        </el-tab-pane>
-        <el-tab-pane :label="$t('pluginAdmin:messages.actionPlan')">
-          <el-table
-            :data="actionResult.actions || []"
-            size="small"
-            border
-            :empty-text="$t('pluginAdmin:messages.noActionPlan')"
-          >
-            <el-table-column
-              :label="$t('pluginAdmin:messages.action')"
-              prop="label"
-              min-width="180"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              :label="$t('common:enable')"
-              width="80"
-              align="center"
-            >
-              <template #default="scope">
-                <el-tag :type="scope.row.enabled ? 'success' : 'info'">{{
-                  scope.row.enabled ? $t('common:yes') : $t('common:no')
-                }}</el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:status')"
-              width="90"
-              align="center"
-            >
-              <template #default="scope">
-                <el-tag
-                  v-if="scope.row.ok !== undefined"
-                  :type="scope.row.ok ? 'success' : 'danger'"
-                >
-                  {{
-                    scope.row.ok
-                      ? $t('pluginAdmin:messages.passed')
-                      : $t('pluginAdmin:interface.error')
-                  }}
-                </el-tag>
-                <span v-else>-</span>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:count')"
-              prop="count"
-              width="80"
-              align="center"
-            >
-              <template #default="scope">{{ formatNullable(scope.row.count) }}</template>
-            </el-table-column>
-          </el-table>
-        </el-tab-pane>
-        <el-tab-pane :label="$t('pluginAdmin:dependencies')">
-          <el-table
-            :data="actionResult.dependencies || []"
-            size="small"
-            border
-            :empty-text="$t('pluginAdmin:messages.noDependencyDeclarations')"
-          >
-            <el-table-column
-              :label="$t('common:level')"
-              width="90"
-              align="center"
-            >
-              <template #default="scope">
-                <el-tag :type="getValidationLevelTagType(scope.row.level)">
-                  {{ getValidationLevelLabel(scope.row.level) }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:type')"
-              prop="kind"
-              width="90"
-              align="center"
-            />
-            <el-table-column
-              :label="$t('pluginAdmin:dependencies')"
-              prop="requirement"
-              min-width="180"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              :label="$t('pluginAdmin:messages.installed')"
-              width="90"
-              align="center"
-            >
-              <template #default="scope">
-                <el-tag :type="getDependencyTagType(scope.row)">{{
-                  formatDependencyInstalled(scope.row)
-                }}</el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('pluginAdmin:messages.versionRequirementMet')"
-              width="100"
-              align="center"
-            >
-              <template #default="scope">
-                <el-tag :type="getDependencyTagType(scope.row)">{{
-                  formatDependencyVersionSatisfied(scope.row)
-                }}</el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:description')"
-              prop="message"
-              min-width="220"
-              :show-overflow-tooltip="true"
-            />
-          </el-table>
-        </el-tab-pane>
-        <el-tab-pane :label="$t('pluginAdmin:messages.manifestNotices')">
-          <el-table
-            :data="actionResult.manifestIssues || []"
-            size="small"
-            border
-            :empty-text="$t('pluginAdmin:messages.noManifestNotices')"
-          >
-            <el-table-column
-              :label="$t('common:level')"
-              width="90"
-              align="center"
-            >
-              <template #default="scope">
-                <el-tag :type="getValidationLevelTagType(scope.row.level)">
-                  {{ getValidationLevelLabel(scope.row.level) }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:type')"
-              prop="kind"
-              width="170"
-              align="center"
-            />
-            <el-table-column
-              :label="$t('pluginAdmin:messages.path')"
-              prop="path"
-              min-width="220"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              :label="$t('common:description')"
-              prop="message"
-              min-width="240"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              :label="$t('common:suggestion')"
-              prop="suggestion"
-              min-width="240"
-              :show-overflow-tooltip="true"
-            />
-          </el-table>
-        </el-tab-pane>
-        <el-tab-pane :label="$t('pluginAdmin:messages.structureErrors')">
-          <el-table
-            :data="actionResult.structureErrors || []"
-            size="small"
-            border
-            :empty-text="$t('pluginAdmin:messages.noStructureErrors')"
-          >
-            <el-table-column
-              :label="$t('common:level')"
-              width="90"
-              align="center"
-            >
-              <template #default="scope">
-                <el-tag :type="getValidationLevelTagType(scope.row.level)">
-                  {{ getValidationLevelLabel(scope.row.level) }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:type')"
-              prop="kind"
-              width="120"
-              align="center"
-            />
-            <el-table-column
-              :label="$t('pluginAdmin:messages.path')"
-              prop="path"
-              min-width="220"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              :label="$t('common:description')"
-              prop="message"
-              min-width="240"
-              :show-overflow-tooltip="true"
-            />
-          </el-table>
-        </el-tab-pane>
-        <el-tab-pane :label="$t('pluginAdmin:menuConflict')">
-          <el-table
-            :data="actionResult.menuConflicts || []"
-            size="small"
-            border
-            :empty-text="$t('pluginAdmin:messages.noMenuConflicts')"
-          >
-            <el-table-column
-              :label="$t('common:level')"
-              width="90"
-              align="center"
-            >
-              <template #default="scope">
-                <el-tag :type="getValidationLevelTagType(scope.row.level)">
-                  {{ getValidationLevelLabel(scope.row.level) }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="$t('common:type')"
-              prop="kind"
-              width="150"
-              align="center"
-            />
-            <el-table-column
-              :label="$t('pluginAdmin:messages.conflictingValue')"
-              prop="value"
-              min-width="160"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              :label="$t('common:description')"
-              prop="message"
-              min-width="280"
-              :show-overflow-tooltip="true"
-            />
-          </el-table>
-        </el-tab-pane>
-      </el-tabs>
-
-      <div
-        slot="footer"
-        class="dialog-footer"
-      >
-        <el-button
-          v-if="pendingAction.type && pendingAction.type !== 'purge'"
-          type="primary"
-          :loading="actionLoading"
-          @click="handleExecutePendingAction"
-          v-hasPermi="['system:plugin:edit']"
-          >{{ $t('pluginAdmin:messages.execute') }}{{ pendingAction.label }}</el-button
-        >
-        <el-button
-          v-if="pendingAction.type === 'purge'"
-          type="danger"
-          :loading="actionLoading"
-          @click="handleExecutePendingAction"
-          v-hasPermi="['system:plugin:remove']"
-          >{{ $t('pluginAdmin:messages.execute') }}{{ pendingAction.label }}</el-button
-        >
-        <el-button @click="actionOpen = false">{{ $t('common:close') }}</el-button>
-      </div>
-    </el-dialog>
-  </div>
+      </el-dialog>
+    </template>
+  </management-list>
 </template>
 
 <script setup name="Plugin" lang="ts">

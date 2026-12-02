@@ -1,151 +1,153 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :validate-on-rule-change="false"
-      :model="queryParams"
-      ref="queryForm"
-      size="small"
-      :inline="true"
-      v-show="showSearch"
-      label-width="68px"
-    >
-      <el-form-item
-        :label="$t('system:config.name')"
-        prop="configName"
+  <management-list>
+    <template #filters>
+      <el-form
+        :validate-on-rule-change="false"
+        :model="queryParams"
+        ref="queryForm"
+        size="small"
+        :inline="true"
+        v-show="showSearch"
+        label-width="68px"
       >
-        <el-input
-          v-model="queryParams.configName"
-          :placeholder="$t('system:enterParameterName')"
-          clearable
-          style="width: 240px"
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:config.key')"
-        prop="configKey"
-      >
-        <el-input
-          v-model="queryParams.configKey"
-          :placeholder="$t('system:enterParameterKey')"
-          clearable
-          style="width: 240px"
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:config.builtIn')"
-        prop="configType"
-      >
-        <el-select
-          v-model="queryParams.configType"
-          :placeholder="$t('system:config.builtIn')"
-          clearable
+        <el-form-item
+          :label="$t('system:config.name')"
+          prop="configName"
         >
-          <el-option
-            v-for="dict in dict.type.sys_yes_no"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.configName"
+            :placeholder="$t('system:enterParameterName')"
+            clearable
+            style="width: 240px"
+            @keyup.enter.native="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item :label="$t('common:createdTime')">
-        <el-date-picker
-          v-model="dateRange"
-          style="width: 240px"
-          value-format="yyyy-MM-dd"
-          type="daterange"
-          :aria-label="$t('common:time.dateRangeInZone', { zone: getDisplayTimezone() })"
-          range-separator="-"
-          :start-placeholder="$t('common:startDate')"
-          :end-placeholder="$t('common:endDate')"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="el-icon-search"
-          size="mini"
-          @click="handleQuery"
-          >{{ $t('common:search') }}</el-button
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:config.key')"
+          prop="configKey"
         >
-        <el-button
-          icon="el-icon-refresh"
-          size="mini"
-          @click="resetQuery"
-          >{{ $t('common:reset') }}</el-button
+          <el-input
+            v-model="queryParams.configKey"
+            :placeholder="$t('system:enterParameterKey')"
+            clearable
+            style="width: 240px"
+            @keyup.enter.native="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:config.builtIn')"
+          prop="configType"
         >
-      </el-form-item>
-    </el-form>
-
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="el-icon-plus"
-          size="mini"
-          @click="handleAdd"
-          v-hasPermi="['system:config:add']"
-          >{{ $t('common:add') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="success"
-          plain
-          icon="el-icon-edit"
-          size="mini"
-          :disabled="single"
-          @click="handleUpdate"
-          v-hasPermi="['system:config:edit']"
-          >{{ $t('common:edit') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="el-icon-delete"
-          size="mini"
-          :disabled="multiple"
-          @click="handleDelete"
-          v-hasPermi="['system:config:remove']"
-          >{{ $t('common:delete') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="el-icon-download"
-          size="mini"
-          @click="handleExport"
-          v-hasPermi="['system:config:export']"
-          >{{ $t('common:export') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="el-icon-refresh"
-          size="mini"
-          @click="handleRefreshCache"
-          v-hasPermi="['system:config:remove']"
-          >{{ $t('system:config.refreshCache') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        :showSearch.sync="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
-
+          <el-select
+            v-model="queryParams.configType"
+            :placeholder="$t('system:config.builtIn')"
+            clearable
+          >
+            <el-option
+              v-for="dict in dict.type.sys_yes_no"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="$t('common:createdTime')">
+          <el-date-picker
+            v-model="dateRange"
+            style="width: 240px"
+            value-format="yyyy-MM-dd"
+            type="daterange"
+            :aria-label="$t('common:time.dateRangeInZone', { zone: getDisplayTimezone() })"
+            range-separator="-"
+            :start-placeholder="$t('common:startDate')"
+            :end-placeholder="$t('common:endDate')"
+          ></el-date-picker>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            type="primary"
+            icon="el-icon-search"
+            size="mini"
+            @click="handleQuery"
+            >{{ $t('common:search') }}</el-button
+          >
+          <el-button
+            icon="el-icon-refresh"
+            size="mini"
+            @click="resetQuery"
+            >{{ $t('common:reset') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            plain
+            icon="el-icon-plus"
+            size="mini"
+            @click="handleAdd"
+            v-hasPermi="['system:config:add']"
+            >{{ $t('common:add') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="success"
+            plain
+            icon="el-icon-edit"
+            size="mini"
+            :disabled="single"
+            @click="handleUpdate"
+            v-hasPermi="['system:config:edit']"
+            >{{ $t('common:edit') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="el-icon-delete"
+            size="mini"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['system:config:remove']"
+            >{{ $t('common:delete') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="el-icon-download"
+            size="mini"
+            @click="handleExport"
+            v-hasPermi="['system:config:export']"
+            >{{ $t('common:export') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="el-icon-refresh"
+            size="mini"
+            @click="handleRefreshCache"
+            v-hasPermi="['system:config:remove']"
+            >{{ $t('system:config.refreshCache') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          :showSearch.sync="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
     <el-table
       v-loading="loading"
       :data="configList"
@@ -232,7 +234,6 @@
         </template>
       </el-table-column>
     </el-table>
-
     <pagination
       v-show="total > 0"
       :total="total"
@@ -240,86 +241,86 @@
       :limit.sync="queryParams.pageSize"
       @pagination="getList"
     />
-
-    <!-- 添加或修改参数配置对话框 -->
-    <el-dialog
-      :title="$t(titleKey)"
-      :visible.sync="open"
-      width="500px"
-      append-to-body
-    >
-      <el-form
-        :validate-on-rule-change="false"
-        ref="form"
-        :model="form"
-        :rules="rules"
-        label-width="80px"
+    <template #dialogs>
+      <el-dialog
+        :title="$t(titleKey)"
+        :visible.sync="open"
+        width="500px"
+        append-to-body
       >
-        <el-form-item
-          :label="$t('system:config.name')"
-          prop="configName"
+        <el-form
+          :validate-on-rule-change="false"
+          ref="form"
+          :model="form"
+          :rules="rules"
+          label-width="80px"
         >
-          <el-input
-            v-model="form.configName"
-            :placeholder="$t('system:enterParameterName')"
-          />
-        </el-form-item>
-        <el-form-item
-          :label="$t('system:config.key')"
-          prop="configKey"
+          <el-form-item
+            :label="$t('system:config.name')"
+            prop="configName"
+          >
+            <el-input
+              v-model="form.configName"
+              :placeholder="$t('system:enterParameterName')"
+            />
+          </el-form-item>
+          <el-form-item
+            :label="$t('system:config.key')"
+            prop="configKey"
+          >
+            <el-input
+              v-model="form.configKey"
+              :placeholder="$t('system:enterParameterKey')"
+            />
+          </el-form-item>
+          <el-form-item
+            :label="$t('system:config.value')"
+            prop="configValue"
+          >
+            <el-input
+              v-model="form.configValue"
+              type="textarea"
+              :placeholder="$t('system:enterParameterValue')"
+            />
+          </el-form-item>
+          <el-form-item
+            :label="$t('system:config.builtIn')"
+            prop="configType"
+          >
+            <el-radio-group v-model="form.configType">
+              <el-radio
+                v-for="dict in dict.type.sys_yes_no"
+                :key="dict.value"
+                :label="dict.value"
+                >{{ dict.label }}</el-radio
+              >
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item
+            :label="$t('common:remark')"
+            prop="remark"
+          >
+            <el-input
+              v-model="form.remark"
+              type="textarea"
+              :placeholder="$t('common:contentPlaceholder')"
+            />
+          </el-form-item>
+        </el-form>
+        <div
+          slot="footer"
+          class="dialog-footer"
         >
-          <el-input
-            v-model="form.configKey"
-            :placeholder="$t('system:enterParameterKey')"
-          />
-        </el-form-item>
-        <el-form-item
-          :label="$t('system:config.value')"
-          prop="configValue"
-        >
-          <el-input
-            v-model="form.configValue"
-            type="textarea"
-            :placeholder="$t('system:enterParameterValue')"
-          />
-        </el-form-item>
-        <el-form-item
-          :label="$t('system:config.builtIn')"
-          prop="configType"
-        >
-          <el-radio-group v-model="form.configType">
-            <el-radio
-              v-for="dict in dict.type.sys_yes_no"
-              :key="dict.value"
-              :label="dict.value"
-              >{{ dict.label }}</el-radio
-            >
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item
-          :label="$t('common:remark')"
-          prop="remark"
-        >
-          <el-input
-            v-model="form.remark"
-            type="textarea"
-            :placeholder="$t('common:contentPlaceholder')"
-          />
-        </el-form-item>
-      </el-form>
-      <div
-        slot="footer"
-        class="dialog-footer"
-      >
-        <el-button
-          type="primary"
-          @click="submitForm"
-          >{{ $t('common:confirm') }}</el-button
-        >
-        <el-button @click="cancel">{{ $t('common:cancel') }}</el-button>
-      </div>
-    </el-dialog>
-  </div>
+          <el-button
+            type="primary"
+            @click="submitForm"
+            >{{ $t('common:confirm') }}</el-button
+          >
+          <el-button @click="cancel">{{ $t('common:cancel') }}</el-button>
+        </div>
+      </el-dialog>
+    </template>
+  </management-list>
 </template>
 
 <script lang="ts">

@@ -17,9 +17,12 @@ import MarkdownRender from 'markstream-vue2'
 import 'markstream-vue2/index.css'
 import 'katex/dist/katex.min.css'
 
+import '@/assets/styles/glass-tokens.css'
+import '@/assets/styles/layout-previews.css'
 import '@/assets/styles/index.scss' // global css
 import '@/assets/styles/ruoyi.scss' // ruoyi css
 import '@/assets/styles/oauth.scss' // 认证中心主题
+import '@/assets/styles/element-glass.scss'
 import App from './App.vue'
 import store from './store'
 import router from './router'
@@ -43,6 +46,7 @@ import {
 import Pagination from '@/components/Pagination/index.vue'
 // 自定义表格工具组件
 import RightToolbar from '@/components/RightToolbar/index.vue'
+import ManagementList from '@/components/ManagementList/index.vue'
 // 富文本组件
 import Editor from '@/components/Editor/index.vue'
 // 文件上传组件
@@ -74,6 +78,7 @@ Vue.component('DictTag', DictTag)
 Vue.component('LocaleTextFields', LocaleTextFields)
 Vue.component('Pagination', Pagination)
 Vue.component('RightToolbar', RightToolbar)
+Vue.component('ManagementList', ManagementList)
 Vue.component('Editor', Editor)
 Vue.component('FileUpload', FileUpload)
 Vue.component('BusinessFileUpload', BusinessFileUpload)

@@ -1,34 +1,17 @@
 <template>
-  <div
-    :class="['sidebar-theme-wrapper', { 'has-logo': showLogo }, settings.sideTheme]"
-    :style="{
-      backgroundColor:
-        settings.sideTheme === 'theme-dark'
-          ? variables.menuBackground
-          : variables.menuLightBackground,
-    }"
-  >
+  <div :class="['sidebar-theme-wrapper', { 'has-logo': showLogo }, effectiveTheme]">
     <logo
       v-if="showLogo"
       :collapse="isCollapse"
     />
     <el-scrollbar
-      :class="settings.sideTheme"
+      :class="effectiveTheme"
       wrap-class="scrollbar-wrapper"
     >
       <el-menu
         :default-active="activeMenu"
         :collapse="isCollapse"
-        :background-color="
-          settings.sideTheme === 'theme-dark'
-            ? variables.menuBackground
-            : variables.menuLightBackground
-        "
-        :text-color="
-          settings.sideTheme === 'theme-dark' ? variables.menuColor : variables.menuLightColor
-        "
         :unique-opened="true"
-        :active-text-color="settings.theme"
         :collapse-transition="false"
         mode="vertical"
       >
@@ -48,7 +31,6 @@ import { defineComponent } from 'vue'
 import store from '@/store'
 import Logo from './Logo.vue'
 import SidebarItem from './SidebarItem.vue'
-import variables from '@/assets/styles/variables.scss'
 
 export default defineComponent({
   components: { SidebarItem, Logo },
@@ -68,8 +50,8 @@ export default defineComponent({
     showLogo() {
       return store.state.settings.sidebarLogo
     },
-    variables() {
-      return variables
+    effectiveTheme() {
+      return this.settings.isDark ? 'theme-dark' : this.settings.sideTheme
     },
     isCollapse() {
       return !this.sidebar.opened

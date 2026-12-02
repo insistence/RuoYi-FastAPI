@@ -7,8 +7,6 @@ from typing import TYPE_CHECKING
 import pytest
 from playwright.async_api import expect
 
-from common.config import Config
-
 if TYPE_CHECKING:
     from playwright.async_api import Route
 
@@ -93,12 +91,8 @@ async def test_login_flow_with_playwright(browser_harness: BrowserHarness) -> No
     await expect(page.get_by_placeholder('验证码')).to_have_count(0)
     await browser_harness.login_through_page(page)
     dashboard = page.locator('.app-main')
-    if Config.frontend_framework in {'vue3', 'react'}:
-        section = dashboard.get_by_role('heading', name='业务应用', exact=True)
-        shortcut = dashboard.locator('.wb-app-grid').get_by_role('link').first
-    else:
-        section = dashboard.get_by_text('进行中的项目', exact=True)
-        shortcut = dashboard.get_by_text(re.compile(r'^操作[一1]$'))
+    section = dashboard.get_by_role('heading', name='业务应用', exact=True)
+    shortcut = dashboard.locator('.wb-app-grid').get_by_role('link').first
     await expect(section).to_be_visible()
     await expect(shortcut).to_be_visible()
     await page.reload()

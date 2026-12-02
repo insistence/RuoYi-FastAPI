@@ -1,10 +1,16 @@
 <template>
-  <div>
+  <button
+    type="button"
+    :title="$t('layout:tags.fullscreen')"
+    :aria-label="$t('layout:tags.fullscreen')"
+    :aria-pressed="isFullscreen ? 'true' : 'false'"
+    @click="click"
+  >
     <svg-icon
       :icon-class="isFullscreen ? 'exit-fullscreen' : 'fullscreen'"
-      @click="click"
+      aria-hidden="true"
     />
-  </div>
+  </button>
 </template>
 
 <script lang="ts">
@@ -36,7 +42,7 @@ export default defineComponent({
         })
         return false
       }
-      screenfull.toggle()
+      screenfull.toggle().catch(() => Message.warning(t('layout:navbar.fullscreenUnavailable')))
     },
     change() {
       this.isFullscreen = screenfull.isFullscreen
@@ -54,14 +60,3 @@ export default defineComponent({
   },
 })
 </script>
-
-<style scoped>
-.screenfull-svg {
-  display: inline-block;
-  cursor: pointer;
-  fill: #5a5e66;
-  width: 20px;
-  height: 20px;
-  vertical-align: 10px;
-}
-</style>

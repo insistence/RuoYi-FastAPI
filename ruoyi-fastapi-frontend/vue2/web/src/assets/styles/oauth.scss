@@ -1,24 +1,23 @@
-// 认证中心共享颜色，独立于 Element Plus，沿用 Element UI 的默认主题。
 :root {
-  --oauth-color-primary: #409eff;
-  --oauth-color-success: #67c23a;
-  --oauth-color-warning: #e6a23c;
-  --oauth-color-danger: #f56c6c;
-  --oauth-color-warning-dark-2: #b88230;
-  --oauth-bg-color-page: #f5f7fa;
-  --oauth-bg-color-overlay: #ffffff;
-  --oauth-text-color-primary: #303133;
-  --oauth-text-color-regular: #606266;
-  --oauth-text-color-secondary: #909399;
-  --oauth-border-color: #dcdfe6;
-  --oauth-border-color-dark: #cdd0d6;
-  --oauth-border-color-light: #e4e7ed;
-  --oauth-border-color-lighter: #ebeef5;
-  --oauth-fill-color-dark: #ebedf0;
-  --oauth-fill-color-light: #f5f7fa;
-  --oauth-fill-color-lighter: #fafafa;
-  --oauth-border-radius-base: 4px;
-  --oauth-table-header-bg-color: var(--oauth-fill-color-light);
+  --oauth-color-primary: var(--ui-accent);
+  --oauth-color-success: var(--ui-success);
+  --oauth-color-warning: var(--ui-warning);
+  --oauth-color-danger: var(--ui-danger);
+  --oauth-color-warning-dark-2: var(--ui-warning);
+  --oauth-bg-color-page: var(--ui-canvas-base);
+  --oauth-bg-color-overlay: var(--ui-overlay);
+  --oauth-text-color-primary: var(--ui-text);
+  --oauth-text-color-regular: var(--ui-text);
+  --oauth-text-color-secondary: var(--ui-text-muted);
+  --oauth-border-color: var(--ui-divider);
+  --oauth-border-color-dark: var(--ui-control-border);
+  --oauth-border-color-light: var(--ui-divider);
+  --oauth-border-color-lighter: var(--ui-divider);
+  --oauth-fill-color-dark: var(--ui-control-hover);
+  --oauth-fill-color-light: var(--ui-control-hover);
+  --oauth-fill-color-lighter: var(--ui-surface-raised);
+  --oauth-border-radius-base: var(--ui-radius-control);
+  --oauth-table-header-bg-color: var(--ui-table-head);
   --oauth-color-primary-light-7: color-mix(
     in srgb,
     var(--oauth-color-primary) 30%,
@@ -61,23 +60,6 @@
   );
 }
 
-html.dark,
-html[data-theme='dark'] {
-  --oauth-bg-color-page: #141414;
-  --oauth-bg-color-overlay: #1d1e1f;
-  --oauth-text-color-primary: #e5eaf3;
-  --oauth-text-color-regular: #cfd3dc;
-  --oauth-text-color-secondary: #a3a6ad;
-  --oauth-border-color: #4c4d4f;
-  --oauth-border-color-dark: #58585b;
-  --oauth-border-color-light: #414243;
-  --oauth-border-color-lighter: #363637;
-  --oauth-fill-color-dark: #39393a;
-  --oauth-fill-color-light: #262727;
-  --oauth-fill-color-lighter: #202121;
-  --oauth-color-warning-dark-2: #eebe77;
-}
-
 .oauth-workspace,
 .oauth-overlay {
   color: var(--oauth-text-color-regular);
@@ -94,14 +76,21 @@ html[data-theme='dark'] {
     background: var(--oauth-table-header-bg-color);
   }
 
-  .el-input__inner,
-  .el-textarea__inner,
   .el-table,
   .el-table tr,
   .el-table__expanded-cell,
   .el-descriptions__body {
+    background: transparent;
+    color: var(--ui-text);
+  }
+  .el-table__fixed,
+  .el-table__fixed-right {
+    background: var(--ui-overlay);
+  }
+  .el-input__inner,
+  .el-textarea__inner {
     color: var(--oauth-text-color-regular);
-    background-color: var(--oauth-bg-color-overlay);
+    background-color: var(--ui-control-bg);
     border-color: var(--oauth-border-color);
   }
 
@@ -144,7 +133,7 @@ html[data-theme='dark'] {
   .el-input-number__increase,
   .el-input-number__decrease {
     color: var(--oauth-text-color-secondary);
-    background-color: var(--oauth-bg-color-overlay);
+    background-color: var(--ui-control-bg);
     border-color: var(--oauth-border-color);
   }
 
@@ -168,7 +157,10 @@ html[data-theme='dark'] {
 }
 
 .oauth-overlay {
-  background: var(--oauth-bg-color-overlay);
+  background: var(--ui-glass-sheen) var(--ui-overlay);
+  border: 1px solid var(--ui-glass-edge);
+  box-shadow: var(--ui-overlay-shadow);
+  backdrop-filter: var(--ui-glass-filter);
 
   &.el-drawer .el-drawer__body {
     padding: 0 24px 24px;

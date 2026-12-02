@@ -103,6 +103,11 @@
     "generateCode": "生成代码"
   },
   "builder": {
+    "previewTitle": "表单预览",
+    "previewRequired": "{{label}}不能为空",
+    "invalidPattern": "正则校验表达式无效",
+    "previewSubmit": "提交",
+    "previewReset": "重置",
     "generationType": "生成类型",
     "fileName": "文件名",
     "enterFileName": "请输入文件名",

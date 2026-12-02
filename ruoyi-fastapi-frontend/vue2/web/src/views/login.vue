@@ -1,103 +1,71 @@
 <template>
-  <div class="login">
+  <AccountEntry
+    :heading="$t('auth:login.heading')"
+    :description="$t('auth:login.description')"
+  >
     <el-form
-      :validate-on-rule-change="false"
       ref="loginForm"
       :model="loginForm"
       :rules="loginRules"
+      :validate-on-rule-change="false"
+      label-position="top"
+      hide-required-asterisk
       class="login-form"
+      @submit.native.prevent="handleLogin"
     >
-      <div class="auth-heading">
-        <h3 class="title">{{ title }}</h3>
-        <LanguageSelect />
-      </div>
-      <el-form-item prop="username">
+      <el-form-item
+        prop="username"
+        :label="$t('auth:login.username')"
+      >
         <el-input
           v-model="loginForm.username"
-          type="text"
-          auto-complete="off"
           :placeholder="$t('auth:login.username')"
-        >
-          <svg-icon
-            slot="prefix"
-            icon-class="user"
-            class="el-input__icon input-icon"
-          />
-        </el-input>
-      </el-form-item>
-      <el-form-item prop="password">
-        <el-input
-          v-model="loginForm.password"
-          type="password"
-          auto-complete="off"
-          :placeholder="$t('auth:login.password')"
-          @keyup.enter.native="handleLogin"
-        >
-          <svg-icon
-            slot="prefix"
-            icon-class="password"
-            class="el-input__icon input-icon"
-          />
-        </el-input>
+          autocomplete="username"
+        />
       </el-form-item>
       <el-form-item
-        prop="code"
-        v-if="captchaEnabled"
+        prop="password"
+        :label="$t('auth:login.password')"
       >
         <el-input
-          v-model="loginForm.code"
-          auto-complete="off"
-          :placeholder="$t('auth:login.code')"
-          style="width: 63%"
-          @keyup.enter.native="handleLogin"
-        >
-          <svg-icon
-            slot="prefix"
-            icon-class="validCode"
-            class="el-input__icon input-icon"
-          />
-        </el-input>
-        <div class="login-code">
-          <img
-            :src="codeUrl"
-            @click="getCode"
-            class="login-code-img"
-          />
-        </div>
+          v-model="loginForm.password"
+          :placeholder="$t('auth:login.password')"
+          type="password"
+          show-password
+          autocomplete="current-password"
+        />
       </el-form-item>
-      <el-checkbox
-        v-model="loginForm.rememberMe"
-        style="margin: 0px 0px 25px 0px"
-        >{{ $t('auth:login.remember') }}</el-checkbox
+      <AccountCaptcha
+        v-if="captchaEnabled"
+        v-model="loginForm.code"
+        :image="codeUrl"
+        @refresh="getCode"
+      />
+      <div class="account-options">
+        <el-checkbox v-model="loginForm.rememberMe">{{ $t('auth:login.remember') }}</el-checkbox>
+      </div>
+      <el-button
+        :loading="loading"
+        type="primary"
+        native-type="submit"
+        class="submit-account"
       >
-      <el-form-item style="width: 100%">
-        <el-button
-          :loading="loading"
-          size="medium"
-          type="primary"
-          style="width: 100%"
-          @click.native.prevent="handleLogin"
+        {{ loading ? $t('auth:login.signingIn') : $t('auth:login.submit') }}
+      </el-button>
+      <p
+        v-if="register"
+        class="return-link"
+      >
+        <span>{{ $t('auth:login.registrationPrompt') }}</span
+        >{{ ' ' }}
+        <router-link
+          class="account-link"
+          to="/register"
+          >{{ $t('auth:register.link') }}</router-link
         >
-          <span v-if="!loading">{{ $t('auth:login.submit') }}</span>
-          <span v-else>{{ $t('auth:login.signingIn') }}</span>
-        </el-button>
-        <div
-          style="float: right"
-          v-if="register"
-        >
-          <router-link
-            class="link-type"
-            :to="'/register'"
-            >{{ $t('auth:register.link') }}</router-link
-          >
-        </div>
-      </el-form-item>
+      </p>
     </el-form>
-    <!--  底部  -->
-    <div class="el-login-footer">
-      <span>{{ footerContent }}</span>
-    </div>
-  </div>
+  </AccountEntry>
 </template>
 
 <script lang="ts">
@@ -107,14 +75,14 @@ import { t } from '@/i18n/adapter'
 import { getCodeImg } from '@/api/login'
 import Cookies from 'js-cookie'
 import { encrypt, decrypt } from '@/utils/jsencrypt'
-import defaultSettings from '@/settings'
+import AccountEntry from './account/AccountEntry.vue'
+import AccountCaptcha from './account/AccountCaptcha.vue'
 
 export default defineComponent({
+  components: { AccountEntry, AccountCaptcha },
   name: 'Login',
   data() {
     return {
-      title: process.env.VUE_APP_TITLE,
-      footerContent: defaultSettings.footerContent,
       codeUrl: '',
       loginForm: {
         username: '',
@@ -178,7 +146,8 @@ export default defineComponent({
         this.captchaEnabled = res.captchaEnabled === undefined ? true : res.captchaEnabled
         this.register = res.registerEnabled === undefined ? false : res.registerEnabled
         if (this.captchaEnabled) {
-          this.codeUrl = 'data:image/gif;base64,' + res.img
+          this.loginForm.code = ''
+          this.codeUrl = res.img ? 'data:image/gif;base64,' + res.img : ''
           this.loginForm.uuid = res.uuid || ''
         }
       })
@@ -196,6 +165,7 @@ export default defineComponent({
       }
     },
     handleLogin() {
+      if (this.loading) return
       ;(this.$refs.loginForm as ElForm).validate((valid) => {
         if (valid) {
           this.loading = true
@@ -230,79 +200,3 @@ export default defineComponent({
   },
 })
 </script>
-
-<style rel="stylesheet/scss" lang="scss" scoped>
-.login {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100%;
-  background-image: url('../assets/images/login-background.jpg');
-  background-size: cover;
-}
-.auth-heading {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 32px;
-  align-items: start;
-  column-gap: 8px;
-  margin-bottom: 24px;
-  color: #707070;
-}
-.title {
-  grid-column: 2;
-  align-self: center;
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-  text-align: center;
-}
-
-.login-form {
-  border-radius: 6px;
-  background: #ffffff;
-  width: 400px;
-  max-width: calc(100% - 32px);
-  padding: 25px 25px 5px 25px;
-  z-index: 1;
-  .el-input {
-    height: 38px;
-    input {
-      height: 38px;
-    }
-  }
-  .input-icon {
-    height: 39px;
-    width: 14px;
-    margin-left: 2px;
-  }
-}
-.login-tip {
-  font-size: 13px;
-  text-align: center;
-  color: #bfbfbf;
-}
-.login-code {
-  width: 33%;
-  height: 38px;
-  float: right;
-  img {
-    cursor: pointer;
-    vertical-align: middle;
-  }
-}
-.el-login-footer {
-  height: 40px;
-  line-height: 40px;
-  position: fixed;
-  bottom: 0;
-  width: 100%;
-  text-align: center;
-  color: #fff;
-  font-family: Arial;
-  font-size: 12px;
-  letter-spacing: 1px;
-}
-.login-code-img {
-  height: 38px;
-}
-</style>

@@ -149,7 +149,7 @@ export default defineComponent({
       bottom: 0px;
     }
     .el-scrollbar__wrap {
-      height: 34px;
+      height: var(--shell-tabs-height);
       display: flex;
       align-items: center;
     }

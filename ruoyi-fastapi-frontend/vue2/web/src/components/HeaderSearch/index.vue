@@ -1,13 +1,20 @@
 <template>
   <div class="header-search">
-    <svg-icon
-      class-name="search-icon"
-      icon-class="search"
-      @click.stop="click"
-    />
+    <button
+      type="button"
+      class="search-trigger"
+      :aria-label="$t('layout:search.trigger')"
+      @click="click"
+    >
+      <i
+        class="el-icon-search"
+        aria-hidden="true"
+      /><span>{{ $t('layout:search.trigger') }}</span
+      ><kbd aria-hidden="true">{{ shortcutLabel }}</kbd>
+    </button>
     <el-dialog
       :visible.sync="show"
-      width="600px"
+      width="min(600px, calc(100vw - 32px))"
       @close="close"
       @opened="onDialogOpened"
       :show-close="false"
@@ -122,6 +129,7 @@ export default defineComponent({
   name: 'HeaderSearch',
   data() {
     return {
+      shortcutLabel: /Mac|iPhone|iPad/i.test(navigator.platform) ? '⌘ K' : 'Ctrl K',
       search: '',
       options: [] as SearchItem[],
       searchPool: [] as SearchItem[],
@@ -132,7 +140,7 @@ export default defineComponent({
   },
   computed: {
     theme() {
-      return store.state.settings.theme
+      return 'var(--ui-accent)'
     },
     routes() {
       return store.getters.defaultRoutes
@@ -153,9 +161,24 @@ export default defineComponent({
     },
   },
   mounted() {
+    window.addEventListener('keydown', this.handleShortcut)
     this.searchPool = this.generateRoutes(this.routes)
   },
+  beforeDestroy() {
+    window.removeEventListener('keydown', this.handleShortcut)
+  },
   methods: {
+    handleShortcut(event: KeyboardEvent) {
+      if (
+        !event.defaultPrevented &&
+        !event.isComposing &&
+        (event.ctrlKey || event.metaKey) &&
+        event.key.toLowerCase() === 'k'
+      ) {
+        event.preventDefault()
+        if (!this.show) this.click()
+      }
+    },
     click() {
       this.show = !this.show
       if (this.show) {
@@ -263,11 +286,9 @@ export default defineComponent({
       }
     },
     activeStyle(index: number) {
-      if (index !== this.activeIndex) return {}
-      return {
-        'background-color': this.theme,
-        color: '#fff',
-      }
+      return this.activeIndex === index
+        ? { backgroundColor: 'var(--ui-accent-soft)', borderColor: 'var(--ui-accent-border)' }
+        : {}
     },
     navigateResult(direction: 'up' | 'down') {
       if (direction === 'up') {
@@ -295,37 +316,78 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-::v-deep {
-  .el-dialog__header {
-    padding: 6px !important;
+::v-deep .el-dialog__header {
+  padding: 6px !important;
+}
+
+::v-deep .highlight {
+  color: var(--ui-accent);
+  font-weight: 600;
+}
+
+::v-deep .is-active .highlight {
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 600;
+}
+
+.search-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 38px;
+  min-width: clamp(160px, 13.5vw, 212px);
+  margin-right: 6px;
+  padding: 0 15px;
+  border: 1px solid var(--ui-glass-edge, var(--ui-divider));
+  border-radius: 22px;
+  background: var(--ui-surface, var(--ui-solid));
+  box-shadow: var(--ui-glass-shadow);
+  color: var(--ui-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+
+  kbd {
+    font: inherit;
+    font-size: 11px;
+    margin-left: auto;
+    padding: 1px 8px;
+    background: var(--ui-surface-raised, var(--ui-solid));
+    color: var(--ui-text-muted);
+    border-radius: 10px;
   }
 
-  .highlight {
-    color: red;
-    font-weight: 600;
-  }
-
-  .is-active .highlight {
-    color: rgba(255, 255, 255, 0.9);
-    font-weight: 600;
+  &:hover,
+  &:focus-visible {
+    border-color: var(--ui-accent);
   }
 }
 
-.header-search {
-  .search-icon {
-    cursor: pointer;
-    font-size: 18px;
-    vertical-align: middle;
+@media (max-width: 1250px) {
+  .search-trigger {
+    min-width: 34px;
+    height: 34px;
+    box-shadow: none;
+    padding: 0;
+    justify-content: center;
+    margin: 0;
+    background: transparent;
+    border-color: transparent;
+    font-size: 17px;
+    span,
+    kbd {
+      display: none;
+    }
   }
 }
 
 .result-count {
   padding: 6px 16px 0;
   font-size: 12px;
-  color: #aaa;
+  color: var(--ui-text-muted);
 
   strong {
-    color: red;
+    color: var(--ui-accent);
     font-weight: 600;
   }
 }
@@ -372,10 +434,14 @@ export default defineComponent({
       }
 
       .menu-path {
-        color: #ccc;
+        color: var(--ui-text-muted);
         font-size: 10px;
       }
     }
+  }
+
+  .search-item.is-active .menu-path {
+    color: inherit;
   }
 
   .search-item:hover {
@@ -391,23 +457,23 @@ export default defineComponent({
 
     .empty-icon {
       font-size: 42px;
-      color: #e0e0e0;
+      color: var(--ui-placeholder);
       margin-bottom: 14px;
     }
 
     .empty-text {
       font-size: 14px;
-      color: #999;
+      color: var(--ui-text-muted);
       margin: 0 0 6px;
 
       strong {
-        color: #666;
+        color: var(--ui-text);
       }
     }
 
     .empty-tip {
       font-size: 12px;
-      color: #bbb;
+      color: var(--ui-text-muted);
       margin: 0;
     }
   }
@@ -418,8 +484,8 @@ export default defineComponent({
   align-items: center;
   gap: 28px;
   padding: 10px 20px;
-  border-top: 1px solid #f0f0f0;
-  color: #999;
+  border-top: 1px solid var(--ui-divider);
+  color: var(--ui-text-muted);
   font-size: 12px;
 
   .shortcut-item {
@@ -435,14 +501,14 @@ export default defineComponent({
     min-width: 20px;
     height: 20px;
     padding: 0 5px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--ui-divider);
     border-radius: 4px;
-    background: #f7f7f7;
-    color: #555;
+    background: var(--ui-control-hover);
+    color: var(--ui-text);
     font-size: 11px;
     font-family: inherit;
     line-height: 1;
-    box-shadow: 0 1px 0 #ccc;
+    box-shadow: 0 1px 0 var(--ui-divider);
   }
 }
 </style>
