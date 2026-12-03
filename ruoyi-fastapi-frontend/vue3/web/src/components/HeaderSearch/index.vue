@@ -6,8 +6,8 @@
       :aria-label="$t('layout:search.trigger')"
       @click="click"
     >
-      <el-icon><Search /></el-icon>
-      <span>{{ $t('layout:search.trigger') }}</span>
+      <SearchOutlined aria-hidden="true" />
+      <span class="search-label">{{ $t('layout:search.trigger') }}</span>
       <kbd aria-hidden="true">{{ shortcutLabel }}</kbd>
     </button>
     <el-dialog
@@ -110,6 +110,7 @@
 </template>
 
 <script lang="ts" setup>
+import { SearchOutlined } from '@ant-design/icons-vue'
 import Fuse from 'fuse.js'
 import type { InputInstance } from 'element-plus'
 import type { AppRouteRecord } from '@/types/router/types'
@@ -343,6 +344,10 @@ watch(
   font: inherit;
   font-size: var(--ui-control-font-size);
 
+  .anticon {
+    font-size: var(--navbar-icon-size);
+  }
+
   kbd {
     font: inherit;
     font-size: 11px;
@@ -369,8 +374,7 @@ watch(
     margin: 0;
     background: transparent;
     border-color: transparent;
-    font-size: calc(var(--ui-control-font-size) + 3px);
-    span,
+    .search-label,
     kbd {
       display: none;
     }

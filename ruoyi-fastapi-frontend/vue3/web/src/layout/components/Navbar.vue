@@ -37,17 +37,9 @@
         v-if="appStore.device !== 'mobile'"
         id="header-search"
       />
-      <button
-        v-if="settingsStore.showSettings && appStore.device !== 'mobile'"
-        class="right-menu-item hover-effect"
-        type="button"
-        :title="$t('layout:navbar.settings')"
-        :aria-label="$t('layout:navbar.settings')"
-        @click="setLayout"
-      >
-        <el-icon><Setting /></el-icon>
-      </button>
-      <LanguageSelect />
+      <LanguageSelect>
+        <template #icon><GlobalOutlined aria-hidden="true" /></template>
+      </LanguageSelect>
       <template v-if="appStore.device !== 'mobile'">
         <el-tooltip
           :content="$t('layout:navbar.source')"
@@ -92,7 +84,7 @@
             class="right-menu-item hover-effect theme-switch-wrapper"
             @click="settingsStore.toggleTheme()"
           >
-            <el-icon><Sunny v-if="settingsStore.isDark" /><Moon v-else /></el-icon>
+            <svg-icon :icon-class="settingsStore.isDark ? 'navbar-sun' : 'navbar-moon'" />
           </button>
         </el-tooltip>
 
@@ -101,10 +93,7 @@
           effect="dark"
           placement="bottom"
         >
-          <size-select
-            id="size-select"
-            class="right-menu-item hover-effect"
-          />
+          <size-select id="size-select" />
         </el-tooltip>
 
         <el-tooltip
@@ -112,10 +101,7 @@
           effect="dark"
           placement="bottom"
         >
-          <header-notice
-            id="header-notice"
-            class="right-menu-item hover-effect"
-          />
+          <header-notice id="header-notice" />
         </el-tooltip>
       </template>
 
@@ -163,6 +149,7 @@
 </template>
 
 <script lang="ts" setup>
+import { GlobalOutlined } from '@ant-design/icons-vue'
 import { t } from '@/i18n/adapter'
 import { ElMessageBox } from 'element-plus'
 import Breadcrumb from '@/components/Breadcrumb/index.vue'
@@ -236,6 +223,8 @@ function lockScreen() {
 
 <style lang="scss" scoped>
 .navbar {
+  --navbar-icon-size: calc(var(--ui-control-font-size) + 4px);
+
   display: flex;
   align-items: center;
   height: var(--shell-navbar-height);
@@ -255,6 +244,7 @@ function lockScreen() {
     display: grid;
     place-items: center;
     height: var(--ui-control-height);
+    font-size: var(--navbar-icon-size);
     padding: 0;
     border: 0;
     color: inherit;
@@ -310,7 +300,10 @@ function lockScreen() {
     margin-left: auto;
   }
 
-  .right-menu-item {
+  .right-menu-item,
+  :deep(.language-trigger),
+  :deep(.notice-trigger),
+  :deep(.size-trigger) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -320,28 +313,25 @@ function lockScreen() {
     border: 0;
     border-radius: 6px;
     background: transparent;
-    color: var(--el-text-color-regular);
-    font-size: calc(var(--ui-control-font-size) + 4px);
+    color: var(--ui-text);
+    font-size: var(--navbar-icon-size);
+    line-height: 1;
+    cursor: pointer;
 
-    &.hover-effect {
-      cursor: pointer;
-      &:hover,
-      &:focus-visible {
-        color: var(--el-text-color-primary);
-        background: var(--el-fill-color-light);
-      }
+    &:hover,
+    &:focus-visible {
+      color: var(--ui-text);
+      background: var(--ui-control-hover);
     }
 
     &:focus-visible {
       outline: 2px solid var(--el-color-primary);
       outline-offset: -2px;
     }
+  }
 
-    :deep(.size-icon--style) {
-      padding: 0;
-      font-size: inherit;
-      line-height: var(--ui-control-height);
-    }
+  :deep(.language-trigger) {
+    width: auto;
   }
 
   .avatar-container {
@@ -370,7 +360,8 @@ function lockScreen() {
   .navbar {
     padding: 0 8px;
     gap: 3px;
-    .right-menu-item {
+    .right-menu-item,
+    :deep(.language-trigger) {
       min-width: max(32px, var(--ui-control-height));
       height: max(32px, var(--ui-control-height));
     }

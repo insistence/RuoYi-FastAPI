@@ -96,6 +96,19 @@ async def test_dashboard_page(browser_harness: BrowserHarness) -> None:
     await expect(page.locator('.tags-view-item.active, .tags-item.active')).to_contain_text('首页')
 
 
+async def test_navbar_layout_settings_entry(browser_harness: BrowserHarness) -> None:
+    """顶部工具栏省去设置按钮，头像菜单仍能打开布局设置。"""
+    page = await browser_harness.new_page(authenticated=True)
+    await page.goto('/system/post')
+    navbar = page.locator('.navbar, .layout-header')
+    await expect(navbar).to_be_visible()
+    await expect(navbar.get_by_role('button', name='布局设置', exact=True)).to_have_count(0)
+    await navbar.locator('.avatar-wrapper, .header-avatar').hover()
+    account_menu = page.locator('.el-dropdown-menu:visible, .ant-dropdown-menu:visible')
+    await account_menu.get_by_text('布局设置', exact=True).click()
+    await expect(page.get_by_text('系统布局配置', exact=True)).to_be_visible()
+
+
 async def test_layout_size_resizes_management_controls(browser_harness: BrowserHarness) -> None:
     """验证布局档位会调整表单、表格、分页和操作按钮，并保留输入及刷新后的偏好。"""
     page = await browser_harness.new_page(authenticated=True)
@@ -131,6 +144,9 @@ async def test_layout_size_resizes_management_controls(browser_harness: BrowserH
         await expect(tool).to_have_css('width', f'{diameter}px')
         await expect(tool).to_have_css('height', f'{diameter}px')
         await expect(menu_search).to_have_css('height', f'{height + 6}px')
+        for icon in (menu_search.locator('svg'), toggle.locator('svg')):
+            await expect(icon).to_have_css('width', f'{font_size + 4}px')
+            await expect(icon).to_have_css('height', f'{font_size + 4}px')
         await expect(row_action).to_have_css('font-size', f'{font_size}px')
         await expect(post_code).to_have_value('layout-size-test')
         if Config.frontend_framework == 'vue2':

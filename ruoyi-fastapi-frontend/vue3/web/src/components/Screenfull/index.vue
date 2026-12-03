@@ -6,11 +6,19 @@
     :aria-pressed="isFullscreen"
     @click="toggleFullscreen"
   >
-    <svg-icon :icon-class="isFullscreen ? 'exit-fullscreen' : 'fullscreen'" />
+    <FullscreenExitOutlined
+      v-if="isFullscreen"
+      aria-hidden="true"
+    />
+    <FullscreenOutlined
+      v-else
+      aria-hidden="true"
+    />
   </button>
 </template>
 
 <script lang="ts" setup>
+import { FullscreenExitOutlined, FullscreenOutlined } from '@ant-design/icons-vue'
 import { useFullscreen } from '@vueuse/core'
 import { ElMessage } from 'element-plus'
 import { t } from '@/i18n/adapter'

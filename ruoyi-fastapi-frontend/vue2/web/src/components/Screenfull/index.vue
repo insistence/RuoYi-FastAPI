@@ -7,8 +7,8 @@
     @click="click"
   >
     <svg-icon
-      :icon-class="isFullscreen ? 'exit-fullscreen' : 'fullscreen'"
-      aria-hidden="true"
+      class-name="navbar-icon"
+      :icon-class="isFullscreen ? 'navbar-fullscreen-exit' : 'navbar-fullscreen'"
     />
   </button>
 </template>

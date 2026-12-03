@@ -13,7 +13,7 @@
       :disabled="busy"
       @keydown.enter.prevent
     >
-      <svg-icon icon-class="international" />
+      <slot name="icon"><svg-icon icon-class="international" /></slot>
     </button>
     <el-dropdown-menu slot="dropdown">
       <el-dropdown-item

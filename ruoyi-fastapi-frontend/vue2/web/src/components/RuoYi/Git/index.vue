@@ -5,7 +5,7 @@
     rel="noopener noreferrer"
     :aria-label="$t('layout:navbar.source')"
     ><svg-icon
-      icon-class="github"
-      aria-hidden="true"
+      class-name="navbar-icon"
+      icon-class="navbar-github"
   /></a>
 </template>

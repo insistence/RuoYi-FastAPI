@@ -1,32 +1,32 @@
 <template>
-  <div>
-    <el-dropdown
-      trigger="click"
-      @command="appStore.setSize"
+  <el-dropdown
+    trigger="click"
+    @command="appStore.setSize"
+  >
+    <button
+      class="size-trigger"
+      type="button"
+      :aria-label="$t('layout:navbar.size')"
     >
-      <div class="size-icon--style">
-        <svg-icon
-          class-name="size-icon"
-          icon-class="size"
-        />
-      </div>
-      <template #dropdown>
-        <el-dropdown-menu>
-          <el-dropdown-item
-            v-for="item of sizeOptions"
-            :key="item.value"
-            :disabled="size === item.value"
-            :command="item.value"
-          >
-            {{ item.label }}
-          </el-dropdown-item>
-        </el-dropdown-menu>
-      </template>
-    </el-dropdown>
-  </div>
+      <FontSizeOutlined aria-hidden="true" />
+    </button>
+    <template #dropdown>
+      <el-dropdown-menu>
+        <el-dropdown-item
+          v-for="item of sizeOptions"
+          :key="item.value"
+          :disabled="size === item.value"
+          :command="item.value"
+        >
+          {{ item.label }}
+        </el-dropdown-item>
+      </el-dropdown-menu>
+    </template>
+  </el-dropdown>
 </template>
 
 <script lang="ts" setup>
+import { FontSizeOutlined } from '@ant-design/icons-vue'
 import { t } from '@/i18n/adapter'
 import useAppStore from '@/store/modules/app'
 
@@ -41,11 +41,3 @@ const sizeOptions = computed(
     ] as const
 )
 </script>
-
-<style lang="scss" scoped>
-.size-icon--style {
-  font-size: 18px;
-  line-height: 50px;
-  padding-right: 7px;
-}
-</style>

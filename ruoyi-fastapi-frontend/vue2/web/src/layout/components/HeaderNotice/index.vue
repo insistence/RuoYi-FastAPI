@@ -57,18 +57,23 @@
       type="button"
       :aria-label="$t('layout:navbar.notices')"
       :aria-expanded="noticeVisible ? 'true' : 'false'"
-      class="right-menu-item hover-effect notice-trigger"
+      class="right-menu-item"
       @click="onNoticeEnter"
       @keydown.esc="noticeVisible = false"
       @mouseenter="onNoticeEnter"
       @mouseleave="onNoticeLeave"
     >
-      <svg-icon icon-class="bell" />
-      <span
-        v-if="unreadCount > 0"
-        class="notice-badge"
-        >{{ unreadCount }}</span
-      >
+      <span class="notice-icon">
+        <svg-icon
+          class-name="navbar-icon"
+          icon-class="navbar-bell"
+        />
+        <span
+          v-if="unreadCount > 0"
+          class="notice-badge"
+          >{{ unreadCount }}</span
+        >
+      </span>
     </button>
 
     <notice-detail-view ref="noticeViewRef" />
@@ -163,22 +168,14 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.notice-trigger {
+.notice-icon {
   position: relative;
-  border: 0;
-  padding: 0;
-  color: inherit;
-  background: transparent;
-  cursor: pointer;
-  .svg-icon {
-    width: 1.2em;
-    height: 1.2em;
-    vertical-align: -0.2em;
-  }
+  display: inline-flex;
   .notice-badge {
     position: absolute;
-    top: 7px;
-    right: -3px;
+    top: 0;
+    right: 0;
+    transform: translate(50%, -50%);
     background: var(--ui-danger);
     color: var(--ui-solid);
     border-radius: 10px;

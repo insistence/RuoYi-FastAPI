@@ -3,14 +3,20 @@
     type="button"
     @click="toggleClick"
   >
-    <el-icon class="hamburger">
-      <Fold v-if="isActive" />
-      <Expand v-else />
-    </el-icon>
+    <MenuFoldOutlined
+      v-if="isActive"
+      aria-hidden="true"
+    />
+    <MenuUnfoldOutlined
+      v-else
+      aria-hidden="true"
+    />
   </button>
 </template>
 
 <script lang="ts" setup>
+import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons-vue'
+
 defineProps({
   isActive: {
     type: Boolean,
@@ -23,9 +29,3 @@ const toggleClick = () => {
   emit('toggleClick')
 }
 </script>
-
-<style scoped>
-.hamburger {
-  font-size: 18px;
-}
-</style>

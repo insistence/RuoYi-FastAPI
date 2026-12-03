@@ -37,20 +37,13 @@
         v-if="device !== 'mobile'"
         id="header-search"
       />
-      <button
-        v-if="setting && device !== 'mobile'"
-        type="button"
-        class="right-menu-item hover-effect"
-        :aria-label="$t('layout:navbar.settings')"
-        :title="$t('layout:navbar.settings')"
-        @click="setLayout"
-      >
-        <i
-          class="el-icon-setting"
-          aria-hidden="true"
+      <LanguageSelect>
+        <svg-icon
+          slot="icon"
+          class-name="navbar-icon"
+          icon-class="navbar-global"
         />
-      </button>
-      <LanguageSelect />
+      </LanguageSelect>
       <template v-if="device !== 'mobile'">
         <el-tooltip
           :content="$t('layout:navbar.source')"
@@ -87,9 +80,9 @@
           :aria-pressed="isDark ? 'true' : 'false'"
           @click="toggleTheme"
         >
-          <i
-            :class="isDark ? 'el-icon-sunny' : 'el-icon-moon'"
-            aria-hidden="true"
+          <svg-icon
+            class-name="navbar-icon"
+            :icon-class="isDark ? 'navbar-sun' : 'navbar-moon'"
           />
         </button>
         <el-tooltip
@@ -97,10 +90,7 @@
           effect="dark"
           placement="bottom"
         >
-          <size-select
-            id="size-select"
-            class="right-menu-item hover-effect"
-          />
+          <size-select id="size-select" />
         </el-tooltip>
 
         <el-tooltip
@@ -108,10 +98,7 @@
           effect="dark"
           placement="bottom"
         >
-          <header-notice
-            id="header-notice"
-            class="right-menu-item hover-effect"
-          />
+          <header-notice id="header-notice" />
         </el-tooltip>
       </template>
 
@@ -257,6 +244,8 @@ export default defineComponent({
 
 <style lang="scss" scoped>
 .navbar {
+  --navbar-icon-size: calc(var(--ui-component-font-size) + 4px);
+  --navbar-button-size: calc(var(--ui-action-height) + 4px);
   display: flex;
   align-items: center;
   height: var(--shell-navbar-height);
@@ -331,41 +320,40 @@ export default defineComponent({
     margin-left: auto;
   }
 
-  .right-menu-item {
+  ::v-deep .navbar-icon {
+    display: block;
+    flex: none;
+    font-size: var(--navbar-icon-size);
+  }
+
+  .right-menu ::v-deep .right-menu-item,
+  .right-menu ::v-deep .language-trigger {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: calc(var(--ui-action-height) + 4px);
-    height: calc(var(--ui-action-height) + 4px);
+    width: auto;
+    min-width: var(--navbar-button-size);
+    height: var(--navbar-button-size);
     padding: 0 6px;
     border: 0;
     border-radius: 6px;
     background: transparent;
     color: var(--ui-text);
-    font-size: calc(var(--ui-component-font-size) + 4px);
+    cursor: pointer;
 
-    &.hover-effect {
-      cursor: pointer;
-      &:hover,
-      &:focus-visible {
-        color: var(--ui-text);
-        background: var(--ui-control-hover);
-      }
+    &:hover,
+    &:focus-visible {
+      color: var(--ui-text);
+      background: var(--ui-control-hover);
     }
 
     &:focus-visible {
       outline: 2px solid var(--ui-accent);
       outline-offset: -2px;
     }
-
-    ::v-deep .size-icon--style {
-      padding: 0;
-      font-size: inherit;
-      line-height: var(--ui-action-height);
-    }
   }
 
-  .avatar-container {
+  .right-menu .avatar-container {
     margin-left: 4px;
     padding: 0;
     border-radius: 50%;
@@ -389,12 +377,9 @@ export default defineComponent({
 
 @media (max-width: 640px) {
   .navbar {
+    --navbar-button-size: max(32px, var(--ui-action-height));
     padding: 0 8px;
     gap: 3px;
-    .right-menu-item {
-      min-width: max(32px, var(--ui-action-height));
-      height: max(32px, var(--ui-action-height));
-    }
     .user-avatar {
       width: 30px;
       height: 30px;

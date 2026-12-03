@@ -5,7 +5,7 @@
     rel="noopener noreferrer"
     :aria-label="$t('layout:navbar.docs')"
     ><svg-icon
-      icon-class="question"
-      aria-hidden="true"
+      class-name="navbar-icon"
+      icon-class="navbar-question-circle"
   /></a>
 </template>

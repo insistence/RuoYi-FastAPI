@@ -12,7 +12,7 @@
       :title="t('common:language')"
       :disabled="busy"
     >
-      <svg-icon icon-class="international" />
+      <slot name="icon"><svg-icon icon-class="international" /></slot>
     </button>
     <template #dropdown>
       <el-dropdown-menu>

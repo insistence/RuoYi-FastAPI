@@ -6,11 +6,12 @@
       :aria-label="$t('layout:search.trigger')"
       @click="click"
     >
-      <i
-        class="el-icon-search"
-        aria-hidden="true"
-      /><span>{{ $t('layout:search.trigger') }}</span
-      ><kbd aria-hidden="true">{{ shortcutLabel }}</kbd>
+      <svg-icon
+        class-name="navbar-icon"
+        icon-class="navbar-search"
+      />
+      <span>{{ $t('layout:search.trigger') }}</span>
+      <kbd aria-hidden="true">{{ shortcutLabel }}</kbd>
     </button>
     <el-dialog
       :visible.sync="show"

@@ -59,18 +59,21 @@
       </div>
       <!-- 触发器 -->
       <template #reference>
-        <div
-          class="right-menu-item hover-effect notice-trigger"
+        <button
+          type="button"
+          :aria-label="$t('layout:navbar.notices')"
+          :aria-expanded="noticeVisible"
+          class="notice-trigger"
           @mouseenter="onNoticeEnter"
           @mouseleave="onNoticeLeave"
         >
-          <svg-icon icon-class="bell" />
+          <BellOutlined aria-hidden="true" />
           <span
             v-if="unreadCount > 0"
             class="notice-badge"
             >{{ unreadCount }}</span
           >
-        </div>
+        </button>
       </template>
     </el-popover>
 
@@ -80,6 +83,7 @@
 </template>
 
 <script lang="ts" setup>
+import { BellOutlined } from '@ant-design/icons-vue'
 import NoticeDetailView from './DetailView.vue'
 import { listNoticeTop, markNoticeRead, markNoticeReadAll } from '@/api/system/notice'
 
@@ -152,16 +156,11 @@ function markAllRead() {
 <style lang="scss" scoped>
 .notice-trigger {
   position: relative;
-  transform: translateX(-6px);
-  .svg-icon {
-    width: 1.2em;
-    height: 1.2em;
-    vertical-align: -0.2em;
-  }
   .notice-badge {
     position: absolute;
-    top: 7px;
-    right: -3px;
+    top: calc(50% - var(--navbar-icon-size) / 2);
+    left: calc(50% + var(--navbar-icon-size) / 2);
+    transform: translate(-50%, -50%);
     background: var(--el-color-danger);
     color: #fff;
     border-radius: 10px;

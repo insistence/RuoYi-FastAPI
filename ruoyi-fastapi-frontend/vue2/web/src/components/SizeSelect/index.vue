@@ -3,12 +3,17 @@
     trigger="click"
     @command="handleSetSize"
   >
-    <div :aria-label="$t('layout:navbar.size')">
+    <button
+      type="button"
+      class="right-menu-item"
+      :aria-label="$t('layout:navbar.size')"
+      @keydown.enter.prevent
+    >
       <svg-icon
-        class-name="size-icon"
-        icon-class="size"
+        class-name="navbar-icon"
+        icon-class="navbar-font-size"
       />
-    </div>
+    </button>
     <el-dropdown-menu slot="dropdown">
       <el-dropdown-item
         v-for="item of sizeOptions"
