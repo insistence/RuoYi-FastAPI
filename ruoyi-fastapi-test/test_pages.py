@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
@@ -107,6 +108,29 @@ async def test_navbar_layout_settings_entry(browser_harness: BrowserHarness) -> 
     account_menu = page.locator('.el-dropdown-menu:visible, .ant-dropdown-menu:visible')
     await account_menu.get_by_text('布局设置', exact=True).click()
     await expect(page.get_by_text('系统布局配置', exact=True)).to_be_visible()
+
+
+async def test_navbar_theme_transition(browser_harness: BrowserHarness) -> None:
+    """明暗双向切换时，应在对应的页面快照上播放圆形过渡。"""
+    page = await browser_harness.new_page(authenticated=True)
+    await page.emulate_media(reduced_motion='no-preference')
+    await page.goto('/system/post')
+    toggle = page.locator('.navbar, .layout-header').get_by_role('button', name=re.compile('主题'))
+    await expect(toggle).to_have_attribute('aria-pressed', 'false')
+    for pressed, snapshot in [('true', 'old'), ('false', 'new')]:
+        if pressed == 'true':
+            await toggle.click()
+        else:
+            await toggle.press('Enter')
+        animation = await page.wait_for_function(
+            """pseudo => document.getAnimations().find(({ effect }) =>
+                effect?.pseudoElement === pseudo &&
+                effect.getKeyframes().some(frame => frame.clipPath?.startsWith('circle('))
+            )""",
+            arg=f'::view-transition-{snapshot}(root)',
+        )
+        await animation.evaluate('animation => animation.finished.then(() => null)')
+        await expect(toggle).to_have_attribute('aria-pressed', pressed)
 
 
 async def test_layout_size_resizes_management_controls(browser_harness: BrowserHarness) -> None:

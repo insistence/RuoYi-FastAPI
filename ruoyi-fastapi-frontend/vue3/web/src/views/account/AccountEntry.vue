@@ -34,7 +34,7 @@
           class="theme-switch"
           :aria-label="themeLabel"
           :title="themeLabel"
-          @click="settingsStore.toggleTheme()"
+          @click="settingsStore.toggleTheme($event)"
         >
           <el-icon><Sunny v-if="settingsStore.isDark" /><Moon v-else /></el-icon>
         </button>

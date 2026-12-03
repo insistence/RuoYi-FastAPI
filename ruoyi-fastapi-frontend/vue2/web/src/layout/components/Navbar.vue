@@ -132,7 +132,7 @@
           </el-dropdown-item>
           <el-dropdown-item
             v-if="device === 'mobile'"
-            command="theme"
+            @click.native="toggleTheme"
           >
             <i :class="isDark ? 'el-icon-sunny' : 'el-icon-moon'" /> {{ $t('layout:navbar.theme') }}
           </el-dropdown-item>
@@ -199,9 +199,6 @@ export default defineComponent({
         case 'settings':
           this.setLayout()
           break
-        case 'theme':
-          this.toggleTheme()
-          break
         case 'lock':
           this.lockScreen()
           break
@@ -210,8 +207,8 @@ export default defineComponent({
           break
       }
     },
-    toggleTheme() {
-      store.dispatch('settings/toggleTheme')
+    toggleTheme(event: MouseEvent) {
+      store.dispatch('settings/toggleTheme', event)
     },
     toggleSideBar() {
       store.dispatch('app/toggleSideBar')

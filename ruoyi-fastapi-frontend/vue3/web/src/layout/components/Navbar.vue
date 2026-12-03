@@ -74,6 +74,8 @@
 
         <el-tooltip
           :content="$t('layout:navbar.theme')"
+          :trigger="['hover', 'focus']"
+          :trigger-keys="[]"
           effect="dark"
           placement="bottom"
         >
@@ -82,7 +84,7 @@
             :aria-label="$t('layout:navbar.theme')"
             :aria-pressed="settingsStore.isDark"
             class="right-menu-item hover-effect theme-switch-wrapper"
-            @click="settingsStore.toggleTheme()"
+            @click="settingsStore.toggleTheme($event)"
           >
             <svg-icon :icon-class="settingsStore.isDark ? 'navbar-sun' : 'navbar-moon'" />
           </button>

@@ -4,6 +4,7 @@ type SettingChange = {
 }[keyof SettingsState]
 import defaultSettings from '@/settings'
 import { useDynamicTitle } from '@/utils/dynamicTitle'
+import { changeTheme } from '@/utils/themeTransition'
 
 const {
   sideTheme,
@@ -101,14 +102,17 @@ const actions = {
   changeSetting({ commit }: ModuleContext<SettingsState>, data: SettingChange) {
     commit('CHANGE_SETTING', data)
   },
-  toggleTheme({ state, commit }: ModuleContext<SettingsState>) {
-    const isDark = !state.isDark
-    commit('CHANGE_SETTING', { key: 'isDark', value: isDark })
-    try {
-      localStorage.setItem('vueuse-color-scheme', isDark ? 'dark' : 'light')
-    } catch {
-      /* Storage can be unavailable in private windows. */
-    }
+  toggleTheme({ state, commit }: ModuleContext<SettingsState>, event?: MouseEvent) {
+    return changeTheme(event, () => {
+      const isDark = !state.isDark
+      commit('CHANGE_SETTING', { key: 'isDark', value: isDark })
+      try {
+        localStorage.setItem('vueuse-color-scheme', isDark ? 'dark' : 'light')
+      } catch {
+        /* Storage can be unavailable in private windows. */
+      }
+      return isDark
+    })
   },
   // 设置网页标题
   setTitle({ commit }: ModuleContext<SettingsState>, title: string) {

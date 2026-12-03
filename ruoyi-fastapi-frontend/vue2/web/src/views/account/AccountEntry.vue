@@ -34,7 +34,7 @@
           class="theme-switch"
           :aria-label="themeLabel"
           :title="themeLabel"
-          @click="$store.dispatch('settings/toggleTheme')"
+          @click="$store.dispatch('settings/toggleTheme', $event)"
         >
           <i
             :class="isDark ? 'el-icon-sunny' : 'el-icon-moon'"

@@ -2,6 +2,7 @@ import { useStorage } from '@vueuse/core'
 import { defineStore } from 'pinia'
 import defaultSettings, { type LayoutSettings } from '@/settings'
 import { useDynamicTitle } from '@/utils/dynamicTitle'
+import { changeTheme } from '@/utils/themeTransition'
 
 // Earlier versions also stored "auto" for accounts without a manual choice.
 const colorScheme = useStorage('vueuse-color-scheme', 'light')
@@ -70,8 +71,12 @@ const useSettingsStore = defineStore('settings', {
       this.title = title
       useDynamicTitle()
     },
-    toggleTheme() {
-      colorScheme.value = this.isDark ? 'light' : 'dark'
+    toggleTheme(event?: MouseEvent) {
+      return changeTheme(event, () => {
+        const dark = !this.isDark
+        colorScheme.value = dark ? 'dark' : 'light'
+        return dark
+      })
     },
   },
 })
