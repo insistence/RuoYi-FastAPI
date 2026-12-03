@@ -48,7 +48,7 @@
 .el-table .el-button.is-link {
   height: var(--ui-action-row-height);
   padding-block: 0;
-  font-size: var(--ui-action-row-size);
+  font-size: inherit;
 }
 
 .el-table .cell > .el-button.is-link + .el-button.is-link {

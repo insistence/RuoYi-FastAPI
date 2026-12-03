@@ -59,7 +59,7 @@ export default function App() {
   return (
     <ConfigProvider
       locale={componentLocales[locale]}
-      componentSize={size}
+      componentSize={size === 'middle' ? 'medium' : size}
       theme={{
         cssVar: {},
         algorithm: dark ? glassDarkAlgorithm : theme.defaultAlgorithm,

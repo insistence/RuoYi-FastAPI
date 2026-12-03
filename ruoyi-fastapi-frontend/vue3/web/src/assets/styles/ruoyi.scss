@@ -113,6 +113,10 @@ h6 {
   --el-table-row-hover-bg-color: var(--el-fill-color-lighter);
   font-variant-numeric: tabular-nums;
 
+  &--large {
+    font-size: var(--el-font-size-medium);
+  }
+
   .el-table__header-wrapper,
   .el-table__fixed-header-wrapper {
     th {

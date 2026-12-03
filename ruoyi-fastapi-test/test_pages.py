@@ -136,6 +136,11 @@ async def test_layout_size_resizes_management_controls(browser_harness: BrowserH
         if Config.frontend_framework == 'vue2':
             input_height = {'迷你': 28, '小型': 32, '中等': 36, '默认': 40}[name]
             await expect(post_code).to_have_css('height', f'{input_height}px')
+        else:
+            header = main.get_by_role('columnheader', name='岗位编码', exact=True)
+            code_cell = data_row.locator('td:nth-child(3) .cell, td.ant-table-cell:nth-child(3)')
+            for control in (header, code_cell, add):
+                await expect(control).to_have_css('font-size', f'{font_size}px')
         await add.click()
         await expect(stepper).to_be_visible()
         for label, control in [
