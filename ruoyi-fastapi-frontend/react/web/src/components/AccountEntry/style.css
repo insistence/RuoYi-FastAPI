@@ -1,110 +1,4 @@
-.account-entry {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  min-height: 100vh;
-  min-height: 100svh;
-  color: var(--sea-ink);
-  background: var(--sea-canvas);
-}
-.account-wordmark {
-  position: absolute;
-  z-index: 1;
-  inset-block-start: 16px;
-  inset-inline-start: 16px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: calc(100% - 128px);
-  color: var(--sea-ink);
-  font-size: 20px;
-  line-height: 1.25;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.account-wordmark img {
-  flex: none;
-  width: 42px;
-  height: 42px;
-  object-fit: contain;
-}
-.account-brand {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  padding: 64px 0;
-}
-.account-brand::before {
-  position: absolute;
-  z-index: -1;
-  inset-inline-end: -46%;
-  inset-block-start: 57%;
-  width: min(100%, 810px);
-  aspect-ratio: 2172 / 523;
-  content: '';
-  pointer-events: none;
-  background: url('@/assets/images/sea-glass-wave.webp') center bottom / contain no-repeat;
-  mask-image: linear-gradient(to bottom, black 45%, transparent 100%);
-  filter: var(--ui-glass-wave-filter, grayscale(1));
-  opacity: calc(var(--ui-glass-wave-opacity) * 0.45);
-}
-.account-intro {
-  width: calc(100% - 80px);
-  margin-inline-end: 80px;
-  text-align: center;
-}
-.account-art {
-  display: block;
-  width: 40%;
-  height: 256px;
-  margin: 0 auto;
-  object-fit: contain;
-}
-.account-intro h2 {
-  margin: 24px 0 0;
-  color: var(--sea-ink);
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-.account-intro p,
-.account-heading p {
-  margin: 8px 0 0;
-  color: var(--sea-muted);
-  font-size: 14px;
-  line-height: 1.6;
-}
-.account-panel {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  padding: 88px clamp(12px, calc(9vw - 80px), 24px) 64px;
-}
-.account-language {
-  position: absolute;
-  inset-block-start: 26px;
-  inset-inline-end: 26px;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--sea-edge);
-  border-radius: 24px;
-  box-shadow: var(--sea-shadow);
-  background-color: var(--ui-chrome);
-  background-image: var(--ui-glass-sheen, none);
-  backdrop-filter: var(--ui-glass-filter);
-}
-.account-language .ant-btn {
-  width: var(--ui-control-height);
-  height: var(--ui-control-height);
-  border-radius: 50%;
-  color: var(--sea-muted);
-}
+/* Shared by the sign-in and registration forms. */
 .account-language .ant-btn:hover:not(:disabled) {
   background: var(--ui-control-hover);
   color: var(--ui-accent);
@@ -113,69 +7,22 @@
   outline: 2px solid var(--ui-focus-ring);
   outline-offset: 2px;
 }
-.login-card {
-  width: min(100%, 514px);
-  box-sizing: border-box;
-  padding: 36px clamp(18px, calc(4vw - 24px), 32px);
-  border: 1px solid var(--ui-glass-edge);
-  border-radius: 24px;
-  background-color: var(--ui-surface-raised);
-  background-image: var(--ui-glass-sheen, none);
-  box-shadow: var(--ui-glass-shadow);
-  backdrop-filter: var(--ui-glass-filter);
-}
-.account-heading {
-  margin-bottom: 28px;
-}
-.account-heading h1 {
-  margin: 0;
-  color: var(--sea-ink);
-  font-size: clamp(28px, 2.5vw, 36px);
-  font-weight: 650;
-  line-height: 1.25;
-  letter-spacing: -0.025em;
-}
 .login-card .ant-alert {
   margin-bottom: 20px;
 }
-.login-card .ant-form-item-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.login-card .ant-input,
-.login-card .ant-input-affix-wrapper,
-.login-card .login-submit .ant-btn {
-  min-height: calc(var(--ui-control-height) + 8px);
-  font-size: var(--ui-control-font-size);
+.login-card .ant-alert-info {
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-control-border);
 }
 .login-card .ant-input-outlined {
-  --ant-color-bg-container: var(--ui-control-bg);
-  --ant-color-border: var(--ui-control-border);
-  --ant-input-hover-bg: var(--ui-control-bg);
-  --ant-input-active-bg: var(--ui-control-bg);
   --ant-input-hover-border-color: var(--ui-accent-hover);
-}
-.account-entry:not(.account-entry--login) .ant-input-outlined {
-  --ant-input-active-border-color: var(--ui-accent);
-  --ant-input-active-shadow: 0 0 0 2px var(--ui-focus-ring);
 }
 .login-card .ant-input,
 .login-card .ant-input-affix-wrapper {
   --ant-color-text: var(--ui-input-text);
 }
-.login-card .ant-input-affix-wrapper .ant-input {
-  min-height: auto;
-}
 .login-card .ant-input::placeholder {
   color: var(--ui-placeholder);
-}
-.login-card .ant-form-item-explain {
-  font-size: 13px;
 }
 .login-card .ant-checkbox {
   --ant-color-primary: var(--ui-accent);
@@ -183,12 +30,6 @@
   --ant-color-bg-container: var(--ui-control-bg);
   --ant-color-border: var(--ui-control-border);
   --ant-color-white: var(--ui-on-accent);
-}
-.login-card .login-remember .ant-form-item-control-input {
-  min-height: var(--ui-tag-height);
-}
-.login-card .login-submit {
-  margin-bottom: 0;
 }
 .login-card .login-submit .ant-btn-primary:not(:disabled) {
   color: var(--ui-on-accent);
@@ -199,6 +40,9 @@
   border-color: var(--ui-accent-hover);
   background-color: var(--ui-accent-hover);
 }
+.login-card .login-link {
+  text-align: center;
+}
 .login-card .login-link a {
   color: var(--ui-accent-ink);
   text-decoration: underline;
@@ -207,86 +51,27 @@
 .login-card .login-link a:hover {
   color: var(--ui-accent-hover);
 }
-.login-card .ant-alert-info {
-  background: var(--ui-accent-soft);
-  border-color: var(--ui-control-border);
-}
-.login-card .login-link {
-  margin-top: 20px;
-  color: var(--sea-muted);
-  font-size: 14px;
-  text-align: center;
-}
 .login-card .captcha-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(88px, 28%);
   align-items: start;
-  gap: 12px;
 }
 .login-card .captcha-row button {
-  height: calc(var(--ui-control-height) + 8px);
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--ui-control-border);
-  border-radius: var(--ant-border-radius);
+  border: 1px solid;
   color: var(--sea-muted);
-  background: var(--ui-control-bg);
   cursor: pointer;
-}
-.login-card .captcha-row button:hover {
-  border-color: var(--ui-accent-hover);
-  background: var(--ui-control-hover);
 }
 .login-card .captcha-row img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-.account-panel footer {
-  position: absolute;
-  inset-inline: 16px;
-  inset-block-end: max(26px, env(safe-area-inset-bottom));
-  color: var(--sea-muted);
-  font-size: 12px;
-  text-align: center;
-}
-@media (max-width: 1023px) {
-  .account-entry {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .account-brand {
-    display: none;
-  }
-  .account-panel {
-    padding: 88px 16px 64px;
-  }
-  .account-language {
-    inset-block-start: 16px;
-    inset-inline-end: 16px;
-  }
-  .account-panel footer {
-    inset-block-end: max(12px, env(safe-area-inset-bottom));
-  }
-}
-@media (max-width: 440px) {
-  .account-panel {
-    padding-inline: 12px;
-  }
-  .login-card {
-    padding: 26px 15px;
-    border-radius: 20px;
-  }
-  .account-wordmark {
-    font-size: 17px;
-  }
-  .account-wordmark img {
-    width: 32px;
-    height: 32px;
-  }
-}
-
-/* The sign-in form sits directly beside the glass installation. */
-.account-entry--login {
+.account-entry {
+  position: relative;
+  display: grid;
+  min-height: 100vh;
+  min-height: 100svh;
   --login-field-height: calc(var(--ui-control-height) + clamp(10px, 3.65svh - 17px, 20px));
   --login-label-height: 24px;
   --login-field-padding: clamp(14px, 1.76svh, 18px);
@@ -319,7 +104,15 @@
   color: var(--ui-text);
   font-family: Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
-.account-entry--login .account-wordmark {
+.account-entry .account-wordmark {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  max-width: calc(100% - 128px);
+  color: var(--sea-ink);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
   inset-block-start: 22px;
   inset-inline-start: clamp(24px, 3.125vw, 48px);
   gap: 8px;
@@ -327,22 +120,29 @@
   font-weight: 650;
   letter-spacing: -0.025em;
 }
-.account-entry--login .account-wordmark img {
+.account-entry .account-wordmark img {
+  flex: none;
+  object-fit: contain;
   width: clamp(36px, 4.5svh, 46px);
   height: clamp(36px, 4.5svh, 46px);
 }
-.account-entry--login .account-panel {
+.account-entry .account-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
   isolation: isolate;
   background: radial-gradient(
     ellipse 91% 94% at 106% 29%,
     var(--ui-canvas-shade),
     transparent 100%
   );
-  align-items: flex-start;
-  padding: clamp(80px, 19.5svh, 200px) clamp(28px, 3.5vw, 56px) max(76px, 9svh);
+  padding: clamp(80px, 19.5svh, 200px) clamp(28px, 3.5vw, 56px)
+    max(16px, env(safe-area-inset-bottom));
   padding-inline-start: clamp(42px, 4.4vw, 70px);
 }
-.account-entry--login .account-panel::before {
+.account-entry .account-panel::before {
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -353,49 +153,44 @@
   mask-image: linear-gradient(to right, transparent, #000 22%);
   opacity: 0.76;
 }
-html.dark .account-entry--login .account-panel::before {
+html.dark .account-entry .account-panel::before {
   filter: grayscale(1) brightness(1.12);
   opacity: 0.64;
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  .account-entry--login .account-panel {
+  .account-entry .account-panel {
     background: none;
   }
-  .account-entry--login .account-panel::before {
+  .account-entry .account-panel::before {
     display: none;
   }
 }
-.account-entry--login .account-language {
+.account-entry .account-language {
+  position: absolute;
+  display: flex;
+  align-items: center;
   inset-block-start: 22px;
   inset-inline-end: clamp(24px, 3.125vw, 48px);
   gap: 10px;
-  padding: 0;
-  border: 0;
-  box-shadow: none;
-  background: transparent;
-  backdrop-filter: none;
 }
-.account-entry--login .account-language .ant-btn {
+.account-entry .account-language .ant-btn {
+  border-radius: 50%;
   width: 44px;
   height: 44px;
   color: var(--ui-text);
 }
-.account-entry--login .account-language .anticon {
+.account-entry .account-language .anticon {
   font-size: 22px;
 }
-.account-entry--login .login-card {
+.account-entry .login-card {
+  box-sizing: border-box;
   position: relative;
   z-index: 0;
   width: min(100%, clamp(356px, 46svh, 470px));
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-  backdrop-filter: none;
+  margin-bottom: calc(var(--login-sheet-inset) + 20px);
 }
 /* Draw the glass outside the form so its fields retain their alignment. */
-.account-entry--login .login-card::before {
+.account-entry .login-card::before {
   position: absolute;
   z-index: -1;
   inset: calc(0px - var(--login-sheet-inset));
@@ -413,12 +208,12 @@ html.dark .account-entry--login .account-panel::before {
   backdrop-filter: var(--login-sheet-filter);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .account-entry--login .login-card::before {
+  .account-entry .login-card::before {
     background-color: var(--ui-solid);
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .account-entry--login {
+  .account-entry {
     --login-sheet-fill: var(--ui-solid);
     --login-sheet-filter: none;
     --login-field-fill: var(--ui-control-bg);
@@ -426,44 +221,64 @@ html.dark .account-entry--login .account-panel::before {
     --login-submit-sheen: none;
   }
 }
-.account-entry--login .account-heading {
+.account-entry .account-heading {
   margin-bottom: clamp(20px, 3.9svh, 40px);
 }
-.account-entry--login .account-heading h1 {
+.account-entry .account-heading h1 {
+  margin: 0;
+  color: var(--sea-ink);
+  letter-spacing: -0.025em;
   font-size: clamp(36px, 5.08svh, 52px);
   line-height: 1.18;
   font-weight: 700;
 }
-.account-entry--login .account-heading p {
+.account-entry .account-heading p {
+  margin: 8px 0 0;
+  color: var(--sea-muted);
   font-size: clamp(17px, 2.15svh, 22px);
   line-height: 1.5;
 }
-.account-entry--login .ant-form-item-explain {
+.account-entry .ant-form-item-explain,
+.register-form .ant-form-item-extra {
   padding-top: 2px;
   font-size: calc(var(--ui-control-font-size) - 1px);
   line-height: 1.4;
 }
-.account-entry--login .ant-form-item-label {
-  position: static;
-  width: auto;
-  height: auto;
-  padding: 0 0 8px;
-  clip-path: none;
-  white-space: normal;
+.register-form .ant-form-item:has(.register-feedback-space) {
+  margin-bottom: 0;
 }
-.account-entry--login .ant-form-item-label > label {
+/* Measure translated rule messages in the same cell as Ant's visible feedback. */
+.register-form .ant-form-item-additional:has(.register-feedback-space),
+.register-feedback-space {
+  display: grid;
+}
+.register-form .ant-form-item-additional:has(.register-feedback-space) > *,
+.register-feedback-space > span {
+  grid-area: 1 / 1;
+  overflow-wrap: anywhere;
+}
+.register-form .ant-form-item-extra {
+  min-height: var(--ant-form-item-margin-bottom);
+}
+.register-feedback-space {
+  visibility: hidden;
+}
+.account-entry .ant-form-item-label {
+  padding: 0 0 8px;
+}
+.account-entry .ant-form-item-label > label {
   height: auto;
   color: var(--ui-text);
   font-size: var(--login-field-font);
   line-height: var(--login-label-height);
   font-weight: 600;
 }
-.account-entry--login .ant-input-affix-wrapper,
-.account-entry--login .captcha-row button {
+.account-entry .ant-input-affix-wrapper,
+.account-entry .captcha-row button {
   min-height: var(--login-field-height);
   border-radius: 8px;
 }
-.account-entry--login .ant-input-affix-wrapper {
+.account-entry .ant-input-affix-wrapper {
   --ant-color-border: var(--login-control-border);
   --ant-color-bg-container: var(--login-field-fill);
   --ant-input-hover-bg: var(--login-field-fill);
@@ -471,18 +286,18 @@ html.dark .account-entry--login .account-panel::before {
   background-image: var(--login-field-sheen);
   padding-inline: var(--login-field-padding);
 }
-.account-entry--login .ant-input-affix-wrapper:not(:focus-within) {
+.account-entry .ant-input-affix-wrapper:not(:focus-within) {
   box-shadow: var(--login-field-shadow);
 }
-.account-entry--login .ant-input-affix-wrapper .ant-input {
+.account-entry .ant-input-affix-wrapper .ant-input {
   font-size: var(--login-field-font);
 }
-.account-entry--login .ant-input-prefix {
+.account-entry .ant-input-prefix {
   margin-inline-end: var(--login-field-padding);
   color: var(--ui-text);
   font-size: 20px;
 }
-.account-entry--login .ant-input-password-icon {
+.account-entry .ant-input-password-icon {
   display: inline-grid;
   place-items: center;
   width: 36px;
@@ -491,25 +306,25 @@ html.dark .account-entry--login .account-panel::before {
   color: var(--ui-text);
   font-size: 20px;
 }
-.account-entry--login .ant-input-password {
+.account-entry .ant-input-password {
   padding-block: 0;
   padding-inline-end: 8px;
 }
-.account-entry--login .ant-input-password-icon:hover {
+.account-entry .ant-input-password-icon:hover {
   background-color: var(--ui-control-hover);
 }
-.account-entry--login .captcha-row {
+.account-entry .captcha-row {
   --login-captcha-width: max(88px, 33%);
   grid-template-columns: minmax(0, 1fr) var(--login-captcha-width);
   gap: 16px;
 }
-.account-entry--login .captcha-row > .ant-form-item {
+.account-entry .captcha-row > .ant-form-item {
   grid-area: 1 / 1 / 2 / -1;
 }
-.account-entry--login .captcha-row .ant-form-item-control-input {
+.account-entry .captcha-row .ant-form-item-control-input {
   margin-inline-end: calc(var(--login-captcha-width) + 16px);
 }
-.account-entry--login .captcha-row button {
+.account-entry .captcha-row button {
   grid-area: 1 / 2;
   position: relative;
   background-color: var(--login-field-fill);
@@ -521,48 +336,60 @@ html.dark .account-entry--login .account-panel::before {
   height: var(--login-field-height);
   border-color: var(--login-control-border);
 }
-.account-entry--login .captcha-row button:has(img) {
+.account-entry .captcha-row button:has(img) {
   /* Extend the background of the server's 160 × 60 verification image. */
   background: #eaeaea;
 }
-.account-entry--login .captcha-row button:hover {
+.account-entry .captcha-row button:hover:not(:disabled) {
   border-color: var(--ui-accent-hover);
 }
-.account-entry--login .login-remember {
+.account-entry .captcha-row button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.account-entry .login-remember {
   margin-bottom: clamp(16px, 3.65svh - 9px, 28px);
 }
-.account-entry--login .login-remember .ant-form-item-control-input {
+.account-entry .login-remember .ant-form-item-control-input {
   min-height: 24px;
 }
-.account-entry--login .ant-checkbox-wrapper {
+.account-entry .ant-checkbox-wrapper {
   line-height: 24px;
 }
-.account-entry--login .ant-checkbox-wrapper,
-.account-entry--login .login-link {
+.account-entry .ant-checkbox-wrapper,
+.account-entry .login-link {
   color: var(--ui-text);
   font-size: var(--login-field-font);
 }
-.account-entry--login .login-submit {
+.account-entry .login-submit {
   margin-bottom: 0;
 }
-.account-entry--login .login-submit .ant-btn {
+.account-entry .login-submit .ant-btn {
   height: calc(var(--login-field-height) + 2px);
   border-radius: 8px;
   font-size: calc(var(--ui-control-font-size) + 6px);
   font-weight: 600;
 }
-.account-entry--login .login-submit .ant-btn-primary:not(:disabled) {
+.account-entry .login-submit .ant-btn-primary:not(:disabled) {
   background-image: var(--login-submit-sheen);
   box-shadow: var(--login-submit-shadow);
 }
-.account-entry--login .login-link {
+.account-entry .login-link {
   margin-top: clamp(16px, 2.34svh, 24px);
 }
-.account-entry--login .account-panel footer {
-  inset-block-end: max(4.5svh, env(safe-area-inset-bottom));
+.account-entry .account-panel footer {
+  margin-top: auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--sea-muted);
+  text-align: center;
   font-size: 14px;
+  line-height: 1.5;
 }
 @media (min-width: 1024px) {
+  .account-panel:has(.register-form) {
+    padding-block-start: clamp(104px, 14svh, 144px);
+  }
   .login-artwork {
     --login-art: url('@/assets/images/login-glass-light.webp');
     position: relative;
@@ -587,36 +414,51 @@ html.dark .account-entry--login .account-panel::before {
   }
 }
 @media (max-width: 1023px) {
-  .account-entry--login {
+  .account-entry {
     --login-sheet-inset: clamp(16px, 5.2vw, 24px);
     grid-template-columns: minmax(0, 1fr);
   }
   .login-artwork {
     display: none;
   }
-  .account-entry--login .account-panel {
-    align-items: center;
-    padding: 100px clamp(30px, 9.2vw, 46px) 76px;
+  .account-entry .account-panel {
+    padding: 100px clamp(30px, 9.2vw, 46px) max(16px, env(safe-area-inset-bottom));
   }
-  .account-entry--login .login-card {
+  .account-entry .login-card {
     width: min(100%, 470px);
   }
-  .account-entry--login .account-wordmark {
+  .account-entry .account-wordmark {
     inset: 19px auto auto 19px;
     max-width: calc(100% - 140px);
     gap: 4px;
     font-size: 20px;
   }
-  .account-entry--login .account-wordmark img {
+  .account-entry .account-wordmark img {
     width: 38px;
     height: 38px;
   }
-  .account-entry--login .account-language {
+  .account-entry .account-language {
     inset: 16px 14px auto auto;
     gap: 2px;
   }
-  .account-entry--login .account-panel footer {
-    inset-block-end: max(16px, env(safe-area-inset-bottom));
+  .account-entry .account-panel footer {
     font-size: 12px;
+  }
+}
+@media (min-width: 1024px) and (max-height: 800px) {
+  .account-entry .account-panel {
+    padding-block-start: calc(72px + var(--login-sheet-inset));
+  }
+  .account-panel:has(.register-form) {
+    --login-sheet-inset: 24px;
+  }
+  .login-card:has(.register-form) {
+    margin-bottom: calc(var(--login-sheet-inset) + 16px);
+  }
+  .login-card:has(.register-form) .account-heading {
+    margin-bottom: 16px;
+  }
+  .register-form .login-link {
+    margin-top: 14px;
   }
 }

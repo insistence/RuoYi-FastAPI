@@ -1,5 +1,6 @@
 <template>
   <AccountEntry
+    class="register-entry"
     :heading="$t('auth:register.heading')"
     :description="$t('auth:register.description')"
   >
@@ -13,52 +14,48 @@
       :disabled="!registerEnabled"
       ref="registerRef"
       :model="registerForm"
-      :rules="registerRules"
       :validate-on-rule-change="false"
       label-position="top"
       hide-required-asterisk
       class="register-form"
       @submit.prevent="handleRegister"
     >
-      <el-form-item
-        prop="username"
+      <AccountField
+        id="register-username"
+        name="username"
+        v-model="registerForm.username"
         :label="$t('auth:login.username')"
-      >
-        <el-input
-          v-model="registerForm.username"
-          :placeholder="$t('auth:login.username')"
-          autocomplete="username"
-        />
-      </el-form-item>
-      <el-form-item
-        prop="password"
-        :rules="registerPwdValidator"
+        :placeholder="$t('auth:login.usernamePlaceholder')"
+        autocomplete="username"
+        :rules="registerRules.username"
+        :disabled="!registerEnabled"
+      />
+      <AccountField
+        id="register-password"
+        name="password"
+        v-model="registerForm.password"
         :label="$t('auth:login.password')"
-      >
-        <el-input
-          v-model="registerForm.password"
-          :placeholder="$t('auth:login.password')"
-          type="password"
-          show-password
-          autocomplete="new-password"
-        />
-      </el-form-item>
-      <el-form-item
-        prop="confirmPassword"
+        :placeholder="$t('auth:login.passwordPlaceholder')"
+        autocomplete="new-password"
+        :rules="registerPwdValidator"
+        :disabled="!registerEnabled"
+        @blur="validateConfirmation"
+      />
+      <AccountField
+        id="register-confirmPassword"
+        name="confirmPassword"
+        v-model="registerForm.confirmPassword"
         :label="$t('auth:register.confirmPassword')"
-      >
-        <el-input
-          v-model="registerForm.confirmPassword"
-          :placeholder="$t('auth:register.confirmPassword')"
-          type="password"
-          show-password
-          autocomplete="new-password"
-        />
-      </el-form-item>
+        :placeholder="$t('auth:register.confirmRequired')"
+        autocomplete="new-password"
+        :rules="registerRules.confirmPassword"
+        :disabled="!registerEnabled"
+      />
       <AccountCaptcha
         v-if="captchaEnabled"
         v-model="registerForm.code"
         :image="codeUrl"
+        :disabled="registerEnabled === false"
         @refresh="getCode"
       />
       <el-button
@@ -86,6 +83,7 @@ import { useLocaleForm } from '@/composables/useLocaleForm'
 import { ElMessageBox, type FormInstance, type FormItemRule } from 'element-plus'
 import { getCodeImg, register } from '@/api/login'
 import AccountEntry from './account/AccountEntry.vue'
+import AccountField from './account/AccountField.vue'
 import AccountCaptcha from './account/AccountCaptcha.vue'
 import { usePasswordRule } from '@/utils/passwordRule'
 
@@ -122,15 +120,20 @@ const registerRules = computed(() => ({
   ],
   confirmPassword: [
     { required: true, trigger: 'blur', message: t('auth:register.confirmRequired') },
-    { required: true, validator: equalToPassword, trigger: 'blur' },
+    { validator: equalToPassword, trigger: 'blur', message: t('auth:register.passwordMismatch') },
   ],
-  code: [{ required: true, trigger: 'change', message: t('auth:login.codeRequired') }],
 }))
 
 const codeUrl = ref('')
 const loading = ref(false)
 const captchaEnabled = ref(true)
 const registerEnabled = ref<boolean | null>(null)
+
+function validateConfirmation() {
+  if (registerForm.value.confirmPassword) {
+    registerRef.value?.validateField('confirmPassword').catch(() => {})
+  }
+}
 
 function handleRegister() {
   if (!registerEnabled.value || loading.value) return

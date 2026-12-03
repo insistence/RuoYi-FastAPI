@@ -1,5 +1,6 @@
 <template>
   <AccountEntry
+    class="register-entry"
     :heading="$t('auth:register.heading')"
     :description="$t('auth:register.description')"
   >
@@ -13,52 +14,48 @@
       :disabled="!registerEnabled"
       ref="registerForm"
       :model="registerForm"
-      :rules="registerRules"
       :validate-on-rule-change="false"
       label-position="top"
       hide-required-asterisk
       class="register-form"
       @submit.native.prevent="handleRegister"
     >
-      <el-form-item
-        prop="username"
+      <AccountField
+        id="register-username"
+        name="username"
+        v-model="registerForm.username"
         :label="$t('auth:login.username')"
-      >
-        <el-input
-          v-model="registerForm.username"
-          :placeholder="$t('auth:login.username')"
-          autocomplete="username"
-        />
-      </el-form-item>
-      <el-form-item
-        prop="password"
-        :rules="registerPwdValidator"
+        :placeholder="$t('auth:login.usernamePlaceholder')"
+        autocomplete="username"
+        :rules="registerRules.username"
+        :disabled="!registerEnabled"
+      />
+      <AccountField
+        id="register-password"
+        name="password"
+        v-model="registerForm.password"
         :label="$t('auth:login.password')"
-      >
-        <el-input
-          v-model="registerForm.password"
-          :placeholder="$t('auth:login.password')"
-          type="password"
-          show-password
-          autocomplete="new-password"
-        />
-      </el-form-item>
-      <el-form-item
-        prop="confirmPassword"
+        :placeholder="$t('auth:login.passwordPlaceholder')"
+        autocomplete="new-password"
+        :rules="registerPwdValidator"
+        :disabled="!registerEnabled"
+        @blur="validateConfirmation"
+      />
+      <AccountField
+        id="register-confirmPassword"
+        name="confirmPassword"
+        v-model="registerForm.confirmPassword"
         :label="$t('auth:register.confirmPassword')"
-      >
-        <el-input
-          v-model="registerForm.confirmPassword"
-          :placeholder="$t('auth:register.confirmPassword')"
-          type="password"
-          show-password
-          autocomplete="new-password"
-        />
-      </el-form-item>
+        :placeholder="$t('auth:register.confirmRequired')"
+        autocomplete="new-password"
+        :rules="registerRules.confirmPassword"
+        :disabled="!registerEnabled"
+      />
       <AccountCaptcha
         v-if="captchaEnabled"
         v-model="registerForm.code"
         :image="codeUrl"
+        :disabled="registerEnabled === false"
         @refresh="getCode"
       />
       <el-button
@@ -88,10 +85,11 @@ import { t } from '@/i18n/adapter'
 import { getCodeImg, register } from '@/api/login'
 import passwordRule from '@/utils/passwordRule'
 import AccountEntry from './account/AccountEntry.vue'
+import AccountField from './account/AccountField.vue'
 import AccountCaptcha from './account/AccountCaptcha.vue'
 
 export default defineComponent({
-  components: { AccountEntry, AccountCaptcha },
+  components: { AccountEntry, AccountField, AccountCaptcha },
   mixins: [passwordRule],
   data() {
     return {
@@ -116,13 +114,14 @@ export default defineComponent({
           {
             min: 2,
             max: 20,
-            message: () => t('common:usernameMustBeBetween2And20Characters'),
+            message: () => t('auth:register.usernameLength', { min: 2, max: 20 }),
             trigger: 'blur',
           },
         ],
         confirmPassword: [
           { required: true, message: () => t('auth:register.confirmRequired'), trigger: 'blur' },
           {
+            message: () => t('auth:register.passwordMismatch'),
             validator: (rule: unknown, value: string, callback: (error?: Error) => void) => {
               if (this.registerForm.password !== value) {
                 callback(new Error(t('auth:register.passwordMismatch')))
@@ -133,7 +132,6 @@ export default defineComponent({
             trigger: 'blur',
           },
         ],
-        code: [{ required: true, trigger: 'change', message: () => t('auth:login.codeRequired') }],
       }
     },
   },
@@ -141,16 +139,24 @@ export default defineComponent({
     this.getCode()
   },
   methods: {
-    getCode() {
-      getCodeImg().then((res) => {
-        this.registerEnabled = res.registerEnabled === true
-        this.captchaEnabled = res.captchaEnabled === undefined ? true : res.captchaEnabled
-        if (this.captchaEnabled) {
-          this.registerForm.code = ''
-          this.codeUrl = res.img ? 'data:image/gif;base64,' + res.img : ''
-          this.registerForm.uuid = res.uuid || ''
-        }
-      })
+    validateConfirmation() {
+      if (this.registerForm.confirmPassword) {
+        ;(this.$refs.registerForm as ElForm).validateField('confirmPassword')
+      }
+    },
+    async getCode() {
+      this.registerForm.code = ''
+      this.registerForm.uuid = ''
+      this.codeUrl = ''
+      // 请求层会提示错误，用户可通过刷新按钮重试。
+      const res = await getCodeImg().catch(() => undefined)
+      if (!res) return
+      this.registerEnabled = res.registerEnabled === true
+      this.captchaEnabled = res.captchaEnabled === undefined ? true : res.captchaEnabled
+      if (this.captchaEnabled) {
+        this.codeUrl = res.img ? 'data:image/gif;base64,' + res.img : ''
+        this.registerForm.uuid = res.uuid || ''
+      }
     },
     handleRegister() {
       if (!this.registerEnabled || this.loading) return

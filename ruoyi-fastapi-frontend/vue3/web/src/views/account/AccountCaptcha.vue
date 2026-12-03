@@ -1,27 +1,25 @@
 <template>
   <el-form-item
     prop="code"
-    :for="login ? 'login-code' : undefined"
+    :rules="[{ required: true, trigger: 'change', message: $t('auth:login.codeRequired') }]"
+    for="account-code"
     :label="$t('auth:login.code')"
   >
     <div class="captcha">
       <el-input
-        :id="login ? 'login-code' : undefined"
-        :aria-describedby="login ? 'login-code-error' : undefined"
+        id="account-code"
+        aria-describedby="account-code-error"
         v-model="code"
-        :placeholder="$t(login ? 'auth:login.codeRequired' : 'auth:login.code')"
+        :placeholder="$t('auth:login.codeRequired')"
         autocomplete="off"
         :aria-label="$t('auth:login.code')"
       >
-        <template
-          v-if="login"
-          #prefix
-          ><SafetyCertificateOutlined aria-hidden="true"
-        /></template>
+        <template #prefix><SafetyCertificateOutlined aria-hidden="true" /></template>
       </el-input>
       <button
         type="button"
         class="captcha-refresh"
+        :disabled="disabled"
         :aria-label="$t('auth:captcha.refresh')"
         :title="$t('auth:captcha.refresh')"
         @click="$emit('refresh')"
@@ -35,17 +33,13 @@
       </button>
     </div>
     <span
-      v-if="login"
-      class="login-help-reserve"
+      class="account-help-reserve"
       aria-hidden="true"
       >{{ $t('auth:login.codeRequired') }}</span
     >
-    <template
-      v-if="login"
-      #error="{ error }"
-    >
+    <template #error="{ error }">
       <span
-        id="login-code-error"
+        id="account-code-error"
         class="el-form-item__error"
         role="alert"
         >{{ error }}</span
@@ -57,7 +51,7 @@
 <script setup lang="ts">
 import { SafetyCertificateOutlined } from '@ant-design/icons-vue'
 
-defineProps<{ image: string; login?: boolean }>()
+defineProps<{ image: string; disabled?: boolean }>()
 defineEmits<{ refresh: [] }>()
 const code = defineModel<string>({ required: true })
 </script>

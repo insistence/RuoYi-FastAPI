@@ -1,52 +1,73 @@
 import type { CaptchaChallenge, UserRegister } from '@/types/api/login.types'
-import { getErrorMessage } from '@/utils/error'
 import { useLocalizedFormErrors } from '@/i18n/form'
 import { useI18n } from '@/i18n/adapter'
-import { t } from '@/i18n'
 import AccountEntry from '@/components/AccountEntry'
+import { AccountCaptcha, AccountPasswordInput } from '@/components/AccountEntry/fields'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Form, Input } from 'antd'
-import { ReloadOutlined } from '@ant-design/icons'
+import { UserOutlined } from '@ant-design/icons'
 import { Link, useNavigate } from 'react-router-dom'
 import { getCodeImg, register } from '@/api/login'
 import { usePasswordRule } from '@/utils/passwordRule'
 import { message } from '@/plugins/modal'
 
-export default function Register() {
-  useI18n()
-  const { registerPwdValidator } = usePasswordRule()
+function feedbackSpace(...messages: string[]) {
+  return (
+    <span
+      className="register-feedback-space"
+      aria-hidden="true"
+    >
+      {messages.map((text) => (
+        <span key={text}>{text}</span>
+      ))}
+    </span>
+  )
+}
 
+export default function Register() {
+  const { t } = useI18n()
+  const { registerPwdValidator } = usePasswordRule()
   const [form] = Form.useForm<UserRegister>()
   useLocalizedFormErrors(form)
   const [captcha, setCaptcha] = useState<CaptchaChallenge | null>(null)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
   const navigate = useNavigate()
+  const usernameRules = [
+    { required: true, message: t('auth:login.usernameRequired') },
+    { min: 2, max: 20, message: t('auth:usernameMustBeBetween2And20Characters') },
+  ]
+  const confirmRequired = t('auth:register.confirmRequired')
+  const passwordMismatch = t('auth:register.passwordMismatch')
+
   async function getCode() {
-    try {
-      setCaptcha(await getCodeImg())
-      form.setFieldValue('code', '')
-    } catch (error) {
-      setError(getErrorMessage(error))
-    }
+    const challenge = await getCodeImg().catch(() => undefined)
+    if (!challenge) return
+    setCaptcha(challenge)
+    form.setFieldValue('code', '')
   }
   useEffect(() => {
     void getCode()
   }, [])
+
+  function validateConfirmation() {
+    if (form.getFieldValue('confirmPassword')) {
+      void form.validateFields(['confirmPassword']).catch(() => {})
+    }
+  }
+
   async function handleRegister(values: UserRegister) {
-    if (!captcha?.registerEnabled) return
+    if (!captcha?.registerEnabled || loading) return
     setLoading(true)
-    setError('')
     try {
       await register({ ...values, uuid: captcha.uuid })
-      message.success(t('auth:accountValueCreatedSuccessfully', { username: values.username }))
-      navigate('/login')
-    } catch (error) {
-      setError(getErrorMessage(error))
+    } catch {
       void getCode()
+      return
     } finally {
       setLoading(false)
     }
+    message.success(t('auth:accountValueCreatedSuccessfully', { username: values.username }))
+    navigate('/login')
   }
   return (
     <AccountEntry
@@ -59,94 +80,73 @@ export default function Register() {
           title={t('auth:registrationIsCurrentlyUnavailable')}
         />
       )}
-      {error && (
-        <Alert
-          type="error"
-          title={error}
-        />
-      )}
       <Form
+        className="register-form"
         form={form}
         layout="vertical"
+        requiredMark={false}
         onFinish={handleRegister}
         disabled={!captcha?.registerEnabled}
       >
         <Form.Item
           label={t('auth:login.username')}
           name="username"
-          rules={[
-            { required: true, message: t('auth:login.usernameRequired') },
-            {
-              min: 2,
-              max: 20,
-              message: t('auth:usernameMustBeBetween2And20Characters'),
-            },
-          ]}
+          validateTrigger="onBlur"
+          validateFirst
+          rules={usernameRules}
+          extra={feedbackSpace(...usernameRules.map((rule) => rule.message))}
         >
           <Input
-            placeholder={t('auth:login.username')}
+            prefix={<UserOutlined aria-hidden="true" />}
+            placeholder={t('auth:login.usernamePlaceholder')}
             autoComplete="username"
           />
         </Form.Item>
         <Form.Item
           label={t('auth:login.password')}
           name="password"
+          validateTrigger="onBlur"
+          validateFirst
           rules={registerPwdValidator}
+          extra={feedbackSpace(...registerPwdValidator.map((rule) => rule.message))}
         >
-          <Input.Password
-            placeholder={t('auth:login.password')}
+          <AccountPasswordInput
+            placeholder={t('auth:login.passwordPlaceholder')}
+            onBlur={validateConfirmation}
             autoComplete="new-password"
           />
         </Form.Item>
         <Form.Item
           label={t('auth:register.confirmPassword')}
           name="confirmPassword"
-          dependencies={['password']}
+          validateTrigger="onBlur"
+          validateFirst
           rules={[
-            { required: true, message: t('auth:register.confirmRequired') },
+            { required: true, message: confirmRequired },
             ({ getFieldValue }) => ({
               validator: (_, value) =>
                 value === getFieldValue('password')
                   ? Promise.resolve()
-                  : Promise.reject(new Error(t('auth:register.passwordMismatch'))),
+                  : Promise.reject(new Error(passwordMismatch)),
             }),
           ]}
+          extra={feedbackSpace(confirmRequired, passwordMismatch)}
         >
-          <Input.Password
-            placeholder={t('auth:register.confirmPassword')}
+          <AccountPasswordInput
+            placeholder={confirmRequired}
             autoComplete="new-password"
           />
         </Form.Item>
         {captcha?.captchaEnabled !== false && (
-          <div className="captcha-row">
-            <Form.Item
-              name="code"
-              label={t('auth:login.code')}
-              rules={[{ required: true, message: t('auth:login.codeRequired') }]}
-            >
-              <Input
-                placeholder={t('auth:login.code')}
-                autoComplete="off"
-              />
-            </Form.Item>
-            <button
-              type="button"
-              aria-label={t('auth:refreshVerificationCode')}
-              onClick={getCode}
-            >
-              {captcha?.img ? (
-                <img
-                  alt={t('auth:registrationVerificationCode')}
-                  src={`data:image/gif;base64,${captcha.img}`}
-                />
-              ) : (
-                <ReloadOutlined />
-              )}
-            </button>
-          </div>
+          <AccountCaptcha
+            image={captcha?.img}
+            disabled={captcha?.registerEnabled === false}
+            onRefresh={getCode}
+          />
         )}
         <Form.Item className="login-submit">
           <Button
+            autoInsertSpace={false}
             type="primary"
             block
             htmlType="submit"

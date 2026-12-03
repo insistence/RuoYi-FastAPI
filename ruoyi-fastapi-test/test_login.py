@@ -27,6 +27,40 @@ async def test_login_page_loads(browser_harness: BrowserHarness) -> None:
     await expect(page.get_by_role('button', name=re.compile(r'登\s*录'))).to_be_enabled()
 
 
+async def test_login_footer_clears_glass_card(browser_harness: BrowserHarness) -> None:
+    """同时显示验证码和注册链接时，版权在玻璃卡片下方居中，整页适配桌面视口。"""
+    min_gap = 12
+    page = await browser_harness.new_page(viewport={'width': 1455, 'height': 750})
+    await page.route(
+        '**/captchaImage*',
+        lambda route: route.fulfill(json={'code': 200, 'registerEnabled': True, 'captchaEnabled': True}),
+    )
+    await page.goto('/login')
+    await expect(page.get_by_role('link', name='立即注册')).to_be_visible()
+    await expect(page.get_by_label('验证码', exact=True)).to_be_visible()
+    footer = page.locator('.account-panel footer')
+    await expect(footer).to_be_visible()
+    await page.evaluate('document.fonts.ready')
+
+    metrics = await footer.evaluate("""footer => {
+        const card = footer.parentElement.querySelector('.account-content, .login-card');
+        const box = card.getBoundingClientRect();
+        const inset = parseFloat(getComputedStyle(card, '::before').bottom) || 0;
+        const text = document.createRange();
+        text.selectNodeContents(footer);
+        const copyright = text.getBoundingClientRect();
+        const root = document.documentElement;
+        return {
+            gap: copyright.top - (box.bottom - inset),
+            centerOffset: copyright.x + copyright.width / 2 - (box.x + box.width / 2),
+            overflow: root.scrollHeight - root.clientHeight,
+        };
+    }""")
+    assert metrics['gap'] >= min_gap, metrics
+    assert metrics['centerOffset'] == pytest.approx(0, abs=1), metrics
+    assert metrics['overflow'] <= 1, metrics
+
+
 async def test_login_required_fields_validate_on_blur(browser_harness: BrowserHarness) -> None:
     """账号和密码离开空输入框时提示，填写并再次离开后清除提示。"""
     page = await browser_harness.new_page()

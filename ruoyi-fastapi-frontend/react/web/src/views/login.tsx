@@ -2,16 +2,10 @@ import type { CaptchaChallenge } from '@/types/api/login.types'
 import { useLocalizedFormErrors } from '@/i18n/form'
 import { useI18n } from '@/i18n/adapter'
 import AccountEntry from '@/components/AccountEntry'
+import { AccountCaptcha, AccountPasswordInput } from '@/components/AccountEntry/fields'
 import { useEffect, useState } from 'react'
 import { Button, Checkbox, Form, Input } from 'antd'
-import {
-  EyeInvisibleOutlined,
-  EyeOutlined,
-  LockOutlined,
-  ReloadOutlined,
-  SafetyCertificateOutlined,
-  UserOutlined,
-} from '@ant-design/icons'
+import { UserOutlined } from '@ant-design/icons'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Cookies from 'js-cookie'
 import { getCodeImg } from '@/api/login'
@@ -79,7 +73,6 @@ export default function Login() {
   }
   return (
     <AccountEntry
-      login
       heading={t('auth:login.heading')}
       description={t('auth:login.description')}
     >
@@ -112,42 +105,16 @@ export default function Login() {
           validateTrigger="onBlur"
           rules={[{ required: true, message: t('auth:login.passwordRequired') }]}
         >
-          <Input.Password
-            prefix={<LockOutlined aria-hidden="true" />}
-            iconRender={(visible) => (visible ? <EyeInvisibleOutlined /> : <EyeOutlined />)}
+          <AccountPasswordInput
             placeholder={t('auth:login.passwordPlaceholder')}
             autoComplete="current-password"
           />
         </Form.Item>
         {captcha.captchaEnabled !== false && (
-          <div className="captcha-row">
-            <Form.Item
-              name="code"
-              label={t('auth:login.code')}
-              rules={[{ required: true, message: t('auth:login.codeRequired') }]}
-            >
-              <Input
-                prefix={<SafetyCertificateOutlined aria-hidden="true" />}
-                placeholder={t('auth:login.codeRequired')}
-                maxLength={8}
-                autoComplete="off"
-              />
-            </Form.Item>
-            <button
-              type="button"
-              aria-label={t('auth:refreshVerificationCode')}
-              onClick={getCode}
-            >
-              {captcha.img ? (
-                <img
-                  alt={t('auth:signInVerificationCode')}
-                  src={`data:image/gif;base64,${captcha.img}`}
-                />
-              ) : (
-                <ReloadOutlined />
-              )}
-            </button>
-          </div>
+          <AccountCaptcha
+            image={captcha.img}
+            onRefresh={getCode}
+          />
         )}
         <Form.Item
           name="rememberMe"

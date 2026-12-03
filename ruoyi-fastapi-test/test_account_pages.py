@@ -10,7 +10,7 @@ import pytest
 from playwright.async_api import expect
 
 from common.config import Config
-from common.ui import button_name
+from common.ui import button_name, form_layout
 
 if TYPE_CHECKING:
     from playwright.async_api import APIResponse, Locator, Response
@@ -18,6 +18,43 @@ if TYPE_CHECKING:
     from common.browser_harness import BrowserHarness
 
 pytestmark = pytest.mark.e2e
+
+
+async def test_registration_password_confirmation_preserves_layout(browser_harness: BrowserHarness) -> None:
+    """在已开放注册的页面验证两次密码是否一致，以及错误显隐时的表单布局。"""
+    page = await browser_harness.new_page(viewport={'width': 1366, 'height': 900})
+    await page.route(
+        '**/captchaImage*',
+        lambda route: route.fulfill(json={'code': 200, 'registerEnabled': True, 'captchaEnabled': False}),
+    )
+    await page.goto('/register')
+    form = page.locator('form')
+    password = page.get_by_label('密码', exact=True)
+    confirmation = page.get_by_label('确认密码', exact=True)
+    submit = form.get_by_role('button', name=button_name('注册'))
+    confirmation_error = (
+        form.locator('.el-form-item, .ant-form-item')
+        .filter(has=confirmation)
+        .locator('.el-form-item__error:visible, .ant-form-item-explain-error:visible')
+    )
+    await expect(submit).to_be_enabled()
+    await expect(form.get_by_label('验证码', exact=True)).to_have_count(0)
+    await page.evaluate('document.fonts.ready')
+    initial_layout = await form_layout(form, submit)
+
+    await password.fill('FirstPass123')
+    await password.blur()
+    await expect(confirmation_error).to_be_hidden()
+    await confirmation.fill('SecondPass123')
+    await expect(confirmation_error).to_be_hidden()
+    await confirmation.blur()
+    await expect(confirmation_error).to_be_visible()
+    assert await form_layout(form, submit) == pytest.approx(initial_layout, abs=1)
+
+    await password.fill('SecondPass123')
+    await password.blur()
+    await expect(confirmation_error).to_be_hidden()
+    assert await form_layout(form, submit) == pytest.approx(initial_layout, abs=1)
 
 
 async def successful_payload(response: APIResponse | Response) -> dict[str, Any]:
