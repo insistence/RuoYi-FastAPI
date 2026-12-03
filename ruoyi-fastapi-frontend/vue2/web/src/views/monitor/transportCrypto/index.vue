@@ -1277,8 +1277,8 @@ export default defineComponent({
   font-weight: 500;
 }
 
-::v-deep .selected-table-row {
-  background: #ecf5ff !important;
+::v-deep .el-table tr.selected-table-row {
+  background: var(--ui-accent-soft);
 }
 
 @media (max-width: 992px) {

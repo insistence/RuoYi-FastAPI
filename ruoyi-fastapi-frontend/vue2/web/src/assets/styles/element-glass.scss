@@ -257,6 +257,19 @@ body :focus-visible {
 .el-table--striped .el-table__body tr.el-table__row--striped td {
   background: var(--ui-surface);
 }
+// Element UI paints individual cells, including those in its fixed-column copies.
+html.dark .el-table {
+  .el-table__body tr.el-table__row--striped > td.el-table__cell {
+    background-color: var(--ui-surface);
+  }
+  .el-table__body tr:is(.current-row, .selection-row) > td.el-table__cell {
+    background-color: var(--ui-accent-soft);
+  }
+  &.el-table--enable-row-hover .el-table__body tr:hover > td.el-table__cell,
+  .el-table__body tr.hover-row > td.el-table__cell {
+    background-color: var(--ui-control-hover);
+  }
+}
 .el-table--enable-row-hover .el-table__body tr:hover > td,
 .el-table__body tr.hover-row > td,
 .el-table__body tr.current-row > td,
@@ -326,6 +339,102 @@ body :focus-visible {
   background: var(--ui-surface);
   border-color: var(--ui-divider);
 }
+
+// vue-treeselect also applies its wrapper classes to menus mounted on body.
+html.dark .vue-treeselect {
+  .vue-treeselect__control {
+    background: var(--ui-control-bg);
+    border-color: var(--ui-control-border);
+  }
+  &:not(.vue-treeselect--disabled):not(.vue-treeselect--focused) .vue-treeselect__control:hover {
+    border-color: var(--ui-text-muted);
+  }
+  &.vue-treeselect--open .vue-treeselect__control,
+  &.vue-treeselect--focused .vue-treeselect__control {
+    border-color: var(--ui-focus-ring);
+  }
+  &.vue-treeselect--focused:not(.vue-treeselect--open) .vue-treeselect__control {
+    box-shadow: 0 0 0 2px var(--ui-accent-soft);
+  }
+  .vue-treeselect__input,
+  .vue-treeselect__single-value {
+    color: var(--ui-input-text);
+  }
+  .vue-treeselect__placeholder,
+  &.vue-treeselect--focused.vue-treeselect--searchable .vue-treeselect__single-value {
+    color: var(--ui-placeholder);
+  }
+  .vue-treeselect__control-arrow,
+  .vue-treeselect__option-arrow,
+  .vue-treeselect__x-container,
+  .vue-treeselect__limit-tip-text,
+  .vue-treeselect__tip {
+    color: var(--ui-text-muted);
+  }
+  .vue-treeselect__control-arrow-container:hover .vue-treeselect__control-arrow,
+  .vue-treeselect__option-arrow-container:hover .vue-treeselect__option-arrow,
+  &.vue-treeselect--branch-nodes-disabled
+    .vue-treeselect__option:hover
+    .vue-treeselect__option-arrow {
+    color: var(--ui-text);
+  }
+  .vue-treeselect__menu {
+    background: var(--ui-glass-sheen) var(--ui-overlay);
+    color: var(--ui-text);
+    border-color: var(--ui-control-border);
+    box-shadow: var(--ui-overlay-shadow);
+    backdrop-filter: var(--ui-glass-filter);
+  }
+  .vue-treeselect__option--highlight {
+    background: var(--ui-control-hover);
+  }
+  &.vue-treeselect--single .vue-treeselect__option--selected,
+  .vue-treeselect__multi-value-item {
+    color: var(--ui-accent-ink);
+    background: var(--ui-accent-soft);
+  }
+  .vue-treeselect__value-remove {
+    color: inherit;
+    border-color: var(--ui-accent-border);
+  }
+  .vue-treeselect__multi-value-item:hover .vue-treeselect__value-remove,
+  .vue-treeselect__x-container:hover {
+    color: var(--ui-danger);
+  }
+  .vue-treeselect__checkbox--unchecked {
+    background: var(--ui-control-bg);
+    border-color: var(--ui-control-border);
+  }
+  .vue-treeselect__label-container:hover
+    .vue-treeselect__checkbox--unchecked:not(.vue-treeselect__checkbox--disabled) {
+    border-color: var(--ui-accent);
+  }
+  .vue-treeselect__checkbox--checked,
+  .vue-treeselect__checkbox--indeterminate {
+    border-color: var(--ui-accent);
+    background: var(--ui-accent-soft);
+  }
+  &.vue-treeselect--disabled .vue-treeselect__control,
+  &.vue-treeselect--disabled .vue-treeselect__multi-value-item,
+  .vue-treeselect__multi-value-item-disabled,
+  .vue-treeselect__label-container .vue-treeselect__checkbox--disabled {
+    background: var(--ui-disabled-bg);
+    border-color: var(--ui-divider);
+    color: var(--ui-disabled-text);
+  }
+  &.vue-treeselect--disabled .vue-treeselect__single-value,
+  &.vue-treeselect--disabled .vue-treeselect__placeholder,
+  .vue-treeselect__option--disabled .vue-treeselect__label-container {
+    color: var(--ui-disabled-text);
+  }
+  .vue-treeselect__icon-warning {
+    background: var(--ui-warning);
+  }
+  .vue-treeselect__icon-warning::after {
+    border-color: var(--ui-on-status);
+  }
+}
+
 @media (max-width: 767px) {
   .el-dialog:not(.is-fullscreen),
   .el-message-box {
