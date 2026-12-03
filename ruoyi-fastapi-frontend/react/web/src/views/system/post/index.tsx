@@ -312,6 +312,7 @@ export default function Post() {
           wrapperCol={{ flex: '1 1 0' }}
           labelCol={{ flex: '80px' }}
           form={postRef}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           <Form.Item

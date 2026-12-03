@@ -54,6 +54,7 @@ export default function GenInfoForm({
         <Form.Item
           name="tplCategory"
           label={t('tool:generationTemplate')}
+          validateTrigger="onBlur"
           rules={[{ required: true, message: t('tool:selectGenerationTemplate') }]}
         >
           <Select
@@ -123,6 +124,7 @@ export default function GenInfoForm({
             name={name}
             label={label}
             tooltip={{ title: help, icon: <QuestionCircleFilled /> }}
+            validateTrigger="onBlur"
             rules={[{ required: true, message: t('monitor:enterValue', { label }) }]}
           >
             <Input placeholder={placeholder} />

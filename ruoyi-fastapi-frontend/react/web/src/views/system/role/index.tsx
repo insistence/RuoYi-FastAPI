@@ -559,12 +559,13 @@ export default function Role() {
           wrapperCol={{ flex: '1 1 0' }}
           labelCol={{ flex: '100px' }}
           form={roleRef}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           <Form.Item
             name="roleName"
             label={t('system:role.name')}
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: t('system:role.roleNameIsRequired') }]}
           >
             <Input placeholder={t('system:role.enterRoleName')} />
           </Form.Item>
@@ -578,14 +579,14 @@ export default function Role() {
                 )}
               />
             }
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: t('system:role.permissionStringIsRequired') }]}
           >
             <Input placeholder={t('system:role.enterPermissionString')} />
           </Form.Item>
           <Form.Item
             name="roleSort"
             label={t('system:role.order')}
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: t('system:role.roleOrderIsRequired') }]}
           >
             <InputNumber
               min={0}

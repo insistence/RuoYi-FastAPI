@@ -450,6 +450,8 @@ export default function OAuthKey() {
             <p>{t('oauth:key.giveThisRotationAnIdentifiableReferenceToHelpLocate')}</p>
             <Form.Item
               name="kid"
+              validateTrigger="onBlur"
+              validateFirst
               label={
                 <FieldLabel
                   label={t('oauth:key.keyId')}

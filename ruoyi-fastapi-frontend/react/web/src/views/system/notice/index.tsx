@@ -334,6 +334,7 @@ export default function Notice() {
           wrapperCol={{ flex: '1 1 0' }}
           labelCol={{ flex: '80px' }}
           form={noticeRef}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           <Row gutter={20}>
@@ -344,7 +345,9 @@ export default function Notice() {
               <Form.Item
                 name="noticeTitle"
                 label={t('system:notice.titleLabel')}
-                rules={[{ required: true }]}
+                rules={[
+                  { required: true, message: t('system:notice.announcementTitleIsRequired') },
+                ]}
               >
                 <Input
                   placeholder={t('system:notice.enterAnnouncementTitle')}
@@ -359,7 +362,8 @@ export default function Notice() {
               <Form.Item
                 name="noticeType"
                 label={t('system:notice.type')}
-                rules={[{ required: true }]}
+                validateTrigger="onChange"
+                rules={[{ required: true, message: t('system:notice.announcementTypeIsRequired') }]}
               >
                 <Select
                   placeholder={t('common:selectPlaceholder')}

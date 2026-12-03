@@ -118,6 +118,7 @@ export default function ChangePassword() {
           )}
           <Form
             form={form}
+            validateTrigger="onBlur"
             layout="vertical"
             onFinish={submit}
             disabled={initializing || submitting}
@@ -136,7 +137,7 @@ export default function ChangePassword() {
             <Form.Item
               label={t('auth:password.new')}
               name="newPassword"
-              dependencies={['oldPassword']}
+              validateFirst
               rules={[
                 ...infoPwdValidator,
                 ({ getFieldValue }) => ({
@@ -188,7 +189,6 @@ export default function ChangePassword() {
             <Form.Item
               label={t('authCenter:repeatNewPassword')}
               name="confirmPassword"
-              dependencies={['newPassword']}
               rules={[
                 { required: true, message: t('authCenter:enterTheNewPasswordAgain') },
                 ({ getFieldValue }) => ({

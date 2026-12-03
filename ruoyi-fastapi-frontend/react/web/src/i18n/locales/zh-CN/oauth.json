@@ -1,5 +1,6 @@
 {
   "client": {
+    "selectAppType": "请选择应用类型",
     "helpsAdministratorsIdentifyThisApplicationWithoutAffectingTheSignIn": "便于管理员识别这个应用，不影响登录流程。",
     "webAndMobileApplicationsCannotKeepSecretsSecurelyBackendServices": "网页或移动端无法安全保存密钥；后端服务可以在服务器中安全保存密钥。",
     "forAdministratorsRecordsOnlyThisIsNotSentToExternal": "仅供管理员记录用途，不会发送给外部应用。",
@@ -216,6 +217,9 @@
     "forExampleRoutineQuarterlyRotationRelatedTicketSec1024": "例如：季度例行轮换，关联工单 SEC-1024"
   },
   "resource": {
+    "enterTokenAudienceUsuallyTheServiceAddress": "请输入令牌目标（通常填写服务地址）",
+    "enterServiceIdentifier": "请输入服务标识",
+    "enterServiceNameLabel": "请输入服务名称",
     "aDisplayNameThatHelpsAdministratorsIdentifyThisService": "管理端展示名称，便于管理员识别这个服务。",
     "applicationsAssociateThisServiceWithItsUniqueIdentifierWhichCannot": "应用通过这个唯一标识关联服务，保存后不能修改。",
     "theUniqueValueUsedByTheServiceToValidateAccess": "服务校验访问凭据时使用的唯一值，必须与服务端配置完全一致。",
@@ -259,6 +263,9 @@
     "selectAtLeastOneAllowedUserInformationField": "至少选择一项可返回的用户信息"
   },
   "scope": {
+    "selectPermissionPurpose": "请选择权限用途",
+    "enterPermissionCode": "请输入权限代码",
+    "enterDisplayName": "请输入显示名称",
     "identityPermissionsReturnUserProfileInformationServiceAccessPermissionsAllow": "登录身份信息用于返回用户资料；服务访问用于允许应用调用某个服务。",
     "theNameShownToUsersDuringConsentAndInAdmin": "用户授权和后台列表中看到的名称，应直接说明允许做什么。",
     "theProtocolCodeTheApplicationUsesInSignInRequests": "应用在登录请求中使用的协议代码，保存后不能修改。",

@@ -420,6 +420,7 @@ export default function Menu() {
           labelCol={{ flex: '100px' }}
           labelWrap
           form={menuRef}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           <Row gutter={20}>
@@ -458,6 +459,15 @@ export default function Menu() {
               <Form.Item
                 name="menuType"
                 label={t('system:menu.type')}
+                validateTrigger="onChange"
+                rules={[
+                  {
+                    type: 'enum',
+                    enum: ['M', 'C', 'F'],
+                    required: true,
+                    message: t('system:menu.menuTypeIsRequired'),
+                  },
+                ]}
               >
                 <Radio.Group
                   options={[
@@ -488,7 +498,7 @@ export default function Menu() {
               <Form.Item
                 name="orderNum"
                 label={t('system:dept.order')}
-                rules={[{ required: true }]}
+                rules={[{ required: true, message: t('system:menu.menuOrderIsRequired') }]}
               >
                 <InputNumber
                   min={0}
@@ -501,7 +511,13 @@ export default function Menu() {
                 <TranslationFields
                   name="menuName"
                   label={t('system:menu.name')}
-                  rules={[{ required: true }]}
+                  rules={[
+                    {
+                      required: true,
+                      whitespace: true,
+                      message: t('system:menu.menuNameIsRequired'),
+                    },
+                  ]}
                   placeholder={t('system:menu.placeholder')}
                   translationName="menuNameI18n"
                   original={originalTranslations}
@@ -563,7 +579,7 @@ export default function Menu() {
                       help={t('system:menu.routePathEGUserToEmbedAnExternalPage')}
                     />
                   }
-                  rules={[{ required: true }]}
+                  rules={[{ required: true, message: t('system:menu.routePathIsRequired') }]}
                 >
                   <Input placeholder={t('system:menu.enterARoutePath')} />
                 </Form.Item>

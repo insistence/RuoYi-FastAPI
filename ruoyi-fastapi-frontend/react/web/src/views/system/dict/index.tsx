@@ -396,6 +396,7 @@ export default function Dict() {
           className="ruoyi-dialog-form ruoyi-dialog-form-auto-label"
           colon={false}
           form={dictRef}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           {open && (

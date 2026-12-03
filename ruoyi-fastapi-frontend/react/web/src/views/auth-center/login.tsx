@@ -120,6 +120,7 @@ export default function AuthCenterLogin() {
           )}
           <Form
             form={form}
+            validateTrigger="onBlur"
             layout="vertical"
             onFinish={submit}
             initialValues={{ rememberMe: false }}

@@ -356,6 +356,7 @@ export default function Config() {
           wrapperCol={{ flex: '1 1 0' }}
           labelCol={{ flex: '80px' }}
           form={configRef}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           <Form.Item

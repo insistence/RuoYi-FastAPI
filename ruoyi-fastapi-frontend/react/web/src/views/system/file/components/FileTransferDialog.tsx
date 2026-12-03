@@ -157,6 +157,7 @@ export default function FileTransferDialog({
         </Form.Item>
         <Form.Item
           name="reason"
+          validateTrigger="onBlur"
           label={t('file:transfer.transferReason')}
           rules={[
             { required: true, whitespace: true, message: t('file:transfer.enterATransferReason') },

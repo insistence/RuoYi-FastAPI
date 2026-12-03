@@ -66,7 +66,7 @@ export default function EditableLinkGroup({ shortcuts }: { shortcuts: MenuEntry[
   const [form] = Form.useForm<Shortcut>()
   useLocalizedFormErrors(form)
   function add(values: Shortcut) {
-    const next = [...readSavedLinks(), values]
+    const next = [...readSavedLinks(), { title: values.title.trim(), href: values.href.trim() }]
     try {
       localStorage.setItem(storageKey, JSON.stringify(next))
     } catch {
@@ -75,7 +75,6 @@ export default function EditableLinkGroup({ shortcuts }: { shortcuts: MenuEntry[
     }
     setSavedLinks(next)
     setOpen(false)
-    form.resetFields()
   }
   return (
     <section className="wb-panel">
@@ -84,7 +83,10 @@ export default function EditableLinkGroup({ shortcuts }: { shortcuts: MenuEntry[
         <Button
           type="text"
           icon={<PlusOutlined />}
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            form.resetFields()
+            setOpen(true)
+          }}
         >
           {t('dashboard:add')}
         </Button>
@@ -132,12 +134,13 @@ export default function EditableLinkGroup({ shortcuts }: { shortcuts: MenuEntry[
         <Form
           form={form}
           layout="vertical"
+          validateTrigger="onBlur"
           onFinish={add}
         >
           <Form.Item
             label={t('common:name')}
             name="title"
-            rules={[{ required: true, whitespace: true }]}
+            rules={[{ required: true, whitespace: true, message: t('dashboard:requiredName') }]}
           >
             <Input />
           </Form.Item>
@@ -145,10 +148,9 @@ export default function EditableLinkGroup({ shortcuts }: { shortcuts: MenuEntry[
             label={t('common:address')}
             name="href"
             rules={[
-              { required: true },
               {
                 validator: async (_, value: string | undefined) => {
-                  if (value && !isSupportedAddress(value))
+                  if (!isSupportedAddress(value?.trim() ?? ''))
                     throw new Error(t('dashboard:invalidAddress'))
                 },
               },

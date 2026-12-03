@@ -356,6 +356,7 @@ export default function OAuthSession() {
         </div>
         <Form
           form={revokeForm}
+          validateTrigger={[]}
           layout="vertical"
           style={{ marginTop: 16 }}
         >

@@ -299,6 +299,7 @@ export default function AccessPolicyDrawer({
           form={form}
           layout="vertical"
           name="oauth-access-policy-editor"
+          validateTrigger="onBlur"
         >
           <Form.Item
             name="userId"

@@ -62,7 +62,7 @@ export function flattenFields(fields: FieldConfig[]): FieldConfig[] {
 }
 export function parsePattern(value?: string) {
   if (!value) return null
-  const match = String(value).match(/^\/(.*)\/([dgimsuvy]*)$/)
+  const match = String(value).match(/^\/(.*)\/([a-z]*)$/)
   try {
     return new RegExp(match ? match[1] : value, match ? match[2] : '')
   } catch {
@@ -74,8 +74,14 @@ export function fieldRules(field: FieldConfig) {
   if (field.required)
     rules.push({ required: true, message: t('common:enterValue', { label: field.label }) })
   for (const item of field.regList || []) {
+    if (!item.pattern) continue
     const pattern = parsePattern(item.pattern)
     if (pattern) rules.push({ pattern, message: item.message || t('common:invalidFormat') })
+    else
+      rules.push({
+        validator: () =>
+          Promise.reject(new Error(item.message || t('tool:invalidRegularExpression'))),
+      })
   }
   if (field.tag === 'Checkbox.Group' && (field.min != null || field.max != null))
     rules.push({

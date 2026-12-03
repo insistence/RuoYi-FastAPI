@@ -358,6 +358,7 @@ export default function AiModelPage() {
               <Form.Item
                 name="modelCode"
                 label={t('plugin.ai:modelCode')}
+                validateTrigger="onBlur"
                 rules={[
                   {
                     required: true,
@@ -402,6 +403,7 @@ export default function AiModelPage() {
               <Form.Item
                 name="modelSort"
                 label={t('plugin.ai:modelSortOrder')}
+                validateTrigger="onBlur"
                 rules={[{ required: true, message: t('plugin.ai:modelSortOrderIsRequired') }]}
               >
                 <InputNumber
@@ -424,6 +426,10 @@ export default function AiModelPage() {
           <Form.Item
             name="baseUrl"
             label={t('plugin.ai:model.baseUrl')}
+            validateTrigger="onBlur"
+            rules={[
+              { required: true, whitespace: true, message: t('plugin.ai:baseUrlIsRequired') },
+            ]}
           >
             <Input placeholder={t('plugin.ai:enterABaseUrl')} />
           </Form.Item>

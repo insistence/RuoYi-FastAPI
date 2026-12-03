@@ -14,6 +14,7 @@
   "noticeFailure": "通知公告加载失败。",
   "add": "添加",
   "addShortcut": "添加快捷入口",
+  "requiredName": "请输入快捷入口名称",
   "invalidAddress": "请输入站内路径或 HTTP(S) 地址",
   "saveFailure": "快捷入口保存失败，请检查浏览器存储后重试。",
   "applications": "业务应用",

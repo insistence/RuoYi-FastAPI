@@ -267,6 +267,7 @@ export default function OAuthClient() {
         <>
           <Form.Item
             name="clientName"
+            validateTrigger="onBlur"
             label={
               <FieldLabel
                 label={t('oauth:client.applicationName')}
@@ -298,7 +299,7 @@ export default function OAuthClient() {
                 )}
               />
             }
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: t('oauth:client.selectAppType') }]}
           >
             <Radio.Group
               className="oauth-choice-grid"
@@ -469,6 +470,7 @@ export default function OAuthClient() {
           {scopeCodes.includes('roles') && (
             <Form.Item
               name="allowedRoleKeys"
+              validateTrigger={[]}
               label={
                 <FieldLabel
                   label={t('oauth:client.disclosableRoles')}
@@ -539,6 +541,7 @@ export default function OAuthClient() {
         <Form.Item
           key={name}
           name={name}
+          validateTrigger="onBlur"
           label={
             <FieldLabel
               label={label}

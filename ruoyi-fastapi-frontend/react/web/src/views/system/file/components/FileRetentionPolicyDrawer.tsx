@@ -53,9 +53,9 @@ export default function FileRetentionPolicyDrawer({
   }
   async function save() {
     if (!editing) return
-    const values = await form.validateFields()
-    setSaving(true)
     try {
+      const values = await form.validateFields()
+      setSaving(true)
       await (editing.businessType ? updateFileRetentionPolicy : addFileRetentionPolicy)({
         businessType: values.businessType,
         retentionDays: values.retentionDays,
@@ -198,6 +198,7 @@ export default function FileRetentionPolicyDrawer({
           wrapperCol={{ flex: '1 1 0' }}
           labelCol={{ flex: '90px' }}
           form={form}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           <Form.Item
@@ -214,7 +215,7 @@ export default function FileRetentionPolicyDrawer({
           <Form.Item
             name="retentionDays"
             label={t('system:retentionDays')}
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: t('file:retentionPolicy.enterRetentionDays') }]}
           >
             <InputNumber
               min={1}

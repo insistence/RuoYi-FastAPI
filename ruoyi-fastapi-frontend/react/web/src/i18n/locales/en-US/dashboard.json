@@ -15,6 +15,7 @@
   "noticeFailure": "Couldn’t load notices.",
   "add": "Add",
   "addShortcut": "Add shortcut",
+  "requiredName": "Enter a name for the shortcut.",
   "invalidAddress": "Enter an application path or an HTTP(S) URL",
   "saveFailure": "The shortcut could not be saved. Check browser storage and try again.",
   "applications": "Applications",

@@ -85,9 +85,9 @@ export default function FileRetentionReminderDrawer({
   }
   async function submit() {
     if (!action) return
-    const values = await actionForm.validateFields()
-    setSaving(true)
     try {
+      const values = await actionForm.validateFields()
+      setSaving(true)
       if (action.type === 'extend') {
         const payload = await serializeTimeFieldsForSubmit(values, ['expireTime'])
         if (!payload?.expireTime) return
@@ -96,7 +96,7 @@ export default function FileRetentionReminderDrawer({
           expireTime: payload.expireTime,
         })
       } else {
-        await disposeExpiredFile(action.row.noticeId, { reason: values.reason })
+        await disposeExpiredFile(action.row.noticeId, { reason: values.reason.trim() })
       }
       message.success(
         action.type === 'extend'
@@ -434,13 +434,21 @@ export default function FileRetentionReminderDrawer({
           )}
           <Form.Item
             name="reason"
+            validateTrigger={action?.type === 'extend' ? 'onBlur' : 'onChange'}
             label={
               action?.type === 'extend'
                 ? t('file:retentionReminder.extensionReason')
                 : t('file:dispositionReason')
             }
             rules={[
-              { required: true, whitespace: true, message: t('file:enterAReasonForTheOperation') },
+              {
+                required: true,
+                whitespace: true,
+                message:
+                  action?.type === 'extend'
+                    ? t('file:retentionReminder.enterAnExtensionReason')
+                    : t('file:retentionReminder.enterADisposalReason'),
+              },
             ]}
           >
             <Input.TextArea

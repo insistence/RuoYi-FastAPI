@@ -205,6 +205,7 @@
     "audit": "Audit"
   },
   "reconcile": {
+    "enterTheOriginalFileNameWhenRegisteringAnOrphanedFile": "Enter the original file name when registering an orphaned file",
     "pending": "Pending",
     "storageIssueProcessedSuccessfully": "Storage issue processed successfully",
     "level": "Level",
@@ -324,6 +325,7 @@
     "registeredAt": "Registered at"
   },
   "retentionPolicy": {
+    "enterRetentionDays": "Enter retention days",
     "fileRetentionPolicies": "File retention policies",
     "policiesApplyOnlyToNewOrRecreatedBusinessReferences": "Policies apply only to new or recreated business references. Business types without an active policy are retained indefinitely. Existing references are not changed retroactively.",
     "editFileRetentionPolicy": "Edit file retention policy",

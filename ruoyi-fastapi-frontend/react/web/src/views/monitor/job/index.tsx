@@ -549,7 +549,8 @@ export default function Job() {
           <Form.Item
             label={t('monitor:job.name')}
             name="jobName"
-            rules={[{ required: true, whitespace: true, message: t('monitor:taskNameIsRequired') }]}
+            validateTrigger="onBlur"
+            rules={[{ required: true, message: t('monitor:taskNameIsRequired') }]}
           >
             <Input
               placeholder={t('monitor:namesMustBeUniqueWithinABusinessGroup')}
@@ -564,6 +565,7 @@ export default function Job() {
               <Form.Item
                 label={t('monitor:businessGroup')}
                 name="jobGroup"
+                validateTrigger="onBlur"
                 rules={[
                   {
                     required: true,
@@ -603,7 +605,7 @@ export default function Job() {
           <Form.Item
             label={t('monitor:job.store')}
             name="jobStore"
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: t('monitor:jobStoreIsRequired') }]}
             extra={t('monitor:theMemoryStoreRebuildsSchedulesAfterARestartDatabaseAnd')}
           >
             <Select
@@ -621,6 +623,7 @@ export default function Job() {
               </span>
             }
             name="invokeTarget"
+            validateTrigger="onBlur"
             rules={[{ required: true, message: t('monitor:invocationTargetIsRequired') }]}
           >
             <Input placeholder={t('monitor:enterCallTarget')} />
@@ -635,6 +638,7 @@ export default function Job() {
               key={name}
               label={label}
               name={name}
+              validateTrigger="onBlur"
               extra={
                 name === 'jobArgs'
                   ? t('monitor:useForNoArgumentsArraysMayContainStringsNumbers')
@@ -678,7 +682,8 @@ export default function Job() {
           <Form.Item
             label={t('monitor:job.timezone')}
             name="timeZone"
-            rules={[{ required: true }]}
+            validateTrigger="onBlur"
+            rules={[{ required: true, message: t('monitor:cronTimeZoneIsRequired') }]}
           >
             <Select
               placeholder={t('monitor:selectAnIanaTimeZone')}
@@ -752,7 +757,14 @@ export default function Job() {
           <Form.Item
             label={t('monitor:maximumConcurrency')}
             name="maxInstances"
-            rules={[{ required: true, type: 'number', min: 1 }]}
+            rules={[
+              {
+                required: true,
+                type: 'number',
+                min: 1,
+                message: t('monitor:maximumConcurrencyMustBeAPositiveInteger'),
+              },
+            ]}
             extra={t('monitor:scheduledAndManualRunsShareThisLimitExcessRunsAre')}
           >
             <InputNumber

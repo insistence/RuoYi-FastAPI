@@ -510,8 +510,8 @@ export const layoutComponents: FieldConfig[] = [
   },
 ]
 
-// 组件rule的触发方式，无触发方式的组件不生成rule
-export const trigger = {
+// 预览和导出共用控件的校验时机。
+export const trigger: Partial<Record<string, 'blur' | 'change'>> = {
   Input: 'blur',
   InputNumber: 'blur',
   Select: 'change',
@@ -521,4 +521,8 @@ export const trigger = {
   TimePicker: 'change',
   DatePicker: 'change',
   Rate: 'change',
+}
+
+export function fieldValidateTrigger(tag?: string) {
+  return trigger[tag ?? ''] === 'blur' ? 'onBlur' : 'onChange'
 }

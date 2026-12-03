@@ -81,7 +81,7 @@ export default function User() {
 
   const { sys_normal_disable, sys_user_sex } = useDict('sys_normal_disable', 'sys_user_sex')
   const screens = Grid.useBreakpoint()
-  const { pwdValidator } = usePasswordRule(),
+  const { pwdValidator, pwdPromptValidator } = usePasswordRule(),
     navigate = useNavigate(),
     timeZone = useUserStore((state) => state.timeZone)
   const [queryRef] = Form.useForm<UserPageQuery & { dateRange?: [Dayjs, Dayjs] }>(),
@@ -532,6 +532,7 @@ export default function User() {
           wrapperCol={{ flex: '1 1 0' }}
           labelCol={{ flex: '80px' }}
           form={userRef}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           <Row gutter={20}>
@@ -539,7 +540,7 @@ export default function User() {
               <Form.Item
                 name="nickName"
                 label={t('system:user.nickname')}
-                rules={[{ required: true }]}
+                rules={[{ required: true, message: t('system:user.nicknameRequired') }]}
               >
                 <Input
                   placeholder={t('system:user.enterNickname')}
@@ -586,7 +587,8 @@ export default function User() {
               <Form.Item
                 name="email"
                 label={t('system:user.email')}
-                rules={[{ type: 'email' }]}
+                validateTrigger={['onBlur', 'onChange']}
+                rules={[{ type: 'email', message: t('system:user.enterAValidEmailAddress') }]}
               >
                 <Input
                   placeholder={t('system:user.emailPlaceholder')}
@@ -598,14 +600,19 @@ export default function User() {
               <Form.Item
                 name="userName"
                 label={t('system:user.username')}
-                rules={[
-                  {
-                    required: true,
-                    min: 2,
-                    max: 20,
-                    message: t('system:user.userNameMustBeBetween2And20Characters'),
-                  },
-                ]}
+                validateFirst
+                rules={
+                  userId === undefined
+                    ? [
+                        { required: true, message: t('system:user.userNameIsRequired') },
+                        {
+                          min: 2,
+                          max: 20,
+                          message: t('system:user.userNameMustBeBetween2And20Characters'),
+                        },
+                      ]
+                    : undefined
+                }
               >
                 <Input
                   placeholder={t('system:user.usernamePlaceholder')}
@@ -619,6 +626,7 @@ export default function User() {
                 <Form.Item
                   name="password"
                   label={t('system:user.password')}
+                  validateFirst
                   rules={pwdValidator}
                 >
                   <Input.Password
@@ -706,7 +714,15 @@ export default function User() {
           <Form.Item
             name="password"
             label={t('auth:password.new')}
-            rules={pwdValidator}
+            required
+            rules={[
+              {
+                validator: async (_, value) => {
+                  const error = pwdPromptValidator(value)
+                  if (error) throw new Error(error)
+                },
+              },
+            ]}
           >
             <Input.Password autoComplete="new-password" />
           </Form.Item>

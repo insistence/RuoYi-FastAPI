@@ -65,6 +65,32 @@ test('a new record only shows translation inputs after Add translation', async (
   expect(screen.getByRole('textbox', { name: 'Menu name · English' }).maxLength).toBe(50)
 })
 
+test('source-name validation follows blur and is independent of the translation inputs', async () => {
+  await act(() => i18n.setPreference('en-US'))
+  const message = i18n.t('system:menu.menuNameIsRequired')
+  render(
+    <Form validateTrigger="onBlur">
+      <TranslationFields
+        name="menuName"
+        translationName="menuNameI18n"
+        label="Menu name"
+        rules={[{ required: true, whitespace: true, message }]}
+      />
+    </Form>
+  )
+  const source = screen.getByRole('textbox', { name: 'Menu name' })
+  fireEvent.click(screen.getByRole('button', { name: 'Add translation' }))
+  const translation = screen.getByRole('textbox', { name: 'Menu name · English' })
+  fireEvent.blur(translation)
+  fireEvent.change(source, { target: { value: '  ' } })
+  expect(screen.queryByText(message)).toBeNull()
+  fireEvent.blur(source)
+  expect(await screen.findByText(message)).toBeTruthy()
+  fireEvent.change(source, { target: { value: 'Menu' } })
+  fireEvent.blur(source)
+  await waitFor(() => expect(screen.queryByText(message)).toBeNull())
+})
+
 test.each(['zh-CN', 'en-US'])(
   'business upload guidance resolves a string in %s',
   async (locale) => {

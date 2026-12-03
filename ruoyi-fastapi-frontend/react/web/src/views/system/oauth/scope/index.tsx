@@ -464,7 +464,7 @@ export default function OAuthScope() {
                 )}
               />
             }
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: t('oauth:scope.selectPermissionPurpose') }]}
           >
             <Radio.Group
               className="choice-grid"
@@ -493,7 +493,10 @@ export default function OAuthScope() {
                     help={t('oauth:scope.theNameShownToUsersDuringConsentAndInAdmin')}
                   />
                 }
-                rules={[{ required: true, whitespace: true }]}
+                validateTrigger="onBlur"
+                rules={[
+                  { required: true, whitespace: true, message: t('oauth:scope.enterDisplayName') },
+                ]}
               >
                 <Input
                   maxLength={100}
@@ -513,7 +516,14 @@ export default function OAuthScope() {
                     help={t('oauth:scope.theProtocolCodeTheApplicationUsesInSignInRequests')}
                   />
                 }
-                rules={[{ required: true, whitespace: true }]}
+                validateTrigger="onBlur"
+                rules={[
+                  {
+                    required: true,
+                    whitespace: true,
+                    message: t('oauth:scope.enterPermissionCode'),
+                  },
+                ]}
               >
                 <Input
                   disabled={editing}

@@ -434,6 +434,7 @@ export default function DictData({ params }: DynamicViewProps) {
           className="ruoyi-dialog-form ruoyi-dialog-form-auto-label"
           colon={false}
           form={dataRef}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           <Form.Item
@@ -446,7 +447,7 @@ export default function DictData({ params }: DynamicViewProps) {
             <TranslationFields
               name="dictLabel"
               label={t('system:dict.label')}
-              rules={[{ required: true }]}
+              rules={[{ required: true, message: t('system:dict.dataLabelIsRequired') }]}
               placeholder={t('system:dict.labelPlaceholder')}
               translationName="dictLabelI18n"
               original={originalTranslations}
@@ -456,14 +457,14 @@ export default function DictData({ params }: DynamicViewProps) {
           <Form.Item
             name="dictValue"
             label={t('system:dict.value')}
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: t('system:dict.dataValueIsRequired') }]}
           >
             <Input placeholder={t('system:dict.valuePlaceholder')} />
           </Form.Item>
           <Form.Item
             name="dictSort"
             label={t('system:dept.order')}
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: t('system:dict.dataOrderIsRequired') }]}
           >
             <InputNumber
               min={0}

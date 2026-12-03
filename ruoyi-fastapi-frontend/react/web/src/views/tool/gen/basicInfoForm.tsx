@@ -20,6 +20,7 @@ export default function BasicInfoForm() {
           <Form.Item
             name={name}
             label={label}
+            validateTrigger="onBlur"
             rules={[{ required: true, message: t('monitor:enterValue', { label }) }]}
           >
             <Input placeholder={placeholder} />

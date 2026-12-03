@@ -1,4 +1,5 @@
 import type { FieldConfig, FormConfig, GenerationType } from '@/types/utils/generator/types'
+import { fieldValidateTrigger } from './config.ts'
 import { describeControl, resolveGeneratorIconName } from './controls.ts'
 import { flattenFields } from './model.ts'
 // 将配置值写成 JS 字面量，并转义尖括号，避免配置文本干扰生成的 JSX。
@@ -20,6 +21,8 @@ function rulesCode(field: FieldConfig) {
  * @returns {string} 控件 JSX 源码
  */
 function controlCode(field: FieldConfig) {
+  if (field.tag === 'Input' && (field.prepend || field.append))
+    return `<FieldControl field={${json(field)}} />`
   const { component, props } = describeControl(field)
   let attrs = ` {...${json(props)}}`
   if (field.tag === 'Input')
@@ -43,10 +46,7 @@ function controlCode(field: FieldConfig) {
         : `<Button type="primary" icon={<UploadOutlined />}>{${field.buttonText ? json(field.buttonText) : "t('file:upload.click')"}}</Button>`
     return `<Upload${attrs}>${trigger}</Upload>`
   }
-  const control = `<${component}${attrs} />`
-  return field.tag === 'Input' && (field.prepend || field.append)
-    ? `<Space.Compact block>${field.prepend ? `<span className="generator-addon">{${json(field.prepend)}}</span>` : ''}${control}${field.append ? `<span className="generator-addon">{${json(field.append)}}</span>` : ''}</Space.Compact>`
-    : control
+  return `<${component}${attrs} />`
 }
 /**
  * 递归生成栅格与 Form.Item，同时适配开关、颜色和文件列表的值绑定。
@@ -58,7 +58,7 @@ function fieldsCode(fields: FieldConfig[]): string {
     .map((field) => {
       if (field.layout === 'rowFormItem')
         return `<Col span={24}><Row gutter={${Number(field.gutter) || 0}} justify={${json(field.justify || 'start')}} align={${json(field.align || 'top')}}>${fieldsCode(field.children || [])}</Row></Col>`
-      let attrs = ` name={${json(field.vModel)}} label={${json(field.label)}} rules={${rulesCode(field)}}`
+      let attrs = ` name={${json(field.vModel)}} label={${json(field.label)}} rules={${rulesCode(field)}} validateTrigger="${fieldValidateTrigger(field.tag)}" validateFirst`
       if (field.labelWidth != null)
         attrs += ` labelCol={{style:{width:${Number(field.labelWidth) || 0}}}}`
       if (field.tag === 'Switch')
@@ -85,5 +85,5 @@ export function makeUpJs(fields: FieldConfig[], config: FormConfig, type: Genera
       .map((f) => [f.vModel, f.defaultValue])
   )
   const content = `<Form form={form} name={${json(config.formRef || 'generatedForm')}} initialValues={${json(initialValues)}} layout="${config.labelPosition === 'top' ? 'vertical' : 'horizontal'}" labelAlign="${config.labelPosition === 'left' ? 'left' : 'right'}" labelCol={{style:{width:${Number(config.labelWidth) || 100}}}} disabled={${!!config.disabled}} size="${config.size === 'default' ? 'middle' : config.size}" onFinish={onSubmit}><Row gutter={${Number(config.gutter) || 0}}>${fieldsCode(fields)}</Row>${config.formBtns ? '<Space><Button type="primary" htmlType="submit">{t("common:submit")}</Button><Button onClick={() => form.resetFields()}>{t("common:reset")}</Button></Space>' : ''}</Form>`
-  return `import { PlusOutlined, UploadOutlined } from "@ant-design/icons";\nimport { GeneratorNumber, GeneratorSwitch, GeneratorRate, GeneratorChoice, GeneratorCascader, GeneratorColor } from "@/components/GeneratorControls";\nimport { Button, Cascader, Checkbox, Col, ColorPicker, Form, Input, InputNumber, Modal, Radio, Rate, Row, Select, Slider, Space, Switch, Upload } from 'antd';\nimport DateStringPicker from '@/components/DateStringPicker';\nimport SvgIcon from '@/components/SvgIcon';\nimport { useI18n } from '@/i18n/adapter';\nimport { useLocalizedFormErrors } from '@/i18n/form';\nimport { fieldRules } from '@/utils/generator/model';\n\nexport default function GeneratedForm({ onSubmit = () => {}, open = true, onClose = () => {} }) {\n  const { t } = useI18n();\n  const [form] = Form.useForm();\n  useLocalizedFormErrors(form);\n  return (${type === 'dialog' ? `<Modal title={t("tool:generatedForm.title")} open={open} onCancel={onClose} onOk={() => form.submit()} forceRender>${content}</Modal>` : content});\n}\n`
+  return `import { PlusOutlined, UploadOutlined } from "@ant-design/icons";\nimport { GeneratorNumber, GeneratorSwitch, GeneratorRate, GeneratorChoice, GeneratorCascader, GeneratorColor } from "@/components/GeneratorControls";\nimport { Button, Cascader, Checkbox, Col, ColorPicker, Form, Input, InputNumber, Modal, Radio, Rate, Row, Select, Slider, Space, Switch, Upload } from 'antd';\nimport DateStringPicker from '@/components/DateStringPicker';\nimport SvgIcon from '@/components/SvgIcon';\nimport { useI18n } from '@/i18n/adapter';\nimport { useLocalizedFormErrors } from '@/i18n/form';\nimport { fieldRules } from '@/utils/generator/model';\nimport FieldControl from '@/utils/generator/render';\n\nexport default function GeneratedForm({ onSubmit = () => {}, open = true, onClose = () => {} }) {\n  const { t } = useI18n();\n  const [form] = Form.useForm();\n  useLocalizedFormErrors(form);\n  return (${type === 'dialog' ? `<Modal title={t("tool:generatedForm.title")} open={open} onCancel={onClose} onOk={() => form.submit()} forceRender>${content}</Modal>` : content});\n}\n`
 }

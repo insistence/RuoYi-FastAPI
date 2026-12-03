@@ -18,6 +18,7 @@ import {
   selectComponents,
   layoutComponents,
   formConf as defaults,
+  fieldValidateTrigger,
 } from '@/utils/generator/config'
 import {
   findField,
@@ -98,6 +99,8 @@ function PreviewFields({ fields }: { fields: FieldConfig[] }) {
           name={field.vModel}
           label={field.label}
           rules={fieldRules(field)}
+          validateTrigger={fieldValidateTrigger(field.tag)}
+          validateFirst
           {...fieldItemProps(field)}
         >
           <FieldControl

@@ -336,6 +336,7 @@ export default function Dept() {
           wrapperCol={{ flex: '1 1 0' }}
           labelCol={{ flex: '80px' }}
           form={deptRef}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           <Form.Item
@@ -365,7 +366,7 @@ export default function Dept() {
               <Form.Item
                 name="deptName"
                 label={t('system:dept.name')}
-                rules={[{ required: true }]}
+                rules={[{ required: true, message: t('system:dept.departmentNameIsRequired') }]}
               >
                 <Input
                   placeholder={t('common:enterADepartmentName')}
@@ -380,7 +381,7 @@ export default function Dept() {
               <Form.Item
                 name="orderNum"
                 label={t('system:dept.order')}
-                rules={[{ required: true }]}
+                rules={[{ required: true, message: t('system:dept.displayOrderIsRequired') }]}
               >
                 <InputNumber
                   min={0}
@@ -415,7 +416,8 @@ export default function Dept() {
               <Form.Item
                 name="email"
                 label={t('system:user.email')}
-                rules={[{ type: 'email' }]}
+                validateTrigger={['onBlur', 'onChange']}
+                rules={[{ type: 'email', message: t('system:user.enterAValidEmailAddress') }]}
               >
                 <Input
                   placeholder={t('system:user.emailPlaceholder')}

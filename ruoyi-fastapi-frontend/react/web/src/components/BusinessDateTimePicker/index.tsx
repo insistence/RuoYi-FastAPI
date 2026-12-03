@@ -59,6 +59,7 @@ export default function BusinessDateTimePicker({
           }
         />
         <TimePicker
+          onBlur={props.onBlur}
           disabled={props.disabled}
           size={props.size}
           aria-label={t('components:dateTime.valueTime', { label })}

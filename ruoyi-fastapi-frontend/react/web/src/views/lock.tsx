@@ -42,7 +42,7 @@ export default function LockScreen() {
     event.preventDefault()
     if (pending.current) return
     if (!password) {
-      setError((t) => t('authCenter:auth-center.enterYourPassword'))
+      setError((t) => t('auth:login.passwordRequired'))
       input.current?.focus()
       return
     }

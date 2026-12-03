@@ -792,7 +792,6 @@ export default function AiChat() {
                 name="numHistoryRuns"
                 label={t('plugin.ai:historyRounds')}
                 hidden={includeHistory !== '0'}
-                rules={[{ required: includeHistory === '0' }]}
               >
                 <InputNumber
                   mode="spinner"
@@ -835,7 +834,6 @@ export default function AiChat() {
               <Form.Item
                 name="imageMaxSizeMb"
                 label={t('plugin.ai:maximumImageSize')}
-                rules={[{ required: true }]}
               >
                 <InputNumber
                   mode="spinner"
