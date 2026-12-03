@@ -62,6 +62,12 @@ import './style.css'
 
 const allKeys = (nodes: MenuTree[]): number[] =>
   nodes.flatMap((node) => [node.id, ...allKeys(node.children || [])])
+function expandableKeys(nodes: MenuTree[], recursive: boolean): number[] {
+  return nodes.flatMap(({ id, children }) => {
+    if (!children?.length) return []
+    return recursive ? [id, ...expandableKeys(children, true)] : [id]
+  })
+}
 function withParents(nodes: MenuTree[], selected: number[], linked: boolean) {
   const result = new Set(selected)
   function visit(node: MenuTree): boolean {
@@ -81,12 +87,14 @@ function permissionNodes(nodes: MenuTree[]): DataNode[] {
 }
 
 function PermissionTree({
+  kind,
   nodes,
   value,
   onChange,
   linked,
   onLinkedChange,
 }: {
+  kind: 'menu' | 'dept'
   nodes: MenuTree[]
   value: number[]
   onChange: (ids: number[]) => void
@@ -95,14 +103,16 @@ function PermissionTree({
 }) {
   useI18n()
 
-  const [expandedKeys, setExpandedKeys] = useState<Key[]>([])
+  const [manualExpandedKeys, setExpandedKeys] = useState<Key[]>()
+  const bulkExpandKeys = expandableKeys(nodes, kind === 'dept')
+  const expandedKeys = manualExpandedKeys ?? (kind === 'dept' ? bulkExpandKeys : [])
   const keys = allKeys(nodes)
   return (
     <div className="permission-tree">
       <div className="permission-tree-actions">
         <Checkbox
           checked={expandedKeys.length > 0}
-          onChange={(event) => setExpandedKeys(event.target.checked ? keys : [])}
+          onChange={(event) => setExpandedKeys(event.target.checked ? bulkExpandKeys : [])}
         >
           {t('common:expandCollapse')}
         </Checkbox>
@@ -602,6 +612,7 @@ export default function Role() {
           <Form.Item label={t('system:role.menuPermissions')}>
             <PermissionTree
               key={`${roleId}-${open}`}
+              kind="menu"
               nodes={menuOptions}
               value={menuIds}
               onChange={setMenuIds}
@@ -667,6 +678,7 @@ export default function Role() {
             <Form.Item label={t('system:role.dataScope')}>
               <PermissionTree
                 key={scopeRole?.roleId}
+                kind="dept"
                 nodes={deptOptions}
                 value={deptIds}
                 onChange={setDeptIds}

@@ -9,7 +9,7 @@ import type { EntityId, PageQuery } from '@/types/api/contracts'
 import type { TableColumnsType } from 'antd'
 import type { Dayjs } from 'dayjs'
 import { useLocalizedFormErrors } from '@/i18n/form'
-import TranslationFields, { SourceLocaleLabel } from '@/components/TranslationFields'
+import TranslationFields from '@/components/TranslationFields'
 import { translationPatch, localizeOptions } from '@/i18n/entities'
 import { useI18n } from '@/i18n/adapter'
 import { i18n, t } from '@/i18n'
@@ -292,7 +292,7 @@ export default function DictData({ params }: DynamicViewProps) {
             </Form.Item>
             <Form.Item
               name="dictLabel"
-              label={<SourceLocaleLabel>{t('system:dict.dictionaryLabel')}</SourceLocaleLabel>}
+              label={t('system:dict.dictionaryLabel')}
             >
               <Input
                 style={{ width: 200 }}

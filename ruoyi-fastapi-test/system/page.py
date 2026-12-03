@@ -110,11 +110,10 @@ class SystemPage(BasePageTest):
         :param label: 显示给用户的标签
         :return: 给定表单标签对应的字段定位器
         """
-        suffix = r'(?: · 原文：简体中文)?' if self.is_react and label in {'菜单名称', '字典名称', '数据标签'} else ''
         label_selector = '.ant-form-item-label' if self.is_react else '.el-form-item__label'
         field_selector = '.ant-form-item' if self.is_react else '.el-form-item'
         labels = self.page.locator(label_selector).filter(
-            has_text=re.compile(rf'^\s*{re.escape(label)}{suffix}\s*[:：]?\s*$')
+            has_text=re.compile(rf'^\s*{re.escape(label)}\s*[:：]?\s*$')
         )
         return scope.locator(f'{field_selector}:visible').filter(has=labels)
 

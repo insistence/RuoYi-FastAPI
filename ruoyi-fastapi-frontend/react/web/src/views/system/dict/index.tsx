@@ -4,7 +4,7 @@ import type { Dayjs } from 'dayjs'
 import type { EntityId, PageQuery } from '@/types/api/contracts'
 import type { TableColumnsType } from 'antd'
 import { useLocalizedFormErrors } from '@/i18n/form'
-import TranslationFields, { SourceLocaleLabel } from '@/components/TranslationFields'
+import TranslationFields from '@/components/TranslationFields'
 import { translationPatch } from '@/i18n/entities'
 import { useI18n } from '@/i18n/adapter'
 import { i18n, t } from '@/i18n'
@@ -225,7 +225,7 @@ export default function Dict() {
             onFinish={handleQuery}
           >
             <Form.Item
-              label={<SourceLocaleLabel>{t('system:dict.name')}</SourceLocaleLabel>}
+              label={t('system:dict.name')}
               name="dictName"
             >
               <Input

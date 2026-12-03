@@ -16,7 +16,7 @@
     "test": "pnpm test:unit && pnpm test:contract",
     "test:unit": "pnpm test:auth-center && pnpm test:plugin && pnpm test:job && pnpm test:security && pnpm test:session && pnpm test:role && pnpm test:validation",
     "test:validation": "pnpm test:components tests/react/formBuilderValidation.test.jsx tests/react/oauthPluginValidation.test.jsx",
-    "test:role": "pnpm test:components tests/react/authRole.test.jsx",
+    "test:role": "pnpm test:components tests/react/authRole.test.jsx tests/react/rolePermissionTree.test.jsx",
     "test:security": "node --test tests/security/*.test.cjs",
     "test:contract": "pnpm test:time",
     "test:job": "node --test tests/job/*.test.js",

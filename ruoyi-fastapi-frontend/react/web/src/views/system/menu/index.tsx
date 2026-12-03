@@ -3,7 +3,7 @@ import type { Menu as MenuRow, MenuQuery } from '@/types/api/system/menu.types'
 import type { Key } from 'react'
 import type { TableColumnsType } from 'antd'
 import { useLocalizedFormErrors } from '@/i18n/form'
-import TranslationFields, { SourceLocaleLabel } from '@/components/TranslationFields'
+import TranslationFields from '@/components/TranslationFields'
 import { translationPatch, localizeOptions } from '@/i18n/entities'
 import { useI18n } from '@/i18n/adapter'
 import { i18n, t } from '@/i18n'
@@ -293,7 +293,7 @@ export default function Menu() {
           >
             <Form.Item
               name="menuName"
-              label={<SourceLocaleLabel>{t('system:menu.name')}</SourceLocaleLabel>}
+              label={t('system:menu.name')}
             >
               <Input
                 style={{ width: 200 }}

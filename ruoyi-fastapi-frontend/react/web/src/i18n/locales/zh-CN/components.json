@@ -180,7 +180,6 @@
     "resizeDepartmentPanel": "调整部门面板宽度"
   },
   "translations": {
-    "sourceLanguage": "原文：{{language}}",
     "add": "添加译名",
     "hide": "收起译名",
     "show": "查看译名",
