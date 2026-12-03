@@ -61,6 +61,10 @@ html.dark {
   }
 }
 
+.el-loading-mask:not(.is-fullscreen) {
+  --el-mask-color: transparent;
+}
+
 .el-dialog,
 .el-drawer,
 .el-message-box,
