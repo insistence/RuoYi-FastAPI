@@ -178,14 +178,14 @@
   line-height: 20px;
 }
 .plugin-config-form .config-inline-actions .ant-btn {
-  height: 20px;
+  height: var(--ui-action-row-height);
   padding: 0;
-  font-size: 12px;
+  font-size: var(--ui-control-font-size);
 }
 .plugin-config-form .config-meta-list .ant-tag {
-  height: 20px;
+  height: calc(var(--ui-tag-height) - 4px);
   padding-inline: 5px;
-  line-height: 18px;
+  line-height: calc(var(--ui-tag-height) - 6px);
 }
 .plugin-config-dialog .ant-alert,
 .plugin-metrics .ant-alert {
@@ -320,16 +320,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 24px;
+  min-height: var(--ui-tag-height);
   margin: 0;
   padding: 0 9px;
   border: 1px solid color-mix(in srgb, var(--plugin-tag-color) 20%, var(--plugin-tag-base));
   border-radius: 4px;
   background: color-mix(in srgb, var(--plugin-tag-color) 10%, var(--plugin-tag-base));
   color: var(--plugin-tag-color);
-  font-size: 12px;
+  font-size: var(--ui-tag-font-size);
   font-weight: 400;
-  line-height: 22px;
+  line-height: calc(var(--ui-tag-height) - 2px);
 }
 .plugin-result-tag.plugin-result-tag--primary {
   --plugin-tag-color: var(--ant-color-primary, #409eff);
@@ -508,7 +508,7 @@ html.dark .plugin-dependency-install.ant-btn-primary:disabled {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--ui-action-gap);
   min-width: 0;
 }
 .plugin-release-status .ant-typography-secondary {
@@ -517,13 +517,13 @@ html.dark .plugin-dependency-install.ant-btn-primary:disabled {
   line-height: 1.5;
 }
 .plugin-config-dialog .config-meta-list .plugin-result-tag.ant-tag {
-  height: 20px;
-  min-height: 20px;
+  height: calc(var(--ui-tag-height) - 4px);
+  min-height: calc(var(--ui-tag-height) - 4px);
   padding-inline: 5px;
-  line-height: 18px;
+  line-height: calc(var(--ui-tag-height) - 6px);
 }
 .plugin-config-dialog .config-inline-actions .ant-btn {
-  font-size: 14px;
+  font-size: var(--ui-control-font-size);
 }
 .plugin-config-dialog .plugin-config-section-title {
   line-height: normal;
@@ -627,9 +627,9 @@ html.dark .plugin-dependency-install.ant-btn-primary:disabled {
   border-top: 0;
 }
 .plugin-audit-retention-tag.plugin-result-tag.ant-tag {
-  min-height: 20px;
+  min-height: calc(var(--ui-tag-height) - 4px);
   padding-inline: 5px;
-  line-height: 18px;
+  line-height: calc(var(--ui-tag-height) - 6px);
 }
 .plugin-audit-retention-form .ant-input-number {
   width: 150px;

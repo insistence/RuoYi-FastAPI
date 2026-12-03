@@ -320,7 +320,6 @@ export default function EditTable({ params }: DynamicViewProps) {
               children: (
                 <Table
                   rowKey="columnId"
-                  size="small"
                   dataSource={columns}
                   columns={fields}
                   pagination={false}

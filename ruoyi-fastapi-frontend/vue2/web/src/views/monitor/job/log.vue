@@ -5,7 +5,6 @@
         :validate-on-rule-change="false"
         :model="queryParams"
         ref="queryForm"
-        size="small"
         :inline="true"
         v-show="showSearch"
         label-width="68px"
@@ -92,13 +91,11 @@
           <el-button
             type="primary"
             icon="el-icon-search"
-            size="mini"
             @click="handleQuery"
             >{{ $t('common:search') }}</el-button
           >
           <el-button
             icon="el-icon-refresh"
-            size="mini"
             @click="resetQuery"
             >{{ $t('common:reset') }}</el-button
           >
@@ -115,7 +112,6 @@
             type="danger"
             plain
             icon="el-icon-delete"
-            size="mini"
             :disabled="multiple"
             @click="handleDelete"
             v-hasPermi="['monitor:job:remove']"
@@ -127,7 +123,6 @@
             type="danger"
             plain
             icon="el-icon-delete"
-            size="mini"
             @click="handleClean"
             v-hasPermi="['monitor:job:remove']"
             >{{ $t('common:clear') }}</el-button
@@ -138,7 +133,6 @@
             type="warning"
             plain
             icon="el-icon-download"
-            size="mini"
             @click="handleExport"
             v-hasPermi="['monitor:job:export']"
             >{{ $t('common:export') }}</el-button
@@ -149,7 +143,6 @@
             type="warning"
             plain
             icon="el-icon-close"
-            size="mini"
             @click="handleClose"
             >{{ $t('layout:search.close') }}</el-button
           >
@@ -229,7 +222,6 @@
       >
         <template #default="scope">
           <el-button
-            size="mini"
             type="text"
             icon="el-icon-view"
             @click="handleView(scope.row)"

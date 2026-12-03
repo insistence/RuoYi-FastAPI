@@ -68,7 +68,6 @@ export default function Register() {
       <Form
         form={form}
         layout="vertical"
-        size="large"
         onFinish={handleRegister}
         disabled={!captcha?.registerEnabled}
       >

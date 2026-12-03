@@ -180,7 +180,6 @@ export default function Settings({ open, onClose }: { open: boolean; onClose: ()
       <div className="layout-setting-row">
         <span>{t('layout:settings.tabStyle')}</span>
         <Radio.Group
-          size="small"
           aria-label={t('layout:settings.tabStyle')}
           optionType="button"
           buttonStyle="solid"

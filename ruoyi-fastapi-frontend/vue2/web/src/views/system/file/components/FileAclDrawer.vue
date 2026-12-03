@@ -104,7 +104,6 @@
         <el-button
           type="primary"
           plain
-          size="mini"
           icon="el-icon-plus"
           @click="addEntry"
           >{{ $t('file:messages.addPermission') }}</el-button

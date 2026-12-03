@@ -5,7 +5,6 @@
         :validate-on-rule-change="false"
         :model="queryParams"
         ref="queryForm"
-        size="small"
         :inline="true"
         v-show="showSearch"
         label-width="68px"
@@ -53,13 +52,11 @@
           <el-button
             type="primary"
             icon="el-icon-search"
-            size="mini"
             @click="handleQuery"
             >{{ $t('common:search') }}</el-button
           >
           <el-button
             icon="el-icon-refresh"
-            size="mini"
             @click="resetQuery"
             >{{ $t('common:reset') }}</el-button
           >
@@ -76,7 +73,6 @@
             type="primary"
             plain
             icon="el-icon-plus"
-            size="mini"
             @click="handleAdd"
             v-hasPermi="['system:notice:add']"
             >{{ $t('common:add') }}</el-button
@@ -87,7 +83,6 @@
             type="success"
             plain
             icon="el-icon-edit"
-            size="mini"
             :disabled="single"
             @click="handleUpdate"
             v-hasPermi="['system:notice:edit']"
@@ -99,7 +94,6 @@
             type="danger"
             plain
             icon="el-icon-delete"
-            size="mini"
             :disabled="multiple"
             @click="handleDelete"
             v-hasPermi="['system:notice:remove']"
@@ -191,7 +185,6 @@
       >
         <template #default="scope">
           <el-button
-            size="mini"
             type="text"
             icon="el-icon-user"
             @click="handleReadUsers(scope.row)"
@@ -199,7 +192,6 @@
             >{{ $t('system:readersLabel') }}</el-button
           >
           <el-button
-            size="mini"
             type="text"
             data-action-tone="success"
             icon="el-icon-edit"
@@ -208,7 +200,6 @@
             >{{ $t('common:edit') }}</el-button
           >
           <el-button
-            size="mini"
             type="text"
             data-action-tone="danger"
             icon="el-icon-delete"

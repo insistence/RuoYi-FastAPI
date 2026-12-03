@@ -4,7 +4,6 @@
       :validate-on-rule-change="false"
       :model="queryParams"
       ref="queryForm"
-      size="small"
       :inline="true"
       v-show="showSearch"
     >
@@ -36,13 +35,11 @@
         <el-button
           type="primary"
           icon="el-icon-search"
-          size="mini"
           @click="handleQuery"
           >{{ $t('common:search') }}</el-button
         >
         <el-button
           icon="el-icon-refresh"
-          size="mini"
           @click="resetQuery"
           >{{ $t('common:reset') }}</el-button
         >
@@ -58,7 +55,6 @@
           type="primary"
           plain
           icon="el-icon-plus"
-          size="mini"
           @click="openSelectUser"
           v-hasPermi="['system:role:add']"
           >{{ $t('system:addUser') }}</el-button
@@ -69,7 +65,6 @@
           type="danger"
           plain
           icon="el-icon-circle-close"
-          size="mini"
           :disabled="multiple"
           @click="cancelAuthUserAll"
           v-hasPermi="['system:role:remove']"
@@ -81,7 +76,6 @@
           type="warning"
           plain
           icon="el-icon-close"
-          size="mini"
           @click="handleClose"
           >{{ $t('layout:search.close') }}</el-button
         >
@@ -151,7 +145,6 @@
       >
         <template #default="scope">
           <el-button
-            size="mini"
             type="text"
             data-action-tone="danger"
             icon="el-icon-circle-close"

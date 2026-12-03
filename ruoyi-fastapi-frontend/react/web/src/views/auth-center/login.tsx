@@ -132,7 +132,6 @@ export default function AuthCenterLogin() {
             >
               <Input
                 placeholder={t('authCenter:auth-center.enterYourUsername')}
-                size="large"
                 autoComplete="username"
                 prefix={<UserOutlined />}
                 autoFocus
@@ -145,7 +144,6 @@ export default function AuthCenterLogin() {
             >
               <Input.Password
                 placeholder={t('auth:lock.password')}
-                size="large"
                 autoComplete="current-password"
                 prefix={<LockOutlined />}
               />
@@ -163,7 +161,6 @@ export default function AuthCenterLogin() {
                   >
                     <Input
                       placeholder={t('authCenter:enterTheCharactersInTheImage')}
-                      size="large"
                       autoComplete="off"
                     />
                   </Form.Item>
@@ -198,7 +195,6 @@ export default function AuthCenterLogin() {
               className="primary-action"
               type="primary"
               htmlType="submit"
-              size="large"
               loading={submitting}
               block
             >

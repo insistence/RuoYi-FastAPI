@@ -236,12 +236,13 @@ function saveStorage() {
 <style lang="scss" scoped>
 .top-right-btn > .el-row {
   align-items: center;
-  gap: 6px;
+  gap: var(--ui-action-gap);
 
   :deep(.el-button.is-circle) {
     margin: 0;
-    width: 30px;
-    height: 30px;
+    width: var(--ui-action-tool-size);
+    height: var(--ui-action-tool-size);
+    font-size: var(--ui-action-row-size);
     padding: 0;
     border-radius: 50%;
   }
@@ -253,10 +254,6 @@ function saveStorage() {
 }
 :deep(.el-transfer__button:first-child) {
   margin-bottom: 10px;
-}
-:deep(.el-dropdown-menu__item) {
-  line-height: 30px;
-  padding: 0 17px;
 }
 .check-line {
   width: 90%;

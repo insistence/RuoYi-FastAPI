@@ -113,7 +113,6 @@
           </el-descriptions>
           <el-table
             :data="validationItems"
-            size="small"
             border
             :empty-text="$t('plugins:noDiagnosticIssues')"
           >

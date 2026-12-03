@@ -12,7 +12,6 @@
         >{{ $t('tools:chooseIcon')
         }}<el-input
           v-model="key"
-          size="small"
           :style="{ width: '260px' }"
           :placeholder="$t('components:enterAnIconName')"
           prefix-icon="Search"

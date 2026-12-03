@@ -240,11 +240,11 @@ export default defineComponent({
   white-space: nowrap;
 }
 .account-content :deep(.el-input__inner) {
-  height: 40px;
+  height: calc(var(--ui-field-height) + 4px);
   background: var(--ui-control-bg);
   border-color: var(--ui-control-border);
   color: var(--ui-input-text);
-  font-size: 14px;
+  font-size: var(--ui-component-font-size);
 }
 .account-content :deep(.el-input__inner:focus) {
   outline: 2px solid var(--ui-focus-ring);
@@ -265,7 +265,7 @@ export default defineComponent({
   margin-bottom: 20px;
 }
 .account-content :deep(.el-checkbox) {
-  height: 24px;
+  height: calc(var(--ui-field-height) - 12px);
   font-weight: 400;
 }
 .account-content :deep(.account-link) {
@@ -280,8 +280,8 @@ export default defineComponent({
 }
 .account-content :deep(.submit-account) {
   width: 100%;
-  min-height: 40px;
-  font-size: 14px;
+  min-height: calc(var(--ui-field-height) + 4px);
+  font-size: var(--ui-component-font-size);
 }
 .account-content :deep(.return-link) {
   margin: 20px 0 0;

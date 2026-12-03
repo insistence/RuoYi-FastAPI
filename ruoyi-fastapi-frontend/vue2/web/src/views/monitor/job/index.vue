@@ -5,7 +5,6 @@
         :validate-on-rule-change="false"
         :model="queryParams"
         ref="queryForm"
-        size="small"
         :inline="true"
         v-show="showSearch"
         label-width="68px"
@@ -53,13 +52,11 @@
           <el-button
             type="primary"
             icon="el-icon-search"
-            size="mini"
             @click="handleQuery"
             >{{ $t('common:search') }}</el-button
           >
           <el-button
             icon="el-icon-refresh"
-            size="mini"
             @click="resetQuery"
             >{{ $t('common:reset') }}</el-button
           >
@@ -76,7 +73,6 @@
             type="primary"
             plain
             icon="el-icon-plus"
-            size="mini"
             @click="handleAdd"
             v-hasPermi="['monitor:job:add']"
             >{{ $t('common:add') }}</el-button
@@ -87,7 +83,6 @@
             type="success"
             plain
             icon="el-icon-edit"
-            size="mini"
             :disabled="single"
             @click="handleUpdate"
             v-hasPermi="['monitor:job:edit']"
@@ -99,7 +94,6 @@
             type="danger"
             plain
             icon="el-icon-delete"
-            size="mini"
             :disabled="multiple"
             @click="handleDelete"
             v-hasPermi="['monitor:job:remove']"
@@ -111,7 +105,6 @@
             type="warning"
             plain
             icon="el-icon-download"
-            size="mini"
             @click="handleExport"
             v-hasPermi="['monitor:job:export']"
             >{{ $t('common:export') }}</el-button
@@ -122,7 +115,6 @@
             type="info"
             plain
             icon="el-icon-s-operation"
-            size="mini"
             @click="handleJobLog"
             v-hasPermi="['monitor:job:query']"
             >{{ $t('monitor:messages.logs') }}</el-button
@@ -133,7 +125,6 @@
             type="info"
             plain
             icon="el-icon-tickets"
-            size="mini"
             @click="handleRuntime('executions')"
             v-hasPermi="['monitor:job:query']"
             >{{ $t('monitor:messages.executionHistory') }}</el-button
@@ -227,7 +218,6 @@
         <template #default="scope">
           <el-button
             v-if="canQueryRuntime"
-            size="mini"
             type="text"
             @click="handleRuntime('sync', scope.row)"
           >
@@ -235,7 +225,6 @@
           </el-button>
           <el-tag
             v-else
-            size="small"
             :type="(syncStates[scope.row.syncStatus] || syncStates.pending).type"
           >
             {{ (syncStates[scope.row.syncStatus] || syncStates.pending).label }}
@@ -251,7 +240,6 @@
       >
         <template #default="scope">
           <el-button
-            size="mini"
             type="text"
             data-action-tone="success"
             icon="el-icon-edit"
@@ -260,7 +248,6 @@
             >{{ $t('common:edit') }}</el-button
           >
           <el-button
-            size="mini"
             type="text"
             data-action-tone="danger"
             icon="el-icon-delete"
@@ -269,12 +256,10 @@
             >{{ $t('common:delete') }}</el-button
           >
           <el-dropdown
-            size="mini"
             @command="handleCommand($event, scope.row)"
             v-hasPermi="['monitor:job:changeStatus', 'monitor:job:query']"
           >
             <el-button
-              size="mini"
               type="text"
               icon="el-icon-d-arrow-right"
               >{{ $t('common:more') }}</el-button
@@ -539,7 +524,6 @@
               >
                 <el-radio-group
                   v-model="form.coalesce"
-                  size="small"
                 >
                   <el-radio-button :label="false">{{
                     $t('monitor:messages.runEachOccurrence')

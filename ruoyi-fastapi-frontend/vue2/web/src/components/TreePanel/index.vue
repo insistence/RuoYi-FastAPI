@@ -75,7 +75,6 @@
         v-model="searchKeyword"
         :placeholder="searchPlaceholder || $t('system:interface.enterAName')"
         clearable
-        size="small"
         prefix-icon="el-icon-search"
         @input="onSearch"
       />
@@ -752,7 +751,7 @@ export default defineComponent({
   }
 
   ::v-deep .el-tree-node__content {
-    height: 32px;
+    height: calc(var(--ui-field-height) - 4px);
     border-radius: 4px;
     margin-bottom: 1px;
 

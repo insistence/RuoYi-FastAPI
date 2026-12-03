@@ -148,6 +148,7 @@ body :focus-visible {
 }
 .el-button {
   color: var(--ui-text);
+  transition-property: background-color, color, border-color, box-shadow;
   border-color: var(--ui-divider);
   border-radius: var(--ui-radius-control);
   background: var(--ui-control-bg);

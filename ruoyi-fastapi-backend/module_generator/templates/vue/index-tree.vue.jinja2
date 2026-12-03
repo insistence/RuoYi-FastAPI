@@ -31,7 +31,7 @@
 {%- endmacro %}
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" label-width="auto">
+    <el-form :model="queryParams" ref="queryForm" :inline="true" v-show="showSearch" label-width="auto">
       {% for column in columns %}
       {% if column.query %}
       {% set dictType = column.dict_type %}
@@ -73,8 +73,8 @@
       {% endif %}
       {% endfor %}
       <el-form-item>
-        <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">{% raw %}{{{% endraw %} $t('common:search') {% raw %}}}{% endraw %}</el-button>
-        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">{% raw %}{{{% endraw %} $t('common:reset') {% raw %}}}{% endraw %}</el-button>
+        <el-button type="primary" icon="el-icon-search" @click="handleQuery">{% raw %}{{{% endraw %} $t('common:search') {% raw %}}}{% endraw %}</el-button>
+        <el-button icon="el-icon-refresh" @click="resetQuery">{% raw %}{{{% endraw %} $t('common:reset') {% raw %}}}{% endraw %}</el-button>
       </el-form-item>
     </el-form>
 
@@ -84,7 +84,6 @@
           type="primary"
           plain
           icon="el-icon-plus"
-          size="mini"
           @click="handleAdd()"
           v-hasPermi="['{{ moduleName }}:{{ businessName }}:add']"
         >{% raw %}{{{% endraw %} $t('common:add') {% raw %}}}{% endraw %}</el-button>
@@ -94,7 +93,6 @@
           type="info"
           plain
           icon="el-icon-sort"
-          size="mini"
           @click="toggleExpandAll"
         >{% raw %}{{{% endraw %} $t('common:expandCollapse') {% raw %}}}{% endraw %}</el-button>
       </el-col>
@@ -148,7 +146,6 @@
         <template #default="scope">
           {% if genView %}
           <el-button
-            size="mini"
             type="text"
             icon="el-icon-view"
             @click="handleViewData(scope.row)"
@@ -156,7 +153,6 @@
           >{% raw %}{{{% endraw %} $t('common:details') {% raw %}}}{% endraw %}</el-button>
           {% endif %}
           <el-button
-            size="mini"
             type="text"
             data-action-tone="success"
             icon="el-icon-edit"
@@ -164,14 +160,12 @@
             v-hasPermi="['{{ moduleName }}:{{ businessName }}:edit']"
           >{% raw %}{{{% endraw %} $t('common:edit') {% raw %}}}{% endraw %}</el-button>
           <el-button
-            size="mini"
             type="text"
             icon="el-icon-plus"
             @click="handleAdd(scope.row)"
             v-hasPermi="['{{ moduleName }}:{{ businessName }}:add']"
           >{% raw %}{{{% endraw %} $t('common:add') {% raw %}}}{% endraw %}</el-button>
           <el-button
-            size="mini"
             type="text"
             data-action-tone="danger"
             icon="el-icon-delete"

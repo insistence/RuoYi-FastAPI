@@ -3,14 +3,9 @@
   min-width: 0;
 }
 .ruoyi-table .ant-table-thead > tr > th {
-  height: 40px;
-  padding: 8px 12px;
+  height: calc(var(--ui-control-height) + 8px);
   background: var(--ui-table-head);
   color: var(--ui-text);
-  font-size: 13px;
-}
-.ruoyi-table .ant-table-tbody > tr > td {
-  padding: 8px 12px;
 }
 .ruoyi-table .ant-table-tbody > tr > .ruoyi-actions-cell {
   padding-inline: 5px;

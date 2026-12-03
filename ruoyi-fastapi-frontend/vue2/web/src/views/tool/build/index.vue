@@ -131,6 +131,7 @@
         >
           <el-form
             :size="formConf.size"
+            :data-preview-size="formConf.size"
             :label-position="formConf.labelPosition"
             :disabled="formConf.disabled"
             :label-width="formConf.labelWidth + 'px'"
@@ -570,7 +571,7 @@ export default defineComponent({
     margin-left: 0;
   }
   & i {
-    font-size: 20px;
+    font-size: var(--ui-action-row-size);
     vertical-align: middle;
     position: relative;
     top: -1px;
@@ -894,7 +895,7 @@ $lighterBlue: var(--ui-accent);
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 6px;
+  gap: var(--ui-action-gap);
 }
 .form-builder .left-board,
 .form-builder .center-board,
@@ -945,10 +946,10 @@ $lighterBlue: var(--ui-accent);
       height: auto;
       min-height: 42px;
       padding: 5px 8px;
-      gap: 6px;
+      gap: var(--ui-action-gap);
       .el-button {
         margin: 0;
-        padding-inline: 6px;
+        padding-inline: var(--ui-action-gap);
       }
     }
     .center-board .drawing-board {

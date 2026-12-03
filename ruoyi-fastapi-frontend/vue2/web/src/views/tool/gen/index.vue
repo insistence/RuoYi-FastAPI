@@ -5,7 +5,6 @@
         :validate-on-rule-change="false"
         :model="queryParams"
         ref="queryForm"
-        size="small"
         :inline="true"
         v-show="showSearch"
         label-width="68px"
@@ -66,13 +65,11 @@
           <el-button
             type="primary"
             icon="el-icon-search"
-            size="mini"
             @click="handleQuery"
             >{{ $t('common:search') }}</el-button
           >
           <el-button
             icon="el-icon-refresh"
-            size="mini"
             @click="resetQuery"
             >{{ $t('common:reset') }}</el-button
           >
@@ -89,7 +86,6 @@
             type="primary"
             plain
             icon="el-icon-download"
-            size="mini"
             :disabled="multiple"
             @click="handleGenTable"
             v-hasPermi="['tool:gen:code']"
@@ -101,7 +97,6 @@
             type="primary"
             plain
             icon="el-icon-plus"
-            size="mini"
             @click="openCreateTable"
             v-hasRole="['admin']"
             >{{ $t('tool:messages.create') }}</el-button
@@ -112,7 +107,6 @@
             type="info"
             plain
             icon="el-icon-upload"
-            size="mini"
             @click="openImportTable"
             v-hasPermi="['tool:gen:import']"
             >{{ $t('system:user.import') }}</el-button
@@ -123,7 +117,6 @@
             type="success"
             plain
             icon="el-icon-edit"
-            size="mini"
             :disabled="single"
             @click="handleEditTable"
             v-hasPermi="['tool:gen:edit']"
@@ -135,7 +128,6 @@
             type="danger"
             plain
             icon="el-icon-delete"
-            size="mini"
             :disabled="multiple"
             @click="handleDelete"
             v-hasPermi="['tool:gen:remove']"
@@ -215,7 +207,6 @@
         <template #default="scope">
           <el-button
             type="text"
-            size="small"
             icon="el-icon-view"
             @click="handlePreview(scope.row)"
             v-hasPermi="['tool:gen:preview']"
@@ -224,7 +215,6 @@
           <el-button
             type="text"
             data-action-tone="success"
-            size="small"
             icon="el-icon-edit"
             @click="handleEditTable(scope.row)"
             v-hasPermi="['tool:gen:edit']"
@@ -233,7 +223,6 @@
           <el-button
             type="text"
             data-action-tone="danger"
-            size="small"
             icon="el-icon-delete"
             @click="handleDelete(scope.row)"
             v-hasPermi="['tool:gen:remove']"
@@ -241,7 +230,6 @@
           >
           <el-button
             type="text"
-            size="small"
             icon="el-icon-refresh"
             @click="handleSynchDb(scope.row)"
             v-hasPermi="['tool:gen:edit']"
@@ -249,7 +237,6 @@
           >
           <el-button
             type="text"
-            size="small"
             icon="el-icon-download"
             @click="handleGenTable(scope.row)"
             v-hasPermi="['tool:gen:code']"

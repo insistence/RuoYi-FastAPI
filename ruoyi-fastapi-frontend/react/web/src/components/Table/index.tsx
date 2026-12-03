@@ -83,7 +83,6 @@ function Table<Row extends object>({ ref, ...props }: TableProps<Row> & { ref?: 
       ref={host}
     >
       <AntTable
-        size="small"
         {...props}
         scroll={scroll}
         rowSelection={props.rowSelection ? { columnWidth: 55, ...props.rowSelection } : undefined}

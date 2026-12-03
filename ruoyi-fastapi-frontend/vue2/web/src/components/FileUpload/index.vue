@@ -18,7 +18,6 @@
     >
       <!-- 上传按钮 -->
       <el-button
-        size="mini"
         type="primary"
         >{{ $t('file:upload.select') }}</el-button
       >

@@ -5,7 +5,6 @@
         :validate-on-rule-change="false"
         :model="queryParams"
         ref="queryForm"
-        size="small"
         :inline="true"
         v-show="showSearch"
       >
@@ -67,13 +66,11 @@
           <el-button
             type="primary"
             icon="el-icon-search"
-            size="mini"
             @click="handleQuery"
             >{{ $t('common:search') }}</el-button
           >
           <el-button
             icon="el-icon-refresh"
-            size="mini"
             @click="resetQuery"
             >{{ $t('common:reset') }}</el-button
           >
@@ -90,7 +87,6 @@
             type="primary"
             plain
             icon="el-icon-plus"
-            size="mini"
             @click="handleAdd"
             v-hasPermi="['system:role:add']"
             >{{ $t('common:add') }}</el-button
@@ -101,7 +97,6 @@
             type="success"
             plain
             icon="el-icon-edit"
-            size="mini"
             :disabled="single"
             @click="handleUpdate"
             v-hasPermi="['system:role:edit']"
@@ -113,7 +108,6 @@
             type="danger"
             plain
             icon="el-icon-delete"
-            size="mini"
             :disabled="multiple"
             @click="handleDelete"
             v-hasPermi="['system:role:remove']"
@@ -125,7 +119,6 @@
             type="warning"
             plain
             icon="el-icon-download"
-            size="mini"
             @click="handleExport"
             v-hasPermi="['system:role:export']"
             >{{ $t('common:export') }}</el-button
@@ -201,7 +194,6 @@
         <template #default="scope">
           <template v-if="scope.row.roleId !== 1">
             <el-button
-              size="mini"
               type="text"
               data-action-tone="success"
               icon="el-icon-edit"
@@ -210,7 +202,6 @@
               >{{ $t('common:edit') }}</el-button
             >
             <el-button
-              size="mini"
               type="text"
               data-action-tone="danger"
               icon="el-icon-delete"
@@ -219,12 +210,10 @@
               >{{ $t('common:delete') }}</el-button
             >
             <el-dropdown
-              size="mini"
               @command="handleCommand($event, scope.row)"
               v-hasPermi="['system:role:edit']"
             >
               <el-button
-                size="mini"
                 type="text"
                 icon="el-icon-d-arrow-right"
                 >{{ $t('common:more') }}</el-button

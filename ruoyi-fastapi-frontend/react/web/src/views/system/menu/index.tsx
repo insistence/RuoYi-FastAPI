@@ -373,7 +373,6 @@ export default function Menu() {
     >
       <Table
         className="menu-table"
-        size="small"
         rowKey="menuId"
         dataSource={handleTree(
           rows.map((row) => ({ ...row })),

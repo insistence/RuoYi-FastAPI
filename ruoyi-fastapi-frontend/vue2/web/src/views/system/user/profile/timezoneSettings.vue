@@ -45,7 +45,6 @@
           {{ $t('system:user.failedToLoadTheTimeZoneListYourCurrentTime') }}
           <el-button
             type="text"
-            size="mini"
             :loading="loading"
             @click="loadOptions"
             >{{ $t('common:retry') }}</el-button
@@ -71,14 +70,12 @@
     <el-form-item :error="saveError">
       <el-button
         type="primary"
-        size="mini"
         native-type="submit"
         :loading="saving"
         >{{ $t('common:save') }}</el-button
       >
       <el-button
         type="danger"
-        size="mini"
         @click="close"
         >{{ $t('layout:search.close') }}</el-button
       >

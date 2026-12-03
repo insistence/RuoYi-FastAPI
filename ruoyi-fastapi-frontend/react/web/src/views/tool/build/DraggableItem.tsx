@@ -53,7 +53,6 @@ export default function DraggableItem({
         <Space className="builder-item-actions">
           <Button
             type="text"
-            size="small"
             aria-label={t('tool:duplicateComponent')}
             icon={<CopyOutlined />}
             onClick={(event) => {
@@ -63,7 +62,6 @@ export default function DraggableItem({
           />
           <Button
             type="text"
-            size="small"
             danger
             aria-label={t('tool:deleteComponent')}
             icon={<DeleteOutlined />}

@@ -16,6 +16,7 @@
       :label-width="config.labelWidth + 'px'"
       :label-position="config.labelPosition"
       :size="config.size"
+      :data-preview-size="config.size"
       :disabled="config.disabled"
       @submit.native.prevent="submit"
     >

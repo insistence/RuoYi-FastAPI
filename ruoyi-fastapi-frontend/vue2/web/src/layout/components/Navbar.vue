@@ -272,10 +272,10 @@ export default defineComponent({
   }
 
   .hamburger-container {
-    flex: 0 0 32px;
+    flex: 0 0 var(--ui-action-height);
     display: grid;
     place-items: center;
-    height: 32px;
+    height: var(--ui-action-height);
     padding: 0;
     border: 0;
     color: inherit;
@@ -335,14 +335,14 @@ export default defineComponent({
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 36px;
-    height: 36px;
+    min-width: calc(var(--ui-action-height) + 4px);
+    height: calc(var(--ui-action-height) + 4px);
     padding: 0 6px;
     border: 0;
     border-radius: 6px;
     background: transparent;
     color: var(--ui-text);
-    font-size: 18px;
+    font-size: calc(var(--ui-component-font-size) + 4px);
 
     &.hover-effect {
       cursor: pointer;
@@ -360,7 +360,8 @@ export default defineComponent({
 
     ::v-deep .size-icon--style {
       padding: 0;
-      line-height: 32px;
+      font-size: inherit;
+      line-height: var(--ui-action-height);
     }
   }
 
@@ -391,8 +392,8 @@ export default defineComponent({
     padding: 0 8px;
     gap: 3px;
     .right-menu-item {
-      min-width: 32px;
-      height: 32px;
+      min-width: max(32px, var(--ui-action-height));
+      height: max(32px, var(--ui-action-height));
     }
     .user-avatar {
       width: 30px;

@@ -14,7 +14,6 @@
           ref="elForm"
           :model="formData"
           :rules="rules"
-          size="medium"
           label-width="100px"
         >
           <el-col :span="24">

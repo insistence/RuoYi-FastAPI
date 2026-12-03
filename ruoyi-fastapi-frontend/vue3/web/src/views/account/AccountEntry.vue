@@ -173,14 +173,14 @@ const themeLabel = computed(() =>
 .account-language .theme-switch {
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--ui-control-height);
+  height: var(--ui-control-height);
   padding: 0;
   border: 0;
   border-radius: 50%;
   color: var(--sea-muted);
   background: transparent;
-  font-size: 15px;
+  font-size: calc(var(--ui-control-font-size) + 1px);
   cursor: pointer;
 }
 .account-language :deep(.language-trigger:hover),
@@ -238,9 +238,9 @@ const themeLabel = computed(() =>
   outline: 2px solid var(--ui-focus-ring);
 }
 .account-content :deep(.el-input__wrapper) {
-  min-height: 40px;
+  min-height: calc(var(--ui-control-height) + 8px);
   padding-inline: 12px;
-  font-size: 14px;
+  font-size: var(--ui-control-font-size);
 }
 .account-content :deep(.el-input__inner::placeholder) {
   color: var(--ui-placeholder);
@@ -248,7 +248,7 @@ const themeLabel = computed(() =>
 .account-content :deep(.el-form-item__error) {
   position: static;
   width: 100%;
-  font-size: 13px;
+  font-size: calc(var(--ui-control-font-size) - 1px);
   line-height: 1.4;
 }
 .account-content :deep(.account-options) {
@@ -264,7 +264,7 @@ const themeLabel = computed(() =>
   --el-checkbox-checked-bg-color: var(--ui-accent);
   --el-checkbox-checked-icon-color: var(--ui-on-accent);
   --el-checkbox-checked-text-color: var(--sea-ink);
-  height: 24px;
+  height: calc(var(--ui-control-height) / 2 + 8px);
   font-weight: 400;
 }
 .account-content :deep(.account-link) {
@@ -290,8 +290,8 @@ const themeLabel = computed(() =>
   --el-button-active-border-color: var(--ui-accent);
   --el-button-active-text-color: var(--ui-on-accent);
   width: 100%;
-  min-height: 40px;
-  font-size: 14px;
+  min-height: calc(var(--ui-control-height) + 8px);
+  font-size: var(--ui-control-font-size);
 }
 .account-content :deep(.return-link) {
   margin: 20px 0 0;

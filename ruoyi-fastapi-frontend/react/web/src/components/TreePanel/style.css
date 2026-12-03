@@ -21,7 +21,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 36px;
+  min-height: calc(var(--ui-control-height) + 4px);
   padding: 6px 8px 0 12px;
   flex-shrink: 0;
   gap: 4px;
@@ -59,8 +59,8 @@
   padding-bottom: 1px;
 }
 .tree-panel-content .ant-tree-node-content-wrapper {
-  min-height: 32px;
-  line-height: 32px;
+  min-height: var(--ui-control-height);
+  line-height: var(--ui-control-height);
   min-width: 0;
   padding-inline: 2px;
 }
@@ -95,7 +95,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 13px;
+  font-size: var(--ui-control-font-size);
 }
 .tree-panel-node .anticon {
   color: var(--ant-color-text-tertiary);

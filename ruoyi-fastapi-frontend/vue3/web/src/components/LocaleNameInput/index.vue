@@ -72,7 +72,7 @@ function update(locale: string, value: string) {
   line-height: 1.5;
 }
 .translation-fields .el-button {
-  min-height: 28px;
+  min-height: var(--ui-control-height);
   padding: 0;
 }
 .translation-inputs {

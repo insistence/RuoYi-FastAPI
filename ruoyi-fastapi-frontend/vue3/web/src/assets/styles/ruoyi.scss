@@ -119,8 +119,8 @@ h6 {
       word-break: break-word;
       background-color: var(--el-table-header-bg-color);
       color: var(--el-table-header-text-color);
-      height: 42px;
-      font-size: 13px;
+      height: calc(var(--ui-control-height) + 10px);
+      font-size: inherit;
       font-weight: 600;
     }
   }
@@ -207,7 +207,7 @@ h6 {
 
 .el-table .el-dropdown,
 .el-icon-arrow-down {
-  font-size: 12px;
+  font-size: inherit;
 }
 
 .el-tree-node__content > .el-checkbox {
@@ -414,9 +414,6 @@ h6 {
   padding: 0;
 }
 .code-action .el-button {
-  height: 24px;
-  font-size: 12px;
-  padding: 4px 8px;
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid #dcdcdc;
 }

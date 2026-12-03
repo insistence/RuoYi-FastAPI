@@ -164,7 +164,6 @@
           <el-radio-group
             v-model="tagsViewStyle"
             :disabled="!tagsView"
-            size="mini"
             class="drawer-switch"
           >
             <el-radio-button label="card">{{ $t('layout:settings.card') }}</el-radio-button>
@@ -211,7 +210,6 @@
         <el-divider />
 
         <el-button
-          size="small"
           type="primary"
           plain
           icon="el-icon-document-add"
@@ -219,7 +217,6 @@
           >{{ $t('layout:settings.save') }}</el-button
         >
         <el-button
-          size="small"
           plain
           icon="el-icon-refresh"
           @click="resetSetting"
@@ -455,10 +452,6 @@ export default defineComponent({
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
-  }
-
-  ::v-deep .el-switch {
-    height: 20px;
   }
 }
 

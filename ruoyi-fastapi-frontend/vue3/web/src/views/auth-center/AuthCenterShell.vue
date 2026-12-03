@@ -192,6 +192,10 @@ onBeforeUnmount(() => window.clearInterval(countdownTimer))
   box-shadow: var(--ui-glass-shadow);
 }
 
+.auth-center :deep(.el-input__wrapper) {
+  min-height: calc(var(--ui-control-height) + 8px);
+}
+
 .auth-shell.is-compact {
   min-height: 530px;
 }

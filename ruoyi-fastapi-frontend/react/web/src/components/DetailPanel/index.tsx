@@ -74,7 +74,6 @@ export function DetailCode({ value, copyable = false }: { value?: string; copyab
         {copyable && (
           <div className="code-action">
             <Button
-              size="small"
               icon={<CopyOutlined />}
               onClick={copy}
             >

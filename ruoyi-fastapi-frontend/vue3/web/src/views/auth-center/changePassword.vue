@@ -53,7 +53,6 @@
             v-model="form.oldPassword"
             type="password"
             show-password
-            size="large"
             autocomplete="current-password"
             :placeholder="$t('authCenter:password.toVerifyYourIdentity')"
           >
@@ -70,7 +69,6 @@
             v-model="form.newPassword"
             type="password"
             show-password
-            size="large"
             autocomplete="new-password"
             :placeholder="$t('authCenter:password.enterANewPassword')"
           >
@@ -107,7 +105,6 @@
             v-model="form.confirmPassword"
             type="password"
             show-password
-            size="large"
             autocomplete="new-password"
             :placeholder="$t('authCenter:password.enterItAgainToAvoidMistakes')"
             @keyup.enter="submit"
@@ -120,7 +117,6 @@
         <el-button
           class="primary-action"
           type="primary"
-          size="large"
           native-type="submit"
           :loading="submitting"
         >
@@ -425,7 +421,7 @@ h2 {
 
 .primary-action {
   width: 100%;
-  height: 44px;
+  height: calc(var(--ui-control-height) + 12px);
   margin-top: 10px;
 }
 </style>

@@ -565,7 +565,6 @@
                   $t('pluginAdmin:messages.auditRetentionPolicy')
                 }}</span>
                 <el-tag
-                  size="small"
                   type="info"
                   >{{ $t('layout:size.default') }} {{ operationLogRetentionDefaultDays }}
                   {{ $t('pluginAdmin:messages.days') }}</el-tag
@@ -644,7 +643,6 @@
             <el-table
               v-loading="operationLogLoading"
               :data="operationLogList"
-              size="small"
               border
             >
               <el-table-column
@@ -816,7 +814,6 @@
           <el-tab-pane :label="$t('pluginAdmin:messages.checkResults')">
             <el-table
               :data="operationLogDetail.validationItems || []"
-              size="small"
               border
               :empty-text="$t('pluginAdmin:messages.noCheckResults')"
             >
@@ -860,7 +857,6 @@
           <el-tab-pane :label="$t('pluginAdmin:messages.actionPlan')">
             <el-table
               :data="operationLogDetail.actionItems || []"
-              size="small"
               border
               :empty-text="$t('pluginAdmin:messages.noActionPlan')"
             >
@@ -901,7 +897,6 @@
           <el-tab-pane :label="$t('pluginAdmin:messages.dependencyPlan')">
             <el-table
               :data="operationLogDetail.planItems || []"
-              size="small"
               border
               :empty-text="$t('pluginAdmin:messages.noDependencyPlan')"
             >
@@ -942,7 +937,6 @@
           <el-tab-pane :label="$t('monitor:job.history')">
             <el-table
               :data="getExecutedResults(operationLogDetail)"
-              size="small"
               border
               :empty-text="$t('pluginAdmin:messages.noExecutionRecords')"
             >
@@ -1005,7 +999,6 @@
           <el-tab-pane :label="$t('pluginAdmin:messages.configurationChanges')">
             <el-table
               :data="operationLogDetail.configChanges || []"
-              size="small"
               border
               :empty-text="$t('pluginAdmin:messages.noConfigurationChanges')"
             >
@@ -1171,7 +1164,6 @@
           <el-tab-pane :label="$t('pluginAdmin:messages.actionPlan')">
             <el-table
               :data="actionResult.actions || []"
-              size="small"
               border
               :empty-text="$t('pluginAdmin:messages.noActionPlan')"
             >
@@ -1224,7 +1216,6 @@
           <el-tab-pane :label="$t('pluginAdmin:dependencies')">
             <el-table
               :data="actionResult.dependencies || []"
-              size="small"
               border
               :empty-text="$t('pluginAdmin:messages.noDependencyDeclarations')"
             >
@@ -1284,7 +1275,6 @@
           <el-tab-pane :label="$t('pluginAdmin:messages.manifestNotices')">
             <el-table
               :data="actionResult.manifestIssues || []"
-              size="small"
               border
               :empty-text="$t('pluginAdmin:messages.noManifestNotices')"
             >
@@ -1328,7 +1318,6 @@
           <el-tab-pane :label="$t('pluginAdmin:messages.structureErrors')">
             <el-table
               :data="actionResult.structureErrors || []"
-              size="small"
               border
               :empty-text="$t('pluginAdmin:messages.noStructureErrors')"
             >
@@ -1366,7 +1355,6 @@
           <el-tab-pane :label="$t('pluginAdmin:menuConflict')">
             <el-table
               :data="actionResult.menuConflicts || []"
-              size="small"
               border
               :empty-text="$t('pluginAdmin:messages.noMenuConflicts')"
             >
@@ -2926,7 +2914,7 @@ getList()
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--ui-action-gap);
 }
 
 .plugin-action-buttons ::v-deep .el-button {

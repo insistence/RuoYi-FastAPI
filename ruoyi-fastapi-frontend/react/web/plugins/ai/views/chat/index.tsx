@@ -478,7 +478,6 @@ export default function AiChat() {
             <Select
               aria-label={t('plugin.ai:chooseAModel')}
               placeholder={t('plugin.ai:chooseAModel')}
-              size="large"
               className="chat-model-select"
               value={modelId}
               disabled={sending}
@@ -578,7 +577,6 @@ export default function AiChat() {
                         <Tooltip title={t('plugin.ai:copy')}>
                           <Button
                             type="text"
-                            size="small"
                             aria-label={t('plugin.ai:copyMessage')}
                             icon={<CopyOutlined />}
                             disabled={!item.content}
@@ -669,7 +667,6 @@ export default function AiChat() {
                       />
                       <Button
                         type="text"
-                        size="small"
                         aria-label={t('plugin.ai:removeImageValue', { arg0: index + 1 })}
                         icon={<DeleteOutlined />}
                         onClick={() =>
@@ -699,7 +696,6 @@ export default function AiChat() {
                 {model?.supportReasoning === 'Y' && (
                   <Button
                     className="chat-reasoning-toggle"
-                    size="small"
                     type={reasoning ? 'primary' : 'default'}
                     aria-pressed={reasoning}
                     disabled={sending}

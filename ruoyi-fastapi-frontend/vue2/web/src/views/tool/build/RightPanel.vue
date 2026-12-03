@@ -26,7 +26,6 @@
         <!-- 组件属性 -->
         <el-form
           v-show="currentTab === 'field' && showField"
-          size="small"
           label-width="90px"
         >
           <el-form-item
@@ -507,7 +506,6 @@
           >
             <el-radio-group
               v-model="activeData['list-type']"
-              size="small"
             >
               <el-radio-button label="text">{{
                 $t('tool:builder.uploadList.text')
@@ -582,11 +580,9 @@
                 <el-input
                   v-model="item.label"
                   :placeholder="$t('tool:builder.optionLabel')"
-                  size="small"
                 />
                 <el-input
                   :placeholder="$t('tool:builder.optionValue')"
-                  size="small"
                   :value="item.value"
                   @input="setOptionValue(item, $event)"
                 />
@@ -616,7 +612,6 @@
             <el-form-item :label="$t('tool:builder.dataType')">
               <el-radio-group
                 v-model="activeData.dataType"
-                size="small"
               >
                 <el-radio-button label="dynamic">
                   {{ $t('tool:builder.dynamicData') }}
@@ -927,7 +922,6 @@
         <!-- 表单属性 -->
         <el-form
           v-show="currentTab === 'form'"
-          size="small"
           label-width="90px"
         >
           <el-form-item :label="$t('tool:builder.formName')">

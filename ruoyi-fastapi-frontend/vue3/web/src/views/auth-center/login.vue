@@ -37,7 +37,6 @@
         >
           <el-input
             v-model="form.userName"
-            size="large"
             autocomplete="username"
             :placeholder="$t('authCenter:login.enterYourUsernameLabel')"
             autofocus
@@ -53,7 +52,6 @@
         >
           <el-input
             v-model="form.password"
-            size="large"
             type="password"
             show-password
             autocomplete="current-password"
@@ -73,7 +71,6 @@
           <div class="captcha-row">
             <el-input
               v-model="form.code"
-              size="large"
               autocomplete="off"
               :placeholder="$t('authCenter:login.enterTheCharactersInTheImage')"
               @keyup.enter="submitLogin"
@@ -106,7 +103,6 @@
         <el-button
           class="primary-action"
           type="primary"
-          size="large"
           native-type="submit"
           :loading="submitting"
         >
@@ -313,7 +309,7 @@ h2 {
 }
 
 .captcha-image {
-  height: 40px;
+  height: calc(var(--ui-control-height) + 8px);
   padding: 0;
   overflow: hidden;
   color: var(--ui-text);
@@ -343,7 +339,7 @@ h2 {
 
 .primary-action {
   width: 100%;
-  height: 44px;
+  height: calc(var(--ui-control-height) + 12px);
   margin-top: 22px;
 }
 

@@ -126,31 +126,26 @@
           <el-tag
             v-if="scope.row.menuType === 'M' && scope.row.isFrame === 0"
             type="danger"
-            size="small"
             >{{ $t('system:externalLink') }}</el-tag
           >
           <el-tag
             v-else-if="scope.row.menuType === 'M'"
             type="primary"
-            size="small"
             >{{ $t('system:directory') }}</el-tag
           >
           <el-tag
             v-else-if="scope.row.menuType === 'C' && scope.row.isFrame === 0"
             type="danger"
-            size="small"
             >{{ $t('system:externalLink') }}</el-tag
           >
           <el-tag
             v-else-if="scope.row.menuType === 'C'"
             type="success"
-            size="small"
             >{{ $t('system:menu') }}</el-tag
           >
           <el-tag
             v-else-if="scope.row.menuType === 'F'"
             type="warning"
-            size="small"
             >{{ $t('system:button') }}</el-tag
           >
         </template>

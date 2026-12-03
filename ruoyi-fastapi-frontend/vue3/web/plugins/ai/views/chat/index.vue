@@ -78,7 +78,6 @@
             <el-select
               v-model="currentModelId"
               :placeholder="t('plugin.ai:chooseAModel')"
-              size="large"
               class="model-picker"
             >
               <el-option
@@ -169,7 +168,6 @@
                         type="info"
                         :icon="DocumentCopy"
                         :aria-label="t('plugin.ai:copy')"
-                        size="small"
                         @click="copyText(msg.content)"
                       ></el-button>
                     </el-tooltip>
@@ -218,7 +216,6 @@
                     class="model-info"
                   >
                     <el-tag
-                      size="small"
                       type="info"
                       effect="plain"
                       v-if="currentSessionAgentData?.model"
@@ -227,7 +224,6 @@
                       {{ currentSessionAgentData.model.id }}
                     </el-tag>
                     <el-tag
-                      size="small"
                       type="info"
                       effect="plain"
                       v-else-if="currentModelInfo"
@@ -289,7 +285,6 @@
                 <el-button
                   v-if="currentModelInfo && currentModelInfo.supportReasoning === 'Y'"
                   class="toggle-chip"
-                  size="small"
                   :type="chatConfig.isReasoning ? 'primary' : ''"
                   :plain="!chatConfig.isReasoning"
                   @click="chatConfig.isReasoning = !chatConfig.isReasoning"
@@ -917,8 +912,6 @@ onMounted(() => {
     .new-chat-btn {
       width: 100%;
       border-radius: 8px;
-      height: 40px;
-      font-size: 14px;
     }
   }
 
@@ -1355,7 +1348,6 @@ onMounted(() => {
       border-inline-end: 1px solid var(--ui-divider);
 
       .new-chat-btn {
-        height: 34px;
         padding-inline: 10px;
       }
     }
@@ -1433,7 +1425,6 @@ onMounted(() => {
   }
 
   :deep(.el-form-item__label) {
-    font-size: 13px;
     color: var(--el-text-color-secondary);
   }
 }

@@ -2,7 +2,7 @@
   <div>
     <el-dropdown
       trigger="click"
-      @command="handleSetSize"
+      @command="appStore.setSize"
     >
       <div class="size-icon--style">
         <svg-icon
@@ -28,8 +28,7 @@
 
 <script lang="ts" setup>
 import { t } from '@/i18n/adapter'
-import modal from '@/plugins/modal'
-import useAppStore, { type AppSize } from '@/store/modules/app'
+import useAppStore from '@/store/modules/app'
 
 const appStore = useAppStore()
 const size = computed(() => appStore.size)
@@ -41,12 +40,6 @@ const sizeOptions = computed(
       { label: t('layout:size.small'), value: 'small' },
     ] as const
 )
-
-function handleSetSize(size: AppSize) {
-  modal.loading(t('layout:size.applying'))
-  appStore.setSize(size)
-  setTimeout(() => window.location.reload(), 1000)
-}
 </script>
 
 <style lang="scss" scoped>

@@ -182,6 +182,42 @@ html.dark {
   --sea-muted: var(--ui-text-muted);
 }
 
+:root {
+  --ui-control-height: 32px;
+  --ui-control-font-size: 14px;
+  --ui-cell-padding-y: 8px;
+  --ui-tag-height: 24px;
+  --ui-tag-font-size: 12px;
+  --ui-action-height: var(--ui-control-height);
+  --ui-action-tool-size: 30px;
+  --ui-action-row-size: var(--ui-control-font-size);
+  --ui-action-row-height: 20px;
+  --ui-action-gap: 6px;
+  --ui-action-padding-x: 10px;
+}
+html[data-ui-size='small'] {
+  --ui-control-height: 24px;
+  --ui-control-font-size: 12px;
+  --ui-cell-padding-y: 4px;
+  --ui-tag-height: 20px;
+  --ui-tag-font-size: 11px;
+  --ui-action-tool-size: 24px;
+  --ui-action-row-height: 16px;
+  --ui-action-gap: 4px;
+  --ui-action-padding-x: 8px;
+}
+html[data-ui-size='large'] {
+  --ui-control-height: 40px;
+  --ui-control-font-size: 16px;
+  --ui-cell-padding-y: 12px;
+  --ui-tag-height: 28px;
+  --ui-tag-font-size: 14px;
+  --ui-action-tool-size: 38px;
+  --ui-action-row-height: 24px;
+  --ui-action-gap: 8px;
+  --ui-action-padding-x: 14px;
+}
+
 /* Resolve the action palette on the control where its semantic tone is set. */
 :where(button, a) {
   --ui-action-tone: var(--ui-accent-ink);

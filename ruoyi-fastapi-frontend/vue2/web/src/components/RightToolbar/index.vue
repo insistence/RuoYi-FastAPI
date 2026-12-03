@@ -14,7 +14,6 @@
         v-if="search"
       >
         <el-button
-          size="mini"
           circle
           icon="el-icon-search"
           :aria-label="
@@ -31,7 +30,6 @@
         placement="top"
       >
         <el-button
-          size="mini"
           circle
           icon="el-icon-refresh"
           :aria-label="$t('layout:tags.refresh')"
@@ -46,7 +44,6 @@
         v-if="Object.keys(columns).length > 0"
       >
         <el-button
-          size="mini"
           circle
           icon="el-icon-menu"
           :aria-label="$t('common:columnVisibility')"
@@ -56,11 +53,9 @@
         <el-dropdown
           trigger="click"
           :hide-on-click="false"
-          style="padding-left: 12px"
           v-if="showColumnsType == 'checkbox'"
         >
           <el-button
-            size="mini"
             circle
             icon="el-icon-menu"
             :aria-label="$t('common:columnVisibility')"
@@ -301,8 +296,11 @@ export default defineComponent({
 <style lang="scss" scoped>
 ::v-deep .el-transfer__button {
   border-radius: 50%;
-  padding: 12px;
-  display: block;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  width: var(--ui-action-tool-size);
+  height: var(--ui-action-tool-size);
   margin-left: 0px;
 }
 ::v-deep .el-transfer__button:first-child {

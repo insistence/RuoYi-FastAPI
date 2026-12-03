@@ -130,7 +130,6 @@
               <el-tag
                 v-for="claim in (scope.row.allowedClaims || []).slice(0, 3)"
                 :key="claim"
-                size="small"
                 effect="plain"
                 >{{ claimLabel(claim) }}</el-tag
               >

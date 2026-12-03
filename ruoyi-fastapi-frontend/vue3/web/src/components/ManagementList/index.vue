@@ -77,7 +77,7 @@ const route = useRoute()
     line-height: 1.3;
     padding-right: 10px;
     color: var(--el-text-color-regular);
-    font-size: 14px;
+    font-size: var(--el-form-label-font-size);
     font-weight: 500;
   }
 
@@ -141,7 +141,7 @@ const route = useRoute()
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  min-height: 32px;
+  min-height: var(--ui-action-height);
   margin-bottom: 8px;
 
   .list-title {
@@ -156,7 +156,7 @@ const route = useRoute()
     justify-content: flex-end;
     align-items: center;
     flex: 1 1 auto;
-    gap: 6px;
+    gap: var(--ui-action-gap);
     margin: 0 !important;
 
     > .el-col {

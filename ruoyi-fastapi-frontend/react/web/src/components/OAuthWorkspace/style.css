@@ -47,7 +47,7 @@
   flex-shrink: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--ui-action-gap);
 }
 .workspace-context,
 .workspace-filters,
@@ -110,12 +110,12 @@
   border-bottom: 1px solid var(--ant-color-border-secondary);
 }
 .workspace-data .ant-table-thead > tr > th {
-  min-height: 46px;
+  min-height: calc(var(--ui-control-height) + 14px);
   background: var(--ui-table-head);
   font-weight: 600;
 }
 .workspace-data .ant-table-tbody > tr > td {
-  height: 46px;
+  height: calc(var(--ui-control-height) + 14px);
 }
 .workspace-data > .pagination {
   margin: 0;

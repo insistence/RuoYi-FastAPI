@@ -161,7 +161,6 @@
               <el-tag
                 v-for="item in (scope.row.resourceIds || []).slice(0, 2)"
                 :key="item"
-                size="small"
                 effect="plain"
                 >{{ item }}</el-tag
               >

@@ -29,7 +29,6 @@
         <!-- 组件属性 -->
         <el-form
           v-show="currentTab === 'field' && showField"
-          size="default"
           label-width="90px"
           label-position="top"
           style=""
@@ -520,7 +519,6 @@
               @update:model-value="
                 activeData['list-type'] = typeof $event === 'string' ? $event : undefined
               "
-              size="small"
             >
               <el-radio-button value="text"> text </el-radio-button>
               <el-radio-button value="picture"> picture </el-radio-button>
@@ -590,11 +588,9 @@
                   <el-input
                     v-model="element.label"
                     :placeholder="$t('tools:optionLabel')"
-                    size="small"
                   />
                   <el-input
                     :placeholder="$t('tools:optionValue')"
-                    size="small"
                     :model-value="setDefaultValue(element.value)"
                     @input="setOptionValue(element, $event)"
                   />
@@ -631,7 +627,6 @@
                 @update:model-value="
                   activeData.dataType = typeof $event === 'string' ? $event : undefined
                 "
-                size="small"
               >
                 <el-radio-button value="dynamic">{{ $t('tools:dynamicData') }}</el-radio-button>
                 <el-radio-button value="static">{{ $t('tools:staticData') }}</el-radio-button>

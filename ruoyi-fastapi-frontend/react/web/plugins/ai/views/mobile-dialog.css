@@ -58,7 +58,7 @@
   }
   :is(.ai-model-editor, .chat-config-dialog) .ruoyi-dialog-form .ant-form-item-label > label {
     height: auto;
-    min-height: 32px;
+    min-height: var(--ui-control-height);
     white-space: normal;
     line-height: 1.25;
   }

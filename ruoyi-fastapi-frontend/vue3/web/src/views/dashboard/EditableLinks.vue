@@ -4,7 +4,6 @@
       <h2>{{ $t('dashboard:shortcuts') }}</h2>
       <el-button
         text
-        size="small"
         @click="open = true"
       >
         <PlusOutlined aria-hidden="true" />{{ $t('dashboard:add') }}

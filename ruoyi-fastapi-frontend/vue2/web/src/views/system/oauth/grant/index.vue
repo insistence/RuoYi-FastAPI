@@ -184,7 +184,6 @@
               <el-tag
                 v-for="item in (scope.row.grantedScopes || []).slice(0, 3)"
                 :key="item"
-                size="small"
                 effect="plain"
                 >{{ item }}</el-tag
               >

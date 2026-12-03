@@ -124,7 +124,7 @@ defineProps({
   flex: 0 0 auto;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--ui-action-gap);
   padding-top: 0;
 }
 
@@ -205,20 +205,20 @@ defineProps({
 }
 
 .workspace-data :deep(.el-table th.el-table__cell) {
-  height: 40px;
+  height: calc(var(--ui-control-height) + 8px);
   color: var(--el-text-color-regular);
   font-weight: 600;
 }
 
 .workspace-data :deep(.el-table td.el-table__cell) {
-  height: 46px;
+  height: calc(var(--ui-control-height) + 14px);
 }
 
 .workspace-data :deep(.table-actions) {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: var(--ui-action-gap);
   white-space: nowrap;
 }
 

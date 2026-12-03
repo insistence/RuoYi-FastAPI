@@ -4,7 +4,6 @@
       <h2>{{ $t('dashboard:shortcuts') }}</h2>
       <el-button
         type="text"
-        size="small"
         @click="open = true"
       >
         <a-icon

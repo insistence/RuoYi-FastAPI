@@ -1,5 +1,6 @@
 <template>
   <a-config-provider
+    :component-size="appStore.size === 'default' ? 'middle' : appStore.size"
     :locale="componentLocale.ant"
     :theme="antTheme"
   >
@@ -15,12 +16,14 @@ import { localeState, resolveRouteTitle } from '@/i18n/adapter'
 import { ConfigProvider as AConfigProvider, theme as ant } from 'ant-design-vue'
 import { computed, shallowRef } from 'vue'
 import useSettingsStore from '@/store/modules/settings'
+import useAppStore from '@/store/modules/app'
 import { handleThemeStyle } from '@/utils/theme'
 import { readGlassAntTokens } from '@/utils/glassTheme'
 import { refreshDeviceTimezone } from '@/utils/time'
 
 const componentLocale = computed(() => getComponentLocales(localeState.locale))
 const route = useRoute()
+const appStore = useAppStore()
 const settingsStore = useSettingsStore()
 const antTokens = shallowRef<ReturnType<typeof readGlassAntTokens>>()
 const glassDarkAlgorithm: typeof ant.darkAlgorithm = (seed) => ({

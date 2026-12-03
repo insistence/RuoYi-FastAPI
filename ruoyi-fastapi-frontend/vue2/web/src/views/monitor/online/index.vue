@@ -5,7 +5,6 @@
         :validate-on-rule-change="false"
         :model="queryParams"
         ref="queryForm"
-        size="small"
         :inline="true"
         label-width="68px"
       >
@@ -35,13 +34,11 @@
           <el-button
             type="primary"
             icon="el-icon-search"
-            size="mini"
             @click="handleQuery"
             >{{ $t('common:search') }}</el-button
           >
           <el-button
             icon="el-icon-refresh"
-            size="mini"
             @click="resetQuery"
             >{{ $t('common:reset') }}</el-button
           >
@@ -118,7 +115,6 @@
       >
         <template #default="scope">
           <el-button
-            size="mini"
             type="text"
             data-action-tone="danger"
             icon="el-icon-delete"

@@ -124,7 +124,7 @@ defineProps({
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 6px;
+  gap: var(--ui-action-gap);
   flex-wrap: wrap;
   padding-top: 0;
 
@@ -210,20 +210,15 @@ defineProps({
 }
 
 .workspace-data :deep(.el-table th.el-table__cell) {
-  height: 40px;
   color: var(--ui-text);
   font-weight: 600;
-}
-
-.workspace-data :deep(.el-table td.el-table__cell) {
-  height: 46px;
 }
 
 .workspace-data :deep(.table-actions) {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--ui-action-gap);
   flex-wrap: wrap;
 }
 
@@ -268,24 +263,6 @@ defineProps({
 
   .workspace-filters {
     overflow-x: auto;
-  }
-
-  .workspace-actions :deep(.el-button),
-  .workspace-filters :deep(.el-button) {
-    min-height: 32px;
-    padding-block: 8px;
-  }
-  .workspace-filters :deep(.el-form-item__content),
-  .workspace-filters :deep(.el-form-item__label),
-  .workspace-filters :deep(.el-input__inner),
-  .workspace-filters :deep(.el-input__icon) {
-    line-height: 32px;
-  }
-  .workspace-filters :deep(.el-input__inner) {
-    height: 32px;
-  }
-  .workspace-data :deep(.el-table__cell) {
-    padding-block: 8px;
   }
 }
 

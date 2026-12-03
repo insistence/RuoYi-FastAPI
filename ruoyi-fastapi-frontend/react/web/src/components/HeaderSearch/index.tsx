@@ -104,7 +104,6 @@ export default function HeaderSearch() {
           ref={input}
           prefix={<SearchOutlined />}
           allowClear
-          size="large"
           placeholder={t('layout:searchByMenuNameOrPath')}
           aria-label={t('layout:menuNameOrPath')}
           value={query}

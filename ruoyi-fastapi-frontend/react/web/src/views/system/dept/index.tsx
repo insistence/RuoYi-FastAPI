@@ -149,7 +149,6 @@ export default function Dept() {
       width: 200,
       render: (value, row) => (
         <InputNumber
-          size="small"
           min={0}
           precision={0}
           value={orders[row.deptId] ?? value}

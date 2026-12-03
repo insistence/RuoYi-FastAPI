@@ -80,7 +80,6 @@
                 }}</small>
               </span>
               <el-tag
-                size="small"
                 type="info"
                 effect="plain"
                 >{{ $t('authCenter:consent.required') }}</el-tag
@@ -139,7 +138,6 @@
               </span>
               <el-tag
                 v-if="scope.sensitive"
-                size="small"
                 type="warning"
                 effect="plain"
                 >{{ $t('authCenter:consent.sensitiveInformation') }}</el-tag
@@ -166,14 +164,12 @@
 
       <div class="actions">
         <el-button
-          size="medium"
           :disabled="submitting"
           @click="submit(false)"
           >{{ $t('authCenter:consent.declineAndReturn') }}</el-button
         >
         <el-button
           type="primary"
-          size="medium"
           :loading="submitting"
           @click="submit(true)"
           >{{ $t('common:allow') }} {{ selectedScopes.length }}
@@ -490,7 +486,7 @@ h2 {
 }
 
 .actions .el-button {
-  height: 44px;
+  height: calc(var(--ui-field-height) + 8px);
   margin: 0;
 }
 

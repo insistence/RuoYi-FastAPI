@@ -591,9 +591,7 @@
               <span class="plugin-audit-maintenance-title">{{
                 $t('plugins:auditRetentionPolicy')
               }}</span>
-              <el-tag
-                size="small"
-                type="info"
+              <el-tag type="info"
                 >{{ $t('layout:size.default') }}{{ operationLogRetentionDefaultDays }}
                 {{ $t('plugins:days') }}</el-tag
               >
@@ -673,7 +671,6 @@
           <el-table
             v-loading="operationLogLoading"
             :data="operationLogList"
-            size="small"
             border
           >
             <el-table-column
@@ -850,7 +847,6 @@
         <el-tab-pane :label="$t('plugins:checkResults')">
           <el-table
             :data="operationLogDetail.validationItems || []"
-            size="small"
             border
             :empty-text="$t('plugins:noCheckResults')"
           >
@@ -894,7 +890,6 @@
         <el-tab-pane :label="$t('plugins:actionPlan')">
           <el-table
             :data="operationLogDetail.actionItems || []"
-            size="small"
             border
             :empty-text="$t('plugins:noActionPlan')"
           >
@@ -935,7 +930,6 @@
         <el-tab-pane :label="$t('plugins:dependencyPlan')">
           <el-table
             :data="operationLogDetail.planItems || []"
-            size="small"
             border
             :empty-text="$t('plugins:noDependencyPlan')"
           >
@@ -976,7 +970,6 @@
         <el-tab-pane :label="$t('monitor:executionHistory')">
           <el-table
             :data="operationLogDetail.result?.executed || []"
-            size="small"
             border
             :empty-text="$t('plugins:noExecutionRecords')"
           >
@@ -1039,7 +1032,6 @@
         <el-tab-pane :label="$t('plugins:configurationChangesLabel')">
           <el-table
             :data="operationLogDetail.configChanges || []"
-            size="small"
             border
             :empty-text="$t('plugins:noConfigurationChanges')"
           >
@@ -1206,7 +1198,6 @@
         <el-tab-pane :label="$t('plugins:actionPlan')">
           <el-table
             :data="actionResult.actions || []"
-            size="small"
             border
             :empty-text="$t('plugins:noActionPlan')"
           >
@@ -1255,7 +1246,6 @@
         <el-tab-pane :label="$t('components:dependencies')">
           <el-table
             :data="actionResult.dependencies || []"
-            size="small"
             border
             :empty-text="$t('plugins:noDependencyDeclarations')"
           >
@@ -1315,7 +1305,6 @@
         <el-tab-pane :label="$t('plugins:manifestNotices')">
           <el-table
             :data="actionResult.manifestIssues || []"
-            size="small"
             border
             :empty-text="$t('plugins:noManifestNotices')"
           >
@@ -1359,7 +1348,6 @@
         <el-tab-pane :label="$t('plugins:structureErrors')">
           <el-table
             :data="actionResult.structureErrors || []"
-            size="small"
             border
             :empty-text="$t('plugins:noStructureErrors')"
           >
@@ -1397,7 +1385,6 @@
         <el-tab-pane :label="$t('components:menuConflicts')">
           <el-table
             :data="actionResult.menuConflicts || []"
-            size="small"
             border
             :empty-text="$t('plugins:noMenuConflicts')"
           >
@@ -2839,7 +2826,7 @@ getList()
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--ui-action-gap);
 }
 
 .plugin-action-buttons :deep(.el-button) {

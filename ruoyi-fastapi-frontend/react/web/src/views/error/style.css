@@ -55,14 +55,14 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: calc(var(--ui-control-height) + 8px);
   padding: 8px 18px;
   border: 0;
   border-radius: var(--ui-radius-control);
   background: var(--ui-accent);
   color: var(--ui-on-accent);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--ui-control-font-size);
   line-height: 1.5;
   text-decoration: none;
   cursor: pointer;

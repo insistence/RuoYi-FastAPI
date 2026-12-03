@@ -8,9 +8,8 @@ import { i18n } from '@/i18n'
 import { getToken } from '@/utils/auth'
 import Vue from 'vue'
 
-import Cookies from 'js-cookie'
-
 import Element from 'element-ui'
+import { registerLayoutSelect } from '@/components/LayoutSelect'
 import './assets/styles/element-variables.scss'
 
 import MarkdownRender from 'markstream-vue2'
@@ -23,6 +22,7 @@ import '@/assets/styles/index.scss' // global css
 import '@/assets/styles/ruoyi.scss' // ruoyi css
 import '@/assets/styles/oauth.scss' // 认证中心主题
 import '@/assets/styles/element-glass.scss'
+import '@/assets/styles/component-sizes.scss'
 import '@/assets/styles/management-actions.scss'
 import App from './App.vue'
 import store from './store'
@@ -114,8 +114,18 @@ Vue.use(Element, {
       ? message.replace(/\{(\w+)\}/g, (_, name: string) => String(options[name] ?? ''))
       : message
   },
-  size: Cookies.get('size') || 'medium', // set element-ui default size
 })
+
+const elementOptions = Vue.observable(Vue.prototype.$ELEMENT)
+registerLayoutSelect()
+store.watch(
+  (state) => state.app.size,
+  (size) => {
+    elementOptions.size = size === 'default' ? '' : size
+    document.documentElement.dataset.uiSize = size
+  },
+  { immediate: true }
+)
 
 Vue.component('MarkdownRender', MarkdownRender)
 

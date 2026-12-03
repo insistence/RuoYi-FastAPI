@@ -79,7 +79,6 @@
                 }}</small>
               </span>
               <el-tag
-                size="small"
                 type="info"
                 effect="plain"
                 >{{ $t('authCenter:consent.required') }}</el-tag
@@ -138,7 +137,6 @@
               </span>
               <el-tag
                 v-if="scope.sensitive"
-                size="small"
                 type="warning"
                 effect="plain"
                 >{{ $t('authCenter:consent.sensitiveInformation') }}</el-tag
@@ -168,14 +166,12 @@
 
       <div class="actions">
         <el-button
-          size="large"
           :disabled="submitting"
           @click="submit(false)"
           >{{ $t('authCenter:consent.declineAndReturn') }}</el-button
         >
         <el-button
           type="primary"
-          size="large"
           :loading="submitting"
           @click="submit(true)"
           >{{ $t('authCenter:consent.allowCount', { count: selectedScopes.length }) }}</el-button
@@ -372,8 +368,8 @@ h2 {
   grid-template-columns: 22px minmax(0, 1fr) auto;
   align-items: center;
   gap: 11px;
-  min-height: 68px;
-  padding: 13px 15px;
+  min-height: calc(var(--ui-control-height) + 36px);
+  padding: calc(var(--ui-control-height) / 2 - 3px) 15px;
   background: var(--ui-control-bg);
   cursor: pointer;
 }
@@ -404,7 +400,7 @@ h2 {
 
 .scope-copy strong {
   color: var(--ui-text);
-  font-size: 13px;
+  font-size: max(12px, calc(var(--ui-control-font-size) - 1px));
 }
 
 .scope-copy small {
@@ -416,12 +412,12 @@ h2 {
 
 .scope-help {
   display: inline-flex;
-  flex: 0 0 24px;
+  flex: none;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  font-size: 14px;
+  width: calc(var(--ui-control-height) / 2 + 8px);
+  height: calc(var(--ui-control-height) / 2 + 8px);
+  font-size: var(--ui-control-font-size);
   color: var(--ui-text-muted);
   cursor: help;
   outline: none;
@@ -473,7 +469,7 @@ h2 {
 }
 
 .actions .el-button {
-  height: 44px;
+  height: calc(var(--ui-control-height) + 12px);
   margin: 0;
 }
 

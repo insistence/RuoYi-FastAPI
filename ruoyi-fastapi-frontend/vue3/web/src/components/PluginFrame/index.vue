@@ -25,7 +25,6 @@
       <div class="plugin-frame__toolbar">
         <span>{{ title }}</span>
         <el-button
-          size="small"
           :disabled="loading || !frameSrc"
           @click="bridge?.refresh()"
           >{{ $t('components:refreshPlugin') }}</el-button

@@ -31,7 +31,7 @@
 {%- endmacro %}
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" label-width="auto">
+    <el-form :model="queryParams" ref="queryForm" :inline="true" v-show="showSearch" label-width="auto">
       {% for column in columns %}
       {% if column.query %}
       {% set dictType = column.dict_type %}
@@ -73,8 +73,8 @@
       {% endif %}
       {% endfor %}
       <el-form-item>
-        <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">{% raw %}{{{% endraw %} $t('common:search') {% raw %}}}{% endraw %}</el-button>
-        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">{% raw %}{{{% endraw %} $t('common:reset') {% raw %}}}{% endraw %}</el-button>
+        <el-button type="primary" icon="el-icon-search" @click="handleQuery">{% raw %}{{{% endraw %} $t('common:search') {% raw %}}}{% endraw %}</el-button>
+        <el-button icon="el-icon-refresh" @click="resetQuery">{% raw %}{{{% endraw %} $t('common:reset') {% raw %}}}{% endraw %}</el-button>
       </el-form-item>
     </el-form>
 
@@ -84,7 +84,6 @@
           type="primary"
           plain
           icon="el-icon-plus"
-          size="mini"
           @click="handleAdd()"
           v-hasPermi="['{{ moduleName }}:{{ businessName }}:add']"
         >{% raw %}{{{% endraw %} $t('common:add') {% raw %}}}{% endraw %}</el-button>
@@ -159,7 +158,6 @@
         <template #default="scope">
           {% if genView %}
           <el-button
-            size="mini"
             type="text"
             icon="el-icon-view"
             @click="handleViewData(scope.row)"
@@ -167,7 +165,6 @@
           >{% raw %}{{{% endraw %} $t('common:details') {% raw %}}}{% endraw %}</el-button>
           {% endif %}
           <el-button
-            size="mini"
             type="text"
             data-action-tone="success"
             icon="el-icon-edit"
@@ -175,7 +172,6 @@
             v-hasPermi="['{{ moduleName }}:{{ businessName }}:edit']"
           >{% raw %}{{{% endraw %} $t('common:edit') {% raw %}}}{% endraw %}</el-button>
           <el-button
-            size="mini"
             type="text"
             data-action-tone="danger"
             icon="el-icon-delete"
@@ -333,10 +329,10 @@
       <el-divider content-position="center">{% raw %}{{{% endraw %} $t('{{ i18nText("children.title", subTable.function_name ~ "信息") }}') {% raw %}}}{% endraw %}</el-divider>
       <el-row :gutter="10" class="mb8">
         <el-col :span="1.5">
-          <el-button type="primary" icon="el-icon-plus" size="mini" @click="handleAdd{{ subClassName }}">{% raw %}{{{% endraw %} $t('common:add') {% raw %}}}{% endraw %}</el-button>
+          <el-button type="primary" icon="el-icon-plus" @click="handleAdd{{ subClassName }}">{% raw %}{{{% endraw %} $t('common:add') {% raw %}}}{% endraw %}</el-button>
         </el-col>
         <el-col :span="1.5">
-          <el-button type="danger" icon="el-icon-delete" size="mini" @click="handleDelete{{ subClassName }}">{% raw %}{{{% endraw %} $t('common:delete') {% raw %}}}{% endraw %}</el-button>
+          <el-button type="danger" icon="el-icon-delete" @click="handleDelete{{ subClassName }}">{% raw %}{{{% endraw %} $t('common:delete') {% raw %}}}{% endraw %}</el-button>
         </el-col>
       </el-row>
       <el-table :data="{{ subclassName }}List" @selection-change="handle{{ subClassName }}SelectionChange" ref="{{ subclassName }}">

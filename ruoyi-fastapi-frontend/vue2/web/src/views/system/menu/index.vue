@@ -5,7 +5,6 @@
         :validate-on-rule-change="false"
         :model="queryParams"
         ref="queryForm"
-        size="small"
         :inline="true"
         v-show="showSearch"
       >
@@ -41,13 +40,11 @@
           <el-button
             type="primary"
             icon="el-icon-search"
-            size="mini"
             @click="handleQuery"
             >{{ $t('common:search') }}</el-button
           >
           <el-button
             icon="el-icon-refresh"
-            size="mini"
             @click="resetQuery"
             >{{ $t('common:reset') }}</el-button
           >
@@ -64,7 +61,6 @@
             type="primary"
             plain
             icon="el-icon-plus"
-            size="mini"
             @click="handleAdd"
             v-hasPermi="['system:menu:add']"
             >{{ $t('common:add') }}</el-button
@@ -75,7 +71,6 @@
             type="warning"
             plain
             icon="el-icon-check"
-            size="mini"
             @click="handleSaveSort"
             v-hasPermi="['system:menu:edit']"
             >{{ $t('system:dept.saveSortOrder') }}</el-button
@@ -86,7 +81,6 @@
             type="info"
             plain
             icon="el-icon-sort"
-            size="mini"
             @click="toggleExpandAll"
             >{{ $t('common:expandCollapse') }}</el-button
           >
@@ -126,31 +120,26 @@
           <el-tag
             v-if="scope.row.menuType === 'M' && scope.row.isFrame === 0"
             type="danger"
-            size="small"
             >{{ $t('system:menu.external') }}</el-tag
           >
           <el-tag
             v-else-if="scope.row.menuType === 'M'"
             type="primary"
-            size="small"
             >{{ $t('system:menu.directory') }}</el-tag
           >
           <el-tag
             v-else-if="scope.row.menuType === 'C' && scope.row.isFrame === 0"
             type="danger"
-            size="small"
             >{{ $t('system:menu.external') }}</el-tag
           >
           <el-tag
             v-else-if="scope.row.menuType === 'C'"
             type="success"
-            size="small"
             >{{ $t('system:menu.menu') }}</el-tag
           >
           <el-tag
             v-else-if="scope.row.menuType === 'F'"
             type="warning"
-            size="small"
             >{{ $t('system:menu.button') }}</el-tag
           >
         </template>
@@ -165,7 +154,6 @@
             v-model="scope.row.orderNum"
             controls-position="right"
             :min="0"
-            size="mini"
             style="width: 88px"
           />
         </template>
@@ -199,7 +187,6 @@
       >
         <template #default="scope">
           <el-button
-            size="mini"
             type="text"
             data-action-tone="success"
             icon="el-icon-edit"
@@ -208,7 +195,6 @@
             >{{ $t('common:edit') }}</el-button
           >
           <el-button
-            size="mini"
             type="text"
             icon="el-icon-plus"
             @click="handleAdd(scope.row)"
@@ -216,7 +202,6 @@
             >{{ $t('common:add') }}</el-button
           >
           <el-button
-            size="mini"
             type="text"
             data-action-tone="danger"
             icon="el-icon-delete"

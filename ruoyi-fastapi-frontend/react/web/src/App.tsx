@@ -16,6 +16,12 @@ const glassDarkAlgorithm: typeof theme.darkAlgorithm = (seed) => ({
   colorPrimary: seed.colorPrimary,
 })
 
+const componentMetrics = {
+  small: { controlHeight: 24, fontSize: 12, tagHeight: 20, tagFontSize: 11 },
+  middle: { controlHeight: 32, fontSize: 14, tagHeight: 24, tagFontSize: 12 },
+  large: { controlHeight: 40, fontSize: 16, tagHeight: 28, tagFontSize: 14 },
+}
+
 function Content() {
   const feedback = AntApp.useApp()
   useEffect(() => {
@@ -40,7 +46,11 @@ function Content() {
 export default function App() {
   const { locale } = useI18n()
   const { dark, colorPrimary, size } = useSettingsStore()
+  const { controlHeight, fontSize, tagHeight, tagFontSize } = componentMetrics[size]
   const [tokens, setTokens] = useState(readGlassAntTokens)
+  useLayoutEffect(() => {
+    document.documentElement.dataset.uiSize = size
+  }, [size])
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
     applyGlassAccent(colorPrimary, dark)
@@ -61,6 +71,7 @@ export default function App() {
         },
         components: {
           Button: {
+            contentFontSizeSM: 12,
             primaryColor: 'var(--ui-on-accent)',
             dangerColor: 'var(--ui-on-status)',
             defaultBg: 'var(--ui-control-bg)',
@@ -70,12 +81,37 @@ export default function App() {
             iconGap: 6,
           },
           Table: {
+            cellFontSizeSM: 12,
+            cellFontSizeMD: 14,
+            cellFontSize: 16,
+            cellPaddingBlockSM: 4,
+            cellPaddingBlockMD: 8,
+            cellPaddingBlock: 12,
+            cellPaddingInlineSM: 8,
+            cellPaddingInlineMD: 12,
+            cellPaddingInline: 16,
             headerBg: 'var(--ui-table-head)',
             rowHoverBg: 'var(--ui-control-hover)',
             rowSelectedBg: 'var(--ui-accent-soft)',
           },
-          Tree: { nodeHoverBg: 'var(--ui-control-hover)', nodeSelectedBg: 'var(--ui-accent-soft)' },
+          Tree: {
+            titleHeight: controlHeight,
+            fontSize,
+            nodeHoverBg: 'var(--ui-control-hover)',
+            nodeSelectedBg: 'var(--ui-accent-soft)',
+          },
+          Pagination: { itemSize: controlHeight },
+          Form: { labelFontSize: fontSize },
+          Input: { inputFontSizeSM: 12 },
+          InputNumber: { inputFontSizeSM: 12 },
+          DatePicker: { inputFontSizeSM: 12 },
+          Checkbox: { controlInteractiveSize: fontSize + 2, fontSize },
+          Radio: { radioSize: fontSize + 2, dotSize: fontSize - 8, fontSize },
+          Switch: { fontSize },
+          Tag: { fontSizeSM: tagFontSize, lineHeightSM: (tagHeight - 2) / tagFontSize },
           Select: {
+            optionFontSize: fontSize,
+            optionHeight: controlHeight,
             selectorBg: 'var(--ui-control-bg)',
             optionSelectedBg: 'var(--ui-accent-soft)',
             optionActiveBg: 'var(--ui-control-hover)',

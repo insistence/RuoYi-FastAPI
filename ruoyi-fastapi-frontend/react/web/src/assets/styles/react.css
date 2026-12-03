@@ -61,14 +61,14 @@ select {
 }
 .table-toolbar {
   display: flex;
-  gap: 6px;
+  gap: var(--ui-action-gap);
   flex-wrap: wrap;
   align-items: center;
   margin-bottom: 8px;
 }
 .table-toolbar > .ant-space {
   flex-wrap: wrap;
-  gap: 6px !important;
+  gap: var(--ui-action-gap) !important;
 }
 .search-form .ant-space {
   gap: 12px !important;
@@ -94,9 +94,10 @@ select {
   --ui-action-tone: var(--ui-info);
 }
 .ant-btn.ruoyi-plain-button {
-  height: 32px;
-  padding-inline: 10px;
-  gap: 6px;
+  height: var(--ui-action-height);
+  padding-inline: var(--ui-action-padding-x);
+  gap: var(--ui-action-gap);
+  font-size: var(--ui-action-row-size);
   border-radius: 6px;
   color: var(--ui-action-fg);
   background: var(--ui-action-bg);
@@ -127,7 +128,7 @@ select {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 0 12px;
+  gap: 0 var(--ui-action-gap);
   vertical-align: middle;
 }
 .ant-table-cell.ruoyi-actions-cell {
@@ -138,16 +139,15 @@ select {
   white-space: nowrap;
 }
 .ant-btn.ruoyi-table-action {
-  height: auto;
-  min-height: 0;
+  height: var(--ui-action-row-height);
   width: auto;
   min-width: 0;
-  padding: 2px;
-  gap: 6px;
+  padding: 0 2px;
+  gap: var(--ui-action-gap);
   border: 1px solid transparent;
   border-radius: 4px;
   font:
-    500 14px/1 Arial,
+    500 var(--ui-action-row-size)/1 Arial,
     sans-serif;
   color: var(--ui-action-fg);
   background: transparent;
@@ -426,9 +426,9 @@ select {
 }
 .ant-descriptions-bordered .ant-descriptions-item-label,
 .ant-descriptions-bordered .ant-descriptions-item-content {
-  padding: 8px 11px !important;
-  font-size: 14px;
-  line-height: 23px;
+  padding: var(--ui-cell-padding-y) var(--ui-action-padding-x) !important;
+  font-size: var(--ui-control-font-size);
+  line-height: 1.6;
 }
 .ant-descriptions-bordered .ant-descriptions-item-label {
   font-weight: 700;

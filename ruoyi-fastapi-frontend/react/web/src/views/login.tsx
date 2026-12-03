@@ -83,7 +83,6 @@ export default function Login() {
       <Form
         form={form}
         layout="vertical"
-        size="large"
         initialValues={{
           username: Cookies.get('username') || '',
           password: savedPassword ? decrypt(savedPassword) || '' : '',

@@ -74,14 +74,12 @@
         <p>
           <el-button
             type="primary"
-            size="mini"
             icon="el-icon-cloudy"
             plain
             @click="goTarget('https://gitee.com/y_project/RuoYi-Vue')"
             >{{ $t('layout:home.visitGitee') }}</el-button
           >
           <el-button
-            size="mini"
             icon="el-icon-s-home"
             plain
             @click="goTarget('http://ruoyi.vip')"

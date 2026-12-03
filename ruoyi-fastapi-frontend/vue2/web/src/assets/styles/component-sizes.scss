@@ -1,0 +1,166 @@
+// Element UI 2 leaves these metrics fixed, including the mini select inside pagination.
+@mixin density($field, $font, $mark, $switch) {
+  --ui-field-height: #{$field};
+  --ui-component-font-size: #{$font};
+  --ui-choice-size: #{$mark};
+  --ui-switch-height: #{$switch};
+}
+
+:root,
+[data-preview-size='medium'] {
+  @include density(36px, 14px, 14px, 20px);
+}
+:root[data-ui-size='mini'],
+[data-preview-size='mini'] {
+  @include density(28px, 12px, 12px, 16px);
+}
+:root[data-ui-size='small'],
+[data-preview-size='small'] {
+  @include density(32px, 13px, 13px, 18px);
+}
+:root[data-ui-size='default'],
+[data-preview-size='default'] {
+  @include density(40px, 16px, 16px, 22px);
+}
+
+.el-form-item__label,
+.el-textarea__inner,
+.el-tree-node__label,
+.el-select-dropdown__item,
+.el-checkbox:not(.is-bordered) .el-checkbox__label,
+.el-radio:not(.is-bordered) .el-radio__label {
+  font-size: var(--ui-component-font-size);
+}
+
+.el-select-dropdown__item {
+  height: var(--ui-field-height);
+  line-height: var(--ui-field-height);
+}
+
+// MessageBox hardcodes small on the buttons, even when opened through $confirm or $prompt.
+.el-message-box__btns .el-button {
+  height: var(--ui-field-height);
+  padding: 0 calc(var(--ui-field-height) / 2);
+  font-size: var(--ui-component-font-size);
+}
+
+:is(.el-picker-panel__footer, .el-color-dropdown__btns) .el-button {
+  height: var(--ui-action-height);
+  padding: 0 var(--ui-action-padding-x);
+  font-size: var(--ui-component-font-size);
+}
+:is(.el-date-picker__time-header, .el-date-range-picker__time-header, .el-color-dropdown__value)
+  .el-input__inner {
+  height: var(--ui-action-height);
+  line-height: var(--ui-action-height);
+  font-size: var(--ui-component-font-size);
+}
+
+.el-tree-node__content {
+  height: calc(var(--ui-field-height) - 6px);
+}
+
+.el-transfer-panel__item.el-checkbox,
+.el-tabs__item,
+.el-collapse-item__header {
+  font-size: var(--ui-component-font-size);
+}
+.el-transfer-panel__item.el-checkbox {
+  height: var(--ui-field-height);
+  line-height: var(--ui-field-height);
+}
+.el-tabs--top .el-tabs__item,
+.el-tabs--bottom .el-tabs__item {
+  height: calc(var(--ui-field-height) + 4px);
+  line-height: calc(var(--ui-field-height) + 4px);
+}
+.el-collapse-item__header {
+  height: calc(var(--ui-field-height) + 12px);
+  line-height: calc(var(--ui-field-height) + 12px);
+}
+
+.el-date-table {
+  font-size: var(--ui-component-font-size);
+  td,
+  td > div {
+    height: calc(var(--ui-field-height) - 6px);
+  }
+  td span {
+    width: calc(var(--ui-field-height) - 12px);
+    height: calc(var(--ui-field-height) - 12px);
+    line-height: calc(var(--ui-field-height) - 12px);
+  }
+}
+
+.el-checkbox:not(.is-bordered) .el-checkbox__inner,
+.el-radio:not(.is-bordered) .el-radio__inner {
+  width: var(--ui-choice-size);
+  height: var(--ui-choice-size);
+}
+.el-checkbox:not(.is-bordered) .el-checkbox__inner::after {
+  left: 32%;
+  top: 9%;
+  width: 24%;
+  height: 52%;
+}
+
+.el-switch,
+.el-switch__core,
+.el-switch__label {
+  height: var(--ui-switch-height);
+  line-height: var(--ui-switch-height);
+}
+.el-switch__core {
+  border-radius: var(--ui-switch-height);
+}
+.el-switch__core::after {
+  width: calc(var(--ui-switch-height) - 4px);
+  height: calc(var(--ui-switch-height) - 4px);
+}
+.el-switch.is-checked .el-switch__core::after {
+  margin-left: calc(3px - var(--ui-switch-height));
+}
+
+.pagination-container .el-pagination {
+  font-size: var(--ui-component-font-size);
+  :is(
+    .btn-prev,
+    .btn-next,
+    .el-pager li,
+    .el-pagination__sizes,
+    .el-pagination__total,
+    .el-pagination__jump,
+    .el-pagination__editor,
+    .el-input__inner,
+    .el-input__icon
+  ) {
+    height: var(--ui-action-height);
+    line-height: var(--ui-action-height);
+    font-size: var(--ui-component-font-size);
+  }
+  :is(.btn-prev, .btn-next, .el-pager li) {
+    min-width: var(--ui-action-height);
+  }
+  .el-select .el-input {
+    width: max(100px, 7.5em);
+  }
+}
+
+// TreeSelect's table-based control can grow with wrapped selections.
+.vue-treeselect {
+  font-size: var(--ui-component-font-size);
+  .vue-treeselect__control {
+    height: var(--ui-field-height);
+  }
+  .vue-treeselect__placeholder,
+  .vue-treeselect__single-value {
+    line-height: calc(var(--ui-field-height) - 2px);
+  }
+  .vue-treeselect__label {
+    line-height: var(--ui-field-height);
+  }
+  .vue-treeselect__multi-value-item,
+  .vue-treeselect__limit-tip-text {
+    font-size: var(--ui-component-font-size);
+  }
+}

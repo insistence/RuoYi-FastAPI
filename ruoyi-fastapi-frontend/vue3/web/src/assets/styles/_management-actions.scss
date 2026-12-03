@@ -1,12 +1,37 @@
+:root {
+  --ui-action-height: var(--ui-control-height);
+  --ui-action-tool-size: 30px;
+  --ui-action-row-size: var(--ui-control-font-size);
+  --ui-action-row-height: 20px;
+  --ui-action-gap: 6px;
+  --ui-action-padding-x: 10px;
+}
+
+:root[data-ui-size='small'] {
+  --ui-action-tool-size: 24px;
+  --ui-action-row-height: 16px;
+  --ui-action-gap: 4px;
+  --ui-action-padding-x: 8px;
+}
+
+:root[data-ui-size='large'] {
+  --ui-action-tool-size: 38px;
+  --ui-action-row-height: 24px;
+  --ui-action-gap: 8px;
+  --ui-action-padding-x: 14px;
+}
+
 // Element Plus already renders the declared action type as a class on the button.
-@each $type, $tone in (primary: accent-ink, success: success, danger: danger, warning: warning, info: info) {
+@each $type,
+  $tone in (primary: accent-ink, success: success, danger: danger, warning: warning, info: info)
+{
   .el-button--#{$type} {
     --ui-action-tone: var(--ui-#{$tone});
   }
 }
 
 .management-actions.el-row {
-  gap: 6px;
+  gap: var(--ui-action-gap);
   margin-inline: 0 !important; // el-row writes its gutter inline.
 
   > .el-col {
@@ -14,11 +39,30 @@
   }
 }
 
-.management-actions .el-button:is(
-  .el-button--primary, .el-button--success, .el-button--danger, .el-button--warning, .el-button--info
-):not(.is-circle, .is-link, .is-text) {
-  height: 32px;
-  padding-inline: 10px;
+.management-actions .el-button:not(.is-circle, .is-link) {
+  height: var(--ui-action-height);
+  padding-inline: var(--ui-action-padding-x);
+  font-size: var(--ui-action-row-size);
+}
+
+.el-table .el-button.is-link {
+  height: var(--ui-action-row-height);
+  padding-block: 0;
+  font-size: var(--ui-action-row-size);
+}
+
+.el-table .cell > .el-button.is-link + .el-button.is-link {
+  margin-inline-start: var(--ui-action-gap);
+}
+
+.management-actions
+  .el-button:is(
+    .el-button--primary,
+    .el-button--success,
+    .el-button--danger,
+    .el-button--warning,
+    .el-button--info
+  ):not(.is-circle, .is-link, .is-text) {
   margin-inline-start: 0;
   border: 1px solid var(--ui-action-border);
   border-radius: 6px;
@@ -49,7 +93,11 @@
 }
 
 :is(.el-table .el-button.is-link, .management-actions .el-button.is-text):is(
-  .el-button--primary, .el-button--success, .el-button--danger, .el-button--warning, .el-button--info
+  .el-button--primary,
+  .el-button--success,
+  .el-button--danger,
+  .el-button--warning,
+  .el-button--info
 ) {
   color: var(--ui-action-fg);
   background: transparent;

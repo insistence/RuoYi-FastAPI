@@ -310,7 +310,7 @@ html.dark .an-heading .el-segmented {
     text-align: start;
   }
   .an-heading .el-segmented {
-    font-size: 12px;
+    font-size: calc(var(--ui-control-font-size) - 2px);
   }
   .an-legend {
     margin-top: 14px;

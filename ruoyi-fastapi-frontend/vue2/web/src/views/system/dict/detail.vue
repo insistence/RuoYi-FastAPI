@@ -59,7 +59,6 @@
               <el-tag
                 v-if="item.listClass && item.listClass !== 'default'"
                 :type="item.listClass === 'primary' ? '' : item.listClass"
-                size="small"
                 >{{ $resolveText(item.dictLabel, item.dictLabelI18n) }}</el-tag
               >
               <span v-else>{{ $resolveText(item.dictLabel, item.dictLabelI18n) }}</span>
@@ -74,7 +73,6 @@
             <div class="dict-cell-val">
               <el-tag
                 :type="item.status === '0' ? 'success' : 'danger'"
-                size="small"
               >
                 {{
                   item.status === '0' ? $t('layout:notices.active') : $t('system:oauth.disabled')

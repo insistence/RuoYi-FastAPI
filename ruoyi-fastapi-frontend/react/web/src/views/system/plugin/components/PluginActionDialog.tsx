@@ -52,7 +52,6 @@ export default function PluginActionDialog({
     columns: TableColumnsType<Row>
   ) => (
     <Table
-      size="small"
       rowKey={(_, index) => index ?? 0}
       dataSource={data || []}
       columns={columns}

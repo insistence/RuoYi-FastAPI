@@ -446,7 +446,6 @@ export default function TransportCrypto() {
                 scroll={{ x: 400, y: 260 }}
                 rowKey="reason"
                 rowClassName={(row) => (row.reason === reason ? 'ant-table-row-selected' : '')}
-                size="small"
                 pagination={false}
                 dataSource={reasons.filter((item) => !reason || reason === item.reason)}
                 onRow={(row) => ({ onClick: () => chooseReason(row.reason) })}
@@ -538,7 +537,6 @@ export default function TransportCrypto() {
               <Table
                 rowKey="kid"
                 rowClassName={(row) => (row.kid === kid ? 'ant-table-row-selected' : '')}
-                size="small"
                 pagination={false}
                 scroll={{ x: 700, y: 260 }}
                 dataSource={kids.filter((item) => !kid || kid === item.kid)}

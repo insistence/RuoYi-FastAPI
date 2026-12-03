@@ -350,7 +350,6 @@ export default defineComponent({
 .file-action-disabled-wrapper {
   display: inline-flex;
   align-items: center;
-  margin-left: 10px;
   vertical-align: middle;
 }
 </style>

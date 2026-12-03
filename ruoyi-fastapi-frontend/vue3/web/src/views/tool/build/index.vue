@@ -613,7 +613,7 @@ $lighterBlue: #409eff;
       align-items: center;
       justify-content: flex-end;
 
-      gap: 6px;
+      gap: var(--ui-action-gap);
       .el-button {
         margin: 0;
       }

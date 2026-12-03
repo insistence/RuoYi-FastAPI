@@ -18,14 +18,14 @@
   white-space: normal;
 }
 .pagination {
-  padding-block: 8px;
-  min-height: 40px;
+  padding-block: var(--ui-cell-padding-y);
+  min-height: calc(var(--ui-control-height) + 8px);
   gap: 16px;
   align-items: center;
 }
 .pagination-total,
 .pagination-jumper {
-  font-size: 14px;
+  font-size: var(--ui-control-font-size);
   white-space: nowrap;
 }
 .pagination-jumper {
@@ -49,8 +49,8 @@
   )
   .ant-pagination
   :is(.ant-pagination-item, .ant-pagination-prev, .ant-pagination-next) {
-  min-width: 32px;
-  height: 32px;
+  min-width: var(--ui-control-height);
+  height: var(--ui-control-height);
   margin-inline-end: 8px;
   border: 0;
   border-radius: 2px;
@@ -108,8 +108,13 @@
 }
 .right-toolbar {
   flex-shrink: 0;
+  gap: var(--ui-action-gap);
 }
 .right-toolbar .ant-btn {
+  width: var(--ui-action-tool-size);
+  height: var(--ui-action-tool-size);
+  padding: 0;
+  font-size: var(--ui-action-row-size);
   border-radius: 50%;
 }
 .plugin-frame-toolbar {

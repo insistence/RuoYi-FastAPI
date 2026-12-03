@@ -50,7 +50,7 @@ export default defineComponent({
 .captcha-refresh {
   display: grid;
   min-width: 0;
-  height: 40px;
+  height: calc(var(--ui-field-height) + 4px);
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--ui-control-border);

@@ -80,7 +80,6 @@
             <el-select
               v-model="currentModelId"
               :placeholder="t('plugin.ai:messages.chooseAModel')"
-              size="large"
               class="model-picker"
             >
               <el-option
@@ -176,7 +175,6 @@
                       <el-button
                         type="text"
                         icon="el-icon-document-copy"
-                        size="small"
                         style="color: #606266"
                         @click="copyText(msg.content)"
                       ></el-button>
@@ -237,7 +235,6 @@
                     class="model-info"
                   >
                     <el-tag
-                      size="small"
                       type="info"
                       effect="plain"
                       v-if="currentSessionAgentData && currentSessionAgentData.model"
@@ -246,7 +243,6 @@
                       {{ currentSessionAgentData.model.id }}
                     </el-tag>
                     <el-tag
-                      size="small"
                       type="info"
                       effect="plain"
                       v-else-if="currentModelInfo"
@@ -309,7 +305,6 @@
                 <el-button
                   v-if="currentModelInfo && currentModelInfo.supportReasoning === 'Y'"
                   class="toggle-chip"
-                  size="mini"
                   icon="deepthink"
                   :type="chatConfig.isReasoning ? 'primary' : ''"
                   :plain="!chatConfig.isReasoning"
@@ -989,8 +984,8 @@ export default defineComponent({
     .new-chat-btn {
       width: 100%;
       border-radius: 8px;
-      height: 40px;
-      font-size: 14px;
+      height: calc(var(--ui-field-height) + 4px);
+      font-size: var(--ui-component-font-size);
     }
   }
 
@@ -1428,8 +1423,8 @@ export default defineComponent({
       border-inline-end: 1px solid var(--ui-divider);
 
       .new-chat-btn {
-        height: 34px;
-        padding-inline: 10px;
+        height: calc(var(--ui-field-height) - 2px);
+        padding-inline: var(--ui-action-padding-x);
       }
     }
 

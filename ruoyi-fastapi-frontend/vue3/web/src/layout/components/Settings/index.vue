@@ -182,7 +182,6 @@
           :model-value="settingsStore.tagsViewStyle"
           @update:model-value="handleTagsStyle"
           :disabled="!settingsStore.tagsView"
-          size="small"
         >
           <el-radio-button value="card">{{ $t('layout:settings.card') }}</el-radio-button>
           <el-radio-button value="chrome">{{ $t('layout:settings.chrome') }}</el-radio-button>
@@ -384,10 +383,6 @@ defineExpose({
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
-  }
-
-  :deep(.el-switch) {
-    height: 20px;
   }
 }
 </style>

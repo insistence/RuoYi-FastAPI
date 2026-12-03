@@ -206,7 +206,6 @@ export default function AuthCenterConsent() {
           </label>
           <div className="actions">
             <Button
-              size="large"
               disabled={submitting || initializing}
               onClick={() => submit(false)}
             >
@@ -214,7 +213,6 @@ export default function AuthCenterConsent() {
             </Button>
             <Button
               type="primary"
-              size="large"
               disabled={initializing}
               loading={submitting}
               onClick={() => submit(true)}

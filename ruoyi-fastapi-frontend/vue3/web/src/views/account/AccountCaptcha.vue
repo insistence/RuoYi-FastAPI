@@ -7,7 +7,6 @@
       <el-input
         v-model="code"
         :placeholder="$t('auth:login.code')"
-        size="large"
         autocomplete="off"
         :aria-label="$t('auth:login.code')"
       />
@@ -46,7 +45,7 @@ const code = defineModel<string>({ required: true })
 .captcha-refresh {
   display: grid;
   min-width: 0;
-  height: 40px;
+  height: calc(var(--ui-control-height) + 8px);
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--ui-control-border);

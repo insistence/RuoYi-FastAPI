@@ -195,7 +195,6 @@ export default function BusinessFileUpload({
       )}
       {!!files.length && (
         <List
-          size="small"
           bordered
           dataSource={files}
           rowKey="fileId"
@@ -268,7 +267,6 @@ export default function BusinessFileUpload({
       )}
       {!!pending.length && (
         <List
-          size="small"
           bordered
           dataSource={pending}
           rowKey="uid"

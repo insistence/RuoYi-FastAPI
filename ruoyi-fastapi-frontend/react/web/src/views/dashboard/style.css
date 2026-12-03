@@ -170,10 +170,10 @@
   text-align: start;
 }
 .wb-action {
-  min-height: 32px;
+  min-height: var(--ui-control-height);
   padding: 4px 7px;
   gap: 5px;
-  font-size: 13px;
+  font-size: var(--ui-control-font-size);
   border-radius: 5px;
   color: var(--ui-accent-ink);
 }
@@ -460,7 +460,7 @@
   border-radius: 4px;
   padding: 7px 6px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-control-font-size);
   background: transparent;
   color: var(--ui-text-muted);
 }

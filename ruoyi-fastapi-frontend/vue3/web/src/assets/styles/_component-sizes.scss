@@ -1,0 +1,77 @@
+:root {
+  --ui-control-height: 32px;
+  --ui-control-font-size: 14px;
+}
+
+:root[data-ui-size='small'] {
+  --ui-control-height: 24px;
+  --ui-control-font-size: 12px;
+}
+
+:root[data-ui-size='large'] {
+  --ui-control-height: 40px;
+  --ui-control-font-size: 16px;
+}
+
+// The picker trigger inherits Element Plus size, but its popup rows have a fixed height.
+.el-select-dropdown__item,
+.el-cascader-node {
+  height: calc(var(--ui-control-height) + 2px);
+  line-height: calc(var(--ui-control-height) + 2px);
+  font-size: var(--ui-control-font-size);
+}
+
+.el-tree {
+  --el-tree-node-content-height: calc(var(--ui-control-height) / 2 + 10px);
+}
+
+.el-form-item--small .el-form-item__error {
+  font-size: 11px;
+}
+
+.el-form-item--large .el-form-item__error {
+  font-size: 14px;
+}
+
+// Element Plus renders these teleported editors and footer buttons with an explicit small size.
+.el-color-picker-panel__footer,
+.el-date-range-picker__time-header,
+.el-date-picker__time-header {
+  .el-input--small {
+    --el-input-height: var(--ui-control-height);
+
+    font-size: var(--ui-control-font-size);
+  }
+}
+
+.el-color-picker-panel__footer,
+.el-picker-panel__footer {
+  .el-button--small {
+    height: var(--ui-control-height);
+    padding-inline: calc(var(--ui-control-height) / 2 - 1px);
+    font-size: var(--ui-control-font-size);
+  }
+}
+
+.el-color-picker-panel__footer {
+  align-items: center;
+  gap: 8px;
+
+  .el-input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  > div:last-child {
+    display: flex;
+  }
+}
+
+.el-tabs {
+  --el-tabs-header-height: calc(var(--ui-control-height) + 8px);
+}
+
+.el-transfer {
+  --el-transfer-item-height: calc(var(--ui-control-height) - 2px);
+  --el-transfer-panel-header-height: calc(var(--ui-control-height) + 8px);
+}

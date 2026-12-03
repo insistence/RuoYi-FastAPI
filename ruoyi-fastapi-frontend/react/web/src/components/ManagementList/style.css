@@ -67,7 +67,7 @@
   text-align: end;
 }
 .management-list-column > .search-form .ant-space {
-  gap: 8px !important;
+  gap: var(--ui-action-gap) !important;
 }
 .management-list-surface {
   display: flex;
@@ -82,7 +82,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  min-height: 32px;
+  min-height: var(--ui-action-height);
   margin-bottom: 8px;
 }
 .management-list-header h1 {
@@ -97,20 +97,9 @@
   flex: 1 1 auto;
   justify-content: flex-end;
   margin: 0;
-  gap: 6px;
-}
-.management-list-header .table-toolbar > .ant-space {
-  flex-wrap: wrap;
-  gap: 6px !important;
 }
 .management-list-header .table-toolbar > .right-toolbar {
   margin-left: 0;
-}
-.management-list-header .right-toolbar .ant-btn {
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border-radius: 50%;
 }
 .management-list-header .ant-btn {
   box-shadow: none;

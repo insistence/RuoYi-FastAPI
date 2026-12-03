@@ -127,7 +127,6 @@ export default function PluginOperationLogDrawer({
       minWidth: number
     ) => (
       <Table
-        size="small"
         bordered
         pagination={false}
         rowKey={(_, index) => index ?? 0}
@@ -344,7 +343,6 @@ export default function PluginOperationLogDrawer({
               />
             </div>
             <Table
-              size="small"
               bordered
               rowKey="operationId"
               loading={loading}

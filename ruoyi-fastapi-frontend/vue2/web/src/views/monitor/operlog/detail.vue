@@ -39,13 +39,11 @@
               <el-tag
                 v-if="form.status === 0"
                 type="success"
-                size="small"
                 ><i class="el-icon-check"></i> {{ $t('layout:notices.active') }}</el-tag
               >
               <el-tag
                 v-else
                 type="danger"
-                size="small"
                 ><i class="el-icon-close"></i> {{ $t('common:exception') }}</el-tag
               >
             </div>
@@ -134,7 +132,6 @@
           <div class="code-wrap">
             <div class="code-action">
               <el-button
-                size="mini"
                 icon="el-icon-copy-document"
                 @click="copyText(form.operParam)"
                 >{{ $t('common:copy') }}</el-button
@@ -154,7 +151,6 @@
           <div class="code-wrap">
             <div class="code-action">
               <el-button
-                size="mini"
                 icon="el-icon-copy-document"
                 @click="copyText(form.jsonResult)"
                 >{{ $t('common:copy') }}</el-button

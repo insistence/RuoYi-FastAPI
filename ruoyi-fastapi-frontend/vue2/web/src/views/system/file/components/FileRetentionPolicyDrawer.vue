@@ -26,7 +26,6 @@
             <el-button
               type="primary"
               plain
-              size="mini"
               icon="el-icon-plus"
               @click="handleAdd"
               >{{ $t('common:add') }}</el-button

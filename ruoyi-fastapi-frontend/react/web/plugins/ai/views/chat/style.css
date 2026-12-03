@@ -30,7 +30,7 @@
   border-bottom: 1px solid var(--ui-divider);
 }
 .ai-chat .chat-sidebar-header .ant-btn {
-  height: 40px;
+  height: var(--ui-control-height);
   border-radius: 8px;
 }
 .ai-chat .chat-session-list {
@@ -64,7 +64,7 @@
   border: 0;
   padding: 0;
   font: inherit;
-  line-height: 32px;
+  line-height: var(--ui-control-height);
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -87,11 +87,11 @@
 }
 .ai-chat .chat-session-title {
   color: var(--ui-text);
-  font-size: 14px;
+  font-size: var(--ui-control-font-size);
   margin-bottom: 4px;
 }
 .ai-chat .chat-session-time {
-  font-size: 12px;
+  font-size: var(--ui-tag-font-size);
   color: var(--ui-text-muted);
 }
 .ai-chat .chat-session.active :is(.chat-session-title, .chat-session-icon) {
@@ -100,8 +100,8 @@
 .ai-chat .chat-session-delete.ant-btn {
   opacity: 0;
   padding: 4px;
-  width: 22px;
-  height: 22px;
+  width: var(--ui-tag-height);
+  height: var(--ui-tag-height);
   min-width: 22px;
 }
 .ai-chat .chat-session:is(:hover, :focus-within) .chat-session-delete {
@@ -148,8 +148,6 @@
 }
 .ai-chat .chat-model-select {
   width: 210px;
-  height: 40px;
-  font-size: 14px;
 }
 .ai-chat .chat-history {
   flex: 1;
@@ -303,9 +301,9 @@
 .ai-chat .chat-footer-actions > .ant-btn {
   color: var(--ui-text-muted);
   padding: 0;
-  width: 14px;
-  min-width: 14px;
-  height: 14px;
+  width: var(--ui-action-row-height);
+  min-width: var(--ui-action-row-height);
+  height: var(--ui-action-row-height);
 }
 .ai-chat .chat-message-metrics {
   display: flex;
@@ -320,8 +318,8 @@
   background: transparent;
   color: var(--ui-text-muted);
   border-color: var(--ui-divider);
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--ui-tag-font-size);
+  line-height: calc(var(--ui-tag-height) - 6px);
 }
 .ai-chat .chat-message-user .chat-message-footer {
   justify-content: flex-end;
@@ -394,7 +392,7 @@
 }
 .ai-chat .chat-reasoning-toggle {
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--ui-control-font-size);
 }
 .chat-config-dialog .ant-modal-body {
   padding-block: 10px;
@@ -408,23 +406,11 @@
 .chat-config-dialog textarea.ant-input {
   line-height: 1.5;
 }
-.chat-config-dialog .ant-switch {
-  min-width: 40px;
-  height: 20px;
-  line-height: 20px;
-}
-.chat-config-dialog .ant-switch .ant-switch-handle {
-  width: 16px;
-  height: 16px;
-}
-.chat-config-dialog .ant-switch-checked .ant-switch-handle {
-  inset-inline-start: calc(100% - 18px);
-}
 .chat-config-dialog .ant-form-item {
   margin-bottom: 16px;
 }
 .chat-config-dialog .ant-form-item-label > label {
-  font-size: 13px;
+  font-size: var(--ui-control-font-size);
   color: var(--ui-text-muted);
 }
 @media (max-width: 767px) {
@@ -449,7 +435,7 @@
     border-inline-end: 1px solid var(--ui-divider);
   }
   .ai-chat .chat-sidebar-header .ant-btn {
-    height: 34px;
+    height: var(--ui-control-height);
     padding-inline: 10px;
   }
   .ai-chat .chat-session-list {
@@ -470,7 +456,7 @@
     padding: 4px 6px;
   }
   .ai-chat .chat-session-select {
-    line-height: 17px;
+    line-height: calc(var(--ui-control-font-size) + 3px);
   }
   .ai-chat .chat-session-title {
     margin-bottom: 0;

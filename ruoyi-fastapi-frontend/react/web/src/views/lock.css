@@ -93,6 +93,7 @@
   outline: none;
   color: var(--ui-input-text);
   background: transparent;
+  font-size: var(--ui-control-font-size);
 }
 .lock-input::placeholder {
   color: var(--ui-placeholder);
@@ -100,8 +101,8 @@
 .unlock-btn {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: calc(var(--ui-control-height) + 4px);
+  height: calc(var(--ui-control-height) + 4px);
   border: 0;
   background: var(--ui-accent);
   color: var(--ui-on-accent);
@@ -127,6 +128,7 @@
 }
 .lock-footer button {
   border: 0;
+  font-size: var(--ui-control-font-size);
   background: transparent;
   cursor: pointer;
 }

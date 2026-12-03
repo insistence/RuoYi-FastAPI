@@ -27,7 +27,6 @@
         <el-input
           v-model="registerForm.username"
           :placeholder="$t('auth:login.username')"
-          size="large"
           autocomplete="username"
         />
       </el-form-item>
@@ -39,7 +38,6 @@
         <el-input
           v-model="registerForm.password"
           :placeholder="$t('auth:login.password')"
-          size="large"
           type="password"
           show-password
           autocomplete="new-password"
@@ -52,7 +50,6 @@
         <el-input
           v-model="registerForm.confirmPassword"
           :placeholder="$t('auth:register.confirmPassword')"
-          size="large"
           type="password"
           show-password
           autocomplete="new-password"
@@ -66,7 +63,6 @@
       />
       <el-button
         :loading="loading"
-        size="large"
         type="primary"
         native-type="submit"
         class="submit-account"

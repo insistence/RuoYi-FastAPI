@@ -688,12 +688,12 @@ onBeforeUnmount(() => {
 .tree-action-icon {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 26px;
+  width: calc(var(--ui-control-height) / 2 + 8px);
+  height: calc(var(--ui-control-height) / 2 + 10px);
   padding: 0;
   border: 0;
   border-radius: 4px;
-  font-size: 14px;
+  font-size: var(--ui-control-font-size);
   color: var(--el-text-color-secondary);
   background: transparent;
   cursor: pointer;
@@ -705,7 +705,7 @@ onBeforeUnmount(() => {
 }
 
 .collapse-button {
-  width: 18px;
+  width: calc(var(--ui-control-height) / 2 + 2px);
   background: var(--el-bg-color);
   border: 1px solid var(--el-border-color-light);
 }
@@ -715,7 +715,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   padding: 6px 8px 0 12px;
-  height: 36px;
+  height: calc(var(--ui-control-height) + 4px);
   flex-shrink: 0;
 
   .tree-title {
@@ -770,7 +770,7 @@ onBeforeUnmount(() => {
   }
 
   :deep(.el-tree-node__content) {
-    height: 30px;
+    height: calc(var(--el-tree-node-content-height) + 4px);
     border-radius: 4px;
     margin-bottom: 1px;
 
@@ -794,11 +794,11 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 13px;
+  font-size: max(12px, calc(var(--ui-control-font-size) - 1px));
   overflow: hidden;
 
   .node-icon {
-    font-size: 14px;
+    font-size: var(--ui-control-font-size);
     color: var(--el-text-color-secondary);
     flex-shrink: 0;
   }

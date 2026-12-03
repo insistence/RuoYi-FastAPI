@@ -37,7 +37,6 @@
           @click="previewNotice(item)"
         >
           <el-tag
-            size="mini"
             :type="item.noticeType === '1' ? 'warning' : 'success'"
             class="notice-tag"
           >

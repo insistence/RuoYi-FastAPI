@@ -62,7 +62,6 @@ export default function AuthCenterError() {
           <Button
             className="return-action"
             type="primary"
-            size="large"
             block
             onClick={() => navigate(-1)}
           >

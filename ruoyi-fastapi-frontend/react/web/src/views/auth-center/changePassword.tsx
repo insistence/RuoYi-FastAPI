@@ -130,7 +130,6 @@ export default function ChangePassword() {
               <Input.Password
                 prefix={<LockOutlined />}
                 placeholder={t('authCenter:toVerifyYourIdentity')}
-                size="large"
                 autoComplete="current-password"
               />
             </Form.Item>
@@ -153,7 +152,6 @@ export default function ChangePassword() {
               <Input.Password
                 prefix={<KeyOutlined />}
                 placeholder={t('authCenter:enterANewPassword')}
-                size="large"
                 autoComplete="new-password"
               />
             </Form.Item>
@@ -204,14 +202,12 @@ export default function ChangePassword() {
               <Input.Password
                 prefix={<CheckCircleOutlined />}
                 placeholder={t('authCenter:enterItAgainToAvoidMistakes')}
-                size="large"
                 autoComplete="new-password"
               />
             </Form.Item>
             <Button
               className="primary-action"
               type="primary"
-              size="large"
               htmlType="submit"
               loading={submitting}
               block

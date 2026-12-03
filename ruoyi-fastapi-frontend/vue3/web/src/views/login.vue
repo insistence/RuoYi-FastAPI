@@ -20,7 +20,6 @@
         <el-input
           v-model="loginForm.username"
           :placeholder="$t('auth:login.username')"
-          size="large"
           autocomplete="username"
         />
       </el-form-item>
@@ -32,7 +31,6 @@
           v-model="loginForm.password"
           :placeholder="$t('auth:login.password')"
           type="password"
-          size="large"
           show-password
           autocomplete="current-password"
         />
@@ -52,7 +50,6 @@
       </div>
       <el-button
         :loading="loading"
-        size="large"
         type="primary"
         native-type="submit"
         class="submit-account"

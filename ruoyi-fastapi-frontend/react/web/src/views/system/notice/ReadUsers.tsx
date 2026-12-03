@@ -55,7 +55,6 @@ export default function ReadUsers({ row, onClose }: { row: Notice | null; onClos
     >
       <Form
         form={form}
-        size="small"
         layout="inline"
         className="notice-read-query"
         onFinish={(values) => setQuery({ pageNum: 1, pageSize: query.pageSize, ...values })}

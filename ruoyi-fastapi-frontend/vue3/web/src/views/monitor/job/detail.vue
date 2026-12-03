@@ -26,13 +26,11 @@
                 <el-tag
                   v-if="form.status === '0'"
                   type="success"
-                  size="small"
                   >{{ $t('layout:notices.active') }}</el-tag
                 >
                 <el-tag
                   v-else
                   type="danger"
-                  size="small"
                   >{{ $t('monitor:failed') }}</el-tag
                 >
               </div>
@@ -239,13 +237,11 @@
                 <el-tag
                   v-if="form.status === '0'"
                   type="success"
-                  size="small"
                   >{{ $t('layout:notices.active') }}</el-tag
                 >
                 <el-tag
                   v-else
                   type="info"
-                  size="small"
                   >{{ $t('monitor:pause') }}</el-tag
                 >
               </div>
@@ -272,10 +268,7 @@
             <el-col :span="12">
               <div class="detail-item">
                 <span class="detail-label">{{ $t('monitor:schedulerSynchronization') }}</span>
-                <el-tag
-                  :type="syncStates[form.syncStatus ?? '']?.type || 'warning'"
-                  size="small"
-                >
+                <el-tag :type="syncStates[form.syncStatus ?? '']?.type || 'warning'">
                   {{
                     syncStates[form.syncStatus ?? '']?.label || $t('plugins:pendingSynchronization')
                   }}

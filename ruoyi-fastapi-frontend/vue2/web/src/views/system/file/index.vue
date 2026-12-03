@@ -20,7 +20,6 @@
           <el-button
             type="primary"
             plain
-            size="mini"
             icon="el-icon-lock"
             :disabled="privateMultiple"
             @click="handleAcl()"
@@ -32,7 +31,6 @@
           <el-button
             type="warning"
             plain
-            size="mini"
             icon="el-icon-sort"
             :disabled="activeMultiple"
             @click="handleTransfer()"
@@ -44,7 +42,6 @@
           <el-button
             type="success"
             plain
-            size="mini"
             icon="el-icon-refresh-left"
             :disabled="restoreMultiple"
             @click="handleRestore()"
@@ -56,7 +53,6 @@
           <el-button
             type="danger"
             plain
-            size="mini"
             icon="el-icon-delete-solid"
             :disabled="purgeMultiple"
             @click="handlePurge()"
@@ -74,7 +70,6 @@
               <el-button
                 type="danger"
                 plain
-                size="mini"
                 icon="el-icon-delete"
                 :disabled="deleteMultiple"
                 @click="handleDelete()"
@@ -88,7 +83,6 @@
           <el-button
             type="info"
             plain
-            size="mini"
             icon="el-icon-timer"
             @click="openFileRetentionPolicyDrawer"
             v-hasPermi="['system:file:edit']"
@@ -99,7 +93,6 @@
           <el-button
             type="info"
             plain
-            size="mini"
             icon="el-icon-connection"
             @click="openFileReconcileDrawer"
             v-hasPermi="['system:file:reconcile']"
@@ -110,7 +103,6 @@
           <el-button
             type="info"
             plain
-            size="mini"
             icon="el-icon-bell"
             @click="openFileRetentionReminderDrawer"
             v-hasPermi="['system:file:list']"

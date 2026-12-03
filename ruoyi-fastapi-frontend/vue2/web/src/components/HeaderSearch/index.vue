@@ -23,7 +23,6 @@
       <el-input
         v-model="search"
         ref="headerSearchSelectRef"
-        size="large"
         @input="querySearch"
         prefix-icon="el-icon-search"
         :placeholder="$t('layout:search.placeholder')"
@@ -334,7 +333,7 @@ export default defineComponent({
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  height: 38px;
+  height: calc(var(--ui-action-height) + 6px);
   min-width: clamp(160px, 13.5vw, 212px);
   margin-right: 6px;
   padding: 0 15px;
@@ -345,7 +344,7 @@ export default defineComponent({
   color: var(--ui-text);
   cursor: pointer;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--ui-component-font-size);
 
   kbd {
     font: inherit;
@@ -365,15 +364,15 @@ export default defineComponent({
 
 @media (max-width: 1250px) {
   .search-trigger {
-    min-width: 34px;
-    height: 34px;
+    min-width: calc(var(--ui-action-height) + 2px);
+    height: calc(var(--ui-action-height) + 2px);
     box-shadow: none;
     padding: 0;
     justify-content: center;
     margin: 0;
     background: transparent;
     border-color: transparent;
-    font-size: 17px;
+    font-size: calc(var(--ui-component-font-size) + 3px);
     span,
     kbd {
       display: none;
@@ -398,7 +397,7 @@ export default defineComponent({
 
   .search-item {
     display: flex;
-    height: 48px;
+    min-height: calc(var(--ui-action-height) + 16px);
     align-items: center;
     padding-right: 10px;
     border-radius: 4px;

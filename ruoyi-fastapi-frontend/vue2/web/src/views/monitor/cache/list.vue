@@ -48,7 +48,6 @@
             >
               <template #default="scope">
                 <el-button
-                  size="mini"
                   type="text"
                   data-action-tone="danger"
                   icon="el-icon-delete"
@@ -99,7 +98,6 @@
             >
               <template #default="scope">
                 <el-button
-                  size="mini"
                   type="text"
                   data-action-tone="danger"
                   icon="el-icon-delete"

@@ -36,7 +36,6 @@
       <el-button
         v-if="canGoBack"
         type="primary"
-        size="large"
         class="return-action"
         @click="returnBack"
       >
@@ -160,7 +159,7 @@ h2 {
 
 .return-action {
   width: 100%;
-  height: 44px;
+  height: calc(var(--ui-control-height) + 12px);
   margin-top: 22px;
 }
 

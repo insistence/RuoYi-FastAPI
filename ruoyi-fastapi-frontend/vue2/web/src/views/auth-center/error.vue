@@ -41,7 +41,6 @@
       <el-button
         v-if="canGoBack"
         type="primary"
-        size="medium"
         class="return-action"
         @click="returnBack"
       >

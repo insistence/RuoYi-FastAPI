@@ -200,12 +200,12 @@
   box-shadow: inset 0 -1px var(--ui-glass-edge, transparent);
 }
 .layout-header .layout-hamburger {
-  width: 32px;
-  height: 32px;
+  width: var(--ui-control-height);
+  height: var(--ui-control-height);
   padding: 0;
   border: 0;
   border-radius: 6px;
-  font-size: 18px;
+  font-size: calc(var(--ui-control-font-size) + 4px);
 }
 .layout-header > .ant-breadcrumb {
   font-size: 15px;
@@ -234,15 +234,15 @@
   height: 100%;
 }
 .layout-header .header-actions .ant-btn-text {
-  min-width: 36px;
-  height: 36px;
+  min-width: calc(var(--ui-control-height) + 4px);
+  height: calc(var(--ui-control-height) + 4px);
   padding: 0 6px;
   border: 0;
   border-radius: 6px;
   color: var(--ui-text, var(--ant-color-text));
 }
 .layout-header .header-actions .anticon {
-  font-size: 18px;
+  font-size: calc(var(--ui-control-font-size) + 4px);
 }
 .layout-header .header-actions .header-avatar {
   padding: 0;
@@ -554,19 +554,7 @@
 }
 .layout-setting-row .ant-radio-button-wrapper {
   padding-inline: 11px;
-  font-size: 12px;
-}
-.layout-setting-row .ant-switch {
-  min-width: 40px;
-  height: 20px;
-  line-height: 20px;
-}
-.layout-setting-row .ant-switch .ant-switch-handle {
-  width: 16px;
-  height: 16px;
-}
-.layout-setting-row .ant-switch.ant-switch-checked .ant-switch-handle {
-  inset-inline-start: calc(100% - 18px);
+  font-size: var(--ui-control-font-size);
 }
 .layout-theme-color {
   position: relative;

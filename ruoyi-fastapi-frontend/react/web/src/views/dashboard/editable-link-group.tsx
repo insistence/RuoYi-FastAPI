@@ -83,7 +83,6 @@ export default function EditableLinkGroup({ shortcuts }: { shortcuts: MenuEntry[
         <h2>{t('dashboard:shortcuts')}</h2>
         <Button
           type="text"
-          size="small"
           icon={<PlusOutlined />}
           onClick={() => setOpen(true)}
         >

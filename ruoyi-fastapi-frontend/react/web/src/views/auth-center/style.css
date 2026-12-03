@@ -399,8 +399,12 @@
   gap: 10px;
   width: 100%;
 }
+:where(.auth-center) :is(.auth-login-flow, .auth-password-flow) .ant-input-affix-wrapper,
+:where(.auth-center) .captcha-row input.ant-input {
+  min-height: calc(var(--ui-control-height) + 8px);
+}
 :where(.auth-center) .auth-login-flow .captcha-image {
-  height: 40px;
+  height: calc(var(--ui-control-height) + 8px);
   padding: 0;
   overflow: hidden;
   color: var(--ui-text);
@@ -426,7 +430,7 @@
 }
 :where(.auth-center) .auth-login-flow .primary-action {
   width: 100%;
-  height: 44px;
+  height: calc(var(--ui-control-height) + 12px);
   margin-top: 22px;
 }
 :where(.auth-center) .auth-login-flow .cancel-action {
@@ -600,7 +604,7 @@
   margin-top: 22px;
 }
 :where(.auth-center) .auth-consent-flow .actions .ant-btn {
-  height: 44px;
+  height: calc(var(--ui-control-height) + 12px);
   margin: 0;
 }
 :where(.auth-center) .auth-consent-flow .policy-link {
@@ -730,7 +734,7 @@
 }
 :where(.auth-center) .auth-password-flow .primary-action {
   width: 100%;
-  height: 44px;
+  height: calc(var(--ui-control-height) + 12px);
   margin-top: 10px;
 }
 
@@ -791,7 +795,7 @@
 }
 :where(.auth-center) .error-flow .return-action {
   width: 100%;
-  height: 44px;
+  height: calc(var(--ui-control-height) + 12px);
   margin-top: 22px;
 }
 :where(.auth-center) .error-flow .close-help {
@@ -816,7 +820,7 @@
 }
 :where(.auth-center) .auth-consent-flow .scope-item .ant-tag {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--ui-tag-font-size);
 }
 :where(.auth-center) .auth-consent-flow .policy-link a {
   color: var(--ui-accent);

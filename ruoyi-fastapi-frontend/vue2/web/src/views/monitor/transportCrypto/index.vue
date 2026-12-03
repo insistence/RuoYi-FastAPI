@@ -133,7 +133,6 @@
               <el-button
                 type="primary"
                 icon="el-icon-refresh"
-                size="small"
                 :loading="loading"
                 @click="loadMonitorData(true)"
               >
