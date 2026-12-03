@@ -191,8 +191,7 @@ export default function OAuthAudit() {
         <Select
           placeholder={t('monitor:allOperations')}
           allowClear
-          showSearch
-          optionFilterProp="label"
+          showSearch={{ optionFilterProp: 'label' }}
           style={{ width: 200 }}
           options={eventGroups}
         />

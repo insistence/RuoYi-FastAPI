@@ -560,8 +560,7 @@ export default function User() {
                     label: 'label',
                     children: 'children',
                   }}
-                  showSearch
-                  treeNodeFilterProp="label"
+                  showSearch={{ treeNodeFilterProp: 'label' }}
                   treeDefaultExpandAll
                 />
               </Form.Item>

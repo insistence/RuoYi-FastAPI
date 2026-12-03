@@ -534,7 +534,7 @@ export default function Job() {
         confirmLoading={saving}
         closable={!saving}
         keyboard={!saving}
-        maskClosable={!saving}
+        mask={{ closable: !saving }}
         forceRender
       >
         <Form
@@ -682,8 +682,7 @@ export default function Job() {
           >
             <Select
               placeholder={t('monitor:selectAnIanaTimeZone')}
-              showSearch
-              onSearch={setZoneSearch}
+              showSearch={{ onSearch: setZoneSearch }}
               options={[
                 ...new Set([appTimezone, ...timezones, timezone, zoneSearch].filter(Boolean)),
               ].map((value) => ({

@@ -462,7 +462,7 @@ export default function OAuthClient() {
             <Select
               placeholder={t('oauth:client.selectPermissionsTheApplicationMayRequest')}
               mode="multiple"
-              optionFilterProp="label"
+              showSearch={{ optionFilterProp: 'label' }}
               options={scopeOptions}
             />
           </Form.Item>
@@ -509,7 +509,7 @@ export default function OAuthClient() {
             <Select
               placeholder={t('oauth:client.chooseFromSelectedPermissions')}
               mode="multiple"
-              optionFilterProp="label"
+              showSearch={{ optionFilterProp: 'label' }}
               options={scopeOptions.filter((item) => scopeCodes.includes(item.value))}
             />
           </Form.Item>
@@ -525,7 +525,7 @@ export default function OAuthClient() {
             <Select
               placeholder={t('oauth:client.selectServicesTheApplicationMayAccess')}
               mode="multiple"
-              optionFilterProp="label"
+              showSearch={{ optionFilterProp: 'label' }}
               options={resourceOptions}
             />
           </Form.Item>

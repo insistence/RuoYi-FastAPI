@@ -355,8 +355,7 @@ export default function Dept() {
                 children: 'children',
               }}
               treeDefaultExpandAll
-              showSearch
-              treeNodeFilterProp="deptName"
+              showSearch={{ treeNodeFilterProp: 'deptName' }}
             />
           </Form.Item>
           <Row gutter={20}>

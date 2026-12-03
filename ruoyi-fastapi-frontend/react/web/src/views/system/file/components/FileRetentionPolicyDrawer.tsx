@@ -77,7 +77,7 @@ export default function FileRetentionPolicyDrawer({
         title={t('file:retentionPolicy.fileRetentionPolicies')}
         open={open}
         onClose={onClose}
-        size="900px"
+        size={900}
       >
         <Alert
           title={t('file:retentionPolicy.policiesApplyOnlyToNewOrRecreatedBusinessReferences')}
@@ -177,6 +177,7 @@ export default function FileRetentionPolicyDrawer({
         />
       </Drawer>
       <Modal
+        forceRender
         className="file-dialog"
         footer={renderDialogFooter}
         width="520px"

@@ -55,7 +55,7 @@ export default function FileRetentionReminderDrawer({
     [action, setAction] = useState<{ type: 'extend' | 'dispose'; row: FileRetentionNotice }>(),
     [saving, setSaving] = useState(false),
     [revision, setRevision] = useState(0)
-  useLocalizedFormErrors(form, actionForm)
+  useLocalizedFormErrors(actionForm)
   const refresh = () => {
     setSelected([])
     setRevision((value) => value + 1)
@@ -375,6 +375,7 @@ export default function FileRetentionReminderDrawer({
         />
       </Drawer>
       <Modal
+        forceRender
         className="file-dialog"
         mask={{ closable: action?.type !== 'dispose' }}
         okText={

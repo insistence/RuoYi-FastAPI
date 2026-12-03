@@ -448,8 +448,7 @@ export default function Menu() {
                     node.menuId === 0 ? { ...node, label: t('system:menu.root') } : node
                   )}
                   treeDefaultExpandAll
-                  showSearch
-                  treeNodeFilterProp="label"
+                  showSearch={{ treeNodeFilterProp: 'label' }}
                 />
               </Form.Item>
             </Col>

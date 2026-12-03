@@ -69,7 +69,7 @@ export default function HeaderNotice() {
                 onClick={() => preview(row)}
               >
                 <Space
-                  direction="vertical"
+                  orientation="vertical"
                   align="start"
                 >
                   <span>

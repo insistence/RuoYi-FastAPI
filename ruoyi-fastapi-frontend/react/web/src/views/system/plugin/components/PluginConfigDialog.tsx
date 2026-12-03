@@ -37,7 +37,7 @@ export default function PluginConfigDialog({
 
   const [form] = Form.useForm<{ values: Record<string, JsonValue> }>(),
     [validating, setValidating] = useState(false)
-  useLocalizedFormErrors(form)
+  useLocalizedFormErrors(open ? form : null)
   useEffect(() => {
     if (!open) return
     form.resetFields()

@@ -74,8 +74,7 @@ export default function CreateTable({
           <Select
             placeholder={t('tool:datasource.select')}
             style={{ width: 260 }}
-            showSearch
-            optionFilterProp="label"
+            showSearch={{ optionFilterProp: 'label' }}
             options={dataSources.map((s) => ({
               label: `${s.name}（${s.dbType}）`,
               value: s.name,

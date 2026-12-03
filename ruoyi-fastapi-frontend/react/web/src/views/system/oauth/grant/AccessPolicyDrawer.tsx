@@ -55,7 +55,7 @@ export default function AccessPolicyDrawer({
     [target, setTarget] = useState<Partial<AccessPolicy> | null>(null),
     [blocked, setBlocked] = useState(true),
     [saving, setSaving] = useState(false)
-  useLocalizedFormErrors(queryForm, form)
+  useLocalizedFormErrors(open ? form : null)
   const getList = useCallback(async () => {
     if (!open) return
     setLoading(true)

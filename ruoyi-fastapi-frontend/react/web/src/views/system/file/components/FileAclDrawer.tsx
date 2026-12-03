@@ -341,8 +341,7 @@ export default function FileAclDrawer({
                   value={row.subjectId}
                   treeData={treeOptions(departments)}
                   fieldNames={{ value: 'id', label: 'label' }}
-                  showSearch
-                  treeNodeFilterProp="label"
+                  showSearch={{ treeNodeFilterProp: 'label' }}
                   allowClear
                   placeholder={t('file:acl.selectADepartment')}
                   aria-label={t('file:authorizedDepartments')}

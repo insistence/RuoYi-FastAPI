@@ -23,7 +23,7 @@
           <el-radio-button
             v-for="(item, index) in typeOptions"
             :key="index"
-            :label="item.value"
+            :value="item.value"
           >
             {{ item.label }}
           </el-radio-button>

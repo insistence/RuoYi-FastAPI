@@ -1,6 +1,5 @@
 import type { Notice, NoticeReadUser } from '@/types/api/system/notice.types'
 import type { PageQuery } from '@/types/api/contracts'
-import { useLocalizedFormErrors } from '@/i18n/form'
 import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import { SearchOutlined, ReloadOutlined } from '@ant-design/icons'
@@ -15,7 +14,6 @@ export default function ReadUsers({ row, onClose }: { row: Notice | null; onClos
   useI18n()
 
   const [form] = Form.useForm<{ searchValue?: string }>()
-  useLocalizedFormErrors(form)
   const [query, setQuery] = useState<Required<PageQuery> & { searchValue?: string }>({
       pageNum: 1,
       pageSize: 10,
@@ -24,7 +22,7 @@ export default function ReadUsers({ row, onClose }: { row: Notice | null; onClos
     [total, setTotal] = useState(0),
     [loading, setLoading] = useState(false)
   useEffect(() => {
-    form.resetFields()
+    if (row) form.resetFields()
     setQuery({ pageNum: 1, pageSize: 10 })
   }, [row, form])
   useEffect(() => {

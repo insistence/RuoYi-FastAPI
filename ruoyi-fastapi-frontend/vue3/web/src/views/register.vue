@@ -163,16 +163,19 @@ function handleRegister() {
   })
 }
 
-function getCode() {
-  getCodeImg().then((res) => {
-    registerEnabled.value = res.registerEnabled === true
-    captchaEnabled.value = res.captchaEnabled === undefined ? true : res.captchaEnabled
-    if (captchaEnabled.value) {
-      codeUrl.value = res.img ? 'data:image/gif;base64,' + res.img : ''
-      registerForm.value.code = ''
-      registerForm.value.uuid = res.uuid ?? ''
-    }
-  })
+async function getCode() {
+  codeUrl.value = ''
+  registerForm.value.code = ''
+  registerForm.value.uuid = ''
+  // 获取失败时，请求层会提示错误，刷新按钮可以重试。
+  const res = await getCodeImg().catch(() => undefined)
+  if (!res) return
+  registerEnabled.value = res.registerEnabled === true
+  captchaEnabled.value = res.captchaEnabled === undefined ? true : res.captchaEnabled
+  if (captchaEnabled.value) {
+    codeUrl.value = res.img ? 'data:image/gif;base64,' + res.img : ''
+    registerForm.value.uuid = res.uuid ?? ''
+  }
 }
 
 getCode()

@@ -173,16 +173,19 @@ function handleLogin() {
   })
 }
 
-function getCode() {
-  getCodeImg().then((res) => {
-    captchaEnabled.value = res.captchaEnabled === undefined ? true : res.captchaEnabled
-    register.value = res.registerEnabled === undefined ? false : res.registerEnabled
-    if (captchaEnabled.value) {
-      codeUrl.value = res.img ? 'data:image/gif;base64,' + res.img : ''
-      loginForm.value.code = ''
-      loginForm.value.uuid = res.uuid ?? ''
-    }
-  })
+async function getCode() {
+  codeUrl.value = ''
+  loginForm.value.code = ''
+  loginForm.value.uuid = ''
+  // 获取失败时，请求层会提示错误，刷新按钮可以重试。
+  const res = await getCodeImg().catch(() => undefined)
+  if (!res) return
+  captchaEnabled.value = res.captchaEnabled === undefined ? true : res.captchaEnabled
+  register.value = res.registerEnabled === undefined ? false : res.registerEnabled
+  if (captchaEnabled.value) {
+    codeUrl.value = res.img ? 'data:image/gif;base64,' + res.img : ''
+    loginForm.value.uuid = res.uuid ?? ''
+  }
 }
 
 function getCookie() {

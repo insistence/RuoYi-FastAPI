@@ -287,8 +287,7 @@ export default function DictData({ params }: DynamicViewProps) {
               <Select
                 style={{ width: 200 }}
                 options={localizeOptions(typeOptions, i18n.resolveText)}
-                showSearch
-                optionFilterProp="label"
+                showSearch={{ optionFilterProp: 'label' }}
               />
             </Form.Item>
             <Form.Item

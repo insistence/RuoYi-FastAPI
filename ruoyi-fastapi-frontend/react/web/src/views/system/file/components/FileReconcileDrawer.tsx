@@ -92,7 +92,7 @@ export default function FileReconcileDrawer({
     [saving, setSaving] = useState(false),
     [form] = Form.useForm<FileReconcileIssuePageQuery>(),
     [actionForm] = Form.useForm<{ reason: string; originalName?: string }>()
-  useLocalizedFormErrors(form, actionForm)
+  useLocalizedFormErrors(actionForm)
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -542,6 +542,7 @@ export default function FileReconcileDrawer({
         />
       </Drawer>
       <Modal
+        forceRender
         width="520px"
         className="file-dialog "
         title={action ? actionLabel(action.key) : undefined}

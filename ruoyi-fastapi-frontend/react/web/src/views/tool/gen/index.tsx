@@ -260,8 +260,7 @@ export default function Gen() {
                 placeholder={t('tool:datasource.select')}
                 style={{ width: 220 }}
                 allowClear
-                showSearch
-                optionFilterProp="label"
+                showSearch={{ optionFilterProp: 'label' }}
                 options={sources.map((s) => ({
                   label: `${s.name}（${s.dbType}）`,
                   value: s.name,

@@ -108,8 +108,12 @@
         width="220"
       >
         <template #default="scope">
-          <svg-icon :icon-class="scope.row.icon" />
-          <span class="ml5">{{ resolveText(scope.row.menuName, scope.row.menuNameI18n) }}</span>
+          <svg-icon
+            v-if="scope.row.icon && scope.row.icon !== '#'"
+            :icon-class="scope.row.icon"
+            class="mr5"
+          />
+          <span>{{ resolveText(scope.row.menuName, scope.row.menuNameI18n) }}</span>
         </template>
       </el-table-column>
       <el-table-column
