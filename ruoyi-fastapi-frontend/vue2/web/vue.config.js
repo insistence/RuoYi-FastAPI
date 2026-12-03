@@ -204,6 +204,18 @@ const name = process.env.VUE_APP_TITLE || 'RuoYi-FastAPI' // 网页标题
 
 const port = process.env.port || process.env.npm_config_port || 80 // 端口
 
+// vue-loader 15 为普通样式生成未使用的默认导入。CSS Modules 和业务脚本仍需检查导出。
+function isVueStyleImportWarning({ name, module, message }) {
+  return (
+    name === 'ModuleDependencyWarning' &&
+    module?.resource?.endsWith('.vue') &&
+    !message.includes('&module') &&
+    /^export 'default' \(imported as 'style(\d+)'\) was not found in '[^'?]+\?vue&type=style&index=\1\b/.test(
+      message
+    )
+  )
+}
+
 // 与浏览器通信桥使用同样的同源路径规则，拒绝外部 URL 和路径跳转。
 const pluginBaseValue = process.env.VUE_APP_PLUGIN_BASE || ''
 const pluginBase = pluginBaseValue === '/' ? '' : pluginBaseValue.replace(/\/$/, '')
@@ -315,6 +327,7 @@ module.exports = {
   },
   configureWebpack: {
     name: name,
+    ignoreWarnings: [isVueStyleImportWarning],
     resolve: {
       symlinks: false,
       fallback: {
@@ -364,6 +377,14 @@ module.exports = {
     config.plugins.delete('fork-ts-checker')
     config.plugins.delete('preload') // TODO: need test
     config.plugins.delete('prefetch') // TODO: need test
+
+    // Vue CLI 在有其他警告时会重新打印原始列表，让终端也使用同一条过滤规则。
+    config.plugin('friendly-errors').tap(([options]) => {
+      options.additionalTransformers.push((entry) =>
+        isVueStyleImportWarning(entry.webpackError) ? { ...entry, severity: -1 } : entry
+      )
+      return [options]
+    })
 
     // css-loader 6 需要显式启用 ICSS，才能向布局组件导出 Sass 的 :export 变量。
     config.module

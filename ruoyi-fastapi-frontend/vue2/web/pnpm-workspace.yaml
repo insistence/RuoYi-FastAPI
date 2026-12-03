@@ -1,8 +1,8 @@
 # Vue CLI / uni-app plugins require the flat node_modules layout.
 nodeLinker: hoisted
-patchedDependencies:
-  http-proxy@1.18.1: patches/http-proxy@1.18.1.patch
-  vue-loader@15.11.1: patches/vue-loader@15.11.1.patch
+overrides:
+  # Vue CLI 的开发代理在 Node 22+ 上需要避开旧 http-proxy 的 util._extend。
+  http-proxy-middleware@2.0.10>http-proxy: npm:http-proxy-3@2.0.2
 allowBuilds:
   ant-design-vue: false
   esbuild: true

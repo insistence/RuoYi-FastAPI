@@ -4,7 +4,6 @@ ENV TZ=UTC
 WORKDIR /app
 RUN npm install --global pnpm@11.28.6
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY patches/ ./patches/
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm run build:docker
