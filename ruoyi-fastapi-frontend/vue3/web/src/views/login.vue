@@ -1,5 +1,6 @@
 <template>
   <AccountEntry
+    login
     :heading="$t('auth:login.heading')"
     :description="$t('auth:login.description')"
   >
@@ -15,27 +16,83 @@
     >
       <el-form-item
         prop="username"
+        for="login-username"
         :label="$t('auth:login.username')"
       >
         <el-input
+          id="login-username"
+          aria-describedby="login-username-error"
           v-model="loginForm.username"
-          :placeholder="$t('auth:login.username')"
+          :placeholder="$t('auth:login.usernamePlaceholder')"
           autocomplete="username"
-        />
+        >
+          <template #prefix><UserOutlined aria-hidden="true" /></template>
+        </el-input>
+        <span
+          class="login-help-reserve"
+          aria-hidden="true"
+          >{{ $t('auth:login.usernameRequired') }}</span
+        >
+        <template #error="{ error }">
+          <span
+            id="login-username-error"
+            class="el-form-item__error"
+            role="alert"
+            >{{ error }}</span
+          >
+        </template>
       </el-form-item>
       <el-form-item
         prop="password"
+        for="login-password"
         :label="$t('auth:login.password')"
       >
         <el-input
+          id="login-password"
+          aria-describedby="login-password-error"
           v-model="loginForm.password"
-          :placeholder="$t('auth:login.password')"
-          type="password"
-          show-password
+          :placeholder="$t('auth:login.passwordPlaceholder')"
+          :type="passwordVisible ? 'text' : 'password'"
           autocomplete="current-password"
-        />
+        >
+          <template #prefix><LockOutlined aria-hidden="true" /></template>
+          <template #suffix>
+            <button
+              type="button"
+              class="password-visibility"
+              :aria-label="
+                $t(passwordVisible ? 'auth:login.hidePassword' : 'auth:login.showPassword')
+              "
+              :aria-pressed="passwordVisible ? 'true' : 'false'"
+              @mousedown.prevent
+              @click="passwordVisible = !passwordVisible"
+            >
+              <EyeInvisibleOutlined
+                v-if="passwordVisible"
+                aria-hidden="true"
+              /><EyeOutlined
+                v-else
+                aria-hidden="true"
+              />
+            </button>
+          </template>
+        </el-input>
+        <span
+          class="login-help-reserve"
+          aria-hidden="true"
+          >{{ $t('auth:login.passwordRequired') }}</span
+        >
+        <template #error="{ error }">
+          <span
+            id="login-password-error"
+            class="el-form-item__error"
+            role="alert"
+            >{{ error }}</span
+          >
+        </template>
       </el-form-item>
       <AccountCaptcha
+        login
         v-if="captchaEnabled"
         v-model="loginForm.code"
         :image="codeUrl"
@@ -73,6 +130,12 @@
 </template>
 
 <script lang="ts" setup>
+import {
+  EyeInvisibleOutlined,
+  EyeOutlined,
+  LockOutlined,
+  UserOutlined,
+} from '@ant-design/icons-vue'
 import { useLocaleForm } from '@/composables/useLocaleForm'
 import type { FormInstance } from 'element-plus'
 import { t } from '@/i18n/adapter'
@@ -86,6 +149,7 @@ import AccountCaptcha from './account/AccountCaptcha.vue'
 const userStore = useUserStore()
 const route = useRoute()
 const router = useRouter()
+const passwordVisible = ref(false)
 const loginRef = ref<FormInstance | null>(null)
 useLocaleForm(loginRef)
 

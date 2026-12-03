@@ -806,9 +806,6 @@
   text-align: center;
 }
 
-.auth-center .ant-form-item {
-  margin-bottom: 18px;
-}
 .auth-center .ant-form-item-label > label {
   font-weight: 700;
 }

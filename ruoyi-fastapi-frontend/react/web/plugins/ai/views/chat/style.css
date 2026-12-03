@@ -406,9 +406,6 @@
 .chat-config-dialog textarea.ant-input {
   line-height: 1.5;
 }
-.chat-config-dialog .ant-form-item {
-  margin-bottom: 16px;
-}
 .chat-config-dialog .ant-form-item-label > label {
   font-size: var(--ui-control-font-size);
   color: var(--ui-text-muted);

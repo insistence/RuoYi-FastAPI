@@ -29,9 +29,6 @@
 .profile-info-value {
   float: right;
 }
-.profile-form .ant-form-item {
-  margin-bottom: 18px;
-}
 .profile-form .ant-form-item-row {
   flex-wrap: nowrap;
 }
@@ -49,6 +46,14 @@
 }
 .profile-form .profile-form-actions {
   margin-inline-start: 80px;
+}
+@media (max-width: 575px) {
+  .profile-form .ant-form-item-row {
+    display: block;
+  }
+  .profile-form .profile-form-actions {
+    margin-inline-start: 0;
+  }
 }
 .profile-form-actions .ant-space {
   gap: 12px !important;
@@ -114,9 +119,6 @@
   color: var(--ant-color-text);
   font-size: 13px;
   line-height: 1.7;
-}
-.timezone-settings .ant-form-item {
-  margin-bottom: 18px;
 }
 .timezone-settings .ant-form-item-label > label {
   font-weight: 700;

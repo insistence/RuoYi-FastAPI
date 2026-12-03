@@ -3,9 +3,12 @@ from __future__ import annotations
 import asyncio
 import re
 from typing import TYPE_CHECKING
+from urllib.parse import urlsplit
 
 import pytest
 from playwright.async_api import expect
+
+from common.ui import form_layout
 
 if TYPE_CHECKING:
     from playwright.async_api import Route
@@ -22,6 +25,59 @@ async def test_login_page_loads(browser_harness: BrowserHarness) -> None:
     await expect(page.get_by_placeholder('账号')).to_be_visible()
     await expect(page.get_by_placeholder('密码')).to_be_visible()
     await expect(page.get_by_role('button', name=re.compile(r'登\s*录'))).to_be_enabled()
+
+
+async def test_login_required_fields_validate_on_blur(browser_harness: BrowserHarness) -> None:
+    """账号和密码离开空输入框时提示，填写并再次离开后清除提示。"""
+    page = await browser_harness.new_page()
+    await page.goto('/login')
+    for label in ('账号', '密码'):
+        field = page.get_by_label(label, exact=True)
+        item = page.locator('.el-form-item, .ant-form-item').filter(has=field)
+        error = item.locator('.el-form-item__error, .ant-form-item-explain-error')
+        await field.focus()
+        await expect(error).to_be_hidden()
+        await field.blur()
+        await expect(error).to_be_visible()
+        await field.fill('example')
+        await field.blur()
+        await expect(error).to_be_hidden()
+
+
+async def test_login_validation_preserves_layout(browser_harness: BrowserHarness) -> None:
+    """必填提示出现和消失时，登录表单保持高度和提交按钮位置。"""
+    page = await browser_harness.new_page(viewport={'width': 1366, 'height': 750})
+    async with page.expect_response(
+        lambda response: urlsplit(response.url).path.endswith('/captchaImage'), timeout=60000
+    ) as pending:
+        await page.goto('/login')
+    captcha_enabled = (await (await pending.value).json())['captchaEnabled']
+    captcha = page.get_by_label('验证码', exact=True)
+    if captcha_enabled:
+        await expect(captcha).to_be_visible()
+    else:
+        await expect(captcha).to_have_count(0)
+
+    form = page.locator('form')
+    submit = form.get_by_role('button', name=re.compile(r'^登\s*录$'))
+    await expect(submit).to_be_enabled()
+    await page.evaluate('document.fonts.ready')
+
+    initial_layout = await form_layout(form, submit)
+
+    await submit.click()
+    errors = form.locator('.el-form-item__error:visible, .ant-form-item-explain-error:visible')
+    await expect(errors).to_have_count(3 if captcha_enabled else 2)
+    assert await form_layout(form, submit) == pytest.approx(initial_layout, abs=1)
+
+    await page.get_by_label('账号', exact=True).fill('example')
+    password = page.get_by_label('密码', exact=True)
+    await password.fill('example-password')
+    await password.blur()
+    if captcha_enabled:
+        await captcha.fill('0')
+    await expect(errors).to_have_count(0)
+    assert await form_layout(form, submit) == pytest.approx(initial_layout, abs=1)
 
 
 @pytest.mark.parametrize(

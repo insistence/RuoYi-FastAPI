@@ -20,9 +20,6 @@
 .gen-preview .ant-tabs-tab + .ant-tabs-tab {
   margin-left: 40px;
 }
-.gen-edit-form .ant-form-item {
-  margin-bottom: 18px;
-}
 .gen-edit-form .ant-form-item-label {
   padding-right: 12px;
 }
@@ -202,9 +199,6 @@
 }
 .gen-edit-footer-form {
   margin-top: 26px;
-}
-.gen-sql-field.ant-form-item {
-  margin-bottom: 0;
 }
 .gen-sql-field textarea.ant-input {
   line-height: 1.5;

@@ -1,16 +1,25 @@
 <template>
   <el-form-item
     prop="code"
+    :for="login ? 'login-code' : undefined"
     :label="$t('auth:login.code')"
   >
     <div class="captcha">
       <el-input
+        :id="login ? 'login-code' : undefined"
+        :aria-describedby="login ? 'login-code-error' : undefined"
         :value="value"
         @input="$emit('input', $event)"
-        :placeholder="$t('auth:login.code')"
+        :placeholder="$t(login ? 'auth:login.codeRequired' : 'auth:login.code')"
         autocomplete="off"
         :aria-label="$t('auth:login.code')"
-      />
+      >
+        <template
+          v-if="login"
+          #prefix
+          ><svg-icon icon-class="login-safety-certificate"
+        /></template>
+      </el-input>
       <button
         type="button"
         class="captcha-refresh"
@@ -30,12 +39,34 @@
         />
       </button>
     </div>
+    <span
+      v-if="login"
+      class="login-help-reserve"
+      aria-hidden="true"
+      >{{ $t('auth:login.codeRequired') }}</span
+    >
+    <template
+      v-if="login"
+      #error="{ error }"
+    >
+      <span
+        id="login-code-error"
+        class="el-form-item__error"
+        role="alert"
+        >{{ error }}</span
+      >
+    </template>
   </el-form-item>
 </template>
 <script lang="ts">
 import { defineComponent } from 'vue'
+import '@/assets/icons/login/login-safety-certificate.svg'
 export default defineComponent({
-  props: { value: { type: String, required: true }, image: { type: String, required: true } },
+  props: {
+    login: Boolean,
+    value: { type: String, required: true },
+    image: { type: String, required: true },
+  },
 })
 </script>
 

@@ -157,7 +157,7 @@ async def test_auth_center_without_interaction_returns_to_login(browser_harness:
     """真实开关或缺失交互都会拒绝进入认证表单，错误页可返回原登录页。"""
     page = await browser_harness.new_page()
     await page.goto('/login')
-    await expect(page.get_by_placeholder('账号', exact=True)).to_be_visible()
+    await expect(page.get_by_label('账号', exact=True)).to_be_visible()
     async with page.expect_response(
         lambda response: urlsplit(response.url).path.endswith('/auth/status') and response.request.method == 'GET'
     ) as pending:
@@ -174,5 +174,5 @@ async def test_auth_center_without_interaction_returns_to_login(browser_harness:
     await expect(page.get_by_role('textbox')).to_have_count(0)
     await page.get_by_role('button', name=button_name('返回上一页')).click()
     await page.wait_for_url('**/login')
-    await expect(page.get_by_placeholder('账号', exact=True)).to_be_visible()
-    await expect(page.get_by_placeholder('密码', exact=True)).to_be_visible()
+    await expect(page.get_by_label('账号', exact=True)).to_be_visible()
+    await expect(page.get_by_label('密码', exact=True)).to_be_visible()

@@ -135,7 +135,6 @@
   line-height: 1.25;
   letter-spacing: -0.025em;
 }
-.login-card .ant-form-item,
 .login-card .ant-alert {
   margin-bottom: 20px;
 }
@@ -160,6 +159,8 @@
   --ant-input-hover-bg: var(--ui-control-bg);
   --ant-input-active-bg: var(--ui-control-bg);
   --ant-input-hover-border-color: var(--ui-accent-hover);
+}
+.account-entry:not(.account-entry--login) .ant-input-outlined {
   --ant-input-active-border-color: var(--ui-accent);
   --ant-input-active-shadow: 0 0 0 2px var(--ui-focus-ring);
 }
@@ -192,11 +193,11 @@
 .login-card .login-submit .ant-btn-primary:not(:disabled) {
   color: var(--ui-on-accent);
   border-color: var(--ui-accent);
-  background: var(--ui-accent);
+  background-color: var(--ui-accent);
 }
 .login-card .login-submit .ant-btn-primary:hover:not(:disabled) {
   border-color: var(--ui-accent-hover);
-  background: var(--ui-accent-hover);
+  background-color: var(--ui-accent-hover);
 }
 .login-card .login-link a {
   color: var(--ui-accent-ink);
@@ -281,5 +282,341 @@
   .account-wordmark img {
     width: 32px;
     height: 32px;
+  }
+}
+
+/* The sign-in form sits directly beside the glass installation. */
+.account-entry--login {
+  --login-field-height: calc(var(--ui-control-height) + clamp(10px, 3.65svh - 17px, 20px));
+  --login-label-height: 24px;
+  --login-field-padding: clamp(14px, 1.76svh, 18px);
+  --login-field-font: calc(var(--ui-control-font-size) + 2px);
+  --login-control-border: color-mix(in srgb, var(--ui-control-border) 68%, var(--ui-solid));
+  --login-sheet-inset: clamp(20px, 2.4vw, 38px);
+  --login-sheet-fill: color-mix(in srgb, var(--ui-surface) 55%, transparent);
+  --login-sheet-filter: blur(7px) saturate(1.12);
+  --login-field-fill: color-mix(in srgb, var(--ui-control-bg) 62%, transparent);
+  --login-field-sheen: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--ui-glass-edge) 40%, transparent),
+    transparent 55%
+  );
+  --login-field-shadow: inset 0 1px 1px var(--ui-glass-edge);
+  --login-submit-sheen: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--ui-solid-light) 20%, transparent),
+    transparent 52%
+  );
+  --login-submit-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ui-solid-light) 55%, transparent),
+    0 3px 10px color-mix(in srgb, var(--ui-accent) 20%, transparent);
+  grid-template-columns: minmax(0, 9fr) minmax(0, 7fr);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--ui-control-border) 10%, var(--ui-solid)) 48%,
+    color-mix(in srgb, var(--ui-table-head) 55%, var(--ui-solid)) 70%
+  );
+  color: var(--ui-text);
+  font-family: Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.account-entry--login .account-wordmark {
+  inset-block-start: 22px;
+  inset-inline-start: clamp(24px, 3.125vw, 48px);
+  gap: 8px;
+  font-size: clamp(20px, 2.54svh, 26px);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.account-entry--login .account-wordmark img {
+  width: clamp(36px, 4.5svh, 46px);
+  height: clamp(36px, 4.5svh, 46px);
+}
+.account-entry--login .account-panel {
+  isolation: isolate;
+  background: radial-gradient(
+    ellipse 91% 94% at 106% 29%,
+    var(--ui-canvas-shade),
+    transparent 100%
+  );
+  align-items: flex-start;
+  padding: clamp(80px, 19.5svh, 200px) clamp(28px, 3.5vw, 56px) max(76px, 9svh);
+  padding-inline-start: clamp(42px, 4.4vw, 70px);
+}
+.account-entry--login .account-panel::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  background: url('@/assets/images/login-glass-caustic.webp') right 64% / min(108%, 142svh) auto
+    no-repeat;
+  mask-image: linear-gradient(to right, transparent, #000 22%);
+  opacity: 0.76;
+}
+html.dark .account-entry--login .account-panel::before {
+  filter: grayscale(1) brightness(1.12);
+  opacity: 0.64;
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .account-entry--login .account-panel {
+    background: none;
+  }
+  .account-entry--login .account-panel::before {
+    display: none;
+  }
+}
+.account-entry--login .account-language {
+  inset-block-start: 22px;
+  inset-inline-end: clamp(24px, 3.125vw, 48px);
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+}
+.account-entry--login .account-language .ant-btn {
+  width: 44px;
+  height: 44px;
+  color: var(--ui-text);
+}
+.account-entry--login .account-language .anticon {
+  font-size: 22px;
+}
+.account-entry--login .login-card {
+  position: relative;
+  z-index: 0;
+  width: min(100%, clamp(356px, 46svh, 470px));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+}
+/* Draw the glass outside the form so its fields retain their alignment. */
+.account-entry--login .login-card::before {
+  position: absolute;
+  z-index: -1;
+  inset: calc(0px - var(--login-sheet-inset));
+  content: '';
+  pointer-events: none;
+  border: 1px solid var(--ui-glass-edge);
+  border-block-start-color: color-mix(in srgb, var(--ui-glass-edge) 72%, var(--ui-solid-light));
+  border-radius: clamp(18px, 1.7vw, 26px);
+  background: var(--ui-glass-sheen) var(--login-sheet-fill);
+  box-shadow:
+    inset 1px 1px 1px var(--ui-glass-edge),
+    inset -1px -1px 1px color-mix(in srgb, var(--ui-control-border) 38%, transparent),
+    var(--ui-overlay-shadow);
+  -webkit-backdrop-filter: var(--login-sheet-filter);
+  backdrop-filter: var(--login-sheet-filter);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .account-entry--login .login-card::before {
+    background-color: var(--ui-solid);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .account-entry--login {
+    --login-sheet-fill: var(--ui-solid);
+    --login-sheet-filter: none;
+    --login-field-fill: var(--ui-control-bg);
+    --login-field-sheen: none;
+    --login-submit-sheen: none;
+  }
+}
+.account-entry--login .account-heading {
+  margin-bottom: clamp(20px, 3.9svh, 40px);
+}
+.account-entry--login .account-heading h1 {
+  font-size: clamp(36px, 5.08svh, 52px);
+  line-height: 1.18;
+  font-weight: 700;
+}
+.account-entry--login .account-heading p {
+  font-size: clamp(17px, 2.15svh, 22px);
+  line-height: 1.5;
+}
+.account-entry--login .ant-form-item-explain {
+  padding-top: 2px;
+  font-size: calc(var(--ui-control-font-size) - 1px);
+  line-height: 1.4;
+}
+.account-entry--login .ant-form-item-label {
+  position: static;
+  width: auto;
+  height: auto;
+  padding: 0 0 8px;
+  clip-path: none;
+  white-space: normal;
+}
+.account-entry--login .ant-form-item-label > label {
+  height: auto;
+  color: var(--ui-text);
+  font-size: var(--login-field-font);
+  line-height: var(--login-label-height);
+  font-weight: 600;
+}
+.account-entry--login .ant-input-affix-wrapper,
+.account-entry--login .captcha-row button {
+  min-height: var(--login-field-height);
+  border-radius: 8px;
+}
+.account-entry--login .ant-input-affix-wrapper {
+  --ant-color-border: var(--login-control-border);
+  --ant-color-bg-container: var(--login-field-fill);
+  --ant-input-hover-bg: var(--login-field-fill);
+  --ant-input-active-bg: var(--login-field-fill);
+  background-image: var(--login-field-sheen);
+  padding-inline: var(--login-field-padding);
+}
+.account-entry--login .ant-input-affix-wrapper:not(:focus-within) {
+  box-shadow: var(--login-field-shadow);
+}
+.account-entry--login .ant-input-affix-wrapper .ant-input {
+  font-size: var(--login-field-font);
+}
+.account-entry--login .ant-input-prefix {
+  margin-inline-end: var(--login-field-padding);
+  color: var(--ui-text);
+  font-size: 20px;
+}
+.account-entry--login .ant-input-password-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  color: var(--ui-text);
+  font-size: 20px;
+}
+.account-entry--login .ant-input-password {
+  padding-block: 0;
+  padding-inline-end: 8px;
+}
+.account-entry--login .ant-input-password-icon:hover {
+  background-color: var(--ui-control-hover);
+}
+.account-entry--login .captcha-row {
+  --login-captcha-width: max(88px, 33%);
+  grid-template-columns: minmax(0, 1fr) var(--login-captcha-width);
+  gap: 16px;
+}
+.account-entry--login .captcha-row > .ant-form-item {
+  grid-area: 1 / 1 / 2 / -1;
+}
+.account-entry--login .captcha-row .ant-form-item-control-input {
+  margin-inline-end: calc(var(--login-captcha-width) + 16px);
+}
+.account-entry--login .captcha-row button {
+  grid-area: 1 / 2;
+  position: relative;
+  background-color: var(--login-field-fill);
+  background-image: var(--login-field-sheen);
+  box-shadow: var(--login-field-shadow);
+  display: grid;
+  place-items: center;
+  margin-top: calc(var(--login-label-height) + 8px);
+  height: var(--login-field-height);
+  border-color: var(--login-control-border);
+}
+.account-entry--login .captcha-row button:has(img) {
+  /* Extend the background of the server's 160 × 60 verification image. */
+  background: #eaeaea;
+}
+.account-entry--login .captcha-row button:hover {
+  border-color: var(--ui-accent-hover);
+}
+.account-entry--login .login-remember {
+  margin-bottom: clamp(16px, 3.65svh - 9px, 28px);
+}
+.account-entry--login .login-remember .ant-form-item-control-input {
+  min-height: 24px;
+}
+.account-entry--login .ant-checkbox-wrapper {
+  line-height: 24px;
+}
+.account-entry--login .ant-checkbox-wrapper,
+.account-entry--login .login-link {
+  color: var(--ui-text);
+  font-size: var(--login-field-font);
+}
+.account-entry--login .login-submit {
+  margin-bottom: 0;
+}
+.account-entry--login .login-submit .ant-btn {
+  height: calc(var(--login-field-height) + 2px);
+  border-radius: 8px;
+  font-size: calc(var(--ui-control-font-size) + 6px);
+  font-weight: 600;
+}
+.account-entry--login .login-submit .ant-btn-primary:not(:disabled) {
+  background-image: var(--login-submit-sheen);
+  box-shadow: var(--login-submit-shadow);
+}
+.account-entry--login .login-link {
+  margin-top: clamp(16px, 2.34svh, 24px);
+}
+.account-entry--login .account-panel footer {
+  inset-block-end: max(4.5svh, env(safe-area-inset-bottom));
+  font-size: 14px;
+}
+@media (min-width: 1024px) {
+  .login-artwork {
+    --login-art: url('@/assets/images/login-glass-light.webp');
+    position: relative;
+    container-type: size;
+    mask-image: linear-gradient(to right, #000 92%, transparent);
+  }
+  .login-artwork::before {
+    position: absolute;
+    inset: 0;
+    content: '';
+    background: var(--login-art) center / cover no-repeat;
+  }
+  html.dark .login-artwork {
+    --login-art: url('@/assets/images/login-glass-dark.webp');
+  }
+  @container (min-aspect-ratio: 1152 / 1366) {
+    .login-artwork::before {
+      /* Keep the sculpture at its native ratio and extend only the outer scenery. */
+      background: none;
+      border-image: var(--login-art) 0 8% fill / 0 calc((100cqw - 84cqh * 1152 / 1366) / 2) stretch;
+    }
+  }
+}
+@media (max-width: 1023px) {
+  .account-entry--login {
+    --login-sheet-inset: clamp(16px, 5.2vw, 24px);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .login-artwork {
+    display: none;
+  }
+  .account-entry--login .account-panel {
+    align-items: center;
+    padding: 100px clamp(30px, 9.2vw, 46px) 76px;
+  }
+  .account-entry--login .login-card {
+    width: min(100%, 470px);
+  }
+  .account-entry--login .account-wordmark {
+    inset: 19px auto auto 19px;
+    max-width: calc(100% - 140px);
+    gap: 4px;
+    font-size: 20px;
+  }
+  .account-entry--login .account-wordmark img {
+    width: 38px;
+    height: 38px;
+  }
+  .account-entry--login .account-language {
+    inset: 16px 14px auto auto;
+    gap: 2px;
+  }
+  .account-entry--login .account-panel footer {
+    inset-block-end: max(16px, env(safe-area-inset-bottom));
+    font-size: 12px;
   }
 }

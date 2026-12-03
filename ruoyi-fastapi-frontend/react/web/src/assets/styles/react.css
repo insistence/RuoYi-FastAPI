@@ -187,11 +187,12 @@ select {
 .ruoyi-table-action-disabled > button {
   pointer-events: none;
 }
-.ruoyi-dialog-form .ant-form-item {
-  margin-bottom: 18px;
-}
 .ruoyi-dialog-form {
   display: flow-root;
+}
+/* A force-rendered modal can mount while Ant measures its extra content at zero height. */
+.ruoyi-dialog-form .ant-form-item-explain-connected:has(+ .ant-form-item-extra) {
+  min-height: var(--ant-form-item-margin-bottom);
 }
 .ruoyi-dialog-form .ant-form-item-label > label::after {
   display: none;
@@ -222,6 +223,12 @@ select {
     display: grid;
     grid-template-columns: subgrid;
     grid-column: 1 / -1;
+  }
+  /* Grid tracks cannot shrink below zero. Apply Ant's feedback offset to the content row. */
+  .ruoyi-dialog-form-auto-label
+    > .ant-form-item
+    > .ant-form-item-row:has(+ .ant-form-item-margin-offset) {
+    margin-bottom: calc(-1 * var(--ant-form-item-margin-bottom));
   }
 }
 .ant-modal:not(.ant-modal-confirm) {

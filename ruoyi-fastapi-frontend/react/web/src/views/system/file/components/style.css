@@ -18,7 +18,7 @@
 }
 .file-dialog .ant-form-item-extra {
   width: 100%;
-  margin-top: 4px;
+  padding-top: 4px;
   color: var(--ant-color-text-secondary);
   font-size: 12px;
   line-height: 20px;
@@ -224,9 +224,6 @@
 .file-dialog .ant-descriptions.ant-descriptions-bordered .ant-descriptions-row > th,
 .file-dialog .ant-descriptions.ant-descriptions-bordered .ant-descriptions-row > td {
   padding: var(--ui-cell-padding-y) var(--ui-action-padding-x);
-}
-.file-dialog .ant-form-item {
-  margin-bottom: 18px;
 }
 .file-dialog .ant-form-item-label > label {
   font-weight: 700;

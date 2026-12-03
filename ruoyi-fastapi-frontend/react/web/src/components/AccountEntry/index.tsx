@@ -7,13 +7,16 @@ import artwork from '@/assets/images/vben-authentication.svg'
 import { useI18n } from '@/i18n/adapter'
 import settings from '@/settings'
 import useSettingsStore from '@/store/modules/settings'
+import { changeTheme } from '@/utils/themeTransition'
 import './style.css'
 
 export default function AccountEntry({
+  login = false,
   heading,
   description,
   children,
 }: {
+  login?: boolean
   heading: string
   description: string
   children: ReactNode
@@ -24,7 +27,7 @@ export default function AccountEntry({
   const themeLabel = t(dark ? 'layout:switchToLightTheme' : 'layout:switchToDarkTheme')
 
   return (
-    <main className="account-entry login-page">
+    <main className={`account-entry login-page${login ? ' account-entry--login' : ''}`}>
       <div className="account-wordmark">
         <img
           src={logo}
@@ -32,22 +35,29 @@ export default function AccountEntry({
         />
         {settings.title}
       </div>
-      <aside
-        className="account-brand"
-        aria-label={t('auth:workspace.title')}
-      >
-        <div className="account-intro">
-          <img
-            className="account-art"
-            src={artwork}
-            alt=""
-            width="256"
-            height="256"
-          />
-          <h2>{t('auth:workspace.title')}</h2>
-          <p>{t('auth:workspace.description')}</p>
-        </div>
-      </aside>
+      {login ? (
+        <div
+          className="login-artwork"
+          aria-hidden="true"
+        />
+      ) : (
+        <aside
+          className="account-brand"
+          aria-label={t('auth:workspace.title')}
+        >
+          <div className="account-intro">
+            <img
+              className="account-art"
+              src={artwork}
+              alt=""
+              width="256"
+              height="256"
+            />
+            <h2>{t('auth:workspace.title')}</h2>
+            <p>{t('auth:workspace.description')}</p>
+          </div>
+        </aside>
+      )}
       <section
         className="account-panel"
         aria-labelledby="account-heading"
@@ -59,7 +69,7 @@ export default function AccountEntry({
               type="text"
               aria-label={themeLabel}
               icon={dark ? <SunOutlined /> : <MoonOutlined />}
-              onClick={() => update({ dark: !dark })}
+              onClick={(event) => changeTheme(event, dark, update)}
             />
           </Tooltip>
         </div>

@@ -1,14 +1,22 @@
 import type { CaptchaChallenge } from '@/types/api/login.types'
-import { getErrorMessage } from '@/utils/error'
 import { useLocalizedFormErrors } from '@/i18n/form'
 import { useI18n } from '@/i18n/adapter'
 import AccountEntry from '@/components/AccountEntry'
 import { useEffect, useState } from 'react'
-import { Alert, Button, Checkbox, Form, Input } from 'antd'
-import { ReloadOutlined } from '@ant-design/icons'
+import { Button, Checkbox, Form, Input } from 'antd'
+import {
+  EyeInvisibleOutlined,
+  EyeOutlined,
+  LockOutlined,
+  ReloadOutlined,
+  SafetyCertificateOutlined,
+  UserOutlined,
+} from '@ant-design/icons'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Cookies from 'js-cookie'
 import { getCodeImg } from '@/api/login'
+import { message } from '@/plugins/modal'
+import { getErrorMessage } from '@/utils/error'
 import { encrypt, decrypt } from '@/utils/jsencrypt'
 import useUserStore from '@/store/modules/user'
 import { getLoginRedirect } from '@/utils/router'
@@ -29,26 +37,30 @@ export default function Login() {
     registerEnabled: false,
   })
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
   const savedPassword = Cookies.get('password')
   const navigate = useNavigate()
   const [params] = useSearchParams()
   async function getCode() {
-    try {
-      setCaptcha(await getCodeImg())
-      form.setFieldValue('code', '')
-    } catch (error) {
-      setError(getErrorMessage(error))
-    }
+    // The request interceptor displays failures without displacing the form.
+    const challenge = await getCodeImg().catch(() => undefined)
+    if (!challenge) return
+    setCaptcha(challenge)
+    form.setFieldValue('code', '')
   }
   useEffect(() => {
     void getCode()
   }, [])
   async function handleLogin(values: LoginForm) {
     setLoading(true)
-    setError('')
     try {
       await useUserStore.getState().login({ ...values, uuid: captcha.uuid })
+    } catch {
+      if (captcha.captchaEnabled !== false) void getCode()
+      return
+    } finally {
+      setLoading(false)
+    }
+    try {
       if (values.rememberMe) {
         Cookies.set('username', values.username, { expires: 30 })
         const encrypted = encrypt(values.password)
@@ -62,27 +74,19 @@ export default function Login() {
         replace: true,
       })
     } catch (error) {
-      setError(getErrorMessage(error))
-      if (captcha.captchaEnabled !== false) void getCode()
-    } finally {
-      setLoading(false)
+      message.error(getErrorMessage(error) || t('common:requestFailed'))
     }
   }
   return (
     <AccountEntry
+      login
       heading={t('auth:login.heading')}
       description={t('auth:login.description')}
     >
-      {error && (
-        <Alert
-          type="error"
-          title={error}
-          showIcon
-        />
-      )}
       <Form
         form={form}
         layout="vertical"
+        requiredMark={false}
         initialValues={{
           username: Cookies.get('username') || '',
           password: savedPassword ? decrypt(savedPassword) || '' : '',
@@ -93,20 +97,25 @@ export default function Login() {
         <Form.Item
           name="username"
           label={t('auth:login.username')}
+          validateTrigger="onBlur"
           rules={[{ required: true, message: t('auth:login.usernameRequired') }]}
         >
           <Input
-            placeholder={t('auth:login.username')}
+            prefix={<UserOutlined aria-hidden="true" />}
+            placeholder={t('auth:login.usernamePlaceholder')}
             autoComplete="username"
           />
         </Form.Item>
         <Form.Item
           name="password"
           label={t('auth:login.password')}
+          validateTrigger="onBlur"
           rules={[{ required: true, message: t('auth:login.passwordRequired') }]}
         >
           <Input.Password
-            placeholder={t('auth:login.password')}
+            prefix={<LockOutlined aria-hidden="true" />}
+            iconRender={(visible) => (visible ? <EyeInvisibleOutlined /> : <EyeOutlined />)}
+            placeholder={t('auth:login.passwordPlaceholder')}
             autoComplete="current-password"
           />
         </Form.Item>
@@ -118,7 +127,8 @@ export default function Login() {
               rules={[{ required: true, message: t('auth:login.codeRequired') }]}
             >
               <Input
-                placeholder={t('auth:login.code')}
+                prefix={<SafetyCertificateOutlined aria-hidden="true" />}
+                placeholder={t('auth:login.codeRequired')}
                 maxLength={8}
                 autoComplete="off"
               />
@@ -148,6 +158,7 @@ export default function Login() {
         </Form.Item>
         <Form.Item className="login-submit">
           <Button
+            autoInsertSpace={false}
             block
             type="primary"
             htmlType="submit"

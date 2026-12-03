@@ -112,9 +112,9 @@
   font-size: 13px;
 }
 .oauth-dialog .ant-form-item-extra {
-  margin-top: 5px;
+  padding-top: 5px;
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 20px;
 }
 .oauth-dialog .ant-checkbox-group {
   display: flex;
@@ -613,9 +613,6 @@
   background: var(--ui-table-head);
   color: var(--ant-color-text);
 }
-.oauth-access-policy-editor .ant-form-item {
-  margin-bottom: 18px;
-}
 .oauth-access-policy-editor .ant-form-item-label > label {
   font-weight: 600;
 }
@@ -786,9 +783,6 @@
   color: var(--ant-color-text);
   font-size: 13px;
   line-height: 1.6;
-}
-.oauth-impact-dialog .ant-form-item {
-  margin-bottom: 0;
 }
 .oauth-impact-dialog .ant-form-item-label > label {
   color: var(--ant-color-text-heading);

@@ -1,4 +1,10 @@
+from __future__ import annotations
+
 import re
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from playwright.async_api import Locator
 
 
 def button_name(label: str) -> re.Pattern[str]:
@@ -10,3 +16,11 @@ def button_name(label: str) -> re.Pattern[str]:
     """
     text = r'\s*'.join(re.escape(character) for character in label)
     return re.compile(rf'{text}\s*$')
+
+
+async def form_layout(form: Locator, submit: Locator) -> tuple[float, float]:
+    """读取可见表单的高度和提交按钮的纵坐标。"""
+    form_box = await form.bounding_box()
+    submit_box = await submit.bounding_box()
+    assert form_box and submit_box
+    return form_box['height'], submit_box['y']

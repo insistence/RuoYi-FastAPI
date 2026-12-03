@@ -62,11 +62,8 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.plugin-config-form .ant-form-item {
-  margin-bottom: 18px;
-}
 .plugin-config-form .ant-form-item-extra {
-  margin-top: 4px;
+  padding-top: 4px;
   font-size: 12px;
   line-height: 18px;
 }
