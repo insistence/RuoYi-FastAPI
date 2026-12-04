@@ -11,37 +11,168 @@
   <title>%VITE_APP_TITLE%</title>
   <!--[if lt IE 11]><script>window.location.href='/html/ie.html';</script><![endif]-->
   <style>
-    html, body, #app { height: 100%; margin: 0; }
-    #loader-wrapper {
-      height: 100%;
+    .system-loading {
+      --loading-accent: var(--ui-accent, #2563eb);
+      --loading-glass: var(--ui-solid, #fff);
+      position: fixed;
+      inset: 0;
+      z-index: 2147483647;
       display: grid;
       place-content: center;
       justify-items: center;
-      gap: 16px;
-      background: var(--ui-canvas-base, #e7e7e7);
-      color: var(--ui-text-muted, #565656);
-      font: 14px/1.5 'Segoe UI', 'Microsoft YaHei', sans-serif;
+      gap: 12px;
+      padding: 16px;
+      box-sizing: border-box;
+      background-color: var(--ui-canvas-base, #eef7ff);
+      background-image: radial-gradient(ellipse at center, var(--loading-glass), transparent 68%);
+      color: var(--ui-text-muted, #435979);
     }
-    #loader {
-      width: 28px;
-      height: 28px;
-      border: 3px solid var(--ui-divider, #d3d3d3);
-      border-top-color: var(--bootstrap-accent, var(--ui-accent, #2563eb));
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
+
+    html.dark .system-loading {
+      --loading-accent: var(--ui-accent, #86a6ff);
+      --loading-glass: var(--ui-solid, #262625);
+      background-color: var(--ui-canvas-base, #181818);
+      color: var(--ui-text-muted, #c7c6c4);
     }
-    @keyframes spin { to { transform: rotate(1turn); } }
+
+    .system-loading-scene {
+      position: relative;
+      width: 180px;
+      height: 140px;
+      color: var(--loading-accent);
+      background: radial-gradient(
+        ellipse 66px 11px at 50% 86%,
+        color-mix(in srgb, currentColor 22%, transparent),
+        transparent
+      );
+    }
+
+    .system-loading--bootstrap .system-loading-scene {
+      color: var(--bootstrap-accent, var(--loading-accent));
+    }
+
+    .system-loading-sheet {
+      --rest: 22px;
+      --lift: 2px;
+      --face: 78%;
+      position: absolute;
+      left: 40px;
+      top: 26px;
+      width: 100px;
+      height: 82px;
+      box-sizing: border-box;
+      border: 1px solid color-mix(in srgb, currentColor 45%, var(--loading-glass));
+      border-radius: 14px;
+      background: linear-gradient(
+        135deg,
+        color-mix(in srgb, currentColor var(--face), var(--loading-glass)),
+        color-mix(in srgb, currentColor var(--face), transparent)
+      );
+      box-shadow:
+        inset 0 1px 1px rgb(255 255 255 / 72%),
+        0 3px 0 color-mix(in srgb, currentColor 64%, var(--loading-glass));
+      transform: translateY(var(--rest)) rotateX(55deg) rotateZ(-36deg);
+      animation: system-loading-lift 2.8s ease-in-out -1s infinite;
+    }
+
+    .system-loading-sheet:nth-child(2) {
+      --rest: 7px;
+      --lift: 8px;
+      --face: 44%;
+      animation-delay: -0.8s;
+    }
+
+    .system-loading-sheet:last-child {
+      --rest: -8px;
+      --lift: 14px;
+      --face: 12%;
+      animation-delay: -0.6s;
+      overflow: hidden;
+    }
+
+    .system-loading-sheet:last-child::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 55%), transparent 65%);
+      transform: translateX(-110%);
+      animation: system-loading-glint 2.8s ease-in-out -0.6s infinite;
+    }
+
+    .system-loading-sheet:last-child::after {
+      content: '';
+      position: absolute;
+      inset: 14px;
+      border: 1px solid currentColor;
+      border-radius: 5px;
+      opacity: 0.76;
+      background:
+        linear-gradient(currentColor 0 0) left top / 100% 6px,
+        linear-gradient(currentColor 0 0) 7px 13px / 12px 32px,
+        linear-gradient(currentColor 0 0) 26px 14px / 29px 3px,
+        linear-gradient(currentColor 0 0) 26px 23px / 21px 3px,
+        linear-gradient(currentColor 0 0) 26px 32px / 31px 3px;
+      background-repeat: no-repeat;
+    }
+
+    .system-loading-title {
+      margin: 0;
+      max-width: 32ch;
+      text-align: center;
+      overflow-wrap: anywhere;
+      font:
+        500 14px/1.6 'Segoe UI',
+        'Microsoft YaHei',
+        sans-serif;
+    }
+
+    @keyframes system-loading-lift {
+      0%,
+      18%,
+      100% {
+        transform: translateY(var(--rest)) rotateX(55deg) rotateZ(-36deg);
+      }
+      58% {
+        transform: translateY(calc(var(--rest) - var(--lift))) rotateX(55deg) rotateZ(-36deg);
+      }
+    }
+
+    @keyframes system-loading-glint {
+      0%,
+      24% {
+        transform: translateX(-110%);
+      }
+      72%,
+      100% {
+        transform: translateX(110%);
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
-      #loader { animation: none; }
+      .system-loading-sheet,
+      .system-loading-sheet:last-child::before {
+        animation: none;
+      }
+    }
+
+    @media (forced-colors: active) {
+      .system-loading-sheet {
+        background: Canvas;
+        border-color: CanvasText;
+      }
     }
   </style>
 </head>
 
 <body>
   <div id="app">
-    <div id="loader-wrapper">
-      <div id="loader"></div>
-      <div id="bootstrap-loading-text" class="load_title" role="status" data-storage-key="ruoyi-vue3-web:%VITE_APP_BASE_API%:bootstrap-loading">正在加载系统资源，请耐心等待</div>
+    <div id="loader-wrapper" class="system-loading system-loading--bootstrap" role="status">
+      <div class="system-loading-scene" aria-hidden="true">
+        <span class="system-loading-sheet"></span>
+        <span class="system-loading-sheet"></span>
+        <span class="system-loading-sheet"></span>
+      </div>
+      <p id="bootstrap-loading-text" class="system-loading-title" data-storage-key="ruoyi-vue3-web:%VITE_APP_BASE_API%:bootstrap-loading">正在加载系统资源，请耐心等待</p>
     </div>
   </div>
   <script src="%BASE_URL%bootstrap-loading.js"></script>

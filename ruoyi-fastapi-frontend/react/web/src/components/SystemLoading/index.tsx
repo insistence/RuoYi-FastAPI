@@ -30,9 +30,13 @@ export default function SystemLoading() {
       aria-live="polite"
     >
       <div
-        className="system-loading-spinner"
+        className="system-loading-scene"
         aria-hidden="true"
-      />
+      >
+        <span className="system-loading-sheet" />
+        <span className="system-loading-sheet" />
+        <span className="system-loading-sheet" />
+      </div>
       <p className="system-loading-title">{t('common:loadingSystemResourcesPleaseWait')}</p>
     </div>
   )
