@@ -119,16 +119,6 @@ const themeLabel = computed(() =>
 .account-content :deep(.el-alert) {
   margin-bottom: 20px;
 }
-.account-content :deep(.el-input) {
-  --el-input-bg-color: var(--ui-control-bg);
-  --el-input-border-color: var(--ui-control-border);
-  --el-input-hover-border-color: var(--ui-accent-hover);
-  --el-input-focus-border-color: var(--ui-accent);
-  --el-input-text-color: var(--ui-input-text);
-}
-.account-content :deep(.el-input__inner::placeholder) {
-  color: var(--ui-placeholder);
-}
 .account-content :deep(.el-form-item__error) {
   position: static;
   width: 100%;

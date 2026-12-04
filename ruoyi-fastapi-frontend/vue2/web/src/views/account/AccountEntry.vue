@@ -126,14 +126,6 @@ export default defineComponent({
 .account-content :deep(.el-alert) {
   margin-bottom: 20px;
 }
-.account-content :deep(.el-input__inner) {
-  background: var(--ui-control-bg);
-  border-color: var(--ui-control-border);
-  color: var(--ui-input-text);
-}
-.account-content :deep(.el-input__inner::placeholder) {
-  color: var(--ui-placeholder);
-}
 .account-content :deep(.el-form-item__error) {
   position: static;
   width: 100%;
@@ -366,21 +358,15 @@ html.dark .account-entry .account-panel::before {
   border-radius: 8px;
   font-size: var(--login-font-size);
 }
+.account-entry :deep(.el-input) {
+  --ui-control-bg: var(--login-field-fill);
+  --ui-control-border: var(--login-control-border);
+}
 .account-entry :deep(.el-input:not(.is-disabled) .el-input__inner) {
-  background-color: var(--login-field-fill);
   background-image: var(--login-field-sheen);
+}
+.account-entry :deep(.el-input:not(.is-disabled) .el-input__inner:not(:focus)) {
   box-shadow: var(--login-field-shadow);
-  border-color: var(--login-control-border);
-}
-.account-entry :deep(.el-input:not(.is-disabled) .el-input__inner:hover) {
-  border-color: var(--ui-accent-hover);
-}
-.account-entry :deep(.el-input:not(.is-disabled) .el-input__inner:focus) {
-  border-color: var(--ui-accent);
-  box-shadow: none;
-}
-.account-entry :deep(.el-form-item.is-error .el-input .el-input__inner) {
-  border-color: var(--ui-danger);
 }
 .account-entry :deep(.el-input--suffix .el-input__inner) {
   padding-inline-end: 52px;

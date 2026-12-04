@@ -418,18 +418,19 @@ select {
   background: var(--ui-surface-raised);
   border-color: var(--ui-glass-edge);
 }
-:is(.ant-input-outlined, .ant-picker-outlined, .ant-input-number-outlined):not(
-  :disabled,
-  .ant-input-disabled,
-  .ant-input-affix-wrapper-disabled,
-  .ant-picker-disabled,
-  .ant-input-number-disabled
-) {
-  background-color: var(--ui-control-bg);
+.ant-input-outlined,
+.ant-picker-outlined,
+.ant-input-number-outlined {
+  --ant-color-bg-container: var(--ui-control-bg);
 }
-:where(button, a, [role='button'], [tabindex='0']):focus-visible {
+:where(button, a, [role='button'], [tabindex='0']:not(input, textarea, select)):focus-visible {
   outline: 2px solid var(--ui-focus-ring);
   outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  :is(input, textarea, select):focus-visible {
+    outline: 2px solid Highlight !important;
+  }
 }
 .ant-descriptions-bordered .ant-descriptions-item-label,
 .ant-descriptions-bordered .ant-descriptions-item-content {

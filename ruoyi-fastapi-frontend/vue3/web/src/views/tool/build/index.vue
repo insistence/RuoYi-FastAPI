@@ -692,10 +692,6 @@ $lighterBlue: #409eff;
               & > .component-name {
                 color: $lighterBlue;
               }
-
-              .el-input__wrapper {
-                box-shadow: 0 0 0 1px var(--el-input-hover-border-color) inset;
-              }
             }
 
             .el-form-item {

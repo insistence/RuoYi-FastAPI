@@ -22,6 +22,12 @@ const componentMetrics = {
   large: { controlHeight: 40, fontSize: 16, tagHeight: 28, tagFontSize: 14 },
 }
 
+const inputTheme = {
+  inputFontSizeSM: 12,
+  hoverBg: 'var(--ant-color-bg-container)',
+  activeBg: 'var(--ant-color-bg-container)',
+}
+
 function Content() {
   const feedback = AntApp.useApp()
   useEffect(() => {
@@ -102,9 +108,9 @@ export default function App() {
           },
           Pagination: { itemSize: controlHeight },
           Form: { labelFontSize: fontSize },
-          Input: { inputFontSizeSM: 12 },
-          InputNumber: { inputFontSizeSM: 12 },
-          DatePicker: { inputFontSizeSM: 12 },
+          Input: inputTheme,
+          InputNumber: inputTheme,
+          DatePicker: inputTheme,
           Checkbox: { controlInteractiveSize: fontSize + 2, fontSize },
           Radio: { radioSize: fontSize + 2, dotSize: fontSize - 8, fontSize },
           Switch: { fontSize },

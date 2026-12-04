@@ -25,7 +25,6 @@ html.dark {
   --el-border-color: var(--ui-control-border);
   --el-border-color-light: var(--ui-divider);
   --el-border-color-lighter: var(--ui-divider);
-  --el-border-color-hover: var(--ui-text-muted);
   --el-fill-color: var(--ui-control-hover);
   --el-fill-color-light: var(--ui-table-head);
   --el-fill-color-lighter: var(--ui-control-hover);
@@ -59,6 +58,10 @@ html.dark {
     }
     --el-color-#{$kind}-dark-2: color-mix(in srgb, var(--ui-#{$role}) 80%, var(--ui-text));
   }
+}
+
+:where(.el-input, .el-textarea, .el-select, .el-date-editor, .el-input-tag) {
+  --el-border-color-hover: color-mix(in srgb, var(--el-color-primary) 70%, var(--el-border-color));
 }
 
 .el-loading-mask:not(.is-fullscreen) {
@@ -101,13 +104,6 @@ html.dark {
   ) {
   --el-button-text-color: var(--ui-on-status);
   --el-button-hover-text-color: var(--ui-on-status);
-}
-.el-input,
-.el-textarea,
-.el-select {
-  --el-input-bg-color: var(--ui-control-bg);
-  --el-input-hover-border-color: var(--ui-text-muted);
-  --el-input-focus-border-color: var(--ui-accent);
 }
 
 body {
@@ -156,9 +152,15 @@ a:hover {
   text-decoration: none;
 }
 
-:focus-visible {
-  outline: 2px solid var(--el-color-primary);
+:where(button, a, [role='button'], [tabindex='0']:not(input, textarea, select)):focus-visible {
+  outline: 2px solid var(--ui-focus-ring);
   outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  :is(input, textarea, select):focus-visible {
+    outline: 2px solid Highlight !important;
+  }
 }
 
 .fr {

@@ -14,16 +14,6 @@
   background: var(--ui-accent-soft);
   border-color: var(--ui-control-border);
 }
-.login-card .ant-input-outlined {
-  --ant-input-hover-border-color: var(--ui-accent-hover);
-}
-.login-card .ant-input,
-.login-card .ant-input-affix-wrapper {
-  --ant-color-text: var(--ui-input-text);
-}
-.login-card .ant-input::placeholder {
-  color: var(--ui-placeholder);
-}
 .login-card .ant-checkbox {
   --ant-color-primary: var(--ui-accent);
   --ant-color-primary-hover: var(--ui-accent-hover);
@@ -281,9 +271,8 @@ html.dark .account-entry .account-panel::before {
 .account-entry .ant-input-affix-wrapper {
   --ant-color-border: var(--login-control-border);
   --ant-color-bg-container: var(--login-field-fill);
-  --ant-input-hover-bg: var(--login-field-fill);
-  --ant-input-active-bg: var(--login-field-fill);
-  background-image: var(--login-field-sheen);
+  /* Ant's validation styles reset the background shorthand. Keep the glass highlight. */
+  background-image: var(--login-field-sheen) !important;
   padding-inline: var(--login-field-padding);
 }
 .account-entry .ant-input-affix-wrapper:not(:focus-within) {

@@ -17,9 +17,14 @@ body {
   background: var(--ui-canvas-base);
   color: var(--ui-text);
 }
-body :focus-visible {
+:where(button, a, [role='button'], [tabindex='0']:not(input, textarea, select)):focus-visible {
   outline: 2px solid var(--ui-focus-ring);
   outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  :is(input, textarea, select):focus-visible {
+    outline: 2px solid Highlight !important;
+  }
 }
 .el-card,
 .el-dialog,
@@ -106,9 +111,6 @@ body :focus-visible {
 .link-type:focus {
   color: var(--ui-accent-ink);
 }
-.el-input__inner,
-.el-textarea__inner,
-.el-range-input,
 .el-input-group__append,
 .el-input-group__prepend,
 .el-input-number__increase,
@@ -120,16 +122,6 @@ body :focus-visible {
   border-color: var(--ui-control-border);
   color: var(--ui-input-text);
 }
-.el-input__inner,
-.el-textarea__inner {
-  border-radius: var(--ui-radius-control);
-  &::placeholder {
-    color: var(--ui-placeholder);
-  }
-  &:focus {
-    border-color: var(--ui-accent);
-  }
-}
 .el-date-editor .el-range-input {
   background: transparent;
   color: var(--ui-input-text);
@@ -137,8 +129,22 @@ body :focus-visible {
 .el-date-editor .el-range-separator {
   color: var(--ui-text-muted);
 }
-.el-input.is-disabled .el-input__inner,
-.el-textarea.is-disabled .el-textarea__inner,
+// Element UI uses its compile-time primary and danger colors directly for these states.
+.el-range-editor.is-active,
+.el-range-editor.is-active:hover {
+  border-color: var(--ui-accent);
+}
+.el-form-item.is-error {
+  :is(.el-input__inner, .el-textarea__inner):not(
+    .el-input-group__append *,
+    .el-input-group__prepend *
+  ) {
+    border-color: var(--ui-danger);
+  }
+  .el-form-item__error {
+    color: var(--ui-danger);
+  }
+}
 .el-button.is-disabled,
 .el-button.is-disabled:hover,
 .el-button.is-disabled:focus {
