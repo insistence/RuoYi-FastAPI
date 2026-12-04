@@ -38,6 +38,8 @@
         effect="dark"
         :content="$t('components:columnVisibility')"
         placement="top"
+        strategy="fixed"
+        :disabled="columnMenuOpen"
         v-if="Object.keys(columns).length > 0"
       >
         <el-button
@@ -48,8 +50,13 @@
           v-if="showColumnsType == 'transfer'"
         />
         <el-dropdown
+          ref="columnMenu"
           trigger="click"
+          placement="bottom-end"
+          :popper-options="columnMenuOptions"
+          :max-height="columnMenuHeight"
           :hide-on-click="false"
+          @visible-change="columnMenuOpen = $event"
           v-if="showColumnsType == 'checkbox'"
         >
           <el-button
@@ -104,6 +111,8 @@
 </template>
 
 <script lang="ts" setup>
+import { useEventListener } from '@vueuse/core'
+import type { DropdownInstance, PopperCoreConfigProps } from 'element-plus'
 import type { CSSProperties, PropType } from 'vue'
 import { t } from '@/i18n/adapter'
 import cache from '@/plugins/cache'
@@ -145,6 +154,33 @@ const props = defineProps({
 
 const emits = defineEmits<{ 'update:showSearch': [visible: boolean]; queryTable: [] }>()
 const columnEntries = computed(() => Object.entries(props.columns))
+const columnMenu = ref<DropdownInstance>()
+const columnMenuOpen = ref(false)
+const columnMenuHeight = ref<number>()
+useEventListener(
+  () => (columnMenuOpen.value ? window : null),
+  'resize',
+  () => columnMenu.value?.handleClose()
+)
+const columnMenuOptions: PopperCoreConfigProps['popperOptions'] = {
+  strategy: 'fixed',
+  modifiers: [
+    { name: 'flip', options: { fallbackPlacements: ['top-end'] } },
+    { name: 'preventOverflow', options: { padding: 8 } },
+    {
+      name: 'sizeColumnMenu',
+      enabled: true,
+      phase: 'beforeWrite',
+      fn({ state }) {
+        const { top, bottom } = state.elements.reference.getBoundingClientRect()
+        const viewportHeight = document.documentElement.clientHeight
+        const available = Math.min(viewportHeight, Math.max(top, viewportHeight - bottom))
+        // 给弹层箭头和视口边缘留出空间，较长的列清单在菜单内滚动。
+        columnMenuHeight.value = Math.max(0, Math.floor(available) - 24)
+      },
+    },
+  ],
+}
 
 // 显隐数据
 const value = ref<(number | string)[]>([])

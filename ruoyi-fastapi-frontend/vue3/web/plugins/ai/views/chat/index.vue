@@ -1293,8 +1293,9 @@ onMounted(() => {
         }
       }
 
-      :deep(.el-textarea__inner) {
+      :deep(textarea.el-textarea__inner) {
         border: none;
+        outline: none;
         box-shadow: none;
         padding: 0;
         resize: none;
