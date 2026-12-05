@@ -45,6 +45,7 @@ function validateTask(data) {
 /**
  * 本地内存 API：使用与生产接口一致的分页、筛选、详情和写入契约。
  * 只供 dev.html 使用；重载整个页面会重置数据，不请求真实服务、不保存凭据。
+ * @param {{ getDelay?: () => number, shouldFail?: () => boolean, getCanWrite?: () => boolean }} [options]
  */
 export function createMockTaskApi({
   getDelay = () => 300,

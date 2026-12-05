@@ -117,15 +117,20 @@ def test_plugin_runtime_test_plugin_runs_pytest_target(tmp_path: Path) -> None:
 
 
 def test_plugin_runtime_test_plugin_runs_backend_and_frontend_targets(tmp_path: Path) -> None:
-    """校验插件测试命令会聚合执行后端 pytest 和前端 node 测试。"""
+    """校验插件测试命令会聚合执行后端 pytest 和宿主安装的 Vitest。"""
     project_root = tmp_path / 'project'
     backend_root = project_root / 'ruoyi-fastapi-backend'
     frontend_root = project_root / 'ruoyi-fastapi-frontend' / 'vue3' / 'web'
     backend_test_root = backend_root / 'tests' / 'plugins' / 'demo'
-    frontend_test_file = frontend_root / 'tests' / 'plugins' / 'demo' / 'pluginView.test.js'
+    frontend_test_file = frontend_root / 'tests' / 'plugins' / 'demo' / 'views' / 'pluginView.test.tsx'
     backend_test_root.mkdir(parents=True)
     frontend_test_file.parent.mkdir(parents=True)
-    frontend_test_file.write_text("console.log('ok')\n", encoding='utf-8')
+    frontend_test_file.write_text(
+        "import { expect, test } from 'vitest'\ntest('demo', () => expect(true).toBe(true))\n", encoding='utf-8'
+    )
+    vitest = frontend_root / 'node_modules/vitest/vitest.mjs'
+    vitest.parent.mkdir(parents=True)
+    vitest.touch()
     gateway = FakePluginRuntimeGateway()
 
     result = build_runtime_with_gateway(backend_root, gateway).test_plugin('demo')
@@ -138,7 +143,7 @@ def test_plugin_runtime_test_plugin_runs_backend_and_frontend_targets(tmp_path: 
     assert [item['kind'] for item in result['results']] == ['backend', 'frontend']
     assert gateway.commands[0][0] == [sys.executable, '-m', 'pytest', str(backend_test_root)]
     assert gateway.commands[0][1] == str(backend_root)
-    assert gateway.commands[1][0] == ['node', str(frontend_test_file)]
+    assert gateway.commands[1][0] == ['node', str(vitest), 'run', str(frontend_test_file)]
     assert gateway.commands[1][1] == str(frontend_root)
 
 

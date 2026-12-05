@@ -12,6 +12,9 @@
 
 ```bash
 pnpm --dir plugins/examples/python/bundle_demo/web install --frozen-lockfile
+pnpm --dir plugins/examples/python/bundle_demo/web run lint
+pnpm --dir plugins/examples/python/bundle_demo/web run typecheck:tests
+pnpm --dir plugins/examples/python/bundle_demo/web test
 pnpm --dir plugins/examples/python/bundle_demo/web run build
 ```
 

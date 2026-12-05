@@ -102,8 +102,8 @@ def test_mobile_change_does_not_build_other_projects_or_web_e2e(framework: str) 
 @pytest.mark.parametrize(
     'path',
     [
-        'ruoyi-fastapi-test/frontend/mobile-harness.mjs',
-        'ruoyi-fastapi-test/frontend/mobile-behavior.mjs',
+        'ruoyi-fastapi-test/frontend/mobile-harness.mts',
+        'ruoyi-fastapi-test/frontend/mobile-behavior.mts',
     ],
 )
 def test_shared_mobile_harness_runs_all_mobile_projects(path: str) -> None:
@@ -118,6 +118,18 @@ def test_shared_mobile_harness_runs_all_mobile_projects(path: str) -> None:
         ]
     }
     assert not plan['required']['e2e']
+
+
+@pytest.mark.parametrize(
+    ('filename', 'targets'),
+    [('request-repeat-submit.mts', ['web']), ('logout-behavior.mts', ['web', 'mobile'])],
+)
+def test_shared_web_and_logout_suites_select_their_consumers(filename: str, targets: list[str]) -> None:
+    """共享 Vitest 用例变更触发引用这些用例的工程。"""
+    plan = ci.build_plan([f'ruoyi-fastapi-test/frontend/{filename}'])
+    assert {(row['framework'], row['target']) for row in plan['frontend_matrix']['include']} == {
+        (framework, target) for framework in ci.FRAMEWORKS for target in targets
+    }
 
 
 @pytest.mark.parametrize('framework', ci.FRAMEWORKS)

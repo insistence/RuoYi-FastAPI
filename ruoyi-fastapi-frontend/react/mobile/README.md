@@ -94,15 +94,21 @@ CI 为两种 bundle 命令追加 `--reset-cache`，分别从干净的 Metro 缓�
 ```sh
 pnpm test
 pnpm test:unit
+pnpm test:vitest
+pnpm test:watch
 pnpm test:contract
 pnpm check:platforms h5 weapp alipay swan tt qq jd kwai lark xhs harmony-hybrid
 pnpm format
 pnpm format:check
+pnpm lint
+pnpm lint:fix
 pnpm generate:icons
 node scripts/pack-timezones.cjs
 ```
 
-`pnpm test` 先执行裁剪、原生样式、路由参数、传输加密和时区数据单元测试，再执行时间契约及缺少原生 Intl 时的兼容测试。CI 在 UTC、Asia/Shanghai、America/New_York 三个宿主时区重复执行 `test:contract`。
+`pnpm test` 使用 Vitest 运行裁剪、原生样式、路由参数、传输加密、会话、国际化及时区测试。时间契约覆盖缺少原生 Intl 的运行时。CI 在 UTC 运行完整套件，再在 Asia/Shanghai 和 America/New_York 运行 `test:contract`。
+
+在 `tests` 下添加 `*.test.ts` 或 `*.test.tsx` 即可加入 Vitest 套件。`pnpm typecheck:tests` 检查测试代码的类型。`pnpm test:vitest` 运行一次，`pnpm test:watch` 在开发时监听文件变化。
 
 PR 中验证 H5/微信构建、H5 登录与资料页，以及 Android/iOS JS bundle。完整 CI 模式增加表中其他已支持的小程序和鸿蒙目标。依赖按本工程声明的 pnpm 版本安装，使用 `--frozen-lockfile`；平台构建日志和浏览器失败诊断保存在 Actions artifact。流程与本地复现方式见[CI 说明](../../../ruoyi-fastapi-test/README.md#ci-分类与触发)。
 

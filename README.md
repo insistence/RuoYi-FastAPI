@@ -216,6 +216,10 @@ RuoYi-FastAPI/
 └── ruoyi-fastapi-test/          # 端到端与跨工程契约测试
 ```
 
+### 前端检查与测试
+
+进入任一前端工程目录，运行 `pnpm install --frozen-lockfile` 安装依赖。`pnpm lint` 按当前框架的规则检查代码，`pnpm typecheck:tests` 检查测试的 TypeScript 类型，`pnpm test` 单次运行全部 Vitest 用例，`pnpm test:watch` 在开发时监听变化。[前端测试说明](./ruoyi-fastapi-test/README.md)
+
 ### 国际化词库
 
 六个前端各自在 `src/i18n/locales/<语言>/<命名空间>.json` 维护页面文案。同一功能的中英文使用相同的语义 key，并保留各语言需要的复数形式。新增词条时，按使用它的功能选择文件。

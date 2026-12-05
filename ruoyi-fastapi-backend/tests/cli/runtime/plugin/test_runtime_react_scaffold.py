@@ -18,7 +18,7 @@ REACT_ROOT = BACKEND_ROOT.parent / 'ruoyi-fastapi-frontend' / 'react' / 'web'
 def test_react_scaffold_generates_checkable_files_and_route_test(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, template: str, selection: str
 ) -> None:
-    """生成实际插件并通过后端检查，Node 执行生成的路由测试。"""
+    """生成实际插件并通过后端检查，在已安装 Web 依赖时用 Vitest 执行路由测试。"""
     backend = tmp_path / 'backend'
     container = tmp_path / 'ruoyi-fastapi-frontend'
     frontend = tmp_path / 'host' if selection == 'package' else container / 'react' / 'web'
@@ -71,9 +71,10 @@ def test_react_scaffold_generates_checkable_files_and_route_test(
     assert before == {path: path.read_bytes() for path in frontend.rglob('*') if path.is_file()}
 
     node = shutil.which('node')
-    if node:
+    vitest = REACT_ROOT / 'node_modules/vitest/vitest.mjs'
+    if node and vitest.is_file():
         result = subprocess.run(
-            [node, '--test', str(frontend / 'tests/plugins/react_demo/pluginView.test.js')],
+            [node, str(vitest), 'run', 'tests/plugins/react_demo/pluginView.test.ts'],
             cwd=frontend,
             capture_output=True,
             text=True,

@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node", "react"],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "vitest": ["./node_modules/vitest"]
+    }
+  },
+  "include": ["tests/**/*.ts", "tests/**/*.tsx", "src/**/*.d.ts"]
+}

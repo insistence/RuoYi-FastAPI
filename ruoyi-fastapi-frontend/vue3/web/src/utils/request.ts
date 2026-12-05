@@ -123,7 +123,7 @@ service.interceptors.request.use(
     return config
   },
   (error: unknown) => {
-    console.log(error)
+    console.error(error)
     return Promise.reject(error)
   }
 )
@@ -206,7 +206,7 @@ service.interceptors.response.use(
       resetTransportRequestConfig(config)
       return service.request(config)
     }
-    console.log('err' + error)
+    console.error(error)
     const response = axiosError?.response
     const responseStatus = response?.status
     const responseCode = response?.data?.code

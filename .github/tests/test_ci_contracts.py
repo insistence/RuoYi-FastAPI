@@ -65,14 +65,25 @@ def test_frontend_ci_commands_exist_in_every_project(framework: str, target: str
     """矩阵中的工程必须实际提供工作流调用的测试和构建命令。"""
     directory = ROOT / 'ruoyi-fastapi-frontend' / framework / target
     package = json.loads((directory / 'package.json').read_text(encoding='utf-8'))
-    required = {'test:unit', 'test:contract'}
+    required = {'lint', 'typecheck:tests', 'test:unit', 'test:vitest', 'test:contract'}
     required.update({'build:prod', 'build:docker'} if target == 'web' else {'build:h5', 'build:mp-weixin'})
     assert package['packageManager'] == 'pnpm@11.28.6'
     assert (directory / 'pnpm-workspace.yaml').is_file()
     assert (directory / 'pnpm-lock.yaml').is_file()
+    assert (directory / 'eslint.config.mjs').is_file()
     if framework == 'react' and target == 'mobile':
         required.update({'check:platforms', 'build:rn:android', 'build:rn:ios'})
     assert required <= package['scripts'].keys()
+
+
+@pytest.mark.parametrize('framework', ['vue2', 'vue3', 'react'])
+@pytest.mark.parametrize('target', ['web', 'mobile'])
+def test_frontend_suites_follow_vitest_typescript_naming(framework: str, target: str) -> None:
+    """所有前端测试套件均使用 Vitest 的 TypeScript 测试文件名。"""
+    directory = ROOT / 'ruoyi-fastapi-frontend' / framework / target / 'tests'
+    suites = [path for path in directory.rglob('*') if '.test.' in path.name or '.spec.' in path.name]
+    assert suites
+    assert [path for path in suites if not path.name.endswith(('.test.ts', '.test.tsx'))] == []
 
 
 @pytest.mark.parametrize('framework', ['vue2', 'vue3'])

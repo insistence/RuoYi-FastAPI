@@ -49,6 +49,10 @@ jobs:
             ${{ runner.os }}-node${{ matrix.node }}-${{ matrix.project.framework }}-${{ matrix.project.target }}-
       - name: Install dependencies from the committed lockfile
         run: pnpm install --frozen-lockfile
+      - name: Lint frontend source and tests
+        run: pnpm run lint
+      - name: Type-check Vitest suites and test helpers
+        run: pnpm run typecheck:tests
       - name: Record resolved dependency versions
         run: |
           mkdir -p test-results
@@ -56,20 +60,15 @@ jobs:
           if ! pnpm list --depth Infinity --json > test-results/dependency-tree.json; then
             echo "Dependency tree includes peer diagnostics; inspect dependency-tree.json." >&2
           fi
-      - name: Verify independent locale resources and runtime contracts
+      - name: Verify independent locale resources
+        run: pnpm run i18n:check > test-results/i18n.json.log
+      - name: Run the full Vitest suite in UTC
+        run: TZ=UTC pnpm run test:vitest
+      - name: Verify time contracts in Shanghai and New York
         run: |
-          pnpm run i18n:check > test-results/i18n.json.log
-          pnpm run test:i18n
-      - name: Run unit and component behavior tests
-        run: pnpm run test:unit
-      - name: Verify time contracts in three host timezones
-        run: |
-          for zone in UTC Asia/Shanghai America/New_York; do
+          for zone in Asia/Shanghai America/New_York; do
             TZ="$zone" pnpm run test:contract
           done
-      - name: Verify Vue 2 Mobile Intl polyfills and development templates
-        if: matrix.project.framework == 'vue2' && matrix.project.target == 'mobile'
-        run: pnpm run test:bundle
       - name: Build Web production and Docker targets
         if: matrix.project.target == 'web'
         run: |

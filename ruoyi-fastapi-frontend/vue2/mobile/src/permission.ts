@@ -38,7 +38,7 @@ list.forEach((item) => {
       }
     },
     fail(err: unknown) {
-      console.log(err)
+      console.error(err)
     },
   })
 })
