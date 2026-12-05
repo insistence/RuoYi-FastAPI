@@ -564,8 +564,7 @@
                 <span class="plugin-audit-maintenance-title">{{
                   $t('pluginAdmin:messages.auditRetentionPolicy')
                 }}</span>
-                <el-tag
-                  type="info"
+                <el-tag type="info"
                   >{{ $t('layout:size.default') }} {{ operationLogRetentionDefaultDays }}
                   {{ $t('pluginAdmin:messages.days') }}</el-tag
                 >

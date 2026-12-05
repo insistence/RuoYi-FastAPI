@@ -10,10 +10,7 @@
       :on-success="handleUploadSuccess"
       :on-error="handleUploadError"
     >
-      <el-button
-        type="primary"
-        >{{ $t('file:interface.chooseFile') }}</el-button
-      >
+      <el-button type="primary">{{ $t('file:interface.chooseFile') }}</el-button>
     </el-upload>
     <div
       v-if="showTip && !disabled"
@@ -42,10 +39,7 @@
             :title="file.name"
             >{{ file.name }}</span
           >
-          <el-tag
-            type="success"
-            >{{ $t('file:interface.uploaded') }}</el-tag
-          >
+          <el-tag type="success">{{ $t('file:interface.uploaded') }}</el-tag>
         </div>
         <div class="business-file-actions">
           <el-link
@@ -82,19 +76,13 @@
             :title="file.name"
             >{{ file.name }}</span
           >
-          <el-tag
-            v-if="file.status === 'uploading'"
-            >{{ $t('file:interface.uploading') }}</el-tag
-          >
+          <el-tag v-if="file.status === 'uploading'">{{ $t('file:interface.uploading') }}</el-tag>
           <el-tooltip
             v-else
             :content="file.error"
             placement="top"
           >
-            <el-tag
-              type="danger"
-              >{{ $t('file:upload.failed') }}</el-tag
-            >
+            <el-tag type="danger">{{ $t('file:upload.failed') }}</el-tag>
           </el-tooltip>
         </div>
         <div

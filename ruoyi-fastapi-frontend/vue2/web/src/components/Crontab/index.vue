@@ -144,10 +144,7 @@
           @click="clearCron"
           >{{ $t('common:reset') }}</el-button
         >
-        <el-button
-          @click="hidePopup"
-          >{{ $t('common:cancel') }}</el-button
-        >
+        <el-button @click="hidePopup">{{ $t('common:cancel') }}</el-button>
       </div>
     </div>
   </div>

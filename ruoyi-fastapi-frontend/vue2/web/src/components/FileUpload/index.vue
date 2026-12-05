@@ -17,10 +17,7 @@
       v-if="!disabled"
     >
       <!-- 上传按钮 -->
-      <el-button
-        type="primary"
-        >{{ $t('file:upload.select') }}</el-button
-      >
+      <el-button type="primary">{{ $t('file:upload.select') }}</el-button>
       <!-- 上传提示 -->
       <div
         class="el-upload__tip"

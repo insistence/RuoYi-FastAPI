@@ -19,7 +19,13 @@ def button_name(label: str) -> re.Pattern[str]:
 
 
 async def form_layout(form: Locator, submit: Locator) -> tuple[float, float]:
-    """读取可见表单的高度和提交按钮的纵坐标。"""
+    """
+    读取可见表单的布局。
+
+    :param form: 待测表单的定位器
+    :param submit: 提交按钮的定位器
+    :return: 表单高度和提交按钮相对视口的纵坐标，单位为 CSS 像素
+    """
     form_box = await form.bounding_box()
     submit_box = await submit.bounding_box()
     assert form_box and submit_box

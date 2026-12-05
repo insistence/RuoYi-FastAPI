@@ -347,10 +347,7 @@
             <el-col :span="12">
               <div class="detail-item">
                 <span class="detail-label">{{ $t('common:syncStatus') }}</span>
-                <el-tag
-                  :type="syncState.type"
-                  >{{ syncState.label }}</el-tag
-                >
+                <el-tag :type="syncState.type">{{ syncState.label }}</el-tag>
               </div>
             </el-col>
             <el-col :span="12">

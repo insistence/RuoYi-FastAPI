@@ -20,7 +20,8 @@ async def test_dict_type_validation_preserves_layout(browser_harness: BrowserHar
     dialog = await view.add()
     form = dialog.locator('form')
     submit = view.button(dialog, '确定')
-    await submit.click(trial=True)
+    # 弹窗打开时从 20% 缩放至原尺寸，等动画结束再测量表单。
+    await expect(dialog).to_have_css('transform', 'none')
     initial_layout = await form_layout(form, submit)
     await submit.click()
     await expect(form.locator('.ant-form-item-explain-error:visible')).to_have_count(2)
@@ -119,7 +120,7 @@ async def test_dict_management_page(browser_harness: BrowserHarness) -> None:
         await verify_dictionary_data(view, data_resource, kind)
         await view.button(view.page, '关闭').click()
         view.list_path = f'{resource}/list'
-        await view.rendered()
+        await expect(view.row(name)).to_be_visible()
         await view.search({'字典名称': name})
         deleted = await view.delete(name, resource, record['dictId'])
         assert deleted['total'] == 0

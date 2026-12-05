@@ -112,9 +112,7 @@ class SystemPage(BasePageTest):
         """
         label_selector = '.ant-form-item-label' if self.is_react else '.el-form-item__label'
         field_selector = '.ant-form-item' if self.is_react else '.el-form-item'
-        labels = self.page.locator(label_selector).filter(
-            has_text=re.compile(rf'^\s*{re.escape(label)}\s*[:：]?\s*$')
-        )
+        labels = self.page.locator(label_selector).filter(has_text=re.compile(rf'^\s*{re.escape(label)}\s*[:：]?\s*$'))
         return scope.locator(f'{field_selector}:visible').filter(has=labels)
 
     def input(self, scope: Locator, label: str) -> Locator:

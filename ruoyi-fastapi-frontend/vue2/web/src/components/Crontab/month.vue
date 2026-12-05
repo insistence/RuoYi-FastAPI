@@ -1,7 +1,5 @@
 <template>
-  <el-form
-    :validate-on-rule-change="false"
-  >
+  <el-form :validate-on-rule-change="false">
     <el-form-item>
       <el-radio
         v-model="radioValue"

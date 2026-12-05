@@ -504,9 +504,7 @@
             v-if="activeData['list-type'] !== undefined"
             :label="$t('tool:builder.listType')"
           >
-            <el-radio-group
-              v-model="activeData['list-type']"
-            >
+            <el-radio-group v-model="activeData['list-type']">
               <el-radio-button label="text">{{
                 $t('tool:builder.uploadList.text')
               }}</el-radio-button>
@@ -610,9 +608,7 @@
           <template v-if="['el-cascader'].indexOf(activeData.tag || '') > -1">
             <el-divider>{{ $t('tool:builder.options') }}</el-divider>
             <el-form-item :label="$t('tool:builder.dataType')">
-              <el-radio-group
-                v-model="activeData.dataType"
-              >
+              <el-radio-group v-model="activeData.dataType">
                 <el-radio-button label="dynamic">
                   {{ $t('tool:builder.dynamicData') }}
                 </el-radio-button>

@@ -522,9 +522,7 @@
                 :label="$t('monitor:messages.missedRuns')"
                 prop="coalesce"
               >
-                <el-radio-group
-                  v-model="form.coalesce"
-                >
+                <el-radio-group v-model="form.coalesce">
                   <el-radio-button :label="false">{{
                     $t('monitor:messages.runEachOccurrence')
                   }}</el-radio-button>

@@ -178,7 +178,7 @@ async def test_screen_lock_rejects_wrong_password_and_restores_previous_page(bro
     await page.wait_for_url('**/lock')
     password = page.get_by_placeholder('请输入登录密码', exact=True)
     await password.press('Enter')
-    empty_password_message = '请输入您的密码' if Config.frontend_framework == 'vue3' else '请输入密码'
+    empty_password_message = '请输入密码' if Config.frontend_framework == 'vue2' else '请输入您的密码'
     await expect(page.locator('.error-msg')).to_have_text(empty_password_message)
     await password.fill('E2E-incorrect-password')
     async with page.expect_response(
@@ -208,23 +208,21 @@ async def test_screen_lock_rejects_wrong_password_and_restores_previous_page(bro
 
 
 @pytest.mark.parametrize(
-    ('route', 'message', 'home_link'),
+    ('route', 'message'),
     [
-        ('/401', '您没有访问权限！', '回首页'),
-        ('/e2e-page-does-not-exist', '找不到网页！', '返回首页'),
+        ('/401', '您没有访问权限！'),
+        ('/e2e-page-does-not-exist', '找不到网页！'),
     ],
     ids=['401', '404'],
 )
 async def test_error_pages_return_to_working_dashboard(
-    browser_harness: BrowserHarness, route: str, message: str, home_link: str
+    browser_harness: BrowserHarness, route: str, message: str
 ) -> None:
     """错误页面的返回入口必须恢复真实首页和已登录的导航功能。"""
     page = await browser_harness.new_page(authenticated=True)
     await page.goto(route)
     await expect(page.get_by_text(message, exact=True)).to_be_visible()
-    if route == '/401' and Config.frontend_framework == 'vue3':
-        home_link = '返回首页'
-    await page.get_by_role('link', name=home_link, exact=True).click()
+    await page.get_by_role('link', name='返回首页', exact=True).click()
     await page.wait_for_url('**/index')
     await expect(page.locator('.app-main')).to_be_visible()
     await expect(page.locator('.tags-view-item.active, .tags-item.active')).to_contain_text('首页')
