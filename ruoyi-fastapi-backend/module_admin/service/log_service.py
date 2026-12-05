@@ -4,6 +4,7 @@ import json
 import os
 import uuid
 from collections.abc import Iterator, Mapping, Sequence
+from datetime import timedelta
 from typing import Any, Literal, overload
 
 from fastapi import Request
@@ -24,6 +25,7 @@ from module_admin.entity.vo.file_vo import FileAccessLogModel
 from module_admin.entity.vo.log_vo import (
     DeleteLoginLogModel,
     DeleteOperLogModel,
+    LoginAnalyticsModel,
     LogininforModel,
     LoginLogPageQueryModel,
     OperLogModel,
@@ -33,6 +35,7 @@ from module_admin.entity.vo.log_vo import (
 from module_admin.service.dict_service import DictDataService
 from utils.excel_util import ExcelUtil
 from utils.log_util import LogSanitizer, logger
+from utils.time_util import TimezoneUtil
 
 LogStreamBatch = tuple[str | bytes, list[tuple[str | bytes, dict[str, str]]]]
 
@@ -186,6 +189,21 @@ class OperationLogService:
 
 class LoginLogService:
     """登录日志管理模块服务层。"""
+
+    @classmethod
+    async def get_login_analytics(cls, db: AsyncSession, days: int) -> LoginAnalyticsModel:
+        """
+        根据请求时区统计截至今天的连续自然日。
+
+        :param db: 数据库会话
+        :param days: 统计天数
+        :return: 登录分析概览
+        """
+        zone = TimezoneUtil.get_request_timezone()
+        today = TimezoneUtil.to_business_time(TimezoneUtil.utc_now(), zone).date()
+        dates = [today - timedelta(days=offset) for offset in reversed(range(days))]
+        bounds = [TimezoneUtil.local_date_range_to_utc(day, day, zone) for day in dates]
+        return await LoginLogDao.get_login_analytics(db, dates, bounds)
 
     @classmethod
     @overload

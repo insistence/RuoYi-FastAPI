@@ -1,12 +1,6 @@
 {
   "welcome": "Welcome back, {{name}}",
-  "availableMenus": "Available menus",
-  "groups": "Menu groups",
-  "openTabs": "Open menus",
-  "directory": "App directory",
-  "allGroups": "All groups",
-  "menuCount_one": "{{count}} menu",
-  "menuCount_other": "{{count}} menus",
+  "allGroups": "Application groups",
   "shortcuts": "Quick links",
   "noMenus": "No menus have been assigned to your account yet.",
   "openMenus": "Open menus",
@@ -18,25 +12,6 @@
   "requiredName": "Enter a name for the shortcut.",
   "invalidAddress": "Enter an application path or an HTTP(S) URL",
   "saveFailure": "The shortcut could not be saved. Check browser storage and try again.",
-  "applications": "Applications",
-  "backToApps": "Back to applications",
-  "customLinkHint": "Add a page or website to open it from here.",
-  "apps": {
-    "users": "Manage accounts, department assignments, and roles.",
-    "departments": "Browse the organization and maintain its reporting structure.",
-    "jobs": "Configure schedules and review job status and execution logs.",
-    "files": "Find files by name and review their size and access settings.",
-    "operations": "Look up operations by user or business module.",
-    "generator": "Configure fields and pages from a table and preview the generated code.",
-    "roles": "Set menu permissions and data access for roles.",
-    "menus": "Manage navigation, display order, and permission identifiers.",
-    "dictionaries": "Maintain dictionaries and the options used by business fields.",
-    "posts": "Manage position names, codes, and status.",
-    "settings": "Find and maintain system configuration parameters.",
-    "notices": "Edit, publish, and manage system notices.",
-    "plugins": "Review installed plugins, versions, and activation status.",
-    "sessions": "View users with active sign-in sessions.",
-    "server": "Inspect server CPU, memory, and storage.",
-    "signIns": "Find sign-in records and outcomes by account or date."
-  }
+  "applications": "My applications",
+  "customLinkHint": "Save a page or website to access it from this browser."
 }

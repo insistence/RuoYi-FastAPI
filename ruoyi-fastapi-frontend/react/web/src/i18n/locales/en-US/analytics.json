@@ -10,13 +10,11 @@
   "allRecords": "All records",
   "successRate": "Success rate",
   "failureRate": "Failure rate",
-  "sample": "Latest {{size}} records",
-  "activeSource": "Sample",
   "activity": "Sign-in activity",
   "allSeries": "All sign-ins",
   "seven": "7 days",
   "fourteen": "14 days",
-  "period": "Trend period",
+  "period": "Reporting period",
   "browsers": "Browsers",
   "operatingSystems": "Operating systems",
   "latest": "Recent sign-ins",
@@ -28,7 +26,8 @@
   "noActivity": "No sign-ins in this period",
   "error": "Could not load sign-in statistics",
   "loading": "Loading sign-in statistics",
-  "sampleContext": "Based on the latest {{size}} sign-ins",
   "allBrowsers": "Records",
-  "dashboardTitle": "Sign-in analytics"
+  "dashboardTitle": "Sign-in analytics",
+  "periodTotal_one": "{{count}} sign-in in this period",
+  "periodTotal_other": "{{count}} sign-ins in this period"
 }

@@ -62,7 +62,6 @@ function filterAsyncRouter(routes: BackendRoute[], flatten = false): AppRouteRec
   return routes.map((route): AppRouteRecord => {
     const { children, component, path, redirect, name, meta, hidden, query, alwaysShow } = route
     const resolved: AppRouteRecord = {
-      viewPath: component ?? undefined,
       path: path || '',
       name: name ?? undefined,
       meta: meta || undefined,

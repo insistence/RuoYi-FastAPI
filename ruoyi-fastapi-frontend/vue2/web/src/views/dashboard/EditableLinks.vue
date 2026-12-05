@@ -13,22 +13,9 @@
       </el-button>
     </header>
     <ul
-      v-if="shortcuts.length || customLinks.length"
+      v-if="customLinks.length"
       class="wb-shortcut-grid"
     >
-      <li
-        v-for="{ entry, app } in shortcuts"
-        :key="entry.path"
-        :class="app && app.tone && 'wb-tone-' + app.tone"
-      >
-        <app-link
-          :to="entry.to"
-          class="wb-shortcut"
-        >
-          <svg-icon :icon-class="entry.icon" />
-          <span>{{ entry.title }}</span>
-        </app-link>
-      </li>
       <li
         v-for="(link, index) in customLinks"
         :key="'custom-' + index"
@@ -82,7 +69,7 @@
         >
           <el-input
             v-model="draft.href"
-            placeholder="/system/user"
+            placeholder="/user/profile"
             autocomplete="url"
             @keyup.enter.native="submit"
           />
@@ -106,7 +93,6 @@ import { Icon as AIcon } from 'ant-design-vue'
 import { Message } from 'element-ui'
 import type { ElForm } from 'element-ui/types/form'
 import { t } from '@/i18n/adapter'
-import AppLink from '@/layout/components/Sidebar/Link.vue'
 import {
   isShortcut,
   readSavedLinks,
@@ -114,9 +100,7 @@ import {
   supportedAddress,
   type Shortcut,
 } from './savedLinks'
-import type { WorkspaceEntry } from './workspaceApps'
 
-defineProps<{ shortcuts: WorkspaceEntry[] }>()
 const saved = ref(readSavedLinks())
 const customLinks = computed(() => saved.value.filter(isShortcut))
 const form = ref<ElForm>()

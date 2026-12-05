@@ -1,6 +1,13 @@
 <template>
   <div class="analytics-page">
-    <h1 class="an-sr-only">{{ t('analytics:dashboardTitle') }}</h1>
+    <header class="an-heading">
+      <h1>{{ t('analytics:dashboardTitle') }}</h1>
+      <el-segmented
+        v-model="days"
+        :options="periods"
+        :aria-label="t('analytics:period')"
+      />
+    </header>
     <section
       v-if="state === 'loading'"
       class="an-panel"
@@ -18,9 +25,9 @@
       role="alert"
     >
       <span>{{ t('analytics:error') }}</span>
-      <el-button @click="load">{{ t('common:retry') }}</el-button>
+      <el-button @click="attempt++">{{ t('common:retry') }}</el-button>
     </section>
-    <template v-else>
+    <template v-else-if="report">
       <div class="analytics-metrics">
         <section
           v-for="metric in metrics"
@@ -47,13 +54,8 @@
         <header class="an-heading">
           <div>
             <h2>{{ t('analytics:activity') }}</h2>
-            <p>{{ t('analytics:sampleContext', { size: rows.length }) }}</p>
+            <p>{{ t('analytics:periodTotal', { count: report.total }) }}</p>
           </div>
-          <el-segmented
-            v-model="days"
-            :options="periods"
-            :aria-label="t('analytics:period')"
-          />
         </header>
         <template v-if="hasActivity">
           <div class="an-legend">
@@ -82,8 +84,8 @@
                 :key="day.date"
               >
                 <th scope="row">{{ day.date }}</th>
-                <td>{{ day.total ?? '—' }}</td>
-                <td>{{ day.success ?? '—' }}</td>
+                <td>{{ day.total }}</td>
+                <td>{{ day.success }}</td>
               </tr>
             </tbody>
           </table>
@@ -112,7 +114,7 @@
                 :height="143"
               />
               <div class="an-donut-label">
-                <strong>{{ formatNumber(rows.length) }}</strong
+                <strong>{{ formatNumber(report.total) }}</strong
                 ><span>{{ t('analytics:allBrowsers') }}</span>
               </div>
             </div>
@@ -151,7 +153,7 @@
               <div class="an-track">
                 <i
                   :style="{
-                    width: (100 * item.value) / rows.length + '%',
+                    width: (100 * item.value) / report.total + '%',
                     backgroundColor: palette[i],
                   }"
                 />
@@ -167,12 +169,12 @@
         <section class="an-panel">
           <h2>{{ t('analytics:latest') }}</h2>
           <ul
-            v-if="rows.length"
+            v-if="report.recent.length"
             class="an-recent"
           >
             <li
-              v-for="(row, index) in rows.slice(0, 4)"
-              :key="row.infoId ?? index"
+              v-for="(row, index) in report.recent"
+              :key="index"
             >
               <div class="an-user">
                 <strong :title="row.userName || t('analytics:unknown')">{{
@@ -199,7 +201,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import {
   AlertTwoTone,
   CheckCircleTwoTone,
@@ -207,73 +209,68 @@ import {
   ProfileTwoTone,
 } from '@ant-design/icons-vue'
 import type { EChartsOption, LineSeriesOption } from 'echarts'
-import { list as listSignIns } from '@/api/monitor/logininfor'
+import { getLoginAnalytics } from '@/api/monitor/logininfor'
 import { useI18n } from '@/i18n/adapter'
 import { formatNumber } from '@/i18n/numbers'
-import type { Logininfor } from '@/types/api/monitor/log.types'
-import { formatBusinessTime } from '@/utils/time'
+import type { LoginAnalytics, LoginAnalyticsDays } from '@/types/api/monitor/log.types'
+import { formatBusinessTime, getDisplayTimezone } from '@/utils/time'
 import AnalyticsChart from './AnalyticsChart.vue'
-import { getCoverage, getDailyActivity } from './sign-in-stats'
+import { labelGroups } from './sign-in-stats'
 import { observeChartTheme, readChartTheme } from './chartTheme'
 
 const { t, locale } = useI18n()
 const colors = shallowRef(readChartTheme())
 const palette = computed(() => colors.value.palette)
 let stopTheme: (() => void) | undefined
-const rows = shallowRef<Logininfor[]>([])
-const total = ref(0)
+const report = shallowRef<LoginAnalytics>()
 const state = ref<'loading' | 'ready' | 'error'>('loading')
-const days = ref(14)
-let mounted = true
+const days = ref<LoginAnalyticsDays>(14)
+const attempt = ref(0)
 
-async function load() {
-  state.value = 'loading'
-  try {
-    const response = await listSignIns({
-      pageNum: 1,
-      pageSize: 100,
-      orderByColumn: 'loginTime',
-      isAsc: 'descending',
-    })
-    if (!mounted) return
-    rows.value = response.rows ?? []
-    total.value = response.total
-    state.value = 'ready'
-  } catch {
-    if (mounted) state.value = 'error'
-  }
-}
+watch(
+  [days, attempt, getDisplayTimezone],
+  async (_, __, onCleanup) => {
+    const controller = new AbortController()
+    onCleanup(() => controller.abort())
+    state.value = 'loading'
+    try {
+      const response = await getLoginAnalytics(days.value, controller.signal)
+      if (controller.signal.aborted) return
+      report.value = response.data
+      state.value = 'ready'
+    } catch {
+      if (!controller.signal.aborted) state.value = 'error'
+    }
+  },
+  { immediate: true }
+)
 
 onMounted(() => {
   stopTheme = observeChartTheme((theme) => {
     colors.value = theme
   })
-  load()
 })
-onBeforeUnmount(() => {
-  stopTheme?.()
-  mounted = false
-})
+onBeforeUnmount(() => stopTheme?.())
 
 const periods = computed(() => [
-  { value: 7, label: t('analytics:seven') },
-  { value: 14, label: t('analytics:fourteen') },
+  { value: 7 as const, label: t('analytics:seven') },
+  { value: 14 as const, label: t('analytics:fourteen') },
 ])
-const daily = computed(() => getDailyActivity(rows.value, total.value, days.value))
+const daily = computed(() => report.value?.daily ?? [])
 const hasActivity = computed(() => daily.value.some((day) => day.total))
 const browsers = computed(() =>
-  getCoverage(rows.value, 'browser', t('analytics:unknown'), t('analytics:other'))
+  labelGroups(report.value?.browsers ?? [], t('analytics:unknown'), t('analytics:other'))
 )
 const systems = computed(() =>
-  getCoverage(rows.value, 'os', t('analytics:unknown'), t('analytics:other'))
+  labelGroups(report.value?.systems ?? [], t('analytics:unknown'), t('analytics:other'))
 )
 const percent = computed(
   () => new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 1 })
 )
 function rate(count: number) {
-  return rows.value.length ? percent.value.format(count / rows.value.length) : '—'
+  return report.value?.total ? percent.value.format(count / report.value.total) : '—'
 }
-function statusDisplay(status: Logininfor['status']) {
+function statusDisplay(status: LoginAnalytics['recent'][number]['status']) {
   switch (String(status)) {
     case '0':
       return { class: 'an-pass', label: t('analytics:ok') }
@@ -284,13 +281,12 @@ function statusDisplay(status: Logininfor['status']) {
   }
 }
 const metrics = computed(() => {
-  const successes = rows.value.filter((row) => String(row.status) === '0')
-  const failed = rows.value.filter((row) => String(row.status) === '1').length
-  const accounts = new Set(successes.map((row) => row.userName?.trim()).filter(Boolean))
+  if (!report.value) return []
+  const { allTimeTotal, success, failed, activeAccounts } = report.value
   return [
     {
       title: t('analytics:records'),
-      value: total.value,
+      value: allTimeTotal,
       icon: ProfileTwoTone,
       color: 'var(--ui-category-blue)',
       label: t('analytics:allTime'),
@@ -298,11 +294,11 @@ const metrics = computed(() => {
     },
     {
       title: t('analytics:successful'),
-      value: successes.length,
+      value: success,
       icon: CheckCircleTwoTone,
       color: 'var(--ui-category-green)',
       label: t('analytics:successRate'),
-      detail: rate(successes.length),
+      detail: rate(success),
     },
     {
       title: t('analytics:failed'),
@@ -315,11 +311,11 @@ const metrics = computed(() => {
     },
     {
       title: t('analytics:active'),
-      value: accounts.size,
+      value: activeAccounts,
       icon: IdcardTwoTone,
       color: 'var(--ui-category-purple)',
-      label: t('analytics:activeSource'),
-      detail: t('analytics:sample', { size: rows.value.length }),
+      label: t('analytics:period'),
+      detail: days.value === 7 ? t('analytics:seven') : t('analytics:fourteen'),
     },
   ]
 })

@@ -12,10 +12,11 @@ from common.aspect.pre_auth import PreAuthDependency
 from common.constant import ApiNamespace
 from common.enums import BusinessType
 from common.router import APIRouterPro
-from common.vo import PageResponseModel, ResponseBaseModel
+from common.vo import DataResponseModel, PageResponseModel, ResponseBaseModel
 from module_admin.entity.vo.log_vo import (
     DeleteLoginLogModel,
     DeleteOperLogModel,
+    LoginAnalyticsModel,
     LogininforModel,
     LoginLogPageQueryModel,
     OperLogModel,
@@ -126,6 +127,21 @@ async def export_system_operation_log_list(
     logger.info('导出成功')
 
     return ResponseUtil.streaming(data=bytes2file_response(operation_log_export_result))
+
+
+@log_controller.get(
+    '/logininfor/analytics',
+    summary='获取登录分析概览',
+    description='汇总历史总量、所选自然日的登录活动、客户端分布与最近登录结果。',
+    response_model=DataResponseModel[LoginAnalyticsModel],
+    dependencies=[UserInterfaceAuthDependency('monitor:logininfor:list')],
+)
+async def get_login_analytics(
+    query_db: Annotated[AsyncSession, DBSessionDependency()],
+    days: Annotated[int, Query(ge=7, le=14, multiple_of=7, description='请求时区内最近 7 或 14 个自然日')] = 14,
+) -> Response:
+    analytics = await LoginLogService.get_login_analytics(query_db, days)
+    return ResponseUtil.success(data=analytics)
 
 
 @log_controller.get(

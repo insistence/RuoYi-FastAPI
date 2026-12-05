@@ -19,28 +19,21 @@
           <p>{{ today }}</p>
         </div>
       </div>
-      <dl class="wb-summary">
-        <div>
-          <dt>{{ $t('dashboard:availableMenus') }}</dt>
-          <dd>{{ allEntries.length }}</dd>
-        </div>
-        <div>
-          <dt>{{ $t('dashboard:groups') }}</dt>
-          <dd>{{ groups.length }}</dd>
-        </div>
-        <div v-if="settings.tagsView">
-          <dt>{{ $t('dashboard:openTabs') }}</dt>
-          <dd>{{ openPages.length }}</dd>
-        </div>
-      </dl>
+      <router-link
+        class="wb-profile"
+        :to="{ name: 'Profile' }"
+      >
+        {{ $t('layout:routes.profile') }}
+        <a-icon
+          type="arrow-right"
+          aria-hidden="true"
+        />
+      </router-link>
     </header>
 
     <div class="wb-columns">
       <div class="wb-column">
-        <applications
-          :groups="groups"
-          :featured="workspace.featured"
-        />
+        <applications :groups="groups" />
 
         <section class="wb-panel wb-notices">
           <header class="wb-heading">
@@ -124,7 +117,7 @@
       </div>
 
       <div class="wb-column">
-        <editable-links :shortcuts="workspace.shortcuts" />
+        <editable-links />
 
         <section
           v-if="settings.tagsView"
@@ -181,14 +174,12 @@ import { getDisplayTimezone } from '@/utils/time'
 import Applications from './Applications.vue'
 import EditableLinks from './EditableLinks.vue'
 import { collectMenuGroups } from './menuGroups'
-import { workspaceEntries } from './workspaceApps'
 
 const settings = computed(() => store.state.settings)
 const user = computed(() => store.state.user)
 const displayName = computed(() => user.value.nickName || user.value.name)
 const groups = computed(() => collectMenuGroups(store.state.permission.topbarRouters))
 const allEntries = computed(() => groups.value.flatMap((group) => group.entries))
-const workspace = computed(() => workspaceEntries(groups.value))
 
 const openPages = computed(() => {
   const paths = new Set(allEntries.value.map((entry) => entry.path))

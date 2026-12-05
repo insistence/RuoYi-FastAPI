@@ -2,35 +2,30 @@ import { AlertTwoTone, CheckCircleTwoTone, IdcardTwoTone, ProfileTwoTone } from 
 import { Alert, Button, Empty, Segmented, Skeleton } from 'antd'
 import type { EChartsOption, LineSeriesOption } from 'echarts'
 import { useEffect, useState } from 'react'
-import { list as listSignIns } from '@/api/monitor/logininfor'
+import { getLoginAnalytics } from '@/api/monitor/logininfor'
 import EChart from '@/components/EChart'
 import { useI18n } from '@/i18n/adapter'
 import { formatNumber } from '@/i18n/numbers'
-import type { Logininfor } from '@/types/api/monitor/log.types'
-import { formatBusinessTime } from '@/utils/time'
-import { getCoverage, getDailyActivity } from './sign-in-stats'
+import type { LoginAnalytics, LoginAnalyticsDays } from '@/types/api/monitor/log.types'
+import useUserStore from '@/store/modules/user'
+import { formatBusinessTime, getDisplayTimezone } from '@/utils/time'
+import { labelGroups } from './sign-in-stats'
 import { observeChartTheme, readChartTheme } from './chartTheme'
 
-const sampleSize = 100
-
-function SignInCharts({ rows, total }: { rows: Logininfor[]; total: number }) {
+function SignInCharts({ report, days }: { report: LoginAnalytics; days: LoginAnalyticsDays }) {
   const { t, locale } = useI18n()
   const [colors, setColors] = useState(readChartTheme)
   useEffect(() => observeChartTheme(setColors), [])
   const { palette } = colors
-  const [days, setDays] = useState(14)
-  const daily = getDailyActivity(rows, total, days)
-  const browsers = getCoverage(rows, 'browser', t('analytics:unknown'), t('analytics:other'))
-  const systems = getCoverage(rows, 'os', t('analytics:unknown'), t('analytics:other'))
-  const successful = rows.filter((row) => String(row.status) === '0')
-  const failed = rows.filter((row) => String(row.status) === '1')
-  const accounts = new Set(successful.map((row) => row.userName?.trim()).filter(Boolean))
+  const { allTimeTotal, total, success, failed, activeAccounts, daily, recent } = report
+  const browsers = labelGroups(report.browsers, t('analytics:unknown'), t('analytics:other'))
+  const systems = labelGroups(report.systems, t('analytics:unknown'), t('analytics:other'))
   const pct = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
-  const rate = (amount: number) => (rows.length ? pct.format(amount / rows.length) : '—')
+  const rate = (amount: number) => (total ? pct.format(amount / total) : '—')
   const metrics = [
     {
       title: t('analytics:records'),
-      value: total,
+      value: allTimeTotal,
       icon: ProfileTwoTone,
       color: 'var(--ui-category-blue)',
       label: t('analytics:allTime'),
@@ -38,28 +33,28 @@ function SignInCharts({ rows, total }: { rows: Logininfor[]; total: number }) {
     },
     {
       title: t('analytics:successful'),
-      value: successful.length,
+      value: success,
       icon: CheckCircleTwoTone,
       color: 'var(--ui-category-green)',
       label: t('analytics:successRate'),
-      detail: rate(successful.length),
+      detail: rate(success),
     },
     {
       title: t('analytics:failed'),
-      value: failed.length,
+      value: failed,
       icon: AlertTwoTone,
       color: 'var(--ui-category-amber)',
 
       label: t('analytics:failureRate'),
-      detail: rate(failed.length),
+      detail: rate(failed),
     },
     {
       title: t('analytics:active'),
-      value: accounts.size,
+      value: activeAccounts,
       icon: IdcardTwoTone,
       color: 'var(--ui-category-purple)',
-      label: t('analytics:activeSource'),
-      detail: t('analytics:sample', { size: rows.length }),
+      label: t('analytics:period'),
+      detail: days === 7 ? t('analytics:seven') : t('analytics:fourteen'),
     },
   ]
   function series(name: string, key: 'total' | 'success', color: string): LineSeriesOption {
@@ -166,17 +161,8 @@ function SignInCharts({ rows, total }: { rows: Logininfor[]; total: number }) {
         <header className="an-heading">
           <div>
             <h2>{t('analytics:activity')}</h2>
-            <p>{t('analytics:sampleContext', { size: rows.length })}</p>
+            <p>{t('analytics:periodTotal', { count: total })}</p>
           </div>
-          <Segmented
-            aria-label={t('analytics:period')}
-            value={days}
-            onChange={setDays}
-            options={[
-              { label: t('analytics:seven'), value: 7 },
-              { label: t('analytics:fourteen'), value: 14 },
-            ]}
-          />
         </header>
         {daily.some((day) => day.total) ? (
           <>
@@ -207,7 +193,7 @@ function SignInCharts({ rows, total }: { rows: Logininfor[]; total: number }) {
       <div className="analytics-details">
         <section className="an-panel">
           <h2>{t('analytics:browsers')}</h2>
-          {rows.length ? (
+          {browsers.length ? (
             <div className="an-browser-data">
               <div className="an-donut">
                 <EChart
@@ -215,7 +201,7 @@ function SignInCharts({ rows, total }: { rows: Logininfor[]; total: number }) {
                   height={143}
                 />
                 <div className="an-donut-label">
-                  <strong>{formatNumber(rows.length)}</strong>
+                  <strong>{formatNumber(total)}</strong>
                   <span>{t('analytics:allBrowsers')}</span>
                 </div>
               </div>
@@ -247,7 +233,7 @@ function SignInCharts({ rows, total }: { rows: Logininfor[]; total: number }) {
                     <i
                       style={{
                         backgroundColor: palette[i],
-                        width: (100 * item.value) / rows.length + '%',
+                        width: (100 * item.value) / total + '%',
                       }}
                     />
                   </div>
@@ -260,13 +246,13 @@ function SignInCharts({ rows, total }: { rows: Logininfor[]; total: number }) {
         </section>
         <section className="an-panel">
           <h2>{t('analytics:latest')}</h2>
-          {rows.length ? (
+          {recent.length ? (
             <ul className="an-recent">
-              {rows.slice(0, 4).map((row, i) => {
+              {recent.map((row, i) => {
                 const status = String(row.status)
                 const name = row.userName || t('analytics:unknown')
                 return (
-                  <li key={row.infoId ?? i}>
+                  <li key={i}>
                     <div className="an-user">
                       <strong title={name}>{name}</strong>
                       <time dateTime={row.loginTime || undefined}>
@@ -297,64 +283,83 @@ function SignInCharts({ rows, total }: { rows: Logininfor[]; total: number }) {
   )
 }
 
-export default function Analytics() {
+function AnalyticsReport({ days }: { days: LoginAnalyticsDays }) {
   const { t } = useI18n()
-  const [data, setData] = useState<{ rows: Logininfor[]; total: number }>()
+  const [data, setData] = useState<LoginAnalytics>()
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
-    let current = true
-    listSignIns({
-      pageNum: 1,
-      pageSize: sampleSize,
-      orderByColumn: 'loginTime',
-      isAsc: 'descending',
-    })
-      .then((response) => {
-        if (!current) return
-        setFailed(false)
-        setData({ rows: response.rows, total: response.total })
+    const controller = new AbortController()
+    getLoginAnalytics(days, controller.signal)
+      .then(({ data }) => {
+        if (!controller.signal.aborted) setData(data)
       })
       .catch(() => {
-        if (current) setFailed(true)
+        if (!controller.signal.aborted) setFailed(true)
       })
-    return () => {
-      current = false
-    }
-  }, [attempt])
+    return () => controller.abort()
+  }, [attempt, days])
+  if (failed)
+    return (
+      <Alert
+        type="error"
+        showIcon
+        title={t('analytics:error')}
+        action={
+          <Button
+            onClick={() => {
+              setFailed(false)
+              setAttempt((n) => n + 1)
+            }}
+          >
+            {t('common:retry')}
+          </Button>
+        }
+      />
+    )
+  if (data)
+    return (
+      <SignInCharts
+        report={data}
+        days={days}
+      />
+    )
+  return (
+    <div
+      className="an-panel an-loading"
+      role="status"
+      aria-label={t('analytics:loading')}
+    >
+      <Skeleton
+        active
+        paragraph={{ rows: 4 }}
+      />
+    </div>
+  )
+}
+
+export default function Analytics() {
+  const { t } = useI18n()
+  const [days, setDays] = useState<LoginAnalyticsDays>(14)
+  const timezone = useUserStore(() => getDisplayTimezone())
   return (
     <div className="analytics-page">
-      <h1 className="an-sr-only">{t('analytics:dashboardTitle')}</h1>
-      {failed ? (
-        <Alert
-          type="error"
-          showIcon
-          title={t('analytics:error')}
-          action={
-            <Button
-              onClick={() => {
-                setFailed(false)
-                setAttempt((n) => n + 1)
-              }}
-            >
-              {t('common:retry')}
-            </Button>
-          }
+      <header className="an-heading">
+        <h1>{t('analytics:dashboardTitle')}</h1>
+        <Segmented<LoginAnalyticsDays>
+          aria-label={t('analytics:period')}
+          value={days}
+          onChange={setDays}
+          options={[
+            { label: t('analytics:seven'), value: 7 },
+            { label: t('analytics:fourteen'), value: 14 },
+          ]}
         />
-      ) : data ? (
-        <SignInCharts {...data} />
-      ) : (
-        <div
-          className="an-panel an-loading"
-          role="status"
-          aria-label={t('analytics:loading')}
-        >
-          <Skeleton
-            active
-            paragraph={{ rows: 4 }}
-          />
-        </div>
-      )}
+      </header>
+      <AnalyticsReport
+        key={days + timezone}
+        days={days}
+      />
     </div>
   )
 }

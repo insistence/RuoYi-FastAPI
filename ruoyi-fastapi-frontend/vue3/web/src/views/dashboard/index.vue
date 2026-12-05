@@ -19,28 +19,18 @@
           <p>{{ today }}</p>
         </div>
       </div>
-      <dl class="wb-summary">
-        <div>
-          <dt>{{ $t('dashboard:availableMenus') }}</dt>
-          <dd>{{ allEntries.length }}</dd>
-        </div>
-        <div>
-          <dt>{{ $t('dashboard:groups') }}</dt>
-          <dd>{{ groups.length }}</dd>
-        </div>
-        <div v-if="settings.tagsView">
-          <dt>{{ $t('dashboard:openTabs') }}</dt>
-          <dd>{{ openPages.length }}</dd>
-        </div>
-      </dl>
+      <router-link
+        class="wb-profile"
+        :to="{ name: 'Profile' }"
+      >
+        {{ $t('layout:routes.profile') }}
+        <ArrowRightOutlined aria-hidden="true" />
+      </router-link>
     </header>
 
     <div class="wb-columns">
       <div class="wb-column">
-        <applications
-          :groups="groups"
-          :featured="workspace.featured"
-        />
+        <applications :groups="groups" />
 
         <section class="wb-panel wb-notices">
           <header class="wb-heading">
@@ -119,7 +109,7 @@
       </div>
 
       <div class="wb-column">
-        <editable-links :shortcuts="workspace.shortcuts" />
+        <editable-links />
 
         <section
           v-if="settings.tagsView"
@@ -164,6 +154,7 @@
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useNow } from '@vueuse/core'
 import {
+  ArrowRightOutlined,
   BellOutlined,
   CommentOutlined,
   FileTextOutlined,
@@ -182,7 +173,6 @@ import { getDisplayTimezone } from '@/utils/time'
 import Applications from './Applications.vue'
 import EditableLinks from './EditableLinks.vue'
 import { collectMenuGroups } from './menuGroups'
-import { workspaceEntries } from './workspaceApps'
 
 defineOptions({ name: 'DashboardWorkspace' })
 
@@ -193,7 +183,6 @@ const user = useUserStore()
 const displayName = computed(() => user.nickName || user.name)
 const groups = computed(() => collectMenuGroups(permissions.topbarRouters))
 const allEntries = computed(() => groups.value.flatMap((group) => group.entries))
-const workspace = computed(() => workspaceEntries(groups.value))
 
 const openPages = computed(() => {
   const paths = new Set(allEntries.value.map((entry) => entry.path))

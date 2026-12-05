@@ -38,8 +38,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, defineAsyncComponent, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { AppstoreOutlined, AreaChartOutlined } from '@ant-design/icons-vue'
 import { checkPermi } from '@/utils/permission'
 import Workspace from './index.vue'
@@ -48,6 +48,7 @@ defineOptions({ name: 'Index' })
 defineProps<{ analytics: boolean }>()
 const Analytics = defineAsyncComponent(() => import('./Analytics.vue'))
 const route = useRoute()
+const router = useRouter()
 const canReadLogs = computed(() => checkPermi(['monitor:logininfor:list']))
 
 function destination(view: 'workspace' | 'analytics') {
@@ -56,6 +57,14 @@ function destination(view: 'workspace' | 'analytics') {
   else delete query.view
   return { path: '/index', query, hash: route.hash }
 }
+
+watch(
+  () => !canReadLogs.value && route.name === 'Index' && route.query.view === 'analytics',
+  (denied) => {
+    if (denied) void router.replace(destination('workspace'))
+  },
+  { immediate: true }
+)
 </script>
 
 <style scoped>

@@ -2,14 +2,14 @@ import './style.css'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Avatar } from 'antd'
-import { FileTextOutlined, RightOutlined } from '@ant-design/icons'
+import { ArrowRightOutlined, FileTextOutlined, RightOutlined } from '@ant-design/icons'
 import { useI18n } from '@/i18n/adapter'
 import usePermissionStore from '@/store/modules/permission'
 import useTagsViewStore from '@/store/modules/tagsView'
 import useSettingsStore from '@/store/modules/settings'
 import useUserStore from '@/store/modules/user'
 import { getDisplayTimezone } from '@/utils/time'
-import { collectMenuGroups, workspaceEntries } from './data'
+import { collectMenuGroups } from './data'
 import EditableLinkGroup from './editable-link-group'
 import Applications from './applications'
 import WorkspaceNotices from './notices'
@@ -24,7 +24,6 @@ export default function Dashboard() {
   const allEntries = groups.flatMap((group) => group.entries)
   const entries = new Map(allEntries.map((entry) => [entry.path, entry]))
   const openPages = visited.filter((page) => entries.has(page.key)).reverse()
-  const { featured, shortcuts } = workspaceEntries(groups)
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60000)
@@ -40,11 +39,9 @@ export default function Dashboard() {
     <div className="dashboard-workspace">
       <header className="wb-panel wb-welcome">
         <div className="wb-identity">
-          <Link
+          <span
             className="wb-avatar"
-            to="/user/profile"
-            aria-label={t('layout:route.profile')}
-            title={t('layout:route.profile')}
+            aria-hidden="true"
           >
             <Avatar
               src={user.avatar}
@@ -52,39 +49,27 @@ export default function Dashboard() {
             >
               {name.slice(0, 1)}
             </Avatar>
-          </Link>
-          <div>
+          </span>
+          <div className="wb-copy">
             <h1>{t('dashboard:welcome', { name })}</h1>
             <p>{today}</p>
           </div>
         </div>
-        <dl className="wb-summary">
-          <div>
-            <dt>{t('dashboard:availableMenus')}</dt>
-            <dd>{allEntries.length}</dd>
-          </div>
-          <div>
-            <dt>{t('dashboard:groups')}</dt>
-            <dd>{groups.length}</dd>
-          </div>
-          {showTabs && (
-            <div>
-              <dt>{t('dashboard:openTabs')}</dt>
-              <dd>{openPages.length}</dd>
-            </div>
-          )}
-        </dl>
+        <Link
+          className="wb-profile"
+          to="/user/profile"
+        >
+          {t('layout:route.profile')}
+          <ArrowRightOutlined aria-hidden="true" />
+        </Link>
       </header>
       <div className="wb-columns">
         <div className="wb-column">
-          <Applications
-            featured={featured}
-            groups={groups}
-          />
+          <Applications groups={groups} />
           <WorkspaceNotices />
         </div>
         <div className="wb-column">
-          <EditableLinkGroup shortcuts={shortcuts} />
+          <EditableLinkGroup />
           {showTabs && (
             <section className="wb-panel">
               <header className="wb-heading">

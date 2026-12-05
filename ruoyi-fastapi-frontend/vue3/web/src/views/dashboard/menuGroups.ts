@@ -9,7 +9,6 @@ export interface MenuEntry {
   title: string
   icon: string
   to: RouteLocationRaw
-  view: AppRouteRecord['component']
 }
 
 function menuTarget(path: string, query?: string): RouteLocationRaw {
@@ -42,7 +41,6 @@ function collectEntries(route: AppRouteRecord, parentPath = ''): MenuEntry[] {
       title,
       icon: route.meta?.icon && route.meta.icon !== '#' ? route.meta.icon : 'component',
       to: menuTarget(path, route.query),
-      view: route.component,
     },
   ]
 }
@@ -51,12 +49,10 @@ export function collectMenuGroups(routes: AppRouteRecord[]) {
   return routes.flatMap((route) => {
     const entries = collectEntries(route)
     if (!entries.length) return []
-    const icon = route.meta?.icon
     return [
       {
         key: entries[0].path,
         title: resolveRouteTitle(route) || entries[0].title,
-        icon: icon && icon !== '#' ? icon : entries[0].icon,
         entries,
       },
     ]

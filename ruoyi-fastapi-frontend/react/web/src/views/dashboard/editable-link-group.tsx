@@ -3,9 +3,6 @@ import { useState } from 'react'
 import { LinkOutlined, PlusOutlined } from '@ant-design/icons'
 import { useLocalizedFormErrors } from '@/i18n/form'
 import { useI18n } from '@/i18n/adapter'
-import SvgIcon from '@/components/SvgIcon'
-import MenuLink from './menu-link'
-import { workspaceTones, type MenuEntry } from './data'
 
 interface Shortcut {
   href: string
@@ -48,7 +45,7 @@ function isCustomLink(entry: unknown): entry is Shortcut {
   )
 }
 
-export default function EditableLinkGroup({ shortcuts }: { shortcuts: MenuEntry[] }) {
+export default function EditableLinkGroup() {
   const { t } = useI18n()
   const { message } = App.useApp()
   const [savedLinks, setSavedLinks] = useState(readSavedLinks)
@@ -82,22 +79,8 @@ export default function EditableLinkGroup({ shortcuts }: { shortcuts: MenuEntry[
           {t('dashboard:add')}
         </Button>
       </header>
-      {shortcuts.length || links.length ? (
+      {links.length ? (
         <ul className="wb-shortcut-grid">
-          {shortcuts.map((entry) => (
-            <li
-              key={entry.path}
-              className={workspaceTones.get(entry.component)}
-            >
-              <MenuLink
-                href={entry.href}
-                className="wb-shortcut"
-              >
-                <SvgIcon iconClass={entry.icon} />
-                <span>{entry.title}</span>
-              </MenuLink>
-            </li>
-          ))}
           {links.map((item, index) => (
             <li key={item.href + index}>
               <a

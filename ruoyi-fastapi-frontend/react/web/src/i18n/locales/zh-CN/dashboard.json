@@ -1,12 +1,7 @@
 {
   "welcome": "欢迎回来，{{name}}",
-  "availableMenus": "可用菜单",
-  "groups": "功能分组",
-  "openTabs": "已打开",
-  "directory": "应用目录",
-  "allGroups": "全部分组",
-  "menuCount_other": "{{count}} 个菜单",
-  "shortcuts": "快捷导航",
+  "allGroups": "应用分组",
+  "shortcuts": "常用链接",
   "noMenus": "当前账号尚未分配菜单。",
   "openMenus": "已打开的菜单",
   "noOpenMenus": "打开菜单后，可在这里返回对应页签。",
@@ -17,25 +12,6 @@
   "requiredName": "请输入快捷入口名称",
   "invalidAddress": "请输入站内路径或 HTTP(S) 地址",
   "saveFailure": "快捷入口保存失败，请检查浏览器存储后重试。",
-  "applications": "业务应用",
-  "backToApps": "返回业务应用",
-  "customLinkHint": "添加常用页面或网址，即可从这里打开。",
-  "apps": {
-    "users": "维护用户账号、部门归属和角色分配。",
-    "departments": "查看组织架构，维护部门层级与负责人。",
-    "jobs": "配置执行计划，查看任务状态与调度日志。",
-    "files": "按名称查找文件，查看大小与访问类型。",
-    "operations": "按操作人员和业务模块查询操作记录。",
-    "generator": "从数据表配置字段和页面，预览生成代码。",
-    "roles": "配置角色的菜单权限和数据访问范围。",
-    "menus": "维护导航菜单、显示顺序与权限标识。",
-    "dictionaries": "维护字典类型及业务字段的可选值。",
-    "posts": "维护岗位名称、编码与启用状态。",
-    "settings": "查找并维护系统的配置参数。",
-    "notices": "编辑、发布和管理系统通知与公告。",
-    "plugins": "查看插件清单、启用状态和版本信息。",
-    "sessions": "查看当前在线用户与登录会话。",
-    "server": "查看服务端的处理器、内存与磁盘信息。",
-    "signIns": "按账号或时间查询登录记录与结果。"
-  }
+  "applications": "我的应用",
+  "customLinkHint": "在当前浏览器添加常用页面或网址。"
 }

@@ -41,7 +41,7 @@
 export default { name: 'Index' }
 </script>
 <script setup lang="ts">
-import { computed, getCurrentInstance } from 'vue'
+import { computed, getCurrentInstance, watch } from 'vue'
 import { Icon as AIcon } from 'ant-design-vue'
 import { checkPermi } from '@/utils/permission'
 import Workspace from './index.vue'
@@ -58,6 +58,15 @@ function destination(view: 'workspace' | 'analytics') {
   else delete query.view
   return { path: '/index', query, hash: route.hash }
 }
+
+watch(
+  () =>
+    !canReadLogs.value && page.$route.name === 'Index' && page.$route.query.view === 'analytics',
+  (denied) => {
+    if (denied) void page.$router.replace(destination('workspace'))
+  },
+  { immediate: true }
+)
 </script>
 
 <style scoped>
