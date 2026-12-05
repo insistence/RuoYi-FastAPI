@@ -105,11 +105,20 @@
   touch-action: none;
   user-select: none;
 }
-.layout-sidebar-scroll:hover .layout-sidebar-track,
-.layout-sidebar-scroll:focus-within .layout-sidebar-track,
-.layout-sidebar-scroll.is-scrolling .layout-sidebar-track {
+.layout-sidebar-scroll:has(:focus-visible) .layout-sidebar-track,
+.layout-sidebar-track.is-dragging {
   opacity: 1;
-  transition-duration: 0.34s;
+}
+@media (hover: hover) {
+  .layout-sidebar-scroll:hover .layout-sidebar-track {
+    opacity: 1;
+    transition-duration: 0.34s;
+  }
+}
+@media (hover: none) {
+  .layout-sidebar-scroll.is-scrolling .layout-sidebar-track {
+    opacity: 1;
+  }
 }
 .layout-sidebar-thumb {
   width: 100%;

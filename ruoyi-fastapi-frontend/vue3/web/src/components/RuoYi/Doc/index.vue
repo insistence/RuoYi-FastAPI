@@ -1,6 +1,6 @@
 <template>
   <a
-    href="https://doc.ruoyi.vip/ruoyi-vue"
+    href="https://docs.insistence.tech/"
     target="_blank"
     rel="noopener noreferrer"
     :aria-label="$t('layout:navbar.docs')"

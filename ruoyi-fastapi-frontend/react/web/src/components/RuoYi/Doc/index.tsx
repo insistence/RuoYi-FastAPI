@@ -10,7 +10,7 @@ export default function RuoYiDoc() {
       <Button
         type="text"
         aria-label={t('common:documentation')}
-        href="https://doc.ruoyi.vip/ruoyi-vue"
+        href="https://docs.insistence.tech/"
         target="_blank"
         rel="noopener noreferrer"
         icon={<QuestionCircleOutlined />}

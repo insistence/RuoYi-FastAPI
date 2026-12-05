@@ -16,6 +16,7 @@
         <el-button
           circle
           icon="el-icon-search"
+          :type="showSearch ? 'primary' : 'default'"
           :aria-label="
             showSearch ? $t('common:expression.hideSearch') : $t('common:expression.showSearch')
           "
@@ -45,7 +46,7 @@
       >
         <el-button
           circle
-          icon="el-icon-menu"
+          icon="el-icon-setting"
           :aria-label="$t('common:columnVisibility')"
           @click="showColumn()"
           v-if="showColumnsType == 'transfer'"
@@ -57,7 +58,7 @@
         >
           <el-button
             circle
-            icon="el-icon-menu"
+            icon="el-icon-setting"
             :aria-label="$t('common:columnVisibility')"
           />
           <el-dropdown-menu slot="dropdown">
