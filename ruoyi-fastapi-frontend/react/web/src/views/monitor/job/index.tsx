@@ -1,3 +1,4 @@
+import ManagementList from '@/components/ManagementList'
 import type { DataResponse, IdBatch } from '@/types/api/contracts'
 import type { JobMutationResult } from '@/types/api/monitor/job.types'
 import type { Job as JobRow, JobPageQuery } from '@/types/api/monitor/job.types'
@@ -366,138 +367,143 @@ export default function Job() {
     },
   ]
   return (
-    <div className="app-container job-page">
-      {showSearch && (
-        <Form
-          form={queryForm}
-          layout="inline"
-          className="search-form"
-          onFinish={(values) => setQuery({ ...values, pageNum: 1, pageSize: query.pageSize })}
-        >
-          <Form.Item
-            label={t('monitor:job.name')}
-            name="jobName"
+    <ManagementList
+      className="job-page"
+      filters={
+        showSearch && (
+          <Form
+            form={queryForm}
+            layout="inline"
+            className="search-form"
+            onFinish={(values) => setQuery({ ...values, pageNum: 1, pageSize: query.pageSize })}
           >
-            <Input
-              style={{ width: 200 }}
-              placeholder={t('monitor:job.namePlaceholder')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('monitor:businessGroup')}
-            name="jobGroup"
-          >
-            <Input
-              style={{ width: 200 }}
-              placeholder={t('monitor:enterBusinessGroup')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('monitor:taskStatus')}
-            name="status"
-          >
-            <Select
-              style={{ width: 200 }}
-              placeholder={t('monitor:selectTaskStatus')}
-              allowClear
-              options={sys_job_status}
-            />
-          </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button
-                icon={<SearchOutlined />}
-                type="primary"
-                htmlType="submit"
-              >
-                {t('common:search')}
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={() => {
-                  queryForm.resetFields()
-                  setQuery({ pageNum: 1, pageSize: 10 })
-                }}
-              >
-                {t('common:reset')}
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      )}
-      <div className="table-toolbar">
-        <HasPermi value={['monitor:job:add']}>
-          <Button
-            icon={<PlusOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--primary"
-            type="default"
-            onClick={add}
-          >
-            {t('common:add')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['monitor:job:edit']}>
-          <Button
-            icon={<EditOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--success"
-            type="default"
-            disabled={ids.length !== 1}
-            onClick={() => edit(ids[0])}
-          >
-            {t('common:edit')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['monitor:job:remove']}>
-          <Button
-            icon={<DeleteOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--danger"
-            type="default"
-            disabled={!ids.length}
-            onClick={() => remove(ids)}
-          >
-            {t('common:delete')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['monitor:job:export']}>
-          <Button
-            icon={<DownloadOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--warning"
-            type="default"
-            onClick={() =>
-              download(
-                '/monitor/job/export',
-                query,
-                `${t('common:exportFiles.jobs')}_${Date.now()}.xlsx`
-              ).catch(() => {})
-            }
-          >
-            {t('common:export')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['monitor:job:query']}>
-          <Button
-            className="ruoyi-plain-button ruoyi-plain-button--info"
-            icon={<UnorderedListOutlined />}
-            onClick={() => navigate('/monitor/job-log/index/0')}
-          >
-            {t('monitor:logs')}
-          </Button>
-          <Button
-            className="ruoyi-plain-button ruoyi-plain-button--info"
-            icon={<ProfileOutlined />}
-            onClick={() => showRuntime('executions')}
-          >
-            {t('monitor:executionHistory')}
-          </Button>
-        </HasPermi>
-        <RightToolbar
-          showSearch={showSearch}
-          onShowSearch={setShowSearch}
-          onQuery={refresh}
-        />
-      </div>
+            <Form.Item
+              label={t('monitor:job.name')}
+              name="jobName"
+            >
+              <Input
+                style={{ width: 200 }}
+                placeholder={t('monitor:job.namePlaceholder')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('monitor:businessGroup')}
+              name="jobGroup"
+            >
+              <Input
+                style={{ width: 200 }}
+                placeholder={t('monitor:enterBusinessGroup')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('monitor:taskStatus')}
+              name="status"
+            >
+              <Select
+                style={{ width: 200 }}
+                placeholder={t('monitor:selectTaskStatus')}
+                allowClear
+                options={sys_job_status}
+              />
+            </Form.Item>
+            <Form.Item>
+              <Space>
+                <Button
+                  icon={<SearchOutlined />}
+                  type="primary"
+                  htmlType="submit"
+                >
+                  {t('common:search')}
+                </Button>
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={() => {
+                    queryForm.resetFields()
+                    setQuery({ pageNum: 1, pageSize: 10 })
+                  }}
+                >
+                  {t('common:reset')}
+                </Button>
+              </Space>
+            </Form.Item>
+          </Form>
+        )
+      }
+      actions={
+        <>
+          <HasPermi value={['monitor:job:add']}>
+            <Button
+              icon={<PlusOutlined />}
+              className="ruoyi-plain-button"
+              onClick={add}
+            >
+              {t('common:add')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['monitor:job:edit']}>
+            <Button
+              icon={<EditOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--success"
+              type="default"
+              disabled={ids.length !== 1}
+              onClick={() => edit(ids[0])}
+            >
+              {t('common:edit')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['monitor:job:remove']}>
+            <Button
+              icon={<DeleteOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--danger"
+              type="default"
+              disabled={!ids.length}
+              onClick={() => remove(ids)}
+            >
+              {t('common:delete')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['monitor:job:export']}>
+            <Button
+              icon={<DownloadOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--warning"
+              type="default"
+              onClick={() =>
+                download(
+                  '/monitor/job/export',
+                  query,
+                  `${t('common:exportFiles.jobs')}_${Date.now()}.xlsx`
+                ).catch(() => {})
+              }
+            >
+              {t('common:export')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['monitor:job:query']}>
+            <Button
+              className="ruoyi-plain-button ruoyi-plain-button--info"
+              icon={<UnorderedListOutlined />}
+              onClick={() => navigate('/monitor/job-log/index/0')}
+            >
+              {t('monitor:logs')}
+            </Button>
+            <Button
+              className="ruoyi-plain-button ruoyi-plain-button--info"
+              icon={<ProfileOutlined />}
+              onClick={() => showRuntime('executions')}
+            >
+              {t('monitor:executionHistory')}
+            </Button>
+          </HasPermi>
+          <RightToolbar
+            showSearch={showSearch}
+            onShowSearch={setShowSearch}
+            onQuery={refresh}
+          />
+        </>
+      }
+    >
       <Table
         rowKey="jobId"
         loading={loading}
@@ -528,7 +534,7 @@ export default function Job() {
         confirmLoading={saving}
         closable={!saving}
         keyboard={!saving}
-        maskClosable={!saving}
+        mask={{ closable: !saving }}
         forceRender
       >
         <Form
@@ -543,7 +549,8 @@ export default function Job() {
           <Form.Item
             label={t('monitor:job.name')}
             name="jobName"
-            rules={[{ required: true, whitespace: true, message: t('monitor:taskNameIsRequired') }]}
+            validateTrigger="onBlur"
+            rules={[{ required: true, message: t('monitor:taskNameIsRequired') }]}
           >
             <Input
               placeholder={t('monitor:namesMustBeUniqueWithinABusinessGroup')}
@@ -558,6 +565,7 @@ export default function Job() {
               <Form.Item
                 label={t('monitor:businessGroup')}
                 name="jobGroup"
+                validateTrigger="onBlur"
                 rules={[
                   {
                     required: true,
@@ -597,7 +605,7 @@ export default function Job() {
           <Form.Item
             label={t('monitor:job.store')}
             name="jobStore"
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: t('monitor:jobStoreIsRequired') }]}
             extra={t('monitor:theMemoryStoreRebuildsSchedulesAfterARestartDatabaseAnd')}
           >
             <Select
@@ -615,6 +623,7 @@ export default function Job() {
               </span>
             }
             name="invokeTarget"
+            validateTrigger="onBlur"
             rules={[{ required: true, message: t('monitor:invocationTargetIsRequired') }]}
           >
             <Input placeholder={t('monitor:enterCallTarget')} />
@@ -629,6 +638,7 @@ export default function Job() {
               key={name}
               label={label}
               name={name}
+              validateTrigger="onBlur"
               extra={
                 name === 'jobArgs'
                   ? t('monitor:useForNoArgumentsArraysMayContainStringsNumbers')
@@ -672,12 +682,12 @@ export default function Job() {
           <Form.Item
             label={t('monitor:job.timezone')}
             name="timeZone"
-            rules={[{ required: true }]}
+            validateTrigger="onBlur"
+            rules={[{ required: true, message: t('monitor:cronTimeZoneIsRequired') }]}
           >
             <Select
               placeholder={t('monitor:selectAnIanaTimeZone')}
-              showSearch
-              onSearch={setZoneSearch}
+              showSearch={{ onSearch: setZoneSearch }}
               options={[
                 ...new Set([appTimezone, ...timezones, timezone, zoneSearch].filter(Boolean)),
               ].map((value) => ({
@@ -747,7 +757,14 @@ export default function Job() {
           <Form.Item
             label={t('monitor:maximumConcurrency')}
             name="maxInstances"
-            rules={[{ required: true, type: 'number', min: 1 }]}
+            rules={[
+              {
+                required: true,
+                type: 'number',
+                min: 1,
+                message: t('monitor:maximumConcurrencyMustBeAPositiveInteger'),
+              },
+            ]}
             extra={t('monitor:scheduledAndManualRunsShareThisLimitExcessRunsAre')}
           >
             <InputNumber
@@ -789,6 +806,6 @@ export default function Job() {
         onClose={() => setRuntime(null)}
         onSyncUpdated={refresh}
       />
-    </div>
+    </ManagementList>
   )
 }

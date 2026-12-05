@@ -118,6 +118,7 @@ export default function ChangePassword() {
           )}
           <Form
             form={form}
+            validateTrigger="onBlur"
             layout="vertical"
             onFinish={submit}
             disabled={initializing || submitting}
@@ -130,14 +131,13 @@ export default function ChangePassword() {
               <Input.Password
                 prefix={<LockOutlined />}
                 placeholder={t('authCenter:toVerifyYourIdentity')}
-                size="large"
                 autoComplete="current-password"
               />
             </Form.Item>
             <Form.Item
               label={t('auth:password.new')}
               name="newPassword"
-              dependencies={['oldPassword']}
+              validateFirst
               rules={[
                 ...infoPwdValidator,
                 ({ getFieldValue }) => ({
@@ -153,7 +153,6 @@ export default function ChangePassword() {
               <Input.Password
                 prefix={<KeyOutlined />}
                 placeholder={t('authCenter:enterANewPassword')}
-                size="large"
                 autoComplete="new-password"
               />
             </Form.Item>
@@ -190,7 +189,6 @@ export default function ChangePassword() {
             <Form.Item
               label={t('authCenter:repeatNewPassword')}
               name="confirmPassword"
-              dependencies={['newPassword']}
               rules={[
                 { required: true, message: t('authCenter:enterTheNewPasswordAgain') },
                 ({ getFieldValue }) => ({
@@ -204,14 +202,12 @@ export default function ChangePassword() {
               <Input.Password
                 prefix={<CheckCircleOutlined />}
                 placeholder={t('authCenter:enterItAgainToAvoidMistakes')}
-                size="large"
                 autoComplete="new-password"
               />
             </Form.Item>
             <Button
               className="primary-action"
               type="primary"
-              size="large"
               htmlType="submit"
               loading={submitting}
               block

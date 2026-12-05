@@ -1,159 +1,155 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :validate-on-rule-change="false"
-      :model="queryParams"
-      ref="queryForm"
-      size="small"
-      :inline="true"
-      v-show="showSearch"
-      label-width="68px"
-    >
-      <el-form-item
-        :label="$t('monitor:messages.operationAddress')"
-        prop="operIp"
+  <management-list>
+    <template #filters>
+      <el-form
+        :validate-on-rule-change="false"
+        :model="queryParams"
+        ref="queryForm"
+        :inline="true"
+        v-show="showSearch"
+        label-width="68px"
       >
-        <el-input
-          v-model="queryParams.operIp"
-          :placeholder="$t('monitor:messages.enterOperationAddress')"
-          clearable
-          style="width: 240px"
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('monitor:messages.systemModule')"
-        prop="title"
-      >
-        <el-input
-          v-model="queryParams.title"
-          :placeholder="$t('monitor:messages.enterSystemModule')"
-          clearable
-          style="width: 240px"
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('monitor:log.operator')"
-        prop="operName"
-      >
-        <el-input
-          v-model="queryParams.operName"
-          :placeholder="$t('system:enterOperatorName')"
-          clearable
-          style="width: 240px"
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('common:type')"
-        prop="businessType"
-      >
-        <el-select
-          v-model="queryParams.businessType"
-          :placeholder="$t('monitor:log.operationType')"
-          clearable
-          style="width: 240px"
+        <el-form-item
+          :label="$t('monitor:messages.operationAddress')"
+          prop="operIp"
         >
-          <el-option
-            v-for="dict in dict.type.sys_oper_type"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.operIp"
+            :placeholder="$t('monitor:messages.enterOperationAddress')"
+            clearable
+            style="width: 240px"
+            @keyup.enter.native="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item
-        :label="$t('common:status')"
-        prop="status"
-      >
-        <el-select
-          v-model="queryParams.status"
-          :placeholder="$t('monitor:messages.operationStatus')"
-          clearable
-          style="width: 240px"
+        </el-form-item>
+        <el-form-item
+          :label="$t('monitor:messages.systemModule')"
+          prop="title"
         >
-          <el-option
-            v-for="dict in dict.type.sys_common_status"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.title"
+            :placeholder="$t('monitor:messages.enterSystemModule')"
+            clearable
+            style="width: 240px"
+            @keyup.enter.native="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item :label="$t('monitor:log.operationTime')">
-        <el-date-picker
-          v-model="dateRange"
-          style="width: 240px"
-          value-format="yyyy-MM-dd"
-          type="daterange"
-          :aria-label="$t('common:time.dateRangeInZone', { zone: getDisplayTimezone() })"
-          range-separator="-"
-          :start-placeholder="$t('common:startDate')"
-          :end-placeholder="$t('common:endDate')"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="el-icon-search"
-          size="mini"
-          @click="handleQuery"
-          >{{ $t('common:search') }}</el-button
+        </el-form-item>
+        <el-form-item
+          :label="$t('monitor:log.operator')"
+          prop="operName"
         >
-        <el-button
-          icon="el-icon-refresh"
-          size="mini"
-          @click="resetQuery"
-          >{{ $t('common:reset') }}</el-button
+          <el-input
+            v-model="queryParams.operName"
+            :placeholder="$t('system:enterOperatorName')"
+            clearable
+            style="width: 240px"
+            @keyup.enter.native="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('common:type')"
+          prop="businessType"
         >
-      </el-form-item>
-    </el-form>
-
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="el-icon-delete"
-          size="mini"
-          :disabled="multiple"
-          @click="handleDelete"
-          v-hasPermi="['monitor:operlog:remove']"
-          >{{ $t('common:delete') }}</el-button
+          <el-select
+            v-model="queryParams.businessType"
+            :placeholder="$t('monitor:log.operationType')"
+            clearable
+            style="width: 240px"
+          >
+            <el-option
+              v-for="dict in dict.type.sys_oper_type"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item
+          :label="$t('common:status')"
+          prop="status"
         >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="el-icon-delete"
-          size="mini"
-          @click="handleClean"
-          v-hasPermi="['monitor:operlog:remove']"
-          >{{ $t('common:clear') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="el-icon-download"
-          size="mini"
-          @click="handleExport"
-          v-hasPermi="['monitor:operlog:export']"
-          >{{ $t('common:export') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        :showSearch.sync="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
-
+          <el-select
+            v-model="queryParams.status"
+            :placeholder="$t('monitor:messages.operationStatus')"
+            clearable
+            style="width: 240px"
+          >
+            <el-option
+              v-for="dict in dict.type.sys_common_status"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="$t('monitor:log.operationTime')">
+          <el-date-picker
+            v-model="dateRange"
+            style="width: 240px"
+            value-format="yyyy-MM-dd"
+            type="daterange"
+            :aria-label="$t('common:time.dateRangeInZone', { zone: getDisplayTimezone() })"
+            range-separator="-"
+            :start-placeholder="$t('common:startDate')"
+            :end-placeholder="$t('common:endDate')"
+          ></el-date-picker>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            type="primary"
+            icon="el-icon-search"
+            @click="handleQuery"
+            >{{ $t('common:search') }}</el-button
+          >
+          <el-button
+            icon="el-icon-refresh"
+            @click="resetQuery"
+            >{{ $t('common:reset') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="el-icon-delete"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['monitor:operlog:remove']"
+            >{{ $t('common:delete') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="el-icon-delete"
+            @click="handleClean"
+            v-hasPermi="['monitor:operlog:remove']"
+            >{{ $t('common:clear') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="el-icon-download"
+            @click="handleExport"
+            v-hasPermi="['monitor:operlog:export']"
+            >{{ $t('common:export') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          :showSearch.sync="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
     <el-table
       ref="tables"
       v-loading="loading"
@@ -256,7 +252,6 @@
       >
         <template #default="scope">
           <el-button
-            size="mini"
             type="text"
             icon="el-icon-view"
             @click="handleDetail(scope.row)"
@@ -266,7 +261,6 @@
         </template>
       </el-table-column>
     </el-table>
-
     <pagination
       v-show="total > 0"
       :total="total"
@@ -274,12 +268,13 @@
       :limit.sync="queryParams.pageSize"
       @pagination="getList"
     />
-
-    <operlog-detail
-      :visible.sync="detailVisible"
-      :row="detailRow"
-    />
-  </div>
+    <template #dialogs>
+      <operlog-detail
+        :visible.sync="detailVisible"
+        :row="detailRow"
+      />
+    </template>
+  </management-list>
 </template>
 
 <script lang="ts">

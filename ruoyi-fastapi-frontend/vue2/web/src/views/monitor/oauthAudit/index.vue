@@ -14,7 +14,7 @@
     >
       <template #actions>
         <el-button
-          type="primary"
+          type="warning"
           plain
           icon="el-icon-download"
           v-hasPermi="['monitor:oauthAudit:export']"

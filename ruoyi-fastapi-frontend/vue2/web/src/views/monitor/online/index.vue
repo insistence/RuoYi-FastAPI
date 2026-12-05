@@ -1,51 +1,50 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :validate-on-rule-change="false"
-      :model="queryParams"
-      ref="queryForm"
-      size="small"
-      :inline="true"
-      label-width="68px"
-    >
-      <el-form-item
-        :label="$t('monitor:login.location')"
-        prop="ipaddr"
+  <management-list>
+    <template #filters>
+      <el-form
+        :validate-on-rule-change="false"
+        :model="queryParams"
+        ref="queryForm"
+        :inline="true"
+        label-width="68px"
       >
-        <el-input
-          v-model="queryParams.ipaddr"
-          :placeholder="$t('monitor:messages.enterSignInAddress')"
-          clearable
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:user.username')"
-        prop="userName"
-      >
-        <el-input
-          v-model="queryParams.userName"
-          :placeholder="$t('system:user.usernamePlaceholder')"
-          clearable
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="el-icon-search"
-          size="mini"
-          @click="handleQuery"
-          >{{ $t('common:search') }}</el-button
+        <el-form-item
+          :label="$t('monitor:login.location')"
+          prop="ipaddr"
         >
-        <el-button
-          icon="el-icon-refresh"
-          size="mini"
-          @click="resetQuery"
-          >{{ $t('common:reset') }}</el-button
+          <el-input
+            v-model="queryParams.ipaddr"
+            :placeholder="$t('monitor:messages.enterSignInAddress')"
+            clearable
+            @keyup.enter.native="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:user.username')"
+          prop="userName"
         >
-      </el-form-item>
-    </el-form>
+          <el-input
+            v-model="queryParams.userName"
+            :placeholder="$t('system:user.usernamePlaceholder')"
+            clearable
+            @keyup.enter.native="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            type="primary"
+            icon="el-icon-search"
+            @click="handleQuery"
+            >{{ $t('common:search') }}</el-button
+          >
+          <el-button
+            icon="el-icon-refresh"
+            @click="resetQuery"
+            >{{ $t('common:reset') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
     <el-table
       v-loading="loading"
       :data="list.slice((pageNum - 1) * pageSize, pageNum * pageSize)"
@@ -116,8 +115,8 @@
       >
         <template #default="scope">
           <el-button
-            size="mini"
             type="text"
+            data-action-tone="danger"
             icon="el-icon-delete"
             @click="handleForceLogout(scope.row)"
             v-hasPermi="['monitor:online:forceLogout']"
@@ -126,14 +125,13 @@
         </template>
       </el-table-column>
     </el-table>
-
     <pagination
       v-show="total > 0"
       :total="total"
       :page.sync="pageNum"
       :limit.sync="pageSize"
     />
-  </div>
+  </management-list>
 </template>
 
 <script lang="ts">

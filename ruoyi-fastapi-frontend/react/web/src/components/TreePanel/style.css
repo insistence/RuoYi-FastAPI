@@ -21,12 +21,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 40px;
-  padding: 0 10px;
+  min-height: calc(var(--ui-control-height) + 4px);
+  padding: 6px 8px 0 12px;
   flex-shrink: 0;
   gap: 4px;
-  background: var(--ant-color-bg-layout, #f7f8fa);
-  border-bottom: 1px solid var(--ant-color-border-secondary);
 }
 .tree-panel-title {
   display: flex;
@@ -46,13 +44,13 @@
   flex-shrink: 0;
 }
 .tree-panel-search {
-  padding: 10px 10px 4px;
+  padding: 6px 12px 4px;
 }
 .tree-panel-content {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 6px 6px 12px;
+  padding: 4px 8px 12px;
   scrollbar-width: thin;
 }
 .tree-panel-content .ant-tree-treenode {
@@ -61,8 +59,8 @@
   padding-bottom: 1px;
 }
 .tree-panel-content .ant-tree-node-content-wrapper {
-  min-height: 32px;
-  line-height: 32px;
+  min-height: var(--ui-control-height);
+  line-height: var(--ui-control-height);
   min-width: 0;
   padding-inline: 2px;
 }
@@ -97,10 +95,10 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 13px;
+  font-size: var(--ui-control-font-size);
 }
 .tree-panel-node .anticon {
-  color: var(--ant-color-warning);
+  color: var(--ant-color-text-tertiary);
   flex-shrink: 0;
 }
 .tree-panel-node > span:last-child {
@@ -119,7 +117,8 @@
   padding: 0;
   z-index: 2;
   background: var(--ant-color-bg-container);
-  box-shadow: var(--ant-box-shadow-tertiary);
+  box-shadow: none;
+  border: 1px solid var(--ant-color-border-secondary);
   border-radius: 0 4px 4px 0;
 }
 .tree-panel-resizer {
@@ -143,23 +142,7 @@
 .tree-panel.is-collapsed .tree-panel-content {
   visibility: hidden;
 }
-.app-container.tree-sidebar-manage-wrap {
-  display: flex;
-  gap: 0;
-  padding: 0;
-  min-height: calc(100vh - 130px);
-  overflow: hidden;
-}
-.tree-sidebar-content {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  padding: 12px 16px;
-}
-@media (max-width: 768px) {
-  .app-container.tree-sidebar-manage-wrap {
-    flex-direction: column;
-  }
+@media (max-width: 680px) {
   .tree-panel,
   .tree-panel.is-collapsed {
     width: 100%;

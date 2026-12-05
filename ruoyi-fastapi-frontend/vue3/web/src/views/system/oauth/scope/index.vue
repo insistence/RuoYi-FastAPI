@@ -152,7 +152,6 @@
               <el-tag
                 v-for="item in (scope.row.claims || []).slice(0, 3)"
                 :key="item"
-                size="small"
                 effect="plain"
                 >{{ claimLabel(item) }}</el-tag
               >
@@ -178,7 +177,6 @@
               <el-tag
                 v-if="scope.row.sensitive"
                 type="warning"
-                size="small"
                 >{{ $t('oauth:scope.sensitivePermission') }}</el-tag
               >
               <span>{{
@@ -211,7 +209,7 @@
             <div class="table-actions">
               <el-button
                 link
-                type="primary"
+                type="success"
                 icon="Edit"
                 v-hasPermi="['system:oauthScope:edit']"
                 @click="handleUpdate(scope.row)"
@@ -799,9 +797,9 @@ Promise.all([getList(), loadResourceOptions().catch(() => {})])
 .choice-grid :deep(.el-radio) {
   width: 100%;
   height: auto;
-  min-height: 68px;
+  min-height: calc(var(--ui-control-height) + 36px);
   margin: 0;
-  padding: 12px 14px;
+  padding: calc(var(--ui-control-height) / 2 - 4px) var(--ui-control-font-size);
   white-space: normal;
 }
 
@@ -818,7 +816,7 @@ Promise.all([getList(), loadResourceOptions().catch(() => {})])
 .choice-grid small {
   margin-top: 4px;
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: max(11px, calc(var(--ui-control-font-size) - 2px));
 }
 
 .policy-options {

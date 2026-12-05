@@ -7,3 +7,8 @@ interface ImportMetaEnv {
 }
 
 declare module 'virtual:svg-icons-register'
+
+declare module 'virtual:svg-icons-names' {
+  const symbolIds: string[]
+  export default symbolIds
+}

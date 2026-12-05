@@ -1,144 +1,146 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :model="queryParams"
-      ref="queryRef"
-      :inline="true"
-      v-show="showSearch"
-    >
-      <el-form-item
-        :label="$t('tools:tableName')"
-        prop="tableName"
+  <ManagementList>
+    <template #filters>
+      <el-form
+        :model="queryParams"
+        ref="queryRef"
+        :inline="true"
+        v-show="showSearch"
       >
-        <el-input
-          v-model="queryParams.tableName"
-          :placeholder="$t('tools:enterTableName')"
-          clearable
-          style="width: 200px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('tools:tableDescription')"
-        prop="tableComment"
-      >
-        <el-input
-          v-model="queryParams.tableComment"
-          :placeholder="$t('tools:enterTableDescription')"
-          clearable
-          style="width: 200px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('tools:dataSource')"
-        prop="dataSourceName"
-      >
-        <el-select
-          v-model="queryParams.dataSourceName"
-          :placeholder="$t('tools:selectADataSource')"
-          clearable
-          filterable
-          style="width: 220px"
+        <el-form-item
+          :label="$t('tools:tableName')"
+          prop="tableName"
         >
-          <el-option
-            v-for="source in dataSources"
-            :key="source.name"
-            :label="source.name + '（' + source.dbType + '）'"
-            :value="source.name"
+          <el-input
+            v-model="queryParams.tableName"
+            :placeholder="$t('tools:enterTableName')"
+            clearable
+            style="width: 200px"
+            @keyup.enter="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:createdAt')"
-        style="width: 308px"
-      >
-        <el-date-picker
-          v-model="dateRange"
-          value-format="YYYY-MM-DD"
-          type="daterange"
-          range-separator="-"
-          :start-placeholder="$t('system:startDate')"
-          :end-placeholder="$t('system:endDate')"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="Search"
-          @click="handleQuery"
-          >{{ $t('system:search') }}</el-button
+        </el-form-item>
+        <el-form-item
+          :label="$t('tools:tableDescription')"
+          prop="tableComment"
         >
-        <el-button
-          icon="Refresh"
-          @click="resetQuery"
-          >{{ $t('system:reset') }}</el-button
+          <el-input
+            v-model="queryParams.tableComment"
+            :placeholder="$t('tools:enterTableDescription')"
+            clearable
+            style="width: 200px"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('tools:dataSource')"
+          prop="dataSourceName"
         >
-      </el-form-item>
-    </el-form>
+          <el-select
+            v-model="queryParams.dataSourceName"
+            :placeholder="$t('tools:selectADataSource')"
+            clearable
+            filterable
+            style="width: 220px"
+          >
+            <el-option
+              v-for="source in dataSources"
+              :key="source.name"
+              :label="source.name + '（' + source.dbType + '）'"
+              :value="source.name"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:createdAt')"
+          style="width: 308px"
+        >
+          <el-date-picker
+            v-model="dateRange"
+            value-format="YYYY-MM-DD"
+            type="daterange"
+            range-separator="-"
+            :start-placeholder="$t('system:startDate')"
+            :end-placeholder="$t('system:endDate')"
+          ></el-date-picker>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            icon="Refresh"
+            @click="resetQuery"
+            >{{ $t('system:reset') }}</el-button
+          >
+          <el-button
+            type="primary"
+            icon="Search"
+            @click="handleQuery"
+            >{{ $t('system:search') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
 
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="Download"
-          :disabled="multiple"
-          @click="handleGenTable"
-          v-hasPermi="['tool:gen:code']"
-          >{{ $t('tools:generate') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="Plus"
-          @click="openCreateTable"
-          v-hasRole="['admin']"
-          >{{ $t('tools:create') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="info"
-          plain
-          icon="Upload"
-          @click="openImportTable"
-          v-hasPermi="['tool:gen:import']"
-          >{{ $t('system:import') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="success"
-          plain
-          icon="Edit"
-          :disabled="single"
-          @click="handleEditTable"
-          v-hasPermi="['tool:gen:edit']"
-          >{{ $t('system:edit') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="Delete"
-          :disabled="multiple"
-          @click="handleDelete"
-          v-hasPermi="['tool:gen:remove']"
-          >{{ $t('system:delete') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        v-model:showSearch="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            icon="Download"
+            :disabled="multiple"
+            @click="handleGenTable"
+            v-hasPermi="['tool:gen:code']"
+            >{{ $t('tools:generate') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            icon="Plus"
+            @click="openCreateTable"
+            v-hasRole="['admin']"
+            >{{ $t('tools:create') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="info"
+            plain
+            icon="Upload"
+            @click="openImportTable"
+            v-hasPermi="['tool:gen:import']"
+            >{{ $t('system:import') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="success"
+            plain
+            icon="Edit"
+            :disabled="single"
+            @click="handleEditTable"
+            v-hasPermi="['tool:gen:edit']"
+            >{{ $t('system:edit') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['tool:gen:remove']"
+            >{{ $t('system:delete') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          v-model:showSearch="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
 
     <el-table
       v-loading="loading"
@@ -204,10 +206,12 @@
       >
         <template #default="scope">
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('components:preview')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('components:preview')"
               link
               type="primary"
               icon="View"
@@ -216,34 +220,40 @@
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('common:edit')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('common:edit')"
               link
-              type="primary"
+              type="success"
               icon="Edit"
               @click="handleEditTable(scope.row)"
               v-hasPermi="['tool:gen:edit']"
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('system:delete')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('system:delete')"
               link
-              type="primary"
+              type="danger"
               icon="Delete"
               @click="handleDelete(scope.row)"
               v-hasPermi="['tool:gen:remove']"
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('tools:synchronize')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('tools:synchronize')"
               link
               type="primary"
               icon="Refresh"
@@ -252,10 +262,12 @@
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('tools:generateCode')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('tools:generateCode')"
               link
               type="primary"
               icon="Download"
@@ -311,7 +323,7 @@
       :data-sources="dataSources"
       @ok="handleQuery"
     />
-  </div>
+  </ManagementList>
 </template>
 
 <script setup lang="ts" name="Gen">

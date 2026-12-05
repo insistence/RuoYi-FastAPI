@@ -1,9 +1,15 @@
+@import './glass-tokens.css';
+
 :root {
-  font-family:
-    'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial,
-    sans-serif;
-  color: #303133;
-  background: #fff;
+  color-scheme: light;
+  font-family: Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: var(--ui-text);
+  background: var(--ui-canvas-base);
+}
+html.dark {
+  color-scheme: dark;
+  color: var(--ui-text);
+  background: var(--ui-canvas-base);
 }
 body {
   margin: 0;
@@ -18,8 +24,8 @@ select {
   touch-action: manipulation;
 }
 .app-container {
-  padding: 20px;
-  background: var(--ant-color-bg-container, #fff);
+  padding: clamp(12px, 1.1vw, 18px);
+  background: var(--ui-surface-raised);
   border-radius: 0;
 }
 .search-form {
@@ -55,67 +61,74 @@ select {
 }
 .table-toolbar {
   display: flex;
-  gap: 10px;
+  gap: var(--ui-action-gap);
   flex-wrap: wrap;
   align-items: center;
   margin-bottom: 8px;
 }
 .table-toolbar > .ant-space {
-  gap: 10px !important;
-  gap: 10px !important;
+  flex-wrap: wrap;
+  gap: var(--ui-action-gap) !important;
 }
 .search-form .ant-space {
   gap: 12px !important;
 }
-/* Match the source Element Plus plain buttons while keeping native Ant controls. */
-.ruoyi-plain-button {
-  --plain-color: var(--ant-color-primary, #409eff);
-  --plain-bg: color-mix(in srgb, var(--plain-color) 10%, var(--ant-color-bg-container, white));
-  --plain-border: color-mix(in srgb, var(--plain-color) 40%, var(--ant-color-bg-container, white));
+.ruoyi-plain-button,
+.ruoyi-table-action {
+  --ui-action-tone: var(--ui-accent-ink);
 }
-.ruoyi-plain-button--success {
-  --plain-color: #67c23a;
-  --plain-bg: color-mix(in srgb, var(--plain-color) 10%, var(--ant-color-bg-container, white));
-  --plain-border: color-mix(in srgb, var(--plain-color) 40%, var(--ant-color-bg-container, white));
+.ruoyi-plain-button--success,
+.ruoyi-table-action--success {
+  --ui-action-tone: var(--ui-success);
 }
-.ruoyi-plain-button--danger {
-  --plain-color: #f56c6c;
-  --plain-bg: color-mix(in srgb, var(--plain-color) 10%, var(--ant-color-bg-container, white));
-  --plain-border: color-mix(in srgb, var(--plain-color) 40%, var(--ant-color-bg-container, white));
+.ruoyi-plain-button--danger,
+.ruoyi-table-action--danger {
+  --ui-action-tone: var(--ui-danger);
 }
-.ruoyi-plain-button--warning {
-  --plain-color: #e6a23c;
-  --plain-bg: color-mix(in srgb, var(--plain-color) 10%, var(--ant-color-bg-container, white));
-  --plain-border: color-mix(in srgb, var(--plain-color) 40%, var(--ant-color-bg-container, white));
+.ruoyi-plain-button--warning,
+.ruoyi-table-action--warning {
+  --ui-action-tone: var(--ui-warning);
 }
-.ruoyi-plain-button--info {
-  --plain-color: #909399;
-  --plain-bg: color-mix(in srgb, var(--plain-color) 10%, var(--ant-color-bg-container, white));
-  --plain-border: color-mix(in srgb, var(--plain-color) 40%, var(--ant-color-bg-container, white));
+.ruoyi-plain-button--info,
+.ruoyi-table-action--info {
+  --ui-action-tone: var(--ui-info);
 }
 .ant-btn.ruoyi-plain-button {
-  color: var(--plain-color);
-  background: var(--plain-bg);
-  border-color: var(--plain-border);
+  height: var(--ui-action-height);
+  padding-inline: var(--ui-action-padding-x);
+  gap: var(--ui-action-gap);
+  font-size: var(--ui-action-row-size);
+  border-radius: 6px;
+  color: var(--ui-action-fg);
+  background: var(--ui-action-bg);
+  border-color: var(--ui-action-border);
   box-shadow: none;
 }
-.ant-btn.ruoyi-plain-button:not(:disabled):hover,
+.ant-btn.ruoyi-plain-button:not(:disabled):hover {
+  color: var(--ui-action-fg);
+  background: var(--ui-action-hover-bg);
+  border-color: var(--ui-action-tone);
+}
 .ant-btn.ruoyi-plain-button:not(:disabled):active {
-  color: #fff;
-  background: var(--plain-color);
-  border-color: var(--plain-color);
+  color: var(--ui-action-fg);
+  background: var(--ui-action-active-bg);
+  border-color: var(--ui-action-tone);
 }
 .ant-btn.ruoyi-plain-button:disabled {
-  color: color-mix(in srgb, var(--plain-color) 50%, var(--ant-color-bg-container, white));
-  background: var(--plain-bg);
-  border-color: color-mix(in srgb, var(--plain-color) 20%, var(--ant-color-bg-container, white));
+  color: var(--ui-action-disabled-fg);
+  background: var(--ui-action-disabled-bg);
+  border-color: var(--ui-action-disabled-border);
+}
+.ant-btn:is(.ruoyi-plain-button, .ruoyi-table-action):focus-visible {
+  outline: 2px solid var(--ui-action-tone);
+  outline-offset: 2px;
 }
 .ruoyi-table-actions {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 0 12px;
+  gap: 0 var(--ui-action-gap);
   vertical-align: middle;
 }
 .ant-table-cell.ruoyi-actions-cell {
@@ -126,41 +139,34 @@ select {
   white-space: nowrap;
 }
 .ant-btn.ruoyi-table-action {
-  --table-action-color: var(--ant-color-primary, #409eff);
-  height: auto;
-  min-height: 0;
+  height: var(--ui-action-row-height);
   width: auto;
   min-width: 0;
-  padding: 2px;
-  gap: 6px;
+  padding: 0 2px;
+  gap: var(--ui-action-gap);
   border: 1px solid transparent;
   border-radius: 4px;
   font:
-    500 14px/1 Arial,
+    500 var(--ui-action-row-size)/1 Arial,
     sans-serif;
-  color: var(--table-action-color);
+  color: var(--ui-action-fg);
   background: transparent;
   box-shadow: none;
 }
-.ant-btn.ruoyi-table-action--danger,
-.ant-btn.ruoyi-table-action.ant-btn-dangerous {
-  --table-action-color: #f56c6c;
-}
-.ant-btn.ruoyi-table-action--success {
-  --table-action-color: #67c23a;
-}
-.ant-btn.ruoyi-table-action--warning {
-  --table-action-color: #e6a23c;
-}
-.ant-btn.ruoyi-table-action:not(:disabled):hover,
 .ant-btn.ruoyi-table-action:disabled {
-  color: color-mix(in srgb, var(--table-action-color) 50%, var(--ant-color-bg-container, white));
+  color: var(--ui-action-disabled-fg);
   background: transparent;
   border-color: transparent;
 }
+.ant-btn.ruoyi-table-action:not(:disabled):hover {
+  color: var(--ui-action-fg);
+  text-decoration: underline;
+  background: var(--ui-action-hover-bg);
+  border-color: transparent;
+}
 .ant-btn.ruoyi-table-action:not(:disabled):active {
-  color: color-mix(in srgb, var(--table-action-color) 80%, black);
-  background: transparent;
+  color: var(--ui-action-fg);
+  background: var(--ui-action-active-bg);
   border-color: transparent;
 }
 .ruoyi-table-action .ant-btn-icon,
@@ -181,11 +187,12 @@ select {
 .ruoyi-table-action-disabled > button {
   pointer-events: none;
 }
-.ruoyi-dialog-form .ant-form-item {
-  margin-bottom: 18px;
-}
 .ruoyi-dialog-form {
   display: flow-root;
+}
+/* A force-rendered modal can mount while Ant measures its extra content at zero height. */
+.ruoyi-dialog-form .ant-form-item-explain-connected:has(+ .ant-form-item-extra) {
+  min-height: var(--ant-form-item-margin-bottom);
 }
 .ruoyi-dialog-form .ant-form-item-label > label::after {
   display: none;
@@ -217,6 +224,12 @@ select {
     grid-template-columns: subgrid;
     grid-column: 1 / -1;
   }
+  /* Grid tracks cannot shrink below zero. Apply Ant's feedback offset to the content row. */
+  .ruoyi-dialog-form-auto-label
+    > .ant-form-item
+    > .ant-form-item-row:has(+ .ant-form-item-margin-offset) {
+    margin-bottom: calc(-1 * var(--ant-form-item-margin-bottom));
+  }
 }
 .ant-modal:not(.ant-modal-confirm) {
   top: 6vh;
@@ -224,7 +237,7 @@ select {
 }
 .ant-modal:not(.ant-modal-confirm) .ant-modal-container {
   padding: 16px;
-  border-radius: 4px;
+  border-radius: var(--ant-border-radius-lg, 8px);
 }
 .ant-modal:not(.ant-modal-confirm) .ant-modal-header {
   margin-bottom: 16px;
@@ -263,125 +276,6 @@ select {
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
-}
-.login-page {
-  position: relative;
-  min-height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 24px;
-  background: url('../images/login-background.jpg') left top / cover;
-  font-family:
-    'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial,
-    sans-serif;
-}
-.login-card {
-  width: min(100%, 400px);
-  padding: 25px 25px 5px;
-  border-radius: 6px;
-  background: var(--ant-color-bg-container, white);
-}
-.login-card h1 {
-  text-align: center;
-  color: #707070;
-  font:
-    500 18.72px/1.1 'Helvetica Neue',
-    Helvetica,
-    'PingFang SC',
-    'Hiragino Sans GB',
-    'Microsoft YaHei',
-    Arial,
-    sans-serif;
-  margin: 0 0 30px;
-}
-.login-heading {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 40px;
-  align-items: start;
-  column-gap: 8px;
-  margin-bottom: 24px;
-}
-.login-heading h1 {
-  grid-column: 2;
-  align-self: center;
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.login-heading .ant-btn {
-  justify-self: end;
-  color: var(--ant-color-text-secondary);
-  font-size: 18px;
-}
-.login-card .ant-form {
-  font-family: inherit;
-}
-.login-card .ant-form-item,
-.login-card .ant-alert {
-  margin-bottom: 18px;
-}
-/* Keep associated labels accessible without adding rows to the source layout. */
-.login-card .ant-form-item-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.login-card .ant-input-affix-wrapper,
-.login-card .login-submit .ant-btn {
-  height: 40px;
-  font-size: 14px;
-}
-.login-card .ant-input-affix-wrapper {
-  padding-inline: 15px;
-}
-.login-card .ant-form-item-explain {
-  padding-top: 2px;
-  font-size: 12px;
-  line-height: 1;
-}
-.login-card .ant-input-prefix {
-  margin-inline-end: 8px;
-  color: var(--ant-color-text-quaternary, #c0c4cc);
-}
-.login-card .login-remember {
-  margin-bottom: 25px;
-}
-.login-card .login-remember .ant-form-item-control-input,
-.login-card .login-remember .ant-checkbox-wrapper {
-  min-height: 32px;
-}
-.login-card .login-remember .ant-checkbox-wrapper {
-  display: inline-flex;
-  align-items: center;
-}
-.login-card .login-link {
-  min-height: 32px;
-  line-height: 32px;
-  text-align: right;
-}
-.captcha-row {
-  display: flex;
-  align-items: start;
-  gap: 12px;
-}
-.captcha-row .ant-form-item {
-  flex: 1;
-}
-.captcha-row button {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-}
-.captcha-row img {
-  height: 40px;
-  width: 112px;
 }
 .layout-logo {
   height: 50px;
@@ -445,7 +339,8 @@ select {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    /* Floating panels measure their position synchronously, including in reduced motion. */
+    transition-duration: 0s !important;
   }
 }
 .plugin-frame-content {
@@ -500,71 +395,52 @@ select {
   min-height: 100dvh;
   background: var(--ant-color-bg-layout);
 }
-.login-card .captcha-row {
-  gap: 0;
-}
-.login-card .captcha-row .ant-form-item {
-  flex: 0 1 63%;
-  min-width: 0;
-}
-.login-card .captcha-row button {
-  flex: 0 0 33%;
-  height: 40px;
-  padding-left: 12px;
-  text-align: left;
-}
-.login-card .captcha-row img {
-  display: block;
-  width: auto;
-  max-width: 100%;
-  object-fit: contain;
-}
-.login-card .captcha-row button:focus-visible {
-  outline: 2px solid var(--ant-color-primary);
-  outline-offset: 3px;
-}
-@media (max-width: 480px) {
-  .login-page {
-    padding: 64px 16px;
-  }
-  .captcha-row {
-    gap: 8px;
-  }
-  .captcha-row img {
-    width: 100px;
-  }
-}
 
-.login-footer {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  padding: 10px 16px;
-  text-align: center;
-  font:
-    12px/20px Arial,
-    sans-serif;
-  letter-spacing: 1px;
-  color: #fff;
-  overflow-wrap: anywhere;
+/* Floating controls are portalled to body. Their tokens live on html as well. */
+.ant-modal .ant-modal-container,
+.ant-drawer .ant-drawer-section,
+.ant-select-dropdown,
+.ant-picker-dropdown .ant-picker-panel-container,
+.ant-dropdown .ant-dropdown-menu,
+.ant-popover .ant-popover-container {
+  background: var(--ui-glass-sheen) var(--ui-overlay);
+  -webkit-backdrop-filter: var(--ui-glass-filter);
+  backdrop-filter: var(--ui-glass-filter);
+  box-shadow: var(--ui-overlay-shadow);
 }
-html.dark .login-page {
-  background-image:
-    linear-gradient(rgb(0 0 0 / 55%), rgb(0 0 0 / 55%)), url('../images/login-background.jpg');
+.ant-modal .ant-modal-header,
+.ant-select-dropdown .ant-select-item-option-selected {
+  background-color: transparent;
 }
-html.dark .login-card {
-  box-shadow: 0 12px 40px rgb(0 0 0 / 50%);
+.ant-select-dropdown .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background: var(--ui-accent-soft);
 }
-html.dark .login-card h1 {
-  color: var(--ant-color-text);
+.ant-card {
+  background: var(--ui-surface-raised);
+  border-color: var(--ui-glass-edge);
 }
-
+.ant-switch.ant-switch-checked {
+  --ant-switch-handle-bg: var(--ui-on-accent);
+}
+.ant-input-outlined,
+.ant-picker-outlined,
+.ant-input-number-outlined {
+  --ant-color-bg-container: var(--ui-control-bg);
+}
+:where(button, a, [role='button'], [tabindex='0']:not(input, textarea, select)):focus-visible {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  :is(input, textarea, select):focus-visible {
+    outline: 2px solid Highlight !important;
+  }
+}
 .ant-descriptions-bordered .ant-descriptions-item-label,
 .ant-descriptions-bordered .ant-descriptions-item-content {
-  padding: 8px 11px !important;
-  font-size: 14px;
-  line-height: 23px;
+  padding: var(--ui-cell-padding-y) var(--ui-action-padding-x) !important;
+  font-size: var(--ui-control-font-size);
+  line-height: 1.6;
 }
 .ant-descriptions-bordered .ant-descriptions-item-label {
   font-weight: 700;

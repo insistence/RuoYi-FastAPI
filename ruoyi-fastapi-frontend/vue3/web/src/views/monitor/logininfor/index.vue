@@ -1,134 +1,137 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :model="queryParams"
-      ref="queryRef"
-      :inline="true"
-      v-show="showSearch"
-      label-width="68px"
-    >
-      <el-form-item
-        :label="$t('monitor:signInLocation')"
-        prop="ipaddr"
+  <ManagementList>
+    <template #filters>
+      <el-form
+        :model="queryParams"
+        ref="queryRef"
+        :inline="true"
+        v-show="showSearch"
+        label-width="68px"
       >
-        <el-input
-          v-model="queryParams.ipaddr"
-          :placeholder="$t('monitor:enterSignInAddress')"
-          clearable
-          style="width: 240px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:userName')"
-        prop="userName"
-      >
-        <el-input
-          v-model="queryParams.userName"
-          :placeholder="$t('system:enterUserName')"
-          clearable
-          style="width: 240px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:status')"
-        prop="status"
-      >
-        <el-select
-          v-model="queryParams.status"
-          :placeholder="$t('monitor:signInStatus')"
-          clearable
-          style="width: 240px"
+        <el-form-item
+          :label="$t('monitor:signInLocation')"
+          prop="ipaddr"
         >
-          <el-option
-            v-for="dict in sys_common_status"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.ipaddr"
+            :placeholder="$t('monitor:enterSignInAddress')"
+            clearable
+            style="width: 240px"
+            @keyup.enter="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item
-        :label="$t('monitor:signInTime')"
-        style="width: 308px"
-      >
-        <el-date-picker
-          v-model="dateRange"
-          value-format="YYYY-MM-DD"
-          type="daterange"
-          :aria-label="$t('monitor:dateRangeValue', { value0: getDisplayTimezone() })"
-          range-separator="-"
-          :start-placeholder="$t('system:startDate')"
-          :end-placeholder="$t('system:endDate')"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="Search"
-          @click="handleQuery"
-          >{{ $t('system:search') }}</el-button
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:userName')"
+          prop="userName"
         >
-        <el-button
-          icon="Refresh"
-          @click="resetQuery"
-          >{{ $t('system:reset') }}</el-button
+          <el-input
+            v-model="queryParams.userName"
+            :placeholder="$t('system:enterUserName')"
+            clearable
+            style="width: 240px"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:status')"
+          prop="status"
         >
-      </el-form-item>
-    </el-form>
+          <el-select
+            v-model="queryParams.status"
+            :placeholder="$t('monitor:signInStatus')"
+            clearable
+            style="width: 240px"
+          >
+            <el-option
+              v-for="dict in sys_common_status"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item
+          :label="$t('monitor:signInTime')"
+          style="width: 308px"
+        >
+          <el-date-picker
+            v-model="dateRange"
+            value-format="YYYY-MM-DD"
+            type="daterange"
+            :aria-label="$t('monitor:dateRangeValue', { value0: getDisplayTimezone() })"
+            range-separator="-"
+            :start-placeholder="$t('system:startDate')"
+            :end-placeholder="$t('system:endDate')"
+          ></el-date-picker>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            icon="Refresh"
+            @click="resetQuery"
+            >{{ $t('system:reset') }}</el-button
+          >
+          <el-button
+            type="primary"
+            icon="Search"
+            @click="handleQuery"
+            >{{ $t('system:search') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
 
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="Delete"
-          :disabled="multiple"
-          @click="handleDelete"
-          v-hasPermi="['monitor:logininfor:remove']"
-          >{{ $t('system:delete') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="Delete"
-          @click="handleClean"
-          v-hasPermi="['monitor:logininfor:remove']"
-          >{{ $t('monitor:clear') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="Unlock"
-          :disabled="single"
-          @click="handleUnlock"
-          v-hasPermi="['monitor:logininfor:unlock']"
-          >{{ $t('auth:lock.unlock') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="Download"
-          @click="handleExport"
-          v-hasPermi="['monitor:logininfor:export']"
-          >{{ $t('system:export') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        v-model:showSearch="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['monitor:logininfor:remove']"
+            >{{ $t('system:delete') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            @click="handleClean"
+            v-hasPermi="['monitor:logininfor:remove']"
+            >{{ $t('monitor:clear') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            icon="Unlock"
+            :disabled="single"
+            @click="handleUnlock"
+            v-hasPermi="['monitor:logininfor:unlock']"
+            >{{ $t('auth:lock.unlock') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="Download"
+            @click="handleExport"
+            v-hasPermi="['monitor:logininfor:export']"
+            >{{ $t('system:export') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          v-model:showSearch="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
 
     <el-table
       ref="logininforRef"
@@ -219,7 +222,7 @@
       v-model:limit="queryParams.pageSize"
       @pagination="getList"
     />
-  </div>
+  </ManagementList>
 </template>
 
 <script setup lang="ts" name="Logininfor">

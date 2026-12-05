@@ -1,3 +1,4 @@
+import ManagementList from '@/components/ManagementList'
 import type { Notice as NoticeRow, NoticePageQuery } from '@/types/api/system/notice.types'
 import type { EntityId, PageQuery } from '@/types/api/contracts'
 import type { TableColumnsType } from 'antd'
@@ -140,10 +141,11 @@ export default function Notice() {
     },
     { width: 100, align: 'center', title: t('system:shared.createdBy'), dataIndex: 'createBy' },
     {
-      width: 100,
       align: 'center',
       title: t('common:createdTime'),
       dataIndex: 'createTime',
+      width: 208,
+      className: 'management-time-cell',
       render: (value) => parseTime(value),
     },
     {
@@ -182,112 +184,116 @@ export default function Notice() {
     },
   ]
   return (
-    <div className="app-container">
-      {showSearch && (
-        <Form
-          form={queryRef}
-          className="search-form"
-          layout="inline"
-          onFinish={(values) =>
-            setQueryParams({
-              ...values,
-              pageNum: 1,
-              pageSize: queryParams.pageSize,
-            })
-          }
-        >
-          <Form.Item
-            label={t('system:notice.titleLabel')}
-            name="noticeTitle"
+    <ManagementList
+      filters={
+        showSearch && (
+          <Form
+            form={queryRef}
+            className="search-form"
+            layout="inline"
+            onFinish={(values) =>
+              setQueryParams({
+                ...values,
+                pageNum: 1,
+                pageSize: queryParams.pageSize,
+              })
+            }
           >
-            <Input
-              style={{ width: 200 }}
-              placeholder={t('system:notice.enterAnnouncementTitle')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('monitor:log.operator')}
-            name="createBy"
-          >
-            <Input
-              style={{ width: 200 }}
-              placeholder={t('system:notice.enterOperatorName')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('common:type')}
-            name="noticeType"
-          >
-            <Select
-              style={{ width: 200 }}
-              placeholder={t('system:notice.type')}
-              allowClear
-              options={sys_notice_type}
-            />
-          </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button
-                icon={<SearchOutlined />}
-                type="primary"
-                htmlType="submit"
-              >
-                {t('common:search')}
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={() => {
-                  queryRef.resetFields()
-                  setQueryParams({ pageNum: 1, pageSize: queryParams.pageSize })
-                }}
-              >
-                {t('common:reset')}
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      )}
-      <div className="table-toolbar">
-        <HasPermi value={['system:notice:add']}>
-          <Button
-            icon={<PlusOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--primary"
-            type="default"
-            onClick={() => handleEdit()}
-          >
-            {t('common:add')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['system:notice:edit']}>
-          <Button
-            icon={<EditOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--success"
-            type="default"
-            disabled={ids.length !== 1}
-            onClick={() => handleEdit(ids[0])}
-          >
-            {t('common:edit')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['system:notice:remove']}>
-          <Button
-            icon={<DeleteOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--danger"
-            type="default"
-            disabled={!ids.length}
-            onClick={() => handleDelete(ids)}
-          >
-            {t('common:delete')}
-          </Button>
-        </HasPermi>
-        <RightToolbar
-          showSearch={showSearch}
-          onShowSearch={setShowSearch}
-          onQuery={getList}
-        />
-      </div>
+            <Form.Item
+              label={t('system:notice.titleLabel')}
+              name="noticeTitle"
+            >
+              <Input
+                style={{ width: 200 }}
+                placeholder={t('system:notice.enterAnnouncementTitle')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('monitor:log.operator')}
+              name="createBy"
+            >
+              <Input
+                style={{ width: 200 }}
+                placeholder={t('system:notice.enterOperatorName')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('common:type')}
+              name="noticeType"
+            >
+              <Select
+                style={{ width: 200 }}
+                placeholder={t('system:notice.type')}
+                allowClear
+                options={sys_notice_type}
+              />
+            </Form.Item>
+            <Form.Item>
+              <Space>
+                <Button
+                  icon={<SearchOutlined />}
+                  type="primary"
+                  htmlType="submit"
+                >
+                  {t('common:search')}
+                </Button>
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={() => {
+                    queryRef.resetFields()
+                    setQueryParams({ pageNum: 1, pageSize: queryParams.pageSize })
+                  }}
+                >
+                  {t('common:reset')}
+                </Button>
+              </Space>
+            </Form.Item>
+          </Form>
+        )
+      }
+      actions={
+        <>
+          <HasPermi value={['system:notice:add']}>
+            <Button
+              icon={<PlusOutlined />}
+              className="ruoyi-plain-button"
+              onClick={() => handleEdit()}
+            >
+              {t('common:add')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:notice:edit']}>
+            <Button
+              icon={<EditOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--success"
+              type="default"
+              disabled={ids.length !== 1}
+              onClick={() => handleEdit(ids[0])}
+            >
+              {t('common:edit')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:notice:remove']}>
+            <Button
+              icon={<DeleteOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--danger"
+              type="default"
+              disabled={!ids.length}
+              onClick={() => handleDelete(ids)}
+            >
+              {t('common:delete')}
+            </Button>
+          </HasPermi>
+          <RightToolbar
+            showSearch={showSearch}
+            onShowSearch={setShowSearch}
+            onQuery={getList}
+          />
+        </>
+      }
+    >
       <Table
         rowKey="noticeId"
         loading={loading}
@@ -328,6 +334,7 @@ export default function Notice() {
           wrapperCol={{ flex: '1 1 0' }}
           labelCol={{ flex: '80px' }}
           form={noticeRef}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           <Row gutter={20}>
@@ -338,7 +345,9 @@ export default function Notice() {
               <Form.Item
                 name="noticeTitle"
                 label={t('system:notice.titleLabel')}
-                rules={[{ required: true }]}
+                rules={[
+                  { required: true, message: t('system:notice.announcementTitleIsRequired') },
+                ]}
               >
                 <Input
                   placeholder={t('system:notice.enterAnnouncementTitle')}
@@ -353,7 +362,8 @@ export default function Notice() {
               <Form.Item
                 name="noticeType"
                 label={t('system:notice.type')}
-                rules={[{ required: true }]}
+                validateTrigger="onChange"
+                rules={[{ required: true, message: t('system:notice.announcementTypeIsRequired') }]}
               >
                 <Select
                   placeholder={t('common:selectPlaceholder')}
@@ -384,6 +394,6 @@ export default function Notice() {
         row={readRow}
         onClose={() => setReadRow(null)}
       />
-    </div>
+    </ManagementList>
   )
 }

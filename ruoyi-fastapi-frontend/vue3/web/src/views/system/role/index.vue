@@ -1,133 +1,136 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :model="queryParams"
-      ref="queryRef"
-      v-show="showSearch"
-      :inline="true"
-      label-width="auto"
-    >
-      <el-form-item
-        :label="$t('system:roleName')"
-        prop="roleName"
+  <ManagementList>
+    <template #filters>
+      <el-form
+        :model="queryParams"
+        ref="queryRef"
+        v-show="showSearch"
+        :inline="true"
+        label-width="auto"
       >
-        <el-input
-          v-model="queryParams.roleName"
-          :placeholder="$t('system:enterRoleName')"
-          clearable
-          style="width: 240px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:permissionString')"
-        prop="roleKey"
-      >
-        <el-input
-          v-model="queryParams.roleKey"
-          :placeholder="$t('system:enterPermissionString')"
-          clearable
-          style="width: 240px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:status')"
-        prop="status"
-      >
-        <el-select
-          v-model="queryParams.status"
-          :placeholder="$t('system:roleStatus')"
-          clearable
-          style="width: 240px"
+        <el-form-item
+          :label="$t('system:roleName')"
+          prop="roleName"
         >
-          <el-option
-            v-for="dict in sys_normal_disable"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.roleName"
+            :placeholder="$t('system:enterRoleName')"
+            clearable
+            style="width: 240px"
+            @keyup.enter="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:createdAt')"
-        style="width: 308px"
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:permissionString')"
+          prop="roleKey"
+        >
+          <el-input
+            v-model="queryParams.roleKey"
+            :placeholder="$t('system:enterPermissionString')"
+            clearable
+            style="width: 240px"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:status')"
+          prop="status"
+        >
+          <el-select
+            v-model="queryParams.status"
+            :placeholder="$t('system:roleStatus')"
+            clearable
+            style="width: 240px"
+          >
+            <el-option
+              v-for="dict in sys_normal_disable"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:createdAt')"
+          style="width: 308px"
+        >
+          <el-date-picker
+            v-model="dateRange"
+            value-format="YYYY-MM-DD"
+            type="daterange"
+            :aria-label="$t('system:dateRangeLabel', { timezone: getDisplayTimezone() })"
+            range-separator="-"
+            :start-placeholder="$t('system:startDate')"
+            :end-placeholder="$t('system:endDate')"
+          ></el-date-picker>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            icon="Refresh"
+            @click="resetQuery"
+            >{{ $t('system:reset') }}</el-button
+          >
+          <el-button
+            type="primary"
+            icon="Search"
+            @click="handleQuery"
+            >{{ $t('system:search') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
       >
-        <el-date-picker
-          v-model="dateRange"
-          value-format="YYYY-MM-DD"
-          type="daterange"
-          :aria-label="$t('system:dateRangeLabel', { timezone: getDisplayTimezone() })"
-          range-separator="-"
-          :start-placeholder="$t('system:startDate')"
-          :end-placeholder="$t('system:endDate')"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="Search"
-          @click="handleQuery"
-          >{{ $t('system:search') }}</el-button
-        >
-        <el-button
-          icon="Refresh"
-          @click="resetQuery"
-          >{{ $t('system:reset') }}</el-button
-        >
-      </el-form-item>
-    </el-form>
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="Plus"
-          @click="handleAdd"
-          v-hasPermi="['system:role:add']"
-          >{{ $t('system:add') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="success"
-          plain
-          icon="Edit"
-          :disabled="single"
-          @click="handleUpdate()"
-          v-hasPermi="['system:role:edit']"
-          >{{ $t('system:edit') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="Delete"
-          :disabled="multiple"
-          @click="handleDelete()"
-          v-hasPermi="['system:role:remove']"
-          >{{ $t('system:delete') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="Download"
-          @click="handleExport"
-          v-hasPermi="['system:role:export']"
-          >{{ $t('system:export') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        v-model:showSearch="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            icon="Plus"
+            @click="handleAdd"
+            v-hasPermi="['system:role:add']"
+            >{{ $t('system:add') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="success"
+            plain
+            icon="Edit"
+            :disabled="single"
+            @click="handleUpdate()"
+            v-hasPermi="['system:role:edit']"
+            >{{ $t('system:edit') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            :disabled="multiple"
+            @click="handleDelete()"
+            v-hasPermi="['system:role:remove']"
+            >{{ $t('system:delete') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="Download"
+            @click="handleExport"
+            v-hasPermi="['system:role:export']"
+            >{{ $t('system:export') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          v-model:showSearch="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
 
     <!-- 表格数据 -->
     <el-table
@@ -192,40 +195,46 @@
       >
         <template #default="scope">
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('system:edit')"
             placement="top"
             :disabled="!pageActive || open || openDataScope"
             v-if="scope.row.roleId !== 1"
           >
             <el-button
+              :aria-label="$t('system:edit')"
               link
-              type="primary"
+              type="success"
               icon="Edit"
               @click="handleUpdate(scope.row)"
               v-hasPermi="['system:role:edit']"
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('system:delete')"
             placement="top"
             :disabled="!pageActive || open || openDataScope"
             v-if="scope.row.roleId !== 1"
           >
             <el-button
+              :aria-label="$t('system:delete')"
               link
-              type="primary"
+              type="danger"
               icon="Delete"
               @click="handleDelete(scope.row)"
               v-hasPermi="['system:role:remove']"
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('system:dataScope')"
             placement="top"
             :disabled="!pageActive || open || openDataScope"
             v-if="scope.row.roleId !== 1"
           >
             <el-button
+              :aria-label="$t('system:dataScope')"
               link
               type="primary"
               icon="CircleCheck"
@@ -234,12 +243,14 @@
             ></el-button>
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('layout:routes.assignUser')"
             placement="top"
             :disabled="!pageActive || open || openDataScope"
             v-if="scope.row.roleId !== 1"
           >
             <el-button
+              :aria-label="$t('layout:routes.assignUser')"
               link
               type="primary"
               icon="User"
@@ -468,7 +479,7 @@
         </div>
       </template>
     </el-dialog>
-  </div>
+  </ManagementList>
 </template>
 
 <script setup lang="ts" name="Role">

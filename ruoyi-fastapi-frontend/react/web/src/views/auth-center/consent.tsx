@@ -149,12 +149,15 @@ export default function AuthCenterConsent() {
                               <strong>{scope.name || scope.scope}</strong>
                               {scope.name && scope.name !== scope.scope && (
                                 <Tooltip
+                                  trigger={['hover', 'focus']}
+                                  classNames={{ root: 'auth-center-permission-help' }}
                                   title={t('authCenter:systemPermissionCodeValue', {
                                     scope: scope.scope,
                                   })}
                                 >
                                   <QuestionCircleFilled
                                     className="scope-help"
+                                    onClick={(event) => event.preventDefault()}
                                     tabIndex={0}
                                     aria-label={t('authCenter:viewPermissionCodes')}
                                   />
@@ -203,7 +206,6 @@ export default function AuthCenterConsent() {
           </label>
           <div className="actions">
             <Button
-              size="large"
               disabled={submitting || initializing}
               onClick={() => submit(false)}
             >
@@ -211,7 +213,6 @@ export default function AuthCenterConsent() {
             </Button>
             <Button
               type="primary"
-              size="large"
               disabled={initializing}
               loading={submitting}
               onClick={() => submit(true)}

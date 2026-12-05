@@ -1,262 +1,149 @@
-.errPage-container {
-  width: 800px;
-  max-width: 100%;
-  margin: 100px auto;
-}
-.errPage-container .pan-back-btn {
-  background: #008489;
-  color: #fff;
-  border: none !important;
-}
-.errPage-container .pan-gif {
-  margin: 0 auto;
-  display: block;
-}
-.errPage-container .pan-img {
-  display: block;
-  margin: 0 auto;
+.errPage-container,
+.wscn-http404-container {
+  box-sizing: border-box;
   width: 100%;
+  margin: 0 auto;
+  padding: clamp(24px, 6vw, 88px) clamp(20px, 4vw, 64px);
+  color: var(--ui-text);
+  overflow-wrap: anywhere;
 }
-.errPage-container .text-jumbo {
-  font-size: 60px;
+.errPage-container {
+  max-width: 920px;
+}
+.forbidden-layout,
+.wscn-http404 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+}
+.forbidden-layout {
+  margin-top: 24px;
+}
+.forbidden-layout img {
+  display: block;
+  width: min(100%, 313px);
+  height: auto;
+  justify-self: center;
+}
+.errPage-container .text-jumbo,
+.wscn-http404 .bullshit__oops {
+  margin: 0 0 16px;
+  font-size: clamp(36px, 5vw, 60px);
   font-weight: 700;
-  color: #484848;
+  line-height: 1.1;
+  color: var(--ui-text);
 }
-.errPage-container .list-unstyled {
-  font-size: 14px;
+.forbidden-layout h2,
+.wscn-http404 .bullshit__headline {
+  margin: 0 0 10px;
+  color: var(--ui-text);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
 }
-.errPage-container .list-unstyled li {
-  padding-bottom: 5px;
+.forbidden-layout p,
+.wscn-http404 .bullshit__info {
+  margin: 0 0 24px;
+  color: var(--ui-text-muted);
+  font-size: 15px;
+  line-height: 1.6;
 }
-.errPage-container .list-unstyled a {
-  color: #008489;
+.errPage-container .pan-back-btn,
+.wscn-http404 .bullshit__return-home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: calc(var(--ui-control-height) + 8px);
+  padding: 8px 18px;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font: inherit;
+  font-size: var(--ui-control-font-size);
+  line-height: 1.5;
   text-decoration: none;
+  cursor: pointer;
 }
-.errPage-container .list-unstyled a:hover {
+.errPage-container .error-home-link {
+  display: inline-block;
+  color: var(--ui-accent-ink);
+  font-size: 14px;
   text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.errPage-container :is(button, a):focus-visible,
+.wscn-http404 a:focus-visible {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: 3px;
 }
 .wscn-http404-container {
-  transform: translate(-50%, -50%);
-  position: absolute;
-  top: 40%;
-  left: 50%;
+  display: grid;
+  align-content: center;
+  max-width: 1120px;
+  min-height: 85dvh;
 }
-
 .wscn-http404 {
-  position: relative;
-  width: 1200px;
-  padding: 0 50px;
-  overflow: hidden;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
 }
 .wscn-http404 .pic-404 {
   position: relative;
-  float: left;
-  width: 600px;
   overflow: hidden;
 }
 .wscn-http404 .pic-404__parent {
+  display: block;
   width: 100%;
 }
 .wscn-http404 .pic-404__child {
   position: absolute;
-}
-.wscn-http404 .pic-404__child.left {
-  width: 80px;
-  top: 17px;
-  left: 220px;
   opacity: 0;
-  animation-name: cloudLeft;
-  animation-duration: 2s;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
-  animation-delay: 1s;
+  pointer-events: none;
 }
-.wscn-http404 .pic-404__child.mid {
-  width: 46px;
-  top: 10px;
-  left: 420px;
-  opacity: 0;
-  animation-name: cloudMid;
-  animation-duration: 2s;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
-  animation-delay: 1.2s;
+.pic-404 .pic-404__child.left {
+  width: 13%;
+  top: 6%;
+  left: 37%;
 }
-.wscn-http404 .pic-404__child.right {
-  width: 62px;
-  top: 100px;
-  left: 500px;
-  opacity: 0;
-  animation-name: cloudRight;
-  animation-duration: 2s;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
-  animation-delay: 1s;
+.pic-404 .pic-404__child.mid {
+  width: 8%;
+  top: 3%;
+  left: 70%;
 }
-@keyframes cloudLeft {
-  0% {
-    top: 17px;
-    left: 220px;
-    opacity: 0;
+.pic-404 .pic-404__child.right {
+  width: 10%;
+  top: 33%;
+  left: 83%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wscn-http404 .pic-404__child {
+    animation: error-cloud-drift 2s linear 0.8s;
   }
-  20% {
-    top: 33px;
-    left: 188px;
-    opacity: 1;
+  .wscn-http404 .pic-404__child.mid {
+    animation-delay: 1.2s;
   }
-  80% {
-    top: 81px;
-    left: 92px;
-    opacity: 1;
-  }
-  100% {
-    top: 97px;
-    left: 60px;
-    opacity: 0;
+  @keyframes error-cloud-drift {
+    20%,
+    75% {
+      opacity: 1;
+    }
+    to {
+      transform: translate(-180%, 140%);
+      opacity: 0;
+    }
   }
 }
-@keyframes cloudMid {
-  0% {
-    top: 10px;
-    left: 420px;
-    opacity: 0;
-  }
-  20% {
-    top: 40px;
-    left: 360px;
-    opacity: 1;
-  }
-  70% {
-    top: 130px;
-    left: 180px;
-    opacity: 1;
-  }
-  100% {
-    top: 160px;
-    left: 120px;
-    opacity: 0;
-  }
-}
-@keyframes cloudRight {
-  0% {
-    top: 100px;
-    left: 500px;
-    opacity: 0;
-  }
-  20% {
-    top: 120px;
-    left: 460px;
-    opacity: 1;
-  }
-  80% {
-    top: 180px;
-    left: 340px;
-    opacity: 1;
-  }
-  100% {
-    top: 200px;
-    left: 300px;
-    opacity: 0;
-  }
-}
-.wscn-http404 .bullshit {
-  position: relative;
-  float: left;
-  width: 300px;
-  padding: 30px 0;
-  overflow: hidden;
-}
-.wscn-http404 .bullshit__oops {
-  font-size: 32px;
-  font-weight: bold;
-  line-height: 40px;
-  color: #1482f0;
-  opacity: 0;
-  margin-bottom: 20px;
-  animation-name: slideUp;
-  animation-duration: 0.5s;
-  animation-fill-mode: forwards;
-}
-.wscn-http404 .bullshit__headline {
-  font-size: 20px;
-  line-height: 24px;
-  color: #222;
-  font-weight: bold;
-  opacity: 0;
-  margin-bottom: 10px;
-  animation-name: slideUp;
-  animation-duration: 0.5s;
-  animation-delay: 0.1s;
-  animation-fill-mode: forwards;
-}
-.wscn-http404 .bullshit__info {
-  font-size: 13px;
-  line-height: 21px;
-  color: grey;
-  opacity: 0;
-  margin-bottom: 30px;
-  animation-name: slideUp;
-  animation-duration: 0.5s;
-  animation-delay: 0.2s;
-  animation-fill-mode: forwards;
-}
-.wscn-http404 .bullshit__return-home {
-  display: block;
-  float: left;
-  width: 110px;
-  height: 36px;
-  background: #1482f0;
-  border-radius: 100px;
-  text-align: center;
-  color: #ffffff;
-  opacity: 0;
-  font-size: 14px;
-  line-height: 36px;
-  cursor: pointer;
-  animation-name: slideUp;
-  animation-duration: 0.5s;
-  animation-delay: 0.3s;
-  animation-fill-mode: forwards;
-}
-@keyframes slideUp {
-  0% {
-    transform: translateY(60px);
-    opacity: 0;
-  }
-  100% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-@media (max-width: 768px) {
-  .wscn-http404-container {
-    position: relative;
-    top: auto;
-    left: auto;
-    transform: none;
-  }
+@media (max-width: 767px) {
+  .forbidden-layout,
   .wscn-http404 {
-    width: 100%;
-    padding: 24px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .forbidden-layout img {
+    width: min(65%, 240px);
   }
   .wscn-http404 .pic-404 {
-    width: 100%;
-  }
-  .wscn-http404 .bullshit {
-    width: 100%;
-  }
-  .errPage-container {
-    padding: 20px;
-    margin: 40px auto;
-  }
-  .errPage-container .ant-col {
-    flex-basis: 100%;
-    max-width: 100%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wscn-http404 * {
-    animation: none !important;
-    opacity: 1 !important;
+    width: min(100%, 420px);
+    justify-self: center;
   }
 }

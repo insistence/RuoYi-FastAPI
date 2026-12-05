@@ -14,6 +14,7 @@ import {
 import { useEffect, useState } from 'react'
 import { Button, Col, Form, Input, InputNumber, Modal, Radio, Row, Select, Space } from 'antd'
 import Table from '@/components/Table'
+import ManagementList from '@/components/ManagementList'
 import { addModel, delModel, getModel, listModel, updateModel } from '../../api/model'
 import { useDict } from '@/utils/dict'
 import { parseTime } from '@/utils/ruoyi'
@@ -22,6 +23,7 @@ import HasPermi from '@/directive/permission/hasPermi'
 import DictTag from '@/components/DictTag'
 import Pagination from '@/components/Pagination'
 import RightToolbar from '@/components/RightToolbar'
+import './style.css'
 
 const defaults: AiModel = {
   modelCode: undefined,
@@ -197,109 +199,115 @@ export default function AiModelPage() {
     },
   ]
   return (
-    <div className="app-container">
-      <Form
-        form={queryForm}
-        layout="inline"
-        className="search-form"
-        style={{ display: showSearch ? undefined : 'none' }}
-        onFinish={(values) => {
-          setQuery({ ...values, pageNum: 1, pageSize: query.pageSize })
-          setSelected([])
-        }}
-      >
-        <Form.Item
-          name="modelCode"
-          label={t('plugin.ai:modelCode')}
+    <ManagementList
+      className="ai-model-list"
+      filters={
+        <Form
+          form={queryForm}
+          layout="inline"
+          className="search-form"
+          style={{ display: showSearch ? undefined : 'none' }}
+          onFinish={(values) => {
+            setQuery({ ...values, pageNum: 1, pageSize: query.pageSize })
+            setSelected([])
+          }}
         >
-          <Input
-            placeholder={t('plugin.ai:enterAModelCode')}
-            allowClear
-          />
-        </Form.Item>
-        <Form.Item
-          name="provider"
-          label={t('plugin.ai:provider')}
-        >
-          <Select
-            placeholder={t('plugin.ai:chooseAProvider')}
-            allowClear
-            options={ai_provider_type}
-          />
-        </Form.Item>
-        <Form.Item
-          name="status"
-          label={t('plugin.ai:status')}
-        >
-          <Select
-            placeholder={t('plugin.ai:modelStatus')}
-            allowClear
-            options={sys_normal_disable}
-          />
-        </Form.Item>
-        <Form.Item>
+          <Form.Item
+            name="modelCode"
+            label={t('plugin.ai:modelCode')}
+          >
+            <Input
+              placeholder={t('plugin.ai:enterAModelCode')}
+              allowClear
+            />
+          </Form.Item>
+          <Form.Item
+            name="provider"
+            label={t('plugin.ai:provider')}
+          >
+            <Select
+              placeholder={t('plugin.ai:chooseAProvider')}
+              allowClear
+              options={ai_provider_type}
+            />
+          </Form.Item>
+          <Form.Item
+            name="status"
+            label={t('plugin.ai:status')}
+          >
+            <Select
+              placeholder={t('plugin.ai:modelStatus')}
+              allowClear
+              options={sys_normal_disable}
+            />
+          </Form.Item>
+          <Form.Item>
+            <Space>
+              <Button
+                icon={<SearchOutlined />}
+                type="primary"
+                htmlType="submit"
+              >
+                {t('plugin.ai:search')}
+              </Button>
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={() => {
+                  queryForm.resetFields()
+                  setQuery({ pageNum: 1, pageSize: 10 })
+                  setSelected([])
+                }}
+              >
+                {t('plugin.ai:reset')}
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      }
+      actions={
+        <>
           <Space>
-            <Button
-              icon={<SearchOutlined />}
-              type="primary"
-              htmlType="submit"
-            >
-              {t('plugin.ai:search')}
-            </Button>
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={() => {
-                queryForm.resetFields()
-                setQuery({ pageNum: 1, pageSize: 10 })
-                setSelected([])
-              }}
-            >
-              {t('plugin.ai:reset')}
-            </Button>
+            <HasPermi value={['ai:model:add']}>
+              <Button
+                icon={<PlusOutlined />}
+                className="ruoyi-plain-button ruoyi-plain-button--primary"
+                type="default"
+                onClick={() => edit()}
+              >
+                {t('plugin.ai:add')}
+              </Button>
+            </HasPermi>
+            <HasPermi value={['ai:model:edit']}>
+              <Button
+                icon={<EditOutlined />}
+                className="ruoyi-plain-button ruoyi-plain-button--success"
+                type="default"
+                disabled={selected.length !== 1}
+                onClick={() => edit({ modelId: selected[0] })}
+              >
+                {t('plugin.ai:edit')}
+              </Button>
+            </HasPermi>
+            <HasPermi value={['ai:model:remove']}>
+              <Button
+                icon={<DeleteOutlined />}
+                className="ruoyi-plain-button ruoyi-plain-button--danger"
+                type="default"
+                disabled={!selected.length}
+                onClick={() => remove()}
+              >
+                {t('plugin.ai:delete')}
+              </Button>
+            </HasPermi>
           </Space>
-        </Form.Item>
-      </Form>
-      <div className="table-toolbar">
-        <Space>
-          <HasPermi value={['ai:model:add']}>
-            <Button
-              icon={<PlusOutlined />}
-              className="ruoyi-plain-button ruoyi-plain-button--primary"
-              type="default"
-              onClick={() => edit()}
-            >
-              {t('plugin.ai:add')}
-            </Button>
-          </HasPermi>
-          <HasPermi value={['ai:model:edit']}>
-            <Button
-              icon={<EditOutlined />}
-              className="ruoyi-plain-button ruoyi-plain-button--success"
-              type="default"
-              disabled={selected.length !== 1}
-              onClick={() => edit({ modelId: selected[0] })}
-            >
-              {t('plugin.ai:edit')}
-            </Button>
-          </HasPermi>
-          <HasPermi value={['ai:model:remove']}>
-            <Button
-              icon={<DeleteOutlined />}
-              className="ruoyi-plain-button ruoyi-plain-button--danger"
-              type="default"
-              disabled={!selected.length}
-              onClick={() => remove()}
-            >
-              {t('plugin.ai:delete')}
-            </Button>
-          </HasPermi>
-        </Space>
-        <RightToolbar
-          showSearch={showSearch}
-          onShowSearch={setShowSearch}
-          onQuery={refresh}
-        />
-      </div>
+          <RightToolbar
+            showSearch={showSearch}
+            onShowSearch={setShowSearch}
+            onQuery={refresh}
+          />
+        </>
+      }
+    >
       <Table
         rowKey="modelId"
         dataSource={data.rows}
@@ -323,6 +331,7 @@ export default function AiModelPage() {
         }}
       />
       <Modal
+        className="ai-model-editor"
         footer={renderDialogFooter}
         title={editing?.modelId ? t('plugin.ai:editModel') : t('plugin.ai:addModel')}
         open={!!editing}
@@ -349,6 +358,7 @@ export default function AiModelPage() {
               <Form.Item
                 name="modelCode"
                 label={t('plugin.ai:modelCode')}
+                validateTrigger="onBlur"
                 rules={[
                   {
                     required: true,
@@ -393,6 +403,7 @@ export default function AiModelPage() {
               <Form.Item
                 name="modelSort"
                 label={t('plugin.ai:modelSortOrder')}
+                validateTrigger="onBlur"
                 rules={[{ required: true, message: t('plugin.ai:modelSortOrderIsRequired') }]}
               >
                 <InputNumber
@@ -415,6 +426,10 @@ export default function AiModelPage() {
           <Form.Item
             name="baseUrl"
             label={t('plugin.ai:model.baseUrl')}
+            validateTrigger="onBlur"
+            rules={[
+              { required: true, whitespace: true, message: t('plugin.ai:baseUrlIsRequired') },
+            ]}
           >
             <Input placeholder={t('plugin.ai:enterABaseUrl')} />
           </Form.Item>
@@ -508,6 +523,6 @@ export default function AiModelPage() {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </ManagementList>
   )
 }

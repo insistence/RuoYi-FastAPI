@@ -56,7 +56,6 @@
       <el-tab-pane :label="$t('pluginAdmin:messages.planItem')">
         <el-table
           :data="planResult.items"
-          size="small"
           border
           :empty-text="$t('pluginAdmin:messages.noPlanItems')"
         >
@@ -131,7 +130,6 @@
       <el-tab-pane :label="$t('pluginAdmin:messages.blockingReason')">
         <el-table
           :data="planResult.blockers"
-          size="small"
           border
           :empty-text="$t('pluginAdmin:messages.noBlockers')"
         >
@@ -185,7 +183,6 @@
         </el-descriptions>
         <el-table
           :data="batchResult.executed"
-          size="small"
           border
           :empty-text="$t('pluginAdmin:messages.noExecutionRecords')"
         >

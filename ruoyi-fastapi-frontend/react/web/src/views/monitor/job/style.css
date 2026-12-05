@@ -19,8 +19,8 @@
 }
 .job-dialog .ant-form-item-extra {
   font-size: 12px;
-  line-height: 1.6;
-  margin-top: 4px;
+  line-height: 20px;
+  padding-top: 4px;
 }
 .job-dialog .ant-space-vertical,
 .job-dialog .ant-space-vertical > .ant-space-item {

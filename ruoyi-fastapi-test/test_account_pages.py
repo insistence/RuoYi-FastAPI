@@ -10,7 +10,7 @@ import pytest
 from playwright.async_api import expect
 
 from common.config import Config
-from common.ui import button_name
+from common.ui import button_name, form_layout
 
 if TYPE_CHECKING:
     from playwright.async_api import APIResponse, Locator, Response
@@ -18,6 +18,88 @@ if TYPE_CHECKING:
     from common.browser_harness import BrowserHarness
 
 pytestmark = pytest.mark.e2e
+
+
+@pytest.mark.parametrize('route', ['/login', '/register'])
+async def test_large_account_form_fits_short_desktop(browser_harness: BrowserHarness, route: str) -> None:
+    """大布局下，登录和注册页适配笔记本视口，验证码与输入框等高对齐。"""
+    page = await browser_harness.new_page(viewport={'width': 1280, 'height': 660})
+    if Config.frontend_framework == 'react':
+        await page.add_init_script("""localStorage.setItem('react-appearance-settings', '{"size":"large"}')""")
+    else:
+        await page.context.add_cookies([{'name': 'size', 'value': 'large', 'url': Config.frontend_url}])
+    await page.route(
+        '**/captchaImage*',
+        lambda route: route.fulfill(
+            json={
+                'code': 200,
+                'captchaEnabled': True,
+                'registerEnabled': True,
+                # 与后端验证码相同的 160 × 60 GIF 画布。
+                'img': 'R0lGODlhoAA8AIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',
+            }
+        ),
+    )
+    await page.goto('/')
+    register_link = page.get_by_role('link', name='立即注册')
+    await expect(register_link).to_be_visible()
+    if route == '/register':
+        await register_link.click()
+        await page.wait_for_url('**/register')
+    size = 'default' if Config.frontend_framework == 'vue2' else 'large'
+    await expect(page.locator('html')).to_have_attribute('data-ui-size', size)
+    captcha = page.locator('.captcha, .captcha-row')
+    image = captcha.locator('button img')
+    await expect(image).to_be_visible()
+    await image.evaluate('image => image.decode()')
+    await page.evaluate('document.fonts.ready')
+    field = captcha.locator('.el-input > input, .el-input__wrapper, .ant-input-affix-wrapper')
+    field_box = await field.bounding_box()
+    image_box = await image.bounding_box()
+    assert field_box and image_box
+    assert image_box['y'] == pytest.approx(field_box['y'], abs=1)
+    assert image_box['y'] + image_box['height'] == pytest.approx(field_box['y'] + field_box['height'], abs=1)
+    overflow = await page.locator('html').evaluate(
+        'root => [root.scrollHeight - root.clientHeight, root.scrollWidth - root.clientWidth]'
+    )
+    assert max(overflow) <= 1, overflow
+
+
+async def test_registration_password_confirmation_preserves_layout(browser_harness: BrowserHarness) -> None:
+    """在已开放注册的页面验证两次密码是否一致，以及错误显隐时的表单布局。"""
+    page = await browser_harness.new_page(viewport={'width': 1366, 'height': 900})
+    await page.route(
+        '**/captchaImage*',
+        lambda route: route.fulfill(json={'code': 200, 'registerEnabled': True, 'captchaEnabled': False}),
+    )
+    await page.goto('/register')
+    form = page.locator('form')
+    password = page.get_by_label('密码', exact=True)
+    confirmation = page.get_by_label('确认密码', exact=True)
+    submit = form.get_by_role('button', name=button_name('注册'))
+    confirmation_error = (
+        form.locator('.el-form-item, .ant-form-item')
+        .filter(has=confirmation)
+        .locator('.el-form-item__error:visible, .ant-form-item-explain-error:visible')
+    )
+    await expect(submit).to_be_enabled()
+    await expect(form.get_by_label('验证码', exact=True)).to_have_count(0)
+    await page.evaluate('document.fonts.ready')
+    initial_layout = await form_layout(form, submit)
+
+    await password.fill('FirstPass123')
+    await password.blur()
+    await expect(confirmation_error).to_be_hidden()
+    await confirmation.fill('SecondPass123')
+    await expect(confirmation_error).to_be_hidden()
+    await confirmation.blur()
+    await expect(confirmation_error).to_be_visible()
+    assert await form_layout(form, submit) == pytest.approx(initial_layout, abs=1)
+
+    await password.fill('SecondPass123')
+    await password.blur()
+    await expect(confirmation_error).to_be_hidden()
+    assert await form_layout(form, submit) == pytest.approx(initial_layout, abs=1)
 
 
 async def successful_payload(response: APIResponse | Response) -> dict[str, Any]:
@@ -157,7 +239,7 @@ async def test_auth_center_without_interaction_returns_to_login(browser_harness:
     """真实开关或缺失交互都会拒绝进入认证表单，错误页可返回原登录页。"""
     page = await browser_harness.new_page()
     await page.goto('/login')
-    await expect(page.get_by_placeholder('账号', exact=True)).to_be_visible()
+    await expect(page.get_by_label('账号', exact=True)).to_be_visible()
     async with page.expect_response(
         lambda response: urlsplit(response.url).path.endswith('/auth/status') and response.request.method == 'GET'
     ) as pending:
@@ -174,5 +256,5 @@ async def test_auth_center_without_interaction_returns_to_login(browser_harness:
     await expect(page.get_by_role('textbox')).to_have_count(0)
     await page.get_by_role('button', name=button_name('返回上一页')).click()
     await page.wait_for_url('**/login')
-    await expect(page.get_by_placeholder('账号', exact=True)).to_be_visible()
-    await expect(page.get_by_placeholder('密码', exact=True)).to_be_visible()
+    await expect(page.get_by_label('账号', exact=True)).to_be_visible()
+    await expect(page.get_by_label('密码', exact=True)).to_be_visible()

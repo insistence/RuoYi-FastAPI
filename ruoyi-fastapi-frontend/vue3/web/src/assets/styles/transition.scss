@@ -15,17 +15,15 @@
 .fade-transform--move,
 .fade-transform-leave-active,
 .fade-transform-enter-active {
-  transition: all 0.5s;
+  transition: opacity 0.15s ease;
 }
 
 .fade-transform-enter-from {
   opacity: 0;
-  transform: translateX(-30px);
 }
 
 .fade-transform-leave-to {
   opacity: 0;
-  transform: translateX(30px);
 }
 
 /* breadcrumb transition */
@@ -48,34 +46,33 @@
   position: absolute;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .fade-enter-active,
+  .fade-leave-active,
+  .fade-transform-enter-active,
+  .fade-transform-leave-active,
+  .breadcrumb-enter-active,
+  .breadcrumb-leave-active,
+  .breadcrumb-move {
+    transition: none;
+  }
+}
+
 /* 黑暗模式下过渡效果 */
 ::view-transition-new(root),
 ::view-transition-old(root) {
   animation: none !important;
   backface-visibility: hidden;
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
 }
 
-.dark::view-transition-old(root) {
-  z-index: 2147483646;
-  background: var(--bg-color-dark);
-}
-
+::view-transition-old(root),
 .dark::view-transition-new(root) {
   z-index: 1;
-  background: var(--bg-color);
 }
 
-::view-transition-old(root) {
-  z-index: 1;
-  background: var(--bg-color);
-}
-
-::view-transition-new(root) {
+::view-transition-new(root),
+.dark::view-transition-old(root) {
   z-index: 2147483646;
-  background: var(--bg-color-dark);
 }

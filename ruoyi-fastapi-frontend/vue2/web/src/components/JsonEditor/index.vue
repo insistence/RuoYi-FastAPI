@@ -12,7 +12,6 @@
       <div class="json-editor__actions">
         <el-button
           type="text"
-          size="mini"
           icon="el-icon-s-operation"
           :disabled="!editorReady || !validation.valid"
           :aria-label="$t('components:editor.formatLabel', { label: displayLabel })"
@@ -21,7 +20,6 @@
         >
         <el-button
           type="text"
-          size="mini"
           icon="el-icon-full-screen"
           :aria-label="
             $t('components:editor.toggleLabel', {

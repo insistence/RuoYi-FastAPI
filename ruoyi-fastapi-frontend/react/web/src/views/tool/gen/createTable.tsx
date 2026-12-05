@@ -1,5 +1,4 @@
 import type { GenDataSource } from '@/types/api/tool/gen.types'
-import { useLocalizedFormErrors } from '@/i18n/form'
 import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import './style.css'
@@ -21,8 +20,7 @@ export default function CreateTable({
 }) {
   useI18n()
 
-  const [form] = Form.useForm()
-  useLocalizedFormErrors(form)
+  const [form] = Form.useForm<{ sql: string; dataSourceName?: string }>()
   const [saving, setSaving] = useState(false)
   useEffect(() => {
     if (open)
@@ -32,8 +30,16 @@ export default function CreateTable({
       )
   }, [open])
   async function submit() {
+    const values = form.getFieldsValue()
+    if (!values.sql?.trim()) {
+      message.error(t('tool:enterCreateTableStatements'))
+      return
+    }
+    if (!values.dataSourceName) {
+      message.error(t('tool:datasource.select'))
+      return
+    }
     try {
-      const values = await form.validateFields()
       setSaving(true)
       await createTable(values)
       message.success(t('tool:createdSuccessfully'))
@@ -69,13 +75,11 @@ export default function CreateTable({
         <Form.Item
           label={t('tool:datasource.title')}
           name="dataSourceName"
-          rules={[{ required: true, message: t('tool:datasource.select') }]}
         >
           <Select
             placeholder={t('tool:datasource.select')}
             style={{ width: 260 }}
-            showSearch
-            optionFilterProp="label"
+            showSearch={{ optionFilterProp: 'label' }}
             options={dataSources.map((s) => ({
               label: `${s.name}（${s.dbType}）`,
               value: s.name,
@@ -89,9 +93,6 @@ export default function CreateTable({
           labelCol={{ flex: 'none' }}
           wrapperCol={{ flex: 'none' }}
           name="sql"
-          rules={[
-            { required: true, whitespace: true, message: t('tool:enterCreateTableStatements') },
-          ]}
         >
           <Input.TextArea
             placeholder={t('tool:enterText')}

@@ -1,11 +1,13 @@
+import ManagementList from '@/components/ManagementList'
 import type { Online as OnlineRow, OnlineQuery } from '@/types/api/monitor/online.types'
+import type { RowsResponse } from '@/types/api/contracts'
 import type { TableColumnsType } from 'antd'
 import { useLocalizedFormErrors } from '@/i18n/form'
 import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import { TableAction } from '@/components/TableActions'
 import { SearchOutlined, ReloadOutlined } from '@ant-design/icons'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button, Form, Input, Space } from 'antd'
 import Table from '@/components/Table'
 import { list, forceLogout } from '@/api/monitor/online'
@@ -19,23 +21,28 @@ export default function Online() {
 
   const [form] = Form.useForm()
   useLocalizedFormErrors(form)
-  const [query, setQuery] = useState<OnlineQuery>({}),
-    [rows, setRows] = useState<OnlineRow[]>([]),
-    [loading, setLoading] = useState(false)
+  const [query, setQuery] = useState<OnlineQuery>({})
+  const [sessions, setSessions] = useState<RowsResponse<OnlineRow>>()
+  const [loading, setLoading] = useState(true)
   const [page, setPage] = useState({ pageNum: 1, pageSize: 10 })
-  const getList = useCallback(async () => {
+  useEffect(() => {
+    let active = true
     setLoading(true)
-    try {
-      const result = await list(query)
-      setRows(result.rows || [])
-    } catch {
-    } finally {
-      setLoading(false)
+    list(query)
+      .then((result) => {
+        if (active) setSessions(result)
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
     }
   }, [query])
-  useEffect(() => {
-    void getList()
-  }, [getList])
+  const total = sessions?.total ?? 0
+  const pageNum = Math.min(page.pageNum, Math.max(1, Math.ceil(total / page.pageSize)))
+  const offset = (pageNum - 1) * page.pageSize
   function search(values: OnlineQuery) {
     setQuery(values)
     setPage({ ...page, pageNum: 1 })
@@ -46,7 +53,7 @@ export default function Online() {
       await confirm(t('monitor:forceUserValueToSignOut', { userName: row.userName }))
       await forceLogout(row.tokenId)
       message.success(t('monitor:userSignedOut'))
-      await getList()
+      setQuery((current) => ({ ...current }))
     } catch {}
   }
   const columns: TableColumnsType<OnlineRow> = [
@@ -54,7 +61,7 @@ export default function Online() {
       align: 'center',
       title: t('common:index'),
       width: 50,
-      render: (_, _row, index) => (page.pageNum - 1) * page.pageSize + index + 1,
+      render: (_, _row, index) => offset + index + 1,
     },
     ...[
       ['tokenId', t('monitor:online.sessionId')],
@@ -76,7 +83,6 @@ export default function Online() {
       className: 'ruoyi-actions-cell',
       align: 'center',
       title: t('common:actions'),
-      width: 80,
       render: (_, row) => (
         <HasPermi value={['monitor:online:forceLogout']}>
           <TableAction
@@ -90,69 +96,69 @@ export default function Online() {
     },
   ]
   return (
-    <div className="app-container">
-      <Form
-        form={form}
-        layout="inline"
-        className="search-form"
-        onFinish={search}
-      >
-        <Form.Item
-          label={t('monitor:login.location')}
-          name="ipaddr"
+    <ManagementList
+      filters={
+        <Form
+          form={form}
+          layout="inline"
+          className="search-form"
+          onFinish={search}
         >
-          <Input
-            style={{ width: 200 }}
-            placeholder={t('monitor:enterSignInAddress')}
-            allowClear
-          />
-        </Form.Item>
-        <Form.Item
-          label={t('system:user.username')}
-          name="userName"
-        >
-          <Input
-            style={{ width: 200 }}
-            placeholder={t('system:user.usernamePlaceholder')}
-            allowClear
-          />
-        </Form.Item>
-        <Form.Item>
-          <Space>
-            <Button
-              icon={<SearchOutlined />}
-              type="primary"
-              htmlType="submit"
-            >
-              {t('common:search')}
-            </Button>
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={() => {
-                form.resetFields()
-                search({})
-              }}
-            >
-              {t('common:reset')}
-            </Button>
-            <Button onClick={getList}>{t('layout:tags.refresh')}</Button>
-          </Space>
-        </Form.Item>
-      </Form>
+          <Form.Item
+            label={t('monitor:login.location')}
+            name="ipaddr"
+          >
+            <Input
+              placeholder={t('monitor:enterSignInAddress')}
+              allowClear
+            />
+          </Form.Item>
+          <Form.Item
+            label={t('system:user.username')}
+            name="userName"
+          >
+            <Input
+              placeholder={t('system:user.usernamePlaceholder')}
+              allowClear
+            />
+          </Form.Item>
+          <Form.Item>
+            <Space>
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={() => {
+                  form.resetFields()
+                  search({})
+                }}
+              >
+                {t('common:reset')}
+              </Button>
+              <Button
+                icon={<SearchOutlined />}
+                type="primary"
+                htmlType="submit"
+              >
+                {t('common:search')}
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      }
+    >
       <Table
         loading={loading}
         rowKey="tokenId"
-        dataSource={rows.slice((page.pageNum - 1) * page.pageSize, page.pageNum * page.pageSize)}
+        dataSource={sessions?.rows.slice(offset, offset + page.pageSize)}
         columns={columns}
         pagination={false}
-        scroll={{ x: 1200 }}
+        scroll={{ x: 870 }}
       />
       <Pagination
-        total={rows.length}
-        page={page.pageNum}
+        total={total}
+        page={pageNum}
         limit={page.pageSize}
         onChange={setPage}
       />
-    </div>
+    </ManagementList>
   )
 }

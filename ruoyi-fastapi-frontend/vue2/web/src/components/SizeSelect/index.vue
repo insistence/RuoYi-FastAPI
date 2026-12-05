@@ -3,12 +3,17 @@
     trigger="click"
     @command="handleSetSize"
   >
-    <div>
+    <button
+      type="button"
+      class="right-menu-item"
+      :aria-label="$t('layout:navbar.size')"
+      @keydown.enter.prevent
+    >
       <svg-icon
-        class-name="size-icon"
+        class-name="navbar-icon"
         icon-class="size"
       />
-    </div>
+    </button>
     <el-dropdown-menu slot="dropdown">
       <el-dropdown-item
         v-for="item of sizeOptions"
@@ -42,24 +47,10 @@ export default defineComponent({
   },
   methods: {
     handleSetSize(size: string) {
-      ;(this as typeof this & { $ELEMENT: { size: string } }).$ELEMENT.size = size
       store.dispatch('app/setSize', size)
-      this.refreshView()
       Message({
         message: this.$t('system:display.sizeChanged'),
         type: 'success',
-      })
-    },
-    refreshView() {
-      // In order to make the cached page re-rendered
-      store.dispatch('tagsView/delAllCachedViews', this.$route)
-
-      const { fullPath } = this.$route
-
-      this.$nextTick(() => {
-        this.$router.replace({
-          path: '/redirect' + fullPath,
-        })
       })
     },
   },

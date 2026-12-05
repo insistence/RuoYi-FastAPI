@@ -49,8 +49,7 @@ export function describeControl(field: FieldConfig) {
         options: field.options,
         mode: field.multiple ? 'multiple' : undefined,
         allowClear: field.clearable,
-        showSearch: field.filterable,
-        optionFilterProp: 'label',
+        showSearch: (field.filterable ?? field.multiple) ? { optionFilterProp: 'label' } : false,
       })
       break
     case 'Cascader':

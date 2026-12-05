@@ -104,7 +104,6 @@
         <el-button
           type="primary"
           plain
-          size="mini"
           icon="el-icon-plus"
           @click="addEntry"
           >{{ $t('file:messages.addPermission') }}</el-button
@@ -233,7 +232,7 @@
             >
               <el-button
                 type="text"
-                class="file-action-danger"
+                data-action-tone="danger"
                 icon="el-icon-delete"
                 @click="removeEntry(scope.$index)"
               />
@@ -523,9 +522,5 @@ export default defineComponent({
   color: #303133;
   font-size: 15px;
   font-weight: 600;
-}
-
-.file-action-danger {
-  color: #f56c6c;
 }
 </style>

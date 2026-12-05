@@ -24,14 +24,18 @@
     <!-- Keep the startup screen outside React's root until the first page is ready. -->
     <div
       id="app-bootstrap-loader"
-      class="system-loading"
+      class="system-loading system-loading--bootstrap"
       role="status"
       aria-live="polite"
     >
       <div
-        class="system-loading-spinner"
+        class="system-loading-scene"
         aria-hidden="true"
-      ></div>
+      >
+        <span class="system-loading-sheet"></span>
+        <span class="system-loading-sheet"></span>
+        <span class="system-loading-sheet"></span>
+      </div>
       <p
         id="bootstrap-loading-text"
         class="system-loading-title"

@@ -24,6 +24,7 @@ const toolbar = [
 export default function Editor({
   value = '',
   onChange,
+  onBlur,
   readOnly = false,
   minHeight = 192,
   height,
@@ -31,6 +32,7 @@ export default function Editor({
 }: {
   value?: string | null
   onChange?: (html: string) => void
+  onBlur?: () => void
   readOnly?: boolean
   minHeight?: number
   height?: number
@@ -137,6 +139,9 @@ export default function Editor({
     <div
       className="ruoyi-editor"
       ref={host}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) onBlur?.()
+      }}
     />
   )
 }

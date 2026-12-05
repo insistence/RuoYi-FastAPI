@@ -161,7 +161,6 @@
               <el-tag
                 v-for="item in (scope.row.resourceIds || []).slice(0, 2)"
                 :key="item"
-                size="small"
                 effect="plain"
                 >{{ item }}</el-tag
               >
@@ -212,6 +211,7 @@
             <div class="table-actions">
               <el-button
                 type="text"
+                data-action-tone="success"
                 icon="el-icon-edit"
                 v-hasPermi="['system:oauthClient:edit']"
                 @click="handleUpdate(scope.row)"
@@ -1235,9 +1235,8 @@ Promise.all([getList(), loadAccessOptions().catch(() => {})])
 .editor-map {
   margin-bottom: 20px;
   padding: 14px;
-  background: color-mix(in srgb, var(--oauth-color-primary) 10%, var(--oauth-bg-color-overlay));
-  border: 1px solid
-    color-mix(in srgb, var(--oauth-color-primary) 30%, var(--oauth-bg-color-overlay));
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-glass-edge);
   border-radius: 9px;
 }
 

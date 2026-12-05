@@ -31,6 +31,11 @@ type SettingsState = Settings & {
 const pickLayout = (state: Settings): LayoutSettings =>
   Object.fromEntries(layoutKeys.map((key) => [key, state[key]])) as LayoutSettings
 
+function setSidebarForLayout(navType: Settings['navType']) {
+  const mobile = globalThis.matchMedia?.('(max-width: 991px)').matches
+  useAppStore.getState().setSidebarOpened(navType !== 3 && !mobile)
+}
+
 function readSavedSettings(value: unknown): Partial<Settings> {
   if (!value || typeof value !== 'object') return {}
   const saved: Partial<Settings> = {}
@@ -74,7 +79,7 @@ const useSettingsStore = create<SettingsState>()(
         const previousNavType = get().navType
         set(patch)
         if (patch.navType !== undefined && patch.navType !== previousNavType)
-          useAppStore.getState().setSidebarOpened(patch.navType !== 3)
+          setSidebarForLayout(patch.navType)
         if (patch.dark !== undefined || patch.size !== undefined) saveAppearance(get())
       },
       // 显式保存当前布局；关闭标签持久化时清除已有的标签记录。
@@ -88,7 +93,7 @@ const useSettingsStore = create<SettingsState>()(
         set({ ...pickLayout(defaultSettings), savedLayout: pickLayout(defaultSettings) })
         useSettingsStore.persist.clearStorage()
         localStorage.removeItem('react-visited-views')
-        useAppStore.getState().setSidebarOpened(true)
+        setSidebarForLayout(defaultSettings.navType)
       },
     }),
     {

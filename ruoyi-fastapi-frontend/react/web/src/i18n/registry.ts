@@ -1,4 +1,5 @@
 import meta from './locale-meta.json' with { type: 'json' }
+import locale0Analytics from './locales/zh-CN/analytics.json' with { type: 'json' }
 import locale0Auth from './locales/zh-CN/auth.json' with { type: 'json' }
 import locale0AuthCenter from './locales/zh-CN/authCenter.json' with { type: 'json' }
 import locale0Common from './locales/zh-CN/common.json' with { type: 'json' }
@@ -12,6 +13,7 @@ import locale0PluginAdmin from './locales/zh-CN/pluginAdmin.json' with { type: '
 import locale0System from './locales/zh-CN/system.json' with { type: 'json' }
 import locale0Tool from './locales/zh-CN/tool.json' with { type: 'json' }
 import locale0Utility from './locales/zh-CN/utility.json' with { type: 'json' }
+import locale1Analytics from './locales/en-US/analytics.json' with { type: 'json' }
 import locale1Auth from './locales/en-US/auth.json' with { type: 'json' }
 import locale1AuthCenter from './locales/en-US/authCenter.json' with { type: 'json' }
 import locale1Common from './locales/en-US/common.json' with { type: 'json' }
@@ -29,6 +31,7 @@ import locale1Utility from './locales/en-US/utility.json' with { type: 'json' }
 export { meta }
 export const resources = {
   'zh-CN': {
+    analytics: locale0Analytics,
     auth: locale0Auth,
     authCenter: locale0AuthCenter,
     common: locale0Common,
@@ -44,6 +47,7 @@ export const resources = {
     utility: locale0Utility,
   },
   'en-US': {
+    analytics: locale1Analytics,
     auth: locale1Auth,
     authCenter: locale1AuthCenter,
     common: locale1Common,

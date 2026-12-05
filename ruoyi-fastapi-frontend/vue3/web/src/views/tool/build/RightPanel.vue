@@ -29,7 +29,6 @@
         <!-- 组件属性 -->
         <el-form
           v-show="currentTab === 'field' && showField"
-          size="default"
           label-width="90px"
           label-position="top"
           style=""
@@ -165,9 +164,9 @@
               :model-value="activeData.align"
               @update:model-value="updateAlignment"
             >
-              <el-radio-button label="top" />
-              <el-radio-button label="middle" />
-              <el-radio-button label="bottom" />
+              <el-radio-button value="top">top</el-radio-button>
+              <el-radio-button value="middle">middle</el-radio-button>
+              <el-radio-button value="bottom">bottom</el-radio-button>
             </el-radio-group>
           </el-form-item>
           <el-form-item
@@ -351,8 +350,8 @@
                 activeData['controls-position'] = typeof $event === 'string' ? $event : undefined
               "
             >
-              <el-radio-button label="">{{ $t('layout:size.default') }}</el-radio-button>
-              <el-radio-button label="right">{{ $t('tools:right') }}</el-radio-button>
+              <el-radio-button value="">{{ $t('layout:size.default') }}</el-radio-button>
+              <el-radio-button value="right">{{ $t('tools:right') }}</el-radio-button>
             </el-radio-group>
           </el-form-item>
           <el-form-item
@@ -520,11 +519,10 @@
               @update:model-value="
                 activeData['list-type'] = typeof $event === 'string' ? $event : undefined
               "
-              size="small"
             >
-              <el-radio-button label="text"> text </el-radio-button>
-              <el-radio-button label="picture"> picture </el-radio-button>
-              <el-radio-button label="picture-card"> picture-card </el-radio-button>
+              <el-radio-button value="text"> text </el-radio-button>
+              <el-radio-button value="picture"> picture </el-radio-button>
+              <el-radio-button value="picture-card"> picture-card </el-radio-button>
             </el-radio-group>
           </el-form-item>
           <el-form-item
@@ -590,11 +588,9 @@
                   <el-input
                     v-model="element.label"
                     :placeholder="$t('tools:optionLabel')"
-                    size="small"
                   />
                   <el-input
                     :placeholder="$t('tools:optionValue')"
-                    size="small"
                     :model-value="setDefaultValue(element.value)"
                     @input="setOptionValue(element, $event)"
                   />
@@ -631,10 +627,9 @@
                 @update:model-value="
                   activeData.dataType = typeof $event === 'string' ? $event : undefined
                 "
-                size="small"
               >
-                <el-radio-button label="dynamic">{{ $t('tools:dynamicData') }}</el-radio-button>
-                <el-radio-button label="static">{{ $t('tools:staticData') }}</el-radio-button>
+                <el-radio-button value="dynamic">{{ $t('tools:dynamicData') }}</el-radio-button>
+                <el-radio-button value="static">{{ $t('tools:staticData') }}</el-radio-button>
               </el-radio-group>
             </el-form-item>
 
@@ -691,8 +686,8 @@
                 activeData.optionType = typeof $event === 'string' ? $event : undefined
               "
             >
-              <el-radio-button label="default">{{ $t('layout:size.default') }}</el-radio-button>
-              <el-radio-button label="button">{{ $t('system:button') }}</el-radio-button>
+              <el-radio-button value="default">{{ $t('layout:size.default') }}</el-radio-button>
+              <el-radio-button value="button">{{ $t('system:button') }}</el-radio-button>
             </el-radio-group>
           </el-form-item>
           <el-form-item
@@ -804,9 +799,9 @@
                 activeData.size = typeof $event === 'string' ? $event : undefined
               "
             >
-              <el-radio-button label="large">{{ $t('layout:size.large') }}</el-radio-button>
-              <el-radio-button label="default">{{ $t('layout:size.default') }}</el-radio-button>
-              <el-radio-button label="small">{{ $t('tools:small') }}</el-radio-button>
+              <el-radio-button value="large">{{ $t('layout:size.large') }}</el-radio-button>
+              <el-radio-button value="default">{{ $t('layout:size.default') }}</el-radio-button>
+              <el-radio-button value="small">{{ $t('tools:small') }}</el-radio-button>
             </el-radio-group>
           </el-form-item>
           <el-form-item
@@ -1462,7 +1457,14 @@ function tagChange(tagIcon: ChangeValue) {
   position: absolute;
   right: 0;
   top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
   padding-top: 3px;
+
+  .center-tabs {
+    flex: none;
+  }
 
   &:deep() {
     .el-tabs__header {
@@ -1476,7 +1478,8 @@ function tagChange(tagIcon: ChangeValue) {
 
   .field-box {
     position: relative;
-    height: calc(100vh - 50px - 40px - 42px);
+    flex: 1;
+    min-height: 0;
     box-sizing: border-box;
     overflow: hidden;
   }

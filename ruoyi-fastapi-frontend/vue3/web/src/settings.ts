@@ -19,16 +19,17 @@ export interface LayoutSettings {
   footerContent: string
 }
 
-const settings: Omit<LayoutSettings, 'theme'> = {
+const settings: LayoutSettings = {
   /**
    * 网页标题
    */
   title: import.meta.env.VITE_APP_TITLE,
+  theme: '#2563eb',
 
   /**
    * 侧边栏主题 深色主题theme-dark，浅色主题theme-light
    */
-  sideTheme: 'theme-dark',
+  sideTheme: 'theme-light',
 
   /**
    * 是否系统布局配置
@@ -53,7 +54,7 @@ const settings: Omit<LayoutSettings, 'theme'> = {
   /**
    * 显示页签图标
    */
-  tagsIcon: false,
+  tagsIcon: true,
 
   /**
    * 标签页样式：card 卡片（默认）、chrome 谷歌浏览器风格

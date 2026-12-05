@@ -37,7 +37,7 @@ export default function SecretDialog({
       title={t('oauth:client.saveTheApplicationSecret')}
       open={open}
       width="min(680px, calc(100vw - 48px))"
-      maskClosable={false}
+      mask={{ closable: false }}
       onCancel={onClose}
       footer={
         <Button

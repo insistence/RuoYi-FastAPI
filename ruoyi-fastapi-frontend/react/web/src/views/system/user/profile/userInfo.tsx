@@ -32,6 +32,7 @@ export default function UserInfo({ user, onSaved }: { user: UserRow; onSaved?: (
   return (
     <Form
       form={form}
+      validateTrigger="onBlur"
       className="profile-form"
       labelCol={{ flex: '80px' }}
       wrapperCol={{ flex: 'auto' }}
@@ -48,6 +49,7 @@ export default function UserInfo({ user, onSaved }: { user: UserRow; onSaved?: (
       <Form.Item
         name="phonenumber"
         label={t('system:user.phone')}
+        validateFirst
         rules={[
           { required: true, message: t('system:user.phoneRequired') },
           { pattern: /^1[3-9]\d{9}$/, message: t('system:user.phoneInvalid') },
@@ -58,8 +60,14 @@ export default function UserInfo({ user, onSaved }: { user: UserRow; onSaved?: (
       <Form.Item
         name="email"
         label={t('system:user.email')}
+        validateTrigger={['onBlur', 'onChange']}
+        validateFirst
         rules={[
-          { required: true, message: t('system:user.emailAddressIsRequired') },
+          {
+            required: true,
+            validateTrigger: 'onBlur',
+            message: t('system:user.emailAddressIsRequired'),
+          },
           { type: 'email', message: t('system:user.enterAValidEmailAddress') },
         ]}
       >

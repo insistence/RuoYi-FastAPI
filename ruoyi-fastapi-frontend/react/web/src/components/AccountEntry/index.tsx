@@ -1,0 +1,65 @@
+import type { ReactNode } from 'react'
+import SvgIcon from '@/components/SvgIcon'
+import { Button, Tooltip } from 'antd'
+import LanguageSelect from '@/components/LanguageSelect'
+import logo from '@/assets/logo/logo.png'
+import { useI18n } from '@/i18n/adapter'
+import settings from '@/settings'
+import useSettingsStore from '@/store/modules/settings'
+import { changeTheme } from '@/utils/themeTransition'
+import './style.css'
+
+export default function AccountEntry({
+  heading,
+  description,
+  children,
+}: {
+  heading: string
+  description: string
+  children: ReactNode
+}) {
+  const { t } = useI18n()
+  const dark = useSettingsStore((state) => state.dark)
+  const update = useSettingsStore((state) => state.update)
+  const themeLabel = t(dark ? 'layout:switchToLightTheme' : 'layout:switchToDarkTheme')
+
+  return (
+    <main className="account-entry login-page">
+      <div className="account-wordmark">
+        <img
+          src={logo}
+          alt=""
+        />
+        {settings.title}
+      </div>
+      <div
+        className="login-artwork"
+        aria-hidden="true"
+      />
+      <section
+        className="account-panel"
+        aria-labelledby="account-heading"
+      >
+        <div className="account-language">
+          <LanguageSelect />
+          <Tooltip title={themeLabel}>
+            <Button
+              type="text"
+              aria-label={themeLabel}
+              icon={<SvgIcon iconClass={dark ? 'sunny' : 'moon'} />}
+              onClick={(event) => changeTheme(event, dark, update)}
+            />
+          </Tooltip>
+        </div>
+        <div className="login-card">
+          <header className="account-heading">
+            <h1 id="account-heading">{heading}</h1>
+            <p>{description}</p>
+          </header>
+          {children}
+        </div>
+        {settings.footerContent && <footer>{settings.footerContent}</footer>}
+      </section>
+    </main>
+  )
+}

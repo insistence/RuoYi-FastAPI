@@ -1,11 +1,5 @@
 <template>
   <div class="lock-container">
-    <!-- 动态粒子背景 -->
-    <canvas
-      ref="particleCanvas"
-      class="particle-bg"
-    ></canvas>
-
     <!-- 时钟 -->
     <div class="lock-time">{{ currentTime }}</div>
     <div class="lock-date">{{ currentDate }}</div>
@@ -18,7 +12,12 @@
           class="lock-avatar"
           @error="onAvatarError"
         />
-        <div class="lock-icon">🔒</div>
+        <div
+          class="lock-icon"
+          aria-hidden="true"
+        >
+          <svg-icon icon-class="lock" />
+        </div>
       </div>
       <div class="lock-username">
         {{ userStore.nickName }}
@@ -102,11 +101,8 @@ const dateFormatter = computed(
 )
 const currentDate = computed(() => dateFormatter.value.format(now.value))
 const passwordInput = ref<HTMLInputElement | null>(null)
-const particleCanvas = ref<HTMLCanvasElement | null>(null)
 
 let timer: ReturnType<typeof setInterval> | undefined
-let animationId: number | undefined
-let resizeCanvas: (() => void) | undefined
 
 const onAvatarError = (event: Event) => {
   if (event.target instanceof HTMLImageElement) event.target.src = defAva
@@ -159,101 +155,37 @@ const goLogin = () => {
   })
 }
 
-const initParticles = () => {
-  const canvas = particleCanvas.value
-  if (!canvas) return
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-  resizeCanvas = () => {
-    canvas.width = window.innerWidth
-    canvas.height = window.innerHeight
-  }
-  resizeCanvas()
-  window.addEventListener('resize', resizeCanvas)
-
-  const particles = Array.from({ length: 80 }, () => ({
-    x: Math.random() * canvas.width,
-    y: Math.random() * canvas.height,
-    r: Math.random() * 2 + 1,
-    dx: (Math.random() - 0.5) * 0.6,
-    dy: (Math.random() - 0.5) * 0.6,
-    alpha: Math.random() * 0.5 + 0.2,
-  }))
-
-  const draw = () => {
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
-    particles.forEach((p) => {
-      ctx.beginPath()
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-      ctx.fillStyle = `rgba(255,255,255,${p.alpha})`
-      ctx.fill()
-      p.x += p.dx
-      p.y += p.dy
-      if (p.x < 0 || p.x > canvas.width) p.dx *= -1
-      if (p.y < 0 || p.y > canvas.height) p.dy *= -1
-    })
-    for (let i = 0; i < particles.length; i++) {
-      for (let j = i + 1; j < particles.length; j++) {
-        const a = particles[i],
-          b = particles[j]
-        const dist = Math.hypot(a.x - b.x, a.y - b.y)
-        if (dist < 120) {
-          ctx.beginPath()
-          ctx.moveTo(a.x, a.y)
-          ctx.lineTo(b.x, b.y)
-          ctx.strokeStyle = `rgba(255,255,255,${0.15 * (1 - dist / 120)})`
-          ctx.lineWidth = 0.5
-          ctx.stroke()
-        }
-      }
-    }
-    animationId = requestAnimationFrame(draw)
-  }
-  draw()
-}
-
 onMounted(() => {
   startClock()
-  initParticles()
   nextTick(() => passwordInput.value?.focus())
 })
 
 onBeforeUnmount(() => {
   clearInterval(timer)
-  if (animationId !== undefined) cancelAnimationFrame(animationId)
-  if (resizeCanvas) window.removeEventListener('resize', resizeCanvas)
 })
 </script>
 
 <style scoped>
-/* 样式与原文件完全一致，无需改动 */
 .lock-container {
   position: fixed;
   inset: 0;
-  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  background: var(--sea-canvas);
+  color: var(--sea-ink);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  overflow: hidden;
-}
-
-.particle-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
+  overflow: auto;
+  padding: 24px 16px;
 }
 
 .lock-time {
   position: relative;
   z-index: 1;
-  font-size: 72px;
-  font-weight: 200;
-  color: #fff;
+  font-size: clamp(42px, 6vw, 64px);
+  font-weight: 550;
+  color: var(--sea-ink);
   letter-spacing: 4px;
-  text-shadow: 0 0 40px rgba(255, 255, 255, 0.3);
   margin-bottom: 8px;
   font-variant-numeric: tabular-nums;
 }
@@ -262,7 +194,7 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 1;
   font-size: 15px;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--sea-muted);
   margin-bottom: 48px;
   letter-spacing: 2px;
 }
@@ -270,17 +202,17 @@ onBeforeUnmount(() => {
 .lock-card {
   position: relative;
   z-index: 1;
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background-color: var(--ui-surface-raised);
+  background-image: var(--ui-glass-sheen, none);
+  backdrop-filter: var(--ui-glass-filter);
+  border: 1px solid var(--sea-edge);
   border-radius: 24px;
-  padding: 40px 48px;
-  width: 360px;
+  padding: 32px;
+  width: min(100%, 370px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--sea-shadow);
 }
 
 .avatar-wrap {
@@ -292,7 +224,7 @@ onBeforeUnmount(() => {
   width: 80px;
   height: 80px;
   border-radius: 50%;
-  border: 3px solid rgba(255, 255, 255, 0.3);
+  border: 3px solid var(--sea-edge);
   object-fit: cover;
   display: block;
 }
@@ -301,15 +233,15 @@ onBeforeUnmount(() => {
   position: absolute;
   bottom: -4px;
   right: -4px;
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent);
   border-radius: 50%;
   width: 26px;
   height: 26px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
-  backdrop-filter: blur(8px);
+  font-size: 20px;
 }
 
 .lock-username {
@@ -317,15 +249,19 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  color: #fff;
+  color: var(--sea-ink);
   font-size: 18px;
   font-weight: 600;
   margin-bottom: 6px;
   letter-spacing: 1px;
 }
 
+.lock-username :deep(.language-trigger) {
+  font-size: 24px;
+}
+
 .lock-hint {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--sea-muted);
   font-size: 13px;
   margin-bottom: 28px;
 }
@@ -334,16 +270,16 @@ onBeforeUnmount(() => {
   width: 100%;
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: var(--ui-control-bg);
+  border: 1px solid var(--ui-control-border);
   border-radius: 50px;
   padding: 4px 4px 4px 20px;
   transition: border-color 0.3s;
 }
 
 .input-wrap:focus-within {
-  border-color: rgba(255, 255, 255, 0.6);
-  background: rgba(255, 255, 255, 0.13);
+  border-color: var(--ui-accent);
+  outline: 2px solid var(--ui-focus-ring);
 }
 
 .input-wrap.shake {
@@ -371,26 +307,28 @@ onBeforeUnmount(() => {
 
 .lock-input {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   outline: none;
-  color: #fff;
+  color: var(--ui-input-text);
   font-size: 15px;
   padding: 10px 0;
 }
 
 .lock-input::placeholder {
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--ui-placeholder);
 }
 
 .unlock-btn {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #667eea, #764ba2);
+  background: var(--ui-accent);
   border: none;
-  color: #fff;
-  font-size: 18px;
+  color: var(--ui-on-accent);
+  font-size: 22px;
+  line-height: 1;
   cursor: pointer;
   transition:
     transform 0.2s,
@@ -402,9 +340,13 @@ onBeforeUnmount(() => {
 }
 
 .unlock-btn:hover:not(:disabled) {
-  transform: scale(1.08);
+  background: var(--ui-accent-hover);
 }
 
+.unlock-btn:focus-visible {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: 2px;
+}
 .unlock-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -417,7 +359,7 @@ onBeforeUnmount(() => {
 
 .error-msg {
   margin-top: 14px;
-  color: #ff7675;
+  color: var(--ui-danger);
   font-size: 13px;
   text-align: center;
   animation: fadeIn 0.3s ease;
@@ -439,13 +381,13 @@ onBeforeUnmount(() => {
 }
 
 .lock-footer a {
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--sea-muted);
   font-size: 13px;
   text-decoration: none;
   transition: color 0.2s;
 }
 
 .lock-footer a:hover {
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--sea-ink);
 }
 </style>

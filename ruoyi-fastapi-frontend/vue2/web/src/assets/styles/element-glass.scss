@@ -1,0 +1,494 @@
+// Element UI 2 predates CSS custom properties. Its rendered controls consume the
+// same semantic colors as the shell, including popups mounted directly on body.
+:root {
+  --workspace-inset: clamp(12px, 1.1vw, 18px);
+  --el-color-primary: var(--ui-accent);
+  --el-color-primary-light-9: var(--ui-accent-soft);
+  --el-text-color-primary: var(--ui-text);
+  --el-text-color-regular: var(--ui-text-muted);
+  --el-text-color-secondary: var(--ui-text-muted);
+  --el-border-color: var(--ui-divider);
+  --el-bg-color: var(--ui-solid);
+  --el-bg-color-overlay: var(--ui-overlay);
+  --el-fill-color-light: var(--ui-control-hover);
+}
+body {
+  margin: 0;
+  background: var(--ui-canvas-base);
+  color: var(--ui-text);
+}
+:where(button, a, [role='button'], [tabindex='0']:not(input, textarea, select)):focus-visible {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  :is(input, textarea, select):focus-visible {
+    outline: 2px solid Highlight !important;
+  }
+}
+.el-card,
+.el-dialog,
+.el-message-box,
+.el-drawer,
+.el-select-dropdown,
+.el-dropdown-menu,
+.el-picker-panel,
+.el-cascader__dropdown,
+.el-autocomplete-suggestion,
+.el-popover,
+.el-notification {
+  background: var(--ui-glass-sheen) var(--ui-overlay);
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: var(--ui-radius-panel);
+  color: var(--ui-text);
+  box-shadow: var(--ui-overlay-shadow);
+  backdrop-filter: var(--ui-glass-filter);
+}
+.el-card {
+  background-color: var(--ui-surface-raised);
+}
+.el-card.is-always-shadow,
+.el-card.is-hover-shadow:hover {
+  box-shadow: var(--ui-glass-shadow);
+}
+.el-card__header,
+.el-dialog__header,
+.el-picker-panel__footer,
+.el-select-group__wrap:not(:last-of-type)::after {
+  border-color: var(--ui-divider);
+}
+.el-dialog__title,
+.el-message-box__title,
+.el-notification__title,
+.el-tabs__item,
+.el-radio,
+.el-checkbox,
+.el-form-item__label,
+.el-dialog__body,
+.el-dropdown-menu__item,
+.el-select-dropdown__item,
+.el-dropdown,
+.el-cascader-menu,
+.el-picker-panel,
+.el-date-picker__header-label,
+.el-popover__title,
+.el-descriptions__body,
+.el-message-box__content,
+.el-tree,
+.el-upload-list__item-name {
+  color: var(--ui-text);
+}
+.el-drawer__header,
+.el-form-item__label,
+.el-breadcrumb__inner,
+.el-table__empty-text,
+.el-pagination__total,
+.el-pagination__jump {
+  color: var(--ui-text-muted);
+}
+.el-tabs__nav-wrap::after,
+.el-table::before,
+.el-table--border::after,
+.el-table--group::after {
+  background-color: var(--ui-divider);
+}
+.el-switch__core {
+  background-color: var(--ui-control-bg);
+  border-color: var(--ui-control-border);
+}
+.el-switch__core::after {
+  background-color: var(--ui-text-muted);
+}
+.el-switch.is-checked .el-switch__core::after {
+  background-color: var(--ui-on-accent);
+}
+.el-tabs__active-bar,
+.el-switch.is-checked .el-switch__core,
+.el-radio__input.is-checked .el-radio__inner,
+.el-checkbox__input.is-checked .el-checkbox__inner,
+.el-checkbox__input.is-indeterminate .el-checkbox__inner {
+  background-color: var(--ui-accent);
+  border-color: var(--ui-accent);
+}
+.el-tabs__item.is-active,
+.el-tabs__item:hover,
+.el-link.el-link--primary,
+.el-select-dropdown__item.selected,
+.el-dropdown-menu__item:not(.is-disabled):hover,
+.el-radio__input.is-checked + .el-radio__label,
+.el-checkbox__input.is-checked + .el-checkbox__label,
+.link-type,
+.link-type:focus {
+  color: var(--ui-accent-ink);
+}
+.el-radio-button__inner {
+  background-color: var(--ui-control-bg);
+  color: var(--ui-text);
+  border-color: var(--ui-control-border);
+}
+.el-radio-button:first-child .el-radio-button__inner {
+  border-left-color: var(--ui-control-border);
+}
+.el-radio-button__inner:hover {
+  color: var(--ui-accent-ink);
+}
+.el-radio-button__orig-radio:checked + .el-radio-button__inner {
+  background-color: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--ui-on-accent);
+  box-shadow: -1px 0 0 var(--ui-accent);
+}
+.el-radio-button__orig-radio:disabled + .el-radio-button__inner {
+  background-color: var(--ui-disabled-bg);
+  border-color: var(--ui-divider);
+  color: var(--ui-disabled-text);
+  box-shadow: none;
+}
+.el-radio-button__orig-radio:disabled:checked + .el-radio-button__inner {
+  background-color: var(--ui-accent-soft);
+  border-color: var(--ui-accent-border);
+}
+.el-radio-button:focus-visible .el-radio-button__inner {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: -2px;
+}
+.el-input-group__append,
+.el-input-group__prepend,
+.el-input-number__increase,
+.el-input-number__decrease,
+.el-checkbox__inner,
+.el-radio__inner,
+.el-cascader-panel {
+  background-color: var(--ui-control-bg);
+  border-color: var(--ui-control-border);
+  color: var(--ui-input-text);
+}
+.el-date-editor .el-range-input {
+  background: transparent;
+  color: var(--ui-input-text);
+}
+.el-date-editor .el-range-separator {
+  color: var(--ui-text-muted);
+}
+// Element UI uses its compile-time primary and danger colors directly for these states.
+.el-range-editor.is-active,
+.el-range-editor.is-active:hover {
+  border-color: var(--ui-accent);
+}
+.el-form-item.is-error {
+  :is(.el-input__inner, .el-textarea__inner):not(
+    .el-input-group__append *,
+    .el-input-group__prepend *
+  ) {
+    border-color: var(--ui-danger);
+  }
+  .el-form-item__error {
+    color: var(--ui-danger);
+  }
+}
+.el-button.is-disabled,
+.el-button.is-disabled:hover,
+.el-button.is-disabled:focus {
+  color: var(--ui-disabled-text);
+  border-color: var(--ui-divider);
+  background: var(--ui-disabled-bg);
+}
+.el-button {
+  color: var(--ui-text);
+  transition-property: background-color, color, border-color, box-shadow;
+  border-color: var(--ui-divider);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-control-bg);
+}
+.el-button:not(.is-disabled):is(:hover, :focus-visible) {
+  background: var(--ui-control-hover);
+  color: var(--ui-accent-ink);
+  border-color: var(--ui-accent-border);
+}
+@each $kind in primary, success, warning, danger, info {
+  $tone: if(sass($kind == primary): var(--ui-accent); else: var(--ui-#{$kind}));
+  $ink: if(sass($kind == primary): var(--ui-on-accent); else: var(--ui-on-status));
+  .el-button--#{$kind}:not(.is-disabled) {
+    background: $tone;
+    border-color: $tone;
+    color: $ink;
+    &:is(:hover, :focus-visible) {
+      background: color-mix(in srgb, $tone 84%, var(--ui-text));
+      color: $ink;
+    }
+    &.is-plain {
+      color: $tone;
+      border-color: color-mix(in srgb, $tone 40%, var(--ui-solid));
+      background: color-mix(in srgb, $tone 10%, var(--ui-solid));
+    }
+  }
+}
+.el-button--text:not(.is-disabled),
+.el-button--text:not(.is-disabled):hover {
+  color: var(--ui-accent-ink);
+  background: transparent;
+  border-color: transparent;
+}
+.el-button.is-plain.is-disabled,
+.el-button.is-plain.is-disabled:is(:hover, :focus, :active) {
+  color: var(--ui-disabled-text);
+  border-color: var(--ui-divider);
+  background: var(--ui-disabled-bg);
+}
+.el-tag {
+  --tag-tone: var(--ui-accent-ink);
+  --tag-contrast: var(--ui-on-accent);
+}
+@each $status in success, warning, danger, info {
+  .el-tag.el-tag--#{$status} {
+    --tag-tone: var(--ui-#{$status});
+    --tag-contrast: var(--ui-on-status);
+  }
+}
+.el-tag,
+.el-tag:is(.el-tag--light, .el-tag--plain, .el-tag--dark) {
+  color: var(--tag-tone);
+  border-color: color-mix(in srgb, var(--tag-tone) 38%, var(--ui-solid));
+  background: color-mix(in srgb, var(--tag-tone) 10%, var(--ui-solid));
+  &.el-tag--plain {
+    background: var(--ui-control-bg);
+  }
+  &.el-tag--dark {
+    background: var(--tag-tone);
+    border-color: var(--tag-tone);
+    color: var(--tag-contrast);
+  }
+  .el-tag__close {
+    color: inherit;
+    &:hover {
+      background: var(--tag-tone);
+      color: var(--tag-contrast);
+    }
+  }
+}
+.el-input .el-input__count .el-input__count-inner,
+.el-textarea .el-input__count {
+  background: transparent;
+  color: var(--ui-text-muted);
+}
+.el-table,
+.el-table tr,
+.el-tree,
+.el-transfer-panel,
+.el-descriptions__body {
+  color: var(--ui-text);
+  background: transparent;
+}
+.el-table .el-table__header-wrapper th,
+.el-table .el-table__fixed-header-wrapper th,
+.el-table th,
+.el-descriptions-item__label.is-bordered-label,
+.el-transfer-panel__header {
+  background: var(--ui-table-head);
+  color: var(--ui-text-muted);
+  border-color: var(--ui-divider);
+}
+.el-table td,
+.el-table th.is-leaf,
+.el-table--border,
+.el-table--group,
+.el-descriptions .is-bordered-label,
+.el-descriptions .is-bordered-content {
+  border-color: var(--ui-divider);
+}
+.el-table__fixed,
+.el-table__fixed-right,
+.el-table__expanded-cell {
+  background: var(--ui-solid);
+}
+.el-table--striped .el-table__body tr.el-table__row--striped td {
+  background: var(--ui-surface);
+}
+// Element UI paints individual cells, including those in its fixed-column copies.
+html.dark .el-table {
+  .el-table__body tr.el-table__row--striped > td.el-table__cell {
+    background-color: var(--ui-surface);
+  }
+  .el-table__body tr:is(.current-row, .selection-row) > td.el-table__cell {
+    background-color: var(--ui-accent-soft);
+  }
+  &.el-table--enable-row-hover .el-table__body tr:hover > td.el-table__cell,
+  .el-table__body tr.hover-row > td.el-table__cell {
+    background-color: var(--ui-control-hover);
+  }
+}
+.el-table--enable-row-hover .el-table__body tr:hover > td,
+.el-table__body tr.hover-row > td,
+.el-table__body tr.current-row > td,
+.el-dropdown-menu__item:not(.is-disabled):hover,
+.el-select-dropdown__item.hover,
+.el-select-dropdown__item:hover,
+.el-tree-node:focus > .el-tree-node__content,
+.el-tree-node__content:hover,
+.el-tree--highlight-current .el-tree-node.is-current > .el-tree-node__content {
+  background: var(--ui-control-hover);
+}
+.el-pagination,
+.el-pagination .btn-prev,
+.el-pagination .btn-next,
+.el-pager li {
+  background: transparent;
+  color: var(--ui-text);
+}
+.el-pagination.is-background .btn-prev,
+.el-pagination.is-background .btn-next,
+.el-pagination.is-background .el-pager li {
+  background: var(--ui-control-bg);
+  color: var(--ui-text);
+}
+.el-pagination.is-background .el-pager li:not(.disabled).active {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.el-loading-mask {
+  background-color: var(--ui-overlay);
+}
+.v-modal {
+  background: var(--ui-mask);
+  opacity: 1;
+}
+.el-picker-panel__footer,
+.el-time-panel,
+.el-date-range-picker__time-header,
+.el-picker-panel__sidebar,
+.el-color-dropdown {
+  background: var(--ui-solid);
+  color: var(--ui-text);
+  border-color: var(--ui-divider);
+}
+.el-date-table th,
+.el-time-spinner__item,
+.el-month-table td .cell,
+.el-year-table td .cell {
+  color: var(--ui-text-muted);
+}
+.el-date-table td.in-range div,
+.el-time-spinner__item:hover:not(.disabled):not(.active) {
+  background: var(--ui-control-hover);
+}
+.el-date-table td.current:not(.disabled) span {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.el-date-table td.today span {
+  color: var(--ui-accent-ink);
+}
+.form-header {
+  color: var(--ui-text);
+  border-color: var(--ui-divider);
+}
+.tree-border {
+  background: var(--ui-surface);
+  border-color: var(--ui-divider);
+}
+
+// vue-treeselect also applies its wrapper classes to menus mounted on body.
+html.dark .vue-treeselect {
+  .vue-treeselect__control {
+    background: var(--ui-control-bg);
+    border-color: var(--ui-control-border);
+  }
+  &:not(.vue-treeselect--disabled):not(.vue-treeselect--focused) .vue-treeselect__control:hover {
+    border-color: var(--ui-text-muted);
+  }
+  &.vue-treeselect--open .vue-treeselect__control,
+  &.vue-treeselect--focused .vue-treeselect__control {
+    border-color: var(--ui-focus-ring);
+  }
+  &.vue-treeselect--focused:not(.vue-treeselect--open) .vue-treeselect__control {
+    box-shadow: 0 0 0 2px var(--ui-accent-soft);
+  }
+  .vue-treeselect__input,
+  .vue-treeselect__single-value {
+    color: var(--ui-input-text);
+  }
+  .vue-treeselect__placeholder,
+  &.vue-treeselect--focused.vue-treeselect--searchable .vue-treeselect__single-value {
+    color: var(--ui-placeholder);
+  }
+  .vue-treeselect__control-arrow,
+  .vue-treeselect__option-arrow,
+  .vue-treeselect__x-container,
+  .vue-treeselect__limit-tip-text,
+  .vue-treeselect__tip {
+    color: var(--ui-text-muted);
+  }
+  .vue-treeselect__control-arrow-container:hover .vue-treeselect__control-arrow,
+  .vue-treeselect__option-arrow-container:hover .vue-treeselect__option-arrow,
+  &.vue-treeselect--branch-nodes-disabled
+    .vue-treeselect__option:hover
+    .vue-treeselect__option-arrow {
+    color: var(--ui-text);
+  }
+  .vue-treeselect__menu {
+    background: var(--ui-glass-sheen) var(--ui-overlay);
+    color: var(--ui-text);
+    border-color: var(--ui-control-border);
+    box-shadow: var(--ui-overlay-shadow);
+    backdrop-filter: var(--ui-glass-filter);
+  }
+  .vue-treeselect__option--highlight {
+    background: var(--ui-control-hover);
+  }
+  &.vue-treeselect--single .vue-treeselect__option--selected,
+  .vue-treeselect__multi-value-item {
+    color: var(--ui-accent-ink);
+    background: var(--ui-accent-soft);
+  }
+  .vue-treeselect__value-remove {
+    color: inherit;
+    border-color: var(--ui-accent-border);
+  }
+  .vue-treeselect__multi-value-item:hover .vue-treeselect__value-remove,
+  .vue-treeselect__x-container:hover {
+    color: var(--ui-danger);
+  }
+  .vue-treeselect__checkbox--unchecked {
+    background: var(--ui-control-bg);
+    border-color: var(--ui-control-border);
+  }
+  .vue-treeselect__label-container:hover
+    .vue-treeselect__checkbox--unchecked:not(.vue-treeselect__checkbox--disabled) {
+    border-color: var(--ui-accent);
+  }
+  .vue-treeselect__checkbox--checked,
+  .vue-treeselect__checkbox--indeterminate {
+    border-color: var(--ui-accent);
+    background: var(--ui-accent-soft);
+  }
+  &.vue-treeselect--disabled .vue-treeselect__control,
+  &.vue-treeselect--disabled .vue-treeselect__multi-value-item,
+  .vue-treeselect__multi-value-item-disabled,
+  .vue-treeselect__label-container .vue-treeselect__checkbox--disabled {
+    background: var(--ui-disabled-bg);
+    border-color: var(--ui-divider);
+    color: var(--ui-disabled-text);
+  }
+  &.vue-treeselect--disabled .vue-treeselect__single-value,
+  &.vue-treeselect--disabled .vue-treeselect__placeholder,
+  .vue-treeselect__option--disabled .vue-treeselect__label-container {
+    color: var(--ui-disabled-text);
+  }
+  .vue-treeselect__icon-warning {
+    background: var(--ui-warning);
+  }
+  .vue-treeselect__icon-warning::after {
+    border-color: var(--ui-on-status);
+  }
+}
+
+@media (max-width: 767px) {
+  .el-dialog:not(.is-fullscreen),
+  .el-message-box {
+    max-width: calc(100vw - 24px);
+  }
+  .el-drawer.rtl,
+  .el-drawer.ltr {
+    max-width: 100vw;
+  }
+}

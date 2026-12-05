@@ -92,7 +92,7 @@ export default function FileReconcileDrawer({
     [saving, setSaving] = useState(false),
     [form] = Form.useForm<FileReconcileIssuePageQuery>(),
     [actionForm] = Form.useForm<{ reason: string; originalName?: string }>()
-  useLocalizedFormErrors(form, actionForm)
+  useLocalizedFormErrors(actionForm)
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -130,9 +130,9 @@ export default function FileReconcileDrawer({
   }
   async function submit() {
     if (!action) return
-    const values = await actionForm.validateFields()
-    setSaving(true)
     try {
+      const values = await actionForm.validateFields()
+      setSaving(true)
       await handleFileReconcileIssue(action.row.issueId, {
         action: action.key,
         reason: values.reason,
@@ -542,6 +542,7 @@ export default function FileReconcileDrawer({
         />
       </Drawer>
       <Modal
+        forceRender
         width="520px"
         className="file-dialog "
         title={action ? actionLabel(action.key) : undefined}
@@ -563,13 +564,22 @@ export default function FileReconcileDrawer({
           wrapperCol={{ flex: '1 1 0' }}
           labelCol={{ flex: '90px' }}
           form={actionForm}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           {action?.key === 'register_orphan' && (
             <Form.Item
               name="originalName"
               label={t('file:originalName')}
-              rules={[{ required: true, whitespace: true }]}
+              rules={[
+                {
+                  required: true,
+                  whitespace: true,
+                  message: t(
+                    'file:reconcile.enterTheOriginalFileNameWhenRegisteringAnOrphanedFile'
+                  ),
+                },
+              ]}
             >
               <Input
                 maxLength={255}

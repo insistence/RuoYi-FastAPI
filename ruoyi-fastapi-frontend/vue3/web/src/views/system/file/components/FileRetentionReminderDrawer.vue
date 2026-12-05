@@ -87,7 +87,7 @@
     </el-form>
     <el-row
       :gutter="10"
-      class="mb8"
+      class="mb8 management-actions"
     >
       <el-col :span="1.5">
         <el-button
@@ -214,10 +214,12 @@
       >
         <template #default="scope">
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('files:extendRetention')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('files:extendRetention')"
               link
               type="primary"
               icon="Clock"
@@ -226,6 +228,7 @@
             />
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             v-if="isExpired(scope.row as FileRetentionNotice)"
             :content="
               scope.row.canDispose
@@ -236,6 +239,7 @@
           >
             <span>
               <el-button
+                :aria-label="$t('files:moveToRecycleBin')"
                 link
                 type="danger"
                 icon="Delete"

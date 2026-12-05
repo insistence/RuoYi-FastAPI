@@ -220,7 +220,7 @@ export default function CacheList() {
             extra={
               <Button
                 icon={<ReloadOutlined />}
-                className="ruoyi-table-action"
+                className="ruoyi-table-action ruoyi-table-action--danger"
                 type="link"
                 onClick={clearAll}
               >

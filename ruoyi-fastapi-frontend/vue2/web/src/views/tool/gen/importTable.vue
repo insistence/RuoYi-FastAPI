@@ -11,7 +11,6 @@
       :validate-on-rule-change="false"
       :model="queryParams"
       ref="queryForm"
-      size="small"
       :inline="true"
     >
       <el-form-item
@@ -60,13 +59,11 @@
         <el-button
           type="primary"
           icon="el-icon-search"
-          size="mini"
           @click="handleQuery"
           >{{ $t('common:search') }}</el-button
         >
         <el-button
           icon="el-icon-refresh"
-          size="mini"
           @click="resetQuery"
           >{{ $t('common:reset') }}</el-button
         >

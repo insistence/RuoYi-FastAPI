@@ -1,109 +1,112 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :model="queryParams"
-      ref="queryRef"
-      :inline="true"
-      v-show="showSearch"
-    >
-      <el-form-item
-        :label="$t('system:announcementTitle')"
-        prop="noticeTitle"
+  <ManagementList>
+    <template #filters>
+      <el-form
+        :model="queryParams"
+        ref="queryRef"
+        :inline="true"
+        v-show="showSearch"
       >
-        <el-input
-          v-model="queryParams.noticeTitle"
-          :placeholder="$t('system:enterAnnouncementTitle')"
-          clearable
-          style="width: 200px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:operator')"
-        prop="createBy"
-      >
-        <el-input
-          v-model="queryParams.createBy"
-          :placeholder="$t('system:enterOperatorName')"
-          clearable
-          style="width: 200px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:type')"
-        prop="noticeType"
-      >
-        <el-select
-          v-model="queryParams.noticeType"
-          :placeholder="$t('system:announcementType')"
-          clearable
-          style="width: 200px"
+        <el-form-item
+          :label="$t('system:announcementTitle')"
+          prop="noticeTitle"
         >
-          <el-option
-            v-for="dict in sys_notice_type"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.noticeTitle"
+            :placeholder="$t('system:enterAnnouncementTitle')"
+            clearable
+            style="width: 200px"
+            @keyup.enter="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="Search"
-          @click="handleQuery"
-          >{{ $t('system:search') }}</el-button
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:operator')"
+          prop="createBy"
         >
-        <el-button
-          icon="Refresh"
-          @click="resetQuery"
-          >{{ $t('system:reset') }}</el-button
+          <el-input
+            v-model="queryParams.createBy"
+            :placeholder="$t('system:enterOperatorName')"
+            clearable
+            style="width: 200px"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:type')"
+          prop="noticeType"
         >
-      </el-form-item>
-    </el-form>
+          <el-select
+            v-model="queryParams.noticeType"
+            :placeholder="$t('system:announcementType')"
+            clearable
+            style="width: 200px"
+          >
+            <el-option
+              v-for="dict in sys_notice_type"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            icon="Refresh"
+            @click="resetQuery"
+            >{{ $t('system:reset') }}</el-button
+          >
+          <el-button
+            type="primary"
+            icon="Search"
+            @click="handleQuery"
+            >{{ $t('system:search') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
 
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="Plus"
-          @click="handleAdd"
-          v-hasPermi="['system:notice:add']"
-          >{{ $t('system:add') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="success"
-          plain
-          icon="Edit"
-          :disabled="single"
-          @click="handleUpdate()"
-          v-hasPermi="['system:notice:edit']"
-          >{{ $t('system:edit') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="Delete"
-          :disabled="multiple"
-          @click="handleDelete()"
-          v-hasPermi="['system:notice:remove']"
-          >{{ $t('system:delete') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        v-model:showSearch="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            icon="Plus"
+            @click="handleAdd"
+            v-hasPermi="['system:notice:add']"
+            >{{ $t('system:add') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="success"
+            plain
+            icon="Edit"
+            :disabled="single"
+            @click="handleUpdate()"
+            v-hasPermi="['system:notice:edit']"
+            >{{ $t('system:edit') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            :disabled="multiple"
+            @click="handleDelete()"
+            v-hasPermi="['system:notice:remove']"
+            >{{ $t('system:delete') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          v-model:showSearch="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
 
     <el-table
       v-loading="loading"
@@ -193,7 +196,7 @@
           >
           <el-button
             link
-            type="primary"
+            type="success"
             icon="Edit"
             @click="handleUpdate(scope.row)"
             v-hasPermi="['system:notice:edit']"
@@ -201,7 +204,7 @@
           >
           <el-button
             link
-            type="primary"
+            type="danger"
             icon="Delete"
             @click="handleDelete(scope.row)"
             v-hasPermi="['system:notice:remove']"
@@ -306,7 +309,7 @@
     </el-dialog>
     <notice-detail-view ref="noticeViewRef" />
     <read-users-dialog ref="readUsersRef" />
-  </div>
+  </ManagementList>
 </template>
 
 <script setup lang="ts" name="Notice">

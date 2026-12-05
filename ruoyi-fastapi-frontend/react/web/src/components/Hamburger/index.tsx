@@ -2,7 +2,7 @@ import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import '@/assets/styles/components.css'
 import { Button } from 'antd'
-import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons'
+import SvgIcon from '@/components/SvgIcon'
 import useAppStore from '@/store/modules/app'
 export default function Hamburger() {
   useI18n()
@@ -14,7 +14,7 @@ export default function Hamburger() {
       type="text"
       aria-label={t('common:toggleSidebar')}
       aria-expanded={sidebarOpened}
-      icon={sidebarOpened ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />}
+      icon={<SvgIcon iconClass={sidebarOpened ? 'menu-fold' : 'menu-unfold'} />}
       onClick={toggleSidebar}
     />
   )

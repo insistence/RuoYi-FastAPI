@@ -19,6 +19,26 @@ export interface Logininfor {
   loginTime?: IsoTimestamp | null
 }
 
+export type LoginAnalyticsDays = 7 | 14
+
+export interface LoginAnalyticsGroup {
+  name: string | null
+  value: number
+  other: boolean
+}
+
+export interface LoginAnalytics {
+  allTimeTotal: number
+  total: number
+  success: number
+  failed: number
+  activeAccounts: number
+  daily: { date: string; total: number; success: number }[]
+  browsers: LoginAnalyticsGroup[]
+  systems: LoginAnalyticsGroup[]
+  recent: { userName: string | null; loginTime: IsoTimestamp; status: string | null }[]
+}
+
 export interface OperLog {
   operId?: number | null
   title?: string | null

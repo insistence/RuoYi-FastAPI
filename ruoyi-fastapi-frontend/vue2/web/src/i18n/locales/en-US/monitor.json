@@ -448,5 +448,9 @@
   },
   "audit": {
     "failureSuffix": ". {{message}}"
-  }
+  },
+  "serverLoadError": "Could not load server monitoring data",
+  "cacheLoadError": "Could not load cache monitoring data",
+  "usedMemory": "Used memory",
+  "noMetrics": "No monitoring data available"
 }

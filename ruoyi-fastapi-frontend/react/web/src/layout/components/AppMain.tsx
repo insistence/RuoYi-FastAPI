@@ -27,7 +27,7 @@ export default function AppMain() {
     const timeout = setTimeout(() => {
       setDisplayedLocation(targetLocation)
       setPhase('page-enter')
-    }, 500)
+    }, 160)
     return () => clearTimeout(timeout)
   }, [targetLocation, displayedLocation.pathname])
   const routes = usePermissionStore((state) => state.routes)

@@ -2,13 +2,13 @@
   <div class="app-container oauth-workspace">
     <header class="workspace-header">
       <div class="workspace-heading">
-        <h2>{{ title }}</h2>
+        <h1>{{ title }}</h1>
         <span class="workspace-section">{{ section }}</span>
         <p>{{ description }}</p>
       </div>
       <div
         v-if="$slots.actions"
-        class="workspace-actions"
+        class="workspace-actions management-actions"
       >
         <slot name="actions" />
       </div>
@@ -65,9 +65,8 @@ defineProps({
 
 <style scoped>
 .oauth-workspace {
-  --workspace-surface: var(--el-bg-color-overlay);
-  --workspace-border: var(--el-border-color-lighter);
-  min-height: calc(100vh - 84px);
+  min-height: var(--shell-content-height);
+  padding: var(--workspace-inset);
   background: transparent;
 }
 
@@ -76,14 +75,15 @@ defineProps({
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 0 0 12px;
+  padding-bottom: 20px;
 }
 
 .workspace-heading {
   display: flex;
   flex: 1;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 6px 12px;
   min-width: 0;
 }
 
@@ -100,32 +100,31 @@ defineProps({
   letter-spacing: 0;
 }
 
-.workspace-heading h2 {
+.workspace-heading h1 {
   flex: 0 0 auto;
   margin: 0;
   color: var(--el-text-color-primary);
-  font-size: 20px;
+  font-size: clamp(20px, 1.5vw, 24px);
   font-weight: 650;
-  line-height: 30px;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
 }
 
 .workspace-heading p {
-  flex: 1;
+  flex-basis: 100%;
   min-width: 0;
   margin: 0;
-  overflow: hidden;
   color: var(--el-text-color-secondary);
   font-size: 13px;
-  line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.6;
 }
 
 .workspace-actions {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: var(--ui-action-gap);
   padding-top: 0;
 }
 
@@ -133,9 +132,12 @@ defineProps({
 .workspace-filters,
 .workspace-data {
   margin-bottom: 16px;
-  background: var(--workspace-surface);
-  border: 1px solid var(--workspace-border);
-  border-radius: 10px;
+  background: var(--ui-glass-sheen) var(--ui-surface);
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: var(--ui-radius-panel);
+  box-shadow: var(--ui-glass-shadow);
+  -webkit-backdrop-filter: var(--ui-glass-filter);
+  backdrop-filter: var(--ui-glass-filter);
 }
 
 .workspace-context {
@@ -171,6 +173,7 @@ defineProps({
 }
 
 .workspace-data {
+  background-color: var(--ui-surface-raised);
   overflow: hidden;
 }
 
@@ -178,30 +181,44 @@ defineProps({
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 54px;
+  min-height: 48px;
   padding: 0 16px;
-  border-bottom: 1px solid var(--workspace-border);
+  border-bottom: 1px solid var(--ui-divider);
 }
 
 .workspace-data :deep(.el-table) {
-  --el-table-header-bg-color: var(--el-fill-color-light);
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: var(--ui-table-head);
+  --el-table-row-hover-bg-color: var(--ui-control-hover);
+}
+
+.workspace-data
+  :deep(
+    .el-table__body-wrapper tr td:is(.el-table-fixed-column--left, .el-table-fixed-column--right)
+  ) {
+  background-color: var(--ui-solid);
+}
+
+.workspace-data :deep(.el-table__body-wrapper tr.hover-row > td.el-table__cell) {
+  background-color: var(--ui-control-hover);
 }
 
 .workspace-data :deep(.el-table th.el-table__cell) {
-  height: 46px;
+  height: calc(var(--ui-control-height) + 8px);
   color: var(--el-text-color-regular);
   font-weight: 600;
 }
 
 .workspace-data :deep(.el-table td.el-table__cell) {
-  height: 58px;
+  height: calc(var(--ui-control-height) + 14px);
 }
 
 .workspace-data :deep(.table-actions) {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: var(--ui-action-gap);
   white-space: nowrap;
 }
 
@@ -217,14 +234,10 @@ defineProps({
   margin: 0;
   padding: 15px 16px;
   background: transparent;
-  border-top: 1px solid var(--workspace-border);
+  border-top: 1px solid var(--ui-divider);
 }
 
 @media (max-width: 768px) {
-  .oauth-workspace {
-    min-height: 100%;
-  }
-
   .workspace-header {
     display: block;
   }

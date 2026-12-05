@@ -1,3 +1,4 @@
+import ManagementList from '@/components/ManagementList'
 import type { AddUser, UserRow, UserPageQuery } from '@/types/api/system/user.types'
 import type { Dayjs } from 'dayjs'
 import type { EntityId, PageQuery } from '@/types/api/contracts'
@@ -25,6 +26,7 @@ import {
   Col,
   DatePicker,
   Form,
+  Grid,
   Input,
   Modal,
   Radio,
@@ -78,7 +80,8 @@ export default function User() {
   useI18n()
 
   const { sys_normal_disable, sys_user_sex } = useDict('sys_normal_disable', 'sys_user_sex')
-  const { pwdValidator } = usePasswordRule(),
+  const screens = Grid.useBreakpoint()
+  const { pwdValidator, pwdPromptValidator } = usePasswordRule(),
     navigate = useNavigate(),
     timeZone = useUserStore((state) => state.timeZone)
   const [queryRef] = Form.useForm<UserPageQuery & { dateRange?: [Dayjs, Dayjs] }>(),
@@ -268,7 +271,8 @@ export default function User() {
       title: t('common:createdTime'),
       key: 'createTime',
       dataIndex: 'createTime',
-      width: 160,
+      width: 208,
+      className: 'management-time-cell',
       render: (value) => parseTime(value),
     },
   ]
@@ -278,6 +282,7 @@ export default function User() {
     title: t('common:actions'),
     key: 'action',
     width: 150,
+    fixed: screens.md ? 'right' : undefined,
     render: (_, row) =>
       row.userId != null &&
       row.userId !== 1 && (
@@ -325,18 +330,21 @@ export default function User() {
       ),
   }
   return (
-    <div className="app-container tree-sidebar-manage-wrap">
-      <TreePanel
-        title={t('common:organization')}
-        storageKey="dept-sidebar-width"
-        onRefresh={getDeptTree}
-        searchPlaceholder={t('common:enterADepartmentName')}
-        data={deptOptions}
-        selectedKeys={queryParams.deptId ? [queryParams.deptId] : []}
-        onSelect={(keys) => setQueryParams({ ...queryParams, deptId: keys[0], pageNum: 1 })}
-      />
-      <section className="tree-sidebar-content">
-        {showSearch && (
+    <ManagementList
+      sidebar={
+        <TreePanel
+          defaultWidth={184}
+          title={t('common:organization')}
+          storageKey="dept-sidebar-width"
+          onRefresh={getDeptTree}
+          searchPlaceholder={t('common:enterADepartmentName')}
+          data={deptOptions}
+          selectedKeys={queryParams.deptId ? [queryParams.deptId] : []}
+          onSelect={(keys) => setQueryParams({ ...queryParams, deptId: keys[0], pageNum: 1 })}
+        />
+      }
+      filters={
+        showSearch && (
           <Form
             form={queryRef}
             className="search-form"
@@ -409,13 +417,14 @@ export default function User() {
               </Space>
             </Form.Item>
           </Form>
-        )}
-        <div className="table-toolbar">
+        )
+      }
+      actions={
+        <>
           <HasPermi value={['system:user:add']}>
             <Button
               icon={<PlusOutlined />}
-              className="ruoyi-plain-button ruoyi-plain-button--primary"
-              type="default"
+              className="ruoyi-plain-button"
               onClick={() => handleEdit()}
             >
               {t('common:add')}
@@ -483,240 +492,256 @@ export default function User() {
             onShowSearch={setShowSearch}
             onQuery={getList}
           />
-        </div>
-        <Table
-          rowKey="userId"
-          loading={loading}
-          dataSource={userList}
-          columns={[...columns.filter((column) => visibleColumns.includes(column.key)), actions]}
-          pagination={false}
-          scroll={{ x: 1000 }}
-          rowSelection={{
-            selectedRowKeys: ids,
-            onChange: (_, rows) =>
-              setIds(rows.flatMap((row) => (row.userId == null ? [] : [row.userId]))),
-            getCheckboxProps: (row) => ({ disabled: row.userId === 1 }),
-          }}
-        />
-        <Pagination
-          total={total}
-          page={queryParams.pageNum}
-          limit={queryParams.pageSize}
-          onChange={(page) => setQueryParams({ ...queryParams, ...page })}
-        />
-        <Modal
-          footer={renderDialogFooter}
-          title={userId !== undefined ? t('system:user.editUser') : t('system:shared.addUser')}
-          open={open}
-          onCancel={() => setOpen(false)}
-          onOk={submitForm}
-          confirmLoading={saving}
-          width="600px"
-          forceRender
+        </>
+      }
+    >
+      <Table
+        rowKey="userId"
+        loading={loading}
+        dataSource={userList}
+        columns={[...columns.filter((column) => visibleColumns.includes(column.key)), actions]}
+        pagination={false}
+        scroll={{ x: 940 }}
+        rowSelection={{
+          selectedRowKeys: ids,
+          onChange: (_, rows) =>
+            setIds(rows.flatMap((row) => (row.userId == null ? [] : [row.userId]))),
+          getCheckboxProps: (row) => ({ disabled: row.userId === 1 }),
+        }}
+      />
+      <Pagination
+        total={total}
+        page={queryParams.pageNum}
+        limit={queryParams.pageSize}
+        onChange={(page) => setQueryParams({ ...queryParams, ...page })}
+      />
+      <Modal
+        footer={renderDialogFooter}
+        title={userId !== undefined ? t('system:user.editUser') : t('system:shared.addUser')}
+        open={open}
+        onCancel={() => setOpen(false)}
+        onOk={submitForm}
+        confirmLoading={saving}
+        width="600px"
+        forceRender
+      >
+        <Form
+          name="src-views-system-user-index-jsx-editor-20"
+          className="ruoyi-dialog-form"
+          colon={false}
+          wrapperCol={{ flex: '1 1 0' }}
+          labelCol={{ flex: '80px' }}
+          form={userRef}
+          validateTrigger="onBlur"
+          layout="horizontal"
         >
-          <Form
-            name="src-views-system-user-index-jsx-editor-20"
-            className="ruoyi-dialog-form"
-            colon={false}
-            wrapperCol={{ flex: '1 1 0' }}
-            labelCol={{ flex: '80px' }}
-            form={userRef}
-            layout="horizontal"
+          <Row gutter={20}>
+            <Col span={12}>
+              <Form.Item
+                name="nickName"
+                label={t('system:user.nickname')}
+                rules={[{ required: true, message: t('system:user.nicknameRequired') }]}
+              >
+                <Input
+                  placeholder={t('system:user.enterNickname')}
+                  maxLength={30}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="deptId"
+                label={t('system:department')}
+              >
+                <TreeSelect
+                  placeholder={t('system:user.selectDepartment')}
+                  treeData={enabledDepartments(deptOptions)}
+                  fieldNames={{
+                    value: 'id',
+                    label: 'label',
+                    children: 'children',
+                  }}
+                  showSearch={{ treeNodeFilterProp: 'label' }}
+                  treeDefaultExpandAll
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="phonenumber"
+                label={t('system:user.phone')}
+                rules={[
+                  {
+                    pattern: /^1[3-9]\d{9}$/,
+                    message: t('system:user.phoneInvalid'),
+                  },
+                ]}
+              >
+                <Input
+                  placeholder={t('system:user.phonePlaceholder')}
+                  maxLength={11}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="email"
+                label={t('system:user.email')}
+                validateTrigger={['onBlur', 'onChange']}
+                rules={[{ type: 'email', message: t('system:user.enterAValidEmailAddress') }]}
+              >
+                <Input
+                  placeholder={t('system:user.emailPlaceholder')}
+                  maxLength={50}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={userId === undefined ? 12 : 0}>
+              <Form.Item
+                name="userName"
+                label={t('system:user.username')}
+                validateFirst
+                rules={
+                  userId === undefined
+                    ? [
+                        { required: true, message: t('system:user.userNameIsRequired') },
+                        {
+                          min: 2,
+                          max: 20,
+                          message: t('system:user.userNameMustBeBetween2And20Characters'),
+                        },
+                      ]
+                    : undefined
+                }
+              >
+                <Input
+                  placeholder={t('system:user.usernamePlaceholder')}
+                  disabled={userId !== undefined}
+                  autoComplete="off"
+                />
+              </Form.Item>
+            </Col>
+            {userId === undefined && (
+              <Col span={12}>
+                <Form.Item
+                  name="password"
+                  label={t('system:user.password')}
+                  validateFirst
+                  rules={pwdValidator}
+                >
+                  <Input.Password
+                    placeholder={t('system:user.enterPassword')}
+                    autoComplete="new-password"
+                  />
+                </Form.Item>
+              </Col>
+            )}
+            <Col span={12}>
+              <Form.Item
+                name="sex"
+                label={t('system:user.gender')}
+              >
+                <Select
+                  placeholder={t('common:selectPlaceholder')}
+                  options={sys_user_sex}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="status"
+                label={t('common:status')}
+              >
+                <Radio.Group options={sys_normal_disable} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="postIds"
+                label={t('system:user.post')}
+              >
+                <Select
+                  placeholder={t('common:selectPlaceholder')}
+                  mode="multiple"
+                  options={postOptions.map((post) => ({
+                    label: post.postName,
+                    value: post.postId,
+                    disabled: post.status === '1',
+                  }))}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="roleIds"
+                label={t('system:user.role')}
+              >
+                <Select
+                  placeholder={t('common:selectPlaceholder')}
+                  mode="multiple"
+                  options={roleOptions.map((role) => ({
+                    label: role.roleName,
+                    value: role.roleId,
+                    disabled: role.status === '1',
+                  }))}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item
+            name="remark"
+            label={t('common:remark')}
           >
-            <Row gutter={20}>
-              <Col span={12}>
-                <Form.Item
-                  name="nickName"
-                  label={t('system:user.nickname')}
-                  rules={[{ required: true }]}
-                >
-                  <Input
-                    placeholder={t('system:user.enterNickname')}
-                    maxLength={30}
-                  />
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item
-                  name="deptId"
-                  label={t('system:department')}
-                >
-                  <TreeSelect
-                    placeholder={t('system:user.selectDepartment')}
-                    treeData={enabledDepartments(deptOptions)}
-                    fieldNames={{
-                      value: 'id',
-                      label: 'label',
-                      children: 'children',
-                    }}
-                    showSearch
-                    treeNodeFilterProp="label"
-                    treeDefaultExpandAll
-                  />
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item
-                  name="phonenumber"
-                  label={t('system:user.phone')}
-                  rules={[
-                    {
-                      pattern: /^1[3-9]\d{9}$/,
-                      message: t('system:user.phoneInvalid'),
-                    },
-                  ]}
-                >
-                  <Input
-                    placeholder={t('system:user.phonePlaceholder')}
-                    maxLength={11}
-                  />
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item
-                  name="email"
-                  label={t('system:user.email')}
-                  rules={[{ type: 'email' }]}
-                >
-                  <Input
-                    placeholder={t('system:user.emailPlaceholder')}
-                    maxLength={50}
-                  />
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item
-                  name="userName"
-                  label={t('system:user.username')}
-                  rules={[
-                    {
-                      required: true,
-                      min: 2,
-                      max: 20,
-                      message: t('system:user.userNameMustBeBetween2And20Characters'),
-                    },
-                  ]}
-                >
-                  <Input
-                    placeholder={t('system:user.usernamePlaceholder')}
-                    disabled={userId !== undefined}
-                    autoComplete="off"
-                  />
-                </Form.Item>
-              </Col>
-              {userId === undefined && (
-                <Col span={12}>
-                  <Form.Item
-                    name="password"
-                    label={t('system:user.password')}
-                    rules={pwdValidator}
-                  >
-                    <Input.Password
-                      placeholder={t('system:user.enterPassword')}
-                      autoComplete="new-password"
-                    />
-                  </Form.Item>
-                </Col>
-              )}
-              <Col span={12}>
-                <Form.Item
-                  name="sex"
-                  label={t('system:user.gender')}
-                >
-                  <Select
-                    placeholder={t('common:selectPlaceholder')}
-                    options={sys_user_sex}
-                  />
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item
-                  name="status"
-                  label={t('common:status')}
-                >
-                  <Radio.Group options={sys_normal_disable} />
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item
-                  name="postIds"
-                  label={t('system:user.post')}
-                >
-                  <Select
-                    placeholder={t('common:selectPlaceholder')}
-                    mode="multiple"
-                    options={postOptions.map((post) => ({
-                      label: post.postName,
-                      value: post.postId,
-                      disabled: post.status === '1',
-                    }))}
-                  />
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item
-                  name="roleIds"
-                  label={t('system:user.role')}
-                >
-                  <Select
-                    placeholder={t('common:selectPlaceholder')}
-                    mode="multiple"
-                    options={roleOptions.map((role) => ({
-                      label: role.roleName,
-                      value: role.roleId,
-                      disabled: role.status === '1',
-                    }))}
-                  />
-                </Form.Item>
-              </Col>
-            </Row>
-            <Form.Item
-              name="remark"
-              label={t('common:remark')}
-            >
-              <Input.TextArea
-                placeholder={t('common:contentPlaceholder')}
-                rows={2}
-              />
-            </Form.Item>
-          </Form>
-        </Modal>
-        <Modal
-          title={t('system:user.resetPasswordForValue', { arg0: pwdUser?.userName || '' })}
-          open={!!pwdUser}
-          onCancel={() => setPwdUser(null)}
-          onOk={handleResetPwd}
-          confirmLoading={saving}
-          forceRender
+            <Input.TextArea
+              placeholder={t('common:contentPlaceholder')}
+              rows={2}
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
+      <Modal
+        title={t('system:user.resetPasswordForValue', { arg0: pwdUser?.userName || '' })}
+        open={!!pwdUser}
+        onCancel={() => setPwdUser(null)}
+        onOk={handleResetPwd}
+        confirmLoading={saving}
+        forceRender
+      >
+        <Form
+          form={pwdRef}
+          layout="vertical"
         >
-          <Form
-            form={pwdRef}
-            layout="vertical"
+          <Form.Item
+            name="password"
+            label={t('auth:password.new')}
+            required
+            rules={[
+              {
+                validator: async (_, value) => {
+                  const error = pwdPromptValidator(value)
+                  if (error) throw new Error(error)
+                },
+              },
+            ]}
           >
-            <Form.Item
-              name="password"
-              label={t('auth:password.new')}
-              rules={pwdValidator}
-            >
-              <Input.Password autoComplete="new-password" />
-            </Form.Item>
-          </Form>
-        </Modal>
-        <UserViewDrawer
-          userId={viewId}
-          onClose={() => setViewId(null)}
-        />
-        <ExcelImportDialog
-          title={t('system:user.importUsers')}
-          open={importOpen}
-          onClose={() => setImportOpen(false)}
-          action="/system/user/importData"
-          templateAction="/system/user/importTemplate"
-          templateFileName={t('common:exportFiles.userTemplate')}
-          updateSupportLabel={t('system:user.updateExistingUsers')}
-          onSuccess={getList}
-        />
-      </section>
-    </div>
+            <Input.Password autoComplete="new-password" />
+          </Form.Item>
+        </Form>
+      </Modal>
+      <UserViewDrawer
+        userId={viewId}
+        onClose={() => setViewId(null)}
+      />
+      <ExcelImportDialog
+        title={t('system:user.importUsers')}
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        action="/system/user/importData"
+        templateAction="/system/user/importTemplate"
+        templateFileName={t('common:exportFiles.userTemplate')}
+        updateSupportLabel={t('system:user.updateExistingUsers')}
+        onSuccess={getList}
+      />
+    </ManagementList>
   )
 }

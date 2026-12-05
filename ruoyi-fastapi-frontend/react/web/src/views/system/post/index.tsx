@@ -1,3 +1,4 @@
+import ManagementList from '@/components/ManagementList'
 import type { Post as PostRow, PostPageQuery } from '@/types/api/system/post.types'
 import type { EntityId, PageQuery } from '@/types/api/contracts'
 import type { TableColumnsType } from 'antd'
@@ -122,8 +123,9 @@ export default function Post() {
       align: 'center',
       title: t('common:createdTime'),
       dataIndex: 'createTime',
+      width: 208,
+      className: 'management-time-cell',
       render: (value) => parseTime(value),
-      width: 180,
     },
     {
       className: 'ruoyi-actions-cell',
@@ -154,122 +156,126 @@ export default function Post() {
     },
   ]
   return (
-    <div className="app-container">
-      {showSearch && (
-        <Form
-          form={queryRef}
-          layout="inline"
-          className="search-form"
-          onFinish={handleQuery}
-        >
-          <Form.Item
-            label={t('system:post.code')}
-            name="postCode"
+    <ManagementList
+      filters={
+        showSearch && (
+          <Form
+            form={queryRef}
+            layout="inline"
+            className="search-form"
+            onFinish={handleQuery}
           >
-            <Input
-              style={{ width: 200 }}
-              placeholder={t('system:post.enterPostCode')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('system:post.name')}
-            name="postName"
-          >
-            <Input
-              style={{ width: 200 }}
-              placeholder={t('system:post.enterPostName')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('common:status')}
-            name="status"
-          >
-            <Select
-              style={{ width: 200 }}
-              placeholder={t('system:post.status')}
-              allowClear
-              options={sys_normal_disable}
-            />
-          </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button
-                type="primary"
-                htmlType="submit"
-                icon={<SearchOutlined />}
-              >
-                {t('common:search')}
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={() => {
-                  queryRef.resetFields()
-                  handleQuery({})
-                }}
-              >
-                {t('common:reset')}
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      )}
-      <div className="table-toolbar">
-        <HasPermi value={['system:post:add']}>
-          <Button
-            className="ruoyi-plain-button ruoyi-plain-button--primary"
-            type="default"
-            icon={<PlusOutlined />}
-            onClick={handleAdd}
-          >
-            {t('common:add')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['system:post:edit']}>
-          <Button
-            className="ruoyi-plain-button ruoyi-plain-button--success"
-            type="default"
-            icon={<EditOutlined />}
-            disabled={ids.length !== 1}
-            onClick={() => handleUpdate(ids[0])}
-          >
-            {t('common:edit')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['system:post:remove']}>
-          <Button
-            className="ruoyi-plain-button ruoyi-plain-button--danger"
-            type="default"
-            icon={<DeleteOutlined />}
-            disabled={!ids.length}
-            onClick={() => handleDelete(ids)}
-          >
-            {t('common:delete')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['system:post:export']}>
-          <Button
-            className="ruoyi-plain-button ruoyi-plain-button--warning"
-            type="default"
-            icon={<DownloadOutlined />}
-            onClick={() =>
-              download(
-                '/system/post/export',
-                queryParams,
-                `${t('common:exportFiles.posts')}_${Date.now()}.xlsx`
-              ).catch(() => {})
-            }
-          >
-            {t('common:export')}
-          </Button>
-        </HasPermi>
-        <RightToolbar
-          showSearch={showSearch}
-          onShowSearch={setShowSearch}
-          onQuery={getList}
-        />
-      </div>
+            <Form.Item
+              label={t('system:post.code')}
+              name="postCode"
+            >
+              <Input
+                style={{ width: 200 }}
+                placeholder={t('system:post.enterPostCode')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('system:post.name')}
+              name="postName"
+            >
+              <Input
+                style={{ width: 200 }}
+                placeholder={t('system:post.enterPostName')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('common:status')}
+              name="status"
+            >
+              <Select
+                style={{ width: 200 }}
+                placeholder={t('system:post.status')}
+                allowClear
+                options={sys_normal_disable}
+              />
+            </Form.Item>
+            <Form.Item>
+              <Space>
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  icon={<SearchOutlined />}
+                >
+                  {t('common:search')}
+                </Button>
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={() => {
+                    queryRef.resetFields()
+                    handleQuery({})
+                  }}
+                >
+                  {t('common:reset')}
+                </Button>
+              </Space>
+            </Form.Item>
+          </Form>
+        )
+      }
+      actions={
+        <>
+          <HasPermi value={['system:post:add']}>
+            <Button
+              className="ruoyi-plain-button"
+              icon={<PlusOutlined />}
+              onClick={handleAdd}
+            >
+              {t('common:add')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:post:edit']}>
+            <Button
+              className="ruoyi-plain-button ruoyi-plain-button--success"
+              type="default"
+              icon={<EditOutlined />}
+              disabled={ids.length !== 1}
+              onClick={() => handleUpdate(ids[0])}
+            >
+              {t('common:edit')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:post:remove']}>
+            <Button
+              className="ruoyi-plain-button ruoyi-plain-button--danger"
+              type="default"
+              icon={<DeleteOutlined />}
+              disabled={!ids.length}
+              onClick={() => handleDelete(ids)}
+            >
+              {t('common:delete')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:post:export']}>
+            <Button
+              className="ruoyi-plain-button ruoyi-plain-button--warning"
+              type="default"
+              icon={<DownloadOutlined />}
+              onClick={() =>
+                download(
+                  '/system/post/export',
+                  queryParams,
+                  `${t('common:exportFiles.posts')}_${Date.now()}.xlsx`
+                ).catch(() => {})
+              }
+            >
+              {t('common:export')}
+            </Button>
+          </HasPermi>
+          <RightToolbar
+            showSearch={showSearch}
+            onShowSearch={setShowSearch}
+            onQuery={getList}
+          />
+        </>
+      }
+    >
       <Table
         rowKey="postId"
         loading={loading}
@@ -306,6 +312,7 @@ export default function Post() {
           wrapperCol={{ flex: '1 1 0' }}
           labelCol={{ flex: '80px' }}
           form={postRef}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           <Form.Item
@@ -355,6 +362,6 @@ export default function Post() {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </ManagementList>
   )
 }

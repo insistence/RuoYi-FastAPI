@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from jinja2 import StrictUndefined
-from test_generated_time_contract import make_table, render_case
+from test_generated_time_contract import make_table, render_case, render_table
 
 from module_generator.service.gen_service import GenTableService
 from utils.gen_i18n_util import GenI18nUtil
@@ -55,6 +55,24 @@ def test_react_templates_do_not_depend_on_missing_context(category: str) -> None
     for name in TemplateUtils.get_template_list(table):
         if name.startswith('react/'):
             environment.get_template(name).render(**context)
+
+
+def test_react_form_validation_triggers_follow_the_generated_control() -> None:
+    """选择主表字典选项时校验，子表的文本字段在失焦时校验。"""
+    table = make_table('mysql', 'sub', 'react-antd')
+    assert table.columns and table.sub_table and table.sub_table.columns
+    table.columns[1].html_type = 'radio'
+    table.columns[1].dict_type = 'item_labels'
+    table.columns[1].is_required = '1'
+    child = table.sub_table.columns[2]
+    child.html_type = 'input'
+    child.python_type = 'str'
+    child.column_type = 'varchar(30)'
+    child.is_required = '1'
+    page = render_table(table, 'mysql')['react/index.tsx.jinja2']
+    rows = [line for line in page.splitlines() if 'rules={[' in line]
+    assert any('name="itemName"' in line and 'validateTrigger="onChange"' in line for line in rows)
+    assert any("name={[field.name, 'birthday']}" in line and 'validateTrigger="onBlur"' in line for line in rows)
 
 
 @pytest.mark.parametrize('category', ['crud', 'tree', 'sub'])

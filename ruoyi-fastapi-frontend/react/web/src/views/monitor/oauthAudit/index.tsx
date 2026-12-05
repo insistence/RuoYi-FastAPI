@@ -191,8 +191,7 @@ export default function OAuthAudit() {
         <Select
           placeholder={t('monitor:allOperations')}
           allowClear
-          showSearch
-          optionFilterProp="label"
+          showSearch={{ optionFilterProp: 'label' }}
           style={{ width: 200 }}
           options={eventGroups}
         />
@@ -286,7 +285,7 @@ export default function OAuthAudit() {
       actions={
         <HasPermi value={['monitor:oauthAudit:export']}>
           <Button
-            className="ruoyi-plain-button"
+            className="ruoyi-plain-button ruoyi-plain-button--warning"
             icon={<DownloadOutlined />}
             onClick={exportRows}
           >

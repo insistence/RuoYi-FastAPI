@@ -5,9 +5,9 @@ import LanguageSelect from '@/components/LanguageSelect/index.vue'
 import { i18n } from '@/i18n'
 import { registerGeneratedResources } from '@/i18n/generated'
 import { getToken } from '@/utils/auth'
-import { createApp } from 'vue'
+import { createApp, watchEffect } from 'vue'
 
-import { readAppSize } from '@/store/modules/app'
+import useAppStore from '@/store/modules/app'
 
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
@@ -43,6 +43,7 @@ import {
 } from '@/utils/ruoyi'
 
 // 分页组件
+import ManagementList from '@/components/ManagementList/index.vue'
 import Pagination from '@/components/Pagination/index.vue'
 // 自定义表格工具组件
 import RightToolbar from '@/components/RightToolbar/index.vue'
@@ -82,6 +83,7 @@ app.config.globalProperties.selectDictLabels = selectDictLabels
 
 // 全局组件挂载
 app.component('DictTag', DictTag)
+app.component('ManagementList', ManagementList)
 app.component('Pagination', Pagination)
 app.component('FileUpload', FileUpload)
 app.component('BusinessFileUpload', BusinessFileUpload)
@@ -103,6 +105,11 @@ app.component('svg-icon', SvgIcon)
 
 directive(app)
 
+const appStore = useAppStore(store)
+watchEffect(() => {
+  document.documentElement.dataset.uiSize = appStore.size
+})
+
 // 使用element-plus 并且设置全局的大小
 app.use(ElementPlus, {
   // 命令式弹窗也从全局配置读取当前语言。
@@ -110,7 +117,9 @@ app.use(ElementPlus, {
     return getComponentLocales(localeState.locale).element
   },
   // 支持 large、default、small
-  size: readAppSize(),
+  get size() {
+    return appStore.size
+  },
 })
 
 app.mount('#app')

@@ -81,7 +81,6 @@
       <el-tab-pane :label="$t('plugins:dependencyStatus')">
         <el-table
           :data="result.dependencies || []"
-          size="small"
           border
           :empty-text="$t('plugins:noDependencyDeclarations')"
         >
@@ -137,7 +136,6 @@
       <el-tab-pane :label="$t('plugins:installationPlan')">
         <el-table
           :data="result.plan || []"
-          size="small"
           border
           :empty-text="$t('plugins:noInstallationPlan')"
         >
@@ -167,10 +165,12 @@
               <div class="dependency-command-cell">
                 <span class="dependency-command-text">{{ scope.row.commandText || '-' }}</span>
                 <el-tooltip
+                  :trigger-keys="[]"
                   :content="$t('plugins:copyCommand')"
                   placement="top"
                 >
                   <el-button
+                    :aria-label="$t('plugins:copyCommand')"
                     link
                     type="primary"
                     icon="CopyDocument"
@@ -190,7 +190,6 @@
         <el-descriptions
           :column="2"
           border
-          size="small"
           class="mb16"
         >
           <el-descriptions-item :label="$t('plugins:policyMode')">{{
@@ -213,7 +212,6 @@
         </el-descriptions>
         <el-table
           :data="policy.items || []"
-          size="small"
           border
           :empty-text="$t('plugins:noPolicyEntries')"
         >

@@ -157,7 +157,6 @@
               <el-tag
                 v-for="item in (scope.row.claims || []).slice(0, 3)"
                 :key="item"
-                size="small"
                 effect="plain"
                 >{{ claimLabel(item) }}</el-tag
               >
@@ -183,7 +182,6 @@
               <el-tag
                 v-if="scope.row.sensitive"
                 type="warning"
-                size="small"
                 >{{ $t('oauth:scope.sensitivePermission') }}</el-tag
               >
               <span>{{
@@ -217,6 +215,7 @@
             <div class="table-actions">
               <el-button
                 type="text"
+                data-action-tone="success"
                 icon="el-icon-edit"
                 v-hasPermi="['system:oauthScope:edit']"
                 @click="handleUpdate(scope.row)"

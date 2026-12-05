@@ -19,6 +19,21 @@ $--border-color-lighter: #e6ebf5;
 
 $--table-border: 1px solid #dfe6ec;
 
+// Element UI compiles its field states with these runtime theme colors.
+$--input-background-color: var(--ui-control-bg);
+$--input-border: 1px solid var(--ui-control-border);
+$--input-border-radius: var(--ui-radius-control);
+$--input-font-color: var(--ui-input-text);
+$--input-placeholder-color: var(--ui-placeholder);
+$--input-focus-border: var(--ui-accent);
+$--input-disabled-fill: var(--ui-disabled-bg);
+$--input-disabled-border: var(--ui-divider);
+$--input-disabled-color: var(--ui-disabled-text);
+$--input-disabled-placeholder-color: $--input-disabled-color;
+$--select-input-focus-border-color: $--input-focus-border;
+$--select-disabled-border: $--input-disabled-border;
+$--select-multiple-input-color: $--input-font-color;
+
 /* icon font path, required */
 $--font-path: '~element-ui/lib/theme-chalk/fonts';
 

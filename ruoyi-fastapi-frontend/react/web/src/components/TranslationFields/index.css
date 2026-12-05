@@ -3,7 +3,7 @@
 }
 
 .translation-fields > .ant-btn {
-  height: 28px;
+  height: var(--ui-control-height);
   padding-inline: 0;
 }
 

@@ -1,0 +1,32 @@
+// base color
+$blue: #324157;
+$light-blue: #333c46;
+$red: #c03639;
+$pink: #e65d6e;
+$green: #30b08f;
+$tiffany: #4ab7bd;
+$yellow: #fec171;
+$panGreen: #30b08f;
+
+// 默认主题变量
+$menuText: #dbe3ed;
+$menuActiveText: #2563eb;
+$menuBg: #17253c;
+$menuHover: #233650;
+
+// 浅色主题theme-light
+$menuLightBg: #ffffff;
+$menuLightHover: #f3f3f3;
+$menuLightText: #404040;
+$menuLightActiveText: $menuActiveText;
+
+// 基础变量
+$base-sidebar-width: 220px;
+$sideBarWidth: $base-sidebar-width;
+
+// 组件变量
+$color-primary: $menuActiveText;
+$color-success: #67c23a;
+$color-warning: #e6a23c;
+$color-danger: #f56c6c;
+$color-info: #909399;

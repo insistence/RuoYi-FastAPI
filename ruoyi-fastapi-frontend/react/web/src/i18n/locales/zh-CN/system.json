@@ -4,6 +4,10 @@
     "code": "权限字符"
   },
   "menu": {
+    "menuNameIsRequired": "菜单名称不能为空",
+    "menuTypeIsRequired": "请选择菜单类型",
+    "menuOrderIsRequired": "菜单顺序不能为空",
+    "routePathIsRequired": "路由地址不能为空",
     "button": "按钮",
     "root": "主类目",
     "name": "菜单名称",
@@ -45,6 +49,7 @@
     "disabledRoutesDoNotAppearInTheSidebarAndCannot": "选择停用则路由将不会出现在侧边栏，也不能被访问"
   },
   "user": {
+    "userNameIsRequired": "用户名称不能为空",
     "username": "用户名称",
     "usernamePlaceholder": "请输入用户名称",
     "user": "用户",
@@ -146,6 +151,8 @@
     "authorizedSuccessfully": "授权成功"
   },
   "dept": {
+    "departmentNameIsRequired": "部门名称不能为空",
+    "displayOrderIsRequired": "显示排序不能为空",
     "name": "部门名称",
     "status": "部门状态",
     "parent": "上级部门",
@@ -163,6 +170,9 @@
     "rootDepartment": "顶级部门"
   },
   "dict": {
+    "dataLabelIsRequired": "数据标签不能为空",
+    "dataValueIsRequired": "数据键值不能为空",
+    "dataOrderIsRequired": "数据顺序不能为空",
     "primary": "主要",
     "information": "信息",
     "danger": "危险",
@@ -206,6 +216,8 @@
     "required": "必填"
   },
   "notice": {
+    "announcementTitleIsRequired": "公告标题不能为空",
+    "announcementTypeIsRequired": "公告类型不能为空",
     "titleLabel": "公告标题",
     "type": "公告类型",
     "loginNameUserName": "登录名称 / 用户名称",
@@ -237,6 +249,9 @@
     "deletePositionsWithIdsValue": "是否确认删除岗位编号为“{{values}}”的数据项？"
   },
   "role": {
+    "roleNameIsRequired": "角色名称不能为空",
+    "permissionStringIsRequired": "权限字符不能为空",
+    "roleOrderIsRequired": "角色顺序不能为空",
     "name": "角色名称",
     "dataScope": "数据权限",
     "status": "角色状态",

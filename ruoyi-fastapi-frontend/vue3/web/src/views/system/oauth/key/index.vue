@@ -184,6 +184,7 @@
           <template #default="scope">
             <div class="table-actions">
               <el-tooltip
+                :trigger-keys="[]"
                 v-if="scope.row.status === 'pending' && activationDisabledReason(scope.row)"
                 :content="activationDisabledReason(scope.row)"
                 placement="top"

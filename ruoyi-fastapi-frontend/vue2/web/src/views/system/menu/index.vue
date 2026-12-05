@@ -1,100 +1,96 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :validate-on-rule-change="false"
-      :model="queryParams"
-      ref="queryForm"
-      size="small"
-      :inline="true"
-      v-show="showSearch"
-    >
-      <el-form-item
-        :label="$t('system:menu.name')"
-        prop="menuName"
+  <management-list>
+    <template #filters>
+      <el-form
+        :validate-on-rule-change="false"
+        :model="queryParams"
+        ref="queryForm"
+        :inline="true"
+        v-show="showSearch"
       >
-        <el-input
-          v-model="queryParams.menuName"
-          :placeholder="$t('common:translations.search', { language: sourceLanguage })"
-          clearable
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('common:status')"
-        prop="status"
-      >
-        <el-select
-          v-model="queryParams.status"
-          :placeholder="$t('system:menu.menuStatus')"
-          clearable
+        <el-form-item
+          :label="$t('system:menu.name')"
+          prop="menuName"
         >
-          <el-option
-            v-for="dict in dict.type.sys_normal_disable"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.menuName"
+            :placeholder="$t('common:translations.search', { language: sourceLanguage })"
+            clearable
+            @keyup.enter.native="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="el-icon-search"
-          size="mini"
-          @click="handleQuery"
-          >{{ $t('common:search') }}</el-button
+        </el-form-item>
+        <el-form-item
+          :label="$t('common:status')"
+          prop="status"
         >
-        <el-button
-          icon="el-icon-refresh"
-          size="mini"
-          @click="resetQuery"
-          >{{ $t('common:reset') }}</el-button
-        >
-      </el-form-item>
-    </el-form>
-
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="el-icon-plus"
-          size="mini"
-          @click="handleAdd"
-          v-hasPermi="['system:menu:add']"
-          >{{ $t('common:add') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="el-icon-check"
-          size="mini"
-          @click="handleSaveSort"
-          v-hasPermi="['system:menu:edit']"
-          >{{ $t('system:dept.saveSortOrder') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="info"
-          plain
-          icon="el-icon-sort"
-          size="mini"
-          @click="toggleExpandAll"
-          >{{ $t('common:expandCollapse') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        :showSearch.sync="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
-
+          <el-select
+            v-model="queryParams.status"
+            :placeholder="$t('system:menu.menuStatus')"
+            clearable
+          >
+            <el-option
+              v-for="dict in dict.type.sys_normal_disable"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            type="primary"
+            icon="el-icon-search"
+            @click="handleQuery"
+            >{{ $t('common:search') }}</el-button
+          >
+          <el-button
+            icon="el-icon-refresh"
+            @click="resetQuery"
+            >{{ $t('common:reset') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            plain
+            icon="el-icon-plus"
+            @click="handleAdd"
+            v-hasPermi="['system:menu:add']"
+            >{{ $t('common:add') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="el-icon-check"
+            @click="handleSaveSort"
+            v-hasPermi="['system:menu:edit']"
+            >{{ $t('system:dept.saveSortOrder') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="info"
+            plain
+            icon="el-icon-sort"
+            @click="toggleExpandAll"
+            >{{ $t('common:expandCollapse') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          :showSearch.sync="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
     <el-table
       v-if="refreshTable"
       v-loading="loading"
@@ -124,31 +120,26 @@
           <el-tag
             v-if="scope.row.menuType === 'M' && scope.row.isFrame === 0"
             type="danger"
-            size="small"
             >{{ $t('system:menu.external') }}</el-tag
           >
           <el-tag
             v-else-if="scope.row.menuType === 'M'"
             type="primary"
-            size="small"
             >{{ $t('system:menu.directory') }}</el-tag
           >
           <el-tag
             v-else-if="scope.row.menuType === 'C' && scope.row.isFrame === 0"
             type="danger"
-            size="small"
             >{{ $t('system:menu.external') }}</el-tag
           >
           <el-tag
             v-else-if="scope.row.menuType === 'C'"
             type="success"
-            size="small"
             >{{ $t('system:menu.menu') }}</el-tag
           >
           <el-tag
             v-else-if="scope.row.menuType === 'F'"
             type="warning"
-            size="small"
             >{{ $t('system:menu.button') }}</el-tag
           >
         </template>
@@ -163,7 +154,6 @@
             v-model="scope.row.orderNum"
             controls-position="right"
             :min="0"
-            size="mini"
             style="width: 88px"
           />
         </template>
@@ -197,15 +187,14 @@
       >
         <template #default="scope">
           <el-button
-            size="mini"
             type="text"
+            data-action-tone="success"
             icon="el-icon-edit"
             @click="handleUpdate(scope.row)"
             v-hasPermi="['system:menu:edit']"
             >{{ $t('common:edit') }}</el-button
           >
           <el-button
-            size="mini"
             type="text"
             icon="el-icon-plus"
             @click="handleAdd(scope.row)"
@@ -213,8 +202,8 @@
             >{{ $t('common:add') }}</el-button
           >
           <el-button
-            size="mini"
             type="text"
+            data-action-tone="danger"
             icon="el-icon-delete"
             @click="handleDelete(scope.row)"
             v-hasPermi="['system:menu:remove']"
@@ -223,344 +212,344 @@
         </template>
       </el-table-column>
     </el-table>
-
-    <!-- 添加或修改菜单对话框 -->
-    <el-dialog
-      :title="$t(titleKey)"
-      :visible.sync="open"
-      width="680px"
-      append-to-body
-    >
-      <el-form
-        :validate-on-rule-change="false"
-        ref="form"
-        :model="form"
-        :rules="rules"
-        label-width="100px"
+    <template #dialogs>
+      <el-dialog
+        :title="$t(titleKey)"
+        :visible.sync="open"
+        width="680px"
+        append-to-body
       >
-        <el-row>
-          <el-col :span="24">
-            <el-form-item
-              :label="$t('system:menu.parent')"
-              prop="parentId"
-            >
-              <treeselect
-                v-model="form.parentId"
-                :options="menuOptions"
-                :normalizer="normalizer"
-                :show-count="true"
-                :placeholder="$t('system:menu.chooseAParentMenu')"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item
-              :label="$t('system:menu.type')"
-              prop="menuType"
-            >
-              <el-radio-group v-model="form.menuType">
-                <el-radio label="M">{{ $t('system:menu.directory') }}</el-radio>
-                <el-radio label="C">{{ $t('system:menu.menu') }}</el-radio>
-                <el-radio label="F">{{ $t('system:menu.button') }}</el-radio>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col
-            :span="12"
-            v-if="form.menuType != 'F'"
-          >
-            <el-form-item
-              :label="$t('system:menu.menuIcon')"
-              prop="icon"
-            >
-              <el-popover
-                placement="bottom-start"
-                width="460"
-                trigger="click"
-                @show="resetIconSelect"
-              >
-                <IconSelect
-                  ref="iconSelect"
-                  @selected="selected"
-                  :active-icon="form.icon || undefined"
-                />
-                <el-input
-                  slot="reference"
-                  v-model="form.icon"
-                  :placeholder="$t('system:menu.clickToChooseAnIcon')"
-                  readonly
-                >
-                  <svg-icon
-                    v-if="form.icon"
-                    slot="prefix"
-                    :icon-class="form.icon"
-                    style="width: 25px"
-                  />
-                  <i
-                    v-else
-                    slot="prefix"
-                    class="el-icon-search el-input__icon"
-                  />
-                </el-input>
-              </el-popover>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="$t('system:dept.order')"
-              prop="orderNum"
-            >
-              <el-input-number
-                v-model="form.orderNum"
-                controls-position="right"
-                :min="0"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item
-              :label="$t('system:menu.name')"
-              prop="menuName"
-              for="edit-menuName"
-            >
-              <el-input
-                id="edit-menuName"
-                v-model="form.menuName"
-                :placeholder="$t('system:menu.placeholder')"
-              >
-                <template slot="prepend">{{ sourceLanguage }}</template>
-              </el-input>
-              <locale-text-fields
-                v-if="open"
-                :value="form.menuNameI18n"
-                :patch="form.menuNameI18nPatch"
-                @input="$set(form, 'menuNameI18nPatch', $event)"
-                :maxlength="50"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col
-            :span="12"
-            v-if="form.menuType != 'F'"
-          >
-            <el-form-item prop="isFrame">
-              <span slot="label">
-                <el-tooltip
-                  :content="$t('system:externalLinkPathsMustStartWithHttpOrHttps')"
-                  placement="top"
-                >
-                  <i class="el-icon-question"></i>
-                </el-tooltip>
-                {{ $t('system:menu.externalLink') }}
-              </span>
-              <el-radio-group v-model="form.isFrame">
-                <el-radio :label="0">{{ $t('common:yes') }}</el-radio>
-                <el-radio :label="1">{{ $t('common:no') }}</el-radio>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-          <el-col
-            :span="12"
-            v-if="form.menuType != 'F'"
-          >
-            <el-form-item prop="path">
-              <span slot="label">
-                <el-tooltip
-                  :content="$t('system:routePathEGUserToEmbedAnExternalPage')"
-                  placement="top"
-                >
-                  <i class="el-icon-question"></i>
-                </el-tooltip>
-                {{ $t('system:menu.routePath') }}
-              </span>
-              <el-input
-                v-model="form.path"
-                :placeholder="$t('system:menu.enterARoutePath')"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col
-            :span="24"
-            v-if="form.menuType == 'C'"
-          >
-            <el-form-item prop="routeName">
-              <span slot="label">
-                <el-tooltip
-                  :content="$t('system:defaultsToTheRoutePathWithItsFirstLetterCapitalized')"
-                  placement="top"
-                >
-                  <i class="el-icon-question" />
-                </el-tooltip>
-                {{ $t('system:menu.routeName') }}
-              </span>
-              <el-input
-                v-model="form.routeName"
-                :placeholder="$t('system:menu.enterARouteName')"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col
-            :span="12"
-            v-if="form.menuType == 'C'"
-          >
-            <el-form-item prop="component">
-              <span slot="label">
-                <el-tooltip
-                  :content="$t('system:componentPathRelativeToViewsEGSystemUserIndex')"
-                  placement="top"
-                >
-                  <i class="el-icon-question"></i>
-                </el-tooltip>
-                {{ $t('system:menu.component') }}
-              </span>
-              <el-input
-                v-model="form.component"
-                :placeholder="$t('system:menu.enterAComponentPath')"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col
-            :span="12"
-            v-if="form.menuType != 'M'"
-          >
-            <el-form-item prop="perms">
-              <el-input
-                v-model="form.perms"
-                :placeholder="$t('system:menu.enterAPermissionIdentifier')"
-                maxlength="100"
-              />
-              <span slot="label">
-                <el-tooltip
-                  :content="
-                    $t(
-                      'system:permissionDefinedInTheControllerEGUserInterfaceAuthDependencySystemUser'
-                    )
-                  "
-                  placement="top"
-                >
-                  <i class="el-icon-question"></i>
-                </el-tooltip>
-                {{ $t('system:permission.code') }}
-              </span>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col
-            :span="12"
-            v-if="form.menuType == 'C'"
-          >
-            <el-form-item prop="query">
-              <el-input
-                v-model="form.query"
-                :placeholder="$t('system:menu.enterRouteParameters')"
-                maxlength="255"
-              />
-              <span slot="label">
-                <el-tooltip
-                  :content="$t('system:menu.defaultParametersForThisRouteEG')"
-                  placement="top"
-                >
-                  <i class="el-icon-question"></i>
-                </el-tooltip>
-                {{ $t('system:menu.routeParameters') }}
-              </span>
-            </el-form-item>
-          </el-col>
-          <el-col
-            :span="12"
-            v-if="form.menuType == 'C'"
-          >
-            <el-form-item prop="isCache">
-              <span slot="label">
-                <el-tooltip
-                  :content="$t('system:enableKeepAliveCachingTheComponentNameMustMatchThe')"
-                  placement="top"
-                >
-                  <i class="el-icon-question"></i>
-                </el-tooltip>
-                {{ $t('system:menu.cacheEnabled') }}
-              </span>
-              <el-radio-group v-model="form.isCache">
-                <el-radio :label="0">{{ $t('system:menu.cache') }}</el-radio>
-                <el-radio :label="1">{{ $t('system:menu.doNotCache') }}</el-radio>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col
-            :span="12"
-            v-if="form.menuType != 'F'"
-          >
-            <el-form-item prop="visible">
-              <span slot="label">
-                <el-tooltip
-                  :content="$t('system:hiddenRoutesRemainAccessibleButDoNotAppearInThe')"
-                  placement="top"
-                >
-                  <i class="el-icon-question"></i>
-                </el-tooltip>
-                {{ $t('system:menu.visibility') }}
-              </span>
-              <el-radio-group v-model="form.visible">
-                <el-radio
-                  v-for="dict in dict.type.sys_show_hide"
-                  :key="dict.value"
-                  :label="dict.value"
-                  >{{ dict.label }}</el-radio
-                >
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item prop="status">
-              <span slot="label">
-                <el-tooltip
-                  :content="$t('system:disabledRoutesDoNotAppearInTheSidebarAndCannot')"
-                  placement="top"
-                >
-                  <i class="el-icon-question"></i>
-                </el-tooltip>
-                {{ $t('system:menu.menuStatus') }}
-              </span>
-              <el-radio-group v-model="form.status">
-                <el-radio
-                  v-for="dict in dict.type.sys_normal_disable"
-                  :key="dict.value"
-                  :label="dict.value"
-                  >{{ dict.label }}</el-radio
-                >
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <div
-        slot="footer"
-        class="dialog-footer"
-      >
-        <el-button
-          type="primary"
-          @click="submitForm"
-          >{{ $t('common:confirm') }}</el-button
+        <el-form
+          :validate-on-rule-change="false"
+          ref="form"
+          :model="form"
+          :rules="rules"
+          label-width="100px"
         >
-        <el-button @click="cancel">{{ $t('common:cancel') }}</el-button>
-      </div>
-    </el-dialog>
-  </div>
+          <el-row>
+            <el-col :span="24">
+              <el-form-item
+                :label="$t('system:menu.parent')"
+                prop="parentId"
+              >
+                <treeselect
+                  v-model="form.parentId"
+                  :options="menuOptions"
+                  :normalizer="normalizer"
+                  :show-count="true"
+                  :placeholder="$t('system:menu.chooseAParentMenu')"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row>
+            <el-col :span="24">
+              <el-form-item
+                :label="$t('system:menu.type')"
+                prop="menuType"
+              >
+                <el-radio-group v-model="form.menuType">
+                  <el-radio label="M">{{ $t('system:menu.directory') }}</el-radio>
+                  <el-radio label="C">{{ $t('system:menu.menu') }}</el-radio>
+                  <el-radio label="F">{{ $t('system:menu.button') }}</el-radio>
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row>
+            <el-col
+              :span="12"
+              v-if="form.menuType != 'F'"
+            >
+              <el-form-item
+                :label="$t('system:menu.menuIcon')"
+                prop="icon"
+              >
+                <el-popover
+                  placement="bottom-start"
+                  width="460"
+                  trigger="click"
+                  @show="resetIconSelect"
+                >
+                  <IconSelect
+                    ref="iconSelect"
+                    @selected="selected"
+                    :active-icon="form.icon || undefined"
+                  />
+                  <el-input
+                    slot="reference"
+                    v-model="form.icon"
+                    :placeholder="$t('system:menu.clickToChooseAnIcon')"
+                    readonly
+                  >
+                    <svg-icon
+                      v-if="form.icon"
+                      slot="prefix"
+                      :icon-class="form.icon"
+                      style="width: 25px"
+                    />
+                    <i
+                      v-else
+                      slot="prefix"
+                      class="el-icon-search el-input__icon"
+                    />
+                  </el-input>
+                </el-popover>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="$t('system:dept.order')"
+                prop="orderNum"
+              >
+                <el-input-number
+                  v-model="form.orderNum"
+                  controls-position="right"
+                  :min="0"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row>
+            <el-col :span="24">
+              <el-form-item
+                :label="$t('system:menu.name')"
+                prop="menuName"
+                for="edit-menuName"
+              >
+                <el-input
+                  id="edit-menuName"
+                  v-model="form.menuName"
+                  :placeholder="$t('system:menu.placeholder')"
+                >
+                  <template slot="prepend">{{ sourceLanguage }}</template>
+                </el-input>
+                <locale-text-fields
+                  v-if="open"
+                  :value="form.menuNameI18n"
+                  :patch="form.menuNameI18nPatch"
+                  @input="$set(form, 'menuNameI18nPatch', $event)"
+                  :maxlength="50"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row>
+            <el-col
+              :span="12"
+              v-if="form.menuType != 'F'"
+            >
+              <el-form-item prop="isFrame">
+                <span slot="label">
+                  <el-tooltip
+                    :content="$t('system:externalLinkPathsMustStartWithHttpOrHttps')"
+                    placement="top"
+                  >
+                    <i class="el-icon-question"></i>
+                  </el-tooltip>
+                  {{ $t('system:menu.externalLink') }}
+                </span>
+                <el-radio-group v-model="form.isFrame">
+                  <el-radio :label="0">{{ $t('common:yes') }}</el-radio>
+                  <el-radio :label="1">{{ $t('common:no') }}</el-radio>
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
+            <el-col
+              :span="12"
+              v-if="form.menuType != 'F'"
+            >
+              <el-form-item prop="path">
+                <span slot="label">
+                  <el-tooltip
+                    :content="$t('system:routePathEGUserToEmbedAnExternalPage')"
+                    placement="top"
+                  >
+                    <i class="el-icon-question"></i>
+                  </el-tooltip>
+                  {{ $t('system:menu.routePath') }}
+                </span>
+                <el-input
+                  v-model="form.path"
+                  :placeholder="$t('system:menu.enterARoutePath')"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row>
+            <el-col
+              :span="24"
+              v-if="form.menuType == 'C'"
+            >
+              <el-form-item prop="routeName">
+                <span slot="label">
+                  <el-tooltip
+                    :content="$t('system:defaultsToTheRoutePathWithItsFirstLetterCapitalized')"
+                    placement="top"
+                  >
+                    <i class="el-icon-question" />
+                  </el-tooltip>
+                  {{ $t('system:menu.routeName') }}
+                </span>
+                <el-input
+                  v-model="form.routeName"
+                  :placeholder="$t('system:menu.enterARouteName')"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row>
+            <el-col
+              :span="12"
+              v-if="form.menuType == 'C'"
+            >
+              <el-form-item prop="component">
+                <span slot="label">
+                  <el-tooltip
+                    :content="$t('system:componentPathRelativeToViewsEGSystemUserIndex')"
+                    placement="top"
+                  >
+                    <i class="el-icon-question"></i>
+                  </el-tooltip>
+                  {{ $t('system:menu.component') }}
+                </span>
+                <el-input
+                  v-model="form.component"
+                  :placeholder="$t('system:menu.enterAComponentPath')"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col
+              :span="12"
+              v-if="form.menuType != 'M'"
+            >
+              <el-form-item prop="perms">
+                <el-input
+                  v-model="form.perms"
+                  :placeholder="$t('system:menu.enterAPermissionIdentifier')"
+                  maxlength="100"
+                />
+                <span slot="label">
+                  <el-tooltip
+                    :content="
+                      $t(
+                        'system:permissionDefinedInTheControllerEGUserInterfaceAuthDependencySystemUser'
+                      )
+                    "
+                    placement="top"
+                  >
+                    <i class="el-icon-question"></i>
+                  </el-tooltip>
+                  {{ $t('system:permission.code') }}
+                </span>
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row>
+            <el-col
+              :span="12"
+              v-if="form.menuType == 'C'"
+            >
+              <el-form-item prop="query">
+                <el-input
+                  v-model="form.query"
+                  :placeholder="$t('system:menu.enterRouteParameters')"
+                  maxlength="255"
+                />
+                <span slot="label">
+                  <el-tooltip
+                    :content="$t('system:menu.defaultParametersForThisRouteEG')"
+                    placement="top"
+                  >
+                    <i class="el-icon-question"></i>
+                  </el-tooltip>
+                  {{ $t('system:menu.routeParameters') }}
+                </span>
+              </el-form-item>
+            </el-col>
+            <el-col
+              :span="12"
+              v-if="form.menuType == 'C'"
+            >
+              <el-form-item prop="isCache">
+                <span slot="label">
+                  <el-tooltip
+                    :content="$t('system:enableKeepAliveCachingTheComponentNameMustMatchThe')"
+                    placement="top"
+                  >
+                    <i class="el-icon-question"></i>
+                  </el-tooltip>
+                  {{ $t('system:menu.cacheEnabled') }}
+                </span>
+                <el-radio-group v-model="form.isCache">
+                  <el-radio :label="0">{{ $t('system:menu.cache') }}</el-radio>
+                  <el-radio :label="1">{{ $t('system:menu.doNotCache') }}</el-radio>
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row>
+            <el-col
+              :span="12"
+              v-if="form.menuType != 'F'"
+            >
+              <el-form-item prop="visible">
+                <span slot="label">
+                  <el-tooltip
+                    :content="$t('system:hiddenRoutesRemainAccessibleButDoNotAppearInThe')"
+                    placement="top"
+                  >
+                    <i class="el-icon-question"></i>
+                  </el-tooltip>
+                  {{ $t('system:menu.visibility') }}
+                </span>
+                <el-radio-group v-model="form.visible">
+                  <el-radio
+                    v-for="dict in dict.type.sys_show_hide"
+                    :key="dict.value"
+                    :label="dict.value"
+                    >{{ dict.label }}</el-radio
+                  >
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item prop="status">
+                <span slot="label">
+                  <el-tooltip
+                    :content="$t('system:disabledRoutesDoNotAppearInTheSidebarAndCannot')"
+                    placement="top"
+                  >
+                    <i class="el-icon-question"></i>
+                  </el-tooltip>
+                  {{ $t('system:menu.menuStatus') }}
+                </span>
+                <el-radio-group v-model="form.status">
+                  <el-radio
+                    v-for="dict in dict.type.sys_normal_disable"
+                    :key="dict.value"
+                    :label="dict.value"
+                    >{{ dict.label }}</el-radio
+                  >
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </el-form>
+        <div
+          slot="footer"
+          class="dialog-footer"
+        >
+          <el-button
+            type="primary"
+            @click="submitForm"
+            >{{ $t('common:confirm') }}</el-button
+          >
+          <el-button @click="cancel">{{ $t('common:cancel') }}</el-button>
+        </div>
+      </el-dialog>
+    </template>
+  </management-list>
 </template>
 
 <script lang="ts">
@@ -593,7 +582,7 @@ export default defineComponent({
       // 菜单树选项
       menuOptions: [] as MenuNode[],
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'system:menu.add',
       // 是否显示弹出层
       open: false,
       // 是否展开，默认全部折叠

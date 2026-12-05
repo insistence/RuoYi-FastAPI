@@ -4,6 +4,10 @@
     "code": "Permission code"
   },
   "menu": {
+    "menuNameIsRequired": "Menu name is required",
+    "menuTypeIsRequired": "Select a menu type",
+    "menuOrderIsRequired": "Menu order is required",
+    "routePathIsRequired": "Route path is required",
     "button": "Button",
     "root": "Root category",
     "name": "Menu name",
@@ -45,6 +49,7 @@
     "disabledRoutesDoNotAppearInTheSidebarAndCannot": "Disabled routes do not appear in the sidebar and cannot be accessed."
   },
   "user": {
+    "userNameIsRequired": "User name is required",
     "username": "Username",
     "usernamePlaceholder": "Enter a username",
     "user": "User",
@@ -146,6 +151,8 @@
     "authorizedSuccessfully": "Authorized successfully"
   },
   "dept": {
+    "departmentNameIsRequired": "Department name is required",
+    "displayOrderIsRequired": "Display order is required",
     "name": "Department name",
     "status": "Department status",
     "parent": "Parent department",
@@ -163,6 +170,9 @@
     "rootDepartment": "Root department"
   },
   "dict": {
+    "dataLabelIsRequired": "Data label is required",
+    "dataValueIsRequired": "Data value is required",
+    "dataOrderIsRequired": "Data order is required",
     "primary": "Primary",
     "information": "Information",
     "danger": "Danger",
@@ -206,6 +216,8 @@
     "required": "Required"
   },
   "notice": {
+    "announcementTitleIsRequired": "Announcement title is required",
+    "announcementTypeIsRequired": "Announcement type is required",
     "titleLabel": "Announcement title",
     "type": "Announcement type",
     "loginNameUserName": "Login name / user name",
@@ -237,6 +249,9 @@
     "deletePositionsWithIdsValue": "Delete positions with IDs “{{values}}”?"
   },
   "role": {
+    "roleNameIsRequired": "Role name is required",
+    "permissionStringIsRequired": "Permission string is required",
+    "roleOrderIsRequired": "Role order is required",
     "name": "Role name",
     "dataScope": "Data scope",
     "status": "Role status",

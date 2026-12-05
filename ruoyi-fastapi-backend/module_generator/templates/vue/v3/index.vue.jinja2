@@ -79,7 +79,7 @@
       </el-form-item>
     </el-form>
 
-    <el-row :gutter="10" class="mb8">
+    <el-row :gutter="10" class="mb8 management-actions">
       <el-col :span="1.5">
         <el-button
           type="primary"
@@ -160,8 +160,8 @@
           {% if genView %}
           <el-button link type="primary" icon="View" @click="handleViewData(scope.row as {{ BusinessName }}Row)" v-hasPermi="['{{ moduleName }}:{{ businessName }}:query']">{% raw %}{{{% endraw %} t('components:details') {% raw %}}}{% endraw %}</el-button>
           {% endif %}
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row as {{ BusinessName }}Row)" v-hasPermi="['{{ moduleName }}:{{ businessName }}:edit']">{% raw %}{{{% endraw %} t('system:edit') {% raw %}}}{% endraw %}</el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row as {{ BusinessName }}Row)" v-hasPermi="['{{ moduleName }}:{{ businessName }}:remove']">{% raw %}{{{% endraw %} t('system:delete') {% raw %}}}{% endraw %}</el-button>
+          <el-button link type="success" icon="Edit" @click="handleUpdate(scope.row as {{ BusinessName }}Row)" v-hasPermi="['{{ moduleName }}:{{ businessName }}:edit']">{% raw %}{{{% endraw %} t('system:edit') {% raw %}}}{% endraw %}</el-button>
+          <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row as {{ BusinessName }}Row)" v-hasPermi="['{{ moduleName }}:{{ businessName }}:remove']">{% raw %}{{{% endraw %} t('system:delete') {% raw %}}}{% endraw %}</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -311,7 +311,7 @@
 
       {% if table.sub %}
       <el-divider content-position="center">{% raw %}{{{% endraw %} t('{{ i18nText("children.title", subTable.function_name ~ "信息") }}') {% raw %}}}{% endraw %}</el-divider>
-      <el-row :gutter="10" class="mb8">
+      <el-row :gutter="10" class="mb8 management-actions">
         <el-col :span="1.5">
           <el-button type="primary" icon="Plus" @click="handleAdd{{ subClassName }}">{% raw %}{{{% endraw %} t('system:add') {% raw %}}}{% endraw %}</el-button>
         </el-col>

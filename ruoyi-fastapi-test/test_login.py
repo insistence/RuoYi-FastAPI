@@ -3,9 +3,12 @@ from __future__ import annotations
 import asyncio
 import re
 from typing import TYPE_CHECKING
+from urllib.parse import urlsplit
 
 import pytest
 from playwright.async_api import expect
+
+from common.ui import form_layout
 
 if TYPE_CHECKING:
     from playwright.async_api import Route
@@ -22,6 +25,93 @@ async def test_login_page_loads(browser_harness: BrowserHarness) -> None:
     await expect(page.get_by_placeholder('账号')).to_be_visible()
     await expect(page.get_by_placeholder('密码')).to_be_visible()
     await expect(page.get_by_role('button', name=re.compile(r'登\s*录'))).to_be_enabled()
+
+
+async def test_login_footer_clears_glass_card(browser_harness: BrowserHarness) -> None:
+    """同时显示验证码和注册链接时，版权在玻璃卡片下方居中，整页适配桌面视口。"""
+    min_gap = 12
+    page = await browser_harness.new_page(viewport={'width': 1455, 'height': 750})
+    await page.route(
+        '**/captchaImage*',
+        lambda route: route.fulfill(json={'code': 200, 'registerEnabled': True, 'captchaEnabled': True}),
+    )
+    await page.goto('/login')
+    await expect(page.get_by_role('link', name='立即注册')).to_be_visible()
+    await expect(page.get_by_label('验证码', exact=True)).to_be_visible()
+    footer = page.locator('.account-panel footer')
+    await expect(footer).to_be_visible()
+    await page.evaluate('document.fonts.ready')
+
+    metrics = await footer.evaluate("""footer => {
+        const card = footer.parentElement.querySelector('.account-content, .login-card');
+        const box = card.getBoundingClientRect();
+        const inset = parseFloat(getComputedStyle(card, '::before').bottom) || 0;
+        const text = document.createRange();
+        text.selectNodeContents(footer);
+        const copyright = text.getBoundingClientRect();
+        const root = document.documentElement;
+        return {
+            gap: copyright.top - (box.bottom - inset),
+            centerOffset: copyright.x + copyright.width / 2 - (box.x + box.width / 2),
+            overflow: root.scrollHeight - root.clientHeight,
+        };
+    }""")
+    assert metrics['gap'] >= min_gap, metrics
+    assert metrics['centerOffset'] == pytest.approx(0, abs=1), metrics
+    assert metrics['overflow'] <= 1, metrics
+
+
+async def test_login_required_fields_validate_on_blur(browser_harness: BrowserHarness) -> None:
+    """账号和密码离开空输入框时提示，填写并再次离开后清除提示。"""
+    page = await browser_harness.new_page()
+    await page.goto('/login')
+    for label in ('账号', '密码'):
+        field = page.get_by_label(label, exact=True)
+        item = page.locator('.el-form-item, .ant-form-item').filter(has=field)
+        error = item.locator('.el-form-item__error, .ant-form-item-explain-error')
+        await field.focus()
+        await expect(error).to_be_hidden()
+        await field.blur()
+        await expect(error).to_be_visible()
+        await field.fill('example')
+        await field.blur()
+        await expect(error).to_be_hidden()
+
+
+async def test_login_validation_preserves_layout(browser_harness: BrowserHarness) -> None:
+    """必填提示出现和消失时，登录表单保持高度和提交按钮位置。"""
+    page = await browser_harness.new_page(viewport={'width': 1366, 'height': 750})
+    async with page.expect_response(
+        lambda response: urlsplit(response.url).path.endswith('/captchaImage'), timeout=60000
+    ) as pending:
+        await page.goto('/login')
+    captcha_enabled = (await (await pending.value).json())['captchaEnabled']
+    captcha = page.get_by_label('验证码', exact=True)
+    if captcha_enabled:
+        await expect(captcha).to_be_visible()
+    else:
+        await expect(captcha).to_have_count(0)
+
+    form = page.locator('form')
+    submit = form.get_by_role('button', name=re.compile(r'^登\s*录$'))
+    await expect(submit).to_be_enabled()
+    await page.evaluate('document.fonts.ready')
+
+    initial_layout = await form_layout(form, submit)
+
+    await submit.click()
+    errors = form.locator('.el-form-item__error:visible, .ant-form-item-explain-error:visible')
+    await expect(errors).to_have_count(3 if captcha_enabled else 2)
+    assert await form_layout(form, submit) == pytest.approx(initial_layout, abs=1)
+
+    await page.get_by_label('账号', exact=True).fill('example')
+    password = page.get_by_label('密码', exact=True)
+    await password.fill('example-password')
+    await password.blur()
+    if captcha_enabled:
+        await captcha.fill('0')
+    await expect(errors).to_have_count(0)
+    assert await form_layout(form, submit) == pytest.approx(initial_layout, abs=1)
 
 
 @pytest.mark.parametrize(
@@ -91,12 +181,12 @@ async def test_login_flow_with_playwright(browser_harness: BrowserHarness) -> No
     await expect(page.get_by_placeholder('验证码')).to_have_count(0)
     await browser_harness.login_through_page(page)
     dashboard = page.locator('.app-main')
-    projects = dashboard.get_by_text('进行中的项目', exact=True)
-    shortcut = dashboard.get_by_text(re.compile(r'^操作[一1]$'))
-    await expect(projects).to_be_visible()
+    section = dashboard.get_by_role('heading', name='我的应用', exact=True)
+    shortcut = dashboard.locator('.wb-menu-grid').get_by_role('link').first
+    await expect(section).to_be_visible()
     await expect(shortcut).to_be_visible()
     await page.reload()
-    await expect(projects).to_be_visible()
+    await expect(section).to_be_visible()
     await expect(shortcut).to_be_visible()
     assert not [event for event in browser_harness.events if event['kind'] == 'pageerror']
 

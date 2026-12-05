@@ -256,7 +256,7 @@ export default function OAuthResource() {
         <HasPermi value={['system:oauthResource:add']}>
           <Button
             icon={<PlusOutlined />}
-            type="primary"
+            className="ruoyi-plain-button"
             onClick={add}
           >
             {t('oauth:resource.addService')}
@@ -412,7 +412,14 @@ export default function OAuthResource() {
                       )}
                     />
                   }
-                  rules={[{ required: true, whitespace: true }]}
+                  validateTrigger="onBlur"
+                  rules={[
+                    {
+                      required: true,
+                      whitespace: true,
+                      message: t('oauth:resource.enterServiceNameLabel'),
+                    },
+                  ]}
                 >
                   <Input
                     maxLength={100}
@@ -434,7 +441,14 @@ export default function OAuthResource() {
                       )}
                     />
                   }
-                  rules={[{ required: true, whitespace: true }]}
+                  validateTrigger="onBlur"
+                  rules={[
+                    {
+                      required: true,
+                      whitespace: true,
+                      message: t('oauth:resource.enterServiceIdentifier'),
+                    },
+                  ]}
                 >
                   <Input
                     disabled={editing}
@@ -452,7 +466,14 @@ export default function OAuthResource() {
                   help={t('oauth:resource.theUniqueValueUsedByTheServiceToValidateAccess')}
                 />
               }
-              rules={[{ required: true, whitespace: true }]}
+              validateTrigger="onBlur"
+              rules={[
+                {
+                  required: true,
+                  whitespace: true,
+                  message: t('oauth:resource.enterTokenAudienceUsuallyTheServiceAddress'),
+                },
+              ]}
             >
               <Input
                 disabled={editing}

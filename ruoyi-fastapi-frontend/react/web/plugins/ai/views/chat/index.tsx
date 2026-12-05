@@ -56,7 +56,6 @@ import { formatNumber } from '@/i18n/numbers'
 import { parseTime } from '@/utils/ruoyi'
 import { confirm, message } from '@/plugins/modal'
 import AiMessage from './components/AiMessage'
-import ChatIcon from './components/ChatIcon'
 import { readChatStream } from './stream'
 import './style.css'
 
@@ -430,8 +429,8 @@ export default function AiChat() {
                     onClick={() => loadSession(session.sessionId)}
                     aria-current={sessionId === session.sessionId ? 'true' : undefined}
                   >
-                    <ChatIcon
-                      kind="session"
+                    <SvgIcon
+                      iconClass="message"
                       className="chat-session-icon"
                     />
                     <span className="chat-session-info">
@@ -478,7 +477,6 @@ export default function AiChat() {
             <Select
               aria-label={t('plugin.ai:chooseAModel')}
               placeholder={t('plugin.ai:chooseAModel')}
-              size="large"
               className="chat-model-select"
               value={modelId}
               disabled={sending}
@@ -511,7 +509,7 @@ export default function AiChat() {
               {!messages.length && !historyLoading && (
                 <div className="chat-welcome">
                   <div className="chat-welcome-icon">
-                    <ChatIcon />
+                    <SvgIcon iconClass="ai-assistant" />
                   </div>
                   <h2>{t('plugin.ai:helloIAmYourAiAssistant')}</h2>
                   <p>
@@ -529,7 +527,7 @@ export default function AiChat() {
                   <Avatar
                     className="chat-message-avatar"
                     size={40}
-                    icon={item.role === 'user' ? <ChatIcon kind="user" /> : <ChatIcon />}
+                    icon={<SvgIcon iconClass={item.role === 'user' ? 'user' : 'ai-assistant'} />}
                   />
                   <div className="chat-message-wrapper">
                     <div className="chat-message-sender">
@@ -578,7 +576,6 @@ export default function AiChat() {
                         <Tooltip title={t('plugin.ai:copy')}>
                           <Button
                             type="text"
-                            size="small"
                             aria-label={t('plugin.ai:copyMessage')}
                             icon={<CopyOutlined />}
                             disabled={!item.content}
@@ -669,7 +666,6 @@ export default function AiChat() {
                       />
                       <Button
                         type="text"
-                        size="small"
                         aria-label={t('plugin.ai:removeImageValue', { arg0: index + 1 })}
                         icon={<DeleteOutlined />}
                         onClick={() =>
@@ -699,7 +695,6 @@ export default function AiChat() {
                 {model?.supportReasoning === 'Y' && (
                   <Button
                     className="chat-reasoning-toggle"
-                    size="small"
                     type={reasoning ? 'primary' : 'default'}
                     aria-pressed={reasoning}
                     disabled={sending}
@@ -796,7 +791,6 @@ export default function AiChat() {
                 name="numHistoryRuns"
                 label={t('plugin.ai:historyRounds')}
                 hidden={includeHistory !== '0'}
-                rules={[{ required: includeHistory === '0' }]}
               >
                 <InputNumber
                   mode="spinner"
@@ -839,7 +833,6 @@ export default function AiChat() {
               <Form.Item
                 name="imageMaxSizeMb"
                 label={t('plugin.ai:maximumImageSize')}
-                rules={[{ required: true }]}
               >
                 <InputNumber
                   mode="spinner"

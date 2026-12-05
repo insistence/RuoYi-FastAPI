@@ -120,6 +120,7 @@ export default function AuthCenterLogin() {
           )}
           <Form
             form={form}
+            validateTrigger="onBlur"
             layout="vertical"
             onFinish={submit}
             initialValues={{ rememberMe: false }}
@@ -132,7 +133,6 @@ export default function AuthCenterLogin() {
             >
               <Input
                 placeholder={t('authCenter:auth-center.enterYourUsername')}
-                size="large"
                 autoComplete="username"
                 prefix={<UserOutlined />}
                 autoFocus
@@ -145,7 +145,6 @@ export default function AuthCenterLogin() {
             >
               <Input.Password
                 placeholder={t('auth:lock.password')}
-                size="large"
                 autoComplete="current-password"
                 prefix={<LockOutlined />}
               />
@@ -163,14 +162,13 @@ export default function AuthCenterLogin() {
                   >
                     <Input
                       placeholder={t('authCenter:enterTheCharactersInTheImage')}
-                      size="large"
                       autoComplete="off"
                     />
                   </Form.Item>
                   <Button
                     aria-label={t('authCenter:getADifferentVerificationImage')}
                     onClick={loadCaptcha}
-                    style={{ height: 40, padding: 0 }}
+                    className="captcha-image"
                   >
                     {captcha.img ? (
                       <img
@@ -198,7 +196,6 @@ export default function AuthCenterLogin() {
               className="primary-action"
               type="primary"
               htmlType="submit"
-              size="large"
               loading={submitting}
               block
             >

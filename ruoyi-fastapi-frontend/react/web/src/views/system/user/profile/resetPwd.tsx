@@ -34,6 +34,7 @@ export default function ResetPwd() {
   return (
     <Form
       form={form}
+      validateTrigger="onBlur"
       className="profile-form"
       labelCol={{ flex: '80px' }}
       wrapperCol={{ flex: 'auto' }}
@@ -53,6 +54,7 @@ export default function ResetPwd() {
       <Form.Item
         label={t('auth:password.new')}
         name="newPassword"
+        validateFirst
         rules={infoPwdValidator}
       >
         <Input.Password
@@ -63,7 +65,7 @@ export default function ResetPwd() {
       <Form.Item
         label={t('auth:register.confirmPassword')}
         name="confirmPassword"
-        dependencies={['newPassword']}
+        validateFirst
         rules={[
           { required: true, message: t('auth:password.confirmRequired') },
           ({ getFieldValue }) => ({

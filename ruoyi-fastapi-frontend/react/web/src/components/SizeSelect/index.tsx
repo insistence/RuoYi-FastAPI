@@ -2,7 +2,7 @@ import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import '@/assets/styles/components.css'
 import { Button, Dropdown } from 'antd'
-import { FontSizeOutlined } from '@ant-design/icons'
+import SvgIcon from '@/components/SvgIcon'
 import useSettingsStore from '@/store/modules/settings'
 export default function SizeSelect() {
   useI18n()
@@ -27,7 +27,7 @@ export default function SizeSelect() {
         className="header-icon-button"
         type="text"
         aria-label={t('common:componentSize')}
-        icon={<FontSizeOutlined />}
+        icon={<SvgIcon iconClass="size" />}
       />
     </Dropdown>
   )

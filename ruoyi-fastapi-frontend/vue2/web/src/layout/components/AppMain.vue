@@ -54,25 +54,18 @@ export default defineComponent({
 
 <style lang="scss" scoped>
 .app-main {
-  /* 50= navbar  50  */
-  min-height: calc(100vh - 50px);
+  --shell-header-offset: var(--shell-navbar-height);
+  background: transparent;
+  min-height: calc(100vh - var(--shell-header-offset));
   width: 100%;
   position: relative;
   overflow: hidden;
-
-  &:fullscreen,
-  &:-webkit-full-screen,
-  &:-moz-full-screen,
-  &:-ms-fullscreen {
-    background: #fff;
-    overflow-y: auto;
-  }
 }
 
 .fixed-header + .app-main {
   overflow-y: auto;
   scrollbar-gutter: auto;
-  height: calc(100vh - 50px);
+  height: calc(100vh - var(--shell-header-offset));
   min-height: 0px;
 }
 
@@ -81,18 +74,18 @@ export default defineComponent({
 }
 
 .fixed-header + .app-main {
-  margin-top: 50px;
+  margin-top: var(--shell-header-offset);
 }
 
 .hasTagsView {
   .app-main {
-    /* 84 = navbar + tags-view = 50 + 34 */
-    min-height: calc(100vh - 84px);
+    --shell-header-offset: calc(var(--shell-navbar-height) + var(--shell-tabs-height));
+    min-height: calc(100vh - var(--shell-header-offset));
   }
 
   .fixed-header + .app-main {
-    margin-top: 84px;
-    height: calc(100vh - 84px);
+    margin-top: var(--shell-header-offset);
+    height: calc(100vh - var(--shell-header-offset));
     min-height: 0px;
   }
 }
@@ -117,15 +110,15 @@ export default defineComponent({
     .fixed-header + .app-main {
       padding-bottom: max(17px, calc(constant(safe-area-inset-bottom) + 10px));
       padding-bottom: max(17px, calc(env(safe-area-inset-bottom) + 10px));
-      height: calc(100svh - 50px);
-      height: calc(100dvh - 50px);
+      height: calc(100svh - var(--shell-header-offset));
+      height: calc(100dvh - var(--shell-header-offset));
     }
 
     .hasTagsView .fixed-header + .app-main {
       padding-bottom: max(17px, calc(constant(safe-area-inset-bottom) + 10px));
       padding-bottom: max(17px, calc(env(safe-area-inset-bottom) + 10px));
-      height: calc(100svh - 84px);
-      height: calc(100dvh - 84px);
+      height: calc(100svh - var(--shell-header-offset));
+      height: calc(100dvh - var(--shell-header-offset));
     }
   }
 }
@@ -138,11 +131,11 @@ export default defineComponent({
 }
 
 ::-webkit-scrollbar-track {
-  background-color: #f1f1f1;
+  background-color: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: #c0c0c0;
+  background-color: var(--ui-divider);
   border-radius: 3px;
 }
 </style>

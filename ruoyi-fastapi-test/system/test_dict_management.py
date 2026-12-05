@@ -5,9 +5,26 @@ from playwright.async_api import expect
 
 from common.browser_harness import BrowserHarness
 from common.config import Config
+from common.ui import form_layout
 from system.page import SystemPage
 
 pytestmark = pytest.mark.e2e
+
+
+@pytest.mark.skipif(Config.frontend_framework != 'react', reason='React 字典弹窗使用自适应标签网格')
+async def test_dict_type_validation_preserves_layout(browser_harness: BrowserHarness) -> None:
+    """字典名称和类型同时显示必填提示时，弹窗表单和确认按钮保持位置。"""
+    view = SystemPage()
+    await view.setup(browser_harness)
+    await view.open('/system/dict', '/system/dict/type/list')
+    dialog = await view.add()
+    form = dialog.locator('form')
+    submit = view.button(dialog, '确定')
+    await submit.click(trial=True)
+    initial_layout = await form_layout(form, submit)
+    await submit.click()
+    await expect(form.locator('.ant-form-item-explain-error:visible')).to_have_count(2)
+    assert await form_layout(form, submit) == pytest.approx(initial_layout, abs=1)
 
 
 async def verify_dictionary_data(view: SystemPage, resource: str, kind: str) -> None:

@@ -1,6 +1,5 @@
 <template>
   <div
-    ref="toolbarRef"
     class="top-right-btn"
     :style="style"
   >
@@ -15,6 +14,9 @@
         <el-button
           circle
           icon="Search"
+          :type="showSearch ? 'primary' : undefined"
+          :aria-label="showSearch ? $t('components:hideSearch') : $t('components:showSearch')"
+          :aria-pressed="showSearch"
           @click="toggleSearch()"
         />
       </el-tooltip>
@@ -27,6 +29,7 @@
         <el-button
           circle
           icon="Refresh"
+          :aria-label="$t('layout:tags.refresh')"
           @click="refresh()"
         />
       </el-tooltip>
@@ -35,23 +38,31 @@
         effect="dark"
         :content="$t('components:columnVisibility')"
         placement="top"
+        strategy="fixed"
+        :disabled="columnMenuOpen"
         v-if="Object.keys(columns).length > 0"
       >
         <el-button
           circle
-          icon="Menu"
+          icon="Setting"
+          :aria-label="$t('components:columnVisibility')"
           @click="showColumn()"
           v-if="showColumnsType == 'transfer'"
         />
         <el-dropdown
+          ref="columnMenu"
           trigger="click"
+          placement="bottom-end"
+          :popper-options="columnMenuOptions"
+          :max-height="columnMenuHeight"
           :hide-on-click="false"
-          style="padding-left: 12px"
+          @visible-change="columnMenuOpen = $event"
           v-if="showColumnsType == 'checkbox'"
         >
           <el-button
             circle
-            icon="Menu"
+            icon="Setting"
+            :aria-label="$t('components:columnVisibility')"
           />
           <template #dropdown>
             <el-dropdown-menu>
@@ -100,6 +111,8 @@
 </template>
 
 <script lang="ts" setup>
+import { useEventListener } from '@vueuse/core'
+import type { DropdownInstance, PopperCoreConfigProps } from 'element-plus'
 import type { CSSProperties, PropType } from 'vue'
 import { t } from '@/i18n/adapter'
 import cache from '@/plugins/cache'
@@ -130,7 +143,7 @@ const props = defineProps({
   /* 右外边距 */
   gutter: {
     type: Number,
-    default: 10,
+    default: 0,
   },
   /* 列显隐状态记忆的 localStorage key（传入则启用记忆，不传则不记忆） */
   storageKey: {
@@ -140,8 +153,34 @@ const props = defineProps({
 })
 
 const emits = defineEmits<{ 'update:showSearch': [visible: boolean]; queryTable: [] }>()
-const toolbarRef = ref<HTMLElement>()
 const columnEntries = computed(() => Object.entries(props.columns))
+const columnMenu = ref<DropdownInstance>()
+const columnMenuOpen = ref(false)
+const columnMenuHeight = ref<number>()
+useEventListener(
+  () => (columnMenuOpen.value ? window : null),
+  'resize',
+  () => columnMenu.value?.handleClose()
+)
+const columnMenuOptions: PopperCoreConfigProps['popperOptions'] = {
+  strategy: 'fixed',
+  modifiers: [
+    { name: 'flip', options: { fallbackPlacements: ['top-end'] } },
+    { name: 'preventOverflow', options: { padding: 8 } },
+    {
+      name: 'sizeColumnMenu',
+      enabled: true,
+      phase: 'beforeWrite',
+      fn({ state }) {
+        const { top, bottom } = state.elements.reference.getBoundingClientRect()
+        const viewportHeight = document.documentElement.clientHeight
+        const available = Math.min(viewportHeight, Math.max(top, viewportHeight - bottom))
+        // 给弹层箭头和视口边缘留出空间，较长的列清单在菜单内滚动。
+        columnMenuHeight.value = Math.max(0, Math.floor(available) - 24)
+      },
+    },
+  ],
+}
 
 // 显隐数据
 const value = ref<(number | string)[]>([])
@@ -169,47 +208,7 @@ const transferData = computed(() =>
 
 // 搜索
 function toggleSearch() {
-  let ancestor = toolbarRef.value?.parentElement
-  while (ancestor && ancestor !== document.body) {
-    const form = ancestor.querySelector<HTMLElement>('.el-form')
-    if (form) return animateSearch(form, props.showSearch)
-    ancestor = ancestor.parentElement
-  }
   emits('update:showSearch', !props.showSearch)
-}
-function animateSearch(el: HTMLElement, isHide: boolean) {
-  const DURATION = 260
-  const TRANSITION = 'max-height 0.25s ease, opacity 0.2s ease'
-  const clear = () =>
-    Object.assign(el.style, { transition: '', maxHeight: '', opacity: '', overflow: '' })
-  Object.assign(el.style, { overflow: 'hidden', transition: '' })
-  if (isHide) {
-    Object.assign(el.style, {
-      maxHeight: el.scrollHeight + 'px',
-      opacity: '1',
-      transition: TRANSITION,
-    })
-    requestAnimationFrame(() => Object.assign(el.style, { maxHeight: '0', opacity: '0' }))
-    setTimeout(() => {
-      emits('update:showSearch', false)
-      clear()
-    }, DURATION)
-  } else {
-    emits('update:showSearch', true)
-    nextTick(() => {
-      Object.assign(el.style, { maxHeight: '0', opacity: '0' })
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          Object.assign(el.style, {
-            transition: TRANSITION,
-            maxHeight: el.scrollHeight + 'px',
-            opacity: '1',
-          })
-        })
-      )
-      setTimeout(clear, DURATION)
-    })
-  }
 }
 
 // 刷新
@@ -271,6 +270,19 @@ function saveStorage() {
 </script>
 
 <style lang="scss" scoped>
+.top-right-btn > .el-row {
+  align-items: center;
+  gap: var(--ui-action-gap);
+
+  :deep(.el-button.is-circle) {
+    margin: 0;
+    width: var(--ui-action-tool-size);
+    height: var(--ui-action-tool-size);
+    font-size: var(--ui-action-row-size);
+    padding: 0;
+    border-radius: 50%;
+  }
+}
 :deep(.el-transfer__button) {
   border-radius: 50%;
   display: block;
@@ -279,14 +291,10 @@ function saveStorage() {
 :deep(.el-transfer__button:first-child) {
   margin-bottom: 10px;
 }
-:deep(.el-dropdown-menu__item) {
-  line-height: 30px;
-  padding: 0 17px;
-}
 .check-line {
   width: 90%;
   height: 1px;
-  background-color: #ccc;
+  background-color: var(--el-border-color-light);
   margin: 3px auto;
 }
 </style>

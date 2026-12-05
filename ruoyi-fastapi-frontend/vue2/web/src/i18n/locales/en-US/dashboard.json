@@ -1,0 +1,19 @@
+{
+  "welcome": "Welcome back, {{name}}",
+  "allGroups": "Application groups",
+  "shortcuts": "Quick links",
+  "noMenus": "No menus have been assigned to your account yet.",
+  "openMenus": "Open menus",
+  "noOpenMenus": "Open a menu to return to its tab here.",
+  "refreshNotices": "Refresh notices",
+  "noticeFailure": "Couldn’t load notices.",
+  "add": "Add",
+  "addShortcut": "Add shortcut",
+  "invalidAddress": "Enter an application path or an HTTP(S) URL",
+  "saveFailure": "The shortcut could not be saved. Check browser storage and try again.",
+  "applications": "My applications",
+  "customLinkHint": "Save a page or website to access it from this browser.",
+  "shortcutName": "Name",
+  "shortcutAddress": "Address",
+  "requiredName": "Enter a name for the shortcut."
+}

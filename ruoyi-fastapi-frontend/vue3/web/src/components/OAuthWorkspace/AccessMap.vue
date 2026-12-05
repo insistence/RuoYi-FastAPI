@@ -75,8 +75,8 @@ const resourceHint = computed(() =>
 .access-node {
   min-width: 0;
   padding: 14px 16px;
-  background: var(--el-fill-color-lighter);
-  border: 1px solid var(--el-border-color-lighter);
+  background: var(--ui-surface-raised);
+  border: 1px solid var(--ui-divider);
   border-radius: 8px;
 }
 

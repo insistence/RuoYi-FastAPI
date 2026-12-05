@@ -1,100 +1,96 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :validate-on-rule-change="false"
-      :model="queryParams"
-      ref="queryForm"
-      size="small"
-      :inline="true"
-      v-show="showSearch"
-    >
-      <el-form-item
-        :label="$t('system:dept.name')"
-        prop="deptName"
+  <management-list>
+    <template #filters>
+      <el-form
+        :validate-on-rule-change="false"
+        :model="queryParams"
+        ref="queryForm"
+        :inline="true"
+        v-show="showSearch"
       >
-        <el-input
-          v-model="queryParams.deptName"
-          :placeholder="$t('system:dept.enterADepartmentName')"
-          clearable
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('common:status')"
-        prop="status"
-      >
-        <el-select
-          v-model="queryParams.status"
-          :placeholder="$t('system:dept.status')"
-          clearable
+        <el-form-item
+          :label="$t('system:dept.name')"
+          prop="deptName"
         >
-          <el-option
-            v-for="dict in dict.type.sys_normal_disable"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.deptName"
+            :placeholder="$t('system:dept.enterADepartmentName')"
+            clearable
+            @keyup.enter.native="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="el-icon-search"
-          size="mini"
-          @click="handleQuery"
-          >{{ $t('common:search') }}</el-button
+        </el-form-item>
+        <el-form-item
+          :label="$t('common:status')"
+          prop="status"
         >
-        <el-button
-          icon="el-icon-refresh"
-          size="mini"
-          @click="resetQuery"
-          >{{ $t('common:reset') }}</el-button
-        >
-      </el-form-item>
-    </el-form>
-
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="el-icon-plus"
-          size="mini"
-          @click="handleAdd"
-          v-hasPermi="['system:dept:add']"
-          >{{ $t('common:add') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="el-icon-check"
-          size="mini"
-          @click="handleSaveSort"
-          v-hasPermi="['system:dept:edit']"
-          >{{ $t('system:dept.saveSortOrder') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="info"
-          plain
-          icon="el-icon-sort"
-          size="mini"
-          @click="toggleExpandAll"
-          >{{ $t('common:expandCollapse') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        :showSearch.sync="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
-
+          <el-select
+            v-model="queryParams.status"
+            :placeholder="$t('system:dept.status')"
+            clearable
+          >
+            <el-option
+              v-for="dict in dict.type.sys_normal_disable"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            type="primary"
+            icon="el-icon-search"
+            @click="handleQuery"
+            >{{ $t('common:search') }}</el-button
+          >
+          <el-button
+            icon="el-icon-refresh"
+            @click="resetQuery"
+            >{{ $t('common:reset') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            plain
+            icon="el-icon-plus"
+            @click="handleAdd"
+            v-hasPermi="['system:dept:add']"
+            >{{ $t('common:add') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="el-icon-check"
+            @click="handleSaveSort"
+            v-hasPermi="['system:dept:edit']"
+            >{{ $t('system:dept.saveSortOrder') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="info"
+            plain
+            icon="el-icon-sort"
+            @click="toggleExpandAll"
+            >{{ $t('common:expandCollapse') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          :showSearch.sync="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
     <el-table
       v-if="refreshTable"
       v-loading="loading"
@@ -118,7 +114,6 @@
             v-model="scope.row.orderNum"
             controls-position="right"
             :min="0"
-            size="mini"
             style="width: 88px"
           />
         </template>
@@ -152,15 +147,14 @@
       >
         <template #default="scope">
           <el-button
-            size="mini"
             type="text"
+            data-action-tone="success"
             icon="el-icon-edit"
             @click="handleUpdate(scope.row)"
             v-hasPermi="['system:dept:edit']"
             >{{ $t('common:edit') }}</el-button
           >
           <el-button
-            size="mini"
             type="text"
             icon="el-icon-plus"
             @click="handleAdd(scope.row)"
@@ -169,8 +163,8 @@
           >
           <el-button
             v-if="scope.row.parentId != 0"
-            size="mini"
             type="text"
+            data-action-tone="danger"
             icon="el-icon-delete"
             @click="handleDelete(scope.row)"
             v-hasPermi="['system:dept:remove']"
@@ -179,130 +173,130 @@
         </template>
       </el-table-column>
     </el-table>
-
-    <!-- 添加或修改部门对话框 -->
-    <el-dialog
-      :title="$t(titleKey)"
-      :visible.sync="open"
-      width="600px"
-      append-to-body
-    >
-      <el-form
-        :validate-on-rule-change="false"
-        ref="form"
-        :model="form"
-        :rules="rules"
-        label-width="80px"
+    <template #dialogs>
+      <el-dialog
+        :title="$t(titleKey)"
+        :visible.sync="open"
+        width="600px"
+        append-to-body
       >
-        <el-row>
-          <el-col
-            :span="24"
-            v-if="form.parentId !== 0"
-          >
-            <el-form-item
-              :label="$t('system:dept.parent')"
-              prop="parentId"
-            >
-              <treeselect
-                v-model="form.parentId"
-                :options="deptOptions"
-                :normalizer="normalizer"
-                :placeholder="$t('system:selectParentDepartment')"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item
-              :label="$t('system:dept.name')"
-              prop="deptName"
-            >
-              <el-input
-                v-model="form.deptName"
-                :placeholder="$t('system:dept.enterADepartmentName')"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="$t('system:dept.order')"
-              prop="orderNum"
-            >
-              <el-input-number
-                v-model="form.orderNum"
-                controls-position="right"
-                :min="0"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item
-              :label="$t('system:dept.leader')"
-              prop="leader"
-            >
-              <el-input
-                v-model="form.leader"
-                :placeholder="$t('system:enterManagerName')"
-                maxlength="20"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="$t('system:dept.phone')"
-              prop="phone"
-            >
-              <el-input
-                v-model="form.phone"
-                :placeholder="$t('system:enterContactNumber')"
-                maxlength="11"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item
-              :label="$t('system:user.email')"
-              prop="email"
-            >
-              <el-input
-                v-model="form.email"
-                :placeholder="$t('system:user.emailPlaceholder')"
-                maxlength="50"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="$t('system:dept.status')">
-              <el-radio-group v-model="form.status">
-                <el-radio
-                  v-for="dict in dict.type.sys_normal_disable"
-                  :key="dict.value"
-                  :label="dict.value"
-                  >{{ dict.label }}</el-radio
-                >
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <div
-        slot="footer"
-        class="dialog-footer"
-      >
-        <el-button
-          type="primary"
-          @click="submitForm"
-          >{{ $t('common:confirm') }}</el-button
+        <el-form
+          :validate-on-rule-change="false"
+          ref="form"
+          :model="form"
+          :rules="rules"
+          label-width="80px"
         >
-        <el-button @click="cancel">{{ $t('common:cancel') }}</el-button>
-      </div>
-    </el-dialog>
-  </div>
+          <el-row>
+            <el-col
+              :span="24"
+              v-if="form.parentId !== 0"
+            >
+              <el-form-item
+                :label="$t('system:dept.parent')"
+                prop="parentId"
+              >
+                <treeselect
+                  v-model="form.parentId"
+                  :options="deptOptions"
+                  :normalizer="normalizer"
+                  :placeholder="$t('system:selectParentDepartment')"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row>
+            <el-col :span="12">
+              <el-form-item
+                :label="$t('system:dept.name')"
+                prop="deptName"
+              >
+                <el-input
+                  v-model="form.deptName"
+                  :placeholder="$t('system:dept.enterADepartmentName')"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="$t('system:dept.order')"
+                prop="orderNum"
+              >
+                <el-input-number
+                  v-model="form.orderNum"
+                  controls-position="right"
+                  :min="0"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row>
+            <el-col :span="12">
+              <el-form-item
+                :label="$t('system:dept.leader')"
+                prop="leader"
+              >
+                <el-input
+                  v-model="form.leader"
+                  :placeholder="$t('system:enterManagerName')"
+                  maxlength="20"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="$t('system:dept.phone')"
+                prop="phone"
+              >
+                <el-input
+                  v-model="form.phone"
+                  :placeholder="$t('system:enterContactNumber')"
+                  maxlength="11"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row>
+            <el-col :span="12">
+              <el-form-item
+                :label="$t('system:user.email')"
+                prop="email"
+              >
+                <el-input
+                  v-model="form.email"
+                  :placeholder="$t('system:user.emailPlaceholder')"
+                  maxlength="50"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item :label="$t('system:dept.status')">
+                <el-radio-group v-model="form.status">
+                  <el-radio
+                    v-for="dict in dict.type.sys_normal_disable"
+                    :key="dict.value"
+                    :label="dict.value"
+                    >{{ dict.label }}</el-radio
+                  >
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </el-form>
+        <div
+          slot="footer"
+          class="dialog-footer"
+        >
+          <el-button
+            type="primary"
+            @click="submitForm"
+            >{{ $t('common:confirm') }}</el-button
+          >
+          <el-button @click="cancel">{{ $t('common:cancel') }}</el-button>
+        </div>
+      </el-dialog>
+    </template>
+  </management-list>
 </template>
 
 <script lang="ts">
@@ -340,7 +334,7 @@ export default defineComponent({
       // 部门树选项
       deptOptions: [] as DeptNode[],
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'system:addDepartment',
       // 是否显示弹出层
       open: false,
       // 是否展开，默认全部展开

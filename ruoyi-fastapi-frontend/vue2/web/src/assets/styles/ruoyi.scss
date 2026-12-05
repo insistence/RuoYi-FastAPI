@@ -110,8 +110,7 @@ h6 {
       word-break: break-word;
       background-color: #f8f8f9;
       color: #515a6e;
-      height: 40px;
-      font-size: 13px;
+      font-size: var(--ui-component-font-size);
     }
   }
 

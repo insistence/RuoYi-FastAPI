@@ -62,6 +62,7 @@ export default function CodeTypeDialog({
         {showFileName && (
           <Form.Item
             name="fileName"
+            validateTrigger="onBlur"
             label={t('tool:fileName')}
             rules={[
               { required: true, message: t('tool:enterAFileName') },

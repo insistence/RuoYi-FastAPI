@@ -21,6 +21,7 @@ import Navbar from './components/Navbar'
 import Copyright from './components/Copyright'
 import useLockStore from '@/store/modules/lock'
 import Redirect from '@/views/redirect'
+import NotFound from '@/views/error/404'
 import Logo from './components/Sidebar/Logo'
 import SystemLoading, { PageReady } from '@/components/SystemLoading'
 
@@ -43,6 +44,17 @@ export default function Layout() {
   const showSidebar =
     settings.navType !== 3 && (settings.navType !== 2 || !!activeRoot?.children?.length)
   const sidebarRoutes = settings.navType === 2 ? activeRoot?.children : undefined
+  useEffect(() => {
+    if (!showSidebar || !app.sidebarOpened) return
+    function closeMobileMenu(event: KeyboardEvent) {
+      if (event.key === 'Escape' && window.matchMedia('(max-width: 991px)').matches) {
+        useAppStore.getState().setSidebarOpened(false)
+        document.querySelector<HTMLButtonElement>('.layout-hamburger')?.focus()
+      }
+    }
+    window.addEventListener('keydown', closeMobileMenu)
+    return () => window.removeEventListener('keydown', closeMobileMenu)
+  }, [showSidebar, app.sidebarOpened])
   useEffect(() => {
     if (route && title)
       useTagsViewStore.getState().addView({
@@ -119,6 +131,12 @@ export default function Layout() {
         />
       )
   }
+  if (!route)
+    return (
+      <PageReady>
+        <NotFound />
+      </PageReady>
+    )
   return (
     <AntLayout
       className={`app-layout${settings.tagsView ? ' has-tags-view' : ''}${settings.fixedHeader ? ' has-fixed-header' : ''}`}
@@ -132,8 +150,8 @@ export default function Layout() {
       )}
       {showSidebar && (
         <AntLayout.Sider
-          theme={settings.sideTheme}
-          width={200}
+          theme={settings.dark ? 'dark' : settings.sideTheme}
+          width="clamp(220px, 16vw, 248px)"
           collapsedWidth={54}
           collapsed={!app.sidebarOpened}
           breakpoint="lg"
@@ -160,9 +178,7 @@ export default function Layout() {
           />
           {settings.tagsView && <TagsView />}
         </div>
-        <AntLayout.Content
-          className={`layout-content${/^\/tool\/gen(?:$|-edit\/)/.test(location.pathname) || location.pathname === '/system/user' ? ' layout-content-flush' : ''}`}
-        >
+        <AntLayout.Content className="layout-content">
           {user.passwordWarning && (
             <Alert
               closable

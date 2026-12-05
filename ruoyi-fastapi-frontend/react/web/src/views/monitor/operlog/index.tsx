@@ -1,3 +1,4 @@
+import ManagementList from '@/components/ManagementList'
 import type { OperLog, OperLogPageQuery } from '@/types/api/monitor/log.types'
 import type { Dayjs } from 'dayjs'
 import type { PageQuery } from '@/types/api/contracts'
@@ -93,7 +94,7 @@ export default function Operlog() {
     title,
     dataIndex,
     ellipsis: true,
-    width: dataIndex === 'operTime' ? 180 : undefined,
+    width: dataIndex === 'operTime' ? 208 : undefined,
     sorter: ['operTime', 'costTime'].includes(dataIndex),
     sortOrder:
       query.orderByColumn === dataIndex
@@ -140,126 +141,131 @@ export default function Operlog() {
     ),
   })
   return (
-    <div className="app-container">
-      {showSearch && (
-        <Form
-          form={form}
-          layout="inline"
-          className="search-form"
-          onFinish={search}
-        >
-          {[
-            ['operIp', t('monitor:operationAddress')],
-            ['title', t('monitor:systemModule')],
-            ['operName', t('monitor:log.operator')],
-          ].map(([name, label]) => (
+    <ManagementList
+      filters={
+        showSearch && (
+          <Form
+            form={form}
+            layout="inline"
+            className="search-form"
+            onFinish={search}
+          >
+            {[
+              ['operIp', t('monitor:operationAddress')],
+              ['title', t('monitor:systemModule')],
+              ['operName', t('monitor:log.operator')],
+            ].map(([name, label]) => (
+              <Form.Item
+                key={name}
+                name={name}
+                label={label}
+              >
+                <Input
+                  placeholder={t('monitor:enterValue', { label })}
+                  allowClear
+                />
+              </Form.Item>
+            ))}
             <Form.Item
-              key={name}
-              name={name}
-              label={label}
+              label={t('common:type')}
+              name="businessType"
             >
-              <Input
-                placeholder={t('monitor:enterValue', { label })}
+              <Select
+                style={{ width: 240 }}
+                placeholder={t('monitor:log.operationType')}
                 allowClear
+                options={sys_oper_type}
               />
             </Form.Item>
-          ))}
-          <Form.Item
-            label={t('common:type')}
-            name="businessType"
-          >
-            <Select
-              style={{ width: 240 }}
-              placeholder={t('monitor:log.operationType')}
-              allowClear
-              options={sys_oper_type}
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('common:status')}
-            name="status"
-          >
-            <Select
-              style={{ width: 240 }}
-              placeholder={t('monitor:operationStatus')}
-              allowClear
-              options={sys_common_status}
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('monitor:log.operationTime')}
-            name="dateRange"
-          >
-            <DatePicker.RangePicker
-              style={{ width: 308 }}
-              placeholder={[t('common:startDate'), t('common:endDate')]}
-              aria-label={t('monitor:dateRangeValue', { arg0: getDisplayTimezone() })}
-            />
-          </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button
-                icon={<SearchOutlined />}
-                type="primary"
-                htmlType="submit"
-              >
-                {t('common:search')}
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={() => {
-                  form.resetFields()
-                  search({})
-                }}
-              >
-                {t('common:reset')}
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      )}
-      <div className="table-toolbar">
-        <HasPermi value={['monitor:operlog:remove']}>
-          <Button
-            icon={<DeleteOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--danger"
-            type="default"
-            disabled={!ids.length}
-            onClick={() => remove(false)}
-          >
-            {t('common:delete')}
-          </Button>
-          <Button
-            icon={<DeleteOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--danger"
-            type="default"
-            onClick={() => remove(true)}
-          >
-            {t('common:clear')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['monitor:operlog:export']}>
-          <Button
-            icon={<DownloadOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--warning"
-            type="default"
-            onClick={() =>
-              download(
-                '/monitor/operlog/export',
-                query,
-                `${t('common:exportFiles.operations')}_${Date.now()}.xlsx`
-              ).catch(() => {})
-            }
-          >
-            {t('common:export')}
-          </Button>
-        </HasPermi>
-        <RightToolbar
-          showSearch={showSearch}
-          onShowSearch={setShowSearch}
-          onQuery={getList}
-        />
-      </div>
+            <Form.Item
+              label={t('common:status')}
+              name="status"
+            >
+              <Select
+                style={{ width: 240 }}
+                placeholder={t('monitor:operationStatus')}
+                allowClear
+                options={sys_common_status}
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('monitor:log.operationTime')}
+              name="dateRange"
+            >
+              <DatePicker.RangePicker
+                style={{ width: 308 }}
+                placeholder={[t('common:startDate'), t('common:endDate')]}
+                aria-label={t('monitor:dateRangeValue', { arg0: getDisplayTimezone() })}
+              />
+            </Form.Item>
+            <Form.Item>
+              <Space>
+                <Button
+                  icon={<SearchOutlined />}
+                  type="primary"
+                  htmlType="submit"
+                >
+                  {t('common:search')}
+                </Button>
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={() => {
+                    form.resetFields()
+                    search({})
+                  }}
+                >
+                  {t('common:reset')}
+                </Button>
+              </Space>
+            </Form.Item>
+          </Form>
+        )
+      }
+      actions={
+        <>
+          <HasPermi value={['monitor:operlog:remove']}>
+            <Button
+              icon={<DeleteOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--danger"
+              type="default"
+              disabled={!ids.length}
+              onClick={() => remove(false)}
+            >
+              {t('common:delete')}
+            </Button>
+            <Button
+              icon={<DeleteOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--danger"
+              type="default"
+              onClick={() => remove(true)}
+            >
+              {t('common:clear')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['monitor:operlog:export']}>
+            <Button
+              icon={<DownloadOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--warning"
+              type="default"
+              onClick={() =>
+                download(
+                  '/monitor/operlog/export',
+                  query,
+                  `${t('common:exportFiles.operations')}_${Date.now()}.xlsx`
+                ).catch(() => {})
+              }
+            >
+              {t('common:export')}
+            </Button>
+          </HasPermi>
+          <RightToolbar
+            showSearch={showSearch}
+            onShowSearch={setShowSearch}
+            onQuery={getList}
+          />
+        </>
+      }
+    >
       <Table
         rowKey="operId"
         dataSource={rows}
@@ -292,6 +298,6 @@ export default function Operlog() {
         row={detail || {}}
         onClose={() => setDetail(null)}
       />
-    </div>
+    </ManagementList>
   )
 }

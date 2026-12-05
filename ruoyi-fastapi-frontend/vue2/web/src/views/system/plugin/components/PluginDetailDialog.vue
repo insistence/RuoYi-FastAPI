@@ -242,7 +242,6 @@
       <el-tab-pane :label="$t('system:menu.menu')">
         <el-table
           :data="frontendMenus"
-          size="small"
           border
           :empty-text="$t('pluginAdmin:messages.noMenuDeclarations')"
         >
@@ -289,7 +288,6 @@
       <el-tab-pane :label="$t('system:permission.title')">
         <el-table
           :data="detail.permissions || []"
-          size="small"
           border
           :empty-text="$t('pluginAdmin:messages.noPermissionDeclarations')"
         >
@@ -320,7 +318,6 @@
       <el-tab-pane :label="$t('pluginAdmin:messages.configuration')">
         <el-table
           :data="detail.config || []"
-          size="small"
           border
           :empty-text="$t('pluginAdmin:messages.noConfigurationDeclarations')"
         >
@@ -394,7 +391,6 @@
         </div>
         <el-table
           :data="detailDependencyRows"
-          size="small"
           border
           :empty-text="$t('pluginAdmin:messages.noRuntimeDependencyDeclarations')"
         >
@@ -437,7 +433,6 @@
         <div class="detail-section-title">{{ $t('pluginAdmin:messages.databaseScripts') }}</div>
         <el-table
           :data="detailScriptRows"
-          size="small"
           border
           :empty-text="$t('pluginAdmin:messages.noDatabaseScriptDeclarations')"
         >
@@ -481,7 +476,6 @@
         <el-table
           v-loading="migrationLoading"
           :data="migrationHistory"
-          size="small"
           border
           :empty-text="$t('pluginAdmin:messages.noMigrationHistory')"
         >
@@ -593,7 +587,6 @@
         <div class="detail-section-title">{{ $t('pluginAdmin:dependencyTitle') }}</div>
         <el-table
           :data="detail.pluginDependencies || []"
-          size="small"
           border
           :empty-text="$t('pluginAdmin:messages.noPluginDependencies')"
         >
@@ -621,7 +614,6 @@
         <div class="detail-section-title">{{ $t('pluginAdmin:messages.scheduledTasks') }}</div>
         <el-table
           :data="backendJobs"
-          size="small"
           border
           :empty-text="$t('pluginAdmin:messages.noScheduledTaskDeclarations')"
         >
@@ -883,7 +875,7 @@ function canMarkMigrationFailed(row: PluginMigrationEntry) {
 .detail-row-actions {
   display: flex;
   justify-content: center;
-  gap: 4px;
+  gap: var(--ui-action-gap);
 }
 
 .release-identity {

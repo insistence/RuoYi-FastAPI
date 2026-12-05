@@ -130,7 +130,6 @@
               <el-tag
                 v-for="claim in (scope.row.allowedClaims || []).slice(0, 3)"
                 :key="claim"
-                size="small"
                 effect="plain"
                 >{{ claimLabel(claim) }}</el-tag
               >
@@ -176,6 +175,7 @@
             <div class="table-actions">
               <el-button
                 type="text"
+                data-action-tone="success"
                 icon="el-icon-edit"
                 v-hasPermi="['system:oauthResource:edit']"
                 @click="handleUpdate(scope.row)"

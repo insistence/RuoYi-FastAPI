@@ -94,7 +94,8 @@ export const constantRoutes: AppRouteRecord[] = [
     children: [
       {
         path: '/index',
-        component: () => import('@/views/dashboard/index.vue'),
+        component: () => import('@/views/dashboard/home.vue'),
+        props: (route) => ({ analytics: route.query.view === 'analytics' }),
         name: 'Index',
         meta: { title: '首页', titleKey: 'layout:routes.home', icon: 'dashboard', affix: true },
       },

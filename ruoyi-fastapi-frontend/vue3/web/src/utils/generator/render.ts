@@ -43,9 +43,9 @@ const componentChild: Record<string, Record<string, ChildRenderer>> = {
       return conf.optionType === 'button'
         ? (conf.options ?? []).map((item) =>
             h(
-              resolveComponent('el-checkbox-button'),
+              resolveComponent('el-radio-button'),
               {
-                label: item.value,
+                value: item.value,
               },
               () => item.label
             )
@@ -54,7 +54,7 @@ const componentChild: Record<string, Record<string, ChildRenderer>> = {
             h(
               resolveComponent('el-radio'),
               {
-                label: item.value,
+                value: item.value,
                 border: conf.border,
               },
               () => item.label
@@ -69,7 +69,7 @@ const componentChild: Record<string, Record<string, ChildRenderer>> = {
             h(
               resolveComponent('el-checkbox-button'),
               {
-                label: item.value,
+                value: item.value,
               },
               () => item.label
             )
@@ -78,7 +78,7 @@ const componentChild: Record<string, Record<string, ChildRenderer>> = {
             h(
               resolveComponent('el-checkbox'),
               {
-                label: item.value,
+                value: item.value,
                 border: conf.border,
               },
               () => item.label

@@ -1,21 +1,8 @@
-// 处理主题样式
+import { applyGlassAccent } from '@/utils/glassTheme'
+
 export function handleThemeStyle(theme: string) {
-  const isDark =
-    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
-  const primary = isDark ? softenPrimaryForDark(theme) : theme
-  document.documentElement.style.setProperty('--el-color-primary', primary)
-  for (let i = 1; i <= 9; i++) {
-    document.documentElement.style.setProperty(
-      `--el-color-primary-light-${i}`,
-      `${getLightColor(primary, i / 10)}`
-    )
-  }
-  for (let i = 1; i <= 9; i++) {
-    document.documentElement.style.setProperty(
-      `--el-color-primary-dark-${i}`,
-      `${getDarkColor(primary, i / 10)}`
-    )
-  }
+  if (typeof document === 'undefined') return
+  applyGlassAccent(theme, document.documentElement.classList.contains('dark'))
 }
 
 /** 混合两种十六进制颜色 */
@@ -28,7 +15,7 @@ export function mixHexColors(fg: string, bg: string, t: number) {
 
 /** 暗色模式下柔化主题色 */
 export function softenPrimaryForDark(theme: string) {
-  return mixHexColors(theme, '#2d3036', 0.34)
+  return mixHexColors(theme, '#ffffff', 0.36)
 }
 
 // hex颜色转rgb颜色

@@ -1,148 +1,141 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :validate-on-rule-change="false"
-      :model="queryParams"
-      ref="queryForm"
-      size="small"
-      :inline="true"
-      v-show="showSearch"
-      label-width="68px"
-    >
-      <el-form-item
-        :label="$t('monitor:job.name')"
-        prop="jobName"
+  <management-list>
+    <template #filters>
+      <el-form
+        :validate-on-rule-change="false"
+        :model="queryParams"
+        ref="queryForm"
+        :inline="true"
+        v-show="showSearch"
+        label-width="68px"
       >
-        <el-input
-          v-model="queryParams.jobName"
-          :placeholder="$t('monitor:job.namePlaceholder')"
-          clearable
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('monitor:job.groupName')"
-        prop="jobGroup"
-      >
-        <el-input
-          v-model="queryParams.jobGroup"
-          :placeholder="$t('monitor:interface.enterATaskGroupName')"
-          clearable
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('monitor:messages.taskStatus')"
-        prop="status"
-      >
-        <el-select
-          v-model="queryParams.status"
-          :placeholder="$t('monitor:messages.selectTaskStatus')"
-          clearable
+        <el-form-item
+          :label="$t('monitor:job.name')"
+          prop="jobName"
         >
-          <el-option
-            v-for="dict in dict.type.sys_job_status"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.jobName"
+            :placeholder="$t('monitor:job.namePlaceholder')"
+            clearable
+            @keyup.enter.native="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="el-icon-search"
-          size="mini"
-          @click="handleQuery"
-          >{{ $t('common:search') }}</el-button
+        </el-form-item>
+        <el-form-item
+          :label="$t('monitor:job.groupName')"
+          prop="jobGroup"
         >
-        <el-button
-          icon="el-icon-refresh"
-          size="mini"
-          @click="resetQuery"
-          >{{ $t('common:reset') }}</el-button
+          <el-input
+            v-model="queryParams.jobGroup"
+            :placeholder="$t('monitor:interface.enterATaskGroupName')"
+            clearable
+            @keyup.enter.native="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('monitor:messages.taskStatus')"
+          prop="status"
         >
-      </el-form-item>
-    </el-form>
-
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="el-icon-plus"
-          size="mini"
-          @click="handleAdd"
-          v-hasPermi="['monitor:job:add']"
-          >{{ $t('common:add') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="success"
-          plain
-          icon="el-icon-edit"
-          size="mini"
-          :disabled="single"
-          @click="handleUpdate"
-          v-hasPermi="['monitor:job:edit']"
-          >{{ $t('common:edit') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="el-icon-delete"
-          size="mini"
-          :disabled="multiple"
-          @click="handleDelete"
-          v-hasPermi="['monitor:job:remove']"
-          >{{ $t('common:delete') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="el-icon-download"
-          size="mini"
-          @click="handleExport"
-          v-hasPermi="['monitor:job:export']"
-          >{{ $t('common:export') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="info"
-          plain
-          icon="el-icon-s-operation"
-          size="mini"
-          @click="handleJobLog"
-          v-hasPermi="['monitor:job:query']"
-          >{{ $t('monitor:messages.logs') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="info"
-          plain
-          icon="el-icon-tickets"
-          size="mini"
-          @click="handleRuntime('executions')"
-          v-hasPermi="['monitor:job:query']"
-          >{{ $t('monitor:messages.executionHistory') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        :showSearch.sync="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
-
+          <el-select
+            v-model="queryParams.status"
+            :placeholder="$t('monitor:messages.selectTaskStatus')"
+            clearable
+          >
+            <el-option
+              v-for="dict in dict.type.sys_job_status"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            type="primary"
+            icon="el-icon-search"
+            @click="handleQuery"
+            >{{ $t('common:search') }}</el-button
+          >
+          <el-button
+            icon="el-icon-refresh"
+            @click="resetQuery"
+            >{{ $t('common:reset') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            plain
+            icon="el-icon-plus"
+            @click="handleAdd"
+            v-hasPermi="['monitor:job:add']"
+            >{{ $t('common:add') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="success"
+            plain
+            icon="el-icon-edit"
+            :disabled="single"
+            @click="handleUpdate"
+            v-hasPermi="['monitor:job:edit']"
+            >{{ $t('common:edit') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="el-icon-delete"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['monitor:job:remove']"
+            >{{ $t('common:delete') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="el-icon-download"
+            @click="handleExport"
+            v-hasPermi="['monitor:job:export']"
+            >{{ $t('common:export') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="info"
+            plain
+            icon="el-icon-s-operation"
+            @click="handleJobLog"
+            v-hasPermi="['monitor:job:query']"
+            >{{ $t('monitor:messages.logs') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="info"
+            plain
+            icon="el-icon-tickets"
+            @click="handleRuntime('executions')"
+            v-hasPermi="['monitor:job:query']"
+            >{{ $t('monitor:messages.executionHistory') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          :showSearch.sync="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
     <el-table
       v-loading="loading"
       :data="jobList"
@@ -225,7 +218,6 @@
         <template #default="scope">
           <el-button
             v-if="canQueryRuntime"
-            size="mini"
             type="text"
             @click="handleRuntime('sync', scope.row)"
           >
@@ -233,7 +225,6 @@
           </el-button>
           <el-tag
             v-else
-            size="small"
             :type="(syncStates[scope.row.syncStatus] || syncStates.pending).type"
           >
             {{ (syncStates[scope.row.syncStatus] || syncStates.pending).label }}
@@ -249,28 +240,26 @@
       >
         <template #default="scope">
           <el-button
-            size="mini"
             type="text"
+            data-action-tone="success"
             icon="el-icon-edit"
             @click="handleUpdate(scope.row)"
             v-hasPermi="['monitor:job:edit']"
             >{{ $t('common:edit') }}</el-button
           >
           <el-button
-            size="mini"
             type="text"
+            data-action-tone="danger"
             icon="el-icon-delete"
             @click="handleDelete(scope.row)"
             v-hasPermi="['monitor:job:remove']"
             >{{ $t('common:delete') }}</el-button
           >
           <el-dropdown
-            size="mini"
             @command="handleCommand($event, scope.row)"
             v-hasPermi="['monitor:job:changeStatus', 'monitor:job:query']"
           >
             <el-button
-              size="mini"
               type="text"
               icon="el-icon-d-arrow-right"
               >{{ $t('common:more') }}</el-button
@@ -306,7 +295,6 @@
         </template>
       </el-table-column>
     </el-table>
-
     <pagination
       v-show="total > 0"
       :total="total"
@@ -314,314 +302,310 @@
       :limit.sync="queryParams.pageSize"
       @pagination="getList"
     />
-
-    <!-- 添加或修改定时任务对话框 -->
-    <el-dialog
-      :title="$t(titleKey)"
-      :visible.sync="open"
-      width="800px"
-      append-to-body
-    >
-      <el-form
-        :validate-on-rule-change="false"
-        ref="form"
-        :model="form"
-        :rules="rules"
-        label-width="120px"
+    <template #dialogs>
+      <el-dialog
+        :title="$t(titleKey)"
+        :visible.sync="open"
+        width="800px"
+        append-to-body
       >
-        <el-row>
-          <el-col :span="24">
-            <el-form-item
-              :label="$t('monitor:job.name')"
-              prop="jobName"
-            >
-              <el-input
-                v-model="form.jobName"
-                :placeholder="$t('monitor:job.namePlaceholder')"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="$t('monitor:job.group')"
-              prop="jobGroup"
-            >
-              <el-input
-                v-model="form.jobGroup"
-                :placeholder="$t('monitor:messages.enterBusinessGroup')"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item prop="jobExecutor">
-              <span slot="label">
-                {{ $t('monitor:job.executor') }}
-                <el-tooltip placement="top">
-                  <div slot="content">
-                    {{ $t('monitor:messages.thisOptionHasNoEffectForAsynchronousFunctions') }}
-                  </div>
-                  <i class="el-icon-question"></i>
-                </el-tooltip>
-              </span>
-              <el-select
-                v-model="form.jobExecutor"
-                :placeholder="$t('monitor:messages.selectTaskExecutor')"
+        <el-form
+          :validate-on-rule-change="false"
+          ref="form"
+          :model="form"
+          :rules="rules"
+          label-width="120px"
+        >
+          <el-row>
+            <el-col :span="24">
+              <el-form-item
+                :label="$t('monitor:job.name')"
+                prop="jobName"
               >
-                <el-option
-                  v-for="dict in dict.type.sys_job_executor"
-                  :key="dict.value"
-                  :label="dict.label"
-                  :value="dict.value"
-                ></el-option>
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="$t('monitor:job.store')"
-              prop="jobStore"
-            >
-              <el-select
-                v-model="form.jobStore"
-                :placeholder="$t('monitor:messages.selectJobStore')"
-              >
-                <el-option
-                  v-for="dict in dict.type.sys_job_store"
-                  :key="dict.value"
-                  :label="dict.label"
-                  :value="dict.value"
-                ></el-option>
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="$t('monitor:job.timezone')"
-              prop="timeZone"
-            >
-              <el-select
-                v-model="form.timeZone"
-                filterable
-                allow-create
-                :placeholder="$t('monitor:messages.selectAnIANATimeZone')"
-              >
-                <el-option
-                  v-for="zone in timeZoneOptions"
-                  :key="zone"
-                  :label="zone"
-                  :value="zone"
+                <el-input
+                  v-model="form.jobName"
+                  :placeholder="$t('monitor:job.namePlaceholder')"
                 />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item prop="invokeTarget">
-              <span slot="label">
-                {{ $t('monitor:messages.callMethod') }}
-                <el-tooltip placement="top">
-                  <div slot="content">
-                    {{ $t('monitor:messages.exampleModuleTaskSchedulerTestJob') }}
-                  </div>
-                  <i class="el-icon-question"></i>
-                </el-tooltip>
-              </span>
-              <el-input
-                v-model="form.invokeTarget"
-                :placeholder="$t('monitor:messages.enterCallTarget')"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item
-              :label="$t('monitor:job.args')"
-              prop="jobArgs"
-            >
-              <json-editor
-                v-model="form.jobArgs"
-                :label="$t('monitor:job.args')"
-                value-type="array"
-                :validate="validateArgs"
-              />
-              <div class="form-help">
-                {{ $t('monitor:interface.useAJSONArrayEnterWhenNoArgumentsAreNeeded') }}
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item
-              :label="$t('monitor:job.kwargs')"
-              prop="jobKwargs"
-            >
-              <json-editor
-                v-model="form.jobKwargs"
-                :label="$t('monitor:job.kwargs')"
-                value-type="object"
-                :validate="validateKwargs"
-              />
-              <div class="form-help">
-                {{ $t('monitor:interface.useAJSONObjectEnterWhenNoArgumentsAreNeeded') }}
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item
-              :label="$t('monitor:messages.cronExpression')"
-              prop="cronExpression"
-            >
-              <el-input
-                v-model="form.cronExpression"
-                :placeholder="$t('monitor:messages.enterCronExpression')"
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="$t('monitor:job.group')"
+                prop="jobGroup"
               >
-                <template slot="append">
-                  <el-button
-                    type="primary"
-                    @click="handleShowCron"
-                  >
-                    {{ $t('monitor:messages.generateExpression') }}
-                    <i class="el-icon-time el-icon--right"></i>
-                  </el-button>
-                </template>
-              </el-input>
-            </el-form-item>
-          </el-col>
-          <el-col
-            :span="24"
-            v-if="form.jobId !== undefined"
-          >
-            <el-form-item :label="$t('common:status')">
-              <el-radio-group v-model="form.status">
-                <el-radio
-                  v-for="dict in dict.type.sys_job_status"
-                  :key="dict.value"
-                  :label="dict.value"
-                  >{{ dict.label }}</el-radio
+                <el-input
+                  v-model="form.jobGroup"
+                  :placeholder="$t('monitor:messages.enterBusinessGroup')"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item prop="jobExecutor">
+                <span slot="label">
+                  {{ $t('monitor:job.executor') }}
+                  <el-tooltip placement="top">
+                    <div slot="content">
+                      {{ $t('monitor:messages.thisOptionHasNoEffectForAsynchronousFunctions') }}
+                    </div>
+                    <i class="el-icon-question"></i>
+                  </el-tooltip>
+                </span>
+                <el-select
+                  v-model="form.jobExecutor"
+                  :placeholder="$t('monitor:messages.selectTaskExecutor')"
                 >
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item
-              :label="$t('monitor:messages.allowedDelay')"
-              prop="misfireGraceTime"
-            >
-              <el-input-number
-                v-if="!unlimitedDelay"
-                v-model="form.misfireGraceTime"
-                :min="1"
-                :max="2147483647"
-                :precision="0"
-                controls-position="right"
-                :aria-label="$t('monitor:messages.allowedDelayInSeconds')"
-              />
-              <span
-                v-if="!unlimitedDelay"
-                class="field-unit"
-                >{{ $t('common:seconds') }}</span
+                  <el-option
+                    v-for="dict in dict.type.sys_job_executor"
+                    :key="dict.value"
+                    :label="dict.label"
+                    :value="dict.value"
+                  ></el-option>
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="$t('monitor:job.store')"
+                prop="jobStore"
               >
-              <el-checkbox v-model="unlimitedDelay">{{
-                $t('monitor:messages.unlimitedDelay')
-              }}</el-checkbox>
-              <div class="form-help">
-                {{
-                  $t(
-                    'monitor:interface.runsBeyondTheAllowedDelayAreSkippedUnlimitedDelayAllowsOverdueRunsToExecute'
-                  )
-                }}
-              </div>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="$t('monitor:messages.missedRuns')"
-              prop="coalesce"
-            >
-              <el-radio-group
-                v-model="form.coalesce"
-                size="small"
+                <el-select
+                  v-model="form.jobStore"
+                  :placeholder="$t('monitor:messages.selectJobStore')"
+                >
+                  <el-option
+                    v-for="dict in dict.type.sys_job_store"
+                    :key="dict.value"
+                    :label="dict.label"
+                    :value="dict.value"
+                  ></el-option>
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="$t('monitor:job.timezone')"
+                prop="timeZone"
               >
-                <el-radio-button :label="false">{{
-                  $t('monitor:messages.runEachOccurrence')
-                }}</el-radio-button>
-                <el-radio-button :label="true">{{
-                  $t('monitor:expression.latestOnly')
-                }}</el-radio-button>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="$t('monitor:messages.maximumConcurrency')"
-              prop="maxInstances"
+                <el-select
+                  v-model="form.timeZone"
+                  filterable
+                  allow-create
+                  :placeholder="$t('monitor:messages.selectAnIANATimeZone')"
+                >
+                  <el-option
+                    v-for="zone in timeZoneOptions"
+                    :key="zone"
+                    :label="zone"
+                    :value="zone"
+                  />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="24">
+              <el-form-item prop="invokeTarget">
+                <span slot="label">
+                  {{ $t('monitor:messages.callMethod') }}
+                  <el-tooltip placement="top">
+                    <div slot="content">
+                      {{ $t('monitor:messages.exampleModuleTaskSchedulerTestJob') }}
+                    </div>
+                    <i class="el-icon-question"></i>
+                  </el-tooltip>
+                </span>
+                <el-input
+                  v-model="form.invokeTarget"
+                  :placeholder="$t('monitor:messages.enterCallTarget')"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="24">
+              <el-form-item
+                :label="$t('monitor:job.args')"
+                prop="jobArgs"
+              >
+                <json-editor
+                  v-model="form.jobArgs"
+                  :label="$t('monitor:job.args')"
+                  value-type="array"
+                  :validate="validateArgs"
+                />
+                <div class="form-help">
+                  {{ $t('monitor:interface.useAJSONArrayEnterWhenNoArgumentsAreNeeded') }}
+                </div>
+              </el-form-item>
+            </el-col>
+            <el-col :span="24">
+              <el-form-item
+                :label="$t('monitor:job.kwargs')"
+                prop="jobKwargs"
+              >
+                <json-editor
+                  v-model="form.jobKwargs"
+                  :label="$t('monitor:job.kwargs')"
+                  value-type="object"
+                  :validate="validateKwargs"
+                />
+                <div class="form-help">
+                  {{ $t('monitor:interface.useAJSONObjectEnterWhenNoArgumentsAreNeeded') }}
+                </div>
+              </el-form-item>
+            </el-col>
+            <el-col :span="24">
+              <el-form-item
+                :label="$t('monitor:messages.cronExpression')"
+                prop="cronExpression"
+              >
+                <el-input
+                  v-model="form.cronExpression"
+                  :placeholder="$t('monitor:messages.enterCronExpression')"
+                >
+                  <template slot="append">
+                    <el-button
+                      type="primary"
+                      @click="handleShowCron"
+                    >
+                      {{ $t('monitor:messages.generateExpression') }}
+                      <i class="el-icon-time el-icon--right"></i>
+                    </el-button>
+                  </template>
+                </el-input>
+              </el-form-item>
+            </el-col>
+            <el-col
+              :span="24"
+              v-if="form.jobId !== undefined"
             >
-              <el-input-number
-                v-model="form.maxInstances"
-                :min="1"
-                :max="2147483647"
-                :precision="0"
-                controls-position="right"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item>
-              <div class="form-help">
-                {{
-                  $t(
-                    'monitor:interface.backlogProcessingRespectsTheAllowedDelayScheduledAndManualRunsShareTheConcurrencyLimit'
-                  )
-                }}
-              </div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <div
-        slot="footer"
-        class="dialog-footer"
+              <el-form-item :label="$t('common:status')">
+                <el-radio-group v-model="form.status">
+                  <el-radio
+                    v-for="dict in dict.type.sys_job_status"
+                    :key="dict.value"
+                    :label="dict.value"
+                    >{{ dict.label }}</el-radio
+                  >
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
+            <el-col :span="24">
+              <el-form-item
+                :label="$t('monitor:messages.allowedDelay')"
+                prop="misfireGraceTime"
+              >
+                <el-input-number
+                  v-if="!unlimitedDelay"
+                  v-model="form.misfireGraceTime"
+                  :min="1"
+                  :max="2147483647"
+                  :precision="0"
+                  controls-position="right"
+                  :aria-label="$t('monitor:messages.allowedDelayInSeconds')"
+                />
+                <span
+                  v-if="!unlimitedDelay"
+                  class="field-unit"
+                  >{{ $t('common:seconds') }}</span
+                >
+                <el-checkbox v-model="unlimitedDelay">{{
+                  $t('monitor:messages.unlimitedDelay')
+                }}</el-checkbox>
+                <div class="form-help">
+                  {{
+                    $t(
+                      'monitor:interface.runsBeyondTheAllowedDelayAreSkippedUnlimitedDelayAllowsOverdueRunsToExecute'
+                    )
+                  }}
+                </div>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="$t('monitor:messages.missedRuns')"
+                prop="coalesce"
+              >
+                <el-radio-group
+                  v-model="form.coalesce"
+                >
+                  <el-radio-button :label="false">{{
+                    $t('monitor:messages.runEachOccurrence')
+                  }}</el-radio-button>
+                  <el-radio-button :label="true">{{
+                    $t('monitor:expression.latestOnly')
+                  }}</el-radio-button>
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="$t('monitor:messages.maximumConcurrency')"
+                prop="maxInstances"
+              >
+                <el-input-number
+                  v-model="form.maxInstances"
+                  :min="1"
+                  :max="2147483647"
+                  :precision="0"
+                  controls-position="right"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="24">
+              <el-form-item>
+                <div class="form-help">
+                  {{
+                    $t(
+                      'monitor:interface.backlogProcessingRespectsTheAllowedDelayScheduledAndManualRunsShareTheConcurrencyLimit'
+                    )
+                  }}
+                </div>
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </el-form>
+        <div
+          slot="footer"
+          class="dialog-footer"
+        >
+          <el-button
+            type="primary"
+            :loading="submitting"
+            @click="submitForm"
+            >{{ $t('common:confirm') }}</el-button
+          >
+          <el-button
+            :disabled="submitting"
+            @click="cancel"
+            >{{ $t('common:cancel') }}</el-button
+          >
+        </div>
+      </el-dialog>
+      <el-dialog
+        :title="$t('monitor:messages.cronExpressionGenerator')"
+        :visible.sync="openCron"
+        append-to-body
+        destroy-on-close
+        class="scrollbar"
       >
-        <el-button
-          type="primary"
-          :loading="submitting"
-          @click="submitForm"
-          >{{ $t('common:confirm') }}</el-button
-        >
-        <el-button
-          :disabled="submitting"
-          @click="cancel"
-          >{{ $t('common:cancel') }}</el-button
-        >
-      </div>
-    </el-dialog>
-
-    <el-dialog
-      :title="$t('monitor:messages.cronExpressionGenerator')"
-      :visible.sync="openCron"
-      append-to-body
-      destroy-on-close
-      class="scrollbar"
-    >
-      <crontab
-        @hide="openCron = false"
-        @fill="crontabFill"
-        :expression="expression"
-        :time-zone="form.timeZone || $store.state.user.appTimezone"
-      ></crontab>
-    </el-dialog>
-
-    <!-- 任务详细 -->
-    <job-detail
-      :visible.sync="openView"
-      :row="detail"
-      type="job"
-    />
-    <job-runtime
-      :visible.sync="runtimeOpen"
-      :initial-tab="runtimeContext.tab"
-      :job-id="runtimeContext.jobId ?? undefined"
-      :execution-id="runtimeContext.executionId"
-      @sync-updated="getList"
-    />
-  </div>
+        <crontab
+          @hide="openCron = false"
+          @fill="crontabFill"
+          :expression="expression"
+          :time-zone="form.timeZone || $store.state.user.appTimezone"
+        ></crontab>
+      </el-dialog>
+      <job-detail
+        :visible.sync="openView"
+        :row="detail"
+        type="job"
+      />
+      <job-runtime
+        :visible.sync="runtimeOpen"
+        :initial-tab="runtimeContext.tab"
+        :job-id="runtimeContext.jobId ?? undefined"
+        :execution-id="runtimeContext.executionId"
+        @sync-updated="getList"
+      />
+    </template>
+  </management-list>
 </template>
 
 <script lang="ts">
@@ -704,7 +688,7 @@ export default defineComponent({
       // 定时任务表格数据
       jobList: [] as Omit<Job, 'jobArgs' | 'jobKwargs'>[],
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'monitor:messages.addTask',
       // 是否显示弹出层
       open: false,
       // 是否显示详细弹出层

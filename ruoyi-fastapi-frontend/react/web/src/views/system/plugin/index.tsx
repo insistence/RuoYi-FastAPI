@@ -1,3 +1,4 @@
+import ManagementList from '@/components/ManagementList'
 import type { JsonValue, PageQuery, RowsResponse } from '@/types/api/contracts'
 import type { Plugin as PluginRow, PluginPageQuery } from '@/types/api/system/plugin.types'
 import type {
@@ -655,135 +656,142 @@ export default function Plugin() {
     },
   ]
   return (
-    <div className="app-container plugin-management">
-      <Form
-        form={form}
-        layout="inline"
-        className="search-form plugin-query-form"
-        colon={false}
-        labelCol={{ flex: '68px' }}
-        style={{ display: showSearch ? undefined : 'none' }}
-        onFinish={(values) => {
-          setQuery({ ...values, pageNum: 1, pageSize: query.pageSize })
-          setSelected([])
-        }}
-      >
-        <Form.Item
-          name="pluginId"
-          label={t('pluginAdmin:id')}
+    <ManagementList
+      className="plugin-management"
+      filters={
+        <Form
+          form={form}
+          layout="inline"
+          className="search-form plugin-query-form"
+          colon={false}
+          labelCol={{ flex: '68px' }}
+          style={{ display: showSearch ? undefined : 'none' }}
+          onFinish={(values) => {
+            setQuery({ ...values, pageNum: 1, pageSize: query.pageSize })
+            setSelected([])
+          }}
         >
-          <Input
-            style={{ width: 220 }}
-            placeholder={t('pluginAdmin:shared.enterAPluginId')}
-            allowClear
-          />
-        </Form.Item>
-        <Form.Item
-          name="pluginName"
-          label={t('pluginAdmin:name')}
-        >
-          <Input
-            style={{ width: 220 }}
-            placeholder={t('pluginAdmin:list.enterAPluginName')}
-            allowClear
-          />
-        </Form.Item>
-        <Form.Item
-          name="enabled"
-          label={t('pluginAdmin:enableSettings')}
-        >
-          <Select
-            style={{ width: 220 }}
-            placeholder={t('pluginAdmin:enableSettings')}
-            allowClear
-            options={[
-              { label: t('common:enable'), value: '0' },
-              { label: t('common:disable'), value: '1' },
-            ]}
-          />
-        </Form.Item>
-        <Form.Item
-          name="status"
-          label={t('pluginAdmin:status')}
-        >
-          <Select
-            style={{ width: 220 }}
-            placeholder={t('pluginAdmin:status')}
-            allowClear
-            options={pluginStatusOptions}
-          />
-        </Form.Item>
-        <Form.Item>
-          <Space>
-            <Button
-              icon={<SearchOutlined />}
-              type="primary"
-              htmlType="submit"
-            >
-              {t('common:search')}
-            </Button>
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={() => {
-                form.resetFields()
-                setQuery({ pageNum: 1, pageSize: 10 })
-                setSelected([])
-              }}
-            >
-              {t('common:reset')}
-            </Button>
-          </Space>
-        </Form.Item>
-      </Form>
-      <div className="table-toolbar">
-        <div className="plugin-plan-toolbar-actions">
-          <HasPermi value={['system:plugin:query']}>
-            {(['install', 'enable', 'upgrade'] as const).map((type) => (
+          <Form.Item
+            name="pluginId"
+            label={t('pluginAdmin:id')}
+          >
+            <Input
+              style={{ width: 220 }}
+              placeholder={t('pluginAdmin:shared.enterAPluginId')}
+              allowClear
+            />
+          </Form.Item>
+          <Form.Item
+            name="pluginName"
+            label={t('pluginAdmin:name')}
+          >
+            <Input
+              style={{ width: 220 }}
+              placeholder={t('pluginAdmin:list.enterAPluginName')}
+              allowClear
+            />
+          </Form.Item>
+          <Form.Item
+            name="enabled"
+            label={t('pluginAdmin:enableSettings')}
+          >
+            <Select
+              style={{ width: 220 }}
+              placeholder={t('pluginAdmin:enableSettings')}
+              allowClear
+              options={[
+                { label: t('common:enable'), value: '0' },
+                { label: t('common:disable'), value: '1' },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item
+            name="status"
+            label={t('pluginAdmin:status')}
+          >
+            <Select
+              style={{ width: 220 }}
+              placeholder={t('pluginAdmin:status')}
+              allowClear
+              options={pluginStatusOptions}
+            />
+          </Form.Item>
+          <Form.Item>
+            <Space>
               <Button
-                key={type}
-                className={`ruoyi-plain-button${type === 'enable' ? ' ruoyi-plain-button--success' : type === 'upgrade' ? ' ruoyi-plain-button--warning' : ''}`}
-                icon={
-                  type === 'install' ? (
-                    <ShareAltOutlined />
-                  ) : type === 'enable' ? (
-                    <ApiOutlined />
-                  ) : (
-                    <UploadOutlined />
-                  )
-                }
-                loading={planLoading}
-                disabled={!selected.length}
-                onClick={() => createPlan(type)}
+                icon={<SearchOutlined />}
+                type="primary"
+                htmlType="submit"
               >
-                {actionLabels[type]}
-                {t('pluginAdmin:list.plans')}
+                {t('common:search')}
               </Button>
-            ))}
-            <Button
-              icon={<AuditOutlined />}
-              onClick={() => setAuditOpen(true)}
-            >
-              {t('pluginAdmin:list.auditRecords')}
-            </Button>
-          </HasPermi>
-          <Tooltip title={formatPluginIdsForDisplay(selected)}>
-            <PluginTag
-              closable={!!selected.length}
-              onClose={() => setSelected([])}
-              type={selected.length ? 'success' : 'info'}
-            >
-              {selected.length
-                ? t('pluginAdmin:list.valuePluginsSelected', { length: selected.length })
-                : t('pluginAdmin:list.selectAPlugin')}
-            </PluginTag>
-          </Tooltip>
-        </div>
-        <RightToolbar
-          showSearch={showSearch}
-          onShowSearch={setShowSearch}
-          onQuery={refresh}
-        />
-      </div>
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={() => {
+                  form.resetFields()
+                  setQuery({ pageNum: 1, pageSize: 10 })
+                  setSelected([])
+                }}
+              >
+                {t('common:reset')}
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      }
+      actions={
+        <>
+          <div className="plugin-plan-toolbar-actions">
+            <HasPermi value={['system:plugin:query']}>
+              {(['install', 'enable', 'upgrade'] as const).map((type) => (
+                <Button
+                  key={type}
+                  className={`ruoyi-plain-button${type === 'enable' ? ' ruoyi-plain-button--success' : type === 'upgrade' ? ' ruoyi-plain-button--warning' : ''}`}
+                  icon={
+                    type === 'install' ? (
+                      <ShareAltOutlined />
+                    ) : type === 'enable' ? (
+                      <ApiOutlined />
+                    ) : (
+                      <UploadOutlined />
+                    )
+                  }
+                  loading={planLoading}
+                  disabled={!selected.length}
+                  onClick={() => createPlan(type)}
+                >
+                  {actionLabels[type]}
+                  {t('pluginAdmin:list.plans')}
+                </Button>
+              ))}
+              <Button
+                className="ruoyi-plain-button"
+                icon={<AuditOutlined />}
+                onClick={() => setAuditOpen(true)}
+              >
+                {t('pluginAdmin:list.auditRecords')}
+              </Button>
+            </HasPermi>
+            <Tooltip title={formatPluginIdsForDisplay(selected)}>
+              <PluginTag
+                closable={!!selected.length}
+                onClose={() => setSelected([])}
+                type={selected.length ? 'success' : 'info'}
+              >
+                {selected.length
+                  ? t('pluginAdmin:list.valuePluginsSelected', { length: selected.length })
+                  : t('pluginAdmin:list.selectAPlugin')}
+              </PluginTag>
+            </Tooltip>
+          </div>
+          <RightToolbar
+            showSearch={showSearch}
+            onShowSearch={setShowSearch}
+            onQuery={refresh}
+          />
+        </>
+      }
+    >
       <Table
         rowKey="pluginId"
         dataSource={data.rows}
@@ -871,6 +879,6 @@ export default function Plugin() {
         onClose={() => setAuditOpen(false)}
         dictionary={plugin_operation_type}
       />
-    </div>
+    </ManagementList>
   )
 }

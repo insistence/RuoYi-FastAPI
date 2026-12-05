@@ -1,0 +1,176 @@
+@mixin action-size($height, $circle, $font, $line, $gap, $padding) {
+  --ui-action-height: #{$height};
+  --ui-action-tool-size: #{$circle};
+  --ui-action-row-size: #{$font};
+  --ui-action-row-height: #{$line};
+  --ui-action-gap: #{$gap};
+  --ui-action-padding-x: #{$padding};
+}
+
+:root {
+  @include action-size(32px, 30px, 14px, 20px, 6px, 10px);
+}
+:root[data-ui-size='mini'] {
+  @include action-size(24px, 24px, 12px, 16px, 4px, 8px);
+}
+:root[data-ui-size='small'] {
+  @include action-size(28px, 27px, 13px, 18px, 5px, 9px);
+}
+:root[data-ui-size='default'] {
+  @include action-size(40px, 38px, 16px, 24px, 8px, 14px);
+}
+
+@each $tone in success, danger, info, warning {
+  .el-button--#{$tone},
+  .el-button[data-action-tone='#{$tone}'] {
+    --ui-action-tone: var(--ui-#{$tone});
+  }
+}
+
+.el-row:is(.mb8, .plugin-audit-table-actions):has(> .el-col .el-button) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ui-action-gap);
+  margin-inline: 0 !important;
+
+  &::before,
+  &::after,
+  > .el-col:empty {
+    display: none;
+  }
+
+  > .el-col {
+    width: auto;
+    padding-inline: 0 !important;
+  }
+}
+
+// The same toolbar is used in management lists, generated CRUD views and drawers.
+.el-row:is(.mb8, .plugin-audit-table-actions) > .el-col .el-button,
+.oauth-workspace .workspace-actions .el-button,
+.reconcile-toolbar__actions .el-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-action-gap);
+  box-sizing: border-box;
+  height: var(--ui-action-height);
+  padding: 0 var(--ui-action-padding-x);
+  font-size: var(--ui-action-row-size);
+  line-height: 1;
+  border: 1px solid var(--ui-action-border);
+  border-radius: 6px;
+  color: var(--ui-action-fg);
+  background: var(--ui-action-bg);
+
+  [class*='el-icon-'] + span {
+    margin-left: 0;
+  }
+
+  &:not(:disabled):is(:hover, :focus-visible) {
+    color: var(--ui-action-fg);
+    border-color: var(--ui-action-tone);
+    background: var(--ui-action-hover-bg);
+  }
+
+  &:not(:disabled):active {
+    color: var(--ui-action-fg);
+    border-color: var(--ui-action-tone);
+    background: var(--ui-action-active-bg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ui-action-tone);
+    outline-offset: 2px;
+  }
+
+  &:is(:disabled, .is-disabled),
+  &:is(:disabled, .is-disabled):is(:hover, :focus, :active) {
+    color: var(--ui-action-disabled-fg);
+    border-color: var(--ui-action-disabled-border);
+    background: var(--ui-action-disabled-bg);
+    cursor: not-allowed;
+  }
+}
+
+.el-table .el-button.el-button--text,
+.form-builder .action-bar .el-button--text,
+.el-button.el-button--text[data-action-tone] {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-action-gap);
+  font-size: var(--ui-action-row-size);
+  height: var(--ui-action-row-height);
+  box-sizing: border-box;
+  line-height: 1;
+  padding: 0;
+  color: var(--ui-action-fg);
+  background: transparent;
+  border-color: transparent;
+  border-radius: 4px;
+
+  [class*='el-icon-'] + span {
+    margin-left: 0;
+  }
+
+  &:not(:disabled):is(:hover, :focus-visible) {
+    color: var(--ui-action-fg);
+    border-color: transparent;
+    background: var(--ui-action-hover-bg);
+  }
+
+  &:not(:disabled):active {
+    color: var(--ui-action-fg);
+    background: var(--ui-action-active-bg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ui-action-tone);
+    outline-offset: 2px;
+  }
+
+  &:is(:disabled, .is-disabled),
+  &:is(:disabled, .is-disabled):is(:hover, :focus, :active) {
+    color: var(--ui-action-disabled-fg);
+    border-color: transparent;
+    background: transparent;
+    cursor: not-allowed;
+  }
+}
+
+.el-table .fixed-width .cell:has(> .el-button--text) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 var(--ui-action-gap);
+
+  .el-button--text,
+  .file-action-disabled-wrapper {
+    margin-left: 0;
+  }
+}
+
+.top-right-btn > .el-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-action-gap);
+
+  &::before,
+  &::after {
+    display: none;
+  }
+
+  .el-button.is-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ui-action-tool-size);
+    height: var(--ui-action-tool-size);
+    padding: 0;
+    margin: 0;
+    font-size: var(--ui-action-row-size);
+  }
+}

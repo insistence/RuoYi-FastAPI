@@ -48,7 +48,6 @@ export default function PluginDetailDialog({
     <Descriptions
       bordered
       column={2}
-      size="small"
       style={{ marginBottom: 16 }}
       items={rows.map(([label, children]) => ({
         key: label,
@@ -78,7 +77,6 @@ export default function PluginDetailDialog({
     emptyText?: string
   ) => (
     <Table
-      size="small"
       bordered
       rowKey={key}
       dataSource={rows || []}
@@ -472,7 +470,6 @@ export default function PluginDetailDialog({
                   {t('pluginAdmin:detail.executionHistory')}
                 </div>
                 <Table
-                  size="small"
                   rowKey="migrationPath"
                   bordered
                   loading={migrationLoading}

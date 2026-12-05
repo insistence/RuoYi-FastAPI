@@ -105,7 +105,8 @@
 
     <el-row
       :gutter="16"
-      class="mb16"
+      type="flex"
+      class="config-health-row mb16"
     >
       <el-col
         :xs="24"
@@ -133,7 +134,6 @@
               <el-button
                 type="primary"
                 icon="el-icon-refresh"
-                size="small"
                 :loading="loading"
                 @click="loadMonitorData(true)"
               >
@@ -235,10 +235,7 @@
         :xs="24"
         :lg="8"
       >
-        <el-card
-          shadow="never"
-          class="health-card"
-        >
+        <el-card shadow="never">
           <div
             slot="header"
             class="card-header"
@@ -1231,8 +1228,13 @@ export default defineComponent({
   margin: 0;
 }
 
-.health-card {
-  height: 100%;
+.config-health-row {
+  flex-wrap: wrap;
+  row-gap: 16px;
+
+  .el-card {
+    height: 100%;
+  }
 }
 
 .health-item {
@@ -1278,8 +1280,8 @@ export default defineComponent({
   font-weight: 500;
 }
 
-::v-deep .selected-table-row {
-  background: #ecf5ff !important;
+::v-deep .el-table tr.selected-table-row {
+  background: var(--ui-accent-soft);
 }
 
 @media (max-width: 992px) {

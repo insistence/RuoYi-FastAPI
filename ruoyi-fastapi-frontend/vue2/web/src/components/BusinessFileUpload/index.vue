@@ -11,7 +11,6 @@
       :on-error="handleUploadError"
     >
       <el-button
-        size="mini"
         type="primary"
         >{{ $t('file:interface.chooseFile') }}</el-button
       >
@@ -44,7 +43,6 @@
             >{{ file.name }}</span
           >
           <el-tag
-            size="mini"
             type="success"
             >{{ $t('file:interface.uploaded') }}</el-tag
           >
@@ -86,7 +84,6 @@
           >
           <el-tag
             v-if="file.status === 'uploading'"
-            size="mini"
             >{{ $t('file:interface.uploading') }}</el-tag
           >
           <el-tooltip
@@ -95,7 +92,6 @@
             placement="top"
           >
             <el-tag
-              size="mini"
               type="danger"
               >{{ $t('file:upload.failed') }}</el-tag
             >

@@ -30,9 +30,9 @@
   border-top: 1px solid var(--ant-color-border-secondary);
 }
 .json-editor-toolbar .ant-btn {
-  height: 18px;
+  height: var(--ui-action-row-height);
   padding: 0;
-  line-height: 18px;
+  line-height: var(--ui-action-row-height);
 }
 .json-editor-toolbar .ant-space {
   gap: 12px !important;

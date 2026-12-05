@@ -1,7 +1,6 @@
 import type { JobExecution, JobSync } from '@/types/api/monitor/job.types'
 import type { TableColumnsType } from 'antd'
 import { useLocalizedText } from '@/i18n/form'
-import { useLocalizedFormErrors } from '@/i18n/form'
 import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import { TableAction } from '@/components/TableActions'
@@ -76,7 +75,6 @@ export default function JobRuntime({
       executionId,
     }),
     [revision, setRevision] = useState(0)
-  useLocalizedFormErrors(form)
   const [rows, setRows] = useState<(JobExecution | JobSync)[]>([]),
     [total, setTotal] = useState(0),
     [loading, setLoading] = useState(false),

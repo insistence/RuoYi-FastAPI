@@ -231,7 +231,6 @@ export default function RightPanel({
             </span>
             {field?.tag === 'Cascader' && (
               <Button
-                size="small"
                 type="text"
                 onClick={() => setAdding(path)}
               >
@@ -239,7 +238,6 @@ export default function RightPanel({
               </Button>
             )}
             <Button
-              size="small"
               type="text"
               danger
               onClick={() => updateOption(path, null)}
@@ -653,7 +651,6 @@ export default function RightPanel({
                             }
                           />
                           <Button
-                            size="small"
                             type="text"
                             danger
                             aria-label={t('tool:deleteOptionValue', { arg0: index + 1 })}
@@ -888,7 +885,6 @@ export default function RightPanel({
                           className="builder-rule-delete"
                           aria-label={t('tool:deleteRule')}
                           icon={<CloseCircleFilled />}
-                          size="small"
                           onClick={() =>
                             update(
                               'regList',

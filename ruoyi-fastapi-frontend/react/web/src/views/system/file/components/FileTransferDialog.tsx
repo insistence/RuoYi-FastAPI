@@ -108,10 +108,8 @@ export default function FileTransferDialog({
           <Select
             allowClear
             placeholder={t('file:transfer.searchByUsername')}
-            showSearch
-            filterOption={false}
+            showSearch={{ filterOption: false, onSearch: search }}
             loading={searching}
-            onSearch={search}
             options={users.map((row) => ({
               value: row.subjectId,
               label: row.subjectName,
@@ -130,8 +128,7 @@ export default function FileTransferDialog({
           <TreeSelect
             allowClear
             placeholder={t('file:shared.selectADepartment')}
-            showSearch
-            treeNodeFilterProp="label"
+            showSearch={{ treeNodeFilterProp: 'label' }}
             treeData={treeOptions(depts)}
             fieldNames={{ label: 'label', value: 'id', children: 'children' }}
           />
@@ -160,6 +157,7 @@ export default function FileTransferDialog({
         </Form.Item>
         <Form.Item
           name="reason"
+          validateTrigger="onBlur"
           label={t('file:transfer.transferReason')}
           rules={[
             { required: true, whitespace: true, message: t('file:transfer.enterATransferReason') },

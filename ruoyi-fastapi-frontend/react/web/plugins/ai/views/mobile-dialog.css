@@ -1,0 +1,69 @@
+@media (max-width: 640px) {
+  :is(.ai-model-editor, .chat-config-dialog) .ruoyi-dialog-form > .ant-row {
+    margin-inline: 0 !important;
+  }
+  :is(.ai-model-editor, .chat-config-dialog) .ruoyi-dialog-form > .ant-row > .ant-col {
+    padding-inline: 0 !important;
+  }
+
+  .ant-modal:is(.ai-model-editor, .chat-config-dialog) {
+    top: 16px;
+    width: calc(100% - 24px) !important;
+    max-width: none;
+    margin-inline: auto;
+    padding-bottom: 16px;
+  }
+
+  .ant-modal:is(.ai-model-editor, .chat-config-dialog) .ant-modal-container {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 32px);
+  }
+
+  .ant-modal:is(.ai-model-editor, .chat-config-dialog) .ant-modal-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .ant-modal:is(.ai-model-editor, .chat-config-dialog) .ant-modal-footer {
+    flex-shrink: 0;
+  }
+
+  .ai-model-editor {
+    --ai-label-width: 100px;
+  }
+  .chat-config-dialog {
+    --ai-label-width: 130px;
+  }
+
+  :is(.ai-model-editor, .chat-config-dialog) .ruoyi-dialog-form .ant-row > .ant-col-sm-12 {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+  :is(.ai-model-editor, .chat-config-dialog) .ruoyi-dialog-form .ant-form-item-row {
+    flex-flow: row nowrap;
+    align-items: flex-start;
+  }
+  :is(.ai-model-editor, .chat-config-dialog)
+    .ruoyi-dialog-form
+    .ant-form-item
+    .ant-form-item-row
+    > .ant-form-item-label {
+    flex: 0 0 min(var(--ai-label-width), 36%) !important;
+    max-width: 36%;
+    padding: 0 10px 0 0;
+    text-align: end;
+    white-space: normal;
+  }
+  :is(.ai-model-editor, .chat-config-dialog) .ruoyi-dialog-form .ant-form-item-label > label {
+    height: auto;
+    min-height: var(--ui-control-height);
+    white-space: normal;
+    line-height: 1.25;
+  }
+  :is(.ai-model-editor, .chat-config-dialog) .ruoyi-dialog-form .ant-form-item-control {
+    flex: 1 1 0 !important;
+    max-width: none;
+  }
+}

@@ -3,24 +3,15 @@
   min-width: 0;
 }
 .ruoyi-table .ant-table-thead > tr > th {
-  height: 40px;
-  padding: 8px 12px;
-  background: var(--ruoyi-table-header, #f8f8f9);
-  color: var(--ruoyi-table-heading, #515a6e);
-  font-size: 13px;
-}
-.ruoyi-table .ant-table-tbody > tr > td {
-  padding: 8px 12px;
+  height: calc(var(--ui-control-height) + 8px);
+  background: var(--ui-table-head);
+  color: var(--ui-text);
 }
 .ruoyi-table .ant-table-tbody > tr > .ruoyi-actions-cell {
   padding-inline: 5px;
 }
 .ruoyi-table .ant-table-thead > tr > th::before {
   display: none !important;
-}
-html.dark .ruoyi-table {
-  --ruoyi-table-header: #1d1e1f;
-  --ruoyi-table-heading: #d0d0d0;
 }
 .ruoyi-table :is(.ant-table-content, .ant-table-body)::-webkit-scrollbar {
   height: 0;
@@ -51,7 +42,7 @@ html.dark .ruoyi-table {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #909399;
+  background: var(--ui-text-muted);
   opacity: 0.3;
   cursor: pointer;
   transition: opacity 0.34s;

@@ -27,7 +27,10 @@ export default function TopNav({
           const target = firstLeaf(route)
           return {
             key: route.path,
-            icon: route.meta?.icon ? <SvgIcon iconClass={route.meta.icon} /> : undefined,
+            icon:
+              route.meta?.icon && route.meta.icon !== '#' ? (
+                <SvgIcon iconClass={route.meta.icon} />
+              ) : undefined,
             label: /^https?:/.test(target.path) ? (
               <a
                 href={target.path}

@@ -1,3 +1,4 @@
+import ManagementList from '@/components/ManagementList'
 import type { LoginLogPageQuery, Logininfor as LogininforRow } from '@/types/api/monitor/log.types'
 import type { Dayjs } from 'dayjs'
 import type { PageQuery } from '@/types/api/contracts'
@@ -106,7 +107,7 @@ export default function Logininfor() {
     title,
     dataIndex,
     ellipsis: true,
-    width: dataIndex === 'loginTime' ? 180 : undefined,
+    width: dataIndex === 'loginTime' ? 208 : undefined,
     sorter: ['userName', 'loginTime'].includes(dataIndex),
     sortOrder:
       query.orderByColumn === dataIndex
@@ -127,130 +128,134 @@ export default function Logininfor() {
           : undefined,
   }))
   return (
-    <div className="app-container">
-      {showSearch && (
-        <Form
-          form={form}
-          layout="inline"
-          className="search-form"
-          onFinish={search}
-        >
-          <Form.Item
-            label={t('monitor:login.location')}
-            name="ipaddr"
+    <ManagementList
+      filters={
+        showSearch && (
+          <Form
+            form={form}
+            layout="inline"
+            className="search-form"
+            onFinish={search}
           >
-            <Input
-              style={{ width: 240 }}
-              placeholder={t('monitor:enterSignInAddress')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('system:user.username')}
-            name="userName"
-          >
-            <Input
-              style={{ width: 240 }}
-              placeholder={t('system:user.usernamePlaceholder')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('common:status')}
-            name="status"
-          >
-            <Select
-              style={{ width: 240 }}
-              placeholder={t('monitor:signInStatus')}
-              allowClear
-              options={sys_common_status}
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('monitor:login.time')}
-            name="dateRange"
-          >
-            <DatePicker.RangePicker
-              style={{ width: 308 }}
-              placeholder={[t('common:startDate'), t('common:endDate')]}
-              aria-label={t('monitor:dateRangeValue', { arg0: getDisplayTimezone() })}
-            />
-          </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button
-                icon={<SearchOutlined />}
-                type="primary"
-                htmlType="submit"
-              >
-                {t('common:search')}
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={() => {
-                  form.resetFields()
-                  search({})
-                }}
-              >
-                {t('common:reset')}
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      )}
-      <div className="table-toolbar">
-        <HasPermi value={['monitor:logininfor:remove']}>
-          <Button
-            icon={<DeleteOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--danger"
-            type="default"
-            disabled={!selected.length}
-            onClick={() => remove(false)}
-          >
-            {t('common:delete')}
-          </Button>
-          <Button
-            icon={<DeleteOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--danger"
-            type="default"
-            onClick={() => remove(true)}
-          >
-            {t('common:clear')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['monitor:logininfor:unlock']}>
-          <Button
-            icon={<UnlockOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--primary"
-            type="default"
-            disabled={selected.length !== 1}
-            onClick={unlock}
-          >
-            {t('auth:lock.unlock')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['monitor:logininfor:export']}>
-          <Button
-            icon={<DownloadOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--warning"
-            type="default"
-            onClick={() =>
-              download(
-                '/monitor/logininfor/export',
-                query,
-                `${t('common:exportFiles.loginHistory')}_${Date.now()}.xlsx`
-              ).catch(() => {})
-            }
-          >
-            {t('common:export')}
-          </Button>
-        </HasPermi>
-        <RightToolbar
-          showSearch={showSearch}
-          onShowSearch={setShowSearch}
-          onQuery={getList}
-        />
-      </div>
+            <Form.Item
+              label={t('monitor:login.location')}
+              name="ipaddr"
+            >
+              <Input
+                style={{ width: 240 }}
+                placeholder={t('monitor:enterSignInAddress')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('system:user.username')}
+              name="userName"
+            >
+              <Input
+                style={{ width: 240 }}
+                placeholder={t('system:user.usernamePlaceholder')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('common:status')}
+              name="status"
+            >
+              <Select
+                style={{ width: 240 }}
+                placeholder={t('monitor:signInStatus')}
+                allowClear
+                options={sys_common_status}
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('monitor:login.time')}
+              name="dateRange"
+            >
+              <DatePicker.RangePicker
+                style={{ width: 308 }}
+                placeholder={[t('common:startDate'), t('common:endDate')]}
+                aria-label={t('monitor:dateRangeValue', { arg0: getDisplayTimezone() })}
+              />
+            </Form.Item>
+            <Form.Item>
+              <Space>
+                <Button
+                  icon={<SearchOutlined />}
+                  type="primary"
+                  htmlType="submit"
+                >
+                  {t('common:search')}
+                </Button>
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={() => {
+                    form.resetFields()
+                    search({})
+                  }}
+                >
+                  {t('common:reset')}
+                </Button>
+              </Space>
+            </Form.Item>
+          </Form>
+        )
+      }
+      actions={
+        <>
+          <HasPermi value={['monitor:logininfor:remove']}>
+            <Button
+              icon={<DeleteOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--danger"
+              type="default"
+              disabled={!selected.length}
+              onClick={() => remove(false)}
+            >
+              {t('common:delete')}
+            </Button>
+            <Button
+              icon={<DeleteOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--danger"
+              type="default"
+              onClick={() => remove(true)}
+            >
+              {t('common:clear')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['monitor:logininfor:unlock']}>
+            <Button
+              icon={<UnlockOutlined />}
+              className="ruoyi-plain-button"
+              disabled={selected.length !== 1}
+              onClick={unlock}
+            >
+              {t('auth:lock.unlock')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['monitor:logininfor:export']}>
+            <Button
+              icon={<DownloadOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--warning"
+              type="default"
+              onClick={() =>
+                download(
+                  '/monitor/logininfor/export',
+                  query,
+                  `${t('common:exportFiles.loginHistory')}_${Date.now()}.xlsx`
+                ).catch(() => {})
+              }
+            >
+              {t('common:export')}
+            </Button>
+          </HasPermi>
+          <RightToolbar
+            showSearch={showSearch}
+            onShowSearch={setShowSearch}
+            onQuery={getList}
+          />
+        </>
+      }
+    >
       <Table
         rowKey="infoId"
         dataSource={rows}
@@ -277,6 +282,6 @@ export default function Logininfor() {
         limit={query.pageSize}
         onChange={(page) => setQuery({ ...query, ...page })}
       />
-    </div>
+    </ManagementList>
   )
 }

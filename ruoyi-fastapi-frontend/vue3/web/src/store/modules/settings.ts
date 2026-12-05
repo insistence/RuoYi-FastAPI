@@ -1,14 +1,11 @@
-import { useDark, useToggle } from '@vueuse/core'
+import { useStorage } from '@vueuse/core'
 import { defineStore } from 'pinia'
-import { nextTick } from 'vue'
 import defaultSettings, { type LayoutSettings } from '@/settings'
 import { useDynamicTitle } from '@/utils/dynamicTitle'
-import { handleThemeStyle } from '@/utils/theme'
+import { changeTheme } from '@/utils/themeTransition'
 
-const isDark = useDark()
-const toggleDark = useToggle(isDark)
-
-type SettingsState = LayoutSettings & { isDark: boolean }
+// Earlier versions also stored "auto" for accounts without a manual choice.
+const colorScheme = useStorage('vueuse-color-scheme', 'light')
 
 type SettingChange<K extends keyof LayoutSettings> = { key: K; value: LayoutSettings[K] }
 
@@ -57,13 +54,14 @@ function readLayoutSettings(): Partial<LayoutSettings> {
 const storageSetting = readLayoutSettings()
 
 const useSettingsStore = defineStore('settings', {
-  state: (): SettingsState => ({
+  state: (): LayoutSettings => ({
     ...defaultSettings,
-    theme: '#409EFF',
     ...storageSetting,
     title: '',
-    isDark: isDark.value,
   }),
+  getters: {
+    isDark: () => colorScheme.value === 'dark',
+  },
   actions: {
     changeSetting<K extends keyof LayoutSettings>({ key, value }: SettingChange<K>) {
       const state: LayoutSettings = this.$state
@@ -73,11 +71,11 @@ const useSettingsStore = defineStore('settings', {
       this.title = title
       useDynamicTitle()
     },
-    toggleTheme() {
-      this.isDark = !this.isDark
-      toggleDark()
-      nextTick(() => {
-        handleThemeStyle(this.theme)
+    toggleTheme(event?: MouseEvent) {
+      return changeTheme(event, () => {
+        const dark = !this.isDark
+        colorScheme.value = dark ? 'dark' : 'light'
+        return dark
       })
     },
   },

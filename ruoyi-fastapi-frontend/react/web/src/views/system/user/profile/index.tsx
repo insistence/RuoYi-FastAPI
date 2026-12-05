@@ -33,7 +33,7 @@ export default function Profile({ params = {} }: Partial<Pick<DynamicViewProps, 
   const user = result.data
   return (
     <div className="app-container profile-page">
-      <Row gutter={20}>
+      <Row gutter={[20, 16]}>
         <Col
           xs={24}
           md={6}

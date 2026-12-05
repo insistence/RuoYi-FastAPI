@@ -7,6 +7,8 @@
       id="hamburger-container"
       :is-active="appStore.sidebar.opened"
       class="hamburger-container"
+      :aria-label="$t('layout:settings.sidebar')"
+      :aria-expanded="appStore.sidebar.opened"
       @toggleClick="toggleSideBar"
     />
     <breadcrumb
@@ -31,15 +33,16 @@
     </template>
 
     <div class="right-menu">
+      <header-search
+        v-if="appStore.device !== 'mobile'"
+        id="header-search"
+      />
       <LanguageSelect />
       <template v-if="appStore.device !== 'mobile'">
-        <header-search
-          id="header-search"
-          class="right-menu-item"
-        />
-
         <el-tooltip
           :content="$t('layout:navbar.source')"
+          :trigger="['hover', 'focus']"
+          :trigger-keys="[]"
           effect="dark"
           placement="bottom"
         >
@@ -51,6 +54,8 @@
 
         <el-tooltip
           :content="$t('layout:navbar.docs')"
+          :trigger="['hover', 'focus']"
+          :trigger-keys="[]"
           effect="dark"
           placement="bottom"
         >
@@ -67,22 +72,20 @@
 
         <el-tooltip
           :content="$t('layout:navbar.theme')"
+          :trigger="['hover', 'focus']"
+          :trigger-keys="[]"
           effect="dark"
           placement="bottom"
         >
-          <div
+          <button
+            type="button"
+            :aria-label="$t('layout:navbar.theme')"
+            :aria-pressed="settingsStore.isDark"
             class="right-menu-item hover-effect theme-switch-wrapper"
-            @click="toggleTheme"
+            @click="settingsStore.toggleTheme($event)"
           >
-            <svg-icon
-              v-if="settingsStore.isDark"
-              icon-class="sunny"
-            />
-            <svg-icon
-              v-if="!settingsStore.isDark"
-              icon-class="moon"
-            />
-          </div>
+            <svg-icon :icon-class="settingsStore.isDark ? 'sunny' : 'moon'" />
+          </button>
         </el-tooltip>
 
         <el-tooltip
@@ -90,10 +93,7 @@
           effect="dark"
           placement="bottom"
         >
-          <size-select
-            id="size-select"
-            class="right-menu-item hover-effect"
-          />
+          <size-select id="size-select" />
         </el-tooltip>
 
         <el-tooltip
@@ -101,10 +101,7 @@
           effect="dark"
           placement="bottom"
         >
-          <header-notice
-            id="header-notice"
-            class="right-menu-item hover-effect"
-          />
+          <header-notice id="header-notice" />
         </el-tooltip>
       </template>
 
@@ -113,12 +110,16 @@
         class="avatar-container right-menu-item hover-effect"
         trigger="hover"
       >
-        <div class="avatar-wrapper">
+        <div
+          class="avatar-wrapper"
+          :aria-label="userStore.nickName || $t('layout:routes.profile')"
+          :title="userStore.nickName"
+        >
           <img
             :src="userStore.avatar"
             class="user-avatar"
+            alt=""
           />
-          <span class="user-nickname"> {{ userStore.nickName }} </span>
         </div>
         <template #dropdown>
           <el-dropdown-menu>
@@ -217,181 +218,162 @@ function lockScreen() {
   lockStore.lockScreen(currentPath)
   router.push('/lock')
 }
-
-async function toggleTheme(event: MouseEvent) {
-  const x = event?.clientX || window.innerWidth / 2
-  const y = event?.clientY || window.innerHeight / 2
-  const wasDark = settingsStore.isDark
-
-  const isReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const isSupported = typeof document.startViewTransition === 'function' && !isReducedMotion
-
-  if (!isSupported) {
-    settingsStore.toggleTheme()
-    return
-  }
-
-  try {
-    const transition = document.startViewTransition(async () => {
-      await new Promise<void>((resolve) => setTimeout(resolve, 10))
-      settingsStore.toggleTheme()
-      await nextTick()
-    })
-    await transition.ready
-
-    const endRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    )
-    const clipPath = [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`]
-    document.documentElement.animate(
-      {
-        clipPath: !wasDark ? [...clipPath].reverse() : clipPath,
-      },
-      {
-        duration: 650,
-        easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
-        fill: 'forwards',
-        pseudoElement: !wasDark ? '::view-transition-old(root)' : '::view-transition-new(root)',
-      }
-    )
-    await transition.finished
-  } catch (error) {
-    console.warn('View transition failed, falling back to immediate toggle:', error)
-    settingsStore.toggleTheme()
-  }
-}
 </script>
 
 <style lang="scss" scoped>
-.navbar.nav3 {
-  .hamburger-container {
-    display: none !important;
-  }
-}
-
 .navbar {
-  height: 50px;
-  overflow: hidden;
-  position: relative;
-  background: var(--navbar-bg);
-  box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
+  --navbar-icon-size: calc(var(--ui-control-font-size) + 8px);
+
   display: flex;
   align-items: center;
-  // padding: 0 8px;
-  box-sizing: border-box;
+  height: var(--shell-navbar-height);
+  gap: 8px;
+  padding: 0 16px;
+  background: var(--ui-chrome, var(--el-bg-color));
+  color: var(--ui-text, var(--el-text-color-regular));
+  border-bottom: 1px solid var(--ui-divider, var(--el-border-color-lighter));
+  box-shadow: inset 0 -1px var(--ui-glass-edge, transparent);
+
+  &.nav3 .hamburger-container {
+    display: none;
+  }
 
   .hamburger-container {
-    line-height: 46px;
-    height: 100%;
+    flex: 0 0 var(--ui-control-height);
+    display: grid;
+    place-items: center;
+    height: var(--ui-control-height);
+    font-size: var(--navbar-icon-size);
+    padding: 0;
+    border: 0;
+    color: inherit;
+    background: transparent;
+    border-radius: 6px;
     cursor: pointer;
-    transition: background 0.3s;
-    -webkit-tap-highlight-color: transparent;
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-    margin-right: 8px;
 
     &:hover {
-      background: rgba(0, 0, 0, 0.025);
+      background: var(--el-fill-color-light);
     }
   }
 
   .breadcrumb-container {
-    flex-shrink: 0;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    height: var(--shell-navbar-height);
+    line-height: var(--shell-navbar-height);
+    font-size: 15px;
+    :deep(.el-breadcrumb__separator) {
+      margin-inline: 10px;
+      color: var(--el-text-color-secondary);
+      font-weight: 400;
+    }
+    :deep(.el-breadcrumb__item:last-of-type .el-breadcrumb__separator) {
+      display: none;
+    }
+    :deep(.no-redirect) {
+      font-weight: 500;
+      color: var(--el-text-color-primary);
+    }
   }
 
-  .topmenu-container {
-    position: absolute;
-    left: 50px;
-  }
-
+  .topmenu-container,
   .topbar-container {
     flex: 1;
     min-width: 0;
-    display: flex;
-    align-items: center;
-    overflow: hidden;
-    margin-left: 8px;
+
+    :deep(.svg-icon) {
+      font-size: calc(var(--navbar-icon-size) - 4px);
+    }
+  }
+
+  .sidebar-logo-container {
+    max-width: 32%;
+    :deep(.sidebar-logo-link) {
+      height: var(--shell-navbar-height);
+      padding: 0;
+    }
   }
 
   .right-menu {
-    height: 100%;
-    line-height: 50px;
     display: flex;
     align-items: center;
+    flex-shrink: 0;
+    gap: 3px;
     margin-left: auto;
+  }
 
-    &:focus {
-      outline: none;
+  .right-menu-item,
+  :deep(.language-trigger),
+  :deep(.notice-trigger),
+  :deep(.size-trigger) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: calc(var(--ui-control-height) + 4px);
+    height: calc(var(--ui-control-height) + 4px);
+    padding: 0 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ui-text);
+    font-size: var(--navbar-icon-size);
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--ui-text);
+      background: var(--ui-control-hover);
     }
 
-    .right-menu-item {
-      display: inline-block;
-      padding: 0 8px;
-      height: 100%;
-      font-size: 18px;
-      color: #5a5e66;
-      vertical-align: text-bottom;
-
-      &.hover-effect {
-        cursor: pointer;
-        transition: background 0.3s;
-
-        &:hover {
-          background: rgba(0, 0, 0, 0.025);
-        }
-      }
-
-      &.theme-switch-wrapper {
-        display: flex;
-        align-items: center;
-
-        svg {
-          transition: transform 0.3s;
-
-          &:hover {
-            transform: scale(1.15);
-          }
-        }
-      }
+    &:focus-visible {
+      outline: 2px solid var(--el-color-primary);
+      outline-offset: -2px;
     }
+  }
 
-    .avatar-container {
-      margin-right: 0px;
-      padding-right: 0px;
+  :deep(.language-trigger) {
+    width: auto;
+  }
 
-      .avatar-wrapper {
-        margin-top: 10px;
-        right: 8px;
-        position: relative;
+  .avatar-container {
+    margin-left: 4px;
+    padding: 0;
+    border-radius: 50%;
+  }
 
-        .user-avatar {
-          cursor: pointer;
-          width: 30px;
-          height: 30px;
-          margin-right: 8px;
-          border-radius: 50%;
-          vertical-align: middle;
-          border-style: none;
-        }
+  .avatar-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+    color: var(--el-text-color-primary);
+  }
 
-        .user-nickname {
-          position: relative;
-          left: 0px;
-          // bottom: 10px;
-          font-size: 14px;
-          font-weight: bold;
-        }
+  .user-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+}
 
-        i {
-          cursor: pointer;
-          position: absolute;
-          right: -20px;
-          top: 25px;
-          font-size: 12px;
-        }
-      }
+@media (max-width: 640px) {
+  .navbar {
+    padding: 0 8px;
+    gap: 3px;
+    .right-menu-item,
+    :deep(.language-trigger) {
+      min-width: max(32px, var(--ui-control-height));
+      height: max(32px, var(--ui-control-height));
+    }
+    .user-avatar {
+      width: 30px;
+      height: 30px;
+    }
+    &.nav3 :deep(.sidebar-title) {
+      display: none;
     }
   }
 }

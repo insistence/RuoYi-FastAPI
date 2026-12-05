@@ -104,7 +104,6 @@ const componentChild: Record<string, Record<string, ChildRenderer>> = {
       } else {
         list.push(
           <el-button
-            size="small"
             type="primary"
             icon="el-icon-upload"
           >

@@ -1,0 +1,153 @@
+.management-list.app-container {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  min-height: calc(100svh - var(--header-height, 84px) - 8px);
+  padding: 14px 16px 16px;
+  background: transparent;
+}
+.management-list-column {
+  container-type: inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.management-list-column > .search-form,
+.management-list-surface,
+.management-list > .tree-panel {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-glass-sheen) var(--ui-surface-raised);
+  box-shadow: var(--ui-glass-shadow);
+  backdrop-filter: var(--ui-glass-filter);
+}
+.management-list-column > .search-form {
+  background-color: var(--ui-surface);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 22px;
+  align-items: center;
+  padding: 12px 14px;
+  margin: 0;
+}
+.management-list-column > .search-form .ant-form-item {
+  min-width: 0;
+  margin: 0;
+}
+.management-list-column > .search-form .ant-form-item-row {
+  flex-flow: row nowrap;
+  align-items: center;
+}
+.management-list-column > .search-form .ant-form-item-label {
+  flex: 0 0 clamp(72px, 8cqw, 104px) !important;
+  padding: 0 10px 0 0;
+  white-space: normal;
+  text-align: end;
+}
+.management-list-column > .search-form .ant-form-item-label > label {
+  height: auto;
+  line-height: 1.3;
+  font-weight: 500;
+}
+.management-list-column > .search-form .ant-form-item-control {
+  flex: 1 1 0 !important;
+  min-width: 0;
+}
+.management-list-column
+  > .search-form
+  .ant-form-item-control-input-content
+  > :is(.ant-input, .ant-input-affix-wrapper, .ant-select, .ant-picker, .ant-input-number) {
+  width: 100% !important;
+  min-width: 0;
+}
+.management-list-column > .search-form > .ant-form-item:last-child:has(button[type='submit']) {
+  grid-column: -2 / -1;
+  text-align: end;
+}
+.management-list-column > .search-form .ant-space {
+  gap: var(--ui-action-gap) !important;
+}
+.management-list-surface {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 8px;
+}
+.management-list-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: var(--ui-action-height);
+  margin-bottom: 8px;
+}
+.management-list-header h1 {
+  margin: 0;
+  color: var(--ant-color-text);
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+.management-list-header > .table-toolbar {
+  min-width: 0;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  margin: 0;
+}
+.management-list-header .table-toolbar > .right-toolbar {
+  margin-left: 0;
+}
+.management-list-header .ant-btn {
+  box-shadow: none;
+}
+.management-list-header .ant-btn:disabled:not(.ruoyi-plain-button) {
+  color: var(--ant-color-text-disabled);
+  background: var(--ant-color-fill-quaternary);
+  border-color: var(--ant-color-border-secondary);
+}
+.management-list-surface > .ruoyi-table {
+  --ruoyi-table-header: var(--ant-color-fill-alter);
+  --ruoyi-table-heading: var(--ant-color-text, #21242b);
+}
+.management-list-surface > .ruoyi-table .ant-table-cell.management-time-cell {
+  white-space: nowrap;
+}
+.management-list-surface > .pagination {
+  margin-top: auto;
+  padding: 12px 2px 0;
+  justify-content: flex-start;
+}
+.management-list-surface > .pagination > .ant-pagination {
+  margin-inline-start: auto;
+}
+@container (max-width: 830px) {
+  .management-list-column > .search-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 560px) {
+  .management-list-column > .search-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .management-list-header > .table-toolbar {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 680px) {
+  .management-list.app-container {
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+  }
+  .management-list > .tree-panel {
+    width: 100%;
+    max-height: 210px;
+  }
+  .management-list-surface > .pagination {
+    gap: 6px;
+  }
+}

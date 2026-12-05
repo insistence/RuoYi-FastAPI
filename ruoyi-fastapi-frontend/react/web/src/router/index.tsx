@@ -132,8 +132,8 @@ export const dynamicRoutes: AppRouteRecord[] = [
   },
   {
     path: '/index',
-    component: 'dashboard/index',
-    meta: { title: '首页', titleKey: 'layout:route.home', affix: true },
+    component: 'dashboard/home',
+    meta: { title: '首页', titleKey: 'layout:route.home', icon: 'dashboard', affix: true },
   },
 ]
 /**

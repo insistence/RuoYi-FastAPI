@@ -136,7 +136,6 @@ export default function PluginDiagnosticDialog({
                       />
                       <Table
                         style={{ marginTop: 16 }}
-                        size="small"
                         bordered
                         scroll={{ x: 820 }}
                         locale={{ emptyText: t('pluginAdmin:diagnostics.noDiagnosticIssues') }}

@@ -4,7 +4,9 @@
       v-if="reasoningContent"
       class="reasoning-section"
     >
-      <div
+      <button
+        type="button"
+        :aria-expanded="isReasoningExpanded"
         class="reasoning-header"
         @click="toggleReasoning"
       >
@@ -15,7 +17,7 @@
           v-if="!isThinkingComplete"
           >{{ t('plugin.ai:messages.thinking') }}</span
         >
-      </div>
+      </button>
       <div
         v-show="isReasoningExpanded"
         class="reasoning-content"
@@ -92,14 +94,14 @@ export default defineComponent({
 })
 </script>
 
-<style lang="scss">
+<style scoped lang="scss">
 .ai-message-container {
   width: 100%;
 
   .ai-message-content {
     font-size: 14px;
     line-height: 1.6;
-    color: #606266;
+    color: var(--ui-text);
     overflow-wrap: break-word;
     word-break: break-word;
   }
@@ -107,19 +109,23 @@ export default defineComponent({
 
 .reasoning-section {
   margin-bottom: 15px;
-  border-left: 2px solid #dcdfe6;
+  border-left: 2px solid var(--ui-accent-border);
   padding-left: 10px;
 
   .reasoning-header {
     display: flex;
     align-items: center;
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
     cursor: pointer;
-    color: #909399;
+    color: var(--ui-text-muted);
+    font: inherit;
     font-size: 13px;
     user-select: none;
     margin-bottom: 5px;
 
-    i {
+    .el-icon {
       margin-right: 4px;
       transition: transform 0.3s;
       &.is-expanded {
@@ -130,17 +136,17 @@ export default defineComponent({
     .reasoning-status {
       margin-left: 10px;
       font-size: 12px;
-      color: #e6a23c;
+      color: var(--ui-warning);
       animation: blink 1.5s infinite;
     }
   }
 
   .reasoning-content {
     font-size: 13px;
-    color: #606266;
+    color: var(--ui-text);
     padding: 8px;
-    background-color: #f5f7fa;
-    border-radius: 4px;
+    background-color: var(--ui-control-bg);
+    border-radius: var(--ui-radius-control);
     overflow-wrap: break-word;
     word-break: break-word;
   }
@@ -167,7 +173,7 @@ export default defineComponent({
     display: inline-block;
     width: 6px;
     height: 6px;
-    background-color: #909399;
+    background-color: var(--ui-text-muted);
     border-radius: 50%;
     animation: typing 1.4s infinite ease-in-out both;
     margin-right: 4px;
@@ -175,6 +181,7 @@ export default defineComponent({
     &:nth-child(1) {
       animation-delay: -0.32s;
     }
+
     &:nth-child(2) {
       animation-delay: -0.16s;
     }
@@ -189,6 +196,13 @@ export default defineComponent({
   }
   40% {
     transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reasoning-section .reasoning-status,
+  .typing-indicator span {
+    animation: none;
   }
 }
 </style>

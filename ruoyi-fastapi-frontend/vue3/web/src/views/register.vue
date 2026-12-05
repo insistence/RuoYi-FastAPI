@@ -1,118 +1,80 @@
 <template>
-  <div class="register">
+  <AccountEntry
+    class="register-entry"
+    :heading="$t('auth:register.heading')"
+    :description="$t('auth:register.description')"
+  >
+    <el-alert
+      v-if="registerEnabled === false"
+      :title="$t('auth:register.unavailable')"
+      type="info"
+      :closable="false"
+    />
     <el-form
+      :disabled="!registerEnabled"
       ref="registerRef"
       :model="registerForm"
-      :rules="registerRules"
       :validate-on-rule-change="false"
+      label-position="top"
+      hide-required-asterisk
       class="register-form"
+      @submit.prevent="handleRegister"
     >
-      <div class="auth-heading">
-        <h3 class="title">{{ title }}</h3>
-        <LanguageSelect />
-      </div>
-      <el-form-item prop="username">
-        <el-input
-          v-model="registerForm.username"
-          type="text"
-          size="large"
-          autocomplete="off"
-          :placeholder="$t('auth:login.username')"
-        >
-          <template #prefix
-            ><svg-icon
-              icon-class="user"
-              class="el-input__icon input-icon"
-          /></template>
-        </el-input>
-      </el-form-item>
-      <el-form-item
-        prop="password"
+      <AccountField
+        id="register-username"
+        name="username"
+        v-model="registerForm.username"
+        :label="$t('auth:login.username')"
+        :placeholder="$t('auth:login.usernamePlaceholder')"
+        autocomplete="username"
+        :rules="registerRules.username"
+        :disabled="!registerEnabled"
+      />
+      <AccountField
+        id="register-password"
+        name="password"
+        v-model="registerForm.password"
+        :label="$t('auth:login.password')"
+        :placeholder="$t('auth:login.passwordPlaceholder')"
+        autocomplete="new-password"
         :rules="registerPwdValidator"
-      >
-        <el-input
-          v-model="registerForm.password"
-          type="password"
-          size="large"
-          autocomplete="off"
-          :placeholder="$t('auth:login.password')"
-          @keyup.enter="handleRegister"
-        >
-          <template #prefix
-            ><svg-icon
-              icon-class="password"
-              class="el-input__icon input-icon"
-          /></template>
-        </el-input>
-      </el-form-item>
-      <el-form-item prop="confirmPassword">
-        <el-input
-          v-model="registerForm.confirmPassword"
-          type="password"
-          size="large"
-          autocomplete="off"
-          :placeholder="$t('auth:register.confirmPassword')"
-          @keyup.enter="handleRegister"
-        >
-          <template #prefix
-            ><svg-icon
-              icon-class="password"
-              class="el-input__icon input-icon"
-          /></template>
-        </el-input>
-      </el-form-item>
-      <el-form-item
-        prop="code"
+        :disabled="!registerEnabled"
+        @blur="validateConfirmation"
+      />
+      <AccountField
+        id="register-confirmPassword"
+        name="confirmPassword"
+        v-model="registerForm.confirmPassword"
+        :label="$t('auth:register.confirmPassword')"
+        :placeholder="$t('auth:register.confirmRequired')"
+        autocomplete="new-password"
+        :rules="registerRules.confirmPassword"
+        :disabled="!registerEnabled"
+      />
+      <AccountCaptcha
         v-if="captchaEnabled"
+        v-model="registerForm.code"
+        :image="codeUrl"
+        :disabled="registerEnabled === false"
+        @refresh="getCode"
+      />
+      <el-button
+        :loading="loading"
+        type="primary"
+        native-type="submit"
+        class="submit-account"
       >
-        <el-input
-          size="large"
-          v-model="registerForm.code"
-          autocomplete="off"
-          :placeholder="$t('auth:login.code')"
-          style="width: 63%"
-          @keyup.enter="handleRegister"
+        {{ loading ? $t('auth:register.submitting') : $t('auth:register.submit') }}
+      </el-button>
+      <p class="return-link">
+        <router-link
+          class="account-link"
+          to="/login"
+          >{{ $t('auth:register.signIn') }}</router-link
         >
-          <template #prefix
-            ><svg-icon
-              icon-class="validCode"
-              class="el-input__icon input-icon"
-          /></template>
-        </el-input>
-        <div class="register-code">
-          <img
-            :src="codeUrl"
-            :alt="$t('auth:captcha.refresh')"
-            @click="getCode"
-            class="register-code-img"
-          />
-        </div>
-      </el-form-item>
-      <el-form-item style="width: 100%">
-        <el-button
-          :loading="loading"
-          size="large"
-          type="primary"
-          style="width: 100%"
-          @click.prevent="handleRegister"
-        >
-          <span v-if="!loading">{{ $t('auth:register.submit') }}</span>
-          <span v-else>{{ $t('auth:register.submitting') }}</span>
-        </el-button>
-        <div style="float: right">
-          <router-link
-            class="link-type"
-            :to="'/login'"
-            >{{ $t('auth:register.signIn') }}</router-link
-          >
-        </div>
-      </el-form-item>
+      </p>
     </el-form>
-    <!--  底部  -->
-    <div class="el-register-footer">
-      <span>{{ footerContent }}</span>
-    </div>
-  </div>
+  </AccountEntry>
 </template>
 
 <script lang="ts" setup>
@@ -120,11 +82,11 @@ import { t } from '@/i18n/adapter'
 import { useLocaleForm } from '@/composables/useLocaleForm'
 import { ElMessageBox, type FormInstance, type FormItemRule } from 'element-plus'
 import { getCodeImg, register } from '@/api/login'
-import defaultSettings from '@/settings'
+import AccountEntry from './account/AccountEntry.vue'
+import AccountField from './account/AccountField.vue'
+import AccountCaptcha from './account/AccountCaptcha.vue'
 import { usePasswordRule } from '@/utils/passwordRule'
 
-const title = import.meta.env.VITE_APP_TITLE
-const footerContent = defaultSettings.footerContent
 const router = useRouter()
 const registerRef = ref<FormInstance | null>(null)
 useLocaleForm(registerRef)
@@ -158,16 +120,23 @@ const registerRules = computed(() => ({
   ],
   confirmPassword: [
     { required: true, trigger: 'blur', message: t('auth:register.confirmRequired') },
-    { required: true, validator: equalToPassword, trigger: 'blur' },
+    { validator: equalToPassword, trigger: 'blur', message: t('auth:register.passwordMismatch') },
   ],
-  code: [{ required: true, trigger: 'change', message: t('auth:login.codeRequired') }],
 }))
 
 const codeUrl = ref('')
 const loading = ref(false)
 const captchaEnabled = ref(true)
+const registerEnabled = ref<boolean | null>(null)
+
+function validateConfirmation() {
+  if (registerForm.value.confirmPassword) {
+    registerRef.value?.validateField('confirmPassword').catch(() => {})
+  }
+}
 
 function handleRegister() {
+  if (!registerEnabled.value || loading.value) return
   registerRef.value?.validate((valid) => {
     if (valid) {
       loading.value = true
@@ -193,91 +162,20 @@ function handleRegister() {
   })
 }
 
-function getCode() {
-  getCodeImg().then((res) => {
-    captchaEnabled.value = res.captchaEnabled === undefined ? true : res.captchaEnabled
-    if (captchaEnabled.value) {
-      codeUrl.value = 'data:image/gif;base64,' + res.img
-      registerForm.value.uuid = res.uuid ?? ''
-    }
-  })
+async function getCode() {
+  codeUrl.value = ''
+  registerForm.value.code = ''
+  registerForm.value.uuid = ''
+  // 获取失败时，请求层会提示错误，刷新按钮可以重试。
+  const res = await getCodeImg().catch(() => undefined)
+  if (!res) return
+  registerEnabled.value = res.registerEnabled === true
+  captchaEnabled.value = res.captchaEnabled === undefined ? true : res.captchaEnabled
+  if (captchaEnabled.value) {
+    codeUrl.value = res.img ? 'data:image/gif;base64,' + res.img : ''
+    registerForm.value.uuid = res.uuid ?? ''
+  }
 }
 
 getCode()
 </script>
-
-<style lang="scss" scoped>
-.register {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100%;
-  background-image: url('../assets/images/login-background.jpg');
-  background-size: cover;
-}
-.auth-heading {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 32px;
-  align-items: start;
-  column-gap: 8px;
-  margin-bottom: 24px;
-  color: #707070;
-}
-.title {
-  grid-column: 2;
-  align-self: center;
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-  text-align: center;
-}
-
-.register-form {
-  border-radius: 6px;
-  background: #ffffff;
-  width: 400px;
-  max-width: calc(100% - 32px);
-  padding: 25px 25px 5px 25px;
-  .el-input {
-    height: 40px;
-    input {
-      height: 40px;
-    }
-  }
-  .input-icon {
-    height: 39px;
-    width: 14px;
-    margin-left: 0px;
-  }
-}
-.register-tip {
-  font-size: 13px;
-  text-align: center;
-  color: #bfbfbf;
-}
-.register-code {
-  width: 33%;
-  height: 40px;
-  float: right;
-  img {
-    cursor: pointer;
-    vertical-align: middle;
-  }
-}
-.el-register-footer {
-  height: 40px;
-  line-height: 40px;
-  position: fixed;
-  bottom: 0;
-  width: 100%;
-  text-align: center;
-  color: #fff;
-  font-family: Arial;
-  font-size: 12px;
-  letter-spacing: 1px;
-}
-.register-code-img {
-  height: 40px;
-  padding-left: 12px;
-}
-</style>

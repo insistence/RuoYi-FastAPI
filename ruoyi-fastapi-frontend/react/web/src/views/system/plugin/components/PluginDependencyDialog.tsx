@@ -157,7 +157,6 @@ export default function PluginDependencyDialog({
             label: t('pluginAdmin:dependencyDetails.dependencyStatus'),
             children: (
               <Table
-                size="small"
                 bordered
                 scroll={{ x: 860 }}
                 locale={{ emptyText: t('pluginAdmin:dependencyDetails.noDependencyDeclarations') }}
@@ -214,7 +213,6 @@ export default function PluginDependencyDialog({
             label: t('pluginAdmin:dependencyDetails.installationPlan'),
             children: (
               <Table
-                size="small"
                 bordered
                 scroll={{ x: 760 }}
                 locale={{ emptyText: t('pluginAdmin:dependencyDetails.noInstallationPlan') }}
@@ -272,7 +270,6 @@ export default function PluginDependencyDialog({
                       <Descriptions
                         bordered
                         column={2}
-                        size="small"
                         items={[
                           [t('pluginAdmin:dependencyDetails.policyMode'), policy.mode || '-'],
                           [
@@ -295,7 +292,6 @@ export default function PluginDependencyDialog({
                       />
                       <Table
                         style={{ marginTop: 16 }}
-                        size="small"
                         bordered
                         scroll={{ x: 960 }}
                         locale={{ emptyText: t('pluginAdmin:dependencyDetails.noPolicyEntries') }}

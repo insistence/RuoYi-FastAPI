@@ -141,15 +141,15 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 24px;
+  min-height: var(--ui-tag-height);
   padding: 0 9px;
   margin: 0;
   border: 1px solid var(--crypto-border);
   border-radius: 4px;
   background: var(--crypto-bg);
   color: var(--crypto-tone);
-  font-size: 12px;
-  line-height: 22px;
+  font-size: var(--ui-tag-font-size);
+  line-height: calc(var(--ui-tag-height) - 2px);
 }
 .crypto-tag--processing.ant-tag {
   --crypto-tone: #409eff;

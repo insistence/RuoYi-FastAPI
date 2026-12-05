@@ -153,7 +153,6 @@ export default function JsonEditor({
         <Space>
           <Button
             type="link"
-            size="small"
             icon={<SlidersOutlined />}
             disabled={readOnly || !validation.valid || (!ready && !failed)}
             onClick={format}
@@ -163,7 +162,6 @@ export default function JsonEditor({
           </Button>
           <Button
             type="text"
-            size="small"
             icon={<FullscreenOutlined />}
             onClick={() => setExpanded(!expanded)}
             aria-label={t('components:jsonEditor.valuevalueEditor', {

@@ -1,7 +1,6 @@
 <template>
   <el-form
     :validate-on-rule-change="false"
-    size="small"
   >
     <el-form-item>
       <el-radio

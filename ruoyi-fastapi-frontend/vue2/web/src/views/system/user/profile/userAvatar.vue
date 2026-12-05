@@ -63,7 +63,7 @@
             :show-file-list="false"
             :before-upload="beforeUpload"
           >
-            <el-button size="small">
+            <el-button>
               {{ $t('layout:search.select') }}
               <i class="el-icon-upload el-icon--right"></i>
             </el-button>
@@ -76,7 +76,6 @@
         >
           <el-button
             icon="el-icon-plus"
-            size="small"
             @click="changeScale(1)"
           ></el-button>
         </el-col>
@@ -87,7 +86,6 @@
         >
           <el-button
             icon="el-icon-minus"
-            size="small"
             @click="changeScale(-1)"
           ></el-button>
         </el-col>
@@ -98,7 +96,6 @@
         >
           <el-button
             icon="el-icon-refresh-left"
-            size="small"
             @click="rotateLeft()"
           ></el-button>
         </el-col>
@@ -109,7 +106,6 @@
         >
           <el-button
             icon="el-icon-refresh-right"
-            size="small"
             @click="rotateRight()"
           ></el-button>
         </el-col>
@@ -120,7 +116,6 @@
         >
           <el-button
             type="primary"
-            size="small"
             @click="uploadImg()"
             >{{ $t('common:submit') }}</el-button
           >

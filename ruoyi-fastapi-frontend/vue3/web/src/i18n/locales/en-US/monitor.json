@@ -1,4 +1,7 @@
 {
+  "serverLoadError": "Could not load server monitoring data",
+  "cacheLoadError": "Could not load cache monitoring data",
+  "noMetrics": "No monitoring data available",
   "logID": "Log ID",
   "executionStatus": "Execution status",
   "failed": "Failed",
@@ -451,6 +454,8 @@
   },
   "userUnlocked": "User “{{name}}” unlocked",
   "cache": {
+    "clearName": "Clear cache {{name}}",
+    "clearKey": "Clear cache key {{key}}",
     "nameCleared": "Cache [{{name}}] cleared",
     "keyCleared": "Cache key [{{key}}] cleared"
   },

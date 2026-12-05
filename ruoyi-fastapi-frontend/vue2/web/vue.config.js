@@ -8,6 +8,8 @@ function resolve(dir) {
   return path.join(__dirname, dir)
 }
 
+const iconsDir = resolve('src/assets/icons/svg')
+
 function tryResolve(specifier) {
   try {
     return require.resolve(specifier)
@@ -204,6 +206,18 @@ const name = process.env.VUE_APP_TITLE || 'RuoYi-FastAPI' // 网页标题
 
 const port = process.env.port || process.env.npm_config_port || 80 // 端口
 
+// vue-loader 15 为普通样式生成未使用的默认导入。CSS Modules 和业务脚本仍需检查导出。
+function isVueStyleImportWarning({ name, module, message }) {
+  return (
+    name === 'ModuleDependencyWarning' &&
+    module?.resource?.endsWith('.vue') &&
+    !message.includes('&module') &&
+    /^export 'default' \(imported as 'style(\d+)'\) was not found in '[^'?]+\?vue&type=style&index=\1\b/.test(
+      message
+    )
+  )
+}
+
 // 与浏览器通信桥使用同样的同源路径规则，拒绝外部 URL 和路径跳转。
 const pluginBaseValue = process.env.VUE_APP_PLUGIN_BASE || ''
 const pluginBase = pluginBaseValue === '/' ? '' : pluginBaseValue.replace(/\/$/, '')
@@ -273,16 +287,18 @@ module.exports = {
       [`${pluginBase}/plugin/runtime/`]: {
         target: 'http://127.0.0.1:9099',
         changeOrigin: false,
+        ws: false,
         pathRewrite: (requestPath) => requestPath.slice(pluginBase.length),
       },
       // 认证协议与交互 API 使用 issuer 同源根路径。
-      '/.well-known': { target: 'http://127.0.0.1:9099', changeOrigin: true },
-      '/oauth2': { target: 'http://127.0.0.1:9099', changeOrigin: true },
-      '/auth/interaction': { target: 'http://127.0.0.1:9099', changeOrigin: true },
+      '/.well-known': { target: 'http://127.0.0.1:9099', changeOrigin: true, ws: false },
+      '/oauth2': { target: 'http://127.0.0.1:9099', changeOrigin: true, ws: false },
+      '/auth/interaction': { target: 'http://127.0.0.1:9099', changeOrigin: true, ws: false },
       // detail: https://cli.vuejs.org/config/#devserver-proxy
       [process.env.VUE_APP_BASE_API]: {
         target: `http://127.0.0.1:9099`,
         changeOrigin: true,
+        ws: false,
         pathRewrite: {
           ['^' + process.env.VUE_APP_BASE_API]: '',
         },
@@ -295,6 +311,16 @@ module.exports = {
       sass: {
         sassOptions: { style: 'expanded' },
       },
+      scss: {
+        sassOptions({ resourcePath }) {
+          const options = { style: 'expanded' }
+          // Element UI 2 通过这个入口的 @import 读取自定义主题变量。
+          if (resourcePath === resolve('src/assets/styles/element-variables.scss')) {
+            return { ...options, quietDeps: true, silenceDeprecations: ['import'] }
+          }
+          return options
+        },
+      },
       less: {
         // Ant Design Vue 1.x 的样式仍使用 Less 3 的无括号除法。
         lessOptions: { javascriptEnabled: true, math: 'always' },
@@ -303,6 +329,7 @@ module.exports = {
   },
   configureWebpack: {
     name: name,
+    ignoreWarnings: [isVueStyleImportWarning],
     resolve: {
       symlinks: false,
       fallback: {
@@ -353,6 +380,14 @@ module.exports = {
     config.plugins.delete('preload') // TODO: need test
     config.plugins.delete('prefetch') // TODO: need test
 
+    // Vue CLI 在有其他警告时会重新打印原始列表，让终端也使用同一条过滤规则。
+    config.plugin('friendly-errors').tap(([options]) => {
+      options.additionalTransformers.push((entry) =>
+        isVueStyleImportWarning(entry.webpackError) ? { ...entry, severity: -1 } : entry
+      )
+      return [options]
+    })
+
     // css-loader 6 需要显式启用 ICSS，才能向布局组件导出 Sass 的 :export 变量。
     config.module
       .rule('scss')
@@ -367,11 +402,11 @@ module.exports = {
       }))
 
     // set svg-sprite-loader
-    config.module.rule('svg').exclude.add(resolve('src/assets/icons')).end()
+    config.module.rule('svg').exclude.add(iconsDir).end()
     config.module
       .rule('icons')
       .test(/\.svg$/)
-      .include.add(resolve('src/assets/icons'))
+      .include.add(iconsDir)
       .end()
       .use('svg-sprite-loader')
       .loader('svg-sprite-loader')

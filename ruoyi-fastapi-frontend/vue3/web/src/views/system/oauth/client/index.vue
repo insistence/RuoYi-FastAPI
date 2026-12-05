@@ -160,7 +160,6 @@
               <el-tag
                 v-for="item in (scope.row.resourceIds || []).slice(0, 2)"
                 :key="item"
-                size="small"
                 effect="plain"
                 >{{ item }}</el-tag
               >
@@ -208,7 +207,7 @@
             <div class="table-actions">
               <el-button
                 link
-                type="primary"
+                type="success"
                 icon="Edit"
                 v-hasPermi="['system:oauthClient:edit']"
                 @click="handleUpdate(scope.row)"
@@ -1208,8 +1207,8 @@ Promise.all([getList(), loadAccessOptions().catch(() => {})])
 .editor-map {
   margin-bottom: 20px;
   padding: 14px;
-  background: color-mix(in srgb, var(--el-color-primary) 10%, var(--el-bg-color-overlay));
-  border: 1px solid color-mix(in srgb, var(--el-color-primary) 30%, var(--el-bg-color-overlay));
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-glass-edge);
   border-radius: 9px;
 }
 
@@ -1269,9 +1268,9 @@ Promise.all([getList(), loadAccessOptions().catch(() => {})])
 .choice-grid :deep(.el-radio) {
   width: 100%;
   height: auto;
-  min-height: 70px;
+  min-height: calc(var(--ui-control-height) + 38px);
   margin: 0;
-  padding: 13px 14px;
+  padding: calc(var(--ui-control-height) / 2 - 3px) var(--ui-control-font-size);
   white-space: normal;
 }
 
@@ -1293,7 +1292,7 @@ Promise.all([getList(), loadAccessOptions().catch(() => {})])
 .choice-grid small {
   margin-top: 5px;
   color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: max(11px, calc(var(--ui-control-font-size) - 2px));
 }
 
 .option-stack {
