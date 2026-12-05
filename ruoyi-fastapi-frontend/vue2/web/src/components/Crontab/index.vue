@@ -237,7 +237,6 @@ export default defineComponent({
     updateCrontabValue(name: CronField, value: string, from?: CronField) {
       this.crontabValueObj[name] = value
       if (from && from !== name) {
-        console.log(`来自组件 ${from} 改变了 ${name} ${value}`)
         this.changeRadio(name, value)
       }
     },

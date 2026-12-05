@@ -208,12 +208,12 @@ Use the existing React Web host with React, Ant Design and @ant-design/icons.
 
 - `api/`: request wrappers using the host request client.
 - `views/index.tsx`: React page loaded by the backend menu `plugin/{plugin_id}/index`.
-- `../../tests/plugins/{plugin_id}/pluginView.test.js`: Node.js route mapping smoke test.
+- `../../tests/plugins/{plugin_id}/pluginView.test.ts`: Vitest route mapping smoke test.
 
 From the React Web host, run:
 
 ~~~sh
-node --test tests/plugins/{plugin_id}/pluginView.test.js
+pnpm exec vitest run tests/plugins/{plugin_id}/pluginView.test.ts
 pnpm build
 ~~~
 
@@ -232,19 +232,13 @@ Its data is in memory until you replace the generated service with persistent st
         :param plugin_id: 插件清单中的唯一标识
         :return: 可由 plugin test 调用的 React 路由解析测试
         """
-        return f"""import assert from 'node:assert/strict';
-import {{ existsSync }} from 'node:fs';
-import {{ dirname, resolve }} from 'node:path';
-import {{ fileURLToPath }} from 'node:url';
-import {{ test }} from 'node:test';
-
-import {{ resolvePluginViewPath }} from '../../../src/utils/pluginViewResolver.ts';
-
-const frontendRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+        return f"""import {{ existsSync }} from 'node:fs'
+import {{ expect, test }} from 'vitest'
+import {{ resolvePluginViewPath }} from '../../../src/utils/pluginViewResolver.ts'
 
 test('{plugin_id} React plugin view resolves to its generated TSX page', () => {{
-  assert.equal(resolvePluginViewPath('plugin/{plugin_id}/index', '.tsx'), '../../plugins/{plugin_id}/views/index.tsx');
-  assert.equal(existsSync(resolve(frontendRoot, 'plugins', '{plugin_id}', 'views', 'index.tsx')), true);
-  assert.equal(existsSync(resolve(frontendRoot, 'plugins', '{plugin_id}', 'api', '{plugin_id}.ts')), true);
-}});
+  expect(resolvePluginViewPath('plugin/{plugin_id}/index', '.tsx')).toBe('../../plugins/{plugin_id}/views/index.tsx')
+  expect(existsSync(new URL('../../../plugins/{plugin_id}/views/index.tsx', import.meta.url))).toBe(true)
+  expect(existsSync(new URL('../../../plugins/{plugin_id}/api/{plugin_id}.ts', import.meta.url))).toBe(true)
+}})
 """

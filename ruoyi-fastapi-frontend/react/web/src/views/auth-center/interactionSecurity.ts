@@ -1,10 +1,10 @@
 /**
  * 从地址片段读取认证交互的CSRF凭据。
  *
- * @param {string} hash 当前URL片段
+ * @param {unknown} hash 当前URL片段
  * @returns {string} CSRF凭据，缺失时返回空字符串
  */
-export function readInteractionCsrf(hash: string) {
+export function readInteractionCsrf(hash: unknown) {
   if (typeof hash !== 'string') {
     return ''
   }

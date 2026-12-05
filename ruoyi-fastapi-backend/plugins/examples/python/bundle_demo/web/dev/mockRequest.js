@@ -1,7 +1,9 @@
+/** @typedef {{ getDelay?: () => number, shouldFail?: () => boolean }} MockOptions */
+
 /**
  * 创建仅供本地开发的内存请求适配器，不发送网络请求或保存文件。
  *
- * @param {Object} options 延迟和故障注入选项
+ * @param {MockOptions} [options] 延迟和故障注入选项
  * @returns {Function} 可传入宿主桥的异步请求函数
  */
 export function createMockPluginRequest({ getDelay = () => 300, shouldFail = () => false } = {}) {
@@ -70,7 +72,10 @@ export function createMockPluginRequest({ getDelay = () => 300, shouldFail = () 
   }
 }
 
-/** 创建逐条产出事件的本地适配器，复用延迟和故障开关，支持取消与游标恢复。 */
+/**
+ * 创建逐条产出事件的本地适配器，复用延迟和故障开关，支持取消与游标恢复。
+ * @param {MockOptions} [options] 延迟和故障注入选项
+ */
 export function createMockPluginStream({ getDelay = () => 300, shouldFail = () => false } = {}) {
   return async function* (config) {
     if (config.url !== '/apps/bundle_demo/api/events') throw new Error('模拟实时接口未实现')

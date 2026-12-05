@@ -8,6 +8,8 @@
 
 ```bash
 pnpm --dir plugins/examples/python/task_demo/web install --frozen-lockfile
+pnpm --dir plugins/examples/python/task_demo/web run lint
+pnpm --dir plugins/examples/python/task_demo/web run typecheck:tests
 pnpm --dir plugins/examples/python/task_demo/web test
 pnpm --dir plugins/examples/python/task_demo/web run build
 python plugins/examples/python/task_demo/build_release.py --output target/task-demo-1.1.0

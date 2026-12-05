@@ -110,8 +110,12 @@ def build_plan(paths: list[str], *, full: bool = False) -> dict[str, Any]:  # no
             projects.update((framework, target) for framework in FRAMEWORKS for target in ('web', 'mobile'))
             browsers.update(FRAMEWORKS)
             networks.update(FRAMEWORKS)
-        elif path.startswith('ruoyi-fastapi-test/frontend/'):
+        elif path.startswith('ruoyi-fastapi-test/frontend/mobile-'):
             projects.update((framework, 'mobile') for framework in FRAMEWORKS)
+        elif path == 'ruoyi-fastapi-test/frontend/request-repeat-submit.mts':
+            projects.update((framework, 'web') for framework in FRAMEWORKS)
+        elif path.startswith('ruoyi-fastapi-test/frontend/'):
+            projects.update((framework, target) for framework in FRAMEWORKS for target in ('web', 'mobile'))
         elif path.startswith('ruoyi-fastapi-test/time-contract/'):
             projects.update((framework, target) for framework in FRAMEWORKS for target in ('web', 'mobile'))
             database = True

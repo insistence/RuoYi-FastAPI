@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "types": ["node", "webpack-env"],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "vuex": ["./node_modules/vuex/types/index.d.ts"],
+      "vitest": ["./node_modules/vitest"]
+    }
+  },
+  "include": [
+    "tests/**/*.ts",
+    "tests/**/*.cts",
+    "tests/**/*.tsx",
+    "vitest.config.mts",
+    "src/**/*.d.ts"
+  ]
+}

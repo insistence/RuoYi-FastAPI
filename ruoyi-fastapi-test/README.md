@@ -47,6 +47,10 @@ python -m pytest tests -m 'not browser and not native and not integration' --str
 
 ```bash
 # 在对应前端工程执行
+pnpm install --frozen-lockfile
+pnpm run lint
+pnpm run typecheck:tests
+pnpm run test:vitest
 pnpm run test:unit
 pnpm run test:contract
 # Mobile 工程额外执行
@@ -60,6 +64,15 @@ python .github/scripts/mobile_smoke.py --framework vue2
 python .github/scripts/mobile_smoke.py --framework vue3
 python .github/scripts/mobile_smoke.py --framework react
 ```
+
+六个前端工程均使用 Vitest。测试文件沿用 Vitest 官方示例的 `.test.` 命名，普通用例写作 `模块名.test.ts`，包含 JSX 的用例写作 `组件名.test.tsx`。`pnpm run typecheck:tests` 检查测试类型，`pnpm run test:vitest` 单次运行全部用例，`pnpm run test:watch` 监听文件变化。CI 在 UTC 运行全部测试，再在上海和纽约时区分别复跑时间契约。[Vitest 测试文件命名](https://vitest.dev/guide/#writing-tests)
+
+独立发布的两个插件示例也在各自的 `web` 目录提供 `lint`、`typecheck:tests` 和 `test` 命令，发布验证会在打包前执行这三项检查。[任务插件](../ruoyi-fastapi-backend/plugins/examples/python/task_demo/README.md) · [独立打包示例](../ruoyi-fastapi-backend/plugins/examples/python/bundle_demo/README.md)
+
+每个工程在自己的 `eslint.config.mjs` 中维护完整规则。`pnpm run lint` 检查应用、插件、测试和构建脚本，`pnpm run lint:fix` 应用可自动修复的改动。
+
+- Vue 工程参考 Vue 核心仓库对调试输出和 TypeScript 的限制，并检查模板指令。Vue 2 检查模板是否只有一个根节点，Vue 3 检查已弃用的 `slot` 属性。[Vue 核心仓库 ESLint 配置](https://github.com/vuejs/core/blob/main/eslint.config.js)
+- React 工程参考 React 核心仓库的 JavaScript 规则，并启用官方 Hooks 插件，检查 Hook 调用顺序和依赖数组。[React 核心仓库 ESLint 配置](https://github.com/facebook/react/blob/main/.eslintrc.js) · [React Hooks 规则](https://react.dev/reference/eslint-plugin-react-hooks)
 
 React Mobile 在 PR 中构建 H5、微信及 Android/iOS JS bundle；完整模式使用 `pnpm check:platforms h5 weapp alipay swan tt qq jd kwai lark xhs harmony-hybrid` 验证所有已支持的 Taro 目标。RN 使用 `pnpm build:rn:android`、`pnpm build:rn:ios`，检查命令退出状态及 bundle 非空。此检查不生成 APK/IPA，原生编译、签名和设备验收仍需原生壳工程。平台日志上传至 Frontend artifact，RN 属于 Frontend 分类，Native 分类仍用于 Rust 插件。
 
@@ -236,7 +249,7 @@ node ruoyi-fastapi-test/time-contract/run-host-timezones.mjs vue3
 node ruoyi-fastapi-test/time-contract/run-host-timezones.mjs react
 ```
 
-脚本默认验证全部前端框架（`vue2`、`vue3`、`react`），通过自身位置定位仓库，在 UTC、Asia/Shanghai 和 America/New_York 三个独立进程中执行；更换检出目录或从其他目录调用不影响路径解析。各工程中的测试入口负责导入自身时间工具，共享契约不写死本机绝对路径。
+脚本通过自身位置定位仓库，对选中的每个工程分别以 UTC、Asia/Shanghai 和 America/New_York 启动独立进程，执行该工程的 `test:contract`。默认覆盖全部六个前端。
 
 ## 配置说明
 

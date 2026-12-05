@@ -104,8 +104,8 @@ function getAppPlusIosRandomBytes(length: number) {
       }
     }
     return randomBytes
-  } catch (error) {
-    return null
+  } catch {
+    // 原生接口失败时与其他平台共用下方的空值回退。
   }
   // #endif
   return null
@@ -146,8 +146,8 @@ function getAppPlusAndroidRandomBytes(length: number) {
       plus.android.autoCollection(secureRandom)
     }
     return randomBytes
-  } catch (error) {
-    return null
+  } catch {
+    // 原生接口失败时与其他平台共用下方的空值回退。
   }
   // #endif
   return null

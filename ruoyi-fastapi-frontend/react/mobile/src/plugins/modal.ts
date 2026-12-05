@@ -74,7 +74,7 @@ export default {
     try {
       Taro.hideLoading()
     } catch (e) {
-      console.log(e)
+      console.warn(e)
     }
   },
 }

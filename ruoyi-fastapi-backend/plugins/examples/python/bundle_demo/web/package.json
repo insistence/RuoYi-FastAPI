@@ -5,10 +5,21 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --open /dev.html",
-    "build": "vite build"
+    "build": "vite build",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck:tests": "tsc --project tsconfig.test.json",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "test:vitest": "vitest run",
+    "test:watch": "vitest watch"
   },
   "devDependencies": {
-    "vite": "8.3.4"
+    "eslint": "9.39.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.48.1",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0"

@@ -4,7 +4,6 @@ import type {
   GenerationType,
   Layout,
 } from '@/types/utils/generator/types'
-/* eslint-disable max-len */
 import { translateMessage } from '../../i18n/message.ts'
 import { trigger } from './config'
 

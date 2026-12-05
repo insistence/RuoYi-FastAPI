@@ -13,5 +13,5 @@
     "types": ["node"],
     "lib": ["ES2022"]
   },
-  "include": ["config/**/*.ts"]
+  "include": ["config/**/*.ts", "vitest.config.mts"]
 }

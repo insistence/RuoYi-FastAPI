@@ -328,7 +328,7 @@ class PluginScaffoldBuilder:
         if options.test:
             files.append(
                 (
-                    plugin_root.parents[1] / 'tests' / 'plugins' / plugin_id / 'pluginView.test.js',
+                    plugin_root.parents[1] / 'tests' / 'plugins' / plugin_id / 'pluginView.test.ts',
                     PluginFrontendScaffoldTemplateBuilder.build_test(plugin_id, frontend_framework),
                 )
             )

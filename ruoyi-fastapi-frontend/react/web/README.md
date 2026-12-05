@@ -76,11 +76,11 @@ docker build --build-arg NGINX_CONFIG=bin/nginx.dockerpg.conf -t ruoyi-react-web
 
 ## 测试
 
-`pnpm test` 先执行单元及组件测试，再执行共享时间契约。
+`pnpm test` 使用 Vitest 运行单元、组件、国际化及共享时间契约测试。组件用例在 jsdom 中运行，其余用例使用 Node 环境。
 
 | 命令                    | 范围                                                |
 | ----------------------- | --------------------------------------------------- |
-| `pnpm test`             | 顺序运行全部单元测试和时间契约                      |
+| `pnpm test`             | 运行全部 Vitest 测试                                |
 | `pnpm test:unit`        | 认证中心、插件、定时任务、安全、会话和角色授权      |
 | `pnpm test:contract`    | 共享时间契约，调用 `test:time`                      |
 | `pnpm test:role`        | 跨页选择角色并提交授权                              |
@@ -89,8 +89,13 @@ docker build --build-arg NGINX_CONFIG=bin/nginx.dockerpg.conf -t ruoyi-react-web
 | `pnpm test:auth-center` | 认证中心基础逻辑及认证交互 hook                     |
 | `pnpm test:time`        | 单独运行共享时间契约                                |
 | `pnpm test:components`  | 单独运行全部 React 组件与 hook 测试                 |
+| `pnpm test:i18n`        | 国际化逻辑和翻译字段组件                            |
+| `pnpm test:vitest`      | 运行全部 Vitest 用例                                |
+| `pnpm test:watch`       | 修改文件时重跑受影响的 Vitest 用例                  |
 
-组件测试使用 Vitest 和 React Testing Library。运行 `pnpm test:components` 可执行完整组件测试集，包括国际化与代码预览。
+单元测试使用 `*.test.ts`，组件测试使用 `*.test.tsx` 和 React Testing Library。`pnpm typecheck:tests` 检查测试代码的类型。运行 `pnpm test:components` 可执行完整组件测试集，包括国际化与代码预览。
+
+运行 `pnpm lint` 检查 ESLint 规则，`pnpm lint:fix` 应用可自动修复的修改。
 
 CI 按 React Web 的变更选中本工程，安装使用 `pnpm install --frozen-lockfile`，执行格式检查、单元/组件测试、三时区契约及生产/Docker 模式构建。插件网络验收覆盖真实 HTTPS 代理、会话 Cookie、CSRF、SSE 和 WebSocket。隔离的 MySQL/PostgreSQL E2E 与 Vue 共用完整的 109 项用例，覆盖登录、29 个菜单页面与权限、用户时区、系统管理 CRUD 与授权、文件、插件、OAuth、监控、任务执行和日志、代码生成及表单构建；React 导出校验 JSX 内容。详见[CI 与本地复现说明](../../../ruoyi-fastapi-test/README.md#ci-分类与触发)。
 

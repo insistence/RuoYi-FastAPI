@@ -866,7 +866,7 @@ class PluginTestPlanBuilder:
     """
     插件 CLI 测试计划构建器。
 
-    使用 Builder 模式发现后端 pytest 与前端 node 测试目标，并生成可执行命令。
+    发现后端 pytest 与前端测试目标，并生成可执行命令。
 
     :ivar backend_root: 后端项目根目录
     :ivar frontend_root: 前端项目根目录
@@ -939,17 +939,21 @@ class PluginTestPlanBuilder:
 
         frontend_target = self.frontend_root / 'tests' / 'plugins' / plugin_id
         if frontend_target.exists():
+            vitest = self.frontend_root / 'node_modules' / 'vitest' / 'vitest.mjs'
+            # 独立宿主也可以继续使用其已有的 Node 测试。
+            runner = [self.node_executable, str(vitest), 'run'] if vitest.is_file() else [self.node_executable]
             targets.extend(
                 [
                     PluginTestTarget(
                         kind='frontend',
                         target_path=test_file,
-                        command=[self.node_executable, str(test_file)],
+                        command=[*runner, str(test_file)],
                         workdir=self.frontend_root,
                         timeout=self.timeout,
                     )
-                    for test_file in sorted(frontend_target.glob('*.test.*'))
-                    if test_file.suffix in {'.js', '.cjs', '.mjs', '.ts', '.cts', '.mts'} and test_file.is_file()
+                    for test_file in sorted(frontend_target.rglob('*.test.*'))
+                    if test_file.suffix in {'.js', '.jsx', '.cjs', '.mjs', '.ts', '.tsx', '.cts', '.mts'}
+                    and test_file.is_file()
                 ]
             )
         if frontend_build and self.frontend_root.exists():

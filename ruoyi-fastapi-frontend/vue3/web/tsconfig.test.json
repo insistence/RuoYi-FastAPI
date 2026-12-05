@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "vue-cropper": ["./src/types/vue-cropper.d.ts"],
+      "vitest": ["./node_modules/vitest"]
+    },
+    "allowJs": true
+  },
+  "include": ["tests/**/*.ts", "tests/**/*.tsx", "vitest.config.ts", "src/types/axios.d.ts"]
+}

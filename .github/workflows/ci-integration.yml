@@ -83,13 +83,16 @@ jobs:
           retention-days: 7
 
   task-bundle:
-    name: Task plugin bundle
+    name: Plugin frontend / ${{ matrix.plugin }}
     if: inputs.release
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      matrix:
+        plugin: [task_demo, bundle_demo]
     defaults:
       run:
-        working-directory: ruoyi-fastapi-backend/plugins/examples/python/task_demo/web
+        working-directory: ruoyi-fastapi-backend/plugins/examples/python/${{ matrix.plugin }}/web
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6
@@ -97,18 +100,21 @@ jobs:
           node-version: '22'
       - uses: pnpm/action-setup@v5
         with:
-          package_json_file: ruoyi-fastapi-backend/plugins/examples/python/task_demo/web/package.json
+          package_json_file: ruoyi-fastapi-backend/plugins/examples/python/${{ matrix.plugin }}/web/package.json
       - name: Locate the pnpm store
         id: pnpm-store
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v5
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
-          key: ${{ runner.os }}-task-bundle-${{ hashFiles('ruoyi-fastapi-backend/plugins/examples/python/task_demo/web/pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-${{ matrix.plugin }}-${{ hashFiles(format('ruoyi-fastapi-backend/plugins/examples/python/{0}/web/pnpm-lock.yaml', matrix.plugin)) }}
       - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint
+      - run: pnpm run typecheck:tests
       - run: pnpm test
       - run: pnpm run build
       - uses: actions/upload-artifact@v6
+        if: matrix.plugin == 'task_demo'
         with:
           name: integration-task-bundle
           path: ruoyi-fastapi-backend/plugins/examples/python/task_demo/web/dist/

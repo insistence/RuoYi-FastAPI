@@ -103,7 +103,7 @@ def test_plugin_runtime_create_plugin_dry_run_does_not_write_files(tmp_path: Pat
     assert not (backend_root / 'plugins' / 'demo' / 'plugin.yaml').exists()
     assert not (backend_root / 'tests' / 'plugins' / 'demo' / 'test_ping.py').exists()
     assert not (
-        project_root / 'ruoyi-fastapi-frontend' / 'vue3' / 'web' / 'tests' / 'plugins' / 'demo' / 'pluginView.test.js'
+        project_root / 'ruoyi-fastapi-frontend' / 'vue3' / 'web' / 'tests' / 'plugins' / 'demo' / 'pluginView.test.ts'
     ).exists()
 
 
@@ -133,7 +133,7 @@ def test_plugin_runtime_create_plugin_uses_runtime_frontend_dir(tmp_path: Path) 
     assert payload['ok'] is True
     assert (backend_root / 'plugins' / 'demo' / 'plugin.yaml').is_file()
     assert (frontend_root / 'plugins' / 'demo' / 'views' / 'index.vue').is_file()
-    assert (frontend_root / 'tests' / 'plugins' / 'demo' / 'pluginView.test.js').is_file()
+    assert (frontend_root / 'tests' / 'plugins' / 'demo' / 'pluginView.test.ts').is_file()
 
 
 def test_plugin_runtime_create_plugin_auto_detects_vue2_frontend(tmp_path: Path) -> None:
@@ -147,14 +147,14 @@ def test_plugin_runtime_create_plugin_auto_detects_vue2_frontend(tmp_path: Path)
     payload = build_runtime(backend_root, frontend_root=frontend_root).create_plugin('demo', template='crud-page')
 
     view_content = (frontend_root / 'plugins' / 'demo' / 'views' / 'index.vue').read_text(encoding='utf-8')
-    test_content = (frontend_root / 'tests' / 'plugins' / 'demo' / 'pluginView.test.js').read_text(encoding='utf-8')
+    test_content = (frontend_root / 'tests' / 'plugins' / 'demo' / 'pluginView.test.ts').read_text(encoding='utf-8')
     assert payload['ok'] is True
     assert payload['frontendFramework'] == 'vue2'
     assert '<script lang="ts">' in view_content
     assert 'export default Vue.extend({' in view_content
     assert '#default="scope"' in view_content
     assert '<script setup' not in view_content
-    assert "require('../../../src/utils/pluginViewResolver')" in test_content
+    assert "from '../../../src/utils/pluginViewResolver.js'" in test_content
     assert "'./demo/views/index.vue'" in test_content
 
 
@@ -169,7 +169,7 @@ def test_plugin_runtime_create_plugin_auto_detects_vue3_frontend(tmp_path: Path)
     payload = build_runtime(backend_root, frontend_root=frontend_root).create_plugin('demo', template='crud-page')
 
     view_content = (frontend_root / 'plugins' / 'demo' / 'views' / 'index.vue').read_text(encoding='utf-8')
-    test_content = (frontend_root / 'tests' / 'plugins' / 'demo' / 'pluginView.test.js').read_text(encoding='utf-8')
+    test_content = (frontend_root / 'tests' / 'plugins' / 'demo' / 'pluginView.test.ts').read_text(encoding='utf-8')
     assert payload['ok'] is True
     assert payload['frontendFramework'] == 'vue3'
     assert '<script setup lang="ts"' in view_content
@@ -258,7 +258,7 @@ def test_plugin_scaffold_selects_vue2_workspace_and_leaves_vue3_untouched(tmp_pa
     assert payload['ok'] is True
     assert payload['frontendFramework'] == 'vue2'
     assert (container / 'vue2/web/plugins/demo/views/index.vue').is_file()
-    assert (container / 'vue2/web/tests/plugins/demo/pluginView.test.js').is_file()
+    assert (container / 'vue2/web/tests/plugins/demo/pluginView.test.ts').is_file()
     assert not (container / 'vue3/web/plugins/demo').exists()
 
 
@@ -285,7 +285,7 @@ def test_plugin_runtime_create_plugin_writes_backend_and_frontend_files(tmp_path
         project_root / 'ruoyi-fastapi-frontend' / 'vue3' / 'web' / 'plugins' / 'demo' / 'views' / 'index.vue'
     ).is_file()
     assert (
-        project_root / 'ruoyi-fastapi-frontend' / 'vue3' / 'web' / 'tests' / 'plugins' / 'demo' / 'pluginView.test.js'
+        project_root / 'ruoyi-fastapi-frontend' / 'vue3' / 'web' / 'tests' / 'plugins' / 'demo' / 'pluginView.test.ts'
     ).is_file()
 
 
@@ -318,7 +318,7 @@ def test_plugin_runtime_create_plugin_generates_checkable_template(tmp_path: Pat
         project_root / 'ruoyi-fastapi-frontend' / 'vue3' / 'web' / 'plugins' / 'demo' / 'views' / 'index.vue'
     ).is_file()
     assert (
-        project_root / 'ruoyi-fastapi-frontend' / 'vue3' / 'web' / 'tests' / 'plugins' / 'demo' / 'pluginView.test.js'
+        project_root / 'ruoyi-fastapi-frontend' / 'vue3' / 'web' / 'tests' / 'plugins' / 'demo' / 'pluginView.test.ts'
     ).is_file()
 
 
