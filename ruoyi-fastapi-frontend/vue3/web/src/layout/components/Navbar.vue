@@ -84,7 +84,7 @@
             class="right-menu-item hover-effect theme-switch-wrapper"
             @click="settingsStore.toggleTheme($event)"
           >
-            <svg-icon :icon-class="settingsStore.isDark ? 'navbar-sun' : 'navbar-moon'" />
+            <svg-icon :icon-class="settingsStore.isDark ? 'sunny' : 'moon'" />
           </button>
         </el-tooltip>
 

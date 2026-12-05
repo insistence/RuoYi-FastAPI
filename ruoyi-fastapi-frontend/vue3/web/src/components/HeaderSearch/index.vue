@@ -6,7 +6,7 @@
       :aria-label="$t('layout:search.trigger')"
       @click="click"
     >
-      <SearchOutlined aria-hidden="true" />
+      <svg-icon icon-class="search" />
       <span class="search-label">{{ $t('layout:search.trigger') }}</span>
       <kbd aria-hidden="true">{{ shortcutLabel }}</kbd>
     </button>
@@ -22,13 +22,13 @@
         v-model="search"
         ref="headerSearchSelectRef"
         @input="querySearch"
-        prefix-icon="Search"
         :placeholder="$t('layout:search.placeholder')"
         clearable
         @keyup.enter="selectActiveResult"
         @keydown.up.prevent="navigateResult('up')"
         @keydown.down.prevent="navigateResult('down')"
       >
+        <template #prefix><svg-icon icon-class="search" /></template>
       </el-input>
 
       <div
@@ -89,7 +89,10 @@
             class="empty-state"
             v-else-if="search && options.length === 0"
           >
-            <el-icon class="empty-icon"><Search /></el-icon>
+            <svg-icon
+              class="empty-icon"
+              icon-class="search"
+            />
             <p class="empty-text">
               {{ $t('layout:search.noResults', { query: search }) }}
             </p>
@@ -110,7 +113,6 @@
 </template>
 
 <script lang="ts" setup>
-import { SearchOutlined } from '@ant-design/icons-vue'
 import Fuse from 'fuse.js'
 import type { InputInstance } from 'element-plus'
 import type { AppRouteRecord } from '@/types/router/types'
@@ -344,7 +346,7 @@ watch(
   font: inherit;
   font-size: var(--ui-control-font-size);
 
-  .anticon {
+  .svg-icon {
     font-size: var(--navbar-icon-size);
   }
 

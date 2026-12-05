@@ -3,20 +3,11 @@
     type="button"
     @click="toggleClick"
   >
-    <MenuFoldOutlined
-      v-if="isActive"
-      aria-hidden="true"
-    />
-    <MenuUnfoldOutlined
-      v-else
-      aria-hidden="true"
-    />
+    <svg-icon :icon-class="isActive ? 'menu-fold' : 'menu-unfold'" />
   </button>
 </template>
 
 <script lang="ts" setup>
-import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons-vue'
-
 defineProps({
   isActive: {
     type: Boolean,

@@ -16,14 +16,7 @@
       @blur="$emit('blur')"
     >
       <template #prefix>
-        <UserOutlined
-          v-if="autocomplete === 'username'"
-          aria-hidden="true"
-        />
-        <LockOutlined
-          v-else
-          aria-hidden="true"
-        />
+        <svg-icon :icon-class="autocomplete === 'username' ? 'user' : 'lock'" />
       </template>
       <template
         v-if="autocomplete !== 'username'"
@@ -38,13 +31,7 @@
           @mousedown.prevent
           @click="visible = !visible"
         >
-          <EyeInvisibleOutlined
-            v-if="visible"
-            aria-hidden="true"
-          /><EyeOutlined
-            v-else
-            aria-hidden="true"
-          />
+          <svg-icon :icon-class="visible ? 'eye' : 'eye-open'" />
         </button>
       </template>
     </el-input>
@@ -70,12 +57,6 @@
 </template>
 
 <script setup lang="ts">
-import {
-  EyeInvisibleOutlined,
-  EyeOutlined,
-  LockOutlined,
-  UserOutlined,
-} from '@ant-design/icons-vue'
 import type { FormItemRule } from 'element-plus'
 
 defineProps<{

@@ -17,7 +17,7 @@
       @blur="$emit('blur')"
     >
       <template #prefix>
-        <svg-icon :icon-class="autocomplete === 'username' ? 'login-user' : 'login-lock'" />
+        <svg-icon :icon-class="autocomplete === 'username' ? 'user' : 'lock'" />
       </template>
       <template
         v-if="autocomplete !== 'username'"
@@ -32,7 +32,7 @@
           @mousedown.prevent
           @click="visible = !visible"
         >
-          <svg-icon :icon-class="visible ? 'login-eye-invisible' : 'login-eye'" />
+          <svg-icon :icon-class="visible ? 'eye' : 'eye-open'" />
         </button>
       </template>
     </el-input>
@@ -59,10 +59,6 @@
 
 <script lang="ts">
 import { defineComponent, type PropType } from 'vue'
-import '@/assets/icons/login/login-user.svg'
-import '@/assets/icons/login/login-lock.svg'
-import '@/assets/icons/login/login-eye.svg'
-import '@/assets/icons/login/login-eye-invisible.svg'
 
 export default defineComponent({
   props: {

@@ -5,7 +5,7 @@ import AccountEntry from '@/components/AccountEntry'
 import { AccountCaptcha, AccountPasswordInput } from '@/components/AccountEntry/fields'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Form, Input } from 'antd'
-import { UserOutlined } from '@ant-design/icons'
+import SvgIcon from '@/components/SvgIcon'
 import { Link, useNavigate } from 'react-router-dom'
 import { getCodeImg, register } from '@/api/login'
 import { usePasswordRule } from '@/utils/passwordRule'
@@ -97,7 +97,7 @@ export default function Register() {
           extra={feedbackSpace(...usernameRules.map((rule) => rule.message))}
         >
           <Input
-            prefix={<UserOutlined aria-hidden="true" />}
+            prefix={<SvgIcon iconClass="user" />}
             placeholder={t('auth:login.usernamePlaceholder')}
             autoComplete="username"
           />

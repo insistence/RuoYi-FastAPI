@@ -1,7 +1,7 @@
 import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import { Button, Tooltip } from 'antd'
-import { QuestionCircleOutlined } from '@ant-design/icons'
+import SvgIcon from '@/components/SvgIcon'
 export default function RuoYiDoc() {
   useI18n()
 
@@ -13,7 +13,7 @@ export default function RuoYiDoc() {
         href="https://docs.insistence.tech/"
         target="_blank"
         rel="noopener noreferrer"
-        icon={<QuestionCircleOutlined />}
+        icon={<SvgIcon iconClass="question" />}
       />
     </Tooltip>
   )

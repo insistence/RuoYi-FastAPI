@@ -22,7 +22,7 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import useTagsViewStore from '@/store/modules/tagsView'
 import useSettingsStore from '@/store/modules/settings'
-import MenuGlyph from '../MenuGlyph'
+import SvgIcon from '@/components/SvgIcon'
 
 export default function TagsView() {
   const { locale } = useI18n()
@@ -208,7 +208,7 @@ export default function TagsView() {
                 to={item.fullPath}
                 aria-current={item.key === pathname ? 'page' : undefined}
               >
-                {settings.tagsIcon && item.icon && <MenuGlyph name={item.icon} />}
+                {settings.tagsIcon && item.icon && <SvgIcon iconClass={item.icon} />}
                 {tagTitle(item)}
               </Link>
               {item.closable && (

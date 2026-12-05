@@ -66,7 +66,7 @@
       <span class="notice-icon">
         <svg-icon
           class-name="navbar-icon"
-          icon-class="navbar-bell"
+          icon-class="bell"
         />
         <span
           v-if="unreadCount > 0"

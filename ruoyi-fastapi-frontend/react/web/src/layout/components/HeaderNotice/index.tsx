@@ -4,7 +4,7 @@ import { t } from '@/i18n'
 import './style.css'
 import { useEffect, useState } from 'react'
 import { Badge, Button, Empty, Popover, Space, Spin, Tag } from 'antd'
-import { BellOutlined } from '@ant-design/icons'
+import SvgIcon from '@/components/SvgIcon'
 import { listNoticeTop, markNoticeRead, markNoticeReadAll } from '@/api/system/notice'
 import { parseTime } from '@/utils/ruoyi'
 import NoticeDetailView from './DetailView'
@@ -109,7 +109,7 @@ export default function HeaderNotice() {
             count={unread}
             size="small"
           >
-            <BellOutlined />
+            <SvgIcon iconClass="bell" />
           </Badge>
         </Button>
       </Popover>

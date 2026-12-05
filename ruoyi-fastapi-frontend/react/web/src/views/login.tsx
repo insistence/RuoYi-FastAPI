@@ -5,7 +5,7 @@ import AccountEntry from '@/components/AccountEntry'
 import { AccountCaptcha, AccountPasswordInput } from '@/components/AccountEntry/fields'
 import { useEffect, useState } from 'react'
 import { Button, Checkbox, Form, Input } from 'antd'
-import { UserOutlined } from '@ant-design/icons'
+import SvgIcon from '@/components/SvgIcon'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Cookies from 'js-cookie'
 import { getCodeImg } from '@/api/login'
@@ -94,7 +94,7 @@ export default function Login() {
           rules={[{ required: true, message: t('auth:login.usernameRequired') }]}
         >
           <Input
-            prefix={<UserOutlined aria-hidden="true" />}
+            prefix={<SvgIcon iconClass="user" />}
             placeholder={t('auth:login.usernamePlaceholder')}
             autoComplete="username"
           />

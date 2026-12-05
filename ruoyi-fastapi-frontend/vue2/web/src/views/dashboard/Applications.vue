@@ -34,7 +34,7 @@
           class="wb-menu"
           :to="entry.to"
         >
-          <menu-glyph :name="entry.icon" />
+          <svg-icon :icon-class="entry.icon" />
           <strong>{{ entry.title }}</strong>
           <a-icon
             type="arrow-right"
@@ -57,7 +57,7 @@
           @click="browse(true, item.key)"
         >
           <span class="wb-group-name">
-            <menu-glyph :name="item.icon" />
+            <svg-icon :icon-class="item.icon" />
             {{ item.title }}
           </span>
           <span class="wb-description">{{
@@ -89,16 +89,7 @@
           >
             <span class="wb-app-title">
               <span class="wb-app-icon">
-                <a-icon
-                  v-if="app && app.glyph"
-                  :type="app.glyph"
-                  :theme="['apartment', 'file-search'].includes(app.glyph) ? 'outlined' : 'twoTone'"
-                  aria-hidden="true"
-                />
-                <menu-glyph
-                  v-else
-                  :name="entry.icon"
-                />
+                <svg-icon :icon-class="entry.icon" />
               </span>
               <strong>{{ entry.title }}</strong>
             </span>
@@ -158,7 +149,6 @@
 import { computed, nextTick, ref } from 'vue'
 import { Icon as AIcon } from 'ant-design-vue'
 import { localeState } from '@/i18n/adapter'
-import MenuGlyph from '@/layout/components/MenuGlyph.vue'
 import AppLink from '@/layout/components/Sidebar/Link.vue'
 import type { MenuGroup } from './menuGroups'
 import type { WorkspaceEntry } from './workspaceApps'

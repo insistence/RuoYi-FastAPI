@@ -4,8 +4,8 @@ import SvgIcon from '@/components/SvgIcon/index.vue' // svg component
 // register globally
 Vue.component('svg-icon', SvgIcon)
 
-const req = require.context('./svg', false, /\.svg$/)
-req.keys().forEach(req)
+const icons = require.context('./svg', false, /\.svg$/)
+const iconFiles = icons.keys()
+iconFiles.forEach(icons)
 
-const navbarIcons = require.context('./navbar', false, /\.svg$/)
-navbarIcons.keys().forEach(navbarIcons)
+export const iconNames = iconFiles.map((file) => file.slice(2, -4))

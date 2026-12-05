@@ -14,7 +14,7 @@
         autocomplete="off"
         :aria-label="$t('auth:login.code')"
       >
-        <template #prefix><SafetyCertificateOutlined aria-hidden="true" /></template>
+        <template #prefix><svg-icon icon-class="validCode" /></template>
       </el-input>
       <button
         type="button"
@@ -49,8 +49,6 @@
 </template>
 
 <script setup lang="ts">
-import { SafetyCertificateOutlined } from '@ant-design/icons-vue'
-
 defineProps<{ image: string; disabled?: boolean }>()
 defineEmits<{ refresh: [] }>()
 const code = defineModel<string>({ required: true })

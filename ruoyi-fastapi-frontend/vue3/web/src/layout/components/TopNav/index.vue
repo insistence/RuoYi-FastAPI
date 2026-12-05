@@ -12,9 +12,9 @@
         :key="index"
         v-if="index < visibleNumber"
       >
-        <menu-glyph
+        <svg-icon
           v-if="item.meta && item.meta.icon && item.meta.icon !== '#'"
-          :name="item.meta.icon"
+          :icon-class="item.meta.icon"
         />
         {{ resolveRouteTitle(item) }}
       </el-menu-item>
@@ -32,9 +32,9 @@
           :key="index"
           v-if="index >= visibleNumber"
         >
-          <menu-glyph
+          <svg-icon
             v-if="item.meta && item.meta.icon && item.meta.icon !== '#'"
-            :name="item.meta.icon"
+            :icon-class="item.meta.icon"
           />
           {{ resolveRouteTitle(item) }}
         </el-menu-item>
@@ -44,7 +44,6 @@
 </template>
 
 <script lang="ts" setup>
-import MenuGlyph from '../MenuGlyph.vue'
 import { useElementSize } from '@vueuse/core'
 import type { MenuInstance } from 'element-plus'
 import type { AppRouteRecord } from '@/types/router/types'

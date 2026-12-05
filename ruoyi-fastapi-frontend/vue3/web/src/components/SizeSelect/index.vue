@@ -8,7 +8,7 @@
       type="button"
       :aria-label="$t('layout:navbar.size')"
     >
-      <FontSizeOutlined aria-hidden="true" />
+      <svg-icon icon-class="size" />
     </button>
     <template #dropdown>
       <el-dropdown-menu>
@@ -26,7 +26,6 @@
 </template>
 
 <script lang="ts" setup>
-import { FontSizeOutlined } from '@ant-design/icons-vue'
 import { t } from '@/i18n/adapter'
 import useAppStore from '@/store/modules/app'
 

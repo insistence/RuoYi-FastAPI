@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { MoonOutlined, SunOutlined } from '@ant-design/icons'
+import SvgIcon from '@/components/SvgIcon'
 import { Button, Tooltip } from 'antd'
 import LanguageSelect from '@/components/LanguageSelect'
 import logo from '@/assets/logo/logo.png'
@@ -46,7 +46,7 @@ export default function AccountEntry({
             <Button
               type="text"
               aria-label={themeLabel}
-              icon={dark ? <SunOutlined /> : <MoonOutlined />}
+              icon={<SvgIcon iconClass={dark ? 'sunny' : 'moon'} />}
               onClick={(event) => changeTheme(event, dark, update)}
             />
           </Tooltip>

@@ -4,7 +4,7 @@ import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import { Menu } from 'antd'
 import { DownOutlined } from '@ant-design/icons'
-import MenuGlyph from '../MenuGlyph'
+import SvgIcon from '@/components/SvgIcon'
 import { Link, useLocation } from 'react-router-dom'
 import { menuItems } from '../Sidebar'
 import { firstLeaf, routeLocation } from '@/utils/router'
@@ -27,7 +27,10 @@ export default function TopNav({
           const target = firstLeaf(route)
           return {
             key: route.path,
-            icon: route.meta?.icon ? <MenuGlyph name={route.meta.icon} /> : undefined,
+            icon:
+              route.meta?.icon && route.meta.icon !== '#' ? (
+                <SvgIcon iconClass={route.meta.icon} />
+              ) : undefined,
             label: /^https?:/.test(target.path) ? (
               <a
                 href={target.path}

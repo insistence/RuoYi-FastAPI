@@ -6,6 +6,6 @@
     :aria-label="$t('layout:navbar.docs')"
     ><svg-icon
       class-name="navbar-icon"
-      icon-class="navbar-question-circle"
+      icon-class="question"
   /></a>
 </template>

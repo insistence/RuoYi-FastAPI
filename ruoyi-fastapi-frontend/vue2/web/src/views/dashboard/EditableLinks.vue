@@ -25,7 +25,7 @@
           :to="entry.to"
           class="wb-shortcut"
         >
-          <menu-glyph :name="(app && app.shortcutGlyph) || entry.icon" />
+          <svg-icon :icon-class="entry.icon" />
           <span>{{ entry.title }}</span>
         </app-link>
       </li>
@@ -106,7 +106,6 @@ import { Icon as AIcon } from 'ant-design-vue'
 import { Message } from 'element-ui'
 import type { ElForm } from 'element-ui/types/form'
 import { t } from '@/i18n/adapter'
-import MenuGlyph from '@/layout/components/MenuGlyph.vue'
 import AppLink from '@/layout/components/Sidebar/Link.vue'
 import {
   isShortcut,

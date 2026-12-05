@@ -5,14 +5,10 @@ import { useId, useRef, useState } from 'react'
 import { Empty, Input, Popover } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import SvgIcon from '@/components/SvgIcon'
+import { iconUrls } from '@/components/SvgIcon/icons'
 import './style.css'
 
-const files = import.meta.glob('../../assets/icons/svg/*.svg', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-})
-const icons = Object.keys(files).map((path) => path.split('/').at(-1)!.replace('.svg', ''))
+const icons = [...iconUrls.keys()]
 
 export default function IconSelect({
   value,

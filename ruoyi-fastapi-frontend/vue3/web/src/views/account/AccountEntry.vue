@@ -24,7 +24,7 @@
           :title="themeLabel"
           @click="settingsStore.toggleTheme($event)"
         >
-          <svg-icon :icon-class="settingsStore.isDark ? 'navbar-sun' : 'navbar-moon'" />
+          <svg-icon :icon-class="settingsStore.isDark ? 'sunny' : 'moon'" />
         </button>
       </div>
       <div class="account-content">

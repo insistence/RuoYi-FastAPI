@@ -22,7 +22,7 @@
           :to="entry.to"
           class="wb-shortcut"
         >
-          <menu-glyph :name="app?.shortcutGlyph || entry.icon" />
+          <svg-icon :icon-class="entry.icon" />
           <span>{{ entry.title }}</span>
         </app-link>
       </li>
@@ -101,7 +101,6 @@ import { computed, reactive, ref, useTemplateRef } from 'vue'
 import { LinkOutlined, PlusOutlined } from '@ant-design/icons-vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { t } from '@/i18n/adapter'
-import MenuGlyph from '@/layout/components/MenuGlyph.vue'
 import AppLink from '@/layout/components/Sidebar/Link.vue'
 import {
   isShortcut,

@@ -11,7 +11,10 @@
           :index="resolvePath(onlyOneChild.path)"
           :class="{ 'submenu-title-noDropdown': !isNest }"
         >
-          <menu-glyph :name="onlyOneChild.meta.icon || item.meta?.icon || ''" />
+          <svg-icon
+            v-if="childIcon && childIcon !== '#'"
+            :icon-class="childIcon"
+          />
           <template #title
             ><span
               class="menu-title"
@@ -33,7 +36,10 @@
         v-if="item.meta"
         #title
       >
-        <menu-glyph :name="item.meta.icon || ''" />
+        <svg-icon
+          v-if="item.meta.icon && item.meta.icon !== '#'"
+          :icon-class="item.meta.icon"
+        />
         <span
           class="menu-title"
           :title="hasTitle(resolveRouteTitle(item))"
@@ -54,7 +60,6 @@
 </template>
 
 <script lang="ts" setup>
-import MenuGlyph from '../MenuGlyph.vue'
 import type { PropType } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import type { AppRouteRecord } from '@/types/router/types'
@@ -84,6 +89,7 @@ const onlyOneChild = computed(() => {
   if (!showingChildren.value.length) return { ...props.item, path: '' }
   if (showingChildren.value.length === 1) return showingChildren.value[0]
 })
+const childIcon = computed(() => onlyOneChild.value?.meta?.icon || props.item.meta?.icon)
 
 function resolvePath(routePath: string) {
   if (isExternal(routePath)) {

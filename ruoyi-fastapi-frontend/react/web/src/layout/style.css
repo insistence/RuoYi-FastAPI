@@ -250,7 +250,7 @@
   border-radius: 6px;
   color: var(--ui-text, var(--ant-color-text));
 }
-.layout-header .header-actions .anticon {
+.layout-header .header-actions :is(.anticon, .svg-icon) {
   font-size: calc(var(--ui-control-font-size) + 4px);
 }
 .layout-header .header-actions .header-avatar {

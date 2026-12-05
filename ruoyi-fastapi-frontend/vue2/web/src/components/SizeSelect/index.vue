@@ -11,7 +11,7 @@
     >
       <svg-icon
         class-name="navbar-icon"
-        icon-class="navbar-font-size"
+        icon-class="size"
       />
     </button>
     <el-dropdown-menu slot="dropdown">

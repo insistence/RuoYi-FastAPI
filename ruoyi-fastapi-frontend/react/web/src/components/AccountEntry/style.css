@@ -170,7 +170,7 @@ html.dark .account-entry .account-panel::before {
   height: 44px;
   color: var(--ui-text);
 }
-.account-entry .account-language .anticon {
+.account-entry .account-language .svg-icon {
   font-size: 22px;
 }
 .account-entry .login-card {

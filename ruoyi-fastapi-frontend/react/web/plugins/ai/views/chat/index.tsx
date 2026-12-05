@@ -56,7 +56,6 @@ import { formatNumber } from '@/i18n/numbers'
 import { parseTime } from '@/utils/ruoyi'
 import { confirm, message } from '@/plugins/modal'
 import AiMessage from './components/AiMessage'
-import ChatIcon from './components/ChatIcon'
 import { readChatStream } from './stream'
 import './style.css'
 
@@ -430,8 +429,8 @@ export default function AiChat() {
                     onClick={() => loadSession(session.sessionId)}
                     aria-current={sessionId === session.sessionId ? 'true' : undefined}
                   >
-                    <ChatIcon
-                      kind="session"
+                    <SvgIcon
+                      iconClass="message"
                       className="chat-session-icon"
                     />
                     <span className="chat-session-info">
@@ -510,7 +509,7 @@ export default function AiChat() {
               {!messages.length && !historyLoading && (
                 <div className="chat-welcome">
                   <div className="chat-welcome-icon">
-                    <ChatIcon />
+                    <SvgIcon iconClass="ai-assistant" />
                   </div>
                   <h2>{t('plugin.ai:helloIAmYourAiAssistant')}</h2>
                   <p>
@@ -528,7 +527,7 @@ export default function AiChat() {
                   <Avatar
                     className="chat-message-avatar"
                     size={40}
-                    icon={item.role === 'user' ? <ChatIcon kind="user" /> : <ChatIcon />}
+                    icon={<SvgIcon iconClass={item.role === 'user' ? 'user' : 'ai-assistant'} />}
                   />
                   <div className="chat-message-wrapper">
                     <div className="chat-message-sender">

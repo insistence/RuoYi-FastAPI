@@ -31,7 +31,7 @@
               @click="loadSession(session.sessionId)"
             >
               <span class="session-icon">
-                <i class="el-icon-chat-dot-round"></i>
+                <svg-icon icon-class="message" />
               </span>
               <span class="session-info">
                 <span class="session-title">
@@ -107,10 +107,7 @@
               class="welcome-screen"
             >
               <div class="welcome-icon">
-                <i
-                  class="el-icon-service"
-                  aria-hidden="true"
-                ></i>
+                <svg-icon icon-class="ai-assistant" />
               </div>
               <h2>{{ t('plugin.ai:messages.helloIAmYourAIAssistant') }}</h2>
               <p>{{ t('plugin.ai:messages.enterAQuestionBelowToStartAConversation') }}</p>
@@ -123,10 +120,12 @@
             >
               <div class="message-avatar">
                 <el-avatar
-                  :icon="msg.role === 'user' ? 'el-icon-user-solid' : 'el-icon-service'"
+                  class="el-avatar--icon"
                   :size="40"
                   :class="msg.role === 'user' ? 'avatar-user' : 'avatar-ai'"
-                ></el-avatar>
+                >
+                  <svg-icon :icon-class="msg.role === 'user' ? 'user' : 'ai-assistant'" />
+                </el-avatar>
               </div>
               <div class="message-content-wrapper">
                 <div class="message-sender">

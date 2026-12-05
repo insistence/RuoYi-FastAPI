@@ -1,4 +1,4 @@
-import { GlobalOutlined } from '@ant-design/icons'
+import SvgIcon from '@/components/SvgIcon'
 import { Button, Dropdown } from 'antd'
 import { useState } from 'react'
 import { useI18n } from '@/i18n/adapter'
@@ -42,7 +42,7 @@ export default function LanguageSelect() {
         aria-haspopup="menu"
         aria-label={t('common:language')}
         title={t('common:language')}
-        icon={<GlobalOutlined />}
+        icon={<SvgIcon iconClass="international" />}
         disabled={busy}
       />
     </Dropdown>

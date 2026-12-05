@@ -28,7 +28,7 @@
               @click="loadSession(session.sessionId)"
             >
               <span class="session-icon">
-                <el-icon><ChatDotRound /></el-icon>
+                <svg-icon icon-class="message" />
               </span>
               <span class="session-info">
                 <span class="session-title">
@@ -105,7 +105,7 @@
               class="welcome-screen"
             >
               <div class="welcome-icon">
-                <el-icon size="40"><Service /></el-icon>
+                <svg-icon icon-class="ai-assistant" />
               </div>
               <h2>{{ t('plugin.ai:helloIAmYourAIAssistant') }}</h2>
               <p>{{ t('plugin.ai:enterAQuestionBelowToStartAConversation') }}</p>
@@ -118,10 +118,12 @@
             >
               <div class="message-avatar">
                 <el-avatar
-                  :icon="msg.role === 'user' ? 'UserFilled' : 'Service'"
+                  class="el-avatar--icon"
                   :size="40"
                   :class="msg.role === 'user' ? 'avatar-user' : 'avatar-ai'"
-                ></el-avatar>
+                >
+                  <svg-icon :icon-class="msg.role === 'user' ? 'user' : 'ai-assistant'" />
+                </el-avatar>
               </div>
               <div class="message-content-wrapper">
                 <div class="message-sender">
@@ -1088,6 +1090,7 @@ onMounted(() => {
       text-align: center;
 
       .welcome-icon {
+        font-size: 40px;
         display: grid;
         place-items: center;
         width: 72px;

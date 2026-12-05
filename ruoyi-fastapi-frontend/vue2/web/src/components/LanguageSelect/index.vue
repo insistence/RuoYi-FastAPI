@@ -15,7 +15,7 @@
     >
       <svg-icon
         class-name="navbar-icon"
-        icon-class="navbar-global"
+        icon-class="international"
       />
     </button>
     <el-dropdown-menu slot="dropdown">

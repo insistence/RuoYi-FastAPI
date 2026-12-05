@@ -76,7 +76,7 @@
         >
           <svg-icon
             class-name="navbar-icon"
-            :icon-class="isDark ? 'navbar-sun' : 'navbar-moon'"
+            :icon-class="isDark ? 'sunny' : 'moon'"
           />
         </button>
         <el-tooltip

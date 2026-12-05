@@ -32,7 +32,7 @@
           class="wb-menu"
           :to="entry.to"
         >
-          <menu-glyph :name="entry.icon" />
+          <svg-icon :icon-class="entry.icon" />
           <strong>{{ entry.title }}</strong>
           <ArrowRightOutlined aria-hidden="true" />
         </app-link>
@@ -52,7 +52,7 @@
           @click="browse(true, item.key)"
         >
           <span class="wb-group-name">
-            <menu-glyph :name="item.icon" />
+            <svg-icon :icon-class="item.icon" />
             {{ item.title }}
           </span>
           <span class="wb-description">{{
@@ -81,16 +81,7 @@
           >
             <span class="wb-app-title">
               <span class="wb-app-icon">
-                <component
-                  v-if="app?.glyph"
-                  :is="app.glyph"
-                  :two-tone-color="['var(--wb-icon-ink)', 'var(--wb-icon-fill)']"
-                  aria-hidden="true"
-                />
-                <menu-glyph
-                  v-else
-                  :name="entry.icon"
-                />
+                <svg-icon :icon-class="entry.icon" />
               </span>
               <strong>{{ entry.title }}</strong>
             </span>
@@ -142,7 +133,6 @@
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { ArrowLeftOutlined, ArrowRightOutlined, FolderOutlined } from '@ant-design/icons-vue'
 import { useI18n } from '@/i18n/adapter'
-import MenuGlyph from '@/layout/components/MenuGlyph.vue'
 import AppLink from '@/layout/components/Sidebar/Link.vue'
 import type { MenuGroup } from './menuGroups'
 import type { WorkspaceEntry } from './workspaceApps'

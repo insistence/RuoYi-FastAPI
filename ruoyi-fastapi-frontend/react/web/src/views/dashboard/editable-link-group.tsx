@@ -3,22 +3,13 @@ import { useState } from 'react'
 import { LinkOutlined, PlusOutlined } from '@ant-design/icons'
 import { useLocalizedFormErrors } from '@/i18n/form'
 import { useI18n } from '@/i18n/adapter'
-import MenuGlyph from '@/layout/components/MenuGlyph'
+import SvgIcon from '@/components/SvgIcon'
 import MenuLink from './menu-link'
 import { workspaceTones, type MenuEntry } from './data'
 
 interface Shortcut {
   href: string
   title: string
-}
-
-const shortcutGlyphs: Record<string, string> = {
-  'system/role/index': 'key',
-  'monitor/online/index': 'online',
-  'system/notice/index': 'message',
-  'system/dict/index': 'dict',
-  'monitor/server/index': 'server',
-  'system/menu/index': 'tree-table',
 }
 
 const storageKey = 'react-dashboard-links'
@@ -102,7 +93,7 @@ export default function EditableLinkGroup({ shortcuts }: { shortcuts: MenuEntry[
                 href={entry.href}
                 className="wb-shortcut"
               >
-                <MenuGlyph name={shortcutGlyphs[entry.component] || entry.icon} />
+                <SvgIcon iconClass={entry.icon} />
                 <span>{entry.title}</span>
               </MenuLink>
             </li>

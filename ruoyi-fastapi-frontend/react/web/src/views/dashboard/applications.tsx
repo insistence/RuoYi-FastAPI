@@ -1,29 +1,10 @@
 import { useRef, useState } from 'react'
-import {
-  ApartmentOutlined,
-  ArrowLeftOutlined,
-  ArrowRightOutlined,
-  CodeTwoTone,
-  FileSearchOutlined,
-  FolderOpenTwoTone,
-  FolderOutlined,
-  IdcardTwoTone,
-  ScheduleTwoTone,
-} from '@ant-design/icons'
+import { ArrowLeftOutlined, ArrowRightOutlined, FolderOutlined } from '@ant-design/icons'
 import { t } from '@/i18n'
 import { useI18n } from '@/i18n/adapter'
-import MenuGlyph from '@/layout/components/MenuGlyph'
-import { workspaceTones, type MenuEntry, type MenuGroup, type workspaceEntries } from './data'
+import SvgIcon from '@/components/SvgIcon'
+import { workspaceTones, type MenuGroup, type workspaceEntries } from './data'
 import MenuLink from './menu-link'
-
-const appGlyphs: Record<string, typeof IdcardTwoTone> = {
-  'system/user/index': IdcardTwoTone,
-  'system/dept/index': ApartmentOutlined,
-  'monitor/job/index': ScheduleTwoTone,
-  'system/file/index': FolderOpenTwoTone,
-  'monitor/operlog/index': FileSearchOutlined,
-  'tool/gen/index': CodeTwoTone,
-}
 
 const descriptions = new Map<string, () => string>([
   ['system/user/index', () => t('dashboard:apps.users')],
@@ -43,18 +24,6 @@ const descriptions = new Map<string, () => string>([
   ['monitor/server/index', () => t('dashboard:apps.server')],
   ['monitor/logininfor/index', () => t('dashboard:apps.signIns')],
 ])
-
-function AppGlyph({ entry }: { entry: MenuEntry }) {
-  const Glyph = Object.hasOwn(appGlyphs, entry.component) ? appGlyphs[entry.component] : undefined
-  return Glyph ? (
-    <Glyph
-      aria-hidden="true"
-      twoToneColor={['var(--wb-icon-ink)', 'var(--wb-icon-fill)']}
-    />
-  ) : (
-    <MenuGlyph name={entry.icon} />
-  )
-}
 
 export default function Applications({
   groups,
@@ -101,7 +70,7 @@ export default function Applications({
                 className="wb-menu"
                 href={entry.href}
               >
-                <MenuGlyph name={entry.icon} />
+                <SvgIcon iconClass={entry.icon} />
                 <strong>{entry.title}</strong>
                 <ArrowRightOutlined />
               </MenuLink>
@@ -118,7 +87,7 @@ export default function Applications({
                 onClick={() => browse(true, item.key)}
               >
                 <span className="wb-group-name">
-                  <MenuGlyph name={item.icon} />
+                  <SvgIcon iconClass={item.icon} />
                   {item.title}
                 </span>
                 <span className="wb-description">
@@ -149,7 +118,7 @@ export default function Applications({
                 >
                   <span className="wb-app-title">
                     <span className="wb-app-icon">
-                      <AppGlyph entry={entry} />
+                      <SvgIcon iconClass={entry.icon} />
                     </span>
                     <strong>{entry.title}</strong>
                   </span>

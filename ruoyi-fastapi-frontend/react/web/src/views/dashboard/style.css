@@ -390,7 +390,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .wb-app {
-  --wb-icon-fill: color-mix(in srgb, var(--wb-icon-ink) 18%, var(--ui-surface-raised));
   display: flex;
   flex-direction: column;
   height: 100%;

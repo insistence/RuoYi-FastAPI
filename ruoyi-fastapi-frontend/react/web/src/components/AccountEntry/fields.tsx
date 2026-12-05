@@ -1,11 +1,6 @@
 import type { ComponentProps } from 'react'
-import {
-  EyeInvisibleOutlined,
-  EyeOutlined,
-  LockOutlined,
-  ReloadOutlined,
-  SafetyCertificateOutlined,
-} from '@ant-design/icons'
+import { ReloadOutlined } from '@ant-design/icons'
+import SvgIcon from '@/components/SvgIcon'
 import { Form, Input } from 'antd'
 import { useI18n } from '@/i18n/adapter'
 
@@ -13,8 +8,12 @@ export function AccountPasswordInput(props: ComponentProps<typeof Input.Password
   return (
     <Input.Password
       {...props}
-      prefix={<LockOutlined aria-hidden="true" />}
-      iconRender={(visible) => (visible ? <EyeInvisibleOutlined /> : <EyeOutlined />)}
+      prefix={<SvgIcon iconClass="lock" />}
+      iconRender={(visible) => (
+        <span>
+          <SvgIcon iconClass={visible ? 'eye' : 'eye-open'} />
+        </span>
+      )}
     />
   )
 }
@@ -37,7 +36,7 @@ export function AccountCaptcha({
         rules={[{ required: true, message: t('auth:login.codeRequired') }]}
       >
         <Input
-          prefix={<SafetyCertificateOutlined aria-hidden="true" />}
+          prefix={<SvgIcon iconClass="validCode" />}
           placeholder={t('auth:login.codeRequired')}
           maxLength={8}
           autoComplete="off"

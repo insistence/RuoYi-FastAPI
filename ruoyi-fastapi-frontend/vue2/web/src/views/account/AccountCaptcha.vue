@@ -15,7 +15,7 @@
         autocomplete="off"
         :aria-label="$t('auth:login.code')"
       >
-        <template #prefix><svg-icon icon-class="login-safety-certificate" /></template>
+        <template #prefix><svg-icon icon-class="validCode" /></template>
       </el-input>
       <button
         type="button"
@@ -54,7 +54,6 @@
 </template>
 <script lang="ts">
 import { defineComponent } from 'vue'
-import '@/assets/icons/login/login-safety-certificate.svg'
 export default defineComponent({
   props: {
     disabled: Boolean,

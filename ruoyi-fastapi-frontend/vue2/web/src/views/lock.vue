@@ -17,7 +17,7 @@
           class="lock-icon"
           aria-hidden="true"
         >
-          <i class="el-icon-lock" />
+          <svg-icon icon-class="lock" />
         </div>
       </div>
       <div class="lock-username">

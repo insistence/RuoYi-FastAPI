@@ -3,7 +3,7 @@ import { t } from '@/i18n'
 import '@/assets/styles/components.css'
 import { useEffect, useState } from 'react'
 import { Button } from 'antd'
-import { FullscreenExitOutlined, FullscreenOutlined } from '@ant-design/icons'
+import SvgIcon from '@/components/SvgIcon'
 import { message } from '@/plugins/modal'
 export default function Screenfull() {
   useI18n()
@@ -19,7 +19,7 @@ export default function Screenfull() {
       className="header-icon-button"
       aria-label={active ? t('common:exitFullScreen') : t('components:fullScreen.fullScreen')}
       type="text"
-      icon={active ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
+      icon={<SvgIcon iconClass={active ? 'exit-fullscreen' : 'fullscreen'} />}
       onClick={async () => {
         try {
           if (document.fullscreenElement) await document.exitFullscreen()

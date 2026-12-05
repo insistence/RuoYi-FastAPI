@@ -11,7 +11,7 @@ import useUserStore from '@/store/modules/user'
 import useLockStore from '@/store/modules/lock'
 import LanguageSelect from '@/components/LanguageSelect'
 import defaultAvatar from '@/assets/images/profile.jpg'
-import { LockOutlined } from '@ant-design/icons'
+import SvgIcon from '@/components/SvgIcon'
 import './lock.css'
 
 export default function LockScreen() {
@@ -105,7 +105,7 @@ export default function LockScreen() {
             className="lock-icon"
             aria-hidden="true"
           >
-            <LockOutlined />
+            <SvgIcon iconClass="lock" />
           </div>
         </div>
         <div className="lock-username">

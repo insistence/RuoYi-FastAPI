@@ -135,8 +135,7 @@
       }
     }
 
-    .svg-icon,
-    .menu-glyph {
+    .svg-icon {
       flex: 0 0 18px;
       width: 18px;
       height: 18px;
@@ -314,7 +313,6 @@
     color: var(--shell-brand-text, var(--ui-text));
   }
 
-  .menu-glyph,
   .svg-icon {
     flex: 0 0 18px;
     width: 18px;

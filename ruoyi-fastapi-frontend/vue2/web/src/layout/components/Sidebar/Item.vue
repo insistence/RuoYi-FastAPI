@@ -1,6 +1,5 @@
 <script lang="ts">
 import type { FunctionalComponentOptions } from 'vue'
-import MenuGlyph from '../MenuGlyph.vue'
 export default {
   name: 'MenuItem',
   functional: true,
@@ -18,8 +17,8 @@ export default {
     const { icon, title } = context.props
     const vnodes = []
 
-    if (icon) {
-      vnodes.push(h(MenuGlyph, { props: { name: icon } }))
+    if (icon && icon !== '#') {
+      vnodes.push(h('svg-icon', { props: { iconClass: icon } }))
     }
 
     if (title) {

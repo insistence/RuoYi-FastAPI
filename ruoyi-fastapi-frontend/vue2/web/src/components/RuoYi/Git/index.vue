@@ -6,6 +6,6 @@
     :aria-label="$t('layout:navbar.source')"
     ><svg-icon
       class-name="navbar-icon"
-      icon-class="navbar-github"
+      icon-class="github"
   /></a>
 </template>

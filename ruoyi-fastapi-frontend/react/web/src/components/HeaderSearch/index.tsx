@@ -4,7 +4,7 @@ import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Empty, Input, Modal } from 'antd'
-import { SearchOutlined, EnterOutlined } from '@ant-design/icons'
+import { EnterOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import usePermissionStore from '@/store/modules/permission'
 import { routeLocation } from '@/utils/router'
@@ -83,7 +83,7 @@ export default function HeaderSearch() {
         ref={trigger}
         type="text"
         className="header-search"
-        icon={<SearchOutlined />}
+        icon={<SvgIcon iconClass="search" />}
         aria-label={t('layout:searchMenus')}
         aria-keyshortcuts="Control+K Meta+K"
         onClick={openSearch}
@@ -102,7 +102,7 @@ export default function HeaderSearch() {
       >
         <Input
           ref={input}
-          prefix={<SearchOutlined />}
+          prefix={<SvgIcon iconClass="search" />}
           allowClear
           placeholder={t('layout:searchByMenuNameOrPath')}
           aria-label={t('layout:menuNameOrPath')}

@@ -6,73 +6,73 @@ const apps = [
     view: 'system/user/index',
     tone: 'blue',
     describe: () => t('dashboard:apps.users'),
-    glyph: 'idcard',
+    placement: 'featured',
   },
   {
     view: 'system/dept/index',
     tone: 'green',
     describe: () => t('dashboard:apps.departments'),
-    glyph: 'apartment',
+    placement: 'featured',
   },
   {
     view: 'monitor/job/index',
     tone: 'amber',
     describe: () => t('dashboard:apps.jobs'),
-    glyph: 'schedule',
+    placement: 'featured',
   },
   {
     view: 'system/file/index',
     tone: 'purple',
     describe: () => t('dashboard:apps.files'),
-    glyph: 'folder-open',
+    placement: 'featured',
   },
   {
     view: 'monitor/operlog/index',
     tone: 'rose',
     describe: () => t('dashboard:apps.operations'),
-    glyph: 'file-search',
+    placement: 'featured',
   },
   {
     view: 'tool/gen/index',
     tone: 'cyan',
     describe: () => t('dashboard:apps.generator'),
-    glyph: 'code',
+    placement: 'featured',
   },
   {
     view: 'system/role/index',
     tone: 'blue',
     describe: () => t('dashboard:apps.roles'),
-    shortcutGlyph: 'key',
+    placement: 'shortcut',
   },
   {
     view: 'monitor/online/index',
     tone: 'green',
     describe: () => t('dashboard:apps.sessions'),
-    shortcutGlyph: 'online',
+    placement: 'shortcut',
   },
   {
     view: 'system/notice/index',
     tone: 'amber',
     describe: () => t('dashboard:apps.notices'),
-    shortcutGlyph: 'message',
+    placement: 'shortcut',
   },
   {
     view: 'system/dict/index',
     tone: 'purple',
     describe: () => t('dashboard:apps.dictionaries'),
-    shortcutGlyph: 'dict',
+    placement: 'shortcut',
   },
   {
     view: 'monitor/server/index',
     tone: 'rose',
     describe: () => t('dashboard:apps.server'),
-    shortcutGlyph: 'server',
+    placement: 'shortcut',
   },
   {
     view: 'system/menu/index',
     tone: 'cyan',
     describe: () => t('dashboard:apps.menus'),
-    shortcutGlyph: 'tree-table',
+    placement: 'shortcut',
   },
   { view: 'system/post/index', describe: () => t('dashboard:apps.posts') },
   { view: 'system/config/index', describe: () => t('dashboard:apps.settings') },
@@ -105,8 +105,8 @@ export function workspaceEntries(groups: MenuGroup[]) {
     }
     return result
   }
-  const featured = pick(apps.filter((app) => app.glyph))
-  const shortcuts = pick(apps.filter((app) => app.shortcutGlyph))
+  const featured = pick(apps.filter((app) => app.placement === 'featured'))
+  const shortcuts = pick(apps.filter((app) => app.placement === 'shortcut'))
   return { featured, shortcuts }
 }
 

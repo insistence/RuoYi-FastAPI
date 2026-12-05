@@ -8,7 +8,7 @@
     >
       <svg-icon
         class-name="navbar-icon"
-        icon-class="navbar-search"
+        icon-class="search"
       />
       <span>{{ $t('layout:search.trigger') }}</span>
       <kbd aria-hidden="true">{{ shortcutLabel }}</kbd>

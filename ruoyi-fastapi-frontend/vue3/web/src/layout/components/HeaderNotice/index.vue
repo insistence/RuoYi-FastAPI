@@ -67,7 +67,7 @@
           @mouseenter="onNoticeEnter"
           @mouseleave="onNoticeLeave"
         >
-          <BellOutlined aria-hidden="true" />
+          <svg-icon icon-class="bell" />
           <span
             v-if="unreadCount > 0"
             class="notice-badge"
@@ -83,7 +83,6 @@
 </template>
 
 <script lang="ts" setup>
-import { BellOutlined } from '@ant-design/icons-vue'
 import NoticeDetailView from './DetailView.vue'
 import { listNoticeTop, markNoticeRead, markNoticeReadAll } from '@/api/system/notice'
 

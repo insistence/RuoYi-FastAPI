@@ -16,7 +16,7 @@
           class="lock-icon"
           aria-hidden="true"
         >
-          <el-icon><Lock /></el-icon>
+          <svg-icon icon-class="lock" />
         </div>
       </div>
       <div class="lock-username">
@@ -72,7 +72,6 @@
 </template>
 
 <script lang="ts" setup>
-import { Lock } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
 import useUserStore from '@/store/modules/user'
 import useLockStore from '@/store/modules/lock'

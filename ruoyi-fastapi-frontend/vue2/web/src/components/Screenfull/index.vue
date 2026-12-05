@@ -8,7 +8,7 @@
   >
     <svg-icon
       class-name="navbar-icon"
-      :icon-class="isFullscreen ? 'navbar-fullscreen-exit' : 'navbar-fullscreen'"
+      :icon-class="isFullscreen ? 'exit-fullscreen' : 'fullscreen'"
     />
   </button>
 </template>

@@ -5,7 +5,7 @@ import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import LanguageSelect from '@/components/LanguageSelect'
 import { Avatar, Button, Dropdown, Grid, Layout as AntLayout } from 'antd'
-import { MoonOutlined, SunOutlined } from '@ant-design/icons'
+import SvgIcon from '@/components/SvgIcon'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { confirm } from '@/plugins/modal'
 import useTagsViewStore from '@/store/modules/tagsView'
@@ -69,7 +69,7 @@ export default function Navbar({
               settings.dark ? t('layout:switchToLightTheme') : t('layout:switchToDarkTheme')
             }
             type="text"
-            icon={settings.dark ? <SunOutlined /> : <MoonOutlined />}
+            icon={<SvgIcon iconClass={settings.dark ? 'sunny' : 'moon'} />}
             aria-pressed={settings.dark}
             onClick={(event) => changeTheme(event, settings.dark, settings.update)}
           />

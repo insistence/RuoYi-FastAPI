@@ -5,10 +5,6 @@
     rel="noopener noreferrer"
     :aria-label="$t('layout:navbar.source')"
   >
-    <GithubOutlined aria-hidden="true" />
+    <svg-icon icon-class="github" />
   </a>
 </template>
-
-<script setup lang="ts">
-import { GithubOutlined } from '@ant-design/icons-vue'
-</script>

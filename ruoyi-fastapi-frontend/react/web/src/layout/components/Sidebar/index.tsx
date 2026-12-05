@@ -10,7 +10,7 @@ import usePermissionStore from '@/store/modules/permission'
 import useSettingsStore from '@/store/modules/settings'
 import useAppStore from '@/store/modules/app'
 import { routeLocation } from '@/utils/router'
-import MenuGlyph from '../MenuGlyph'
+import SvgIcon from '@/components/SvgIcon'
 import SidebarScrollbar from './Scrollbar'
 import { findMenuPath, resolveOpenKeys } from './menuState'
 export function menuItems(routes: AppRouteRecord[]): MenuItem[] {
@@ -21,7 +21,10 @@ export function menuItems(routes: AppRouteRecord[]): MenuItem[] {
       if (!route.alwaysShow && children?.length === 1) return menuItems(children)[0]
       return {
         key: route.path,
-        icon: route.meta?.icon ? <MenuGlyph name={route.meta.icon} /> : undefined,
+        icon:
+          route.meta?.icon && route.meta.icon !== '#' ? (
+            <SvgIcon iconClass={route.meta.icon} />
+          ) : undefined,
         label: children?.length ? (
           resolveRouteTitle(route)
         ) : /^https?:/.test(route.path) ? (
@@ -61,7 +64,7 @@ export default function Sidebar({
         ? [
             {
               key: '/index',
-              icon: <MenuGlyph name="dashboard" />,
+              icon: <SvgIcon iconClass="dashboard" />,
               label: <Link to="/index">{t('layout:route.home')}</Link>,
             },
           ]

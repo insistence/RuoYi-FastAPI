@@ -4,7 +4,7 @@
   container-type: inline-size;
   padding: var(--workspace-inset, clamp(12px, 1.1vw, 18px));
   color: var(--ui-text);
-  .menu-glyph {
+  .svg-icon {
     flex: none;
     width: 1em;
     height: 1em;
@@ -282,7 +282,6 @@
     line-height: 1.5;
     overflow-wrap: anywhere;
   }
-  .wb-shortcut .menu-glyph,
   .wb-shortcut > .anticon,
   .wb-shortcut .svg-icon,
   .wb-custom-icon {
@@ -394,7 +393,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .wb-app {
-    --wb-icon-fill: color-mix(in srgb, var(--wb-icon-ink) 18%, var(--ui-surface-raised));
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -621,14 +619,4 @@
       padding-inline: 15px;
     }
   }
-}
-
-.workbench .wb-app-icon .anticon {
-  color: var(--wb-icon-ink);
-}
-.workbench .wb-app-icon svg path[fill]:first-child {
-  fill: var(--wb-icon-fill);
-}
-.workbench .wb-app-icon svg path[fill]:last-child {
-  fill: currentColor;
 }

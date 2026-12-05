@@ -5,7 +5,7 @@
   >
     <svg-icon
       class-name="navbar-icon"
-      :icon-class="isActive ? 'navbar-menu-fold' : 'navbar-menu-unfold'"
+      :icon-class="isActive ? 'menu-fold' : 'menu-unfold'"
     />
   </button>
 </template>

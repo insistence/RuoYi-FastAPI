@@ -10,9 +10,9 @@
         :key="index"
         v-if="index < visibleNumber"
       >
-        <menu-glyph
+        <svg-icon
           v-if="item.meta && item.meta.icon && item.meta.icon !== '#'"
-          :name="item.meta.icon"
+          :icon-class="item.meta.icon"
         />
         {{ $routeTitle(item) }}
       </el-menu-item>
@@ -31,9 +31,9 @@
           :key="index"
           v-if="index >= visibleNumber"
         >
-          <menu-glyph
+          <svg-icon
             v-if="item.meta && item.meta.icon && item.meta.icon !== '#'"
-            :name="item.meta.icon"
+            :icon-class="item.meta.icon"
           />
           {{ $routeTitle(item) }}
         </el-menu-item>
@@ -49,13 +49,11 @@ type MenuItem = Omit<AppRouteRecord, 'children'> & { parentPath?: string; childr
 import store from '@/store'
 import { constantRoutes } from '@/router'
 import { isHttp } from '@/utils/validate'
-import MenuGlyph from '../MenuGlyph.vue'
 
 // 隐藏侧边栏路由
 const hideList = ['/index', '/user/profile']
 
 export default defineComponent({
-  components: { MenuGlyph },
   data() {
     return {
       // 顶部栏初始数
@@ -201,7 +199,6 @@ export default defineComponent({
     border-bottom: 2px solid var(--ui-accent);
   }
 
-  .menu-glyph,
   .svg-icon {
     margin-right: 6px;
   }
