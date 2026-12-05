@@ -5,13 +5,15 @@
     :class="{ 'tags-view-container--chrome': tagsViewStyle === 'chrome' }"
   >
     <!-- 左切换箭头 -->
-    <span
+    <button
+      type="button"
       class="tags-nav-btn tags-nav-btn--left"
-      :class="{ disabled: !canScrollLeft }"
+      :aria-label="$t('layout:tags.first')"
+      :disabled="!canScrollLeft"
       @click="scrollLeft"
     >
       <el-icon><arrow-left /></el-icon>
-    </span>
+    </button>
 
     <!-- 标签滚动区 -->
     <scroll-pane
@@ -27,7 +29,6 @@
         :class="{ active: isActive(tag), 'has-icon': tagsIcon }"
         :to="{ path: tag.path, query: tag.query }"
         class="tags-view-item"
-        :style="tagActiveStyle(tag)"
         @click.middle="!isAffix(tag) ? closeSelectedTag(tag) : ''"
         @contextmenu.prevent="openMenu(tag, $event)"
       >
@@ -48,13 +49,15 @@
     </scroll-pane>
 
     <!-- 右切换箭头 -->
-    <span
+    <button
+      type="button"
       class="tags-nav-btn tags-nav-btn--right"
-      :class="{ disabled: !canScrollRight }"
+      :aria-label="$t('layout:tags.last')"
+      :disabled="!canScrollRight"
       @click="scrollRight"
     >
       <el-icon><arrow-right /></el-icon>
-    </span>
+    </button>
 
     <!-- 下拉操作菜单 -->
     <el-dropdown
@@ -63,9 +66,13 @@
       placement="bottom-end"
       @command="handleDropdownCommand"
     >
-      <span class="tags-action-btn">
-        <el-icon><arrow-down /></el-icon>
-      </span>
+      <button
+        type="button"
+        class="tags-action-btn"
+        :aria-label="$t('layout:tags.actions')"
+      >
+        <el-icon><Grid /></el-icon>
+      </button>
       <template #dropdown>
         <el-dropdown-menu class="tags-dropdown-menu">
           <el-dropdown-item
@@ -111,13 +118,15 @@
     </el-dropdown>
 
     <!-- 刷新按钮 -->
-    <span
-      class="tags-action-btn tags-refresh-btn"
+    <button
+      type="button"
+      class="tags-action-btn"
+      :aria-label="$t('layout:tags.refreshPage')"
       :title="$t('layout:tags.refreshPage')"
       @click="refreshSelectedTag(selectedDropdownTag)"
     >
-      <el-icon><refresh-right /></el-icon> {{ $t('layout:tags.refresh') }}
-    </span>
+      <el-icon><refresh-right /></el-icon>
+    </button>
 
     <!-- 右键上下文菜单 -->
     <ul
@@ -182,7 +191,6 @@ const settingsStore = useSettingsStore()
 
 const visitedViews = computed(() => useTagsViewStore().visitedViews)
 const routes = computed(() => usePermissionStore().routes)
-const theme = computed(() => useSettingsStore().theme)
 const tagsIcon = computed(() => useSettingsStore().tagsIcon)
 const tagsViewPersist = computed(() => useSettingsStore().tagsViewPersist)
 const tagsViewStyle = computed(() => useSettingsStore().tagsViewStyle)
@@ -232,13 +240,6 @@ function getTagTitle(tag: VisitedView) {
 
 function isActive(r: VisitedView) {
   return r.path === route.path
-}
-function tagActiveStyle(tag: VisitedView) {
-  if (!isActive(tag) || tagsViewStyle.value !== 'card') return {}
-  return {
-    'background-color': theme.value,
-    'border-color': theme.value,
-  }
 }
 function isAffix(tag: VisitedView | undefined) {
   return tag?.meta.affix === true
@@ -335,7 +336,7 @@ function onFullscreenChange() {
   isFullscreen.value = !!document.fullscreenElement
   const appMain = document.querySelector<HTMLElement>('.app-main')
   if (appMain && !settingsStore.isDark) {
-    appMain.style.backgroundColor = document.fullscreenElement ? '#fff' : ''
+    appMain.style.backgroundColor = document.fullscreenElement ? 'var(--el-bg-color-page)' : ''
     appMain.style.overflowY = document.fullscreenElement ? 'auto' : ''
   }
 }
@@ -437,23 +438,36 @@ function handleScroll() {
 </script>
 
 <style lang="scss" scoped>
-$tags-bar-height: 34px;
+$tags-bar-height: var(--shell-tabs-height, 40px);
 
 .tags-view-container {
   height: $tags-bar-height;
   width: 100%;
-  background: var(--tags-bg, #fff);
-  border-bottom: 1px solid var(--tags-item-border, #d8dce5);
+  background: var(--ui-chrome, var(--el-bg-color));
+  border-bottom: 1px solid var(--ui-divider, var(--el-border-color-lighter));
+  box-shadow: inset 0 -1px var(--ui-glass-edge, transparent);
   display: flex;
   align-items: center;
   overflow: hidden;
 
-  $btn-width: 28px;
-  $btn-color: #71717a;
-  $btn-hover-bg: #f0f2f5;
-  $btn-hover-color: #303133;
-  $btn-disabled-color: #c0c4cc;
-  $divider: 1px solid var(--tags-item-border, #d8dce5);
+  $btn-width: var(--shell-tabs-height, 40px);
+  $btn-color: var(--el-text-color-regular);
+  $btn-hover-bg: var(--el-fill-color-light);
+  $btn-hover-color: var(--el-text-color-primary);
+  $divider: 1px solid var(--ui-divider, var(--el-border-color-lighter));
+
+  .tags-nav-btn,
+  .tags-action-btn {
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    padding: 0;
+
+    &:focus-visible {
+      outline: 2px solid var(--el-color-primary);
+      outline-offset: -2px;
+    }
+  }
 
   .tags-nav-btn {
     flex-shrink: 0;
@@ -470,14 +484,15 @@ $tags-bar-height: 34px;
       background 0.15s,
       color 0.15s;
 
-    &:hover:not(.disabled) {
+    &:hover:not(:disabled) {
       background: $btn-hover-bg;
       color: $btn-hover-color;
     }
 
-    &.disabled {
-      color: $btn-disabled-color;
-      cursor: not-allowed;
+    &:disabled {
+      opacity: 0;
+      width: 10px;
+      pointer-events: none;
     }
 
     &--left {
@@ -498,18 +513,21 @@ $tags-bar-height: 34px;
       align-items: center;
       position: relative;
       cursor: pointer;
-      height: 26px;
-      line-height: 26px;
-      border: 1px solid var(--tags-item-border, #d8dce5);
-      color: var(--tags-item-text, #495060);
-      background: var(--tags-item-bg, #fff);
-      padding: 0 8px;
-      font-size: 12px;
-      margin-left: 5px;
-      border-radius: 3px;
+      height: 30px;
+      line-height: 30px;
+      align-self: flex-end;
+      border: 0;
+      color: var(--el-text-color-regular);
+      background: transparent;
+      padding: 0 12px;
+      font-size: 13px;
+      margin-left: 2px;
+      border-radius: 8px;
       text-decoration: none;
       vertical-align: middle;
-      padding-top: 2px !important;
+      &:hover {
+        background: var(--el-fill-color-light);
+      }
 
       &:first-of-type {
         margin-left: 6px;
@@ -521,24 +539,9 @@ $tags-bar-height: 34px;
   }
 
   &:not(.tags-view-container--chrome) .tags-view-wrapper .tags-view-item.active {
-    background-color: #42b983;
-    color: #fff;
-    border-color: #42b983;
-
-    &::before {
-      content: '';
-      background: #fff;
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      position: relative;
-      margin-right: 5px;
-    }
-  }
-
-  &:not(.tags-view-container--chrome) .tags-view-wrapper .tags-view-item.active.has-icon::before {
-    content: none !important;
+    background: var(--ui-accent-soft);
+    color: var(--el-color-primary);
+    font-weight: 550;
   }
 
   .tags-action-dropdown {
@@ -568,14 +571,6 @@ $tags-bar-height: 34px;
     }
   }
 
-  .tags-refresh-btn {
-    width: auto;
-    min-width: 60px;
-    padding: 0 10px;
-    gap: 4px;
-    white-space: nowrap;
-  }
-
   .contextmenu {
     margin: 0;
     background: var(--el-bg-color-overlay, #fff);
@@ -587,7 +582,7 @@ $tags-bar-height: 34px;
     font-size: 12px;
     font-weight: 400;
     color: var(--tags-item-text, #333);
-    box-shadow: 2px 2px 3px 0 rgba(0, 0, 0, 0.3);
+    box-shadow: var(--el-box-shadow-light);
     border: 1px solid var(--el-border-color-light, #e4e7ed);
 
     li {
@@ -602,8 +597,8 @@ $tags-bar-height: 34px;
   }
 
   &.tags-view-container--chrome {
-    --chrome-strip-bg: #ffffff;
-    --chrome-strip-border: var(--el-border-color-lighter, #e4e7ed);
+    --chrome-strip-bg: var(--ui-chrome, var(--el-bg-color));
+    --chrome-strip-border: var(--ui-divider, var(--el-border-color-lighter));
     --chrome-tab-active-bg: var(--el-color-primary-light-9);
     --chrome-tab-text: var(--el-text-color-regular, #606266);
     --chrome-tab-text-active: var(--el-color-primary);
@@ -787,14 +782,14 @@ $tags-bar-height: 34px;
 
 .main-container.fullscreen-mode .app-main {
   position: fixed;
-  top: 34px;
+  top: var(--shell-tabs-height);
   left: 0;
   right: 0;
   bottom: 0;
   margin: 0 !important;
   padding: 0 !important;
-  height: calc(100vh - 34px) !important;
-  min-height: calc(100vh - 34px) !important;
+  height: calc(100vh - var(--shell-tabs-height)) !important;
+  min-height: calc(100vh - var(--shell-tabs-height)) !important;
   overflow: auto;
 }
 </style>

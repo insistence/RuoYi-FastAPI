@@ -55,7 +55,7 @@ export default function AccessPolicyDrawer({
     [target, setTarget] = useState<Partial<AccessPolicy> | null>(null),
     [blocked, setBlocked] = useState(true),
     [saving, setSaving] = useState(false)
-  useLocalizedFormErrors(queryForm, form)
+  useLocalizedFormErrors(open ? form : null)
   const getList = useCallback(async () => {
     if (!open) return
     setLoading(true)
@@ -184,7 +184,7 @@ export default function AccessPolicyDrawer({
         <HasPermi value={['system:oauthGrant:revoke']}>
           <Button
             icon={<PlusOutlined />}
-            type="primary"
+            className="ruoyi-plain-button"
             onClick={() => edit()}
           >
             {t('oauth:grant.addAccessRestriction')}
@@ -299,6 +299,7 @@ export default function AccessPolicyDrawer({
           form={form}
           layout="vertical"
           name="oauth-access-policy-editor"
+          validateTrigger="onBlur"
         >
           <Form.Item
             name="userId"

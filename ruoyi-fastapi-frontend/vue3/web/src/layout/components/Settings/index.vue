@@ -1,347 +1,284 @@
 <template>
   <el-drawer
     v-model="showSettings"
-    :withHeader="false"
+    class="layout-settings-drawer"
+    :title="$t('layout:navbar.settings')"
     :lock-scroll="false"
     direction="rtl"
-    size="min(360px, 100vw)"
+    size="min(400px, 100vw)"
   >
-    <div class="setting-drawer-title">
-      <h3 class="drawer-title">{{ $t('layout:settings.navigation') }}</h3>
-    </div>
-    <div class="nav-wrap">
-      <el-tooltip
-        :content="$t('layout:settings.sidebar')"
-        placement="bottom"
+    <div class="preferences-content">
+      <section
+        class="preferences-section"
+        aria-labelledby="accent-heading"
       >
-        <div
-          class="item left"
-          @click="handleNavType(1)"
-          :class="{ activeItem: navType == 1 }"
+        <h3
+          class="preferences-title"
+          id="accent-heading"
         >
-          <b></b><b></b>
-        </div>
-      </el-tooltip>
-
-      <el-tooltip
-        :content="$t('layout:settings.mixed')"
-        placement="bottom"
-      >
+          {{ $t('layout:settings.color') }}
+        </h3>
         <div
-          class="item mix"
-          @click="handleNavType(2)"
-          :class="{ activeItem: navType == 2 }"
+          class="accent-options"
+          role="group"
+          aria-labelledby="accent-heading"
         >
-          <b></b><b></b>
-        </div>
-      </el-tooltip>
-      <el-tooltip
-        :content="$t('layout:settings.top')"
-        placement="bottom"
-      >
-        <div
-          class="item top"
-          @click="handleNavType(3)"
-          :class="{ activeItem: navType == 3 }"
-        >
-          <b></b><b></b>
-        </div>
-      </el-tooltip>
-    </div>
-    <div class="setting-drawer-title">
-      <h3 class="drawer-title">{{ $t('layout:settings.theme') }}</h3>
-    </div>
-    <div class="setting-drawer-block-checbox">
-      <div
-        class="setting-drawer-block-checbox-item"
-        @click="handleTheme('theme-dark')"
-      >
-        <img
-          src="@/assets/images/dark.svg"
-          :alt="$t('layout:settings.dark')"
-        />
-        <div
-          v-if="sideTheme === 'theme-dark'"
-          class="setting-drawer-block-checbox-selectIcon"
-          style="display: block"
-        >
-          <i
-            :aria-label="$t('layout:settings.selected')"
-            class="anticon anticon-check"
+          <button
+            v-for="preset in accentColors"
+            :key="preset.value"
+            type="button"
+            class="accent-swatch"
+            :style="{ '--swatch': preset.value }"
+            :title="preset.value.toUpperCase()"
+            :aria-pressed="settingsStore.theme.toLowerCase() === preset.value.toLowerCase()"
+            @click="themeChange(preset.value)"
           >
-            <svg
-              viewBox="64 64 896 896"
-              v-bind="{ 'data-icon': 'check' }"
-              width="1em"
-              height="1em"
-              :fill="theme"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M912 190h-69.9c-9.8 0-19.1 4.5-25.1 12.2L404.7 724.5 207 474a32 32 0 0 0-25.1-12.2H112c-6.7 0-10.4 7.7-6.3 12.9l273.9 347c12.8 16.2 37.4 16.2 50.3 0l488.4-618.9c4.1-5.1.4-12.8-6.3-12.8z"
-              />
-            </svg>
-          </i>
+            <span class="accent-swatch-name">{{ $t(preset.label) }}</span>
+          </button>
         </div>
-      </div>
-      <div
-        class="setting-drawer-block-checbox-item"
-        @click="handleTheme('theme-light')"
+        <div class="accent-custom">
+          <span>{{ $t('layout:settings.customColor') }}</span>
+          <div class="accent-custom-control">
+            <code>{{ settingsStore.theme.toUpperCase() }}</code>
+            <el-color-picker
+              :model-value="settingsStore.theme"
+              color-format="hex"
+              :aria-label="$t('layout:settings.customColor')"
+              @change="themeChange"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="preferences-section"
+        aria-labelledby="navigation-heading"
       >
-        <img
-          src="@/assets/images/light.svg"
-          :alt="$t('layout:settings.light')"
-        />
+        <h3
+          class="preferences-title"
+          id="navigation-heading"
+        >
+          {{ $t('layout:settings.navigation') }}
+        </h3>
+        <h4
+          id="menu-layout-heading"
+          class="preferences-subtitle"
+        >
+          {{ $t('layout:settings.menuLayout') }}
+        </h4>
         <div
-          v-if="sideTheme === 'theme-light'"
-          class="setting-drawer-block-checbox-selectIcon"
-          style="display: block"
+          class="layout-nav-options"
+          role="group"
+          aria-labelledby="menu-layout-heading"
         >
-          <i
-            :aria-label="$t('layout:settings.selected')"
-            class="anticon anticon-check"
+          <button
+            v-for="mode in navigationModes"
+            :key="mode.value"
+            type="button"
+            class="layout-choice"
+            :aria-pressed="settingsStore.navType === mode.value"
+            @click="settingsStore.navType = mode.value"
           >
-            <svg
-              viewBox="64 64 896 896"
-              v-bind="{ 'data-icon': 'check' }"
-              width="1em"
-              height="1em"
-              :fill="theme"
+            <span
+              class="layout-nav-option"
+              :class="mode.style"
               aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M912 190h-69.9c-9.8 0-19.1 4.5-25.1 12.2L404.7 724.5 207 474a32 32 0 0 0-25.1-12.2H112c-6.7 0-10.4 7.7-6.3 12.9l273.9 347c12.8 16.2 37.4 16.2 50.3 0l488.4-618.9c4.1-5.1.4-12.8-6.3-12.8z"
-              />
-            </svg>
-          </i>
+              ><b></b><b></b
+            ></span>
+            <span>{{ $t(mode.label) }}</span>
+          </button>
         </div>
-      </div>
-    </div>
-    <div class="drawer-item">
-      <span>{{ $t('layout:settings.color') }}</span>
-      <span class="comp-style">
-        <el-color-picker
-          :model-value="theme"
-          :predefine="predefineColors"
-          @change="themeChange"
-        />
-      </span>
-    </div>
-    <el-divider />
-
-    <h3 class="drawer-title">{{ $t('layout:settings.layout') }}</h3>
-
-    <div class="drawer-item">
-      <span>{{ $t('layout:settings.tabs') }}</span>
-      <span class="comp-style">
-        <el-switch
-          :model-value="settingsStore.tagsView"
-          @update:model-value="settingsStore.tagsView = $event === true"
-          class="drawer-switch"
-        />
-      </span>
-    </div>
-
-    <div class="drawer-item">
-      <span>{{ $t('layout:settings.persistTabs') }}</span>
-      <span class="comp-style">
-        <el-switch
-          :model-value="settingsStore.tagsViewPersist"
-          @update:model-value="settingsStore.tagsViewPersist = $event === true"
-          :disabled="!settingsStore.tagsView"
-          @change="tagsViewPersistChange"
-          class="drawer-switch"
-        />
-      </span>
-    </div>
-
-    <div class="drawer-item">
-      <span>{{ $t('layout:settings.tabIcons') }}</span>
-      <span class="comp-style">
-        <el-switch
-          :model-value="settingsStore.tagsIcon"
-          @update:model-value="settingsStore.tagsIcon = $event === true"
-          :disabled="!settingsStore.tagsView"
-          class="drawer-switch"
-        />
-      </span>
-    </div>
-
-    <div class="drawer-item">
-      <span>{{ $t('layout:settings.tabStyle') }}</span>
-      <span class="comp-style">
-        <el-radio-group
-          :model-value="settingsStore.tagsViewStyle"
-          @update:model-value="handleTagsStyle"
-          :disabled="!settingsStore.tagsView"
-          size="small"
+        <h4
+          id="sidebar-style-heading"
+          class="preferences-subtitle"
         >
-          <el-radio-button value="card">{{ $t('layout:settings.card') }}</el-radio-button>
-          <el-radio-button value="chrome">{{ $t('layout:settings.chrome') }}</el-radio-button>
-        </el-radio-group>
-      </span>
+          {{ $t('layout:settings.theme') }}
+        </h4>
+        <div
+          class="sidebar-style-options"
+          role="group"
+          aria-labelledby="sidebar-style-heading"
+          :aria-describedby="sidebarStyleHint ? 'sidebar-style-hint' : undefined"
+        >
+          <button
+            v-for="style in sidebarStyles"
+            :key="style.value"
+            type="button"
+            class="sidebar-style-option"
+            :aria-pressed="settingsStore.sideTheme === style.value"
+            @click="settingsStore.sideTheme = style.value"
+          >
+            <span
+              aria-hidden="true"
+              class="sidebar-style-sample"
+              v-bind="{ 'data-sidebar': style.sample }"
+            ></span>
+            <span>{{ $t(style.label) }}</span>
+          </button>
+        </div>
+        <p
+          v-if="sidebarStyleHint"
+          id="sidebar-style-hint"
+          class="sidebar-style-note"
+        >
+          {{ $t(sidebarStyleHint) }}
+        </p>
+      </section>
+
+      <section
+        class="preferences-section"
+        aria-labelledby="layout-heading"
+      >
+        <h3
+          class="preferences-title"
+          id="layout-heading"
+        >
+          {{ $t('layout:settings.layout') }}
+        </h3>
+        <div class="preferences-rows">
+          <div
+            v-for="setting in layoutRows"
+            :key="setting.key"
+            class="layout-setting-row"
+          >
+            <span>{{ $t(setting.label) }}</span>
+            <el-radio-group
+              v-if="setting.key === 'tagsViewStyle'"
+              :model-value="settingsStore.tagsViewStyle"
+              @update:model-value="setTagStyle"
+              :aria-label="$t(setting.label)"
+              :disabled="!settingsStore.tagsView"
+            >
+              <el-radio-button value="card">{{ $t('layout:settings.card') }}</el-radio-button>
+              <el-radio-button value="chrome">{{ $t('layout:settings.chrome') }}</el-radio-button>
+            </el-radio-group>
+            <el-switch
+              v-else
+              :model-value="settingsStore[setting.key]"
+              @update:model-value="settingsStore[setting.key] = $event === true"
+              :aria-label="$t(setting.label)"
+              :disabled="
+                (setting.key === 'tagsViewPersist' || setting.key === 'tagsIcon') &&
+                !settingsStore.tagsView
+              "
+            />
+          </div>
+        </div>
+      </section>
     </div>
 
-    <div class="drawer-item">
-      <span>{{ $t('layout:settings.fixedHeader') }}</span>
-      <span class="comp-style">
-        <el-switch
-          :model-value="settingsStore.fixedHeader"
-          @update:model-value="settingsStore.fixedHeader = $event === true"
-          class="drawer-switch"
-        />
-      </span>
-    </div>
-
-    <div class="drawer-item">
-      <span>{{ $t('layout:settings.logo') }}</span>
-      <span class="comp-style">
-        <el-switch
-          :model-value="settingsStore.sidebarLogo"
-          @update:model-value="settingsStore.sidebarLogo = $event === true"
-          class="drawer-switch"
-        />
-      </span>
-    </div>
-
-    <div class="drawer-item">
-      <span>{{ $t('layout:settings.dynamicTitle') }}</span>
-      <span class="comp-style">
-        <el-switch
-          :model-value="settingsStore.dynamicTitle"
-          @update:model-value="settingsStore.dynamicTitle = $event === true"
-          class="drawer-switch"
-        />
-      </span>
-    </div>
-
-    <div class="drawer-item">
-      <span>{{ $t('layout:settings.footer') }}</span>
-      <span class="comp-style">
-        <el-switch
-          :model-value="settingsStore.footerVisible"
-          @update:model-value="settingsStore.footerVisible = $event === true"
-          class="drawer-switch"
-        />
-      </span>
-    </div>
-
-    <el-divider />
-
-    <el-button
-      type="primary"
-      plain
-      icon="DocumentAdd"
-      @click="saveSetting"
-      >{{ $t('layout:settings.save') }}</el-button
-    >
-    <el-button
-      plain
-      icon="Refresh"
-      @click="resetSetting"
-      >{{ $t('layout:settings.reset') }}</el-button
-    >
+    <template #footer>
+      <div class="preferences-actions">
+        <el-button
+          icon="Refresh"
+          @click="resetSetting"
+          >{{ $t('layout:settings.reset') }}</el-button
+        >
+        <el-button
+          type="primary"
+          icon="DocumentAdd"
+          @click="saveSetting"
+          >{{ $t('layout:settings.save') }}</el-button
+        >
+      </div>
+    </template>
   </el-drawer>
 </template>
 
 <script lang="ts" setup>
 import cache from '@/plugins/cache'
 import modal from '@/plugins/modal'
-import type { LayoutSettings } from '@/settings'
+import defaultSettings from '@/settings'
+import '@/assets/styles/layout-previews.css'
 import { t } from '@/i18n/adapter'
 import useAppStore from '@/store/modules/app'
 import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
-import { handleThemeStyle } from '@/utils/theme'
 
 const appStore = useAppStore()
 const settingsStore = useSettingsStore()
 const permissionStore = usePermissionStore()
 const showSettings = ref(false)
-const navType = ref(settingsStore.navType)
-const theme = ref(settingsStore.theme)
-const sideTheme = ref(settingsStore.sideTheme)
-const tagsViewPersist = ref(settingsStore.tagsViewPersist)
-const storeSettings = computed(() => settingsStore)
-const predefineColors = ref([
-  '#409EFF',
-  '#ff4500',
-  '#ff8c00',
-  '#ffd700',
-  '#90ee90',
-  '#00ced1',
-  '#1e90ff',
-  '#c71585',
-])
+const accentColors = [
+  { value: defaultSettings.theme, label: 'layout:settings.palette.clearSky' },
+  { value: '#087F8C', label: 'layout:settings.palette.peacockTeal' },
+  { value: '#23804C', label: 'layout:settings.palette.pineGreen' },
+  { value: '#8652C7', label: 'layout:settings.palette.irisViolet' },
+  { value: '#BB4D76', label: 'layout:settings.palette.begoniaRose' },
+  { value: '#B56618', label: 'layout:settings.palette.goldenAmber' },
+]
+const navigationModes = [
+  { value: 1, style: 'left', label: 'layout:settings.sidebar' },
+  { value: 2, style: 'mix', label: 'layout:settings.mixed' },
+  { value: 3, style: 'top', label: 'layout:settings.top' },
+] as const
+const sidebarStyles = [
+  { value: 'theme-dark', sample: 'dark', label: 'layout:settings.dark' },
+  { value: 'theme-light', sample: 'light', label: 'layout:settings.light' },
+] as const
+const sidebarStyleHint = computed(() => {
+  if (settingsStore.isDark) return 'layout:settings.sidebarStyleDarkNote'
+  if (settingsStore.navType === 3) return 'layout:settings.sidebarStyleTopNote'
+  return ''
+})
+const layoutRows = [
+  { key: 'tagsView', label: 'layout:settings.tabs' },
+  { key: 'tagsViewPersist', label: 'layout:settings.persistTabs' },
+  { key: 'tagsIcon', label: 'layout:settings.tabIcons' },
+  { key: 'tagsViewStyle', label: 'layout:settings.tabStyle' },
+  { key: 'fixedHeader', label: 'layout:settings.fixedHeader' },
+  { key: 'sidebarLogo', label: 'layout:settings.logo' },
+  { key: 'dynamicTitle', label: 'layout:settings.dynamicTitle' },
+  { key: 'footerVisible', label: 'layout:settings.footer' },
+] as const
 
-function tagsViewPersistChange(val: string | number | boolean) {
-  if (typeof val !== 'boolean') return
-  settingsStore.tagsViewPersist = val
-  tagsViewPersist.value = val
+function themeChange(color: string | null) {
+  settingsStore.theme = color || defaultSettings.theme
 }
 
-function themeChange(val: string | null) {
-  if (!val) return
-  theme.value = val
-  settingsStore.theme = val
-  handleThemeStyle(val)
-}
-
-function handleTagsStyle(value: unknown) {
+function setTagStyle(value: unknown) {
   if (value === 'card' || value === 'chrome') settingsStore.tagsViewStyle = value
-}
-
-function handleTheme(val: LayoutSettings['sideTheme']) {
-  settingsStore.sideTheme = val
-  sideTheme.value = val
-}
-
-function handleNavType(val: LayoutSettings['navType']) {
-  settingsStore.navType = val
-  navType.value = val
 }
 
 /** 菜单导航设置 */
 watch(
-  () => navType,
+  () => settingsStore.navType,
   (val) => {
-    if (val.value == 1) {
-      appStore.sidebar.opened = true
+    if (val === 1) {
+      appStore.sidebar.opened = appStore.device !== 'mobile'
       appStore.toggleSideBarHide(false)
     }
-    if (val.value == 2) {
-      appStore.sidebar.opened = true
+    if (val === 2) {
+      appStore.sidebar.opened = appStore.device !== 'mobile'
     }
-    if (val.value == 3) {
+    if (val === 3) {
       appStore.sidebar.opened = false
       appStore.toggleSideBarHide(true)
     }
-    if ([1, 3].includes(val.value)) {
+    if ([1, 3].includes(val)) {
       permissionStore.setSidebarRouters(permissionStore.defaultRoutes)
     }
   },
-  { immediate: true, deep: true }
+  { immediate: true }
 )
 
 function saveSetting() {
   modal.loading(t('layout:settings.saving'))
-  if (!tagsViewPersist.value) {
+  if (!settingsStore.tagsViewPersist) {
     cache.local.remove('tags-view-visited')
   }
-  let layoutSetting = {
-    navType: storeSettings.value.navType,
-    tagsView: storeSettings.value.tagsView,
-    tagsIcon: storeSettings.value.tagsIcon,
-    tagsViewStyle: storeSettings.value.tagsViewStyle,
-    tagsViewPersist: storeSettings.value.tagsViewPersist,
-    fixedHeader: storeSettings.value.fixedHeader,
-    sidebarLogo: storeSettings.value.sidebarLogo,
-    dynamicTitle: storeSettings.value.dynamicTitle,
-    footerVisible: storeSettings.value.footerVisible,
-    sideTheme: storeSettings.value.sideTheme,
-    theme: storeSettings.value.theme,
+  const layoutSetting = {
+    navType: settingsStore.navType,
+    tagsView: settingsStore.tagsView,
+    tagsIcon: settingsStore.tagsIcon,
+    tagsViewStyle: settingsStore.tagsViewStyle,
+    tagsViewPersist: settingsStore.tagsViewPersist,
+    fixedHeader: settingsStore.fixedHeader,
+    sidebarLogo: settingsStore.sidebarLogo,
+    dynamicTitle: settingsStore.dynamicTitle,
+    footerVisible: settingsStore.footerVisible,
+    sideTheme: settingsStore.sideTheme,
+    theme: settingsStore.theme,
   }
   localStorage.setItem('layout-setting', JSON.stringify(layoutSetting))
   setTimeout(() => modal.closeLoading(), 1000)
@@ -363,125 +300,34 @@ defineExpose({
 })
 </script>
 
-<style lang="scss" scoped>
-.setting-drawer-title {
-  margin-bottom: 12px;
-  color: var(--el-text-color-primary, rgba(0, 0, 0, 0.85));
-  line-height: 22px;
-  font-weight: bold;
-
-  .drawer-title {
-    font-size: 14px;
-  }
+<style>
+.layout-settings-drawer .el-drawer__header {
+  flex: none;
+  min-height: 64px;
+  margin: 0;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--ui-divider);
 }
-
-.setting-drawer-block-checbox {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  margin-top: 10px;
-  margin-bottom: 20px;
-
-  .setting-drawer-block-checbox-item {
-    position: relative;
-    margin-right: 16px;
-    border-radius: 2px;
-    cursor: pointer;
-
-    img {
-      width: 48px;
-      height: 48px;
-    }
-
-    .setting-drawer-block-checbox-selectIcon {
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 100%;
-      height: 100%;
-      padding-top: 15px;
-      padding-left: 24px;
-      color: #1890ff;
-      font-weight: 700;
-      font-size: 14px;
-    }
-  }
+.layout-settings-drawer .el-drawer__title {
+  color: var(--ui-text);
+  font-size: 18px;
+  font-weight: 650;
 }
-
-.drawer-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--el-text-color-regular, rgba(0, 0, 0, 0.65));
-  padding: 12px 0;
-  font-size: 14px;
-
-  .comp-style {
-    flex-shrink: 0;
-  }
+.layout-settings-drawer .el-drawer__body {
+  min-height: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
-
-// 导航模式
-.nav-wrap {
-  display: flex;
-  justify-content: flex-start;
+.layout-settings-drawer .el-drawer__footer {
+  flex: none;
+  border-top: 1px solid var(--ui-divider);
+  padding: 14px 24px max(14px, env(safe-area-inset-bottom));
+}
+.layout-settings-drawer .accent-custom-control {
+  display: inline-flex;
   align-items: center;
-  margin-top: 10px;
-  margin-bottom: 20px;
-
-  .activeItem {
-    border: 2px solid var(--el-color-primary) !important;
-  }
-
-  .item {
-    position: relative;
-    margin-right: 16px;
-    cursor: pointer;
-    width: 56px;
-    height: 48px;
-    border-radius: 4px;
-    background: #f0f2f5;
-    border: 2px solid transparent;
-  }
-
-  .left {
-    b:first-child {
-      display: block;
-      height: 30%;
-      background: #fff;
-    }
-    b:last-child {
-      width: 30%;
-      background: #1b2a47;
-      position: absolute;
-      height: 100%;
-      top: 0;
-      border-radius: 4px 0 0 4px;
-    }
-  }
-  .mix {
-    b:first-child {
-      border-radius: 4px 4px 0 0;
-      display: block;
-      height: 30%;
-      background: #1b2a47;
-    }
-    b:last-child {
-      width: 30%;
-      background: #1b2a47;
-      position: absolute;
-      height: 70%;
-      border-radius: 0 0 0 4px;
-    }
-  }
-  .top {
-    b:first-child {
-      display: block;
-      height: 30%;
-      background: #1b2a47;
-      border-radius: 4px 4px 0 0;
-    }
-  }
+  gap: 8px;
+  color: var(--ui-text-muted);
 }
 </style>

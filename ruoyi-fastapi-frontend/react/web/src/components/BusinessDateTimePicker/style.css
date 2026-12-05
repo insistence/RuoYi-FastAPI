@@ -16,10 +16,10 @@
 .business-datetime-input .business-datetime-input__zone {
   display: block;
   margin-top: 3px;
-  font-size: 12px;
+  font-size: var(--ui-tag-font-size);
   color: var(--ant-color-text-secondary);
 }
 .business-datetime-input__error {
-  font-size: 12px;
+  font-size: var(--ui-tag-font-size);
   color: var(--ant-color-error);
 }

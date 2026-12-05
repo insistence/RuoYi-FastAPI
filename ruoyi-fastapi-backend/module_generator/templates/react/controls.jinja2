@@ -1,3 +1,6 @@
+{% macro validation_trigger(column) -%}
+{{ 'onChange' if column.python_type == 'bool' or column.html_type in ['imageUpload', 'fileUpload'] or (column.dict_type and column.html_type in ['select', 'radio']) else 'onBlur' }}
+{%- endmacro %}
 {% macro control(column, query=False) -%}
 {% set comment = column.column_comment.split('（')[0] %}
 {% if column.python_type.startswith('dict') or column.python_type.startswith('list') %}

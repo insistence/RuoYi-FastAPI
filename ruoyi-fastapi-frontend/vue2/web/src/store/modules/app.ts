@@ -1,6 +1,12 @@
 import type { AppState, ModuleContext } from '@/types/store/types'
 import Cookies from 'js-cookie'
 
+const sizeCookie = 'vue2-layout-size'
+const layoutSizes = ['default', 'medium', 'small', 'mini']
+const savedSize = [Cookies.get(sizeCookie), Cookies.get('size')]
+  .map((value) => (value === 'large' ? 'default' : value))
+  .find((value) => value && layoutSizes.includes(value))
+
 const state: AppState = {
   sidebar: {
     opened: Cookies.get('sidebarStatus') ? Boolean(Number(Cookies.get('sidebarStatus'))) : true,
@@ -8,7 +14,7 @@ const state: AppState = {
     hide: false,
   },
   device: 'desktop',
-  size: Cookies.get('size') || 'medium',
+  size: savedSize || 'medium',
 }
 
 const mutations = {
@@ -33,8 +39,9 @@ const mutations = {
     state.device = device
   },
   SET_SIZE: (state: AppState, size: string) => {
+    if (!layoutSizes.includes(size)) return
     state.size = size
-    Cookies.set('size', size)
+    Cookies.set(sizeCookie, size, { expires: 365 })
   },
   SET_SIDEBAR_HIDE: (state: AppState, status: boolean) => {
     state.sidebar.hide = status

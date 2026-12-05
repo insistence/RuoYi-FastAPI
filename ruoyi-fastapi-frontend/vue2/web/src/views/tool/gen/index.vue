@@ -1,151 +1,145 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :validate-on-rule-change="false"
-      :model="queryParams"
-      ref="queryForm"
-      size="small"
-      :inline="true"
-      v-show="showSearch"
-      label-width="68px"
-    >
-      <el-form-item
-        :label="$t('tool:gen.tableName')"
-        prop="tableName"
+  <management-list>
+    <template #filters>
+      <el-form
+        :validate-on-rule-change="false"
+        :model="queryParams"
+        ref="queryForm"
+        :inline="true"
+        v-show="showSearch"
+        label-width="68px"
       >
-        <el-input
-          v-model="queryParams.tableName"
-          :placeholder="$t('tool:messages.enterTableName')"
-          clearable
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('tool:gen.tableComment')"
-        prop="tableComment"
-      >
-        <el-input
-          v-model="queryParams.tableComment"
-          :placeholder="$t('tool:messages.enterTableDescription')"
-          clearable
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('tool:datasource.title')"
-        prop="dataSourceName"
-      >
-        <el-select
-          v-model="queryParams.dataSourceName"
-          :placeholder="$t('tool:datasource.select')"
-          clearable
-          filterable
-          style="width: 220px"
+        <el-form-item
+          :label="$t('tool:gen.tableName')"
+          prop="tableName"
         >
-          <el-option
-            v-for="source in dataSources"
-            :key="source.name"
-            :label="source.name + '（' + source.dbType + '）'"
-            :value="source.name"
+          <el-input
+            v-model="queryParams.tableName"
+            :placeholder="$t('tool:messages.enterTableName')"
+            clearable
+            @keyup.enter.native="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item :label="$t('common:createdTime')">
-        <el-date-picker
-          v-model="dateRange"
-          style="width: 240px"
-          value-format="yyyy-MM-dd"
-          type="daterange"
-          range-separator="-"
-          :start-placeholder="$t('common:startDate')"
-          :end-placeholder="$t('common:endDate')"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="el-icon-search"
-          size="mini"
-          @click="handleQuery"
-          >{{ $t('common:search') }}</el-button
+        </el-form-item>
+        <el-form-item
+          :label="$t('tool:gen.tableComment')"
+          prop="tableComment"
         >
-        <el-button
-          icon="el-icon-refresh"
-          size="mini"
-          @click="resetQuery"
-          >{{ $t('common:reset') }}</el-button
+          <el-input
+            v-model="queryParams.tableComment"
+            :placeholder="$t('tool:messages.enterTableDescription')"
+            clearable
+            @keyup.enter.native="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('tool:datasource.title')"
+          prop="dataSourceName"
         >
-      </el-form-item>
-    </el-form>
-
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="el-icon-download"
-          size="mini"
-          :disabled="multiple"
-          @click="handleGenTable"
-          v-hasPermi="['tool:gen:code']"
-          >{{ $t('tool:messages.generate') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="el-icon-plus"
-          size="mini"
-          @click="openCreateTable"
-          v-hasRole="['admin']"
-          >{{ $t('tool:messages.create') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="info"
-          plain
-          icon="el-icon-upload"
-          size="mini"
-          @click="openImportTable"
-          v-hasPermi="['tool:gen:import']"
-          >{{ $t('system:user.import') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="success"
-          plain
-          icon="el-icon-edit"
-          size="mini"
-          :disabled="single"
-          @click="handleEditTable"
-          v-hasPermi="['tool:gen:edit']"
-          >{{ $t('common:edit') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="el-icon-delete"
-          size="mini"
-          :disabled="multiple"
-          @click="handleDelete"
-          v-hasPermi="['tool:gen:remove']"
-          >{{ $t('common:delete') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        :showSearch.sync="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
-
+          <el-select
+            v-model="queryParams.dataSourceName"
+            :placeholder="$t('tool:datasource.select')"
+            clearable
+            filterable
+            style="width: 220px"
+          >
+            <el-option
+              v-for="source in dataSources"
+              :key="source.name"
+              :label="source.name + '（' + source.dbType + '）'"
+              :value="source.name"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="$t('common:createdTime')">
+          <el-date-picker
+            v-model="dateRange"
+            style="width: 240px"
+            value-format="yyyy-MM-dd"
+            type="daterange"
+            range-separator="-"
+            :start-placeholder="$t('common:startDate')"
+            :end-placeholder="$t('common:endDate')"
+          ></el-date-picker>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            type="primary"
+            icon="el-icon-search"
+            @click="handleQuery"
+            >{{ $t('common:search') }}</el-button
+          >
+          <el-button
+            icon="el-icon-refresh"
+            @click="resetQuery"
+            >{{ $t('common:reset') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            plain
+            icon="el-icon-download"
+            :disabled="multiple"
+            @click="handleGenTable"
+            v-hasPermi="['tool:gen:code']"
+            >{{ $t('tool:messages.generate') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            plain
+            icon="el-icon-plus"
+            @click="openCreateTable"
+            v-hasRole="['admin']"
+            >{{ $t('tool:messages.create') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="info"
+            plain
+            icon="el-icon-upload"
+            @click="openImportTable"
+            v-hasPermi="['tool:gen:import']"
+            >{{ $t('system:user.import') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="success"
+            plain
+            icon="el-icon-edit"
+            :disabled="single"
+            @click="handleEditTable"
+            v-hasPermi="['tool:gen:edit']"
+            >{{ $t('common:edit') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="el-icon-delete"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['tool:gen:remove']"
+            >{{ $t('common:delete') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          :showSearch.sync="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
     <el-table
       v-loading="loading"
       :data="tableList"
@@ -213,7 +207,6 @@
         <template #default="scope">
           <el-button
             type="text"
-            size="small"
             icon="el-icon-view"
             @click="handlePreview(scope.row)"
             v-hasPermi="['tool:gen:preview']"
@@ -221,7 +214,7 @@
           >
           <el-button
             type="text"
-            size="small"
+            data-action-tone="success"
             icon="el-icon-edit"
             @click="handleEditTable(scope.row)"
             v-hasPermi="['tool:gen:edit']"
@@ -229,7 +222,7 @@
           >
           <el-button
             type="text"
-            size="small"
+            data-action-tone="danger"
             icon="el-icon-delete"
             @click="handleDelete(scope.row)"
             v-hasPermi="['tool:gen:remove']"
@@ -237,7 +230,6 @@
           >
           <el-button
             type="text"
-            size="small"
             icon="el-icon-refresh"
             @click="handleSynchDb(scope.row)"
             v-hasPermi="['tool:gen:edit']"
@@ -245,7 +237,6 @@
           >
           <el-button
             type="text"
-            size="small"
             icon="el-icon-download"
             @click="handleGenTable(scope.row)"
             v-hasPermi="['tool:gen:code']"
@@ -261,45 +252,46 @@
       :limit.sync="queryParams.pageSize"
       @pagination="getList"
     />
-    <!-- 预览界面 -->
-    <el-dialog
-      :title="preview.title"
-      :visible.sync="preview.open"
-      width="80%"
-      top="5vh"
-      append-to-body
-      class="scrollbar"
-    >
-      <el-tabs v-model="preview.activeName">
-        <el-tab-pane
-          v-for="(value, key) in preview.data"
-          :label="previewFileLabel(key)"
-          :name="key"
-          :key="key"
-        >
-          <el-link
-            :underline="false"
-            icon="el-icon-document-copy"
-            v-clipboard:copy="value"
-            v-clipboard:success="clipboardSuccess"
-            style="float: right"
-            >{{ $t('common:copy') }}</el-link
+    <template #dialogs>
+      <el-dialog
+        :title="preview.title"
+        :visible.sync="preview.open"
+        width="80%"
+        top="5vh"
+        append-to-body
+        class="scrollbar"
+      >
+        <el-tabs v-model="preview.activeName">
+          <el-tab-pane
+            v-for="(value, key) in preview.data"
+            :label="previewFileLabel(key)"
+            :name="key"
+            :key="key"
           >
-          <pre><code class="hljs" v-html="highlightedCode(value, key)"></code></pre>
-        </el-tab-pane>
-      </el-tabs>
-    </el-dialog>
-    <import-table
-      ref="import"
-      :data-sources="dataSources"
-      @ok="handleQuery"
-    />
-    <create-table
-      ref="create"
-      :data-sources="dataSources"
-      @ok="handleQuery"
-    />
-  </div>
+            <el-link
+              :underline="false"
+              icon="el-icon-document-copy"
+              v-clipboard:copy="value"
+              v-clipboard:success="clipboardSuccess"
+              style="float: right"
+              >{{ $t('common:copy') }}</el-link
+            >
+            <pre><code class="hljs" v-html="highlightedCode(value, key)"></code></pre>
+          </el-tab-pane>
+        </el-tabs>
+      </el-dialog>
+      <import-table
+        ref="import"
+        :data-sources="dataSources"
+        @ok="handleQuery"
+      />
+      <create-table
+        ref="create"
+        :data-sources="dataSources"
+        @ok="handleQuery"
+      />
+    </template>
+  </management-list>
 </template>
 
 <script lang="ts">

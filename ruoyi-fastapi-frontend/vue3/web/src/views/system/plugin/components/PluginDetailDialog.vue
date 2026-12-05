@@ -236,7 +236,6 @@
       <el-tab-pane :label="$t('system:menu')">
         <el-table
           :data="detail.frontend?.menus || []"
-          size="small"
           border
           :empty-text="$t('plugins:noMenuDeclarations')"
         >
@@ -283,7 +282,6 @@
       <el-tab-pane :label="$t('components:permissions')">
         <el-table
           :data="detail.permissions || []"
-          size="small"
           border
           :empty-text="$t('plugins:noPermissionDeclarations')"
         >
@@ -314,7 +312,6 @@
       <el-tab-pane :label="$t('plugins:configuration')">
         <el-table
           :data="detail.config || []"
-          size="small"
           border
           :empty-text="$t('plugins:noConfigurationDeclarations')"
         >
@@ -388,7 +385,6 @@
         </div>
         <el-table
           :data="detailDependencyRows"
-          size="small"
           border
           :empty-text="$t('plugins:noRuntimeDependencyDeclarations')"
         >
@@ -431,7 +427,6 @@
         <div class="detail-section-title">{{ $t('plugins:databaseScripts') }}</div>
         <el-table
           :data="detailScriptRows"
-          size="small"
           border
           :empty-text="$t('plugins:noDatabaseScriptDeclarations')"
         >
@@ -475,7 +470,6 @@
         <el-table
           v-loading="migrationLoading"
           :data="migrationHistory"
-          size="small"
           border
           :empty-text="$t('plugins:noMigrationHistory')"
         >
@@ -552,11 +546,13 @@
             <template #default="scope">
               <div class="detail-row-actions">
                 <el-tooltip
+                  :trigger-keys="[]"
                   v-if="canMarkMigrationSuccess(scope.row)"
                   :content="$t('plugins:markSuccessful')"
                   placement="top"
                 >
                   <el-button
+                    :aria-label="$t('plugins:markSuccessful')"
                     link
                     type="success"
                     icon="CircleCheck"
@@ -565,11 +561,13 @@
                   />
                 </el-tooltip>
                 <el-tooltip
+                  :trigger-keys="[]"
                   v-if="canMarkMigrationFailed(scope.row)"
                   :content="$t('plugins:markFailed')"
                   placement="top"
                 >
                   <el-button
+                    :aria-label="$t('plugins:markFailed')"
                     link
                     type="danger"
                     icon="CircleClose"
@@ -589,7 +587,6 @@
         <div class="detail-section-title">{{ $t('components:pluginDependencies') }}</div>
         <el-table
           :data="detail.pluginDependencies || []"
-          size="small"
           border
           :empty-text="$t('plugins:noPluginDependencies')"
         >
@@ -617,7 +614,6 @@
         <div class="detail-section-title">{{ $t('plugins:scheduledTasks') }}</div>
         <el-table
           :data="detail.backend?.jobs || []"
-          size="small"
           border
           :empty-text="$t('plugins:noScheduledTaskDeclarations')"
         >

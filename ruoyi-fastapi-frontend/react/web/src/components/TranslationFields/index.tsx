@@ -5,16 +5,6 @@ import { useI18n } from '@/i18n/adapter'
 import { DATA_SOURCE_LOCALE } from '@/i18n/runtime'
 import './index.css'
 
-export function SourceLocaleLabel({ children }: React.PropsWithChildren) {
-  const { i18n, t } = useI18n()
-  const language = i18n.registry.get(DATA_SOURCE_LOCALE)?.nativeName || DATA_SOURCE_LOCALE
-  return (
-    <>
-      {children} · {t('components:translations.sourceLanguage', { language })}
-    </>
-  )
-}
-
 function LanguageInput({ language, ...props }: InputProps & { language: string }) {
   return (
     <Space.Compact

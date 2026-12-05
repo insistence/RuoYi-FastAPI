@@ -194,10 +194,12 @@
     >
       <template #default="scope">
         <el-tooltip
+          :trigger-keys="[]"
           :content="$t('monitor:details')"
           placement="top"
         >
           <el-button
+            :aria-label="$t('monitor:details')"
             link
             type="primary"
             icon="View"
@@ -206,24 +208,28 @@
           />
         </el-tooltip>
         <el-tooltip
+          :trigger-keys="[]"
           v-if="scope.row.status === 'active'"
           :content="$t('components:download')"
           placement="top"
         >
           <el-button
+            :aria-label="$t('components:download')"
             link
-            type="primary"
+            type="warning"
             icon="Download"
             @click="emit('download', scope.row as FileInfoDisplay)"
             v-hasPermi="['system:file:download']"
           />
         </el-tooltip>
         <el-tooltip
+          :trigger-keys="[]"
           v-if="scope.row.accessType === 'private' && scope.row.status === 'active'"
           :content="$t('files:permissions')"
           placement="top"
         >
           <el-button
+            :aria-label="$t('files:permissions')"
             link
             type="primary"
             icon="Lock"
@@ -232,23 +238,27 @@
           />
         </el-tooltip>
         <el-tooltip
+          :trigger-keys="[]"
           v-if="scope.row.status === 'active'"
           :content="$t('files:transfer')"
           placement="top"
         >
           <el-button
+            :aria-label="$t('files:transfer')"
             link
-            type="primary"
+            type="warning"
             icon="Switch"
             @click="emit('transfer', scope.row as FileInfoDisplay)"
             v-hasPermi="['system:file:transfer']"
           />
         </el-tooltip>
         <el-tooltip
+          :trigger-keys="[]"
           :content="$t('files:audit')"
           placement="top"
         >
           <el-button
+            :aria-label="$t('files:audit')"
             link
             type="primary"
             icon="Tickets"
@@ -257,12 +267,14 @@
           />
         </el-tooltip>
         <el-tooltip
+          :trigger-keys="[]"
           v-if="scope.row.status === 'active' && scope.row.referenceCount"
           :content="$t('files:cannotDeleteAReferencedFile')"
           placement="top"
         >
           <span class="file-action-disabled-wrapper">
             <el-button
+              :aria-label="$t('system:delete')"
               link
               type="danger"
               icon="Delete"
@@ -272,11 +284,13 @@
           </span>
         </el-tooltip>
         <el-tooltip
+          :trigger-keys="[]"
           v-else-if="scope.row.status === 'active'"
           :content="$t('system:delete')"
           placement="top"
         >
           <el-button
+            :aria-label="$t('system:delete')"
             link
             type="danger"
             icon="Delete"
@@ -285,11 +299,13 @@
           />
         </el-tooltip>
         <el-tooltip
+          :trigger-keys="[]"
           v-if="scope.row.status === 'deleted'"
           :content="$t('components:restore')"
           placement="top"
         >
           <el-button
+            :aria-label="$t('components:restore')"
             link
             type="success"
             icon="RefreshLeft"
@@ -298,6 +314,7 @@
           />
         </el-tooltip>
         <el-tooltip
+          :trigger-keys="[]"
           v-if="scope.row.status !== 'active'"
           :content="
             scope.row.status === 'purging'
@@ -307,6 +324,11 @@
           placement="top"
         >
           <el-button
+            :aria-label="
+              scope.row.status === 'purging'
+                ? $t('files:retryPermanentDeletion')
+                : $t('files:permanentlyDelete')
+            "
             link
             type="danger"
             icon="DeleteFilled"

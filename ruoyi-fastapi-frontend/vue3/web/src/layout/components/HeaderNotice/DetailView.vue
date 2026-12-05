@@ -392,7 +392,7 @@ defineExpose({
   }
 
   .el-drawer__body {
-    background: var(--notice-drawer-body-bg, #f5f6f8);
+    background: var(--notice-drawer-body-bg, var(--ui-surface));
     padding: 0;
   }
 }

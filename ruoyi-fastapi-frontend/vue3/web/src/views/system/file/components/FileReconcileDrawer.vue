@@ -56,7 +56,7 @@
       <div class="reconcile-toolbar__tip">
         {{ $t('files:fullDigestVerificationReadsAllFileContentsEnableItDuring') }}
       </div>
-      <div class="reconcile-toolbar__actions">
+      <div class="reconcile-toolbar__actions management-actions">
         <span class="mr8">{{ $t('files:verifySHA256') }}</span>
         <el-switch
           :model-value="checkHash"
@@ -292,6 +292,7 @@
           >
             <template #default="scope">
               <el-tooltip
+                :trigger-keys="[]"
                 v-if="scope.row.availableActions?.length"
                 :content="
                   stats.latestRun?.status === 'running'
@@ -307,6 +308,7 @@
                     @command="handleCommand($event, scope.row as FileReconcileIssue)"
                   >
                     <el-button
+                      :aria-label="$t('files:handleAnomaly')"
                       link
                       type="primary"
                       icon="Setting"

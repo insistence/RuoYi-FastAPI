@@ -1,144 +1,147 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :model="queryParams"
-      ref="queryRef"
-      :inline="true"
-      v-show="showSearch"
-      label-width="auto"
-    >
-      <el-form-item
-        :label="$t('system:parameterName')"
-        prop="configName"
+  <ManagementList>
+    <template #filters>
+      <el-form
+        :model="queryParams"
+        ref="queryRef"
+        :inline="true"
+        v-show="showSearch"
+        label-width="auto"
       >
-        <el-input
-          v-model="queryParams.configName"
-          :placeholder="$t('system:enterParameterName')"
-          clearable
-          style="width: 240px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:parameterKey')"
-        prop="configKey"
-      >
-        <el-input
-          v-model="queryParams.configKey"
-          :placeholder="$t('system:enterParameterKey')"
-          clearable
-          style="width: 240px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:builtIn')"
-        prop="configType"
-      >
-        <el-select
-          v-model="queryParams.configType"
-          :placeholder="$t('system:builtIn')"
-          clearable
-          style="width: 240px"
+        <el-form-item
+          :label="$t('system:parameterName')"
+          prop="configName"
         >
-          <el-option
-            v-for="dict in sys_yes_no"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.configName"
+            :placeholder="$t('system:enterParameterName')"
+            clearable
+            style="width: 240px"
+            @keyup.enter="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:createdAt')"
-        style="width: 308px"
-      >
-        <el-date-picker
-          v-model="dateRange"
-          value-format="YYYY-MM-DD"
-          type="daterange"
-          :aria-label="$t('system:dateRangeLabel', { timezone: getDisplayTimezone() })"
-          range-separator="-"
-          :start-placeholder="$t('system:startDate')"
-          :end-placeholder="$t('system:endDate')"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="Search"
-          @click="handleQuery"
-          >{{ $t('system:search') }}</el-button
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:parameterKey')"
+          prop="configKey"
         >
-        <el-button
-          icon="Refresh"
-          @click="resetQuery"
-          >{{ $t('system:reset') }}</el-button
+          <el-input
+            v-model="queryParams.configKey"
+            :placeholder="$t('system:enterParameterKey')"
+            clearable
+            style="width: 240px"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:builtIn')"
+          prop="configType"
         >
-      </el-form-item>
-    </el-form>
+          <el-select
+            v-model="queryParams.configType"
+            :placeholder="$t('system:builtIn')"
+            clearable
+            style="width: 240px"
+          >
+            <el-option
+              v-for="dict in sys_yes_no"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:createdAt')"
+          style="width: 308px"
+        >
+          <el-date-picker
+            v-model="dateRange"
+            value-format="YYYY-MM-DD"
+            type="daterange"
+            :aria-label="$t('system:dateRangeLabel', { timezone: getDisplayTimezone() })"
+            range-separator="-"
+            :start-placeholder="$t('system:startDate')"
+            :end-placeholder="$t('system:endDate')"
+          ></el-date-picker>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            icon="Refresh"
+            @click="resetQuery"
+            >{{ $t('system:reset') }}</el-button
+          >
+          <el-button
+            type="primary"
+            icon="Search"
+            @click="handleQuery"
+            >{{ $t('system:search') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
 
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="Plus"
-          @click="handleAdd"
-          v-hasPermi="['system:config:add']"
-          >{{ $t('system:add') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="success"
-          plain
-          icon="Edit"
-          :disabled="single"
-          @click="handleUpdate()"
-          v-hasPermi="['system:config:edit']"
-          >{{ $t('system:edit') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="Delete"
-          :disabled="multiple"
-          @click="handleDelete()"
-          v-hasPermi="['system:config:remove']"
-          >{{ $t('system:delete') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="Download"
-          @click="handleExport"
-          v-hasPermi="['system:config:export']"
-          >{{ $t('system:export') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="Refresh"
-          @click="handleRefreshCache"
-          v-hasPermi="['system:config:remove']"
-          >{{ $t('system:refreshCache') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        v-model:showSearch="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            icon="Plus"
+            @click="handleAdd"
+            v-hasPermi="['system:config:add']"
+            >{{ $t('system:add') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="success"
+            plain
+            icon="Edit"
+            :disabled="single"
+            @click="handleUpdate()"
+            v-hasPermi="['system:config:edit']"
+            >{{ $t('system:edit') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            :disabled="multiple"
+            @click="handleDelete()"
+            v-hasPermi="['system:config:remove']"
+            >{{ $t('system:delete') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="Download"
+            @click="handleExport"
+            v-hasPermi="['system:config:export']"
+            >{{ $t('system:export') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="Refresh"
+            @click="handleRefreshCache"
+            v-hasPermi="['system:config:remove']"
+            >{{ $t('system:refreshCache') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          v-model:showSearch="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
 
     <el-table
       v-loading="loading"
@@ -210,7 +213,7 @@
         <template #default="scope">
           <el-button
             link
-            type="primary"
+            type="success"
             icon="Edit"
             @click="handleUpdate(scope.row)"
             v-hasPermi="['system:config:edit']"
@@ -218,7 +221,7 @@
           >
           <el-button
             link
-            type="primary"
+            type="danger"
             icon="Delete"
             @click="handleDelete(scope.row)"
             v-hasPermi="['system:config:remove']"
@@ -320,7 +323,7 @@
         </div>
       </template>
     </el-dialog>
-  </div>
+  </ManagementList>
 </template>
 
 <script setup lang="ts" name="Config">

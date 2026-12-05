@@ -1,0 +1,24 @@
+@media (max-width: 640px) {
+  :is(.ai-model-dialog, .chat-config-dialog) .el-form > .el-row {
+    margin-inline: 0 !important;
+  }
+  :is(.ai-model-dialog, .chat-config-dialog) .el-form > .el-row > .el-col {
+    padding-inline: 0 !important;
+  }
+
+  .el-dialog:is(.ai-model-dialog, .chat-config-dialog) {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 32px);
+    margin-block: 16px;
+    margin-top: 16px !important;
+  }
+  .el-dialog:is(.ai-model-dialog, .chat-config-dialog) .el-dialog__body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .el-dialog:is(.ai-model-dialog, .chat-config-dialog) .el-dialog__footer {
+    flex-shrink: 0;
+  }
+}

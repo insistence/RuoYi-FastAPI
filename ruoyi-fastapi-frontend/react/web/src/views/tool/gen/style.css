@@ -20,9 +20,6 @@
 .gen-preview .ant-tabs-tab + .ant-tabs-tab {
   margin-left: 40px;
 }
-.gen-edit-form .ant-form-item {
-  margin-bottom: 18px;
-}
 .gen-edit-form .ant-form-item-label {
   padding-right: 12px;
 }
@@ -34,7 +31,7 @@
   min-width: 0;
 }
 .gen-edit-form .ant-form-item-control-input {
-  min-height: 32px;
+  min-height: var(--ui-control-height);
 }
 .gen-edit-form .ant-select {
   width: 100%;
@@ -47,7 +44,7 @@
   margin: 8px 0 25px;
 }
 .gen-edit-form .ant-table-cell {
-  padding: 8px 4px;
+  padding: var(--ui-cell-padding-y) 4px;
 }
 .gen-edit-form .ant-table-cell .ant-select,
 .gen-edit-form .ant-table-cell .ant-input {
@@ -103,8 +100,8 @@
   border-radius: 0;
   gap: 4px;
   color: var(--ant-color-text-secondary, #606266);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--ui-control-font-size);
+  line-height: var(--ui-action-row-height);
 }
 .gen-copy.ant-btn:hover {
   color: var(--ant-color-primary, #409eff);
@@ -162,32 +159,28 @@
 }
 .gen-page .search-form .ant-form-item-control-input,
 .gen-import .search-form .ant-form-item-control-input {
-  min-height: 32px;
+  min-height: var(--ui-control-height);
 }
 .gen-page .ant-table-thead > tr > th,
 .gen-import .ant-table-thead > tr > th {
   white-space: nowrap;
-  padding: 8px 4px;
+  padding: var(--ui-cell-padding-y) 4px;
   background: var(--ant-color-fill-quaternary, #f8f8f9);
 }
 .gen-page .ant-table-tbody > tr > td,
 .gen-import .ant-table-tbody > tr > td {
-  padding: 8px 4px;
+  padding: var(--ui-cell-padding-y) 4px;
 }
 .gen-page .ant-table-thead > tr > th::before,
 .gen-import .ant-table-thead > tr > th::before,
 .gen-edit .ant-table-thead > tr > th::before {
   display: none;
 }
-.layout-content.layout-content-flush {
-  padding: 0;
-  background: var(--ant-color-bg-container, #fff);
-}
 .gen-page {
   border-radius: 0;
 }
 .gen-edit .ant-tabs-nav {
-  height: 34px;
+  height: calc(var(--ui-control-height) + 2px);
 }
 .gen-edit-form .ant-form-item-label > label::after,
 .gen-page .search-form .ant-form-item-label > label::after,
@@ -202,16 +195,13 @@
   margin-right: 28px;
 }
 .gen-edit-form textarea.ant-input {
-  line-height: 21px;
+  line-height: 1.5;
 }
 .gen-edit-footer-form {
   margin-top: 26px;
 }
-.gen-sql-field.ant-form-item {
-  margin-bottom: 0;
-}
 .gen-sql-field textarea.ant-input {
-  line-height: 21px;
+  line-height: 1.5;
 }
 .gen-page .search-form {
   margin-bottom: 16px;

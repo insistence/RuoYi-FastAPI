@@ -200,10 +200,12 @@
       >
         <template #default="scope">
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('files:viewAuditDetails')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('files:viewAuditDetails')"
               link
               type="primary"
               icon="View"

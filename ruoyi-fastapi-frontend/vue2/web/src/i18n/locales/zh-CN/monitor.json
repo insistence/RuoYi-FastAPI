@@ -448,5 +448,9 @@
   },
   "audit": {
     "failureSuffix": "。{{message}}"
-  }
+  },
+  "serverLoadError": "服务监控数据加载失败",
+  "cacheLoadError": "缓存监控数据加载失败",
+  "usedMemory": "使用内存",
+  "noMetrics": "暂无监控数据"
 }

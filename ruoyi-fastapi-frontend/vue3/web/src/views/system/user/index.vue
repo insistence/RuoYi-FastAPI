@@ -1,313 +1,325 @@
 <template>
-  <div class="app-container tree-sidebar-manage-wrap">
-    <tree-panel
-      :title="$t('system:organization')"
-      :tree-data="deptOptions"
-      :search-placeholder="$t('system:enterDepartmentName')"
-      storage-key="dept-sidebar-width"
-      :defaultExpandAll="true"
-      @node-click="handleNodeClick"
-      @refresh="getDeptTree"
-      ref="deptTreeRef"
-    />
-    <div class="tree-sidebar-content">
-      <div class="content-inner">
-        <el-form
-          :model="queryParams"
-          ref="queryRef"
-          :inline="true"
-          v-show="showSearch"
-          label-width="auto"
+  <ManagementList>
+    <template #sidebar>
+      <tree-panel
+        :title="$t('system:organization')"
+        :tree-data="deptOptions"
+        :search-placeholder="$t('system:enterDepartmentName')"
+        :default-width="184"
+        storage-key="dept-sidebar-width"
+        :defaultExpandAll="true"
+        @node-click="handleNodeClick"
+        @refresh="getDeptTree"
+        ref="deptTreeRef"
+      />
+    </template>
+    <template #filters>
+      <el-form
+        :model="queryParams"
+        ref="queryRef"
+        :inline="true"
+        v-show="showSearch"
+        label-width="auto"
+      >
+        <el-form-item
+          :label="$t('system:userName')"
+          prop="userName"
         >
-          <el-form-item
-            :label="$t('system:userName')"
-            prop="userName"
+          <el-input
+            v-model="queryParams.userName"
+            :placeholder="$t('system:enterUserName')"
+            clearable
+            style="width: 240px"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:phoneNumber')"
+          prop="phonenumber"
+        >
+          <el-input
+            v-model="queryParams.phonenumber"
+            :placeholder="$t('system:enterPhoneNumber')"
+            clearable
+            style="width: 240px"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:status')"
+          prop="status"
+        >
+          <el-select
+            v-model="queryParams.status"
+            :placeholder="$t('system:userStatus')"
+            clearable
+            style="width: 240px"
           >
-            <el-input
-              v-model="queryParams.userName"
-              :placeholder="$t('system:enterUserName')"
-              clearable
-              style="width: 240px"
-              @keyup.enter="handleQuery"
+            <el-option
+              v-for="dict in sys_normal_disable"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
             />
-          </el-form-item>
-          <el-form-item
-            :label="$t('system:phoneNumber')"
-            prop="phonenumber"
+          </el-select>
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:createdAt')"
+          style="width: 308px"
+        >
+          <el-date-picker
+            v-model="dateRange"
+            value-format="YYYY-MM-DD"
+            type="daterange"
+            :aria-label="$t('system:dateRangeLabel', { timezone: getDisplayTimezone() })"
+            range-separator="-"
+            :start-placeholder="$t('system:startDate')"
+            :end-placeholder="$t('system:endDate')"
+          ></el-date-picker>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            icon="Refresh"
+            @click="resetQuery"
+            >{{ $t('system:reset') }}</el-button
           >
-            <el-input
-              v-model="queryParams.phonenumber"
-              :placeholder="$t('system:enterPhoneNumber')"
-              clearable
-              style="width: 240px"
-              @keyup.enter="handleQuery"
-            />
-          </el-form-item>
-          <el-form-item
-            :label="$t('system:status')"
-            prop="status"
+          <el-button
+            type="primary"
+            icon="Search"
+            @click="handleQuery"
+            >{{ $t('system:search') }}</el-button
           >
-            <el-select
-              v-model="queryParams.status"
-              :placeholder="$t('system:userStatus')"
-              clearable
-              style="width: 240px"
-            >
-              <el-option
-                v-for="dict in sys_normal_disable"
-                :key="dict.value"
-                :label="dict.label"
-                :value="dict.value"
-              />
-            </el-select>
-          </el-form-item>
-          <el-form-item
-            :label="$t('system:createdAt')"
-            style="width: 308px"
-          >
-            <el-date-picker
-              v-model="dateRange"
-              value-format="YYYY-MM-DD"
-              type="daterange"
-              :aria-label="$t('system:dateRangeLabel', { timezone: getDisplayTimezone() })"
-              range-separator="-"
-              :start-placeholder="$t('system:startDate')"
-              :end-placeholder="$t('system:endDate')"
-            ></el-date-picker>
-          </el-form-item>
-          <el-form-item>
-            <el-button
-              type="primary"
-              icon="Search"
-              @click="handleQuery"
-              >{{ $t('system:search') }}</el-button
-            >
-            <el-button
-              icon="Refresh"
-              @click="resetQuery"
-              >{{ $t('system:reset') }}</el-button
-            >
-          </el-form-item>
-        </el-form>
+        </el-form-item>
+      </el-form>
+    </template>
 
-        <el-row
-          :gutter="10"
-          class="mb8"
-        >
-          <el-col :span="1.5">
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            icon="Plus"
+            @click="handleAdd"
+            v-hasPermi="['system:user:add']"
+            >{{ $t('system:add') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="success"
+            plain
+            icon="Edit"
+            :disabled="single"
+            @click="handleUpdate()"
+            v-hasPermi="['system:user:edit']"
+            >{{ $t('system:edit') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            :disabled="multiple"
+            @click="handleDelete()"
+            v-hasPermi="['system:user:remove']"
+            >{{ $t('system:delete') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="info"
+            plain
+            icon="Upload"
+            @click="handleImport"
+            v-hasPermi="['system:user:import']"
+            >{{ $t('system:import') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="Download"
+            @click="handleExport"
+            v-hasPermi="['system:user:export']"
+            >{{ $t('system:export') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          v-model:showSearch="showSearch"
+          @queryTable="getList"
+          :columns="columns"
+          storageKey="xxxxxxxx"
+        ></right-toolbar>
+      </el-row>
+    </template>
+
+    <el-table
+      v-loading="loading"
+      :data="userList"
+      @selection-change="handleSelectionChange"
+    >
+      <el-table-column
+        type="selection"
+        width="50"
+        align="center"
+      />
+      <el-table-column
+        :label="$t('system:userID')"
+        align="center"
+        key="userId"
+        prop="userId"
+        v-if="columns.userId.visible"
+      />
+      <el-table-column
+        :label="$t('system:userName')"
+        align="center"
+        key="userName"
+        v-if="columns.userName.visible"
+        :show-overflow-tooltip="true"
+      >
+        <template #default="scope">
+          <a
+            class="link-type"
+            style="cursor: pointer"
+            @click="handleViewData(scope.row)"
+            >{{ scope.row.userName }}</a
+          >
+        </template>
+      </el-table-column>
+      <el-table-column
+        :label="$t('system:nickname')"
+        align="center"
+        key="nickName"
+        prop="nickName"
+        v-if="columns.nickName.visible"
+        :show-overflow-tooltip="true"
+      />
+      <el-table-column
+        :label="$t('system:departmentLabel')"
+        align="center"
+        key="deptName"
+        prop="dept.deptName"
+        v-if="columns.deptName.visible"
+        :show-overflow-tooltip="true"
+      />
+      <el-table-column
+        :label="$t('system:phoneNumber')"
+        align="center"
+        key="phonenumber"
+        prop="phonenumber"
+        v-if="columns.phonenumber.visible"
+        width="120"
+      />
+      <el-table-column
+        :label="$t('system:status')"
+        align="center"
+        key="status"
+        v-if="columns.status.visible"
+      >
+        <template #default="scope">
+          <el-switch
+            v-model="scope.row.status"
+            active-value="0"
+            inactive-value="1"
+            @change="handleStatusChange(scope.row)"
+          ></el-switch>
+        </template>
+      </el-table-column>
+      <el-table-column
+        :label="$t('system:createdAt')"
+        align="center"
+        prop="createTime"
+        v-if="columns.createTime.visible"
+        min-width="208"
+        show-overflow-tooltip
+      >
+        <template #default="scope">
+          <span>{{ parseTime(scope.row.createTime) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column
+        :label="$t('system:actions')"
+        align="center"
+        width="150"
+        :fixed="isNarrowScreen ? false : 'right'"
+        class-name="small-padding fixed-width"
+      >
+        <template #default="scope">
+          <el-tooltip
+            :trigger-keys="[]"
+            :content="$t('system:edit')"
+            placement="top"
+            v-if="scope.row.userId !== 1"
+          >
             <el-button
-              type="primary"
-              plain
-              icon="Plus"
-              @click="handleAdd"
-              v-hasPermi="['system:user:add']"
-              >{{ $t('system:add') }}</el-button
-            >
-          </el-col>
-          <el-col :span="1.5">
-            <el-button
+              :aria-label="$t('system:edit')"
+              link
               type="success"
-              plain
               icon="Edit"
-              :disabled="single"
-              @click="handleUpdate()"
+              @click="handleUpdate(scope.row)"
               v-hasPermi="['system:user:edit']"
-              >{{ $t('system:edit') }}</el-button
-            >
-          </el-col>
-          <el-col :span="1.5">
+            ></el-button>
+          </el-tooltip>
+          <el-tooltip
+            :trigger-keys="[]"
+            :content="$t('system:delete')"
+            placement="top"
+            v-if="scope.row.userId !== 1"
+          >
             <el-button
+              :aria-label="$t('system:delete')"
+              link
               type="danger"
-              plain
               icon="Delete"
-              :disabled="multiple"
-              @click="handleDelete()"
+              @click="handleDelete(scope.row)"
               v-hasPermi="['system:user:remove']"
-              >{{ $t('system:delete') }}</el-button
-            >
-          </el-col>
-          <el-col :span="1.5">
+            ></el-button>
+          </el-tooltip>
+          <el-tooltip
+            :trigger-keys="[]"
+            :content="$t('system:resetPassword')"
+            placement="top"
+            v-if="scope.row.userId !== 1"
+          >
             <el-button
-              type="info"
-              plain
-              icon="Upload"
-              @click="handleImport"
-              v-hasPermi="['system:user:import']"
-              >{{ $t('system:import') }}</el-button
-            >
-          </el-col>
-          <el-col :span="1.5">
+              :aria-label="$t('system:resetPassword')"
+              link
+              type="primary"
+              icon="Key"
+              @click="handleResetPwd(scope.row)"
+              v-hasPermi="['system:user:resetPwd']"
+            ></el-button>
+          </el-tooltip>
+          <el-tooltip
+            :trigger-keys="[]"
+            :content="$t('layout:routes.assignRole')"
+            placement="top"
+            v-if="scope.row.userId !== 1"
+          >
             <el-button
-              type="warning"
-              plain
-              icon="Download"
-              @click="handleExport"
-              v-hasPermi="['system:user:export']"
-              >{{ $t('system:export') }}</el-button
-            >
-          </el-col>
-          <right-toolbar
-            v-model:showSearch="showSearch"
-            @queryTable="getList"
-            :columns="columns"
-            storageKey="xxxxxxxx"
-          ></right-toolbar>
-        </el-row>
-
-        <el-table
-          v-loading="loading"
-          :data="userList"
-          @selection-change="handleSelectionChange"
-        >
-          <el-table-column
-            type="selection"
-            width="50"
-            align="center"
-          />
-          <el-table-column
-            :label="$t('system:userID')"
-            align="center"
-            key="userId"
-            prop="userId"
-            v-if="columns.userId.visible"
-          />
-          <el-table-column
-            :label="$t('system:userName')"
-            align="center"
-            key="userName"
-            v-if="columns.userName.visible"
-            :show-overflow-tooltip="true"
-          >
-            <template #default="scope">
-              <a
-                class="link-type"
-                style="cursor: pointer"
-                @click="handleViewData(scope.row)"
-                >{{ scope.row.userName }}</a
-              >
-            </template>
-          </el-table-column>
-          <el-table-column
-            :label="$t('system:nickname')"
-            align="center"
-            key="nickName"
-            prop="nickName"
-            v-if="columns.nickName.visible"
-            :show-overflow-tooltip="true"
-          />
-          <el-table-column
-            :label="$t('system:departmentLabel')"
-            align="center"
-            key="deptName"
-            prop="dept.deptName"
-            v-if="columns.deptName.visible"
-            :show-overflow-tooltip="true"
-          />
-          <el-table-column
-            :label="$t('system:phoneNumber')"
-            align="center"
-            key="phonenumber"
-            prop="phonenumber"
-            v-if="columns.phonenumber.visible"
-            width="120"
-          />
-          <el-table-column
-            :label="$t('system:status')"
-            align="center"
-            key="status"
-            v-if="columns.status.visible"
-          >
-            <template #default="scope">
-              <el-switch
-                v-model="scope.row.status"
-                active-value="0"
-                inactive-value="1"
-                @change="handleStatusChange(scope.row)"
-              ></el-switch>
-            </template>
-          </el-table-column>
-          <el-table-column
-            :label="$t('system:createdAt')"
-            align="center"
-            prop="createTime"
-            v-if="columns.createTime.visible"
-            width="160"
-          >
-            <template #default="scope">
-              <span>{{ parseTime(scope.row.createTime) }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            :label="$t('system:actions')"
-            align="center"
-            width="150"
-            class-name="small-padding fixed-width"
-          >
-            <template #default="scope">
-              <el-tooltip
-                :content="$t('system:edit')"
-                placement="top"
-                v-if="scope.row.userId !== 1"
-              >
-                <el-button
-                  link
-                  type="primary"
-                  icon="Edit"
-                  @click="handleUpdate(scope.row)"
-                  v-hasPermi="['system:user:edit']"
-                ></el-button>
-              </el-tooltip>
-              <el-tooltip
-                :content="$t('system:delete')"
-                placement="top"
-                v-if="scope.row.userId !== 1"
-              >
-                <el-button
-                  link
-                  type="primary"
-                  icon="Delete"
-                  @click="handleDelete(scope.row)"
-                  v-hasPermi="['system:user:remove']"
-                ></el-button>
-              </el-tooltip>
-              <el-tooltip
-                :content="$t('system:resetPassword')"
-                placement="top"
-                v-if="scope.row.userId !== 1"
-              >
-                <el-button
-                  link
-                  type="primary"
-                  icon="Key"
-                  @click="handleResetPwd(scope.row)"
-                  v-hasPermi="['system:user:resetPwd']"
-                ></el-button>
-              </el-tooltip>
-              <el-tooltip
-                :content="$t('layout:routes.assignRole')"
-                placement="top"
-                v-if="scope.row.userId !== 1"
-              >
-                <el-button
-                  link
-                  type="primary"
-                  icon="CircleCheck"
-                  @click="handleAuthRole(scope.row)"
-                  v-hasPermi="['system:user:edit']"
-                ></el-button>
-              </el-tooltip>
-            </template>
-          </el-table-column>
-        </el-table>
-        <pagination
-          v-show="total > 0"
-          :total="total"
-          v-model:page="queryParams.pageNum"
-          v-model:limit="queryParams.pageSize"
-          @pagination="getList"
-        />
-      </div>
-    </div>
+              :aria-label="$t('layout:routes.assignRole')"
+              link
+              type="primary"
+              icon="CircleCheck"
+              @click="handleAuthRole(scope.row)"
+              v-hasPermi="['system:user:edit']"
+            ></el-button>
+          </el-tooltip>
+        </template>
+      </el-table-column>
+    </el-table>
+    <pagination
+      v-show="total > 0"
+      :total="total"
+      v-model:page="queryParams.pageNum"
+      v-model:limit="queryParams.pageSize"
+      @pagination="getList"
+    />
 
     <!-- 添加或修改用户配置对话框 -->
     <el-dialog
@@ -518,10 +530,11 @@
       :update-support-label="$t('system:updateExistingUsers')"
       @success="getList"
     />
-  </div>
+  </ManagementList>
 </template>
 
 <script setup lang="ts" name="User">
+import { useMediaQuery } from '@vueuse/core'
 import { ElMessageBox, type DatePickerProps, type FormInstance, type FormRules } from 'element-plus'
 import type { AddUser, UserPageQuery, UserRow } from '@/types/api/system/user.types'
 import type { DeptTree } from '@/types/api/system/dept.types'
@@ -556,6 +569,7 @@ const userRef = ref<FormInstance>()
 const queryRef = ref<FormInstance>()
 const userViewRef = ref<InstanceType<typeof UserViewDrawer>>()
 const importUserRef = ref<InstanceType<typeof ExcelImportDialog>>()
+const isNarrowScreen = useMediaQuery('(max-width: 680px)')
 const deptTreeRef = ref<{ setCurrentKey(key: number | null): void }>()
 useLocaleForm(userRef)
 const { pwdValidator, pwdPromptValidator } = usePasswordRule()

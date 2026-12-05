@@ -75,7 +75,6 @@
         v-model="searchKeyword"
         :placeholder="searchPlaceholder || $t('system:interface.enterAName')"
         clearable
-        size="small"
         prefix-icon="el-icon-search"
         @input="onSearch"
       />
@@ -589,8 +588,8 @@ export default defineComponent({
 .tree-sidebar {
   flex-shrink: 0;
   width: 220px;
-  background: #fff;
-  border-right: 1px solid #e8eaed;
+  background: var(--ui-surface-raised);
+  border-right: 1px solid var(--ui-divider);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -646,14 +645,14 @@ export default defineComponent({
   justify-content: center;
   width: 15px;
   height: 20px;
-  background: #fff;
+  background: var(--ui-surface-raised);
   border-radius: 0 4px 4px 0;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   transition: all 0.2s ease;
 
   .tree-sidebar.collapsed & {
     right: 0;
-    background: #f7f8fa;
+    background: var(--ui-surface);
     border-radius: 0 4px 4px 0;
   }
 
@@ -664,15 +663,15 @@ export default defineComponent({
 
 .collapse-button {
   font-size: 14px;
-  color: #909399;
+  color: var(--ui-text-muted);
   cursor: pointer;
   padding: 4px;
   border-radius: 4px;
   transition: all 0.2s;
 
   &:hover {
-    color: #409eff;
-    background: #ecf5ff;
+    color: var(--ui-accent-ink);
+    background: var(--ui-accent-soft);
   }
 }
 
@@ -682,14 +681,14 @@ export default defineComponent({
   justify-content: space-between;
   padding: 0 10px;
   height: 40px;
-  border-bottom: 1px solid #e8eaed;
-  background: #f7f8fa;
+  border-bottom: 1px solid var(--ui-divider);
+  background: var(--ui-surface);
   flex-shrink: 0;
 
   .tree-title {
     font-size: 13px;
     font-weight: 600;
-    color: #303133;
+    color: var(--ui-text);
     white-space: nowrap;
     overflow: hidden;
     display: flex;
@@ -697,7 +696,7 @@ export default defineComponent({
     gap: 5px;
 
     i {
-      color: #409eff;
+      color: var(--ui-accent-ink);
       font-size: 14px;
     }
   }
@@ -712,15 +711,15 @@ export default defineComponent({
 
 .tree-action-icon {
   font-size: 14px;
-  color: #909399;
+  color: var(--ui-text-muted);
   cursor: pointer;
   padding: 4px;
   border-radius: 4px;
   transition: all 0.2s;
 
   &:hover {
-    color: #409eff;
-    background: #ecf5ff;
+    color: var(--ui-accent-ink);
+    background: var(--ui-accent-soft);
   }
 }
 
@@ -743,31 +742,31 @@ export default defineComponent({
   }
 
   &::-webkit-scrollbar-thumb {
-    background: #dcdfe6;
+    background: var(--ui-divider);
     border-radius: 4px;
 
     &:hover {
-      background: #c0c4cc;
+      background: var(--ui-control-border);
     }
   }
 
   ::v-deep .el-tree-node__content {
-    height: 32px;
+    height: calc(var(--ui-field-height) - 4px);
     border-radius: 4px;
     margin-bottom: 1px;
 
     &:hover {
-      background: #f0f7ff;
+      background: var(--ui-control-hover);
     }
   }
 
   ::v-deep .el-tree-node.is-current > .el-tree-node__content {
-    background: #e6f0fd;
-    color: #409eff;
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent-ink);
     font-weight: 600;
 
     .node-icon {
-      color: #409eff !important;
+      color: var(--ui-accent-ink) !important;
     }
   }
 }
@@ -781,7 +780,7 @@ export default defineComponent({
 
   .node-icon {
     font-size: 14px;
-    color: #f5a623;
+    color: var(--ui-warning);
     flex-shrink: 0;
   }
 
@@ -793,6 +792,6 @@ export default defineComponent({
 }
 
 ::v-deep .el-icon-document.node-icon {
-  color: #909399 !important;
+  color: var(--ui-text-muted) !important;
 }
 </style>

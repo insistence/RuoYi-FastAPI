@@ -1,16 +1,10 @@
 <template>
-  <div>
-    <svg-icon
-      icon-class="question"
-      @click="goto"
-    />
-  </div>
+  <a
+    href="https://docs.insistence.tech/"
+    target="_blank"
+    rel="noopener noreferrer"
+    :aria-label="$t('layout:navbar.docs')"
+  >
+    <svg-icon icon-class="question" />
+  </a>
 </template>
-
-<script lang="ts" setup>
-const url = ref('http://doc.ruoyi.vip/ruoyi-vue')
-
-function goto() {
-  window.open(url.value)
-}
-</script>

@@ -29,13 +29,11 @@
                 <el-tag
                   v-if="form.status == 0"
                   type="success"
-                  size="small"
                   >{{ $t('layout:notices.active') }}</el-tag
                 >
                 <el-tag
                   v-else
                   type="danger"
-                  size="small"
                   >{{ $t('common:failed') }}</el-tag
                 >
               </div>
@@ -235,13 +233,11 @@
                 <el-tag
                   v-if="form.status == 0"
                   type="success"
-                  size="small"
                   >{{ $t('layout:notices.active') }}</el-tag
                 >
                 <el-tag
                   v-else
                   type="info"
-                  size="small"
                   >{{ $t('monitor:messages.pause') }}</el-tag
                 >
               </div>
@@ -351,11 +347,7 @@
             <el-col :span="12">
               <div class="detail-item">
                 <span class="detail-label">{{ $t('common:syncStatus') }}</span>
-                <el-tag
-                  size="small"
-                  :type="syncState.type"
-                  >{{ syncState.label }}</el-tag
-                >
+                <el-tag :type="syncState.type">{{ syncState.label }}</el-tag>
               </div>
             </el-col>
             <el-col :span="12">

@@ -81,7 +81,6 @@
             <el-button
               type="primary"
               plain
-              size="mini"
               icon="el-icon-refresh"
               :loading="scanning"
               :disabled="latestRun.status === 'running'"
@@ -114,7 +113,6 @@
                   v-model="issueQuery.keyword"
                   :placeholder="$t('file:messages.fileNameIDOrRelativePath')"
                   clearable
-                  size="small"
                   style="width: 200px"
                   @keyup.enter.native="handleIssueQuery"
                 />
@@ -127,7 +125,6 @@
                   v-model="issueQuery.issueType"
                   :placeholder="$t('file:messages.allTypes')"
                   clearable
-                  size="small"
                   style="width: 200px"
                 >
                   <el-option
@@ -146,7 +143,6 @@
                   v-model="issueQuery.severity"
                   :placeholder="$t('file:messages.allSeverities')"
                   clearable
-                  size="small"
                   style="width: 200px"
                 >
                   <el-option
@@ -171,7 +167,6 @@
                   v-model="issueQuery.status"
                   :placeholder="$t('common:allStatuses')"
                   clearable
-                  size="small"
                   style="width: 200px"
                 >
                   <el-option
@@ -195,13 +190,11 @@
               <el-form-item label-width="0">
                 <el-button
                   type="primary"
-                  size="mini"
                   icon="el-icon-search"
                   @click="handleIssueQuery"
                   >{{ $t('common:search') }}</el-button
                 >
                 <el-button
-                  size="mini"
                   icon="el-icon-refresh"
                   @click="resetIssueQuery"
                   >{{ $t('common:reset') }}</el-button

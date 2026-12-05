@@ -267,7 +267,6 @@ export default function PluginFrame({ route }: { route: AppRouteRecord }) {
             <div className="plugin-frame-toolbar">
               <span>{title}</span>
               <Button
-                size="small"
                 disabled={loading || !frame}
                 onClick={() => runtime.current.bridge?.refresh()}
               >

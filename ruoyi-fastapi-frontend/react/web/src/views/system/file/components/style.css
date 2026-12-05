@@ -18,7 +18,7 @@
 }
 .file-dialog .ant-form-item-extra {
   width: 100%;
-  margin-top: 4px;
+  padding-top: 4px;
   color: var(--ant-color-text-secondary);
   font-size: 12px;
   line-height: 20px;
@@ -223,10 +223,7 @@
 }
 .file-dialog .ant-descriptions.ant-descriptions-bordered .ant-descriptions-row > th,
 .file-dialog .ant-descriptions.ant-descriptions-bordered .ant-descriptions-row > td {
-  padding: 8px 11px;
-}
-.file-dialog .ant-form-item {
-  margin-bottom: 18px;
+  padding: var(--ui-cell-padding-y) var(--ui-action-padding-x);
 }
 .file-dialog .ant-form-item-label > label {
   font-weight: 700;
@@ -237,18 +234,18 @@
   bottom: 5px;
   padding-inline: 2px;
   background: var(--ant-color-bg-container);
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--ui-tag-font-size);
+  line-height: 1.5;
 }
 .file-dialog .ant-input-textarea-show-count textarea {
   padding: 5px 11px;
-  line-height: 21px;
+  line-height: 1.5;
 }
 .file-transfer-permission {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 32px;
+  min-height: var(--ui-control-height);
 }
 .file-transfer-permission .is-active {
   color: var(--ant-color-primary);
@@ -276,21 +273,21 @@
   opacity: 1;
 }
 .file-dialog .ant-input-textarea-show-count textarea[rows='3'] {
-  height: 72px;
-  min-height: 72px;
+  height: calc(4.5em + 9px);
+  min-height: calc(4.5em + 9px);
 }
 .file-tag.ant-tag {
   --file-tag-color: #409eff;
   --file-tag-base: var(--ant-color-bg-container, #fff);
-  height: 24px;
+  height: var(--ui-tag-height);
   margin: 0;
   padding: 0 9px;
   border-radius: 4px;
   border-color: color-mix(in srgb, var(--file-tag-color) 20%, var(--file-tag-base));
   background: color-mix(in srgb, var(--file-tag-color) 10%, var(--file-tag-base));
   color: var(--file-tag-color);
-  font-size: 12px;
-  line-height: 22px;
+  font-size: var(--ui-tag-font-size);
+  line-height: calc(var(--ui-tag-height) - 2px);
 }
 .file-tag.file-tag--success {
   --file-tag-color: #67c23a;

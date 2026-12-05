@@ -39,13 +39,11 @@
               <el-tag
                 v-if="form.status === 0"
                 type="success"
-                size="small"
                 >{{ $t('layout:notices.active') }}</el-tag
               >
               <el-tag
                 v-else
                 type="danger"
-                size="small"
                 >{{ $t('monitor:error') }}</el-tag
               >
             </div>
@@ -136,7 +134,6 @@
           <div class="code-wrap">
             <div class="code-action">
               <el-button
-                size="small"
                 :icon="CopyDocument"
                 @click="copyText(form.operParam)"
                 >{{ $t('monitor:copy') }}</el-button
@@ -156,7 +153,6 @@
           <div class="code-wrap">
             <div class="code-action">
               <el-button
-                size="small"
                 :icon="CopyDocument"
                 @click="copyText(form.jsonResult)"
                 >{{ $t('monitor:copy') }}</el-button

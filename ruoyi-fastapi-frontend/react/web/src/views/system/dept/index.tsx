@@ -1,3 +1,4 @@
+import ManagementList from '@/components/ManagementList'
 import type { Dept as DeptRow, DeptQuery } from '@/types/api/system/dept.types'
 import type { Key } from 'react'
 import type { TableColumnsType } from 'antd'
@@ -148,7 +149,6 @@ export default function Dept() {
       width: 200,
       render: (value, row) => (
         <InputNumber
-          size="small"
           min={0}
           precision={0}
           value={orders[row.deptId] ?? value}
@@ -169,10 +169,11 @@ export default function Dept() {
       ),
     },
     {
-      width: 200,
       align: 'center',
       title: t('common:createdTime'),
       dataIndex: 'createTime',
+      width: 208,
+      className: 'management-time-cell',
       render: (value) => parseTime(value),
     },
     {
@@ -212,91 +213,95 @@ export default function Dept() {
     },
   ]
   return (
-    <div className="app-container">
-      {showSearch && (
-        <Form
-          form={queryRef}
-          className="search-form"
-          layout="inline"
-          onFinish={setQuery}
-        >
-          <Form.Item
-            label={t('system:dept.name')}
-            name="deptName"
+    <ManagementList
+      filters={
+        showSearch && (
+          <Form
+            form={queryRef}
+            className="search-form"
+            layout="inline"
+            onFinish={setQuery}
           >
-            <Input
-              style={{ width: 200 }}
-              placeholder={t('common:enterADepartmentName')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            label={t('common:status')}
-            name="status"
-          >
-            <Select
-              style={{ width: 200 }}
-              placeholder={t('system:dept.status')}
-              allowClear
-              options={sys_normal_disable}
-            />
-          </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button
-                icon={<SearchOutlined />}
-                type="primary"
-                htmlType="submit"
-              >
-                {t('common:search')}
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={() => {
-                  queryRef.resetFields()
-                  setQuery({})
-                }}
-              >
-                {t('common:reset')}
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      )}
-      <div className="table-toolbar">
-        <HasPermi value={['system:dept:add']}>
+            <Form.Item
+              label={t('system:dept.name')}
+              name="deptName"
+            >
+              <Input
+                style={{ width: 200 }}
+                placeholder={t('common:enterADepartmentName')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              label={t('common:status')}
+              name="status"
+            >
+              <Select
+                style={{ width: 200 }}
+                placeholder={t('system:dept.status')}
+                allowClear
+                options={sys_normal_disable}
+              />
+            </Form.Item>
+            <Form.Item>
+              <Space>
+                <Button
+                  icon={<SearchOutlined />}
+                  type="primary"
+                  htmlType="submit"
+                >
+                  {t('common:search')}
+                </Button>
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={() => {
+                    queryRef.resetFields()
+                    setQuery({})
+                  }}
+                >
+                  {t('common:reset')}
+                </Button>
+              </Space>
+            </Form.Item>
+          </Form>
+        )
+      }
+      actions={
+        <>
+          <HasPermi value={['system:dept:add']}>
+            <Button
+              icon={<PlusOutlined />}
+              className="ruoyi-plain-button"
+              onClick={() => handleAdd()}
+            >
+              {t('common:add')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:dept:edit']}>
+            <Button
+              icon={<CheckOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--warning"
+              type="default"
+              onClick={handleSaveSort}
+            >
+              {t('system:shared.saveSortOrder')}
+            </Button>
+          </HasPermi>
           <Button
-            icon={<PlusOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--primary"
+            className="ruoyi-plain-button ruoyi-plain-button--info"
             type="default"
-            onClick={() => handleAdd()}
+            onClick={() => setExpanded(expanded.length ? [] : rows.map((row) => row.deptId))}
           >
-            {t('common:add')}
+            {t('system:shared.expandCollapse')}
           </Button>
-        </HasPermi>
-        <HasPermi value={['system:dept:edit']}>
-          <Button
-            icon={<CheckOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--warning"
-            type="default"
-            onClick={handleSaveSort}
-          >
-            {t('system:shared.saveSortOrder')}
-          </Button>
-        </HasPermi>
-        <Button
-          className="ruoyi-plain-button ruoyi-plain-button--info"
-          type="default"
-          onClick={() => setExpanded(expanded.length ? [] : rows.map((row) => row.deptId))}
-        >
-          {t('system:shared.expandCollapse')}
-        </Button>
-        <RightToolbar
-          showSearch={showSearch}
-          onShowSearch={setShowSearch}
-          onQuery={getList}
-        />
-      </div>
+          <RightToolbar
+            showSearch={showSearch}
+            onShowSearch={setShowSearch}
+            onQuery={getList}
+          />
+        </>
+      }
+    >
       <Table
         rowKey="deptId"
         loading={loading}
@@ -331,6 +336,7 @@ export default function Dept() {
           wrapperCol={{ flex: '1 1 0' }}
           labelCol={{ flex: '80px' }}
           form={deptRef}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           <Form.Item
@@ -349,8 +355,7 @@ export default function Dept() {
                 children: 'children',
               }}
               treeDefaultExpandAll
-              showSearch
-              treeNodeFilterProp="deptName"
+              showSearch={{ treeNodeFilterProp: 'deptName' }}
             />
           </Form.Item>
           <Row gutter={20}>
@@ -361,7 +366,7 @@ export default function Dept() {
               <Form.Item
                 name="deptName"
                 label={t('system:dept.name')}
-                rules={[{ required: true }]}
+                rules={[{ required: true, message: t('system:dept.departmentNameIsRequired') }]}
               >
                 <Input
                   placeholder={t('common:enterADepartmentName')}
@@ -376,7 +381,7 @@ export default function Dept() {
               <Form.Item
                 name="orderNum"
                 label={t('system:dept.order')}
-                rules={[{ required: true }]}
+                rules={[{ required: true, message: t('system:dept.displayOrderIsRequired') }]}
               >
                 <InputNumber
                   min={0}
@@ -411,7 +416,8 @@ export default function Dept() {
               <Form.Item
                 name="email"
                 label={t('system:user.email')}
-                rules={[{ type: 'email' }]}
+                validateTrigger={['onBlur', 'onChange']}
+                rules={[{ type: 'email', message: t('system:user.enterAValidEmailAddress') }]}
               >
                 <Input
                   placeholder={t('system:user.emailPlaceholder')}
@@ -430,6 +436,6 @@ export default function Dept() {
           </Row>
         </Form>
       </Modal>
-    </div>
+    </ManagementList>
   )
 }

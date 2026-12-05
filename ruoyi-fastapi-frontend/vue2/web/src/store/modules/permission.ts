@@ -46,7 +46,7 @@ const permission = {
         const rewriteRoutes = filterAsyncRouter(res.data, true)
         const asyncRoutes = filterDynamicRoutes(dynamicRoutes)
         rewriteRoutes.push({ path: '*', redirect: '/404', hidden: true })
-        router.addRoutes(asyncRoutes)
+        asyncRoutes.forEach((route) => router.addRoute(route))
         commit('SET_ROUTES', rewriteRoutes)
         commit('SET_SIDEBAR_ROUTERS', constantRoutes.concat(sidebarRoutes))
         commit('SET_DEFAULT_ROUTES', sidebarRoutes)

@@ -3,16 +3,17 @@
     id="tags-view-container"
     class="tags-view-container"
     :class="{ 'tags-view-container--chrome': tagsViewStyle === 'chrome' }"
-    :style="chromeVars"
   >
     <!-- 左切换箭头 -->
-    <span
+    <button
+      type="button"
       class="tags-nav-btn tags-nav-btn--left"
-      :class="{ disabled: !canScrollLeft }"
+      :aria-label="$t('layout:tags.scrollLeft')"
+      :disabled="!canScrollLeft"
       @click="scrollLeft"
     >
       <i class="el-icon-arrow-left" />
-    </span>
+    </button>
 
     <!-- 标签滚动区 -->
     <scroll-pane
@@ -27,9 +28,7 @@
         :key="tag.path"
         :class="{ active: isActive(tag), 'has-icon': tagsIcon }"
         :to="tagLocation(tag)"
-        tag="span"
         class="tags-view-item"
-        :style="tagActiveStyle(tag)"
         @click.middle.native="!isAffix(tag) ? closeSelectedTag(tag) : ''"
         @contextmenu.prevent.native="openMenu(tag, $event)"
       >
@@ -41,20 +40,27 @@
         {{ tag.customTitle || $routeTitle(tag) }}
         <span
           v-if="!isAffix(tag)"
-          class="el-icon-close"
+          class="tags-close-btn el-icon-close"
+          role="button"
+          tabindex="0"
+          :aria-label="$t('layout:tags.close')"
+          @keydown.enter.prevent.stop="closeSelectedTag(tag)"
+          @keydown.space.prevent.stop="closeSelectedTag(tag)"
           @click.prevent.stop="closeSelectedTag(tag)"
         />
       </router-link>
     </scroll-pane>
 
     <!-- 右切换箭头 -->
-    <span
+    <button
+      type="button"
       class="tags-nav-btn tags-nav-btn--right"
-      :class="{ disabled: !canScrollRight }"
+      :aria-label="$t('layout:tags.scrollRight')"
+      :disabled="!canScrollRight"
       @click="scrollRight"
     >
       <i class="el-icon-arrow-right" />
-    </span>
+    </button>
 
     <!-- 下拉操作菜单 -->
     <el-dropdown
@@ -113,13 +119,15 @@
     </el-dropdown>
 
     <!-- 刷新按钮 -->
-    <span
+    <button
+      type="button"
+      :aria-label="$t('layout:tags.refreshPage')"
       class="tags-action-btn tags-refresh-btn"
       :title="$t('layout:tags.refreshPage')"
       @click="refreshSelectedTag(selectedDropdownTag)"
     >
-      <i class="el-icon-refresh-right" /> {{ $t('layout:tags.refresh') }}
-    </span>
+      <i class="el-icon-refresh-right" />
+    </button>
 
     <!-- 右键上下文菜单 -->
     <ul
@@ -187,9 +195,6 @@ export default defineComponent({
     routes(): AppRouteRecord[] {
       return store.state.permission.routes
     },
-    theme() {
-      return store.state.settings.theme
-    },
     tagsIcon() {
       return store.state.settings.tagsIcon
     },
@@ -198,15 +203,6 @@ export default defineComponent({
     },
     selectedDropdownTag() {
       return this.visitedViews.find((v) => this.isActive(v)) || (this.$route as VisitedView)
-    },
-    chromeVars() {
-      if (this.tagsViewStyle !== 'chrome') return {}
-      const primary = this.theme || '#409EFF'
-      return {
-        '--chrome-tab-active-bg': this.mixHexWithWhite(primary, 0.15),
-        '--chrome-tab-text-active': primary,
-        '--chrome-wing-r': '14px',
-      }
     },
   },
   watch: {
@@ -253,26 +249,11 @@ export default defineComponent({
         this.toggleFullscreen()
       }
     },
-    mixHexWithWhite(hex: string, ratio: number) {
-      const clean = hex.replace('#', '')
-      const r = parseInt(clean.substring(0, 2), 16)
-      const g = parseInt(clean.substring(2, 4), 16)
-      const b = parseInt(clean.substring(4, 6), 16)
-      const mr = Math.round(r * ratio + 255 * (1 - ratio))
-      const mg = Math.round(g * ratio + 255 * (1 - ratio))
-      const mb = Math.round(b * ratio + 255 * (1 - ratio))
-      return `rgb(${mr}, ${mg}, ${mb})`
-    },
+
     isActive(route: Pick<VisitedView, 'path'>) {
       return route.path === this.$route.path
     },
-    tagActiveStyle(tag: VisitedView) {
-      if (!this.isActive(tag) || this.tagsViewStyle !== 'card') return {}
-      return {
-        'background-color': this.theme,
-        'border-color': this.theme,
-      }
-    },
+
     isAffix(tag: VisitedView) {
       return tag && tag.meta && tag.meta.affix
     },
@@ -503,23 +484,36 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-$tags-bar-height: 34px;
+$tags-bar-height: var(--shell-tabs-height, 40px);
 
 .tags-view-container {
   height: $tags-bar-height;
   width: 100%;
-  background: #fff;
-  border-bottom: 1px solid #d8dce5;
+  background: var(--ui-chrome, var(--ui-solid));
+  border-bottom: 1px solid var(--ui-divider, var(--ui-divider));
+  box-shadow: inset 0 -1px var(--ui-glass-edge, transparent);
   display: flex;
   align-items: center;
   overflow: hidden;
 
-  $btn-width: 28px;
-  $btn-color: #71717a;
-  $btn-hover-bg: #f0f2f5;
-  $btn-hover-color: #303133;
-  $btn-disabled-color: #c0c4cc;
-  $divider: 1px solid #d8dce5;
+  $btn-width: var(--shell-tabs-height, 40px);
+  $btn-color: var(--ui-text);
+  $btn-hover-bg: var(--ui-control-hover);
+  $btn-hover-color: var(--ui-text);
+  $divider: 1px solid var(--ui-divider, var(--ui-divider));
+
+  .tags-nav-btn,
+  .tags-action-btn {
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    padding: 0;
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-accent);
+      outline-offset: -2px;
+    }
+  }
 
   .tags-nav-btn {
     flex-shrink: 0;
@@ -536,14 +530,15 @@ $tags-bar-height: 34px;
       background 0.15s,
       color 0.15s;
 
-    &:hover:not(.disabled) {
+    &:hover:not(:disabled) {
       background: $btn-hover-bg;
       color: $btn-hover-color;
     }
 
-    &.disabled {
-      color: $btn-disabled-color;
-      cursor: not-allowed;
+    &:disabled {
+      opacity: 0;
+      width: 10px;
+      pointer-events: none;
     }
 
     &--left {
@@ -560,18 +555,25 @@ $tags-bar-height: 34px;
     height: 100%;
 
     .tags-view-item {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
       position: relative;
       cursor: pointer;
-      height: 26px;
-      line-height: 26px;
-      border: 1px solid #d8dce5;
-      color: #495060;
-      background: #fff;
-      padding: 0 8px;
-      font-size: 12px;
-      margin-left: 5px;
-      border-radius: 3px;
+      height: 30px;
+      line-height: 30px;
+      align-self: flex-end;
+      border: 0;
+      color: var(--ui-text);
+      background: transparent;
+      padding: 0 12px;
+      font-size: 13px;
+      margin-left: 2px;
+      border-radius: 8px;
+      text-decoration: none;
+      vertical-align: middle;
+      &:hover {
+        background: var(--ui-control-hover);
+      }
 
       &:first-of-type {
         margin-left: 6px;
@@ -581,24 +583,11 @@ $tags-bar-height: 34px;
       }
     }
   }
-  &:not(.tags-view-container--chrome) .tags-view-wrapper .tags-view-item.active {
-    background-color: #42b983;
-    color: #fff;
-    border-color: #42b983;
-    &::before {
-      content: '';
-      background: #fff;
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      position: relative;
-      margin-right: 2px;
-    }
-  }
 
-  &:not(.tags-view-container--chrome) .tags-view-wrapper .tags-view-item.active.has-icon::before {
-    content: none !important;
+  &:not(.tags-view-container--chrome) .tags-view-wrapper .tags-view-item.active {
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent);
+    font-weight: 550;
   }
 
   .tags-action-dropdown {
@@ -628,14 +617,9 @@ $tags-bar-height: 34px;
     }
   }
 
-  .tags-refresh-btn {
-    min-width: 60px;
-    width: auto;
-  }
-
   .contextmenu {
     margin: 0;
-    background: #fff;
+    background: var(--ui-solid, #fff);
     z-index: 3000;
     position: fixed;
     list-style-type: none;
@@ -643,22 +627,28 @@ $tags-bar-height: 34px;
     border-radius: 4px;
     font-size: 12px;
     font-weight: 400;
-    color: #333;
-    box-shadow: 2px 2px 3px 0 rgba(0, 0, 0, 0.3);
+    color: var(--tags-item-text, #333);
+    box-shadow: var(--ui-glass-shadow);
+    border: 1px solid var(--ui-divider, #e4e7ed);
 
     li {
       margin: 0;
       padding: 7px 16px;
       cursor: pointer;
+
       &:hover {
-        background: #eee;
+        background: var(--tags-item-hover, #eee);
       }
     }
   }
+
   &.tags-view-container--chrome {
-    --chrome-strip-bg: #ffffff;
-    --chrome-strip-border: #e4e7ed;
-    --chrome-tab-text: #606266;
+    --chrome-strip-bg: var(--ui-chrome, var(--ui-solid));
+    --chrome-strip-border: var(--ui-divider, var(--ui-divider));
+    --chrome-tab-active-bg: var(--ui-accent-soft);
+    --chrome-tab-text: var(--ui-text, #606266);
+    --chrome-tab-text-active: var(--ui-accent);
+    --chrome-wing-r: 10px;
 
     overflow: visible;
     background: var(--chrome-strip-bg);
@@ -693,7 +683,7 @@ $tags-bar-height: 34px;
         border: none !important;
         border-radius: 0;
         background: transparent !important;
-        color: var(--chrome-tab-text) !important;
+        color: var(--chrome-tab-text);
         padding-top: 0 !important;
         box-shadow: none !important;
         transition:
@@ -731,19 +721,20 @@ $tags-bar-height: 34px;
         &:first-of-type {
           margin-left: 6px;
         }
+
         &:last-of-type {
           margin-right: 10px;
         }
 
         &:not(.active) + .tags-view-item:not(.active) {
-          border-left: 1px solid #e4e7ed;
+          border-left: 1px solid var(--ui-divider, #e4e7ed);
           padding-left: 11px;
         }
 
         &:hover:not(.active) {
-          background: #f5f7fa !important;
+          background: var(--ui-control-hover, #f5f7fa) !important;
           border-radius: 6px 6px 0 0;
-          color: #303133 !important;
+          color: var(--ui-text, #303133);
         }
 
         &.active {
@@ -767,109 +758,47 @@ $tags-bar-height: 34px;
               calc(var(--chrome-wing-r) * 0.5) var(--chrome-tab-active-bg);
           }
         }
-        .el-icon-close {
-          margin-left: 3px;
-          &:before {
-            vertical-align: -2px;
-          }
-        }
       }
     }
   }
+}
+
+:where(.tags-nav-btn, .tags-action-btn) {
+  border: 0;
+  background: transparent;
 }
 </style>
 
 <style lang="scss">
 .tags-view-wrapper {
-  .el-scrollbar {
-    height: 100%;
-    overflow: hidden;
-  }
-
-  .el-scrollbar__wrap {
-    height: 34px !important;
-    display: flex;
-    align-items: center;
-    overflow-x: auto;
-    overflow-y: hidden;
-
-    &::-webkit-scrollbar {
-      width: 0;
-      height: 0;
-    }
-
-    .tags-view-container:hover & {
-      &::-webkit-scrollbar {
-        width: 6px;
-        height: 6px;
-      }
-
-      &::-webkit-scrollbar-track {
-        background: transparent;
-      }
-
-      &::-webkit-scrollbar-thumb {
-        background-color: rgba(0, 0, 0, 0.2);
-        border-radius: 3px;
-        transition: background-color 0.2s;
-
-        &:hover {
-          background-color: rgba(0, 0, 0, 0.4);
-        }
-      }
-    }
-
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-
-  .el-scrollbar__bar {
-    opacity: 0;
-    transition: opacity 0.3s;
-    z-index: 10;
-
-    .tags-view-container:hover & {
-      opacity: 1;
-    }
-  }
-
-  .tags-view-container--chrome & {
-    .el-scrollbar {
-      position: relative;
-    }
-
-    .el-scrollbar__wrap {
-      &::-webkit-scrollbar {
-        width: 0 !important;
-        height: 0 !important;
-      }
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-    }
-
-    .el-scrollbar__bar.is-horizontal {
-      z-index: 20;
-      height: 6px !important;
-    }
-  }
-
   .tags-view-item {
-    .el-icon-close {
+    .tags-close-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       width: 16px;
       height: 16px;
-      vertical-align: 2px;
+      margin-left: 4px;
       border-radius: 50%;
-      text-align: center;
       transition: all 0.3s cubic-bezier(0.645, 0.045, 0.355, 1);
-      transform-origin: 100% 50%;
-      &:before {
-        transform: scale(0.6);
-        display: inline-block;
-        vertical-align: -3px;
+      cursor: pointer;
+
+      .el-icon-close {
+        width: 1em;
+        height: 1em;
+        vertical-align: 0;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
       }
+
       &:hover {
-        background-color: #b4bccc;
-        color: #fff;
+        background-color: var(--tags-close-hover, #b4bccc);
+
+        .el-icon-close {
+          color: #fff;
+        }
       }
     }
   }
@@ -904,14 +833,14 @@ $tags-bar-height: 34px;
 
 .main-container.fullscreen-mode .app-main {
   position: fixed;
-  top: 34px;
+  top: var(--shell-tabs-height);
   left: 0;
   right: 0;
   bottom: 0;
   margin: 0 !important;
   padding: 0 !important;
-  height: calc(100vh - 34px) !important;
-  min-height: calc(100vh - 34px) !important;
+  height: calc(100vh - var(--shell-tabs-height)) !important;
+  min-height: calc(100vh - var(--shell-tabs-height)) !important;
   overflow: auto;
 }
 </style>

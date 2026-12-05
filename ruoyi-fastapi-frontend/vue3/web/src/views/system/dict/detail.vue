@@ -75,7 +75,6 @@
               <el-tag
                 v-if="item.listClass && item.listClass !== 'default'"
                 :type="tagType(item.listClass)"
-                size="small"
                 >{{ resolveText(item.dictLabel, item.dictLabelI18n) }}</el-tag
               >
               <span v-else>{{ resolveText(item.dictLabel, item.dictLabelI18n) }}</span>
@@ -88,10 +87,7 @@
           <div class="dict-cell">
             <div class="dict-cell-key">{{ $t('system:status') }}</div>
             <div class="dict-cell-val">
-              <el-tag
-                :type="item.status === '0' ? 'success' : 'danger'"
-                size="small"
-              >
+              <el-tag :type="item.status === '0' ? 'success' : 'danger'">
                 {{ item.status === '0' ? $t('layout:notices.active') : $t('system:disabled') }}
               </el-tag>
             </div>

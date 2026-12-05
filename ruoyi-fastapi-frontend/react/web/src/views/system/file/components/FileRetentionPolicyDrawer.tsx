@@ -53,9 +53,9 @@ export default function FileRetentionPolicyDrawer({
   }
   async function save() {
     if (!editing) return
-    const values = await form.validateFields()
-    setSaving(true)
     try {
+      const values = await form.validateFields()
+      setSaving(true)
       await (editing.businessType ? updateFileRetentionPolicy : addFileRetentionPolicy)({
         businessType: values.businessType,
         retentionDays: values.retentionDays,
@@ -71,112 +71,111 @@ export default function FileRetentionPolicyDrawer({
     }
   }
   return (
-    <>
-      <Drawer
-        rootClassName="file-drawer"
-        title={t('file:retentionPolicy.fileRetentionPolicies')}
-        open={open}
-        onClose={onClose}
-        size="900px"
+    <Drawer
+      rootClassName="file-drawer"
+      title={t('file:retentionPolicy.fileRetentionPolicies')}
+      open={open}
+      onClose={onClose}
+      size={900}
+    >
+      <Alert
+        title={t('file:retentionPolicy.policiesApplyOnlyToNewOrRecreatedBusinessReferences')}
+        type="info"
+        showIcon
+        style={{ marginBottom: 8 }}
+      />
+      <Button
+        className="ruoyi-plain-button"
+        icon={<PlusOutlined />}
+        onClick={() => edit()}
+        style={{ marginBottom: 8 }}
       >
-        <Alert
-          title={t('file:retentionPolicy.policiesApplyOnlyToNewOrRecreatedBusinessReferences')}
-          type="info"
-          showIcon
-          style={{ marginBottom: 8 }}
-        />
-        <Button
-          className="ruoyi-plain-button"
-          icon={<PlusOutlined />}
-          onClick={() => edit()}
-          style={{ marginBottom: 8 }}
-        >
-          {t('common:add')}
-        </Button>
-        <Table
-          rowKey="businessType"
-          dataSource={rows}
-          loading={loading}
-          pagination={false}
-          scroll={{ x: 760 }}
-          columns={[
-            {
-              minWidth: 140,
-              align: 'center',
-              title: t('monitor:log.businessType'),
-              dataIndex: 'businessType',
-            },
-            {
-              width: 100,
-              align: 'center',
-              title: t('system:retentionDays'),
-              dataIndex: 'retentionDays',
-            },
-            {
-              width: 90,
-              align: 'center',
-              title: t('common:status'),
-              dataIndex: 'status',
-              render: (value) => (
-                <FileTag type={value === '0' ? 'success' : 'info'}>
-                  {value === '0' ? t('common:enable') : t('common:disable')}
-                </FileTag>
-              ),
-            },
-            {
-              minWidth: 160,
-              title: t('common:remark'),
-              dataIndex: 'remark',
-              ellipsis: true,
-              render: (value) => value || '-',
-            },
-            {
-              width: 180,
-              align: 'center',
-              title: t('common:updatedTime'),
-              dataIndex: 'updateTime',
-              render: (value) => parseTime(value) || '-',
-            },
-            {
-              width: 90,
-              fixed: 'right',
-              className: 'ruoyi-actions-cell',
-              align: 'center',
-              title: t('common:actions'),
-              render: (_, row) => (
-                <TableActions>
-                  <TableAction
-                    iconOnly={true}
-                    symbol="Edit"
-                    onClick={() => edit(row)}
-                  >
-                    {t('common:edit')}
-                  </TableAction>
-                  <TableAction
-                    iconOnly={true}
-                    tone="danger"
-                    symbol="Delete"
-                    onClick={async () => {
-                      try {
-                        await confirm(
-                          t('file:deleteTheRetentionPolicyForBusinessTypeValue', {
-                            businessType: row.businessType,
-                          })
-                        )
-                        await delFileRetentionPolicy(row.businessType)
-                        load()
-                      } catch {}
-                    }}
-                  >
-                    {t('common:delete')}
-                  </TableAction>
-                </TableActions>
-              ),
-            },
-          ]}
-        />
-      </Drawer>
+        {t('common:add')}
+      </Button>
+      <Table
+        rowKey="businessType"
+        dataSource={rows}
+        loading={loading}
+        pagination={false}
+        scroll={{ x: 760 }}
+        columns={[
+          {
+            minWidth: 140,
+            align: 'center',
+            title: t('monitor:log.businessType'),
+            dataIndex: 'businessType',
+          },
+          {
+            width: 100,
+            align: 'center',
+            title: t('system:retentionDays'),
+            dataIndex: 'retentionDays',
+          },
+          {
+            width: 90,
+            align: 'center',
+            title: t('common:status'),
+            dataIndex: 'status',
+            render: (value) => (
+              <FileTag type={value === '0' ? 'success' : 'info'}>
+                {value === '0' ? t('common:enable') : t('common:disable')}
+              </FileTag>
+            ),
+          },
+          {
+            minWidth: 160,
+            title: t('common:remark'),
+            dataIndex: 'remark',
+            ellipsis: true,
+            render: (value) => value || '-',
+          },
+          {
+            width: 180,
+            align: 'center',
+            title: t('common:updatedTime'),
+            dataIndex: 'updateTime',
+            render: (value) => parseTime(value) || '-',
+          },
+          {
+            width: 90,
+            fixed: 'right',
+            className: 'ruoyi-actions-cell',
+            align: 'center',
+            title: t('common:actions'),
+            render: (_, row) => (
+              <TableActions>
+                <TableAction
+                  iconOnly={true}
+                  symbol="Edit"
+                  onClick={() => edit(row)}
+                >
+                  {t('common:edit')}
+                </TableAction>
+                <TableAction
+                  iconOnly={true}
+                  tone="danger"
+                  symbol="Delete"
+                  onClick={async () => {
+                    try {
+                      await confirm(
+                        t('file:deleteTheRetentionPolicyForBusinessTypeValue', {
+                          businessType: row.businessType,
+                        })
+                      )
+                      await delFileRetentionPolicy(row.businessType)
+                      load()
+                    } catch {}
+                  }}
+                >
+                  {t('common:delete')}
+                </TableAction>
+              </TableActions>
+            ),
+          },
+        ]}
+      />
       <Modal
+        forceRender
         className="file-dialog"
         footer={renderDialogFooter}
         width="520px"
@@ -197,6 +196,7 @@ export default function FileRetentionPolicyDrawer({
           wrapperCol={{ flex: '1 1 0' }}
           labelCol={{ flex: '90px' }}
           form={form}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           <Form.Item
@@ -213,7 +213,7 @@ export default function FileRetentionPolicyDrawer({
           <Form.Item
             name="retentionDays"
             label={t('system:retentionDays')}
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: t('file:retentionPolicy.enterRetentionDays') }]}
           >
             <InputNumber
               min={1}
@@ -246,6 +246,6 @@ export default function FileRetentionPolicyDrawer({
           </Form.Item>
         </Form>
       </Modal>
-    </>
+    </Drawer>
   )
 }

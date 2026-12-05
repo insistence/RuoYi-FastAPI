@@ -95,7 +95,7 @@ export default function FileTable({
                 purge: 'DeleteFilled',
               }[permission]
         }
-        tone={permission === 'restore' ? 'success' : 'primary'}
+        tone={permission === 'restore' ? 'success' : undefined}
         danger={danger}
         disabled={disabled}
         aria-label={label}
@@ -202,7 +202,8 @@ export default function FileTable({
       align: 'center',
       title: t('file:shared.uploadedAt'),
       dataIndex: 'createTime',
-      width: 180,
+      width: 208,
+      className: 'management-time-cell',
       render: (value) => parseTime(value),
     },
     {

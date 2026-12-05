@@ -1,153 +1,157 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :model="queryParams"
-      ref="queryRef"
-      :inline="true"
-      v-show="showSearch"
-      label-width="68px"
-    >
-      <el-form-item
-        :label="$t('monitor:operationAddress')"
-        prop="operIp"
+  <ManagementList>
+    <template #filters>
+      <el-form
+        :model="queryParams"
+        ref="queryRef"
+        :inline="true"
+        v-show="showSearch"
+        label-width="68px"
       >
-        <el-input
-          v-model="queryParams.operIp"
-          :placeholder="$t('monitor:enterOperationAddress')"
-          clearable
-          style="width: 240px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('monitor:systemModule')"
-        prop="title"
-      >
-        <el-input
-          v-model="queryParams.title"
-          :placeholder="$t('monitor:enterSystemModule')"
-          clearable
-          style="width: 240px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:operator')"
-        prop="operName"
-      >
-        <el-input
-          v-model="queryParams.operName"
-          :placeholder="$t('system:enterOperatorName')"
-          clearable
-          style="width: 240px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:type')"
-        prop="businessType"
-      >
-        <el-select
-          v-model="queryParams.businessType"
-          :placeholder="$t('monitor:operationType')"
-          clearable
-          style="width: 240px"
+        <el-form-item
+          :label="$t('monitor:operationAddress')"
+          prop="operIp"
         >
-          <el-option
-            v-for="dict in sys_oper_type"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.operIp"
+            :placeholder="$t('monitor:enterOperationAddress')"
+            clearable
+            style="width: 240px"
+            @keyup.enter="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:status')"
-        prop="status"
-      >
-        <el-select
-          v-model="queryParams.status"
-          :placeholder="$t('monitor:operationStatus')"
-          clearable
-          style="width: 240px"
+        </el-form-item>
+        <el-form-item
+          :label="$t('monitor:systemModule')"
+          prop="title"
         >
-          <el-option
-            v-for="dict in sys_common_status"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.title"
+            :placeholder="$t('monitor:enterSystemModule')"
+            clearable
+            style="width: 240px"
+            @keyup.enter="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item
-        :label="$t('monitor:operationTime')"
-        style="width: 308px"
-      >
-        <el-date-picker
-          v-model="dateRange"
-          value-format="YYYY-MM-DD"
-          type="daterange"
-          :aria-label="$t('monitor:dateRangeValue', { value0: getDisplayTimezone() })"
-          range-separator="-"
-          :start-placeholder="$t('system:startDate')"
-          :end-placeholder="$t('system:endDate')"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="Search"
-          @click="handleQuery"
-          >{{ $t('system:search') }}</el-button
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:operator')"
+          prop="operName"
         >
-        <el-button
-          icon="Refresh"
-          @click="resetQuery"
-          >{{ $t('system:reset') }}</el-button
+          <el-input
+            v-model="queryParams.operName"
+            :placeholder="$t('system:enterOperatorName')"
+            clearable
+            style="width: 240px"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:type')"
+          prop="businessType"
         >
-      </el-form-item>
-    </el-form>
+          <el-select
+            v-model="queryParams.businessType"
+            :placeholder="$t('monitor:operationType')"
+            clearable
+            style="width: 240px"
+          >
+            <el-option
+              v-for="dict in sys_oper_type"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:status')"
+          prop="status"
+        >
+          <el-select
+            v-model="queryParams.status"
+            :placeholder="$t('monitor:operationStatus')"
+            clearable
+            style="width: 240px"
+          >
+            <el-option
+              v-for="dict in sys_common_status"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item
+          :label="$t('monitor:operationTime')"
+          style="width: 308px"
+        >
+          <el-date-picker
+            v-model="dateRange"
+            value-format="YYYY-MM-DD"
+            type="daterange"
+            :aria-label="$t('monitor:dateRangeValue', { value0: getDisplayTimezone() })"
+            range-separator="-"
+            :start-placeholder="$t('system:startDate')"
+            :end-placeholder="$t('system:endDate')"
+          ></el-date-picker>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            icon="Refresh"
+            @click="resetQuery"
+            >{{ $t('system:reset') }}</el-button
+          >
+          <el-button
+            type="primary"
+            icon="Search"
+            @click="handleQuery"
+            >{{ $t('system:search') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
 
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="Delete"
-          :disabled="multiple"
-          @click="handleDelete"
-          v-hasPermi="['monitor:operlog:remove']"
-          >{{ $t('system:delete') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="Delete"
-          @click="handleClean"
-          v-hasPermi="['monitor:operlog:remove']"
-          >{{ $t('monitor:clear') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="Download"
-          @click="handleExport"
-          v-hasPermi="['monitor:operlog:export']"
-          >{{ $t('system:export') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        v-model:showSearch="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['monitor:operlog:remove']"
+            >{{ $t('system:delete') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            @click="handleClean"
+            v-hasPermi="['monitor:operlog:remove']"
+            >{{ $t('monitor:clear') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="Download"
+            @click="handleExport"
+            v-hasPermi="['monitor:operlog:export']"
+            >{{ $t('system:export') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          v-model:showSearch="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
 
     <el-table
       ref="operlogRef"
@@ -268,7 +272,7 @@
       v-model:visible="detailVisible"
       :row="detailRow"
     />
-  </div>
+  </ManagementList>
 </template>
 
 <script setup lang="ts" name="Operlog">

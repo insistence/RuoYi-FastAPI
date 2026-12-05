@@ -4,7 +4,6 @@
     ref="queryForm"
     v-show="show"
     :model="queryParams"
-    size="small"
     :inline="true"
     label-width="68px"
   >
@@ -146,13 +145,11 @@
       <el-button
         type="primary"
         icon="el-icon-search"
-        size="mini"
         @click="$emit('query')"
         >{{ $t('common:search') }}</el-button
       >
       <el-button
         icon="el-icon-refresh"
-        size="mini"
         @click="handleReset"
         >{{ $t('common:reset') }}</el-button
       >

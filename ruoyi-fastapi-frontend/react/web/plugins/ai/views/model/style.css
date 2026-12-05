@@ -1,0 +1,6 @@
+@import '../mobile-dialog.css';
+
+.ai-model-list .ant-table,
+.ai-model-list .ant-table .ant-table-tbody > tr.ant-table-placeholder:hover > :is(th, td) {
+  background: transparent;
+}

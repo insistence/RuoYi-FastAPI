@@ -1,10 +1,15 @@
 <template>
   <div class="header-search">
-    <svg-icon
-      class-name="search-icon"
-      icon-class="search"
-      @click.stop="click"
-    />
+    <button
+      class="search-trigger"
+      type="button"
+      :aria-label="$t('layout:search.trigger')"
+      @click="click"
+    >
+      <svg-icon icon-class="search" />
+      <span class="search-label">{{ $t('layout:search.trigger') }}</span>
+      <kbd aria-hidden="true">{{ shortcutLabel }}</kbd>
+    </button>
     <el-dialog
       v-model="show"
       width="min(600px, calc(100vw - 32px))"
@@ -16,15 +21,14 @@
       <el-input
         v-model="search"
         ref="headerSearchSelectRef"
-        size="large"
         @input="querySearch"
-        prefix-icon="Search"
         :placeholder="$t('layout:search.placeholder')"
         clearable
         @keyup.enter="selectActiveResult"
         @keydown.up.prevent="navigateResult('up')"
         @keydown.down.prevent="navigateResult('down')"
       >
+        <template #prefix><svg-icon icon-class="search" /></template>
       </el-input>
 
       <div
@@ -85,7 +89,10 @@
             class="empty-state"
             v-else-if="search && options.length === 0"
           >
-            <el-icon class="empty-icon"><Search /></el-icon>
+            <svg-icon
+              class="empty-icon"
+              icon-class="search"
+            />
             <p class="empty-text">
               {{ $t('layout:search.noResults', { query: search }) }}
             </p>
@@ -132,6 +139,22 @@ const router = useRouter()
 const theme = computed(() => useSettingsStore().theme)
 const routes = computed(() => usePermissionStore().defaultRoutes)
 const searchPool = computed(() => generateRoutes(routes.value))
+
+const shortcutLabel = /Mac|iPhone|iPad/i.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
+
+function handleShortcut(event: KeyboardEvent) {
+  if (
+    event.defaultPrevented ||
+    event.isComposing ||
+    !(event.ctrlKey || event.metaKey) ||
+    event.key.toLowerCase() !== 'k'
+  )
+    return
+  event.preventDefault()
+  if (!show.value) click()
+}
+onMounted(() => window.addEventListener('keydown', handleShortcut))
+onBeforeUnmount(() => window.removeEventListener('keydown', handleShortcut))
 
 function click() {
   show.value = !show.value
@@ -297,7 +320,7 @@ watch(
 }
 
 :deep(.highlight) {
-  color: red;
+  color: var(--el-color-primary);
   font-weight: 600;
 }
 
@@ -306,21 +329,67 @@ watch(
   font-weight: 600;
 }
 
-.header-search {
-  .search-icon {
-    cursor: pointer;
-    font-size: 18px;
-    vertical-align: middle;
+.search-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: calc(var(--ui-control-height) + 6px);
+  min-width: clamp(160px, 13.5vw, 212px);
+  margin-right: 6px;
+  padding: 0 15px;
+  border: 1px solid var(--ui-glass-edge, var(--el-border-color-light));
+  border-radius: 22px;
+  background: var(--ui-surface, var(--el-bg-color));
+  box-shadow: var(--ui-glass-shadow);
+  color: var(--el-text-color-regular);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--ui-control-font-size);
+
+  .svg-icon {
+    font-size: var(--navbar-icon-size);
+  }
+
+  kbd {
+    font: inherit;
+    font-size: 11px;
+    margin-left: auto;
+    padding: 1px 8px;
+    background: var(--ui-surface-raised, var(--el-bg-color));
+    color: var(--el-text-color-secondary);
+    border-radius: 10px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--el-color-primary);
+  }
+}
+
+@media (max-width: 1250px) {
+  .search-trigger {
+    min-width: calc(var(--ui-control-height) + 2px);
+    height: calc(var(--ui-control-height) + 2px);
+    box-shadow: none;
+    padding: 0;
+    justify-content: center;
+    margin: 0;
+    background: transparent;
+    border-color: transparent;
+    .search-label,
+    kbd {
+      display: none;
+    }
   }
 }
 
 .result-count {
   padding: 6px 16px 0;
   font-size: 12px;
-  color: #aaa;
+  color: var(--el-text-color-secondary);
 
   strong {
-    color: red;
+    color: var(--el-color-primary);
     font-weight: 600;
   }
 }
@@ -331,7 +400,7 @@ watch(
 
   .search-item {
     display: flex;
-    height: 48px;
+    min-height: calc(var(--ui-control-height) + 16px);
     align-items: center;
     padding-right: 10px;
     border-radius: 4px;
@@ -367,10 +436,14 @@ watch(
       }
 
       .menu-path {
-        color: #ccc;
+        color: var(--el-text-color-secondary);
         font-size: 10px;
       }
     }
+  }
+
+  .search-item.is-active .menu-path {
+    color: inherit;
   }
 
   .search-item:hover {
@@ -386,23 +459,23 @@ watch(
 
     .empty-icon {
       font-size: 42px;
-      color: #e0e0e0;
+      color: var(--el-text-color-placeholder);
       margin-bottom: 14px;
     }
 
     .empty-text {
       font-size: 14px;
-      color: #999;
+      color: var(--el-text-color-secondary);
       margin: 0 0 6px;
 
       strong {
-        color: #666;
+        color: var(--el-text-color-primary);
       }
     }
 
     .empty-tip {
       font-size: 12px;
-      color: #bbb;
+      color: var(--el-text-color-secondary);
       margin: 0;
     }
   }
@@ -413,8 +486,8 @@ watch(
   align-items: center;
   gap: 28px;
   padding: 10px 20px;
-  border-top: 1px solid #f0f0f0;
-  color: #999;
+  border-top: 1px solid var(--el-border-color-lighter);
+  color: var(--el-text-color-secondary);
   font-size: 12px;
 
   .shortcut-item {
@@ -430,14 +503,14 @@ watch(
     min-width: 20px;
     height: 20px;
     padding: 0 5px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--el-border-color-light);
     border-radius: 4px;
-    background: #f7f7f7;
-    color: #555;
+    background: var(--el-fill-color-light);
+    color: var(--el-text-color-regular);
     font-size: 11px;
     font-family: inherit;
     line-height: 1;
-    box-shadow: 0 1px 0 #ccc;
+    box-shadow: 0 1px 0 var(--el-border-color-light);
   }
 }
 </style>

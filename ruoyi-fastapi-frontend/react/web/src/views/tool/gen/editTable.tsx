@@ -277,8 +277,7 @@ export default function EditTable({ params }: DynamicViewProps) {
       render: (_, row, i) => (
         <Select
           allowClear
-          showSearch
-          optionFilterProp="label"
+          showSearch={{ optionFilterProp: 'label' }}
           style={{ width: '100%' }}
           value={row.dictType || undefined}
           placeholder={t('common:selectPlaceholder')}
@@ -321,7 +320,6 @@ export default function EditTable({ params }: DynamicViewProps) {
               children: (
                 <Table
                   rowKey="columnId"
-                  size="small"
                   dataSource={columns}
                   columns={fields}
                   pagination={false}

@@ -77,6 +77,7 @@
   "editModel": "修改模型",
   "addModel": "添加模型",
   "modelCodeIsRequired": "模型编码不能为空",
+  "baseUrlIsRequired": "Base URL 不能为空",
   "forExampleDeepseekR1": "如 deepseek-r1",
   "modelName": "模型名称",
   "enterAModelName": "请输入模型名称",

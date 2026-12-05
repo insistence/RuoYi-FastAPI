@@ -20,7 +20,6 @@
     </el-tabs>
     <el-form
       :validate-on-rule-change="false"
-      size="small"
       :inline="true"
       label-width="68px"
       @submit.native.prevent="resetPage"
@@ -37,7 +36,6 @@
       </el-form-item>
       <el-form-item>
         <el-button
-          size="mini"
           type="primary"
           icon="el-icon-search"
           native-type="submit"
@@ -45,7 +43,6 @@
           >{{ $t('monitor:messages.search') }}</el-button
         >
         <el-button
-          size="mini"
           icon="el-icon-refresh"
           :disabled="loading"
           @click="loadRecords()"
@@ -61,7 +58,6 @@
         >{{ $t('monitor:messages.currentExecutionID') }}<code>{{ focusedExecutionId }}</code></span
       >
       <el-button
-        size="mini"
         type="text"
         @click="showAllExecutions"
         >{{ $t('monitor:messages.viewAllExecutionsOfThisTask') }}</el-button
@@ -150,10 +146,7 @@
         width="140"
       >
         <template #default="scope">
-          <el-tag
-            size="small"
-            :type="executionStates[scope.row.status]?.type || 'info'"
-          >
+          <el-tag :type="executionStates[scope.row.status]?.type || 'info'">
             {{ executionStates[scope.row.status]?.label || scope.row.status }}
           </el-tag>
         </template>
@@ -224,10 +217,7 @@
         width="115"
       >
         <template #default="scope">
-          <el-tag
-            size="small"
-            :type="syncStates[scope.row.syncStatus]?.type || 'info'"
-          >
+          <el-tag :type="syncStates[scope.row.syncStatus]?.type || 'info'">
             {{ syncStates[scope.row.syncStatus]?.label || $t('monitor:job.sync.pending') }}
           </el-tag>
         </template>
@@ -253,7 +243,6 @@
       >
         <template #default="scope">
           <el-button
-            size="mini"
             v-if="scope.row.syncStatus !== 'applied'"
             v-hasPermi="['monitor:job:edit']"
             type="text"

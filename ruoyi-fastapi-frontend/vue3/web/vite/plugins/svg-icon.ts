@@ -3,8 +3,8 @@ import path from 'node:path'
 
 export default function createSvgIcon(isBuild: boolean) {
   return createSvgIconsPlugin({
-    iconDirs: [path.resolve(process.cwd(), 'src/assets/icons/svg')],
-    symbolId: 'icon-[dir]-[name]',
+    iconDirs: [path.resolve(import.meta.dirname, '../../src/assets/icons/svg')],
+    symbolId: 'icon-[name]',
     svgoOptions: isBuild,
   })
 }

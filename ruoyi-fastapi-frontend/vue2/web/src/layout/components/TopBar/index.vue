@@ -2,7 +2,7 @@
   <el-menu
     class="topbar-menu"
     :default-active="activeMenu"
-    :active-text-color="theme"
+    :active-text-color="'var(--ui-accent)'"
     mode="horizontal"
   >
     <sidebar-item
@@ -39,12 +39,10 @@ export default defineComponent({
     return {
       // 顶部栏初始数
       visibleNumber: 5,
+      observer: null as ResizeObserver | null,
     }
   },
   computed: {
-    theme() {
-      return store.state.settings.theme
-    },
     topMenus() {
       return store.state.permission.sidebarRouters
         .filter((f) => !f.hidden)
@@ -52,9 +50,7 @@ export default defineComponent({
     },
     moreRoutes() {
       const sidebarRouters = store.state.permission.sidebarRouters
-      return sidebarRouters
-        .filter((f) => !f.hidden)
-        .slice(this.visibleNumber, sidebarRouters.length - this.visibleNumber)
+      return sidebarRouters.filter((f) => !f.hidden).slice(this.visibleNumber)
     },
     // 默认激活的菜单
     activeMenu() {
@@ -65,61 +61,56 @@ export default defineComponent({
       return path
     },
   },
-  beforeMount() {
-    window.addEventListener('resize', this.setVisibleNumber)
+  mounted() {
+    this.observer = new ResizeObserver(this.setVisibleNumber)
+    this.observer.observe(this.$el)
+    this.setVisibleNumber()
   },
   beforeDestroy() {
-    window.removeEventListener('resize', this.setVisibleNumber)
-  },
-  mounted() {
-    this.setVisibleNumber()
+    this.observer?.disconnect()
   },
   methods: {
     // 根据宽度计算设置显示栏数
     setVisibleNumber() {
-      const width = document.body.getBoundingClientRect().width / 3
-      this.visibleNumber = Math.trunc(width / 85)
+      const width = this.$el.getBoundingClientRect().width
+      this.visibleNumber = Math.max(0, Math.floor((width - 104) / 126))
     },
   },
 })
 </script>
 
 <style lang="scss">
-/* menu item */
-.topbar-menu.el-menu--horizontal .el-submenu__title,
-.topbar-menu.el-menu--horizontal .el-menu-item {
-  padding: 0 10px !important;
-}
+.topbar-menu.el-menu--horizontal {
+  --el-menu-horizontal-height: calc(var(--shell-navbar-height) - 1px);
+  background: transparent;
+  --el-menu-item-height: var(--el-menu-horizontal-height);
+  --el-menu-hover-bg-color: var(--ui-control-hover);
+  border: none;
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
 
-.el-menu--horizontal .el-menu--popup .el-menu-item:hover {
-  background-color: #f5f7fa !important;
-}
+  .el-submenu__title,
+  .el-menu-item {
+    height: var(--el-menu-horizontal-height);
+    line-height: var(--el-menu-horizontal-height);
+    min-width: 0;
+    padding-inline: 12px;
+    color: var(--ui-text);
+    gap: 6px;
+  }
 
-/* submenu item */
-.topbar-menu.el-menu--horizontal > .el-submenu .el-submenu__title {
-  float: left;
-  height: 47px !important;
-  line-height: 50px !important;
-  color: #303133;
-  margin: 0 15px !important;
-}
+  .el-submenu.is-active > .el-submenu__title,
+  .el-menu-item.is-active {
+    color: var(--ui-accent);
+    border-bottom: 2px solid currentColor;
+    font-weight: 600;
+  }
 
-/* topbar more arrow */
-.topbar-menu .el-submenu .el-submenu__icon-arrow {
-  position: static;
-  vertical-align: middle;
-  margin-left: 8px;
-  margin-top: 0px;
-}
-
-/* menu__title el-menu-item */
-.topbar-menu.el-menu--horizontal .el-submenu__title,
-.topbar-menu.el-menu--horizontal .el-menu-item {
-  height: 55px;
-}
-
-.el-menu--horizontal .el-menu .el-menu-item,
-.el-menu--horizontal .el-menu .el-submenu__title {
-  color: #303133;
+  .el-submenu__icon-arrow {
+    position: static;
+    margin: 0;
+  }
 }
 </style>

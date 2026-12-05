@@ -39,11 +39,7 @@
             :title="file.name"
             >{{ file.name }}</span
           >
-          <el-tag
-            size="small"
-            type="success"
-            >{{ $t('components:uploaded') }}</el-tag
-          >
+          <el-tag type="success">{{ $t('components:uploaded') }}</el-tag>
         </div>
         <div class="business-file-actions">
           <el-link
@@ -80,21 +76,13 @@
             :title="file.name"
             >{{ file.name }}</span
           >
-          <el-tag
-            v-if="file.status === 'uploading'"
-            size="small"
-            >{{ $t('components:uploading') }}</el-tag
-          >
+          <el-tag v-if="file.status === 'uploading'">{{ $t('components:uploading') }}</el-tag>
           <el-tooltip
             v-else
             :content="file.error"
             placement="top"
           >
-            <el-tag
-              size="small"
-              type="danger"
-              >{{ $t('components:uploadFailed') }}</el-tag
-            >
+            <el-tag type="danger">{{ $t('components:uploadFailed') }}</el-tag>
           </el-tooltip>
         </div>
         <div

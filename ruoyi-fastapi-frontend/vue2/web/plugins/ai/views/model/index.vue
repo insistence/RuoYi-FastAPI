@@ -1,116 +1,119 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :model="queryParams"
-      ref="queryRef"
-      :inline="true"
-      v-show="showSearch"
-    >
-      <el-form-item
-        :label="t('plugin.ai:modelCode')"
-        prop="modelCode"
+  <ManagementList class="ai-model-list">
+    <template #filters>
+      <el-form
+        :model="queryParams"
+        ref="queryRef"
+        :inline="true"
+        v-show="showSearch"
       >
-        <el-input
-          v-model="queryParams.modelCode"
-          :placeholder="t('plugin.ai:enterAModelCode')"
-          clearable
-          style="width: 200px"
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="t('plugin.ai:provider')"
-        prop="provider"
-      >
-        <el-select
-          v-model="queryParams.provider"
-          :placeholder="t('plugin.ai:chooseAProvider')"
-          clearable
-          style="width: 200px"
-          @keyup.enter.native="handleQuery"
+        <el-form-item
+          :label="t('plugin.ai:modelCode')"
+          prop="modelCode"
         >
-          <el-option
-            v-for="dict in dict.type.ai_provider_type"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.modelCode"
+            :placeholder="t('plugin.ai:enterAModelCode')"
+            clearable
+            style="width: 200px"
+            @keyup.enter.native="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item
-        :label="t('plugin.ai:status')"
-        prop="status"
+        </el-form-item>
+        <el-form-item
+          :label="t('plugin.ai:provider')"
+          prop="provider"
+        >
+          <el-select
+            v-model="queryParams.provider"
+            :placeholder="t('plugin.ai:chooseAProvider')"
+            clearable
+            style="width: 200px"
+            @keyup.enter.native="handleQuery"
+          >
+            <el-option
+              v-for="dict in dict.type.ai_provider_type"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item
+          :label="t('plugin.ai:status')"
+          prop="status"
+        >
+          <el-select
+            v-model="queryParams.status"
+            :placeholder="t('plugin.ai:modelStatus')"
+            clearable
+            style="width: 240px"
+          >
+            <el-option
+              v-for="dict in dict.type.sys_normal_disable"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            type="primary"
+            icon="el-icon-search"
+            @click="handleQuery"
+            >{{ t('plugin.ai:search') }}</el-button
+          >
+          <el-button
+            icon="el-icon-refresh"
+            @click="resetQuery"
+            >{{ t('plugin.ai:reset') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
       >
-        <el-select
-          v-model="queryParams.status"
-          :placeholder="t('plugin.ai:modelStatus')"
-          clearable
-          style="width: 240px"
-        >
-          <el-option
-            v-for="dict in dict.type.sys_normal_disable"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="el-icon-search"
-          @click="handleQuery"
-          >{{ t('plugin.ai:search') }}</el-button
-        >
-        <el-button
-          icon="el-icon-refresh"
-          @click="resetQuery"
-          >{{ t('plugin.ai:reset') }}</el-button
-        >
-      </el-form-item>
-    </el-form>
-
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="el-icon-plus"
-          @click="handleAdd"
-          v-hasPermi="['ai:model:add']"
-          >{{ t('plugin.ai:add') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="success"
-          plain
-          icon="el-icon-edit"
-          :disabled="single"
-          @click="handleUpdate"
-          v-hasPermi="['ai:model:edit']"
-          >{{ t('plugin.ai:edit') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="el-icon-delete"
-          :disabled="multiple"
-          @click="handleDelete"
-          v-hasPermi="['ai:model:remove']"
-          >{{ t('plugin.ai:delete') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        :showSearch.sync="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            plain
+            icon="el-icon-plus"
+            @click="handleAdd"
+            v-hasPermi="['ai:model:add']"
+            >{{ t('plugin.ai:add') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="success"
+            plain
+            icon="el-icon-edit"
+            :disabled="single"
+            @click="handleUpdate"
+            v-hasPermi="['ai:model:edit']"
+            >{{ t('plugin.ai:edit') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="el-icon-delete"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['ai:model:remove']"
+            >{{ t('plugin.ai:delete') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          :showSearch.sync="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
 
     <el-table
       v-loading="loading"
@@ -199,6 +202,7 @@
         <template #default="scope">
           <el-button
             type="text"
+            data-action-tone="success"
             icon="el-icon-edit"
             @click="handleUpdate(scope.row)"
             v-hasPermi="['ai:model:edit']"
@@ -206,6 +210,7 @@
           >
           <el-button
             type="text"
+            data-action-tone="danger"
             icon="el-icon-delete"
             @click="handleDelete(scope.row)"
             v-hasPermi="['ai:model:remove']"
@@ -224,206 +229,209 @@
     />
 
     <!-- 添加或修改对话框 -->
-    <el-dialog
-      :title="t(titleKey)"
-      :visible.sync="open"
-      width="700px"
-      append-to-body
-    >
-      <el-form
-        ref="modelRef"
-        :model="form"
-        :rules="rules"
-        label-width="100px"
+    <template #dialogs>
+      <el-dialog
+        custom-class="ai-model-dialog"
+        :title="t(titleKey)"
+        :visible.sync="open"
+        width="700px"
+        append-to-body
       >
-        <el-row :gutter="10">
-          <el-col :span="12">
-            <el-form-item
-              :label="t('plugin.ai:modelCode')"
-              prop="modelCode"
-            >
-              <el-input
-                v-model="form.modelCode"
-                :placeholder="t('plugin.ai:modelCodeHint')"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="t('plugin.ai:modelName')"
-              prop="modelName"
-            >
-              <el-input
-                v-model="form.modelName"
-                :placeholder="t('plugin.ai:enterAModelName')"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="t('plugin.ai:provider')"
-              prop="provider"
-            >
-              <el-select
-                v-model="form.provider"
-                :placeholder="t('plugin.ai:chooseAProvider')"
-                style="width: 100%"
+        <el-form
+          ref="modelRef"
+          :model="form"
+          :rules="rules"
+          label-width="100px"
+        >
+          <el-row :gutter="10">
+            <el-col :span="12">
+              <el-form-item
+                :label="t('plugin.ai:modelCode')"
+                prop="modelCode"
               >
-                <el-option
-                  v-for="dict in dict.type.ai_provider_type"
-                  :key="dict.value"
-                  :label="dict.label"
-                  :value="dict.value"
+                <el-input
+                  v-model="form.modelCode"
+                  :placeholder="t('plugin.ai:modelCodeHint')"
                 />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="t('plugin.ai:modelSortOrder')"
-              prop="modelSort"
-            >
-              <el-input-number
-                v-model="form.modelSort"
-                :min="0"
-                style="width: 100%"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item
-              :label="t('plugin.ai:model.apiKey')"
-              prop="apiKey"
-            >
-              <el-input
-                v-model="form.apiKey"
-                :placeholder="t('plugin.ai:enterAnAPIKey')"
-                type="password"
-                show-password
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item
-              :label="t('plugin.ai:model.baseUrl')"
-              prop="baseUrl"
-            >
-              <el-input
-                v-model="form.baseUrl"
-                :placeholder="t('plugin.ai:enterABaseURL')"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="t('plugin.ai:maximumOutput')"
-              prop="maxTokens"
-            >
-              <el-input-number
-                v-model="form.maxTokens"
-                :min="0"
-                style="width: 100%"
-                :placeholder="t('plugin.ai:maximumOutput')"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="t('plugin.ai:defaultTemperature')"
-              prop="temperature"
-            >
-              <el-input-number
-                v-model="form.temperature"
-                :min="0"
-                :max="2"
-                :step="0.1"
-                :placeholder="t('plugin.ai:defaultTemperature')"
-                style="width: 100%"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="t('plugin.ai:supportsReasoning')"
-              prop="supportReasoning"
-            >
-              <el-radio-group v-model="form.supportReasoning">
-                <el-radio
-                  v-for="dict in dict.type.sys_yes_no"
-                  :key="dict.value"
-                  :label="dict.value"
-                  >{{ dict.label }}</el-radio
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="t('plugin.ai:modelName')"
+                prop="modelName"
+              >
+                <el-input
+                  v-model="form.modelName"
+                  :placeholder="t('plugin.ai:enterAModelName')"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="t('plugin.ai:provider')"
+                prop="provider"
+              >
+                <el-select
+                  v-model="form.provider"
+                  :placeholder="t('plugin.ai:chooseAProvider')"
+                  style="width: 100%"
                 >
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="t('plugin.ai:supportsImages')"
-              prop="supportImages"
+                  <el-option
+                    v-for="dict in dict.type.ai_provider_type"
+                    :key="dict.value"
+                    :label="dict.label"
+                    :value="dict.value"
+                  />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="t('plugin.ai:modelSortOrder')"
+                prop="modelSort"
+              >
+                <el-input-number
+                  v-model="form.modelSort"
+                  :min="0"
+                  style="width: 100%"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="24">
+              <el-form-item
+                :label="t('plugin.ai:model.apiKey')"
+                prop="apiKey"
+              >
+                <el-input
+                  v-model="form.apiKey"
+                  :placeholder="t('plugin.ai:enterAnAPIKey')"
+                  type="password"
+                  show-password
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="24">
+              <el-form-item
+                :label="t('plugin.ai:model.baseUrl')"
+                prop="baseUrl"
+              >
+                <el-input
+                  v-model="form.baseUrl"
+                  :placeholder="t('plugin.ai:enterABaseURL')"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="t('plugin.ai:maximumOutput')"
+                prop="maxTokens"
+              >
+                <el-input-number
+                  v-model="form.maxTokens"
+                  :min="0"
+                  style="width: 100%"
+                  :placeholder="t('plugin.ai:maximumOutput')"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="t('plugin.ai:defaultTemperature')"
+                prop="temperature"
+              >
+                <el-input-number
+                  v-model="form.temperature"
+                  :min="0"
+                  :max="2"
+                  :step="0.1"
+                  :placeholder="t('plugin.ai:defaultTemperature')"
+                  style="width: 100%"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="t('plugin.ai:supportsReasoning')"
+                prop="supportReasoning"
+              >
+                <el-radio-group v-model="form.supportReasoning">
+                  <el-radio
+                    v-for="dict in dict.type.sys_yes_no"
+                    :key="dict.value"
+                    :label="dict.value"
+                    >{{ dict.label }}</el-radio
+                  >
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="t('plugin.ai:supportsImages')"
+                prop="supportImages"
+              >
+                <el-radio-group v-model="form.supportImages">
+                  <el-radio
+                    v-for="dict in dict.type.sys_yes_no"
+                    :key="dict.value"
+                    :label="dict.value"
+                    >{{ dict.label }}</el-radio
+                  >
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="t('plugin.ai:modelType')"
+                prop="modelType"
+              >
+                <el-input
+                  v-model="form.modelType"
+                  :placeholder="t('plugin.ai:enterAModelTypeOptional')"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item
+                :label="t('plugin.ai:status')"
+                prop="status"
+              >
+                <el-radio-group v-model="form.status">
+                  <el-radio
+                    v-for="dict in dict.type.sys_normal_disable"
+                    :key="dict.value"
+                    :label="dict.value"
+                    >{{ dict.label }}</el-radio
+                  >
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
+            <el-col :span="24">
+              <el-form-item
+                :label="t('plugin.ai:remark')"
+                prop="remark"
+              >
+                <el-input
+                  v-model="form.remark"
+                  type="textarea"
+                  :placeholder="t('plugin.ai:enterContent')"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </el-form>
+        <template #footer>
+          <div class="dialog-footer">
+            <el-button
+              type="primary"
+              @click="submitForm"
+              >{{ t('plugin.ai:oK') }}</el-button
             >
-              <el-radio-group v-model="form.supportImages">
-                <el-radio
-                  v-for="dict in dict.type.sys_yes_no"
-                  :key="dict.value"
-                  :label="dict.value"
-                  >{{ dict.label }}</el-radio
-                >
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="t('plugin.ai:modelType')"
-              prop="modelType"
-            >
-              <el-input
-                v-model="form.modelType"
-                :placeholder="t('plugin.ai:enterAModelTypeOptional')"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item
-              :label="t('plugin.ai:status')"
-              prop="status"
-            >
-              <el-radio-group v-model="form.status">
-                <el-radio
-                  v-for="dict in dict.type.sys_normal_disable"
-                  :key="dict.value"
-                  :label="dict.value"
-                  >{{ dict.label }}</el-radio
-                >
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item
-              :label="t('plugin.ai:remark')"
-              prop="remark"
-            >
-              <el-input
-                v-model="form.remark"
-                type="textarea"
-                :placeholder="t('plugin.ai:enterContent')"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button
-            type="primary"
-            @click="submitForm"
-            >{{ t('plugin.ai:oK') }}</el-button
-          >
-          <el-button @click="cancel">{{ t('plugin.ai:cancel') }}</el-button>
-        </div>
-      </template>
-    </el-dialog>
-  </div>
+            <el-button @click="cancel">{{ t('plugin.ai:cancel') }}</el-button>
+          </div>
+        </template>
+      </el-dialog>
+    </template>
+  </ManagementList>
 </template>
 
 <script lang="ts">
@@ -454,7 +462,7 @@ export default defineComponent({
       // 模型表格数据
       modelList: [] as AiModel[],
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'plugin.ai:messages.addModel',
       // 是否显示弹出层
       open: false,
       // 查询参数
@@ -613,3 +621,5 @@ export default defineComponent({
   },
 })
 </script>
+
+<style src="../mobile-dialog.css"></style>

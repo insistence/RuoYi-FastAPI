@@ -1,116 +1,119 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :model="queryParams"
-      ref="queryRef"
-      :inline="true"
-      v-show="showSearch"
-    >
-      <el-form-item
-        :label="t('plugin.ai:modelCode')"
-        prop="modelCode"
+  <ManagementList class="ai-model-list">
+    <template #filters>
+      <el-form
+        :model="queryParams"
+        ref="queryRef"
+        :inline="true"
+        v-show="showSearch"
       >
-        <el-input
-          v-model="queryParams.modelCode"
-          :placeholder="t('plugin.ai:enterAModelCode')"
-          clearable
-          style="width: 200px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="t('plugin.ai:provider')"
-        prop="provider"
-      >
-        <el-select
-          v-model="queryParams.provider"
-          :placeholder="t('plugin.ai:chooseAProvider')"
-          clearable
-          style="width: 200px"
-          @keyup.enter="handleQuery"
+        <el-form-item
+          :label="t('plugin.ai:modelCode')"
+          prop="modelCode"
         >
-          <el-option
-            v-for="dict in ai_provider_type"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.modelCode"
+            :placeholder="t('plugin.ai:enterAModelCode')"
+            clearable
+            style="width: 200px"
+            @keyup.enter="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item
-        :label="t('plugin.ai:status')"
-        prop="status"
-      >
-        <el-select
-          v-model="queryParams.status"
-          :placeholder="t('plugin.ai:modelStatus')"
-          clearable
-          style="width: 240px"
+        </el-form-item>
+        <el-form-item
+          :label="t('plugin.ai:provider')"
+          prop="provider"
         >
-          <el-option
-            v-for="dict in sys_normal_disable"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="Search"
-          @click="handleQuery"
-          >{{ t('plugin.ai:search') }}</el-button
+          <el-select
+            v-model="queryParams.provider"
+            :placeholder="t('plugin.ai:chooseAProvider')"
+            clearable
+            style="width: 200px"
+            @keyup.enter="handleQuery"
+          >
+            <el-option
+              v-for="dict in ai_provider_type"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item
+          :label="t('plugin.ai:status')"
+          prop="status"
         >
-        <el-button
-          icon="Refresh"
-          @click="resetQuery"
-          >{{ t('plugin.ai:reset') }}</el-button
-        >
-      </el-form-item>
-    </el-form>
+          <el-select
+            v-model="queryParams.status"
+            :placeholder="t('plugin.ai:modelStatus')"
+            clearable
+            style="width: 240px"
+          >
+            <el-option
+              v-for="dict in sys_normal_disable"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            type="primary"
+            icon="Search"
+            @click="handleQuery"
+            >{{ t('plugin.ai:search') }}</el-button
+          >
+          <el-button
+            icon="Refresh"
+            @click="resetQuery"
+            >{{ t('plugin.ai:reset') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
 
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="Plus"
-          @click="handleAdd"
-          v-hasPermi="['ai:model:add']"
-          >{{ t('plugin.ai:add') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="success"
-          plain
-          icon="Edit"
-          :disabled="single"
-          @click="handleUpdate"
-          v-hasPermi="['ai:model:edit']"
-          >{{ t('plugin.ai:edit') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="Delete"
-          :disabled="multiple"
-          @click="handleDelete"
-          v-hasPermi="['ai:model:remove']"
-          >{{ t('plugin.ai:delete') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        v-model:showSearch="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            icon="Plus"
+            @click="handleAdd"
+            v-hasPermi="['ai:model:add']"
+            >{{ t('plugin.ai:add') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="success"
+            plain
+            icon="Edit"
+            :disabled="single"
+            @click="handleUpdate"
+            v-hasPermi="['ai:model:edit']"
+            >{{ t('plugin.ai:edit') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="Delete"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['ai:model:remove']"
+            >{{ t('plugin.ai:delete') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          v-model:showSearch="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
 
     <el-table
       v-loading="loading"
@@ -199,7 +202,7 @@
         <template #default="scope">
           <el-button
             link
-            type="primary"
+            type="success"
             icon="Edit"
             @click="handleUpdate(scope.row as AiModel)"
             v-hasPermi="['ai:model:edit']"
@@ -207,7 +210,7 @@
           >
           <el-button
             link
-            type="primary"
+            type="danger"
             icon="Delete"
             @click="handleDelete(scope.row as AiModel)"
             v-hasPermi="['ai:model:remove']"
@@ -227,6 +230,7 @@
 
     <!-- 添加或修改对话框 -->
     <el-dialog
+      class="ai-model-dialog"
       :title="typeof title === 'function' ? title() : title"
       v-model="open"
       width="700px"
@@ -434,7 +438,7 @@
         </div>
       </template>
     </el-dialog>
-  </div>
+  </ManagementList>
 </template>
 
 <script setup lang="ts" name="AiModel">
@@ -636,3 +640,21 @@ function handleDelete(row: AiModel = {}) {
 
 getList()
 </script>
+
+<style src="../mobile-dialog.css"></style>
+
+<style scoped lang="scss">
+.ai-model-list :deep(.el-table) {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: var(--ui-surface-raised);
+  --el-table-border-color: var(--ui-divider);
+}
+
+@media (max-width: 640px) {
+  :global(.ai-model-dialog .el-col-12) {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+}
+</style>

@@ -1,12 +1,11 @@
 <template>
   <div
-    :style="'height:' + height"
+    class="inner-link"
     v-loading="loading"
     :element-loading-text="$t('common:loading')"
   >
     <iframe
       :id="iframeId"
-      style="width: 100%; height: 100%"
       :src="src"
       ref="iframeRef"
       frameborder="no"
@@ -26,7 +25,6 @@ const props = defineProps({
 })
 
 const loading = ref(true)
-const height = ref(document.documentElement.clientHeight - 94.5 + 'px')
 const iframeRef = ref<HTMLIFrameElement>()
 
 onMounted(() => {
@@ -37,3 +35,15 @@ onMounted(() => {
   }
 })
 </script>
+
+<style scoped>
+.inner-link {
+  height: var(--shell-content-height);
+}
+
+.inner-link iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+</style>

@@ -2,13 +2,10 @@
   <div
     :class="classObj"
     class="app-wrapper"
-    :style="{
-      '--current-color': theme,
-      '--current-color-light': theme + '1a',
-      '--current-color-dark-bg': theme + '33',
-    }"
   >
-    <div
+    <button
+      type="button"
+      :aria-label="$t('layout:settings.sidebar')"
       v-if="device === 'mobile' && sidebar.opened"
       class="drawer-bg"
       @click="handleClickOutside"
@@ -36,7 +33,6 @@ import Vue, { defineComponent } from 'vue'
 import store from '@/store'
 import { AppMain, Navbar, Settings, Sidebar, TagsView } from './components'
 import ResizeMixin from './mixin/ResizeHandler'
-import variables from '@/assets/styles/variables.scss'
 
 export default defineComponent({
   name: 'Layout',
@@ -49,8 +45,6 @@ export default defineComponent({
   },
   mixins: [ResizeMixin],
   computed: {
-    theme: () => store.state.settings.theme,
-    sideTheme: () => store.state.settings.sideTheme,
     sidebar: () => store.state.app.sidebar,
     device: () => store.state.app.device,
     needTagsView: () => store.state.settings.tagsView,
@@ -63,11 +57,20 @@ export default defineComponent({
         mobile: this.device === 'mobile',
       }
     },
-    variables() {
-      return variables
-    },
+  },
+  mounted() {
+    window.addEventListener('keydown', this.handleKey)
+  },
+  beforeDestroy() {
+    window.removeEventListener('keydown', this.handleKey)
   },
   methods: {
+    handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape' && this.device === 'mobile' && this.sidebar.opened) {
+        this.handleClickOutside()
+        document.getElementById('hamburger-container')?.focus()
+      }
+    },
     handleClickOutside() {
       store.dispatch('app/closeSideBar', { withoutAnimation: false })
     },
@@ -79,18 +82,31 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-@import '~@/assets/styles/mixin.scss';
-@import '~@/assets/styles/variables.scss';
+@use '@/assets/styles/mixin';
 
 .app-wrapper {
-  @include clearfix;
+  @include mixin.clearfix;
   position: relative;
-  height: 100%;
   width: 100%;
+  min-height: 100dvh;
+  --current-color: var(--ui-accent);
+  --current-color-light: var(--ui-accent-soft);
+  --current-color-dark-bg: var(--ui-nav-dark-active);
+  --shell-sidebar-width: clamp(220px, 16vw, 248px);
+  --shell-navbar-height: 58px;
+  --shell-tabs-height: 40px;
+  background: var(--ui-canvas, var(--ui-canvas-base));
 
   &.mobile.openSidebar {
     position: fixed;
     top: 0;
+  }
+}
+
+@media (max-width: 991px) {
+  .app-wrapper {
+    --shell-navbar-height: 52px;
+    --shell-tabs-height: 36px;
   }
 }
 
@@ -100,8 +116,9 @@ export default defineComponent({
 }
 
 .drawer-bg {
-  background: #000;
-  opacity: 0.3;
+  border: 0;
+  padding: 0;
+  background: var(--ui-mask);
   width: 100%;
   top: 0;
   height: 100%;
@@ -114,7 +131,7 @@ export default defineComponent({
   top: 0;
   right: 0;
   z-index: 9;
-  width: calc(100% - #{$base-sidebar-width});
+  width: calc(100% - var(--shell-sidebar-width, 220px));
   transition: width 0.28s;
 }
 

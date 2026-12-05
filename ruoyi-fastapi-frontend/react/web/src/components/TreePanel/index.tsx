@@ -117,7 +117,6 @@ export default function TreePanel<K extends React.Key>({
           >
             <Button
               type="text"
-              size="small"
               aria-label={
                 expanded?.length === 0
                   ? t('components:treePanel.expandAll')
@@ -130,7 +129,6 @@ export default function TreePanel<K extends React.Key>({
           {onRefresh && (
             <Button
               type="text"
-              size="small"
               aria-label={t('components:treePanel.refreshDepartments')}
               icon={<ReloadOutlined />}
               onClick={onRefresh}

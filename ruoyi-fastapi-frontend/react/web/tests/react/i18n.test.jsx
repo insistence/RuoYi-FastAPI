@@ -7,7 +7,8 @@ import { useDict, clearDictCache } from '@/utils/dict'
 import { getDicts } from '@/api/system/dict/data'
 import { makeUpJs } from '@/utils/generator/js'
 import { fieldRules } from '@/utils/generator/model'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import FieldControl from '@/utils/generator/render'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { I18nextProvider } from 'react-i18next'
 import { i18n } from '@/i18n'
@@ -160,8 +161,12 @@ test('exported designer forms translate at runtime and preserve user labels, val
       tag: 'Input',
       vModel: 'business',
       label: '保留用户标签',
+      prepend: 'ID',
       required: true,
-      regList: [{ pattern: '/^ok$/', message: '保留用户提示' }],
+      regList: [
+        { pattern: '/^ok$/', message: '保留用户提示' },
+        { pattern: '/^o/', message: '次要提示' },
+      ],
     },
     { tag: 'Input', vModel: 'notes', label: '用户备注' },
   ]
@@ -183,6 +188,7 @@ test('exported designer forms translate at runtime and preserve user labels, val
     useI18n,
     useLocalizedFormErrors,
     fieldRules,
+    FieldControl,
   }
   const GeneratedForm = new Function(
     ...Object.keys(scope),
@@ -198,10 +204,15 @@ test('exported designer forms translate at runtime and preserve user labels, val
   expect(screen.getByRole('button', { name: /提\s*交/ })).toBeTruthy()
   expect(screen.getByRole('textbox', { name: '用户备注' })).toBe(draft)
   expect(draft.value).toBe('保留草稿')
-  fireEvent.change(screen.getByRole('textbox', { name: '保留用户标签' }), {
-    target: { value: 'invalid' },
-  })
+  const business = screen.getByRole('textbox', { name: '保留用户标签' })
+  await act(async () => fireEvent.change(business, { target: { value: 'invalid' } }))
+  expect(screen.queryByText('保留用户提示')).toBeNull()
+  fireEvent.blur(business)
   expect(await screen.findByText('保留用户提示')).toBeTruthy()
+  expect(screen.queryByText('次要提示')).toBeNull()
+  fireEvent.change(business, { target: { value: 'ok' } })
+  fireEvent.blur(business)
+  await waitFor(() => expect(screen.queryByText('保留用户提示')).toBeNull())
 })
 
 function PluginEditor() {

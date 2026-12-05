@@ -1,7 +1,7 @@
 <template>
   <el-scrollbar
     ref="scrollContainer"
-    :vertical="false"
+    noresize
     class="scroll-container"
     @wheel.native.prevent="handleScroll"
   >
@@ -13,22 +13,37 @@
 import Vue, { defineComponent } from 'vue'
 const tagAndTagSpacing = 4
 
+type Scrollbar = Vue & {
+  $refs: { wrap: HTMLElement; resize: HTMLElement }
+  update(): void
+  handleScroll(): void
+}
+
 export default defineComponent({
   name: 'ScrollPane',
   data() {
     return {
-      left: 0,
+      resizeObserver: null as ResizeObserver | null,
     }
   },
   computed: {
     scrollWrapper(): HTMLElement {
-      return (this.$refs.scrollContainer as Vue & { $refs: { wrap: HTMLElement } }).$refs.wrap
+      return (this.$refs.scrollContainer as Scrollbar).$refs.wrap
     },
   },
   mounted() {
-    this.scrollWrapper.addEventListener('scroll', this.emitScroll, true)
+    const scrollbar = this.$refs.scrollContainer as Scrollbar
+    this.resizeObserver = new ResizeObserver(() => {
+      scrollbar.update()
+      scrollbar.handleScroll()
+      this.$emit('updateArrows')
+    })
+    this.resizeObserver.observe(this.scrollWrapper)
+    this.resizeObserver.observe(scrollbar.$refs.resize)
+    this.scrollWrapper.addEventListener('scroll', this.emitScroll)
   },
   beforeDestroy() {
+    this.resizeObserver?.disconnect()
     this.scrollWrapper.removeEventListener('scroll', this.emitScroll)
   },
   methods: {
@@ -145,13 +160,28 @@ export default defineComponent({
   overflow: hidden;
   width: 100%;
   ::v-deep {
-    .el-scrollbar__bar {
-      bottom: 0px;
+    .el-scrollbar__bar.is-horizontal {
+      bottom: 0;
+    }
+    .el-scrollbar__bar.is-vertical {
+      display: none;
     }
     .el-scrollbar__wrap {
-      height: 34px;
+      // Element UI adds negative inline margins to compensate for native scrollbars.
+      margin: 0 !important;
+      height: 100%;
+      overflow: auto hidden;
+      scrollbar-width: none;
       display: flex;
       align-items: center;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+    .el-scrollbar__view {
+      display: flex;
+      flex: none;
     }
   }
 }

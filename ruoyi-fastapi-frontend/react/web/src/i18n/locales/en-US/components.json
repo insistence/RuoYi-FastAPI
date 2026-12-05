@@ -180,7 +180,6 @@
     "resizeDepartmentPanel": "Resize department panel"
   },
   "translations": {
-    "sourceLanguage": "Source: {{language}}",
     "add": "Add translation",
     "hide": "Hide translations",
     "show": "Show translations",

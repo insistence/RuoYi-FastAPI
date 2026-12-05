@@ -56,7 +56,6 @@
       <el-tab-pane :label="$t('plugins:planItem')">
         <el-table
           :data="planResult.items"
-          size="small"
           border
           :empty-text="$t('plugins:noPlanItems')"
         >
@@ -131,7 +130,6 @@
       <el-tab-pane :label="$t('plugins:blockingReasonLabel')">
         <el-table
           :data="planResult.blockers"
-          size="small"
           border
           :empty-text="$t('plugins:noBlockers')"
         >
@@ -185,7 +183,6 @@
         </el-descriptions>
         <el-table
           :data="batchResult.executed"
-          size="small"
           border
           :empty-text="$t('plugins:noExecutionRecords')"
         >

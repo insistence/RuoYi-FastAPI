@@ -3,7 +3,7 @@ import { t } from '@/i18n'
 import '@/assets/styles/components.css'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Checkbox, Divider, Modal, Popover, Space, Tooltip, Transfer } from 'antd'
-import { SearchOutlined, ReloadOutlined, MenuOutlined } from '@ant-design/icons'
+import { SearchOutlined, ReloadOutlined, SettingOutlined } from '@ant-design/icons'
 
 interface VisibilityColumn {
   label: string
@@ -30,7 +30,7 @@ export default function RightToolbar<C extends Columns>({
   columns,
   onColumnsChange,
   showColumnsType = 'checkbox',
-  gutter = 10,
+  gutter = 0,
   storageKey = '',
 }: ToolbarProps<C>) {
   useI18n()
@@ -74,7 +74,7 @@ export default function RightToolbar<C extends Columns>({
   const columnButton = (
     <Button
       aria-label={t('components:tableToolbar.columnVisibility')}
-      icon={<MenuOutlined />}
+      icon={<SettingOutlined />}
       onClick={showColumnsType === 'transfer' ? () => setOpen(true) : undefined}
     />
   )
@@ -94,6 +94,8 @@ export default function RightToolbar<C extends Columns>({
           >
             <Button
               aria-label={t('components:tableToolbar.toggleSearch')}
+              aria-pressed={showSearch}
+              type={showSearch ? 'primary' : 'default'}
               icon={<SearchOutlined />}
               onClick={() => onShowSearch?.(!showSearch)}
             />

@@ -5,30 +5,19 @@
 .app-breadcrumb.ant-breadcrumb a {
   margin: 0;
   padding: 0;
-  border-radius: 0;
-  color: #303133;
+  color: var(--ant-color-text-secondary);
   font-weight: 400;
 }
 .app-breadcrumb.ant-breadcrumb a:hover {
-  color: var(--ant-color-primary, #409eff);
+  color: var(--ant-color-primary);
   background: transparent;
 }
 .app-breadcrumb.ant-breadcrumb .no-redirect {
-  color: #97a8be;
-  font-weight: 400;
-  cursor: text;
+  color: var(--ant-color-text);
+  font-weight: 500;
 }
 .app-breadcrumb.ant-breadcrumb .ant-breadcrumb-separator {
-  margin-inline: 9px;
-  color: #a8abb2;
-  font-weight: 700;
-}
-html.dark .app-breadcrumb.ant-breadcrumb a {
-  color: var(--ant-color-text);
-}
-html.dark .app-breadcrumb.ant-breadcrumb a:hover {
-  color: var(--ant-color-primary);
-}
-html.dark .app-breadcrumb.ant-breadcrumb .ant-breadcrumb-separator {
+  margin-inline: 10px;
   color: var(--ant-color-text-tertiary);
+  font-weight: 400;
 }

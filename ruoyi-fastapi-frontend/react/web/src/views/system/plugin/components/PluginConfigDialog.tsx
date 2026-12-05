@@ -37,7 +37,7 @@ export default function PluginConfigDialog({
 
   const [form] = Form.useForm<{ values: Record<string, JsonValue> }>(),
     [validating, setValidating] = useState(false)
-  useLocalizedFormErrors(form)
+  useLocalizedFormErrors(open ? form : null)
   useEffect(() => {
     if (!open) return
     form.resetFields()
@@ -70,8 +70,13 @@ export default function PluginConfigDialog({
   }, [items, locale])
   function rules(item: PluginConfigItem): FormItemProps['rules'] {
     return [
-      { required: !!item.required, message: t('pluginAdmin:config.required') },
       {
+        required: !!item.required,
+        message: t('pluginAdmin:config.required'),
+        ...(item.type === 'number' && { type: 'number', validateTrigger: 'onBlur' }),
+      },
+      {
+        validateTrigger: item.type === 'number' ? 'onChange' : 'onBlur',
         validator: async (_, value: unknown) => {
           if (value === undefined || value === null || value === '') return
           if (item.type === 'number') {
@@ -290,6 +295,14 @@ export default function PluginConfigDialog({
                   noStyle
                   name={['values', item.key]}
                   valuePropName={item.type === 'boolean' ? 'checked' : 'value'}
+                  validateTrigger={
+                    item.type === 'number' && item.required
+                      ? ['onChange', 'onBlur']
+                      : item.type === 'number' || item.type === 'select'
+                        ? 'onChange'
+                        : 'onBlur'
+                  }
+                  validateFirst
                   rules={rules(item)}
                 >
                   {control(item)}

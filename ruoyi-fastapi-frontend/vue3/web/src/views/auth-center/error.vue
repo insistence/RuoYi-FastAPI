@@ -36,7 +36,6 @@
       <el-button
         v-if="canGoBack"
         type="primary"
-        size="large"
         class="return-action"
         @click="returnBack"
       >
@@ -107,9 +106,9 @@ function returnBack() {
   display: grid;
   width: 48px;
   height: 48px;
-  color: var(--el-color-danger);
-  background: var(--el-color-danger-light-9);
-  border: 1px solid var(--el-color-danger-light-7);
+  color: var(--ui-danger);
+  background: var(--ui-danger-soft);
+  border: 1px solid color-mix(in srgb, var(--ui-danger) 36%, transparent);
   border-radius: 13px;
   font-size: 20px;
   place-items: center;
@@ -117,7 +116,7 @@ function returnBack() {
 
 .panel-kicker {
   margin: 22px 0 8px;
-  color: var(--el-color-danger);
+  color: var(--ui-danger);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -125,7 +124,7 @@ function returnBack() {
 
 h2 {
   margin: 0;
-  color: var(--el-text-color-primary);
+  color: var(--ui-text);
   font-size: 25px;
   font-weight: 650;
   line-height: 1.4;
@@ -133,7 +132,7 @@ h2 {
 
 .panel-lead {
   margin: 13px 0 20px;
-  color: var(--el-text-color-regular);
+  color: var(--ui-text);
   font-size: 14px;
   line-height: 1.75;
 }
@@ -141,33 +140,33 @@ h2 {
 .next-steps {
   width: 100%;
   padding: 15px 17px;
-  background: var(--el-fill-color-lighter);
+  background: var(--ui-surface);
   border-radius: 9px;
 }
 
 .next-steps strong {
-  color: var(--el-text-color-primary);
+  color: var(--ui-text);
   font-size: 13px;
 }
 
 .next-steps ol {
   margin: 9px 0 0;
   padding-left: 20px;
-  color: var(--el-text-color-regular);
+  color: var(--ui-text);
   font-size: 12px;
   line-height: 1.8;
 }
 
 .return-action {
   width: 100%;
-  height: 44px;
+  height: calc(var(--ui-control-height) + 12px);
   margin-top: 22px;
 }
 
 .close-help {
   width: 100%;
   margin: 20px 0 0;
-  color: var(--el-text-color-secondary);
+  color: var(--ui-text-muted);
   font-size: 12px;
   text-align: center;
 }

@@ -1,4 +1,7 @@
 {
+  "serverLoadError": "Could not load server monitoring data",
+  "cacheLoadError": "Could not load cache monitoring data",
+  "noMetrics": "No monitoring data available",
   "job": {
     "positionalArgumentsMustBeAJsonArrayEG": "Positional arguments must be a JSON array, e.g. [\"test\", 1]",
     "keywordArgumentsMustBeAJsonObjectEG": "Keyword arguments must be a JSON object, e.g. {\"enabled\": true}",
@@ -400,6 +403,9 @@
   "valueJobValue": "{{arg0}} job “{{jobName}}”?",
   "runJobValueOnceNow": "Run job “{{jobName}}” once now?",
   "enabledStatusOfJobValue": "Enabled status of job {{jobName}}",
+  "jobStoreIsRequired": "Job store is required",
+  "maximumConcurrencyMustBeAPositiveInteger": "Maximum concurrency must be a positive integer",
+  "cronTimeZoneIsRequired": "Cron time zone is required",
   "invocationTargetIsRequired": "Invocation target is required",
   "cronExpressionIsRequired": "Cron expression is required",
   "allowedDelayMustBeAPositiveInteger": "Allowed delay must be a positive integer",

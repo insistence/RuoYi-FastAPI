@@ -153,7 +153,6 @@
               <el-tag
                 v-for="item in (scope.row.clientIds || []).slice(0, 2)"
                 :key="item"
-                size="small"
                 effect="plain"
                 >{{ item }}</el-tag
               >
@@ -212,7 +211,7 @@
                 >{{ $t('common:view') }}</el-button
               >
               <el-button
-                class="oauth-button-danger"
+                data-action-tone="danger"
                 type="text"
                 v-if="scope.row.status !== 'revoked'"
                 icon="el-icon-switch-button"

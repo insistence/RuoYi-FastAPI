@@ -1,4 +1,7 @@
 {
+  "serverLoadError": "服务监控数据加载失败",
+  "cacheLoadError": "缓存监控数据加载失败",
+  "noMetrics": "暂无监控数据",
   "logID": "日志编号",
   "executionStatus": "执行状态",
   "failed": "失败",
@@ -451,6 +454,8 @@
   },
   "userUnlocked": "用户“{{name}}”解锁成功",
   "cache": {
+    "clearName": "清空缓存「{{name}}」",
+    "clearKey": "清空缓存键「{{key}}」",
     "nameCleared": "清理缓存名称[{{name}}]成功",
     "keyCleared": "清理缓存键名[{{key}}]成功"
   },

@@ -1,11 +1,22 @@
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, Table, delete, select, true
+from sqlalchemy import ColumnElement, Table, and_, case, delete, func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
 from common.vo import PageModel
 from module_admin.entity.do.log_do import SysLogininfor, SysOperLog
-from module_admin.entity.vo.log_vo import LogininforModel, LoginLogPageQueryModel, OperLogModel, OperLogPageQueryModel
+from module_admin.entity.vo.log_vo import (
+    LoginActivityDay,
+    LoginAnalyticsModel,
+    LoginClientCount,
+    LogininforModel,
+    LoginLogPageQueryModel,
+    OperLogModel,
+    OperLogPageQueryModel,
+    RecentLogin,
+)
 from utils.common_util import SnakeCaseUtil
 from utils.page_util import PageUtil
 from utils.time_util import TimezoneUtil
@@ -106,6 +117,84 @@ class OperationLogDao:
 
 class LoginLogDao:
     """登录日志管理模块数据库操作层。"""
+
+    @staticmethod
+    async def _client_counts(
+        db: AsyncSession, field: InstrumentedAttribute[str | None], period: ColumnElement[bool]
+    ) -> list[LoginClientCount]:
+        """
+        按客户端名称统计前四项，其余类别合并为一项。
+
+        :param db: 数据库会话
+        :param field: 浏览器或操作系统列
+        :param period: 登录时间范围
+        :return: 登录次数分布
+        """
+        limit = 4
+        name = func.nullif(func.trim(field), '').label('client_name')
+        count = func.count()
+        query = (
+            select(name, count).where(period).group_by('client_name').order_by(count.desc(), func.coalesce(name, ''))
+        )
+        rows = (await db.execute(query)).all()
+        items = [LoginClientCount(name=label, value=value) for label, value in rows[:limit]]
+        if len(rows) > limit:
+            items.append(LoginClientCount(name=None, value=sum(value for _, value in rows[limit:]), other=True))
+        return items
+
+    @classmethod
+    async def get_login_analytics(
+        cls, db: AsyncSession, dates: list[date], utc_bounds: list[tuple[datetime, datetime]]
+    ) -> LoginAnalyticsModel:
+        """
+        对完整区间聚合，仅为最近登录列表读取四行展示字段。
+
+        :param db: 数据库会话
+        :param dates: 从早到晚排列的本地日期
+        :param utc_bounds: 各自然日对应的 UTC 半开区间
+        :return: 所选期间的登录活动及客户端分布
+        """
+        log = SysLogininfor
+        period = and_(log.login_time >= utc_bounds[0][0], log.login_time < utc_bounds[-1][1])
+        # 用本地午夜对应的 UTC 边界分桶，夏令时切换时也无需依赖数据库时区表。
+        day_index = case(
+            *((log.login_time < end, i) for i, (_, end) in enumerate(utc_bounds[:-1])),
+            else_=len(dates) - 1,
+        ).label('day_index')
+        counts = await db.execute(
+            select(day_index, log.status, func.count()).where(period).group_by('day_index', log.status)
+        )
+        daily = [LoginActivityDay(date=day) for day in dates]
+        failed = 0
+        for index, status, count in counts:
+            daily[index].total += count
+            if status == '0':
+                daily[index].success += count
+            elif status == '1':
+                failed += count
+
+        all_time_total = (await db.execute(select(func.count()).select_from(log))).scalar_one()
+        account = func.nullif(func.trim(log.user_name), '')
+        active_accounts = (
+            await db.execute(select(func.count(account.distinct())).where(period, log.status == '0'))
+        ).scalar_one()
+        recent = await db.execute(
+            select(log.user_name, log.login_time, log.status)
+            .where(period)
+            .order_by(log.login_time.desc(), log.info_id.desc())
+            .limit(4)
+        )
+        return LoginAnalyticsModel(
+            all_time_total=all_time_total,
+            total=sum(day.total for day in daily),
+            success=sum(day.success for day in daily),
+            failed=failed,
+            active_accounts=active_accounts,
+            daily=daily,
+            browsers=await cls._client_counts(db, log.browser, period),
+            systems=await cls._client_counts(db, log.os, period),
+            recent=[RecentLogin.model_validate(row) for row in recent.mappings()],
+        )
 
     @classmethod
     async def get_login_log_list(

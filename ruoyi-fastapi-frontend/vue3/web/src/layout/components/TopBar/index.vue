@@ -1,9 +1,10 @@
 <template>
   <el-menu
+    ref="menuRef"
     class="topbar-menu"
     :ellipsis="false"
     :default-active="activeMenu"
-    :active-text-color="theme"
+    active-text-color="var(--el-color-primary)"
     mode="horizontal"
   >
     <sidebar-item
@@ -32,19 +33,14 @@
 </template>
 
 <script lang="ts" setup>
+import { useElementSize } from '@vueuse/core'
+import type { MenuInstance } from 'element-plus'
 import SidebarItem from '../Sidebar/SidebarItem.vue'
-import useAppStore from '@/store/modules/app'
-import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
 
 const route = useRoute()
-const appStore = useAppStore()
-const settingsStore = useSettingsStore()
 const permissionStore = usePermissionStore()
 
-const sidebarRouters = computed(() => permissionStore.sidebarRouters)
-const theme = computed(() => settingsStore.theme)
-const device = computed(() => appStore.device)
 const activeMenu = computed(() => {
   const { meta, path } = route
   if (meta.activeMenu) {
@@ -53,72 +49,47 @@ const activeMenu = computed(() => {
   return path
 })
 
-const visibleNumber = ref(5)
+const menuRef = ref<MenuInstance>()
+const { width } = useElementSize(() => menuRef.value?.$el)
+const visibleNumber = computed(() => Math.max(0, Math.floor((width.value - 104) / 126)))
 const topMenus = computed(() => {
   return permissionStore.sidebarRouters.filter((f) => !f.hidden).slice(0, visibleNumber.value)
 })
 const moreRoutes = computed(() => {
   return permissionStore.sidebarRouters.filter((f) => !f.hidden).slice(visibleNumber.value)
 })
-function setVisibleNumber() {
-  const width = document.body.getBoundingClientRect().width / 3
-  visibleNumber.value = Math.max(1, Math.trunc(width / 85))
-}
-
-onMounted(() => {
-  window.addEventListener('resize', setVisibleNumber)
-})
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', setVisibleNumber)
-})
-
-onMounted(() => {
-  setVisibleNumber()
-})
 </script>
 
 <style lang="scss">
-/* menu item */
-.topbar-menu.el-menu--horizontal .el-submenu__title,
-.topbar-menu.el-menu--horizontal .el-menu-item {
-  padding: 0 10px !important;
-}
+.topbar-menu.el-menu--horizontal {
+  --el-menu-horizontal-height: calc(var(--shell-navbar-height) - 1px);
+  background: transparent;
+  --el-menu-item-height: var(--el-menu-horizontal-height);
+  --el-menu-hover-bg-color: var(--el-fill-color-light);
+  border: none;
+  overflow-x: auto;
+  scrollbar-width: none;
 
-.topbar-menu.el-menu--horizontal > .el-menu-item {
-  float: left;
-  height: 50px !important;
-  line-height: 50px !important;
-  color: #303133 !important;
-  padding: 0 5px !important;
-  margin: 0 10px !important;
-}
+  .el-sub-menu__title,
+  .el-menu-item {
+    height: var(--el-menu-horizontal-height);
+    line-height: var(--el-menu-horizontal-height);
+    min-width: 0;
+    padding-inline: 12px;
+    color: var(--el-text-color-regular);
+    gap: 6px;
+  }
 
-.el-sub-menu.is-active .svg-icon,
-.el-menu-item.is-active .svg-icon + span,
-.el-sub-menu.is-active .svg-icon + span,
-.el-sub-menu.is-active .el-sub-menu__title span {
-  color: v-bind(theme);
-}
+  .el-sub-menu.is-active > .el-sub-menu__title,
+  .el-menu-item.is-active {
+    color: var(--el-color-primary);
+    border-bottom: 2px solid currentColor;
+    font-weight: 600;
+  }
 
-/* sub-menu item */
-.topbar-menu.el-menu--horizontal > .el-sub-menu .el-sub-menu__title {
-  float: left;
-  line-height: 50px !important;
-  color: #303133 !important;
-  margin: 0 15px -3px !important;
-}
-
-/* topbar more arrow */
-.topbar-menu .el-sub-menu .el-sub-menu__icon-arrow {
-  position: static;
-  margin-left: 8px;
-  margin-top: 0px;
-  display: block !important;
-}
-
-/* menu__title el-menu-item */
-.topbar-menu.el-menu--horizontal .el-sub-menu__title,
-.topbar-menu.el-menu--horizontal .el-menu-item {
-  height: 60px;
+  .el-sub-menu__icon-arrow {
+    position: static;
+    margin: 0;
+  }
 }
 </style>

@@ -38,7 +38,6 @@
         >
           <el-input
             v-model="form.userName"
-            size="medium"
             autocomplete="username"
             :placeholder="$t('authCenter:login.enterYourUsername')"
             autofocus
@@ -57,7 +56,6 @@
         >
           <el-input
             v-model="form.password"
-            size="medium"
             type="password"
             show-password
             autocomplete="current-password"
@@ -79,7 +77,6 @@
           <div class="captcha-row">
             <el-input
               v-model="form.code"
-              size="medium"
               autocomplete="off"
               :placeholder="$t('authCenter:login.enterTheCharactersInTheImage')"
             />
@@ -109,7 +106,6 @@
         <el-button
           class="primary-action"
           type="primary"
-          size="medium"
           native-type="submit"
           :loading="submitting"
         >
@@ -269,7 +265,7 @@ initialize()
 
 .panel-kicker {
   margin: 0 0 8px;
-  color: var(--oauth-color-primary);
+  color: var(--ui-accent);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -277,7 +273,7 @@ initialize()
 
 h2 {
   margin: 0;
-  color: var(--oauth-text-color-primary);
+  color: var(--ui-text);
   font-size: 25px;
   font-weight: 650;
   line-height: 1.4;
@@ -285,13 +281,13 @@ h2 {
 
 .panel-lead {
   margin: 12px 0 24px;
-  color: var(--oauth-text-color-regular);
+  color: var(--ui-text);
   font-size: 13px;
   line-height: 1.7;
 }
 
 .panel-lead strong {
-  color: var(--oauth-text-color-primary);
+  color: var(--ui-text);
 }
 
 .el-alert {
@@ -306,13 +302,13 @@ h2 {
 }
 
 .captcha-image {
-  height: 40px;
+  height: var(--ui-field-height);
   padding: 0;
   overflow: hidden;
-  color: var(--oauth-text-color-regular);
-  background: var(--oauth-fill-color-light);
-  border: 1px solid var(--oauth-border-color);
-  border-radius: var(--oauth-border-radius-base);
+  color: var(--ui-text);
+  background: var(--ui-control-hover);
+  border: 1px solid var(--ui-control-border);
+  border-radius: var(--ui-radius-control);
 }
 
 .captcha-image img {
@@ -330,20 +326,20 @@ h2 {
 }
 
 .preference-row small {
-  color: var(--oauth-text-color-secondary);
+  color: var(--ui-text-muted);
   font-size: 11px;
 }
 
 .primary-action {
   width: 100%;
-  height: 44px;
+  height: calc(var(--ui-field-height) + 8px);
   margin-top: 22px;
 }
 
 .cancel-action {
   display: block;
   margin: 14px auto 0;
-  color: var(--oauth-text-color-regular);
+  color: var(--ui-text);
 }
 
 @media (max-width: 440px) {

@@ -27,6 +27,11 @@
       v-else
       ref="subMenu"
       :index="resolvePath(item.path)"
+      :popper-class="
+        $store.state.settings.isDark || $store.state.settings.sideTheme === 'theme-dark'
+          ? 'shell-sidebar-menu-popup shell-dark-menu-popup'
+          : 'shell-sidebar-menu-popup'
+      "
       popper-append-to-body
     >
       <template slot="title">

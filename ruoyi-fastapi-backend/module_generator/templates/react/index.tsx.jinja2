@@ -1,4 +1,4 @@
-{% from 'react/controls.jinja2' import control, display with context %}
+{% from 'react/controls.jinja2' import control, display, validation_trigger with context %}
 {% set dialogWidth = '800px' if table.form_col_num == 2 else '1100px' if table.form_col_num == 3 else '500px' %}
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TableColumnsType } from 'antd';
@@ -226,13 +226,13 @@ export default function {{ BusinessName }}() {
       <Form form={form} className="ruoyi-dialog-form" layout="horizontal" colon={false} labelCol={ { flex: '0 1 160px' } } labelWrap wrapperCol={ { flex: '1 1 0' } }><Row gutter={24}>
 {% for column in columns if column.insert or column.edit %}
 {% if table.tree and column.python_field == treeParentCode %}
-        <Col span={24}><Form.Item name="{{ treeParentCode }}" label={t('{{ i18nText("tree.parent", "上级" ~ functionName) }}')} rules={[{ required: true, message: t('{{ i18nFieldKey(column, "required") }}') }]}><TreeSelect placeholder={ t('{{ i18nText("tree.chooseParent", "请选择上级" ~ functionName) }}') } treeData={[{ {{ treeCode }}: 0, {{ treeName }}: t('{{ i18nText("tree.root", "主目录", "Root") }}'), children: treeOptions }]} fieldNames={ { value: '{{ treeCode }}', label: '{{ treeName }}', children: 'children' } } treeDefaultExpandAll /></Form.Item></Col>
+        <Col span={24}><Form.Item name="{{ treeParentCode }}" label={t('{{ i18nText("tree.parent", "上级" ~ functionName) }}')} validateTrigger="{{ validation_trigger(column) }}" rules={[{ required: true, message: t('{{ i18nFieldKey(column, "required") }}') }]}><TreeSelect placeholder={ t('{{ i18nText("tree.chooseParent", "请选择上级" ~ functionName) }}') } treeData={[{ {{ treeCode }}: 0, {{ treeName }}: t('{{ i18nText("tree.root", "主目录", "Root") }}'), children: treeOptions }]} fieldNames={ { value: '{{ treeCode }}', label: '{{ treeName }}', children: 'children' } } treeDefaultExpandAll /></Form.Item></Col>
 {% elif not column.pk %}
-        {(editing ? {{ column.edit | lower }} : {{ column.insert | lower }}) && <Col xs={24} md={ {{  colSpan  }} }><Form.Item name="{{ column.python_field }}" label={ t('{{ i18nFieldKey(column) }}') } rules={[{ required: {{ column.required | lower }}, message: t('{{ i18nFieldKey(column, "required") }}') }]}>
+        {(editing ? {{ column.edit | lower }} : {{ column.insert | lower }}) && <Col xs={24} md={ {{  colSpan  }} }><Form.Item name="{{ column.python_field }}" label={ t('{{ i18nFieldKey(column) }}') } validateTrigger="{{ validation_trigger(column) }}" rules={[{ required: {{ column.required | lower }}, message: t('{{ i18nFieldKey(column, "required") }}') }]}>
           {{ control(column) | trim }}
         </Form.Item></Col>}
 {% elif column.insert and not column.increment %}
-        {!editing && <Col xs={24} md={ {{  colSpan  }} }><Form.Item name="{{ column.python_field }}" label={ t('{{ i18nFieldKey(column) }}') } rules={[{ required: true, message: t('{{ i18nFieldKey(column, "required") }}') }]}>{{ control(column) | trim }}</Form.Item></Col>}
+        {!editing && <Col xs={24} md={ {{  colSpan  }} }><Form.Item name="{{ column.python_field }}" label={ t('{{ i18nFieldKey(column) }}') } validateTrigger="{{ validation_trigger(column) }}" rules={[{ required: true, message: t('{{ i18nFieldKey(column, "required") }}') }]}>{{ control(column) | trim }}</Form.Item></Col>}
 {% endif %}
 {% endfor %}
       </Row>
@@ -243,7 +243,7 @@ export default function {{ BusinessName }}() {
         {fields.map(field => <div key={field.key} className="sub-table-row"><Row gutter={16}>
           <Form.Item name={[field.name, '{{ subTable.pk_column.python_field }}']} hidden><Input /></Form.Item>
 {% for column in subTable.columns if not column.pk and column.column_name != subTableFkName %}
-          <Col xs={24} md={12}><Form.Item name={[field.name, '{{ column.python_field }}']} label={ t('{{ i18nFieldKey(column) }}') } rules={[{ required: {{ column.required | lower }}, message: t('{{ i18nFieldKey(column, "required") }}') }]}>{{ control(column) | trim }}</Form.Item></Col>
+          <Col xs={24} md={12}><Form.Item name={[field.name, '{{ column.python_field }}']} label={ t('{{ i18nFieldKey(column) }}') } validateTrigger="{{ validation_trigger(column) }}" rules={[{ required: {{ column.required | lower }}, message: t('{{ i18nFieldKey(column, "required") }}') }]}>{{ control(column) | trim }}</Form.Item></Col>
 {% endfor %}
         </Row><Button danger onClick={() => remove(field.name)}>{t('{{ i18nText("actions.removeChild", "删除此行", "Delete this row") }}')}</Button></div>)}
       </>}</Form.List>

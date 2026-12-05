@@ -5,7 +5,6 @@ import type {
   PluginOperationLogPageQuery,
   PluginOperationLogRetentionResult,
 } from '@/types/api/system/plugin.types'
-import { useLocalizedFormErrors } from '@/i18n/form'
 import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import './style.css'
@@ -92,7 +91,6 @@ export default function PluginOperationLogDrawer({
     [retention, setRetention] = useState<PluginOperationLogRetentionResult>(),
     [retaining, setRetaining] = useState(false),
     [exporting, setExporting] = useState(false)
-  useLocalizedFormErrors(form)
   const [showSearch, setShowSearch] = useState(true)
   useEffect(() => {
     if (!open) return
@@ -129,7 +127,6 @@ export default function PluginOperationLogDrawer({
       minWidth: number
     ) => (
       <Table
-        size="small"
         bordered
         pagination={false}
         rowKey={(_, index) => index ?? 0}
@@ -346,7 +343,6 @@ export default function PluginOperationLogDrawer({
               />
             </div>
             <Table
-              size="small"
               bordered
               rowKey="operationId"
               loading={loading}

@@ -14,7 +14,7 @@
     />
     <el-row
       :gutter="10"
-      class="mb8"
+      class="mb8 management-actions"
     >
       <el-col :span="1.5">
         <el-button
@@ -83,21 +83,25 @@
       >
         <template #default="scope">
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('system:edit')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('system:edit')"
               link
-              type="primary"
+              type="success"
               icon="Edit"
               @click="handleEdit(scope.row as FileRetentionPolicy)"
             />
           </el-tooltip>
           <el-tooltip
+            :trigger-keys="[]"
             :content="$t('system:delete')"
             placement="top"
           >
             <el-button
+              :aria-label="$t('system:delete')"
               link
               type="danger"
               icon="Delete"

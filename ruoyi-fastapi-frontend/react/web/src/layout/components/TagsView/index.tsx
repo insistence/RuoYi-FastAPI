@@ -11,7 +11,7 @@ import { Dropdown } from 'antd'
 import {
   LeftOutlined,
   RightOutlined,
-  DownOutlined,
+  AppstoreOutlined,
   CloseOutlined,
   CloseCircleOutlined,
   ReloadOutlined,
@@ -33,7 +33,7 @@ export default function TagsView() {
   const tags = useTagsViewStore()
   const settings = useSettingsStore()
   const scrollRef = useRef<HTMLDivElement>(null)
-  const [arrows, setArrows] = useState({ left: false, right: false })
+  const [scrollbar, setScrollbar] = useState({ left: 0, max: 0, thumbWidth: 0 })
   const [fullscreen, setFullscreen] = useState(false)
   const tagTitle = (item: VisitedView) =>
     item.customTitle ?? (resolveRouteTitle(findRoute(item.key, permission.routes)) || item.key)
@@ -47,11 +47,15 @@ export default function TagsView() {
   const current = tags.visitedViews.find((tag) => tag.key === pathname)
   const measure = useCallback(() => {
     const el = scrollRef.current
-    if (el)
-      setArrows({
-        left: el.scrollLeft > 1,
-        right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
-      })
+    if (!el) return
+    const max = el.scrollWidth - el.clientWidth
+    const trackWidth = Math.max(0, el.clientWidth - 4)
+    setScrollbar({
+      left: el.scrollLeft,
+      max,
+      thumbWidth:
+        max > 0 ? Math.min(trackWidth, Math.max(20, trackWidth ** 2 / el.scrollWidth)) : 0,
+    })
   }, [])
 
   useLayoutEffect(() => {
@@ -179,55 +183,75 @@ export default function TagsView() {
       <button
         className="tags-nav-btn tags-nav-left"
         aria-label={t('layout:scrollToTheStart')}
-        disabled={!arrows.left}
+        disabled={scrollbar.left <= 1}
         onClick={() => scroll(false)}
       >
         <LeftOutlined />
       </button>
-      <div
-        className="tags-scroll"
-        ref={scrollRef}
-        onScroll={measure}
-      >
-        {tags.visitedViews.map((item) => (
-          <Dropdown
-            key={item.key}
-            trigger={['contextMenu']}
-            menu={menu(item, true)}
-          >
-            <div
-              className={`tags-item${item.key === pathname ? ' active' : ''}${settings.tagsIcon && item.icon ? ' has-icon' : ''}`}
-              onAuxClick={(event) => {
-                if (event.button === 1) {
-                  event.preventDefault()
-                  if (item.closable) close(item.key)
-                }
-              }}
+      <div className="tags-scroll-pane">
+        <div
+          id="layout-page-tabs"
+          className="tags-scroll"
+          ref={scrollRef}
+          onScroll={measure}
+        >
+          {tags.visitedViews.map((item) => (
+            <Dropdown
+              key={item.key}
+              trigger={['contextMenu']}
+              menu={menu(item, true)}
             >
-              <Link
-                to={item.fullPath}
-                aria-current={item.key === pathname ? 'page' : undefined}
+              <div
+                className={`tags-item${item.key === pathname ? ' active' : ''}${settings.tagsIcon && item.icon ? ' has-icon' : ''}`}
+                onAuxClick={(event) => {
+                  if (event.button === 1) {
+                    event.preventDefault()
+                    if (item.closable) close(item.key)
+                  }
+                }}
               >
-                {settings.tagsIcon && item.icon && <SvgIcon iconClass={item.icon} />}
-                {tagTitle(item)}
-              </Link>
-              {item.closable && (
-                <button
-                  className="tags-close"
-                  aria-label={t('layout:closeValue', { label: tagTitle(item) })}
-                  onClick={() => close(item.key)}
+                <Link
+                  to={item.fullPath}
+                  aria-current={item.key === pathname ? 'page' : undefined}
                 >
-                  <CloseOutlined />
-                </button>
-              )}
-            </div>
-          </Dropdown>
-        ))}
+                  {settings.tagsIcon && item.icon && <SvgIcon iconClass={item.icon} />}
+                  {tagTitle(item)}
+                </Link>
+                {item.closable && (
+                  <button
+                    className="tags-close"
+                    aria-label={t('layout:closeValue', { label: tagTitle(item) })}
+                    onClick={() => close(item.key)}
+                  >
+                    <CloseOutlined />
+                  </button>
+                )}
+              </div>
+            </Dropdown>
+          ))}
+        </div>
+        {scrollbar.max > 0 && (
+          <input
+            type="range"
+            className="tags-scrollbar"
+            aria-label={t('layout:pageTabs')}
+            aria-controls="layout-page-tabs"
+            min={0}
+            max={scrollbar.max}
+            value={Math.round(scrollbar.left)}
+            style={{ '--tags-thumb-width': `${scrollbar.thumbWidth}px` }}
+            onChange={(event) => {
+              if (scrollRef.current)
+                scrollRef.current.scrollLeft = event.currentTarget.valueAsNumber
+              measure()
+            }}
+          />
+        )}
       </div>
       <button
         className="tags-nav-btn tags-nav-right"
         aria-label={t('layout:scrollToTheEnd')}
-        disabled={!arrows.right}
+        disabled={scrollbar.left >= scrollbar.max - 1}
         onClick={() => scroll(true)}
       >
         <RightOutlined />
@@ -241,16 +265,17 @@ export default function TagsView() {
           className="tags-nav-btn tags-actions"
           aria-label={t('layout:tabActions')}
         >
-          <DownOutlined />
+          <AppstoreOutlined />
         </button>
       </Dropdown>
       <button
         className="tags-nav-btn tags-refresh"
+        aria-label={t('layout:tags.refreshPage')}
+        title={t('layout:tags.refreshPage')}
         disabled={!current}
         onClick={() => action('refresh')}
       >
         <ReloadOutlined />
-        {t('layout:tags.refresh')}
       </button>
     </nav>
   )

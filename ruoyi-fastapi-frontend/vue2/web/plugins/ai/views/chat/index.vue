@@ -1,9 +1,9 @@
 <template>
   <div class="app-container chat-container">
-    <el-container style="height: 100%">
+    <el-container class="chat-layout">
       <!-- 侧边栏：会话历史 -->
       <el-aside
-        width="260px"
+        width="auto"
         class="session-sidebar"
       >
         <div class="sidebar-header">
@@ -23,24 +23,30 @@
             v-for="session in sessionList"
             :key="session.sessionId"
             :class="['session-item', currentSessionId === session.sessionId ? 'active' : '']"
-            @click="loadSession(session.sessionId)"
           >
-            <div class="session-icon">
-              <i class="el-icon-chat-dot-round"></i>
-            </div>
-            <div class="session-info">
-              <div class="session-title">
-                {{ session.sessionTitle || t('plugin.ai:expression.newConversation') }}
-              </div>
-              <div class="session-time">
-                {{ parseTime(session.createdAt) }}
-              </div>
-            </div>
+            <button
+              type="button"
+              class="session-open"
+              :aria-current="currentSessionId === session.sessionId ? 'true' : undefined"
+              @click="loadSession(session.sessionId)"
+            >
+              <span class="session-icon">
+                <svg-icon icon-class="message" />
+              </span>
+              <span class="session-info">
+                <span class="session-title">
+                  {{ session.sessionTitle || t('plugin.ai:expression.newConversation') }}
+                </span>
+                <span class="session-time">
+                  {{ parseTime(session.createdAt) }}
+                </span>
+              </span>
+            </button>
             <el-button
               class="delete-btn"
               type="text"
               icon="el-icon-delete"
-              style="color: #f56c6c"
+              :aria-label="t('plugin.ai:delete')"
               @click.stop="handleDeleteSession(session.sessionId)"
             ></el-button>
           </div>
@@ -67,15 +73,14 @@
               <el-button
                 icon="el-icon-setting"
                 circle
-                style="margin-right: 10px"
+                :aria-label="t('plugin.ai:messages.globalSettings')"
                 @click="openConfigDialog"
               ></el-button>
             </el-tooltip>
             <el-select
               v-model="currentModelId"
               :placeholder="t('plugin.ai:messages.chooseAModel')"
-              size="large"
-              style="width: 210px"
+              class="model-picker"
             >
               <el-option
                 v-for="item in modelOptions"
@@ -102,10 +107,7 @@
               class="welcome-screen"
             >
               <div class="welcome-icon">
-                <i
-                  class="el-icon-service"
-                  style="font-size: 60px"
-                ></i>
+                <svg-icon icon-class="ai-assistant" />
               </div>
               <h2>{{ t('plugin.ai:messages.helloIAmYourAIAssistant') }}</h2>
               <p>{{ t('plugin.ai:messages.enterAQuestionBelowToStartAConversation') }}</p>
@@ -118,10 +120,12 @@
             >
               <div class="message-avatar">
                 <el-avatar
-                  :icon="msg.role === 'user' ? 'el-icon-user-solid' : 'el-icon-service'"
+                  class="el-avatar--icon"
                   :size="40"
                   :class="msg.role === 'user' ? 'avatar-user' : 'avatar-ai'"
-                ></el-avatar>
+                >
+                  <svg-icon :icon-class="msg.role === 'user' ? 'user' : 'ai-assistant'" />
+                </el-avatar>
               </div>
               <div class="message-content-wrapper">
                 <div class="message-sender">
@@ -158,7 +162,7 @@
                     :content="msg.content ?? undefined"
                     :reasoning-content="msg.reasoningContent ?? undefined"
                     :loading="loading && index === messageList.length - 1"
-                    :is-dark="isDark"
+                    :is-dark="$store.state.settings.isDark"
                   />
                 </div>
                 <div class="message-footer">
@@ -170,7 +174,6 @@
                       <el-button
                         type="text"
                         icon="el-icon-document-copy"
-                        size="small"
                         style="color: #606266"
                         @click="copyText(msg.content)"
                       ></el-button>
@@ -231,7 +234,6 @@
                     class="model-info"
                   >
                     <el-tag
-                      size="small"
                       type="info"
                       effect="plain"
                       v-if="currentSessionAgentData && currentSessionAgentData.model"
@@ -240,7 +242,6 @@
                       {{ currentSessionAgentData.model.id }}
                     </el-tag>
                     <el-tag
-                      size="small"
                       type="info"
                       effect="plain"
                       v-else-if="currentModelInfo"
@@ -303,7 +304,6 @@
                 <el-button
                   v-if="currentModelInfo && currentModelInfo.supportReasoning === 'Y'"
                   class="toggle-chip"
-                  size="mini"
                   icon="deepthink"
                   :type="chatConfig.isReasoning ? 'primary' : ''"
                   :plain="!chatConfig.isReasoning"
@@ -333,7 +333,7 @@
       :title="t('plugin.ai:messages.globalUserSettings')"
       width="700px"
       append-to-body
-      class="chat-config-dialog"
+      custom-class="chat-config-dialog"
     >
       <el-form
         :model="editingUserConfig"
@@ -535,7 +535,6 @@ export default defineComponent({
         createTime: undefined,
         updateTime: undefined,
       } as ChatConfig,
-      isDark: false, // Default to light
     }
   },
   computed: {
@@ -940,33 +939,52 @@ export default defineComponent({
 })
 </script>
 
+<style src="../mobile-dialog.css"></style>
+
 <style scoped lang="scss">
 .chat-container {
-  height: calc(100vh - 84px);
-  padding: 0;
-  background-color: #f0f2f5;
+  container-type: inline-size;
+  height: calc(100dvh - var(--shell-header-offset, 84px));
+  min-height: 430px;
+  padding: var(--workspace-inset, 12px);
   overflow: hidden;
 }
 
+.chat-layout {
+  height: 100%;
+  gap: 12px;
+}
+
+.session-sidebar,
+.chat-main {
+  border: 1px solid var(--ui-glass-edge);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-glass-sheen) var(--ui-surface);
+  box-shadow: var(--ui-glass-shadow);
+  -webkit-backdrop-filter: var(--ui-glass-filter);
+  backdrop-filter: var(--ui-glass-filter);
+}
+
 .session-sidebar {
-  border-right: 1px solid #dcdfe6;
-  background-color: #ffffff;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: var(--ui-text);
+  flex: 0 0 clamp(205px, 20%, 260px);
+  background-color: var(--ui-chrome);
   display: flex;
   flex-direction: column;
-  box-shadow: 2px 0 5px rgba(0, 0, 0, 0.02);
-  z-index: 10;
-  margin-bottom: 0;
   overflow: hidden;
 
   .sidebar-header {
-    padding: 20px;
-    border-bottom: 1px solid #dcdfe6;
+    padding: 14px;
+    border-bottom: 1px solid var(--ui-divider);
 
     .new-chat-btn {
       width: 100%;
       border-radius: 8px;
-      height: 40px;
-      font-size: 14px;
+      height: calc(var(--ui-field-height) + 4px);
+      font-size: var(--ui-component-font-size);
     }
   }
 
@@ -979,42 +997,56 @@ export default defineComponent({
       width: 4px;
     }
     &::-webkit-scrollbar-thumb {
-      background: #dcdfe6;
+      background: var(--ui-control-border);
       border-radius: 2px;
     }
 
     .session-item {
       display: flex;
       align-items: center;
-      padding: 12px;
-      margin-bottom: 8px;
+      padding-right: 4px;
+      margin-bottom: 4px;
       background-color: transparent;
       border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.2s;
       position: relative;
       border: 1px solid transparent;
 
       &:hover {
-        background-color: #f5f7fa;
+        background-color: var(--ui-control-hover);
       }
 
       &.active {
-        background-color: #ecf5ff;
-        border-color: #c6e2ff;
-
-        .session-icon {
-          color: #409eff;
-        }
-
+        background-color: var(--ui-accent-soft);
+        border-color: var(--ui-accent-border);
+        .session-icon,
         .session-title {
-          color: #409eff;
+          color: var(--ui-accent-ink);
         }
+      }
+
+      .session-open {
+        display: flex;
+        align-items: center;
+        flex: 1;
+        min-width: 0;
+        padding: 11px 6px 11px 10px;
+        border: 0;
+        border-radius: inherit;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: start;
+        cursor: pointer;
+      }
+
+      .session-open:focus-visible {
+        outline: 2px solid var(--ui-focus-ring);
+        outline-offset: -2px;
       }
 
       .session-icon {
         margin-right: 10px;
-        color: #909399;
+        color: var(--ui-text-muted);
         display: flex;
         align-items: center;
       }
@@ -1024,8 +1056,9 @@ export default defineComponent({
         overflow: hidden;
 
         .session-title {
+          display: block;
           font-size: 14px;
-          color: #303133;
+          color: var(--ui-text);
           margin-bottom: 4px;
           overflow: hidden;
           text-overflow: ellipsis;
@@ -1033,8 +1066,9 @@ export default defineComponent({
         }
 
         .session-time {
+          display: block;
           font-size: 12px;
-          color: #909399;
+          color: var(--ui-text-muted);
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
@@ -1047,14 +1081,15 @@ export default defineComponent({
         padding: 4px;
       }
 
-      &:hover .delete-btn {
+      &:hover .delete-btn,
+      &:focus-within .delete-btn {
         opacity: 1;
       }
     }
 
     .empty-session {
       text-align: center;
-      color: #909399;
+      color: var(--ui-text-muted);
       font-size: 13px;
       margin-top: 40px;
     }
@@ -1064,31 +1099,44 @@ export default defineComponent({
 .chat-main {
   padding: 0;
   height: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  background-color: #f0f2f5;
   position: relative;
   overflow: hidden;
 
   .chat-header {
-    height: 60px;
-    background-color: #ffffff;
-    border-bottom: 1px solid #dcdfe6;
+    flex: none;
+    min-height: 68px;
+    gap: 12px;
+    background-color: var(--ui-chrome);
+    border-bottom: 1px solid var(--ui-divider);
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 0 20px;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+
+    .header-right {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .model-picker {
+      width: clamp(120px, 18vw, 210px);
+    }
 
     .header-title {
       font-size: 16px;
       font-weight: 600;
-      color: #303133;
+      color: var(--ui-text);
     }
   }
 
   .chat-history {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
     padding: 20px;
 
@@ -1109,23 +1157,31 @@ export default defineComponent({
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      color: #909399;
-      opacity: 0.8;
+      color: var(--ui-text-muted);
+      text-align: center;
 
       .welcome-icon {
-        border-radius: 50%;
-        padding: 20px;
-        margin-bottom: 5px;
-        color: #409eff;
+        display: grid;
+        place-items: center;
+        width: 72px;
+        height: 72px;
+        border: 1px solid var(--ui-glass-edge);
+        border-radius: 22px;
+        background: var(--ui-glass-sheen) var(--ui-surface-raised);
+        box-shadow: var(--ui-glass-shadow);
+        color: var(--ui-accent-ink);
       }
 
       h2 {
-        margin-bottom: 10px;
-        font-weight: 500;
+        margin: 16px 0 6px;
+        color: var(--ui-text);
+        font-size: clamp(18px, 2vw, 23px);
+        font-weight: 600;
       }
 
       p {
-        margin-top: 0;
+        margin: 0;
+        line-height: 1.6;
       }
     }
 
@@ -1142,11 +1198,13 @@ export default defineComponent({
         margin-top: 2px;
 
         .avatar-user {
-          background-color: #409eff;
+          background-color: var(--ui-accent);
+          color: var(--ui-on-accent);
         }
 
         .avatar-ai {
-          background-color: #67c23a;
+          background-color: var(--ui-success);
+          color: var(--ui-on-status);
         }
       }
 
@@ -1158,7 +1216,7 @@ export default defineComponent({
 
         .message-sender {
           font-size: 12px;
-          color: #909399;
+          color: var(--ui-text-muted);
           margin-bottom: 4px;
           display: flex;
           align-items: center;
@@ -1167,7 +1225,6 @@ export default defineComponent({
 
         .message-time {
           font-size: 11px;
-          opacity: 0.8;
         }
 
         .message-bubble {
@@ -1177,7 +1234,6 @@ export default defineComponent({
           line-height: 1.6;
           max-width: 100%;
           min-width: 60px;
-          background-color: #fff;
         }
 
         .message-footer {
@@ -1189,7 +1245,7 @@ export default defineComponent({
 
           .message-metrics {
             font-size: 12px;
-            color: #909399;
+            color: var(--ui-text-muted);
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
@@ -1223,14 +1279,39 @@ export default defineComponent({
             flex-direction: row-reverse;
           }
 
-          .message-footer {
-            flex-direction: row-reverse;
+          .message-bubble {
+            background-color: var(--ui-accent);
+            color: var(--ui-on-accent);
+            border-top-right-radius: 2px;
+
+            .user-text {
+              white-space: pre-wrap;
+              word-break: break-word;
+            }
+
+            .user-images {
+              display: flex;
+              flex-wrap: wrap;
+              gap: 8px;
+              margin-bottom: 8px;
+              justify-content: flex-end;
+
+              .user-image-item {
+                width: 100px;
+                height: 100px;
+                border-radius: 4px;
+                cursor: pointer;
+                background-color: var(--ui-control-bg);
+              }
+            }
           }
 
-          .message-bubble {
-            background-color: #409eff;
-            color: #fff;
-            border-top-right-radius: 2px;
+          .message-footer {
+            justify-content: flex-end;
+
+            .footer-actions {
+              flex-direction: row-reverse;
+            }
           }
         }
       }
@@ -1238,114 +1319,166 @@ export default defineComponent({
       &.message-ai {
         padding-right: 52px;
 
-        .message-bubble {
-          background-color: #ffffff;
-          color: #303133;
-          border-top-left-radius: 2px;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        .message-content-wrapper {
+          align-items: stretch;
+
+          .message-bubble {
+            background-color: var(--ui-surface-raised);
+            color: var(--ui-text);
+            border: 1px solid var(--ui-glass-edge);
+            border-top-left-radius: 2px;
+          }
         }
       }
     }
   }
-}
 
-.chat-input-area {
-  background-color: #ffffff;
-  border-top: 1px solid #dcdfe6;
-  padding: 20px;
+  .chat-input-area {
+    padding: 0 clamp(12px, 2vw, 26px) 16px;
 
-  .input-wrapper {
-    max-width: 900px;
-    margin: 0 auto;
-    position: relative;
-    border: 1px solid #dcdfe6;
-    border-radius: 12px;
-    padding: 10px;
-    transition: border-color 0.2s;
+    .input-wrapper {
+      max-width: 900px;
+      margin: 0 auto;
+      border: 1px solid var(--ui-glass-edge);
+      border-radius: var(--ui-radius-panel);
+      padding: 12px;
+      background: var(--ui-glass-sheen) var(--ui-surface-raised);
+      box-shadow: var(--ui-glass-shadow);
 
-    &:focus-within {
-      border-color: #409eff;
-      box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.2);
-    }
-
-    ::v-deep .el-textarea__inner {
-      border: none;
-      box-shadow: none;
-      padding: 0;
-      resize: none;
-      background: transparent;
-
-      &:focus {
-        box-shadow: none;
+      &:focus-within {
+        outline: 2px solid var(--ui-focus-ring);
+        outline-offset: -1px;
       }
-    }
 
-    .selected-images {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed #dcdfe6;
-
-      .selected-image-item {
-        width: 60px;
-        height: 60px;
-        border-radius: 4px;
-        border: 1px solid #dcdfe6;
-      }
-    }
-
-    .input-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid #dcdfe6;
-
-      .left-actions {
+      .selected-images {
         display: flex;
-        gap: 6px;
-        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
 
-        .toggle-chip {
-          border-radius: 999px;
-          margin-left: 0;
+        .selected-image-item {
+          width: 60px;
+          height: 60px;
+          border-radius: 4px;
+          cursor: pointer;
+          border: 1px solid var(--ui-divider);
+          background-color: var(--ui-control-bg);
+        }
+      }
+
+      :deep(.el-textarea__inner) {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+        resize: none;
+        max-height: 200px;
+        background-color: transparent;
+        color: var(--ui-text);
+
+        &:focus {
+          box-shadow: none;
+        }
+      }
+
+      .input-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--ui-divider);
+
+        .left-actions {
+          display: flex;
+          align-items: center;
+
+          .toggle-chip {
+            border-radius: 999px;
+            margin-left: 0;
+          }
         }
       }
     }
   }
 }
 
-.chat-config-dialog {
-  ::v-deep .el-dialog__body {
-    padding-top: 10px;
-    padding-bottom: 10px;
+@container (max-width: 680px) {
+  .chat-layout {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .session-sidebar {
+    width: 100% !important;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: stretch;
+
+    .sidebar-header {
+      display: grid;
+      align-content: center;
+      padding: 6px 8px;
+      border: 0;
+      border-inline-end: 1px solid var(--ui-divider);
+
+      .new-chat-btn {
+        height: calc(var(--ui-field-height) - 2px);
+        padding-inline: var(--ui-action-padding-x);
+      }
+    }
+
+    .session-list {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      padding: 4px 6px;
+      overflow: auto hidden;
+
+      .session-item {
+        flex: 0 0 auto;
+        max-width: 180px;
+        margin: 0;
+
+        .session-open {
+          padding-block: 5px;
+        }
+        .session-icon {
+          display: none;
+        }
+        .session-info .session-title {
+          margin: 0;
+        }
+      }
+
+      .empty-session {
+        margin: 0 auto;
+      }
+    }
+  }
+
+  .chat-main {
+    min-height: 0;
+    .chat-header {
+      min-height: 54px;
+      padding-inline: 12px;
+    }
+    .chat-history {
+      padding: 14px 10px;
+      .message-row.message-ai,
+      .message-row.message-user {
+        padding-inline: 0;
+      }
+    }
+    .chat-input-area {
+      padding: 0 8px 8px;
+    }
   }
 }
 
-.chat-image-input {
-  display: none;
-}
-
-.user-images {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
-
-  .user-image-item {
-    width: 100px;
-    height: 100px;
-    border-radius: 8px;
-    cursor: pointer;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+@media (hover: none) {
+  .session-sidebar .session-list .session-item .delete-btn {
+    opacity: 1;
   }
-}
-
-.user-text {
-  white-space: pre-wrap;
-  word-break: break-word;
 }
 </style>

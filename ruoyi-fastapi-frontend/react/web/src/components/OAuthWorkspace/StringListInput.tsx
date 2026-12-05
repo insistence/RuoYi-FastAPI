@@ -6,11 +6,13 @@ import './style.css'
 export default function StringListInput({
   value = [],
   onChange,
+  onBlur,
   placeholder = '',
   addText = t('components:oauthWorkspace.addItem'),
 }: {
   value?: string[]
   onChange?: (value: string[]) => void
+  onBlur?: () => void
   placeholder?: string
   addText?: string
 }) {
@@ -32,6 +34,7 @@ export default function StringListInput({
           <Input
             value={item}
             placeholder={placeholder}
+            onBlur={onBlur}
             onChange={(event) => update(index, event.target.value)}
             onPressEnter={(event) => {
               event.preventDefault()

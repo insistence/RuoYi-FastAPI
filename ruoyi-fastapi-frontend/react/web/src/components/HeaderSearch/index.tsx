@@ -4,7 +4,7 @@ import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Empty, Input, Modal } from 'antd'
-import { SearchOutlined, EnterOutlined } from '@ant-design/icons'
+import { EnterOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import usePermissionStore from '@/store/modules/permission'
 import { routeLocation } from '@/utils/router'
@@ -21,6 +21,29 @@ export default function HeaderSearch() {
     [active, setActive] = useState(0)
   const input = useRef<InputRef>(null),
     results = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const shortcutLabel = /Mac|iPad|iPhone/i.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
+  function openSearch() {
+    setQuery('')
+    setActive(0)
+    setOpen(true)
+  }
+  useEffect(() => {
+    function handleShortcut(event: KeyboardEvent) {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        !(event.ctrlKey || event.metaKey) ||
+        event.key.toLowerCase() !== 'k' ||
+        !trigger.current?.getClientRects().length
+      )
+        return
+      event.preventDefault()
+      if (!open) openSearch()
+    }
+    window.addEventListener('keydown', handleShortcut)
+    return () => window.removeEventListener('keydown', handleShortcut)
+  }, [open])
   const options = routes
     .filter(
       (route) =>
@@ -57,16 +80,17 @@ export default function HeaderSearch() {
   return (
     <>
       <Button
+        ref={trigger}
         type="text"
         className="header-search"
-        icon={<SearchOutlined />}
+        icon={<SvgIcon iconClass="search" />}
         aria-label={t('layout:searchMenus')}
-        onClick={() => {
-          setQuery('')
-          setActive(0)
-          setOpen(true)
-        }}
-      />
+        aria-keyshortcuts="Control+K Meta+K"
+        onClick={openSearch}
+      >
+        <span className="header-search-label">{t('layout:searchMenus')}</span>
+        <kbd aria-hidden="true">{shortcutLabel}</kbd>
+      </Button>
       <Modal
         title={t('layout:searchMenus')}
         open={open}
@@ -78,9 +102,8 @@ export default function HeaderSearch() {
       >
         <Input
           ref={input}
-          prefix={<SearchOutlined />}
+          prefix={<SvgIcon iconClass="search" />}
           allowClear
-          size="large"
           placeholder={t('layout:searchByMenuNameOrPath')}
           aria-label={t('layout:menuNameOrPath')}
           value={query}

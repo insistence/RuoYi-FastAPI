@@ -17,7 +17,6 @@
         :validate-on-rule-change="false"
         ref="queryForm"
         :model="queryParams"
-        size="small"
         :inline="true"
         label-width="68px"
       >
@@ -77,13 +76,11 @@
           <el-button
             type="primary"
             icon="el-icon-search"
-            size="mini"
             @click="handleQuery"
             >{{ $t('common:search') }}</el-button
           >
           <el-button
             icon="el-icon-refresh"
-            size="mini"
             @click="resetQuery"
             >{{ $t('common:reset') }}</el-button
           >
@@ -97,7 +94,6 @@
           <el-button
             type="primary"
             plain
-            size="mini"
             icon="el-icon-refresh"
             :loading="scanning"
             @click="handleScan"
@@ -109,7 +105,6 @@
           <el-button
             type="success"
             plain
-            size="mini"
             icon="el-icon-check"
             :disabled="!ids.length"
             @click="handleRead"
@@ -225,6 +220,7 @@
             >
               <el-button
                 type="text"
+                data-action-tone="success"
                 icon="el-icon-time"
                 @click="handleExtend(scope.row)"
                 v-hasPermi="['system:file:edit']"
@@ -242,7 +238,7 @@
               <span>
                 <el-button
                   type="text"
-                  class="danger-action"
+                  data-action-tone="danger"
                   icon="el-icon-delete"
                   :disabled="!scope.row.canDispose"
                   @click="handleDispose(scope.row)"
@@ -519,9 +515,5 @@ export default defineComponent({
 <style scoped>
 .drawer-content {
   padding: 0 20px 20px;
-}
-
-.danger-action {
-  color: #f56c6c;
 }
 </style>

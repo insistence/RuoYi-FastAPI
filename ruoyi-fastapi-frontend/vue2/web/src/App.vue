@@ -1,7 +1,6 @@
 <template>
   <div id="app">
     <a-config-provider :locale="componentLocale.ant"><router-view /></a-config-provider>
-    <theme-picker />
   </div>
 </template>
 
@@ -12,11 +11,15 @@ import { localeState, resolveRouteTitle } from '@/i18n/adapter'
 import { ConfigProvider as AConfigProvider } from 'ant-design-vue'
 
 import { refreshDeviceTimezone } from '@/utils/time'
-import ThemePicker from '@/components/ThemePicker/index.vue'
+import { applyGlassAccent } from '@/utils/glassTheme'
+import store from '@/store'
 
 export default defineComponent({
   name: 'App',
   computed: {
+    appearance() {
+      return { dark: store.state.settings.isDark, seed: store.state.settings.theme }
+    },
     pageTitle() {
       return resolveRouteTitle(this.$route)
     },
@@ -25,6 +28,13 @@ export default defineComponent({
     },
   },
   watch: {
+    appearance: {
+      immediate: true,
+      handler({ dark, seed }: { dark: boolean; seed: string }) {
+        document.documentElement.classList.toggle('dark', dark)
+        applyGlassAccent(seed, dark)
+      },
+    },
     pageTitle: {
       immediate: true,
       handler(title: string) {
@@ -32,24 +42,28 @@ export default defineComponent({
       },
     },
   },
-  components: { ThemePicker, AConfigProvider },
+  components: { AConfigProvider },
   mounted() {
+    window.addEventListener('storage', this.syncAppearance)
     window.addEventListener('focus', refreshDeviceTimezone)
     document.addEventListener('visibilitychange', this.refreshTimezoneOnVisible)
   },
   beforeDestroy() {
+    window.removeEventListener('storage', this.syncAppearance)
     window.removeEventListener('focus', refreshDeviceTimezone)
     document.removeEventListener('visibilitychange', this.refreshTimezoneOnVisible)
   },
   methods: {
+    syncAppearance(event: StorageEvent) {
+      if (
+        event.storageArea === localStorage &&
+        (event.key === 'vueuse-color-scheme' || event.key === null)
+      )
+        store.commit('settings/CHANGE_SETTING', { key: 'isDark', value: event.newValue === 'dark' })
+    },
     refreshTimezoneOnVisible() {
       if (document.visibilityState === 'visible') refreshDeviceTimezone()
     },
   },
 })
 </script>
-<style scoped>
-#app .theme-picker {
-  display: none;
-}
-</style>

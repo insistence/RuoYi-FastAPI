@@ -125,7 +125,6 @@ export default function PluginPlanDialog({
             label: t('pluginAdmin:plan.planItem'),
             children: (
               <Table
-                size="small"
                 bordered
                 scroll={{ x: 910 }}
                 locale={{ emptyText: t('pluginAdmin:plan.noPlanItems') }}
@@ -197,7 +196,6 @@ export default function PluginPlanDialog({
             children: (
               <>
                 <Table
-                  size="small"
                   bordered
                   scroll={{ x: 750 }}
                   locale={{ emptyText: t('pluginAdmin:plan.noBlockers') }}
@@ -281,7 +279,6 @@ export default function PluginPlanDialog({
                   />
                 )}
                 <Table
-                  size="small"
                   bordered
                   scroll={{ x: 890 }}
                   locale={{ emptyText: t('pluginAdmin:shared.noExecutionRecords') }}

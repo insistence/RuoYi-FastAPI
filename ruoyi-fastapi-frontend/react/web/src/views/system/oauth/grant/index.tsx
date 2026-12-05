@@ -438,6 +438,7 @@ export default function OAuthGrant() {
         </div>
         <Form
           form={revokeForm}
+          validateTrigger={[]}
           layout="vertical"
           style={{ marginTop: 16 }}
         >
@@ -501,6 +502,7 @@ export default function OAuthGrant() {
         </div>
         <Form
           form={accessForm}
+          validateTrigger={[]}
           layout="vertical"
           style={{ marginTop: 16 }}
         >

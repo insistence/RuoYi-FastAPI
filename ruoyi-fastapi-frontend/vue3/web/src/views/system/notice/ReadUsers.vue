@@ -10,7 +10,6 @@
     <el-form
       ref="queryRef"
       :model="queryParams"
-      size="small"
       :inline="true"
       style="margin-bottom: 4px"
     >
@@ -29,13 +28,11 @@
         <el-button
           type="primary"
           icon="Search"
-          size="small"
           @click="handleQuery"
           >{{ $t('system:search') }}</el-button
         >
         <el-button
           icon="Refresh"
-          size="small"
           @click="resetQuery"
           >{{ $t('system:reset') }}</el-button
         >
@@ -47,7 +44,6 @@
     <el-table
       v-loading="loading"
       :data="userList"
-      size="small"
       stripe
       height="340px"
     >

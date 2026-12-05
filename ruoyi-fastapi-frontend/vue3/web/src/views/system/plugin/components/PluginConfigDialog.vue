@@ -110,35 +110,30 @@
               class="config-meta-list"
             >
               <el-tag
-                size="small"
                 type="info"
                 effect="plain"
                 >{{ item.key }}</el-tag
               >
               <el-tag
                 v-if="item.required"
-                size="small"
                 type="warning"
                 effect="plain"
                 >{{ $t('tools:required') }}</el-tag
               >
               <el-tag
                 v-if="item.secret"
-                size="small"
                 type="warning"
                 effect="plain"
                 >{{ $t('plugins:sensitive') }}</el-tag
               >
               <el-tag
                 v-if="formatConfigDefaultValue(item) !== '-'"
-                size="small"
                 type="info"
                 effect="plain"
                 >{{ $t('layout:size.default') }}{{ formatConfigDefaultValue(item) }}</el-tag
               >
               <el-tag
                 v-if="formatConfigConstraint(item) !== '-'"
-                size="small"
                 type="info"
                 effect="plain"
                 >{{ formatConfigConstraint(item) }}</el-tag

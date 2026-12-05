@@ -1,3 +1,4 @@
+import ManagementList from '@/components/ManagementList'
 import type { Role as RoleRow, RolePageQuery } from '@/types/api/system/role.types'
 import type { DataNode } from 'antd/es/tree'
 import type { MenuTree } from '@/types/api/system/menu.types'
@@ -61,6 +62,12 @@ import './style.css'
 
 const allKeys = (nodes: MenuTree[]): number[] =>
   nodes.flatMap((node) => [node.id, ...allKeys(node.children || [])])
+function expandableKeys(nodes: MenuTree[], recursive: boolean): number[] {
+  return nodes.flatMap(({ id, children }) => {
+    if (!children?.length) return []
+    return recursive ? [id, ...expandableKeys(children, true)] : [id]
+  })
+}
 function withParents(nodes: MenuTree[], selected: number[], linked: boolean) {
   const result = new Set(selected)
   function visit(node: MenuTree): boolean {
@@ -80,12 +87,14 @@ function permissionNodes(nodes: MenuTree[]): DataNode[] {
 }
 
 function PermissionTree({
+  kind,
   nodes,
   value,
   onChange,
   linked,
   onLinkedChange,
 }: {
+  kind: 'menu' | 'dept'
   nodes: MenuTree[]
   value: number[]
   onChange: (ids: number[]) => void
@@ -94,14 +103,16 @@ function PermissionTree({
 }) {
   useI18n()
 
-  const [expandedKeys, setExpandedKeys] = useState<Key[]>([])
+  const [manualExpandedKeys, setExpandedKeys] = useState<Key[]>()
+  const bulkExpandKeys = expandableKeys(nodes, kind === 'dept')
+  const expandedKeys = manualExpandedKeys ?? (kind === 'dept' ? bulkExpandKeys : [])
   const keys = allKeys(nodes)
   return (
     <div className="permission-tree">
       <div className="permission-tree-actions">
         <Checkbox
           checked={expandedKeys.length > 0}
-          onChange={(event) => setExpandedKeys(event.target.checked ? keys : [])}
+          onChange={(event) => setExpandedKeys(event.target.checked ? bulkExpandKeys : [])}
         >
           {t('common:expandCollapse')}
         </Checkbox>
@@ -341,6 +352,8 @@ export default function Role() {
       align: 'center',
       title: t('common:createdTime'),
       dataIndex: 'createTime',
+      width: 208,
+      className: 'management-time-cell',
       render: (value) => parseTime(value),
     },
     {
@@ -390,131 +403,135 @@ export default function Role() {
     },
   ]
   return (
-    <div className="app-container">
-      {showSearch && (
-        <Form
-          form={queryRef}
-          className="search-form"
-          layout="inline"
-          onFinish={handleQuery}
-        >
-          <Form.Item
-            name="roleName"
-            label={t('system:role.name')}
+    <ManagementList
+      filters={
+        showSearch && (
+          <Form
+            form={queryRef}
+            className="search-form"
+            layout="inline"
+            onFinish={handleQuery}
           >
-            <Input
-              style={{ width: 240 }}
-              placeholder={t('system:role.enterRoleName')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            name="roleKey"
-            label={t('system:permission.code')}
-          >
-            <Input
-              style={{ width: 240 }}
-              placeholder={t('system:role.enterPermissionString')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            name="status"
-            label={t('common:status')}
-          >
-            <Select
-              style={{ width: 240 }}
-              placeholder={t('system:role.status')}
-              allowClear
-              options={sys_normal_disable}
-            />
-          </Form.Item>
-          <Form.Item
-            name="dateRange"
-            label={t('common:createdTime')}
-          >
-            <DatePicker.RangePicker
-              style={{ width: 308 }}
-              placeholder={[t('common:startDate'), t('common:endDate')]}
-            />
-          </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button
-                icon={<SearchOutlined />}
-                htmlType="submit"
-                type="primary"
-              >
-                {t('common:search')}
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={() => {
-                  queryRef.resetFields()
-                  handleQuery({})
-                }}
-              >
-                {t('common:reset')}
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      )}
-      <div className="table-toolbar">
-        <HasPermi value={['system:role:add']}>
-          <Button
-            icon={<PlusOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--primary"
-            type="default"
-            onClick={() => handleEdit()}
-          >
-            {t('common:add')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['system:role:edit']}>
-          <Button
-            icon={<EditOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--success"
-            type="default"
-            disabled={ids.length !== 1}
-            onClick={() => handleEdit(ids[0])}
-          >
-            {t('common:edit')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['system:role:remove']}>
-          <Button
-            icon={<DeleteOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--danger"
-            type="default"
-            disabled={!ids.length}
-            onClick={() => handleDelete(ids)}
-          >
-            {t('common:delete')}
-          </Button>
-        </HasPermi>
-        <HasPermi value={['system:role:export']}>
-          <Button
-            icon={<DownloadOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--warning"
-            type="default"
-            onClick={() =>
-              download(
-                '/system/role/export',
-                queryParams,
-                `${t('common:exportFiles.roles')}_${Date.now()}.xlsx`
-              ).catch(() => {})
-            }
-          >
-            {t('common:export')}
-          </Button>
-        </HasPermi>
-        <RightToolbar
-          showSearch={showSearch}
-          onShowSearch={setShowSearch}
-          onQuery={getList}
-        />
-      </div>
+            <Form.Item
+              name="roleName"
+              label={t('system:role.name')}
+            >
+              <Input
+                style={{ width: 240 }}
+                placeholder={t('system:role.enterRoleName')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              name="roleKey"
+              label={t('system:permission.code')}
+            >
+              <Input
+                style={{ width: 240 }}
+                placeholder={t('system:role.enterPermissionString')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              name="status"
+              label={t('common:status')}
+            >
+              <Select
+                style={{ width: 240 }}
+                placeholder={t('system:role.status')}
+                allowClear
+                options={sys_normal_disable}
+              />
+            </Form.Item>
+            <Form.Item
+              name="dateRange"
+              label={t('common:createdTime')}
+            >
+              <DatePicker.RangePicker
+                style={{ width: 308 }}
+                placeholder={[t('common:startDate'), t('common:endDate')]}
+              />
+            </Form.Item>
+            <Form.Item>
+              <Space>
+                <Button
+                  icon={<SearchOutlined />}
+                  htmlType="submit"
+                  type="primary"
+                >
+                  {t('common:search')}
+                </Button>
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={() => {
+                    queryRef.resetFields()
+                    handleQuery({})
+                  }}
+                >
+                  {t('common:reset')}
+                </Button>
+              </Space>
+            </Form.Item>
+          </Form>
+        )
+      }
+      actions={
+        <>
+          <HasPermi value={['system:role:add']}>
+            <Button
+              icon={<PlusOutlined />}
+              className="ruoyi-plain-button"
+              onClick={() => handleEdit()}
+            >
+              {t('common:add')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:role:edit']}>
+            <Button
+              icon={<EditOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--success"
+              type="default"
+              disabled={ids.length !== 1}
+              onClick={() => handleEdit(ids[0])}
+            >
+              {t('common:edit')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:role:remove']}>
+            <Button
+              icon={<DeleteOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--danger"
+              type="default"
+              disabled={!ids.length}
+              onClick={() => handleDelete(ids)}
+            >
+              {t('common:delete')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:role:export']}>
+            <Button
+              icon={<DownloadOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--warning"
+              type="default"
+              onClick={() =>
+                download(
+                  '/system/role/export',
+                  queryParams,
+                  `${t('common:exportFiles.roles')}_${Date.now()}.xlsx`
+                ).catch(() => {})
+              }
+            >
+              {t('common:export')}
+            </Button>
+          </HasPermi>
+          <RightToolbar
+            showSearch={showSearch}
+            onShowSearch={setShowSearch}
+            onQuery={getList}
+          />
+        </>
+      }
+    >
       <Table
         rowKey="roleId"
         loading={loading}
@@ -552,12 +569,13 @@ export default function Role() {
           wrapperCol={{ flex: '1 1 0' }}
           labelCol={{ flex: '100px' }}
           form={roleRef}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           <Form.Item
             name="roleName"
             label={t('system:role.name')}
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: t('system:role.roleNameIsRequired') }]}
           >
             <Input placeholder={t('system:role.enterRoleName')} />
           </Form.Item>
@@ -571,14 +589,14 @@ export default function Role() {
                 )}
               />
             }
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: t('system:role.permissionStringIsRequired') }]}
           >
             <Input placeholder={t('system:role.enterPermissionString')} />
           </Form.Item>
           <Form.Item
             name="roleSort"
             label={t('system:role.order')}
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: t('system:role.roleOrderIsRequired') }]}
           >
             <InputNumber
               min={0}
@@ -594,6 +612,7 @@ export default function Role() {
           <Form.Item label={t('system:role.menuPermissions')}>
             <PermissionTree
               key={`${roleId}-${open}`}
+              kind="menu"
               nodes={menuOptions}
               value={menuIds}
               onChange={setMenuIds}
@@ -659,6 +678,7 @@ export default function Role() {
             <Form.Item label={t('system:role.dataScope')}>
               <PermissionTree
                 key={scopeRole?.roleId}
+                kind="dept"
                 nodes={deptOptions}
                 value={deptIds}
                 onChange={setDeptIds}
@@ -669,6 +689,6 @@ export default function Role() {
           )}
         </Form>
       </Modal>
-    </div>
+    </ManagementList>
   )
 }

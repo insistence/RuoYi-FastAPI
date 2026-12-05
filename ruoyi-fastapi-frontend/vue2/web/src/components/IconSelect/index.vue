@@ -38,7 +38,7 @@
 
 <script lang="ts">
 import { defineComponent } from 'vue'
-import icons from './requireIcons'
+import { iconNames } from '@/assets/icons'
 export default defineComponent({
   name: 'IconSelect',
   props: {
@@ -49,12 +49,12 @@ export default defineComponent({
   data() {
     return {
       name: '',
-      iconList: icons,
+      iconList: iconNames,
     }
   },
   methods: {
     filterIcons() {
-      this.iconList = icons
+      this.iconList = iconNames
       if (this.name) {
         this.iconList = this.iconList.filter((item) => item.includes(this.name))
       }
@@ -65,7 +65,7 @@ export default defineComponent({
     },
     reset() {
       this.name = ''
-      this.iconList = icons
+      this.iconList = iconNames
     },
   },
 })

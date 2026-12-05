@@ -1,11 +1,5 @@
 <template>
   <div class="lock-container">
-    <!-- 动态粒子背景 -->
-    <canvas
-      ref="particleCanvas"
-      class="particle-bg"
-    ></canvas>
-
     <!-- 时钟 -->
     <div class="lock-time">{{ currentTime }}</div>
     <div class="lock-date">{{ currentDate }}</div>
@@ -14,13 +8,22 @@
     <div class="lock-card">
       <div class="avatar-wrap">
         <img
-          :src="avatar"
+          :src="avatar || defaultAvatar"
+          :alt="$t('auth:lock.avatar')"
           class="lock-avatar"
           @error="onAvatarError"
         />
-        <div class="lock-icon">🔒</div>
+        <div
+          class="lock-icon"
+          aria-hidden="true"
+        >
+          <svg-icon icon-class="lock" />
+        </div>
       </div>
-      <div class="lock-username">{{ nickName }}</div>
+      <div class="lock-username">
+        {{ nickName || name }}
+        <LanguageSelect />
+      </div>
       <div class="lock-hint">{{ $t('auth:lock.hint') }}</div>
 
       <div
@@ -31,13 +34,16 @@
           ref="passwordInput"
           v-model="password"
           type="password"
+          :aria-label="$t('auth:lock.password')"
+          :aria-invalid="!!errorMsg || passwordRequired"
           :placeholder="$t('auth:lock.password')"
           class="lock-input"
-          @keydown.enter="handleUnlock"
-          autocomplete="off"
+          @keydown.enter.prevent="handleUnlock"
+          autocomplete="current-password"
         />
         <button
           class="unlock-btn"
+          :aria-label="$t('auth:lock.unlock')"
           @click="handleUnlock"
           :disabled="loading"
         >
@@ -51,10 +57,10 @@
       </div>
 
       <div
-        v-if="errorMsg"
+        v-if="errorMsg || passwordRequired"
         class="error-msg"
       >
-        {{ errorMsg }}
+        {{ passwordRequired ? $t('auth:login.passwordRequired') : errorMsg }}
       </div>
 
       <div class="lock-footer">
@@ -71,7 +77,6 @@
 <script lang="ts">
 import type { ElInput } from 'element-ui/types/input'
 import { defineComponent } from 'vue'
-import { t } from '@/i18n/adapter'
 
 import { formatBusinessTime, getBusinessTimezone } from '@/utils/time'
 import { mapGetters } from 'vuex'
@@ -89,35 +94,26 @@ export default defineComponent({
       currentTime: '',
       currentDate: '',
       timer: undefined as number | undefined,
-      animationId: 0,
-      particles: [] as Array<{
-        x: number
-        y: number
-        r: number
-        dx: number
-        dy: number
-        alpha: number
-      }>,
+      defaultAvatar: defAva,
+      passwordRequired: false,
     }
   },
   computed: {
-    ...mapGetters(['avatar', 'nickName']),
+    ...mapGetters(['avatar', 'nickName', 'name']),
   },
   mounted() {
     this.startClock()
-    this.initParticles()
     this.$nextTick(() => {
       this.$refs.passwordInput && (this.$refs.passwordInput as ElInput).focus()
     })
   },
   beforeDestroy() {
     clearInterval(this.timer)
-    cancelAnimationFrame(this.animationId)
   },
   methods: {
     onAvatarError(e: Event) {
       if (!(e.target instanceof HTMLImageElement)) return
-      e.target.src = defAva
+      if (!e.target.src.endsWith(defAva)) e.target.src = defAva
     },
     startClock() {
       const update = () => {
@@ -132,8 +128,10 @@ export default defineComponent({
       this.timer = window.setInterval(update, 1000)
     },
     async handleUnlock() {
-      if (!this.password) {
-        this.showError(t('auth:login.passwordRequired'))
+      if (this.loading) return
+      this.passwordRequired = !this.password
+      if (this.passwordRequired) {
+        this.showError('')
         return
       }
       this.loading = true
@@ -165,61 +163,6 @@ export default defineComponent({
         this.$router.push('/login')
       })
     },
-    // 粒子背景
-    initParticles() {
-      const canvas = this.$refs.particleCanvas
-      if (!(canvas instanceof HTMLCanvasElement)) return
-      const ctx = canvas.getContext('2d')
-      if (!ctx) return
-      const resize = () => {
-        canvas.width = window.innerWidth
-        canvas.height = window.innerHeight
-      }
-      resize()
-      window.addEventListener('resize', resize)
-      const count = 80
-      for (let i = 0; i < count; i++) {
-        this.particles.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          r: Math.random() * 2 + 1,
-          dx: (Math.random() - 0.5) * 0.6,
-          dy: (Math.random() - 0.5) * 0.6,
-          alpha: Math.random() * 0.5 + 0.2,
-        })
-      }
-      const draw = () => {
-        ctx.clearRect(0, 0, canvas.width, canvas.height)
-        this.particles.forEach((p) => {
-          ctx.beginPath()
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-          ctx.fillStyle = `rgba(255,255,255,${p.alpha})`
-          ctx.fill()
-          p.x += p.dx
-          p.y += p.dy
-          if (p.x < 0 || p.x > canvas.width) p.dx *= -1
-          if (p.y < 0 || p.y > canvas.height) p.dy *= -1
-        })
-        // 连线
-        for (let i = 0; i < this.particles.length; i++) {
-          for (let j = i + 1; j < this.particles.length; j++) {
-            const a = this.particles[i],
-              b = this.particles[j]
-            const dist = Math.hypot(a.x - b.x, a.y - b.y)
-            if (dist < 120) {
-              ctx.beginPath()
-              ctx.moveTo(a.x, a.y)
-              ctx.lineTo(b.x, b.y)
-              ctx.strokeStyle = `rgba(255,255,255,${0.15 * (1 - dist / 120)})`
-              ctx.lineWidth = 0.5
-              ctx.stroke()
-            }
-          }
-        }
-        this.animationId = requestAnimationFrame(draw)
-      }
-      draw()
-    },
   },
 })
 </script>
@@ -228,30 +171,23 @@ export default defineComponent({
 .lock-container {
   position: fixed;
   inset: 0;
-  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  background: var(--sea-canvas);
+  color: var(--sea-ink);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  overflow: hidden;
-}
-
-.particle-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
+  overflow: auto;
+  padding: 24px 16px;
 }
 
 .lock-time {
   position: relative;
   z-index: 1;
-  font-size: 72px;
-  font-weight: 200;
-  color: #fff;
+  font-size: clamp(42px, 6vw, 64px);
+  font-weight: 550;
+  color: var(--sea-ink);
   letter-spacing: 4px;
-  text-shadow: 0 0 40px rgba(255, 255, 255, 0.3);
   margin-bottom: 8px;
   font-variant-numeric: tabular-nums;
 }
@@ -260,7 +196,7 @@ export default defineComponent({
   position: relative;
   z-index: 1;
   font-size: 15px;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--sea-muted);
   margin-bottom: 48px;
   letter-spacing: 2px;
 }
@@ -268,17 +204,17 @@ export default defineComponent({
 .lock-card {
   position: relative;
   z-index: 1;
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background-color: var(--ui-surface-raised);
+  background-image: var(--ui-glass-sheen, none);
+  backdrop-filter: var(--ui-glass-filter);
+  border: 1px solid var(--sea-edge);
   border-radius: 24px;
-  padding: 40px 48px;
-  width: 360px;
+  padding: 32px;
+  width: min(100%, 370px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--sea-shadow);
 }
 
 .avatar-wrap {
@@ -290,7 +226,7 @@ export default defineComponent({
   width: 80px;
   height: 80px;
   border-radius: 50%;
-  border: 3px solid rgba(255, 255, 255, 0.3);
+  border: 3px solid var(--sea-edge);
   object-fit: cover;
   display: block;
 }
@@ -299,27 +235,35 @@ export default defineComponent({
   position: absolute;
   bottom: -4px;
   right: -4px;
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent);
   border-radius: 50%;
   width: 26px;
   height: 26px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
-  backdrop-filter: blur(8px);
+  font-size: 20px;
 }
 
 .lock-username {
-  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--sea-ink);
   font-size: 18px;
   font-weight: 600;
   margin-bottom: 6px;
   letter-spacing: 1px;
 }
 
+.lock-username :deep(.language-trigger) {
+  font-size: 24px;
+}
+
 .lock-hint {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--sea-muted);
   font-size: 13px;
   margin-bottom: 28px;
 }
@@ -328,16 +272,16 @@ export default defineComponent({
   width: 100%;
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: var(--ui-control-bg);
+  border: 1px solid var(--ui-control-border);
   border-radius: 50px;
   padding: 4px 4px 4px 20px;
   transition: border-color 0.3s;
 }
 
 .input-wrap:focus-within {
-  border-color: rgba(255, 255, 255, 0.6);
-  background: rgba(255, 255, 255, 0.13);
+  border-color: var(--ui-accent);
+  outline: 2px solid var(--ui-focus-ring);
 }
 
 .input-wrap.shake {
@@ -365,26 +309,28 @@ export default defineComponent({
 
 .lock-input {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   outline: none;
-  color: #fff;
+  color: var(--ui-input-text);
   font-size: 15px;
   padding: 10px 0;
 }
 
 .lock-input::placeholder {
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--ui-placeholder);
 }
 
 .unlock-btn {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #667eea, #764ba2);
+  background: var(--ui-accent);
   border: none;
-  color: #fff;
-  font-size: 18px;
+  color: var(--ui-on-accent);
+  font-size: 22px;
+  line-height: 1;
   cursor: pointer;
   transition:
     transform 0.2s,
@@ -396,9 +342,13 @@ export default defineComponent({
 }
 
 .unlock-btn:hover:not(:disabled) {
-  transform: scale(1.08);
+  background: var(--ui-accent-hover);
 }
 
+.unlock-btn:focus-visible {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: 2px;
+}
 .unlock-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -411,7 +361,7 @@ export default defineComponent({
 
 .error-msg {
   margin-top: 14px;
-  color: #ff7675;
+  color: var(--ui-danger);
   font-size: 13px;
   text-align: center;
   animation: fadeIn 0.3s ease;
@@ -433,13 +383,13 @@ export default defineComponent({
 }
 
 .lock-footer a {
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--sea-muted);
   font-size: 13px;
   text-decoration: none;
   transition: color 0.2s;
 }
 
 .lock-footer a:hover {
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--sea-ink);
 }
 </style>

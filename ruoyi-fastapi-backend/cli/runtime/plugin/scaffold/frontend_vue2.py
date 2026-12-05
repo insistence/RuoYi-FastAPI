@@ -39,14 +39,14 @@ export default Vue.extend({{ methods: {{ t }} }})
         class_name = PluginScaffoldNaming.to_class_name(plugin_id)
         return f"""<template>
   <div class=\"app-container\">
-    <el-form ref=\"queryForm\" :model=\"queryParams\" size=\"small\" :inline=\"true\">
+    <el-form ref=\"queryForm\" :model=\"queryParams\" :inline=\"true\">
       <el-form-item :label=\"t('plugin.{plugin_id}:name')\">
         <el-input v-model=\"queryParams.keyword\" :placeholder=\"t('plugin.{plugin_id}:namePlaceholder')\" clearable />
       </el-form-item>
       <el-form-item>
-        <el-button type=\"primary\" icon=\"el-icon-search\" size=\"mini\" @click=\"getList\">{{{{ t('plugin.{plugin_id}:search') }}}}</el-button>
-        <el-button icon=\"el-icon-refresh\" size=\"mini\" @click=\"resetQuery\">{{{{ t('plugin.{plugin_id}:reset') }}}}</el-button>
-        <el-button type=\"primary\" plain icon=\"el-icon-plus\" size=\"mini\" @click=\"handleAdd\">{{{{ t('plugin.{plugin_id}:add') }}}}</el-button>
+        <el-button type=\"primary\" icon=\"el-icon-search\" @click=\"getList\">{{{{ t('plugin.{plugin_id}:search') }}}}</el-button>
+        <el-button icon=\"el-icon-refresh\" @click=\"resetQuery\">{{{{ t('plugin.{plugin_id}:reset') }}}}</el-button>
+        <el-button type=\"primary\" plain icon=\"el-icon-plus\" @click=\"handleAdd\">{{{{ t('plugin.{plugin_id}:add') }}}}</el-button>
       </el-form-item>
     </el-form>
 
@@ -61,8 +61,8 @@ export default Vue.extend({{ methods: {{ t }} }})
       <el-table-column :label=\"t('plugin.{plugin_id}:remark')\" prop=\"remark\" min-width=\"220\" />
       <el-table-column :label=\"t('plugin.{plugin_id}:actions')\" width=\"150\" align=\"center\">
         <template #default=\"scope\">
-          <el-button type=\"text\" icon=\"el-icon-edit\" size=\"mini\" @click=\"handleUpdate(scope.row)\">{{{{ t('plugin.{plugin_id}:edit') }}}}</el-button>
-          <el-button type=\"text\" icon=\"el-icon-delete\" size=\"mini\" @click=\"handleDelete(scope.row)\">{{{{ t('plugin.{plugin_id}:delete') }}}}</el-button>
+          <el-button type=\"text\" icon=\"el-icon-edit\" @click=\"handleUpdate(scope.row)\">{{{{ t('plugin.{plugin_id}:edit') }}}}</el-button>
+          <el-button type=\"text\" icon=\"el-icon-delete\" @click=\"handleDelete(scope.row)\">{{{{ t('plugin.{plugin_id}:delete') }}}}</el-button>
         </template>
       </el-table-column>
     </el-table>

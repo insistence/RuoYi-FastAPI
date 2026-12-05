@@ -1,5 +1,6 @@
 <template>
   <el-menu
+    ref="menuRef"
     :default-active="activeMenu"
     mode="horizontal"
     @select="handleSelect"
@@ -7,7 +8,6 @@
   >
     <template v-for="(item, index) in topMenus">
       <el-menu-item
-        :style="{ '--theme': theme }"
         :index="item.path"
         :key="index"
         v-if="index < visibleNumber"
@@ -22,7 +22,6 @@
 
     <!-- 顶部菜单超出数量折叠 -->
     <el-sub-menu
-      :style="{ '--theme': theme }"
       index="more"
       v-if="topMenus.length > visibleNumber"
     >
@@ -45,27 +44,27 @@
 </template>
 
 <script lang="ts" setup>
+import { useElementSize } from '@vueuse/core'
+import type { MenuInstance } from 'element-plus'
 import type { AppRouteRecord } from '@/types/router/types'
 import { resolveRouteTitle } from '@/i18n/adapter'
 import { constantRoutes } from '@/router'
 import { isHttp } from '@/utils/validate'
 import useAppStore from '@/store/modules/app'
-import useSettingsStore from '@/store/modules/settings'
 import usePermissionStore from '@/store/modules/permission'
 
 // 顶部栏初始数
-const visibleNumber = ref(0)
+const menuRef = ref<MenuInstance>()
+const { width } = useElementSize(() => menuRef.value?.$el)
+const visibleNumber = computed(() => Math.max(0, Math.floor((width.value - 104) / 126)))
 // 隐藏侧边栏路由
 const hideList = ['/index', '/user/profile']
 
 const appStore = useAppStore()
-const settingsStore = useSettingsStore()
 const permissionStore = usePermissionStore()
 const route = useRoute()
 const router = useRouter()
 
-// 主题颜色
-const theme = computed(() => settingsStore.theme)
 // 所有的路由信息
 const routers = computed(() => permissionStore.topbarRouters)
 
@@ -122,11 +121,6 @@ const activeMenu = computed(() => {
   return activePath
 })
 
-function setVisibleNumber() {
-  const width = document.body.getBoundingClientRect().width / 3
-  visibleNumber.value = Math.max(1, Math.trunc(width / 85))
-}
-
 function handleSelect(key: string) {
   const route = routers.value.find((item) => item.path === key)
   if (isHttp(key)) {
@@ -161,68 +155,37 @@ function activeRoutes(key: string) {
   }
   return routes
 }
-
-onMounted(() => {
-  window.addEventListener('resize', setVisibleNumber)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', setVisibleNumber)
-})
-
-onMounted(() => {
-  setVisibleNumber()
-})
 </script>
 
 <style lang="scss">
 .topmenu-container.el-menu--horizontal {
-  height: 50px !important;
+  --el-menu-horizontal-height: calc(var(--shell-navbar-height) - 1px);
+  background: transparent;
+  --el-menu-hover-bg-color: var(--el-fill-color-light);
   border-bottom: none;
-}
+  overflow-x: auto;
+  scrollbar-width: none;
 
-.topmenu-container.el-menu--horizontal > .el-menu-item {
-  float: left;
-  height: 50px !important;
-  line-height: 50px !important;
-  color: #303133 !important;
-  padding: 0 5px !important;
-  margin: 0 10px !important;
-}
+  > .el-menu-item,
+  > .el-sub-menu > .el-sub-menu__title {
+    padding-inline: 12px;
+    color: var(--el-text-color-regular);
+  }
 
-.topmenu-container.el-menu--horizontal > .el-menu-item.is-active,
-.el-menu--horizontal > .el-sub-menu.is-active .el-submenu__title {
-  border-bottom: 2px solid #{'var(--theme)'} !important;
-  color: #303133;
-}
+  > .el-menu-item.is-active,
+  > .el-sub-menu.is-active > .el-sub-menu__title {
+    color: var(--el-color-primary);
+    font-weight: 600;
+    border-bottom: 2px solid var(--el-color-primary);
+  }
 
-/* sub-menu item */
-.topmenu-container.el-menu--horizontal > .el-sub-menu .el-sub-menu__title {
-  float: left;
-  height: 50px !important;
-  line-height: 50px !important;
-  color: #303133 !important;
-  padding: 0 5px !important;
-  margin: 0 10px !important;
-}
+  .svg-icon {
+    margin-right: 6px;
+  }
 
-/* 背景色隐藏 */
-.topmenu-container.el-menu--horizontal > .el-menu-item:not(.is-disabled):focus,
-.topmenu-container.el-menu--horizontal > .el-menu-item:not(.is-disabled):hover,
-.topmenu-container.el-menu--horizontal > .el-submenu .el-submenu__title:hover {
-  background-color: #ffffff;
-}
-
-/* 图标右间距 */
-.topmenu-container .svg-icon {
-  margin-right: 4px;
-}
-
-/* topmenu more arrow */
-.topmenu-container .el-sub-menu .el-sub-menu__icon-arrow {
-  position: static;
-  vertical-align: middle;
-  margin-left: 8px;
-  margin-top: 0px;
+  .el-sub-menu__icon-arrow {
+    position: static;
+    margin: 0 0 0 6px;
+  }
 }
 </style>

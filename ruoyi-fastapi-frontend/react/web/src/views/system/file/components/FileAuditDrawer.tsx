@@ -5,7 +5,6 @@ import type {
   FileInfoDisplay,
 } from '@/types/api/system/file.types'
 import type { TableColumnsType } from 'antd'
-import { useLocalizedFormErrors } from '@/i18n/form'
 import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import { SearchOutlined, ReloadOutlined } from '@ant-design/icons'
@@ -88,7 +87,6 @@ export default function FileAuditDrawer({
     }),
     [loading, setLoading] = useState(false),
     [detail, setDetail] = useState<FileAccessLog>()
-  useLocalizedFormErrors(form)
   useEffect(() => {
     if (!file) return
     form.resetFields()

@@ -103,6 +103,11 @@
     "generateCode": "Generate code"
   },
   "builder": {
+    "previewTitle": "Form preview",
+    "previewRequired": "{{label}} is required",
+    "invalidPattern": "Invalid validation pattern",
+    "previewSubmit": "Submit",
+    "previewReset": "Reset",
     "generationType": "Generation type",
     "fileName": "File name",
     "enterFileName": "Enter a file name",

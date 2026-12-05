@@ -61,6 +61,7 @@ declare module 'vue' {
     LocaleTextFields: typeof import('@/components/LocaleTextFields/index.vue').default
     Pagination: typeof import('@/components/Pagination/index.vue').default
     RightToolbar: typeof import('@/components/RightToolbar/index.vue').default
+    ManagementList: typeof import('@/components/ManagementList/index.vue').default
     Editor: typeof import('@/components/Editor/index.vue').default
     FileUpload: typeof import('@/components/FileUpload/index.vue').default
     BusinessFileUpload: typeof import('@/components/BusinessFileUpload/index.vue').default

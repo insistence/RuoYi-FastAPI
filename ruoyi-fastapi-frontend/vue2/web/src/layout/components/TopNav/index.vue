@@ -6,7 +6,6 @@
   >
     <template v-for="(item, index) in topMenus">
       <el-menu-item
-        :style="{ '--theme': theme }"
         :index="item.path"
         :key="index"
         v-if="index < visibleNumber"
@@ -21,7 +20,6 @@
 
     <!-- 顶部菜单超出数量折叠 -->
     <el-submenu
-      :style="{ '--theme': theme }"
       index="more"
       :key="visibleNumber"
       v-if="topMenus.length > visibleNumber"
@@ -60,14 +58,12 @@ export default defineComponent({
     return {
       // 顶部栏初始数
       visibleNumber: 5,
+      observer: null as ResizeObserver | null,
       // 当前激活菜单的 index
       currentIndex: undefined as string | undefined,
     }
   },
   computed: {
-    theme() {
-      return store.state.settings.theme
-    },
     // 顶部显示菜单
     topMenus() {
       let topMenus: AppRouteRecord[] = []
@@ -124,20 +120,19 @@ export default defineComponent({
       return activePath
     },
   },
-  beforeMount() {
-    window.addEventListener('resize', this.setVisibleNumber)
+  mounted() {
+    this.observer = new ResizeObserver(this.setVisibleNumber)
+    this.observer.observe(this.$el)
+    this.setVisibleNumber()
   },
   beforeDestroy() {
-    window.removeEventListener('resize', this.setVisibleNumber)
-  },
-  mounted() {
-    this.setVisibleNumber()
+    this.observer?.disconnect()
   },
   methods: {
     // 根据宽度计算设置显示栏数
     setVisibleNumber() {
-      const width = document.body.getBoundingClientRect().width / 3
-      this.visibleNumber = Math.trunc(width / 85)
+      const width = this.$el.getBoundingClientRect().width
+      this.visibleNumber = Math.max(0, Math.floor((width - 104) / 126))
     },
     // 菜单选择事件
     handleSelect(key: string) {
@@ -183,28 +178,34 @@ export default defineComponent({
 </script>
 
 <style lang="scss">
-.topmenu-container.el-menu--horizontal > .el-menu-item {
-  float: left;
-  height: 50px !important;
-  line-height: 50px !important;
-  color: #303133 !important;
-  padding: 0 5px !important;
-  margin: 0 10px !important;
-}
+.topmenu-container.el-menu--horizontal {
+  --el-menu-horizontal-height: calc(var(--shell-navbar-height) - 1px);
+  background: transparent;
+  --el-menu-hover-bg-color: var(--ui-control-hover);
+  border-bottom: none;
+  overflow-x: auto;
+  scrollbar-width: none;
 
-.topmenu-container.el-menu--horizontal > .el-menu-item.is-active,
-.el-menu--horizontal > .el-submenu.is-active .el-submenu__title {
-  border-bottom: 2px solid #{'var(--theme)'} !important;
-  color: #303133;
-}
+  > .el-menu-item,
+  > .el-submenu > .el-submenu__title {
+    padding-inline: 12px;
+    color: var(--ui-text);
+  }
 
-/* submenu item */
-.topmenu-container.el-menu--horizontal > .el-submenu .el-submenu__title {
-  float: left;
-  height: 50px !important;
-  line-height: 50px !important;
-  color: #303133 !important;
-  padding: 0 5px !important;
-  margin: 0 10px !important;
+  > .el-menu-item.is-active,
+  > .el-submenu.is-active > .el-submenu__title {
+    color: var(--ui-accent);
+    font-weight: 600;
+    border-bottom: 2px solid var(--ui-accent);
+  }
+
+  .svg-icon {
+    margin-right: 6px;
+  }
+
+  .el-submenu__icon-arrow {
+    position: static;
+    margin: 0 0 0 6px;
+  }
 }
 </style>

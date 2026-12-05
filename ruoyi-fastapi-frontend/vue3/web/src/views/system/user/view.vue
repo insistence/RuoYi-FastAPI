@@ -62,13 +62,9 @@
           <div class="info-item">
             <label class="info-label">{{ $t('system:userStatusLabel') }}</label>
             <span class="info-value plaintext">
-              <el-tag
-                size="small"
-                :type="info.status === '0' ? 'success' : 'danger'"
-                >{{
-                  info.status === '0' ? $t('layout:notices.active') : $t('system:disabled')
-                }}</el-tag
-              >
+              <el-tag :type="info.status === '0' ? 'success' : 'danger'">{{
+                info.status === '0' ? $t('layout:notices.active') : $t('system:disabled')
+              }}</el-tag>
             </span>
           </div>
         </el-col>

@@ -43,13 +43,11 @@
     <el-form-item>
       <el-button
         type="primary"
-        size="mini"
         @click="submit"
         >{{ $t('common:save') }}</el-button
       >
       <el-button
         type="danger"
-        size="mini"
         @click="close"
         >{{ $t('layout:search.close') }}</el-button
       >

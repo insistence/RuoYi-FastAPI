@@ -1,5 +1,5 @@
 <template>
-  <div class="container">
+  <div class="container form-builder">
     <div class="left-board">
       <div class="logo-wrapper">
         <div class="logo">
@@ -24,17 +24,18 @@
             :sort="false"
             @end="onEnd"
           >
-            <div
+            <button
+              type="button"
               v-for="(element, index) in inputComponents"
               :key="index"
               class="components-item"
               @click="addComponent(element)"
             >
-              <div class="components-body">
+              <span class="components-body">
                 <svg-icon :icon-class="element.tagIcon" />
                 {{ element.label }}
-              </div>
-            </div>
+              </span>
+            </button>
           </draggable>
           <div class="components-title">
             <svg-icon icon-class="component" />{{ $t('tool:builder.selectionComponents') }}
@@ -48,17 +49,18 @@
             :sort="false"
             @end="onEnd"
           >
-            <div
+            <button
+              type="button"
               v-for="(element, index) in selectComponents"
               :key="index"
               class="components-item"
               @click="addComponent(element)"
             >
-              <div class="components-body">
+              <span class="components-body">
                 <svg-icon :icon-class="element.tagIcon" />
                 {{ element.label }}
-              </div>
-            </div>
+              </span>
+            </button>
           </draggable>
           <div class="components-title">
             <svg-icon icon-class="component" /> {{ $t('tool:builder.layoutComponents') }}
@@ -72,17 +74,18 @@
             :sort="false"
             @end="onEnd"
           >
-            <div
+            <button
+              type="button"
               v-for="(element, index) in layoutComponents"
               :key="index"
               class="components-item"
               @click="addComponent(element)"
             >
-              <div class="components-body">
+              <span class="components-body">
                 <svg-icon :icon-class="element.tagIcon" />
                 {{ element.label }}
-              </div>
-            </div>
+              </span>
+            </button>
           </draggable>
         </div>
       </el-scrollbar>
@@ -93,6 +96,7 @@
         <el-button
           icon="el-icon-download"
           type="text"
+          data-action-tone="warning"
           @click="download"
         >
           {{ $t('tool:builder.exportVueFile') }}
@@ -106,7 +110,13 @@
           {{ $t('tool:builder.copyCode') }}
         </el-button>
         <el-button
-          class="delete-btn"
+          icon="el-icon-view"
+          type="text"
+          @click="showPreview = true"
+          >{{ $t('common:preview') }}</el-button
+        >
+        <el-button
+          data-action-tone="danger"
           icon="el-icon-delete"
           type="text"
           @click="empty"
@@ -121,6 +131,7 @@
         >
           <el-form
             :size="formConf.size"
+            :data-preview-size="formConf.size"
             :label-position="formConf.labelPosition"
             :disabled="formConf.disabled"
             :label-width="formConf.labelWidth + 'px'"
@@ -162,6 +173,12 @@
       @tag-change="tagChange"
     />
 
+    <FormPreview
+      v-if="showPreview"
+      :fields="drawingList"
+      :config="formConf"
+      @close="showPreview = false"
+    />
     <code-type-dialog
       :visible.sync="dialogVisible"
       :title="$t('tool:builder.chooseGenerationType')"
@@ -198,15 +215,13 @@ import {
   layoutComponents,
   formConf,
 } from '@/utils/generator/config'
-import { beautifierConf } from '@/utils/index'
+import { draftKey, flattenFields, restoreDraft } from './draft'
+import FormPreview from './FormPreview.vue'
+import { beautifierConf, deepClone } from '@/utils/index'
 import { makeUpHtml, vueTemplate, vueScript, cssStyle } from '@/utils/generator/html'
 import { makeUpJs } from '@/utils/generator/js'
 import { makeUpCss } from '@/utils/generator/css'
-import {
-  drawingDefaultValue,
-  initDrawingDefaultValue,
-  cleanDrawingDefaultValue,
-} from '@/utils/generator/drawingDefault'
+import { drawingDefaultValue, initDrawingDefaultValue } from '@/utils/generator/drawingDefault'
 import logo from '@/assets/logo/logo.png'
 import CodeTypeDialog from './CodeTypeDialog.vue'
 import DraggableItem from './DraggableItem.vue'
@@ -222,26 +237,32 @@ export default defineComponent({
     RightPanel,
     CodeTypeDialog,
     DraggableItem,
+    FormPreview,
   },
   data() {
+    const draft = restoreDraft(deepClone(drawingDefaultValue), deepClone(formConf))
     return {
       logo,
-      idGlobal: 100,
-      formConf,
+      idGlobal: flattenFields(draft.fields).reduce(
+        (max, field) => Math.max(max, field.formId ?? 0),
+        100
+      ),
+      formConf: draft.config,
+      showPreview: false,
       inputComponents,
       selectComponents,
       layoutComponents,
       labelWidth: 100,
-      drawingList: drawingDefaultValue,
+      drawingList: draft.fields,
       drawingData: {},
-      activeId: drawingDefaultValue[0].formId,
+      activeId: draft.fields[0]?.formId,
       drawerVisible: false,
       formData: { ...formConf, fields: [] } as GenerationConfig,
       operationType: 'run' as 'run' | 'download' | 'copy',
       dialogVisible: false,
       generateConf: null as GenerationOptions | null,
       showFileName: false,
-      activeData: drawingDefaultValue[0],
+      activeData: draft.fields[0] ?? deepClone(drawingDefaultValue[0]),
     }
   },
   beforeCreate() {
@@ -255,6 +276,18 @@ export default defineComponent({
     }
   },
   watch: {
+    drawingList: {
+      deep: true,
+      handler() {
+        this.saveDraft()
+      },
+    },
+    formConf: {
+      deep: true,
+      handler() {
+        this.saveDraft()
+      },
+    },
     'activeData.label': function (val, oldVal) {
       if (
         this.activeData.placeholder === undefined ||
@@ -292,6 +325,16 @@ export default defineComponent({
     clipboard?.destroy()
   },
   methods: {
+    saveDraft() {
+      try {
+        localStorage.setItem(
+          draftKey,
+          JSON.stringify({ fields: this.drawingList, config: this.formConf })
+        )
+      } catch {
+        // The current canvas stays editable when storage is full or unavailable.
+      }
+    },
     activeFormItem(element: FieldConfig) {
       this.activeData = element
       this.activeId = element.formId
@@ -310,7 +353,7 @@ export default defineComponent({
     cloneComponent(origin: FieldConfig): FieldConfig {
       const clone = JSON.parse(JSON.stringify(origin))
       clone.formId = ++this.idGlobal
-      clone.span = formConf.span
+      clone.span = this.formConf.span
       clone.renderKey = +new Date() // 改变renderKey后可以实现强制更新组件
       if (!clone.layout) clone.layout = 'colFormItem'
       if (clone.layout === 'colFormItem') {
@@ -353,7 +396,8 @@ export default defineComponent({
       MessageBox.confirm(t('tool:builder.clearConfirm'), t('common:tip'), { type: 'warning' }).then(
         () => {
           this.drawingList = []
-          cleanDrawingDefaultValue()
+          this.activeId = undefined
+          this.idGlobal = 100
         }
       )
     },
@@ -524,10 +568,10 @@ export default defineComponent({
 }
 .action-bar {
   & .el-button + .el-button {
-    margin-left: 15px;
+    margin-left: 0;
   }
   & i {
-    font-size: 20px;
+    font-size: var(--ui-action-row-size);
     vertical-align: middle;
     position: relative;
     top: -1px;
@@ -563,10 +607,10 @@ export default defineComponent({
   line-height: 1.2;
 }
 
-$selectedColor: #f6f7ff;
-$lighterBlue: #409eff;
+$selectedColor: var(--ui-control-bg);
+$lighterBlue: var(--ui-accent);
 
-.container {
+.container.form-builder {
   position: relative;
   width: 100%;
   height: 100%;
@@ -588,10 +632,10 @@ $lighterBlue: #409eff;
 }
 .components-title {
   font-size: 14px;
-  color: #222;
+  color: var(--ui-text);
   margin: 6px 2px;
   .svg-icon {
-    color: #666;
+    color: var(--ui-text-muted);
     font-size: 18px;
   }
 }
@@ -604,14 +648,14 @@ $lighterBlue: #409eff;
   border: 1px dashed $selectedColor;
   border-radius: 3px;
   .svg-icon {
-    color: #777;
+    color: var(--ui-text-muted);
     font-size: 15px;
   }
   &:hover {
-    border: 1px dashed #787be8;
-    color: #787be8;
+    border: 1px dashed var(--ui-accent);
+    color: var(--ui-accent);
     .svg-icon {
-      color: #787be8;
+      color: var(--ui-accent);
     }
   }
 }
@@ -630,8 +674,8 @@ $lighterBlue: #409eff;
 .center-scrollbar {
   height: calc(100vh - 42px);
   overflow: hidden;
-  border-left: 1px solid #f1e8e8;
-  border-right: 1px solid #f1e8e8;
+  border-left: 1px solid var(--ui-divider);
+  border-right: 1px solid var(--ui-divider);
   box-sizing: border-box;
 }
 .center-board {
@@ -647,7 +691,7 @@ $lighterBlue: #409eff;
   right: 0;
   text-align: center;
   font-size: 18px;
-  color: #ccb1ea;
+  color: var(--ui-text-muted);
   letter-spacing: 4px;
 }
 .action-bar {
@@ -656,18 +700,15 @@ $lighterBlue: #409eff;
   text-align: right;
   padding: 0 15px;
   box-sizing: border-box;
-  border: 1px solid #f1e8e8;
+  border: 1px solid var(--ui-divider);
   border-top: none;
   border-left: none;
-  .delete-btn {
-    color: #f56c6c;
-  }
 }
 .logo-wrapper {
   position: relative;
   height: 42px;
-  background: #fff;
-  border-bottom: 1px solid #f1e8e8;
+  background: var(--ui-solid);
+  border-bottom: 1px solid var(--ui-divider);
   box-sizing: border-box;
 }
 .logo {
@@ -675,7 +716,7 @@ $lighterBlue: #409eff;
   left: 12px;
   top: 6px;
   line-height: 30px;
-  color: #00afff;
+  color: var(--ui-accent-ink);
   font-weight: 600;
   font-size: 17px;
   white-space: nowrap;
@@ -821,21 +862,107 @@ $lighterBlue: #409eff;
     right: 56px;
     border-color: $lighterBlue;
     color: $lighterBlue;
-    background: #fff;
+    background: var(--ui-solid);
     &:hover {
       background: $lighterBlue;
-      color: #fff;
+      color: var(--ui-solid);
     }
   }
   & > .drawing-item-delete {
     right: 24px;
-    border-color: #f56c6c;
-    color: #f56c6c;
-    background: #fff;
+    border-color: var(--ui-danger);
+    color: var(--ui-danger);
+    background: var(--ui-solid);
     &:hover {
-      background: #f56c6c;
-      color: #fff;
+      background: var(--ui-danger);
+      color: var(--ui-solid);
     }
+  }
+}
+
+.form-builder .components-item {
+  background: transparent;
+  padding: 0;
+  border: 0;
+  color: var(--ui-text);
+  text-align: left;
+  font-family: inherit;
+}
+.form-builder .components-body {
+  display: block;
+}
+.form-builder .action-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--ui-action-gap);
+}
+.form-builder .left-board,
+.form-builder .center-board,
+.form-builder .right-board {
+  background: var(--ui-surface);
+}
+.form-builder .logo-wrapper {
+  background: var(--ui-surface-raised);
+}
+@media (max-width: 850px) {
+  .form-builder .components-draggable {
+    display: grid;
+    grid-template-columns: repeat(var(--palette-columns), minmax(0, 1fr));
+    gap: 4px;
+  }
+  .form-builder .components-list .components-item {
+    width: auto;
+    margin: 0;
+  }
+}
+@media (max-width: 850px) {
+  .container.form-builder {
+    --palette-columns: 4;
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    overflow: visible;
+
+    .left-board,
+    .center-board,
+    .right-board {
+      position: relative;
+      inset: auto;
+      margin: 0;
+      width: 100%;
+      min-width: 0;
+      height: auto;
+    }
+    .left-scrollbar,
+    .center-board .center-scrollbar,
+    .right-board .field-box,
+    .center-board .center-scrollbar .center-board-row > .el-form {
+      height: auto;
+    }
+    .center-board .action-bar {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      height: auto;
+      min-height: 42px;
+      padding: 5px 8px;
+      gap: var(--ui-action-gap);
+      .el-button {
+        margin: 0;
+        padding-inline: var(--ui-action-gap);
+      }
+    }
+    .center-board .drawing-board {
+      min-height: 340px;
+    }
+    .center-board .center-scrollbar .center-board-row {
+      margin-inline: 0 !important;
+    }
+  }
+}
+@media (max-width: 480px) {
+  .container.form-builder {
+    --palette-columns: 3;
   }
 }
 </style>

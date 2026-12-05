@@ -1,5 +1,6 @@
 {
   "client": {
+    "selectAppType": "Select app type",
     "helpsAdministratorsIdentifyThisApplicationWithoutAffectingTheSignIn": "Helps administrators identify this application without affecting the sign-in flow.",
     "webAndMobileApplicationsCannotKeepSecretsSecurelyBackendServices": "Web and mobile applications cannot keep secrets securely; backend services can store secrets securely on the server.",
     "forAdministratorsRecordsOnlyThisIsNotSentToExternal": "For administrators' records only. This is not sent to external applications.",
@@ -216,6 +217,9 @@
     "forExampleRoutineQuarterlyRotationRelatedTicketSec1024": "For example: routine quarterly rotation, related ticket SEC-1024"
   },
   "resource": {
+    "enterTokenAudienceUsuallyTheServiceAddress": "Enter token audience (usually the service address)",
+    "enterServiceIdentifier": "Enter service identifier",
+    "enterServiceNameLabel": "Enter service name",
     "aDisplayNameThatHelpsAdministratorsIdentifyThisService": "A display name that helps administrators identify this service.",
     "applicationsAssociateThisServiceWithItsUniqueIdentifierWhichCannot": "Applications associate this service with its unique identifier, which cannot be changed after saving.",
     "theUniqueValueUsedByTheServiceToValidateAccess": "The unique value used by the service to validate access tokens. It must exactly match the server configuration.",
@@ -259,6 +263,9 @@
     "selectAtLeastOneAllowedUserInformationField": "Select at least one allowed user information field"
   },
   "scope": {
+    "selectPermissionPurpose": "Select permission purpose",
+    "enterPermissionCode": "Enter permission code",
+    "enterDisplayName": "Enter display name",
     "identityPermissionsReturnUserProfileInformationServiceAccessPermissionsAllow": "Identity permissions return user profile information; service access permissions allow applications to call a service.",
     "theNameShownToUsersDuringConsentAndInAdmin": "The name shown to users during consent and in admin lists. It should state clearly what access is allowed.",
     "theProtocolCodeTheApplicationUsesInSignInRequests": "The protocol code the application uses in sign-in requests. It cannot be changed after saving.",

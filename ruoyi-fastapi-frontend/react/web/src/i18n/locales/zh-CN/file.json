@@ -205,6 +205,7 @@
     "audit": "审计"
   },
   "reconcile": {
+    "enterTheOriginalFileNameWhenRegisteringAnOrphanedFile": "登记孤立文件时必须填写原始文件名",
     "pending": "待处理",
     "storageIssueProcessedSuccessfully": "文件存储异常处理成功",
     "level": "级别",
@@ -324,6 +325,7 @@
     "registeredAt": "登记时间"
   },
   "retentionPolicy": {
+    "enterRetentionDays": "请输入保留天数",
     "fileRetentionPolicies": "文件保留策略",
     "policiesApplyOnlyToNewOrRecreatedBusinessReferences": "策略仅应用于后续新建或重建的业务引用；未配置或已停用的业务类型永久保留，既有引用不会被追溯修改。",
     "editFileRetentionPolicy": "修改文件保留策略",

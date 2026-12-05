@@ -1,11 +1,15 @@
 import type { FormInstance } from 'antd'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useI18n } from './adapter'
 
-export function useLocalizedFormErrors(...forms: FormInstance[]) {
+export function useLocalizedFormErrors(...forms: (FormInstance | null)[]) {
   const { locale } = useI18n()
+  const previousLocale = useRef(locale)
   useEffect(() => {
+    if (previousLocale.current === locale) return
+    previousLocale.current = locale
     for (const form of forms) {
+      if (!form) continue
       const names = form
         .getFieldsError()
         .filter((field) => field.errors.length)

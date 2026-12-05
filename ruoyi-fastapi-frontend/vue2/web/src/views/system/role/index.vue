@@ -1,140 +1,135 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :validate-on-rule-change="false"
-      :model="queryParams"
-      ref="queryForm"
-      size="small"
-      :inline="true"
-      v-show="showSearch"
-    >
-      <el-form-item
-        :label="$t('system:role.name')"
-        prop="roleName"
+  <management-list>
+    <template #filters>
+      <el-form
+        :validate-on-rule-change="false"
+        :model="queryParams"
+        ref="queryForm"
+        :inline="true"
+        v-show="showSearch"
       >
-        <el-input
-          v-model="queryParams.roleName"
-          :placeholder="$t('system:enterRoleName')"
-          clearable
-          style="width: 240px"
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:permission.code')"
-        prop="roleKey"
-      >
-        <el-input
-          v-model="queryParams.roleKey"
-          :placeholder="$t('system:enterPermissionString')"
-          clearable
-          style="width: 240px"
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('common:status')"
-        prop="status"
-      >
-        <el-select
-          v-model="queryParams.status"
-          :placeholder="$t('system:role.status')"
-          clearable
-          style="width: 240px"
+        <el-form-item
+          :label="$t('system:role.name')"
+          prop="roleName"
         >
-          <el-option
-            v-for="dict in dict.type.sys_normal_disable"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.roleName"
+            :placeholder="$t('system:enterRoleName')"
+            clearable
+            style="width: 240px"
+            @keyup.enter.native="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item :label="$t('common:createdTime')">
-        <el-date-picker
-          v-model="dateRange"
-          style="width: 240px"
-          value-format="yyyy-MM-dd"
-          type="daterange"
-          :aria-label="$t('common:time.dateRangeInZone', { zone: getDisplayTimezone() })"
-          range-separator="-"
-          :start-placeholder="$t('common:startDate')"
-          :end-placeholder="$t('common:endDate')"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="el-icon-search"
-          size="mini"
-          @click="handleQuery"
-          >{{ $t('common:search') }}</el-button
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:permission.code')"
+          prop="roleKey"
         >
-        <el-button
-          icon="el-icon-refresh"
-          size="mini"
-          @click="resetQuery"
-          >{{ $t('common:reset') }}</el-button
+          <el-input
+            v-model="queryParams.roleKey"
+            :placeholder="$t('system:enterPermissionString')"
+            clearable
+            style="width: 240px"
+            @keyup.enter.native="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('common:status')"
+          prop="status"
         >
-      </el-form-item>
-    </el-form>
-
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="el-icon-plus"
-          size="mini"
-          @click="handleAdd"
-          v-hasPermi="['system:role:add']"
-          >{{ $t('common:add') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="success"
-          plain
-          icon="el-icon-edit"
-          size="mini"
-          :disabled="single"
-          @click="handleUpdate"
-          v-hasPermi="['system:role:edit']"
-          >{{ $t('common:edit') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="el-icon-delete"
-          size="mini"
-          :disabled="multiple"
-          @click="handleDelete"
-          v-hasPermi="['system:role:remove']"
-          >{{ $t('common:delete') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="el-icon-download"
-          size="mini"
-          @click="handleExport"
-          v-hasPermi="['system:role:export']"
-          >{{ $t('common:export') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        :showSearch.sync="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
-
+          <el-select
+            v-model="queryParams.status"
+            :placeholder="$t('system:role.status')"
+            clearable
+            style="width: 240px"
+          >
+            <el-option
+              v-for="dict in dict.type.sys_normal_disable"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="$t('common:createdTime')">
+          <el-date-picker
+            v-model="dateRange"
+            style="width: 240px"
+            value-format="yyyy-MM-dd"
+            type="daterange"
+            :aria-label="$t('common:time.dateRangeInZone', { zone: getDisplayTimezone() })"
+            range-separator="-"
+            :start-placeholder="$t('common:startDate')"
+            :end-placeholder="$t('common:endDate')"
+          ></el-date-picker>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            type="primary"
+            icon="el-icon-search"
+            @click="handleQuery"
+            >{{ $t('common:search') }}</el-button
+          >
+          <el-button
+            icon="el-icon-refresh"
+            @click="resetQuery"
+            >{{ $t('common:reset') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            plain
+            icon="el-icon-plus"
+            @click="handleAdd"
+            v-hasPermi="['system:role:add']"
+            >{{ $t('common:add') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="success"
+            plain
+            icon="el-icon-edit"
+            :disabled="single"
+            @click="handleUpdate"
+            v-hasPermi="['system:role:edit']"
+            >{{ $t('common:edit') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="el-icon-delete"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['system:role:remove']"
+            >{{ $t('common:delete') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="el-icon-download"
+            @click="handleExport"
+            v-hasPermi="['system:role:export']"
+            >{{ $t('common:export') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          :showSearch.sync="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
     <el-table
       v-loading="loading"
       :data="roleList"
@@ -199,28 +194,26 @@
         <template #default="scope">
           <template v-if="scope.row.roleId !== 1">
             <el-button
-              size="mini"
               type="text"
+              data-action-tone="success"
               icon="el-icon-edit"
               @click="handleUpdate(scope.row)"
               v-hasPermi="['system:role:edit']"
               >{{ $t('common:edit') }}</el-button
             >
             <el-button
-              size="mini"
               type="text"
+              data-action-tone="danger"
               icon="el-icon-delete"
               @click="handleDelete(scope.row)"
               v-hasPermi="['system:role:remove']"
               >{{ $t('common:delete') }}</el-button
             >
             <el-dropdown
-              size="mini"
               @command="handleCommand($event, scope.row)"
               v-hasPermi="['system:role:edit']"
             >
               <el-button
-                size="mini"
                 type="text"
                 icon="el-icon-d-arrow-right"
                 >{{ $t('common:more') }}</el-button
@@ -244,7 +237,6 @@
         </template>
       </el-table-column>
     </el-table>
-
     <pagination
       v-show="total > 0"
       :total="total"
@@ -252,197 +244,197 @@
       :limit.sync="queryParams.pageSize"
       @pagination="getList"
     />
-
-    <!-- 添加或修改角色配置对话框 -->
-    <el-dialog
-      :title="$t(titleKey)"
-      :visible.sync="open"
-      width="500px"
-      append-to-body
-    >
-      <el-form
-        :validate-on-rule-change="false"
-        ref="form"
-        :model="form"
-        :rules="rules"
-        label-width="100px"
+    <template #dialogs>
+      <el-dialog
+        :title="$t(titleKey)"
+        :visible.sync="open"
+        width="500px"
+        append-to-body
       >
-        <el-form-item
-          :label="$t('system:role.name')"
-          prop="roleName"
+        <el-form
+          :validate-on-rule-change="false"
+          ref="form"
+          :model="form"
+          :rules="rules"
+          label-width="100px"
         >
-          <el-input
-            v-model="form.roleName"
-            :placeholder="$t('system:enterRoleName')"
-          />
-        </el-form-item>
-        <el-form-item prop="roleKey">
-          <span slot="label">
-            <el-tooltip
-              :content="
-                $t('system:rolePermissionDefinedInTheControllerEGRoleInterfaceAuthDependencyAdmin')
-              "
-              placement="top"
+          <el-form-item
+            :label="$t('system:role.name')"
+            prop="roleName"
+          >
+            <el-input
+              v-model="form.roleName"
+              :placeholder="$t('system:enterRoleName')"
+            />
+          </el-form-item>
+          <el-form-item prop="roleKey">
+            <span slot="label">
+              <el-tooltip
+                :content="
+                  $t(
+                    'system:rolePermissionDefinedInTheControllerEGRoleInterfaceAuthDependencyAdmin'
+                  )
+                "
+                placement="top"
+              >
+                <i class="el-icon-question"></i>
+              </el-tooltip>
+              {{ $t('system:permission.code') }}
+            </span>
+            <el-input
+              v-model="form.roleKey"
+              :placeholder="$t('system:enterPermissionString')"
+            />
+          </el-form-item>
+          <el-form-item
+            :label="$t('system:role.order')"
+            prop="roleSort"
+          >
+            <el-input-number
+              v-model="form.roleSort"
+              controls-position="right"
+              :min="0"
+            />
+          </el-form-item>
+          <el-form-item :label="$t('common:status')">
+            <el-radio-group v-model="form.status">
+              <el-radio
+                v-for="dict in dict.type.sys_normal_disable"
+                :key="dict.value"
+                :label="dict.value"
+                >{{ dict.label }}</el-radio
+              >
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item :label="$t('system:menuPermissions')">
+            <el-checkbox
+              v-model="menuExpand"
+              @change="handleCheckedTreeExpand($event, 'menu')"
+              >{{ $t('common:expandCollapse') }}</el-checkbox
             >
-              <i class="el-icon-question"></i>
-            </el-tooltip>
-            {{ $t('system:permission.code') }}
-          </span>
-          <el-input
-            v-model="form.roleKey"
-            :placeholder="$t('system:enterPermissionString')"
-          />
-        </el-form-item>
-        <el-form-item
-          :label="$t('system:role.order')"
-          prop="roleSort"
-        >
-          <el-input-number
-            v-model="form.roleSort"
-            controls-position="right"
-            :min="0"
-          />
-        </el-form-item>
-        <el-form-item :label="$t('common:status')">
-          <el-radio-group v-model="form.status">
-            <el-radio
-              v-for="dict in dict.type.sys_normal_disable"
-              :key="dict.value"
-              :label="dict.value"
-              >{{ dict.label }}</el-radio
+            <el-checkbox
+              v-model="menuNodeAll"
+              @change="handleCheckedTreeNodeAll($event, 'menu')"
+              >{{ $t('common:checkAll') }}</el-checkbox
             >
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item :label="$t('system:menuPermissions')">
-          <el-checkbox
-            v-model="menuExpand"
-            @change="handleCheckedTreeExpand($event, 'menu')"
-            >{{ $t('common:expandCollapse') }}</el-checkbox
-          >
-          <el-checkbox
-            v-model="menuNodeAll"
-            @change="handleCheckedTreeNodeAll($event, 'menu')"
-            >{{ $t('common:checkAll') }}</el-checkbox
-          >
-          <el-checkbox
-            v-model="form.menuCheckStrictly"
-            @change="handleCheckedTreeConnect($event, 'menu')"
-            >{{ $t('system:linkParentAndChildSelection') }}</el-checkbox
-          >
-          <el-tree
-            class="tree-border"
-            :data="menuOptions"
-            show-checkbox
-            ref="menu"
-            node-key="id"
-            :check-strictly="!form.menuCheckStrictly"
-            :empty-text="$t('system:loadingPleaseWait')"
-            :props="defaultProps"
-          ></el-tree>
-        </el-form-item>
-        <el-form-item :label="$t('common:remark')">
-          <el-input
-            v-model="form.remark"
-            type="textarea"
-            :placeholder="$t('common:contentPlaceholder')"
-          ></el-input>
-        </el-form-item>
-      </el-form>
-      <div
-        slot="footer"
-        class="dialog-footer"
-      >
-        <el-button
-          type="primary"
-          @click="submitForm"
-          >{{ $t('common:confirm') }}</el-button
+            <el-checkbox
+              v-model="form.menuCheckStrictly"
+              @change="handleCheckedTreeConnect($event, 'menu')"
+              >{{ $t('system:linkParentAndChildSelection') }}</el-checkbox
+            >
+            <el-tree
+              class="tree-border"
+              :data="menuOptions"
+              show-checkbox
+              ref="menu"
+              node-key="id"
+              :check-strictly="!form.menuCheckStrictly"
+              :empty-text="$t('system:loadingPleaseWait')"
+              :props="defaultProps"
+            ></el-tree>
+          </el-form-item>
+          <el-form-item :label="$t('common:remark')">
+            <el-input
+              v-model="form.remark"
+              type="textarea"
+              :placeholder="$t('common:contentPlaceholder')"
+            ></el-input>
+          </el-form-item>
+        </el-form>
+        <div
+          slot="footer"
+          class="dialog-footer"
         >
-        <el-button @click="cancel">{{ $t('common:cancel') }}</el-button>
-      </div>
-    </el-dialog>
-
-    <!-- 分配角色数据权限对话框 -->
-    <el-dialog
-      :title="$t(titleKey)"
-      :visible.sync="openDataScope"
-      width="500px"
-      append-to-body
-    >
-      <el-form
-        :validate-on-rule-change="false"
-        :model="form"
-        label-width="80px"
+          <el-button
+            type="primary"
+            @click="submitForm"
+            >{{ $t('common:confirm') }}</el-button
+          >
+          <el-button @click="cancel">{{ $t('common:cancel') }}</el-button>
+        </div>
+      </el-dialog>
+      <el-dialog
+        :title="$t(titleKey)"
+        :visible.sync="openDataScope"
+        width="500px"
+        append-to-body
       >
-        <el-form-item :label="$t('system:role.name')">
-          <el-input
-            v-model="form.roleName"
-            :disabled="true"
-          />
-        </el-form-item>
-        <el-form-item :label="$t('system:permission.code')">
-          <el-input
-            v-model="form.roleKey"
-            :disabled="true"
-          />
-        </el-form-item>
-        <el-form-item :label="$t('system:permissionScope')">
-          <el-select
-            v-model="form.dataScope"
-            @change="dataScopeSelectChange"
-          >
-            <el-option
-              v-for="item in dataScopeOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            ></el-option>
-          </el-select>
-        </el-form-item>
-        <el-form-item
-          :label="$t('system:role.dataScope')"
-          v-show="String(form.dataScope) === '2'"
+        <el-form
+          :validate-on-rule-change="false"
+          :model="form"
+          label-width="80px"
         >
-          <el-checkbox
-            v-model="deptExpand"
-            @change="handleCheckedTreeExpand($event, 'dept')"
-            >{{ $t('common:expandCollapse') }}</el-checkbox
+          <el-form-item :label="$t('system:role.name')">
+            <el-input
+              v-model="form.roleName"
+              :disabled="true"
+            />
+          </el-form-item>
+          <el-form-item :label="$t('system:permission.code')">
+            <el-input
+              v-model="form.roleKey"
+              :disabled="true"
+            />
+          </el-form-item>
+          <el-form-item :label="$t('system:permissionScope')">
+            <el-select
+              v-model="form.dataScope"
+              @change="dataScopeSelectChange"
+            >
+              <el-option
+                v-for="item in dataScopeOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              ></el-option>
+            </el-select>
+          </el-form-item>
+          <el-form-item
+            :label="$t('system:role.dataScope')"
+            v-show="String(form.dataScope) === '2'"
           >
-          <el-checkbox
-            v-model="deptNodeAll"
-            @change="handleCheckedTreeNodeAll($event, 'dept')"
-            >{{ $t('common:checkAll') }}</el-checkbox
-          >
-          <el-checkbox
-            v-model="form.deptCheckStrictly"
-            @change="handleCheckedTreeConnect($event, 'dept')"
-            >{{ $t('system:linkParentAndChildSelection') }}</el-checkbox
-          >
-          <el-tree
-            class="tree-border"
-            :data="deptOptions"
-            show-checkbox
-            default-expand-all
-            ref="dept"
-            node-key="id"
-            :check-strictly="!form.deptCheckStrictly"
-            :empty-text="$t('system:loadingPleaseWait')"
-            :props="defaultProps"
-          ></el-tree>
-        </el-form-item>
-      </el-form>
-      <div
-        slot="footer"
-        class="dialog-footer"
-      >
-        <el-button
-          type="primary"
-          @click="submitDataScope"
-          >{{ $t('common:confirm') }}</el-button
+            <el-checkbox
+              v-model="deptExpand"
+              @change="handleCheckedTreeExpand($event, 'dept')"
+              >{{ $t('common:expandCollapse') }}</el-checkbox
+            >
+            <el-checkbox
+              v-model="deptNodeAll"
+              @change="handleCheckedTreeNodeAll($event, 'dept')"
+              >{{ $t('common:checkAll') }}</el-checkbox
+            >
+            <el-checkbox
+              v-model="form.deptCheckStrictly"
+              @change="handleCheckedTreeConnect($event, 'dept')"
+              >{{ $t('system:linkParentAndChildSelection') }}</el-checkbox
+            >
+            <el-tree
+              class="tree-border"
+              :data="deptOptions"
+              show-checkbox
+              default-expand-all
+              ref="dept"
+              node-key="id"
+              :check-strictly="!form.deptCheckStrictly"
+              :empty-text="$t('system:loadingPleaseWait')"
+              :props="defaultProps"
+            ></el-tree>
+          </el-form-item>
+        </el-form>
+        <div
+          slot="footer"
+          class="dialog-footer"
         >
-        <el-button @click="cancelDataScope">{{ $t('common:cancel') }}</el-button>
-      </div>
-    </el-dialog>
-  </div>
+          <el-button
+            type="primary"
+            @click="submitDataScope"
+            >{{ $t('common:confirm') }}</el-button
+          >
+          <el-button @click="cancelDataScope">{{ $t('common:cancel') }}</el-button>
+        </div>
+      </el-dialog>
+    </template>
+  </management-list>
 </template>
 
 <script lang="ts">
@@ -499,7 +491,7 @@ export default defineComponent({
       // 角色表格数据
       roleList: [] as Role[],
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'system:addRole',
       // 是否显示弹出层
       open: false,
       // 是否显示弹出层（数据权限）

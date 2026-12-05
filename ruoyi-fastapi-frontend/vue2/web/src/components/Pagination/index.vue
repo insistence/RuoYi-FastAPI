@@ -106,7 +106,7 @@ export default defineComponent({
 
 <style scoped>
 .pagination-container {
-  background: #fff;
+  background: transparent;
 }
 .pagination-container.hidden {
   display: none;

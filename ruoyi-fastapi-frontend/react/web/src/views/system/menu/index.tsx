@@ -1,8 +1,9 @@
+import ManagementList from '@/components/ManagementList'
 import type { Menu as MenuRow, MenuQuery } from '@/types/api/system/menu.types'
 import type { Key } from 'react'
 import type { TableColumnsType } from 'antd'
 import { useLocalizedFormErrors } from '@/i18n/form'
-import TranslationFields, { SourceLocaleLabel } from '@/components/TranslationFields'
+import TranslationFields from '@/components/TranslationFields'
 import { translationPatch, localizeOptions } from '@/i18n/entities'
 import { useI18n } from '@/i18n/adapter'
 import { i18n, t } from '@/i18n'
@@ -281,94 +282,97 @@ export default function Menu() {
     },
   ]
   return (
-    <div className="app-container">
-      {showSearch && (
-        <Form
-          form={queryRef}
-          className="search-form"
-          layout="inline"
-          onFinish={setQuery}
-        >
-          <Form.Item
-            name="menuName"
-            label={<SourceLocaleLabel>{t('system:menu.name')}</SourceLocaleLabel>}
+    <ManagementList
+      filters={
+        showSearch && (
+          <Form
+            form={queryRef}
+            className="search-form"
+            layout="inline"
+            onFinish={setQuery}
           >
-            <Input
-              style={{ width: 200 }}
-              placeholder={t('system:menu.placeholder')}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item
-            name="status"
-            label={t('common:status')}
-          >
-            <Select
-              style={{ width: 200 }}
-              placeholder={t('system:menu.menuStatus')}
-              allowClear
-              options={sys_normal_disable}
-            />
-          </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button
-                icon={<SearchOutlined />}
-                htmlType="submit"
-                type="primary"
-              >
-                {t('common:search')}
-              </Button>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={() => {
-                  queryRef.resetFields()
-                  setQuery({})
-                }}
-              >
-                {t('common:reset')}
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      )}
-      <div className="table-toolbar">
-        <HasPermi value={['system:menu:add']}>
+            <Form.Item
+              name="menuName"
+              label={t('system:menu.name')}
+            >
+              <Input
+                style={{ width: 200 }}
+                placeholder={t('system:menu.placeholder')}
+                allowClear
+              />
+            </Form.Item>
+            <Form.Item
+              name="status"
+              label={t('common:status')}
+            >
+              <Select
+                style={{ width: 200 }}
+                placeholder={t('system:menu.menuStatus')}
+                allowClear
+                options={sys_normal_disable}
+              />
+            </Form.Item>
+            <Form.Item>
+              <Space>
+                <Button
+                  icon={<SearchOutlined />}
+                  htmlType="submit"
+                  type="primary"
+                >
+                  {t('common:search')}
+                </Button>
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={() => {
+                    queryRef.resetFields()
+                    setQuery({})
+                  }}
+                >
+                  {t('common:reset')}
+                </Button>
+              </Space>
+            </Form.Item>
+          </Form>
+        )
+      }
+      actions={
+        <>
+          <HasPermi value={['system:menu:add']}>
+            <Button
+              icon={<PlusOutlined />}
+              className="ruoyi-plain-button"
+              onClick={() => handleAdd()}
+            >
+              {t('common:add')}
+            </Button>
+          </HasPermi>
+          <HasPermi value={['system:menu:edit']}>
+            <Button
+              icon={<CheckOutlined />}
+              className="ruoyi-plain-button ruoyi-plain-button--warning"
+              type="default"
+              onClick={handleSaveSort}
+            >
+              {t('system:shared.saveSortOrder')}
+            </Button>
+          </HasPermi>
           <Button
-            icon={<PlusOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--primary"
+            className="ruoyi-plain-button ruoyi-plain-button--info"
             type="default"
-            onClick={() => handleAdd()}
+            onClick={() => setExpanded(expanded.length ? [] : rows.map((row) => row.menuId))}
           >
-            {t('common:add')}
+            {t('system:shared.expandCollapse')}
           </Button>
-        </HasPermi>
-        <HasPermi value={['system:menu:edit']}>
-          <Button
-            icon={<CheckOutlined />}
-            className="ruoyi-plain-button ruoyi-plain-button--warning"
-            type="default"
-            onClick={handleSaveSort}
-          >
-            {t('system:shared.saveSortOrder')}
-          </Button>
-        </HasPermi>
-        <Button
-          className="ruoyi-plain-button ruoyi-plain-button--info"
-          type="default"
-          onClick={() => setExpanded(expanded.length ? [] : rows.map((row) => row.menuId))}
-        >
-          {t('system:shared.expandCollapse')}
-        </Button>
-        <RightToolbar
-          showSearch={showSearch}
-          onShowSearch={setShowSearch}
-          onQuery={getList}
-        />
-      </div>
+          <RightToolbar
+            showSearch={showSearch}
+            onShowSearch={setShowSearch}
+            onQuery={getList}
+          />
+        </>
+      }
+    >
       <Table
         className="menu-table"
-        size="small"
         rowKey="menuId"
         dataSource={handleTree(
           rows.map((row) => ({ ...row })),
@@ -416,6 +420,7 @@ export default function Menu() {
           labelCol={{ flex: '100px' }}
           labelWrap
           form={menuRef}
+          validateTrigger="onBlur"
           layout="horizontal"
         >
           <Row gutter={20}>
@@ -443,8 +448,7 @@ export default function Menu() {
                     node.menuId === 0 ? { ...node, label: t('system:menu.root') } : node
                   )}
                   treeDefaultExpandAll
-                  showSearch
-                  treeNodeFilterProp="label"
+                  showSearch={{ treeNodeFilterProp: 'label' }}
                 />
               </Form.Item>
             </Col>
@@ -455,6 +459,15 @@ export default function Menu() {
               <Form.Item
                 name="menuType"
                 label={t('system:menu.type')}
+                validateTrigger="onChange"
+                rules={[
+                  {
+                    type: 'enum',
+                    enum: ['M', 'C', 'F'],
+                    required: true,
+                    message: t('system:menu.menuTypeIsRequired'),
+                  },
+                ]}
               >
                 <Radio.Group
                   options={[
@@ -485,7 +498,7 @@ export default function Menu() {
               <Form.Item
                 name="orderNum"
                 label={t('system:dept.order')}
-                rules={[{ required: true }]}
+                rules={[{ required: true, message: t('system:menu.menuOrderIsRequired') }]}
               >
                 <InputNumber
                   min={0}
@@ -498,7 +511,13 @@ export default function Menu() {
                 <TranslationFields
                   name="menuName"
                   label={t('system:menu.name')}
-                  rules={[{ required: true }]}
+                  rules={[
+                    {
+                      required: true,
+                      whitespace: true,
+                      message: t('system:menu.menuNameIsRequired'),
+                    },
+                  ]}
                   placeholder={t('system:menu.placeholder')}
                   translationName="menuNameI18n"
                   original={originalTranslations}
@@ -560,7 +579,7 @@ export default function Menu() {
                       help={t('system:menu.routePathEGUserToEmbedAnExternalPage')}
                     />
                   }
-                  rules={[{ required: true }]}
+                  rules={[{ required: true, message: t('system:menu.routePathIsRequired') }]}
                 >
                   <Input placeholder={t('system:menu.enterARoutePath')} />
                 </Form.Item>
@@ -690,6 +709,6 @@ export default function Menu() {
           </Row>
         </Form>
       </Modal>
-    </div>
+    </ManagementList>
   )
 }

@@ -1,0 +1,19 @@
+{
+  "welcome": "欢迎回来，{{name}}",
+  "allGroups": "应用分组",
+  "shortcuts": "常用链接",
+  "noMenus": "当前账号尚未分配菜单。",
+  "openMenus": "已打开的菜单",
+  "noOpenMenus": "打开菜单后，可在这里返回对应页签。",
+  "refreshNotices": "刷新通知公告",
+  "noticeFailure": "通知公告加载失败。",
+  "add": "添加",
+  "addShortcut": "添加快捷入口",
+  "invalidAddress": "请输入站内路径或 HTTP(S) 地址",
+  "saveFailure": "快捷入口保存失败，请检查浏览器存储后重试。",
+  "applications": "我的应用",
+  "customLinkHint": "在当前浏览器添加常用页面或网址。",
+  "shortcutName": "名称",
+  "shortcutAddress": "地址",
+  "requiredName": "请输入快捷入口名称"
+}

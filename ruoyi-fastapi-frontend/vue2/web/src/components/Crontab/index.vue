@@ -135,22 +135,16 @@
 
       <div class="pop_btn">
         <el-button
-          size="small"
           type="primary"
           @click="submitFill"
           >{{ $t('common:confirm') }}</el-button
         >
         <el-button
-          size="small"
           type="warning"
           @click="clearCron"
           >{{ $t('common:reset') }}</el-button
         >
-        <el-button
-          size="small"
-          @click="hidePopup"
-          >{{ $t('common:cancel') }}</el-button
-        >
+        <el-button @click="hidePopup">{{ $t('common:cancel') }}</el-button>
       </div>
     </div>
   </div>

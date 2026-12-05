@@ -61,7 +61,7 @@
 .builder-palette-grid button {
   justify-content: flex-start;
   gap: 8px;
-  height: 34px;
+  height: calc(var(--ui-control-height) + 2px);
   margin: 2px 0;
   padding: 4px 8px;
   border: 1px dashed transparent;
@@ -69,7 +69,7 @@
   background: var(--ruoyi-builder-fill, #f2f6fc);
   color: inherit;
   cursor: grab;
-  font-size: 12px;
+  font-size: var(--ui-control-font-size);
   box-shadow: none;
 }
 .builder-palette-grid button:hover {
@@ -86,15 +86,15 @@
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 0 !important;
+  gap: var(--ui-action-gap) !important;
   flex-shrink: 0;
   min-height: 42px;
   padding: 0 8px;
   border-bottom: 1px solid var(--ant-color-border-secondary, #f1e8e8);
 }
-.builder-toolbar .ant-btn {
-  padding-inline: 6px;
-  gap: 4px;
+.builder-toolbar .ruoyi-table-action {
+  height: var(--ui-action-height);
+  padding-inline: var(--ui-action-gap);
 }
 .builder-canvas {
   position: relative;
@@ -141,15 +141,15 @@
   visibility: visible;
 }
 .builder-item-actions .ant-btn {
-  width: 22px;
-  min-width: 22px;
-  height: 22px;
+  width: var(--ui-tag-height);
+  min-width: var(--ui-tag-height);
+  height: var(--ui-tag-height);
   padding: 0;
   border: 1px solid var(--ant-color-primary, #409eff);
   border-radius: 50%;
   color: var(--ant-color-primary, #409eff);
   background: var(--ant-color-bg-container, #fff);
-  font-size: 12px;
+  font-size: var(--ui-tag-font-size);
 }
 .builder-item-actions .ant-btn-dangerous {
   color: #f56c6c;
@@ -267,7 +267,7 @@
 }
 .builder-option-row .ant-btn {
   padding: 0;
-  font-size: 22px;
+  font-size: calc(var(--ui-control-font-size) + 8px);
 }
 .builder-rule {
   position: relative;

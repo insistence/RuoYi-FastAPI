@@ -1,152 +1,146 @@
 <template>
-  <div class="app-container">
-    <el-form
-      :validate-on-rule-change="false"
-      :model="queryParams"
-      ref="queryForm"
-      size="small"
-      :inline="true"
-      v-show="showSearch"
-      label-width="68px"
-    >
-      <el-form-item
-        :label="$t('system:dict.name')"
-        prop="dictName"
+  <management-list>
+    <template #filters>
+      <el-form
+        :validate-on-rule-change="false"
+        :model="queryParams"
+        ref="queryForm"
+        :inline="true"
+        v-show="showSearch"
+        label-width="68px"
       >
-        <el-input
-          v-model="queryParams.dictName"
-          :placeholder="$t('common:translations.search', { language: sourceLanguage })"
-          clearable
-          style="width: 240px"
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('system:dict.type')"
-        prop="dictType"
-      >
-        <el-input
-          v-model="queryParams.dictType"
-          :placeholder="$t('system:dict.typePlaceholder')"
-          clearable
-          style="width: 240px"
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item
-        :label="$t('common:status')"
-        prop="status"
-      >
-        <el-select
-          v-model="queryParams.status"
-          :placeholder="$t('system:dict.dictionaryStatus')"
-          clearable
-          style="width: 240px"
+        <el-form-item
+          :label="$t('system:dict.name')"
+          prop="dictName"
         >
-          <el-option
-            v-for="dict in dict.type.sys_normal_disable"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
+          <el-input
+            v-model="queryParams.dictName"
+            :placeholder="$t('common:translations.search', { language: sourceLanguage })"
+            clearable
+            style="width: 240px"
+            @keyup.enter.native="handleQuery"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item :label="$t('common:createdTime')">
-        <el-date-picker
-          v-model="dateRange"
-          style="width: 240px"
-          value-format="yyyy-MM-dd"
-          type="daterange"
-          :aria-label="$t('common:time.dateRangeInZone', { zone: getDisplayTimezone() })"
-          range-separator="-"
-          :start-placeholder="$t('common:startDate')"
-          :end-placeholder="$t('common:endDate')"
-        ></el-date-picker>
-      </el-form-item>
-      <el-form-item>
-        <el-button
-          type="primary"
-          icon="el-icon-search"
-          size="mini"
-          @click="handleQuery"
-          >{{ $t('common:search') }}</el-button
+        </el-form-item>
+        <el-form-item
+          :label="$t('system:dict.type')"
+          prop="dictType"
         >
-        <el-button
-          icon="el-icon-refresh"
-          size="mini"
-          @click="resetQuery"
-          >{{ $t('common:reset') }}</el-button
+          <el-input
+            v-model="queryParams.dictType"
+            :placeholder="$t('system:dict.typePlaceholder')"
+            clearable
+            style="width: 240px"
+            @keyup.enter.native="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item
+          :label="$t('common:status')"
+          prop="status"
         >
-      </el-form-item>
-    </el-form>
-
-    <el-row
-      :gutter="10"
-      class="mb8"
-    >
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="el-icon-plus"
-          size="mini"
-          @click="handleAdd"
-          v-hasPermi="['system:dict:add']"
-          >{{ $t('common:add') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="success"
-          plain
-          icon="el-icon-edit"
-          size="mini"
-          :disabled="single"
-          @click="handleUpdate"
-          v-hasPermi="['system:dict:edit']"
-          >{{ $t('common:edit') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="el-icon-delete"
-          size="mini"
-          :disabled="multiple"
-          @click="handleDelete"
-          v-hasPermi="['system:dict:remove']"
-          >{{ $t('common:delete') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="el-icon-download"
-          size="mini"
-          @click="handleExport"
-          v-hasPermi="['system:dict:export']"
-          >{{ $t('common:export') }}</el-button
-        >
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          icon="el-icon-refresh"
-          size="mini"
-          @click="handleRefreshCache"
-          v-hasPermi="['system:dict:remove']"
-          >{{ $t('system:config.refreshCache') }}</el-button
-        >
-      </el-col>
-      <right-toolbar
-        :showSearch.sync="showSearch"
-        @queryTable="getList"
-      ></right-toolbar>
-    </el-row>
-
+          <el-select
+            v-model="queryParams.status"
+            :placeholder="$t('system:dict.dictionaryStatus')"
+            clearable
+            style="width: 240px"
+          >
+            <el-option
+              v-for="dict in dict.type.sys_normal_disable"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="$t('common:createdTime')">
+          <el-date-picker
+            v-model="dateRange"
+            style="width: 240px"
+            value-format="yyyy-MM-dd"
+            type="daterange"
+            :aria-label="$t('common:time.dateRangeInZone', { zone: getDisplayTimezone() })"
+            range-separator="-"
+            :start-placeholder="$t('common:startDate')"
+            :end-placeholder="$t('common:endDate')"
+          ></el-date-picker>
+        </el-form-item>
+        <el-form-item>
+          <el-button
+            type="primary"
+            icon="el-icon-search"
+            @click="handleQuery"
+            >{{ $t('common:search') }}</el-button
+          >
+          <el-button
+            icon="el-icon-refresh"
+            @click="resetQuery"
+            >{{ $t('common:reset') }}</el-button
+          >
+        </el-form-item>
+      </el-form>
+    </template>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            plain
+            icon="el-icon-plus"
+            @click="handleAdd"
+            v-hasPermi="['system:dict:add']"
+            >{{ $t('common:add') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="success"
+            plain
+            icon="el-icon-edit"
+            :disabled="single"
+            @click="handleUpdate"
+            v-hasPermi="['system:dict:edit']"
+            >{{ $t('common:edit') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="el-icon-delete"
+            :disabled="multiple"
+            @click="handleDelete"
+            v-hasPermi="['system:dict:remove']"
+            >{{ $t('common:delete') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="el-icon-download"
+            @click="handleExport"
+            v-hasPermi="['system:dict:export']"
+            >{{ $t('common:export') }}</el-button
+          >
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="danger"
+            plain
+            icon="el-icon-refresh"
+            @click="handleRefreshCache"
+            v-hasPermi="['system:dict:remove']"
+            >{{ $t('system:config.refreshCache') }}</el-button
+          >
+        </el-col>
+        <right-toolbar
+          :showSearch.sync="showSearch"
+          @queryTable="getList"
+        ></right-toolbar>
+      </el-row>
+    </template>
     <el-table
       v-loading="loading"
       :data="typeList"
@@ -221,15 +215,14 @@
       >
         <template #default="scope">
           <el-button
-            size="mini"
             type="text"
+            data-action-tone="success"
             icon="el-icon-edit"
             @click="handleUpdate(scope.row)"
             v-hasPermi="['system:dict:edit']"
             >{{ $t('common:edit') }}</el-button
           >
           <el-button
-            size="mini"
             type="text"
             icon="el-icon-s-operation"
             @click="handleDataList(scope.row)"
@@ -237,8 +230,8 @@
             >{{ $t('system:dict.list') }}</el-button
           >
           <el-button
-            size="mini"
             type="text"
+            data-action-tone="danger"
             icon="el-icon-delete"
             @click="handleDelete(scope.row)"
             v-hasPermi="['system:dict:remove']"
@@ -247,7 +240,6 @@
         </template>
       </el-table-column>
     </el-table>
-
     <pagination
       v-show="total > 0"
       :total="total"
@@ -255,99 +247,98 @@
       :limit.sync="queryParams.pageSize"
       @pagination="getList"
     />
-
-    <!-- 添加或修改参数配置对话框 -->
-    <el-dialog
-      :title="$t(titleKey)"
-      :visible.sync="open"
-      width="500px"
-      append-to-body
-    >
-      <el-form
-        :validate-on-rule-change="false"
-        ref="form"
-        :model="form"
-        :rules="rules"
-        label-width="80px"
+    <template #dialogs>
+      <el-dialog
+        :title="$t(titleKey)"
+        :visible.sync="open"
+        width="500px"
+        append-to-body
       >
-        <el-form-item
-          :label="$t('system:dict.name')"
-          prop="dictName"
-          for="edit-dictName"
+        <el-form
+          :validate-on-rule-change="false"
+          ref="form"
+          :model="form"
+          :rules="rules"
+          label-width="80px"
         >
-          <el-input
-            id="edit-dictName"
-            v-model="form.dictName"
-            :placeholder="$t('system:dict.namePlaceholder')"
+          <el-form-item
+            :label="$t('system:dict.name')"
+            prop="dictName"
+            for="edit-dictName"
           >
-            <template slot="prepend">{{ sourceLanguage }}</template>
-          </el-input>
-          <locale-text-fields
-            v-if="open"
-            :value="form.dictNameI18n"
-            :patch="form.dictNameI18nPatch"
-            @input="$set(form, 'dictNameI18nPatch', $event)"
-            :maxlength="100"
-          />
-        </el-form-item>
-        <el-form-item prop="dictType">
-          <el-input
-            v-model="form.dictType"
-            :placeholder="$t('system:dict.typePlaceholder')"
-            maxlength="100"
-          />
-          <span slot="label">
-            <el-tooltip
-              :content="$t('system:storageKeyForExampleSysUserSex')"
-              placement="top"
+            <el-input
+              id="edit-dictName"
+              v-model="form.dictName"
+              :placeholder="$t('system:dict.namePlaceholder')"
             >
-              <i class="el-icon-question"></i>
-            </el-tooltip>
-            {{ $t('system:dict.type') }}
-          </span>
-        </el-form-item>
-        <el-form-item
-          :label="$t('common:status')"
-          prop="status"
+              <template slot="prepend">{{ sourceLanguage }}</template>
+            </el-input>
+            <locale-text-fields
+              v-if="open"
+              :value="form.dictNameI18n"
+              :patch="form.dictNameI18nPatch"
+              @input="$set(form, 'dictNameI18nPatch', $event)"
+              :maxlength="100"
+            />
+          </el-form-item>
+          <el-form-item prop="dictType">
+            <el-input
+              v-model="form.dictType"
+              :placeholder="$t('system:dict.typePlaceholder')"
+              maxlength="100"
+            />
+            <span slot="label">
+              <el-tooltip
+                :content="$t('system:storageKeyForExampleSysUserSex')"
+                placement="top"
+              >
+                <i class="el-icon-question"></i>
+              </el-tooltip>
+              {{ $t('system:dict.type') }}
+            </span>
+          </el-form-item>
+          <el-form-item
+            :label="$t('common:status')"
+            prop="status"
+          >
+            <el-radio-group v-model="form.status">
+              <el-radio
+                v-for="dict in dict.type.sys_normal_disable"
+                :key="dict.value"
+                :label="dict.value"
+                >{{ dict.label }}</el-radio
+              >
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item
+            :label="$t('common:remark')"
+            prop="remark"
+          >
+            <el-input
+              v-model="form.remark"
+              type="textarea"
+              :placeholder="$t('common:contentPlaceholder')"
+            ></el-input>
+          </el-form-item>
+        </el-form>
+        <div
+          slot="footer"
+          class="dialog-footer"
         >
-          <el-radio-group v-model="form.status">
-            <el-radio
-              v-for="dict in dict.type.sys_normal_disable"
-              :key="dict.value"
-              :label="dict.value"
-              >{{ dict.label }}</el-radio
-            >
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item
-          :label="$t('common:remark')"
-          prop="remark"
-        >
-          <el-input
-            v-model="form.remark"
-            type="textarea"
-            :placeholder="$t('common:contentPlaceholder')"
-          ></el-input>
-        </el-form-item>
-      </el-form>
-      <div
-        slot="footer"
-        class="dialog-footer"
-      >
-        <el-button
-          type="primary"
-          @click="submitForm"
-          >{{ $t('common:confirm') }}</el-button
-        >
-        <el-button @click="cancel">{{ $t('common:cancel') }}</el-button>
-      </div>
-    </el-dialog>
-
-    <dict-data-drawer
-      :visible.sync="drawerVisible"
-      :row="drawerRow"
-    />
-  </div>
+          <el-button
+            type="primary"
+            @click="submitForm"
+            >{{ $t('common:confirm') }}</el-button
+          >
+          <el-button @click="cancel">{{ $t('common:cancel') }}</el-button>
+        </div>
+      </el-dialog>
+      <dict-data-drawer
+        :visible.sync="drawerVisible"
+        :row="drawerRow"
+      />
+    </template>
+  </management-list>
 </template>
 
 <script lang="ts">
@@ -391,7 +382,7 @@ export default defineComponent({
       // 字典表格数据
       typeList: [] as DictType[],
       // 弹出层标题
-      titleKey: '',
+      titleKey: 'system:dict.addType',
       // 是否显示弹出层
       open: false,
       // 字典数据抽屉状态

@@ -295,7 +295,7 @@ export default function OAuthKey() {
           <HasPermi value={['system:oauthKey:rotate']}>
             <Button
               icon={<ReloadOutlined />}
-              type="primary"
+              className="ruoyi-plain-button"
               onClick={start}
             >
               {t('oauth:key.scheduleKeyRotation')}
@@ -450,6 +450,8 @@ export default function OAuthKey() {
             <p>{t('oauth:key.giveThisRotationAnIdentifiableReferenceToHelpLocate')}</p>
             <Form.Item
               name="kid"
+              validateTrigger="onBlur"
+              validateFirst
               label={
                 <FieldLabel
                   label={t('oauth:key.keyId')}

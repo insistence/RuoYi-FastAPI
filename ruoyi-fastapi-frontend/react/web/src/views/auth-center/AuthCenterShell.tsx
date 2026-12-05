@@ -1,8 +1,9 @@
 import { useI18n } from '@/i18n/adapter'
 import { t } from '@/i18n'
 import { useEffect, useState } from 'react'
-import { Steps, theme } from 'antd'
 import { LockOutlined, CheckCircleOutlined } from '@ant-design/icons'
+import LanguageSelect from '@/components/LanguageSelect'
+import logo from '@/assets/logo/logo.png'
 import './style.css'
 export default function AuthCenterShell({
   currentStep = 0,
@@ -23,7 +24,6 @@ export default function AuthCenterShell({
 }) {
   useI18n()
 
-  const { token } = theme.useToken()
   const [remaining, setRemaining] = useState(0)
   useEffect(() => {
     const deadline = Date.now() + Math.max(0, expiresIn) * 1000
@@ -34,15 +34,7 @@ export default function AuthCenterShell({
   }, [expiresIn])
   const title = import.meta.env.VITE_APP_TITLE
   return (
-    <main
-      className="auth-center"
-      style={{
-        '--auth-bg': token.colorBgContainer,
-        '--auth-border': token.colorBorderSecondary,
-        '--auth-muted': token.colorTextSecondary,
-        '--auth-page-bg': token.colorBgContainer === '#141414' ? '#0a0a0a' : '#f2f3f5',
-      }}
-    >
+    <main className="auth-center">
       <section
         className={`auth-shell${showProgress ? '' : ' is-compact'}`}
         aria-label={t('authCenter:authenticationCenter')}
@@ -51,15 +43,18 @@ export default function AuthCenterShell({
           <div>
             <div className="brand-row">
               <span className="brand-mark">
-                <LockOutlined />
+                <img
+                  src={logo}
+                  alt=""
+                />
               </span>
               <div>
                 <strong>{title}</strong>
                 <small>{t('authCenter:authenticationCenter')}</small>
               </div>
+              <LanguageSelect />
             </div>
             <div className="trust-copy">
-              <p className="trust-kicker">{t('authCenter:secureConnection')}</p>
               <h1>{t('authCenter:verifyYourIdentityAndReturnSecurelyToTheApp')}</h1>
               <p>{t('authCenter:authenticationTakesPlaceHereYourPasswordVerificationCodeAnd')}</p>
             </div>
@@ -113,12 +108,26 @@ export default function AuthCenterShell({
               aria-label={t('authCenter:authenticationProgress')}
             >
               <span>{t('authCenter:authenticationProgress')}</span>
-              <Steps
-                titlePlacement="vertical"
-                size="small"
-                current={currentStep}
-                items={steps.map((title) => ({ title }))}
-              />
+              <ol
+                className="auth-steps"
+                aria-label={t('authCenter:authenticationProgress')}
+              >
+                {steps.map((step, index) => (
+                  <li
+                    key={step}
+                    className={index < currentStep ? 'is-complete' : undefined}
+                    aria-current={index === currentStep ? 'step' : undefined}
+                  >
+                    <span
+                      className="step-marker"
+                      aria-hidden="true"
+                    >
+                      {index < currentStep ? '✓' : index + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
             </div>
           )}
           <div className="auth-content">{children}</div>

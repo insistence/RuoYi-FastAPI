@@ -19,7 +19,9 @@ module.exports = {
   env: {
     development: {
       // 保留 import() 交给 webpack 5，避免 ESM 渲染依赖被转换成浏览器中的 require()。
-      plugins: [['import', { libraryName: 'ant-design-vue', libraryDirectory: 'es', style: true }]],
+      plugins: [
+        ['import', { libraryName: 'ant-design-vue', libraryDirectory: 'es', style: 'css' }],
+      ],
     },
   },
 }

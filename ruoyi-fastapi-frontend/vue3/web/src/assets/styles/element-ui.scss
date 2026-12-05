@@ -15,6 +15,37 @@
   display: none;
 }
 
+// An inset outline snaps to device pixels like a border, without resizing the field.
+:is(.el-input__wrapper, .el-select__wrapper, .el-textarea__inner, .el-input-tag):not(
+  .el-input-group *
+) {
+  // Fade the hover color. Native focus and validation shadows must take over in the same frame.
+  outline-color: var(--el-input-border-color, var(--el-border-color));
+  transition-property: outline-color;
+
+  &:hover,
+  &.is-hovering,
+  .el-cascader:hover & {
+    outline-color: var(--el-input-hover-border-color, var(--el-border-color-hover));
+  }
+
+  &:not(
+    :focus-within,
+    .is-focus,
+    .is-focused,
+    .is-active,
+    .is-disabled,
+    .el-form-item.is-error *,
+    :is(.el-input, .el-textarea):is(.is-focus, .is-active, .is-disabled, .is-exceed) *,
+    :is(.el-input-number__increase, .el-input-number__decrease):hover ~ .el-input *
+  ) {
+    box-shadow: none;
+    outline-style: solid;
+    outline-width: 1px;
+    outline-offset: -1px;
+  }
+}
+
 .cell {
   .el-tag {
     margin-right: 0px;

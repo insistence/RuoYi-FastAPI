@@ -54,6 +54,7 @@ export default function TreeNodeDialog({
       >
         <Form.Item
           name="label"
+          validateTrigger="onBlur"
           label={t('tool:optionLabel')}
           rules={[{ required: true, message: t('tool:enterAnOptionLabel') }]}
         >
@@ -66,6 +67,7 @@ export default function TreeNodeDialog({
           <Space.Compact block>
             <Form.Item
               name="value"
+              validateTrigger="onBlur"
               noStyle
               rules={[{ required: true, message: t('tool:enterAnOptionValue') }]}
             >

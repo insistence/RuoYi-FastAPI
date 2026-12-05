@@ -3,6 +3,7 @@
     v-if="isExternal"
     :style="styleExternalIcon"
     class="svg-external-icon svg-icon"
+    aria-hidden="true"
     v-on="$listeners"
   />
   <svg

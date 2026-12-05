@@ -116,8 +116,7 @@ export default function ImportTable({
         >
           <Select
             placeholder={t('tool:datasource.select')}
-            showSearch
-            optionFilterProp="label"
+            showSearch={{ optionFilterProp: 'label' }}
             style={{ width: 220 }}
             options={dataSources.map((s) => ({
               label: `${s.name}（${s.dbType}）`,

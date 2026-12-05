@@ -25,7 +25,6 @@
       <div class="plugin-frame__toolbar">
         <span>{{ title }}</span>
         <el-button
-          size="small"
           :disabled="loading || !frameSrc"
           @click="bridge?.refresh()"
           >{{ $t('components:refreshPlugin') }}</el-button
@@ -267,8 +266,8 @@ onBeforeUnmount(deactivate)
 
 <style scoped>
 .plugin-frame {
-  min-height: 360px;
-  height: calc(100dvh - 130px);
+  height: var(--shell-content-height);
+  overflow: auto;
   display: flex;
   flex-direction: column;
   background: var(--el-bg-color);

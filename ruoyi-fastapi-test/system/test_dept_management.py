@@ -4,9 +4,43 @@ import pytest
 from playwright.async_api import expect
 
 from common.browser_harness import BrowserHarness
+from common.ui import button_name
 from system.page import SystemPage
 
 pytestmark = pytest.mark.e2e
+
+
+@pytest.mark.frontend('vue2')
+@pytest.mark.asyncio
+async def test_vue2_dark_department_table_and_tree_select(browser_harness: BrowserHarness) -> None:
+    """实际悬浮部门行并打开上级部门选择器，检查单元格、控件和菜单均使用暗色主题。"""
+    page = await browser_harness.new_page(authenticated=True)
+    await page.add_init_script("localStorage.setItem('vueuse-color-scheme', 'dark')")
+    await page.goto('/system/dept')
+    row = page.locator('.el-table__body-wrapper .el-table__row').first
+    await row.locator('td').first.hover()
+    colors = await page.locator('html.dark body').evaluate(
+        """(body, tokens) => {
+            const sample = body.appendChild(document.createElement('span'))
+            const colors = {}
+            for (const token of tokens) {
+                sample.style.color = `var(--ui-${token})`
+                colors[token] = getComputedStyle(sample).color
+            }
+            sample.remove()
+            return colors
+        }""",
+        ['control-hover', 'control-bg', 'input-text', 'overlay'],
+    )
+    await expect(row.locator('td').first).to_have_css('background-color', colors['control-hover'])
+    await row.get_by_role('button', name=button_name('新增')).click()
+    tree = page.get_by_role('dialog').locator('.vue-treeselect')
+    await expect(tree.locator('.vue-treeselect__single-value')).to_have_css('color', colors['input-text'])
+    control = tree.locator('.vue-treeselect__control')
+    await expect(control).to_have_css('background-color', colors['control-bg'])
+    await control.click()
+    menu = page.locator('.vue-treeselect__menu:visible')
+    await expect(menu).to_have_css('background-color', colors['overlay'])
 
 
 @pytest.mark.asyncio

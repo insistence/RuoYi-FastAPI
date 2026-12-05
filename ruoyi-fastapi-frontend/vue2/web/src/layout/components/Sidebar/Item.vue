@@ -17,12 +17,18 @@ export default {
     const { icon, title } = context.props
     const vnodes = []
 
-    if (icon) {
+    if (icon && icon !== '#') {
       vnodes.push(h('svg-icon', { props: { iconClass: icon } }))
     }
 
     if (title) {
-      vnodes.push(h('span', { slot: 'title', attrs: title.length > 5 ? { title } : {} }, title))
+      vnodes.push(
+        h(
+          'span',
+          { slot: 'title', class: 'menu-title', attrs: title.length > 5 ? { title } : {} },
+          title
+        )
+      )
     }
     return vnodes
   },

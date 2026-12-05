@@ -254,6 +254,9 @@
   },
   "editTable": "修改[{{name}}]生成配置",
   "builder": {
+    "preview": "预览",
+    "previewTitle": "表单预览",
+    "invalidPattern": "正则校验表达式无效",
     "generationRequired": "生成类型不能为空",
     "page": "页面",
     "dialog": "弹窗",

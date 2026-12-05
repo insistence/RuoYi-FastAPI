@@ -36,19 +36,20 @@ class JobManagementTest(SystemPage):
         """
         return self.row(job_name)
 
-    def job_actions(self, job_name: str) -> Locator:
+    def job_action(self, job_name: str, label: str) -> Locator:
         """
-        Element UI 固定列有隐藏副本，仅返回操作列中实际可见的按钮。
+        根据任务名称和操作名定位按钮，Vue2 使用固定列中的可见按钮。
 
         :param job_name: 任务名称过滤条件
-        :return: 当前任务行可点击的操作控件
+        :param label: 按钮的操作名称
+        :return: 当前任务行中对应的操作按钮
         """
-        rows = self.page.locator('.app-container:visible > .el-table tbody tr').filter(
-            has=self.page.get_by_text(job_name, exact=True)
-        )
-        if self.is_react:
-            rows = self.job_row(job_name)
-        return rows.locator('td:last-child').get_by_role('button')
+        row = self.job_row(job_name)
+        if Config.frontend_framework == 'vue2':
+            row = self.page.locator('.app-main .el-table__fixed-right:visible .el-table__row').filter(
+                has=self.page.get_by_text(job_name, exact=True)
+            )
+        return self.button(row, label)
 
     async def submit(self, action: Callable[[], Awaitable[object]], method: str, path: str) -> dict[str, Any]:
         """
@@ -173,8 +174,7 @@ class JobManagementTest(SystemPage):
         :param job_name: 任务名称过滤条件
         :param new_job_name: 新建定时任务的名称
         """
-        # 同步状态列也包含按钮，操作按钮仅在最后一列定位。
-        await self.job_actions(job_name).nth(0).click()
+        await self.job_action(job_name, '修改').click()
         dialog = self.page.get_by_role('dialog', name='修改任务', exact=True)
         await (
             dialog.locator('.el-form-item, .ant-form-item')
@@ -228,7 +228,7 @@ class JobManagementTest(SystemPage):
         if await direct_run.count():
             await direct_run.click()
         else:
-            await self.job_actions(job_name).filter(has_text='更多').hover()
+            await self.job_action(job_name, '更多').hover()
             await (
                 self.page.locator('.el-dropdown-menu:visible, .ant-dropdown:visible')
                 .get_by_text('执行一次', exact=True)
@@ -267,11 +267,11 @@ class JobManagementTest(SystemPage):
         """
         # 执行状态和日志分别落库，先等待本次执行的日志出现。
         await self.poll_api('/monitor/jobLog/list', lambda payload: len(payload['rows']) == 1, executionId=execution_id)
-        direct_log = self.job_actions(job_name).nth(3)
+        direct_log = self.job_action(job_name, '调度日志')
         if await direct_log.count():
             await direct_log.click()
         else:
-            await self.job_actions(job_name).filter(has_text='更多').hover()
+            await self.job_action(job_name, '更多').hover()
             await (
                 self.page.locator('.el-dropdown-menu:visible, .ant-dropdown:visible')
                 .get_by_text('调度日志', exact=True)
@@ -296,7 +296,7 @@ class JobManagementTest(SystemPage):
         :param job_name: 任务名称过滤条件
         """
         await self.search_job(job_name)
-        await self.job_actions(job_name).nth(1).click()
+        await self.job_action(job_name, '删除').click()
         confirm = self.page.get_by_role('dialog').get_by_role('button', name=button_name('确定'))
         mutation = await self.submit(confirm.click, 'DELETE', f'/monitor/job/{self.job_id}')
         await self.wait_for_sync(mutation)

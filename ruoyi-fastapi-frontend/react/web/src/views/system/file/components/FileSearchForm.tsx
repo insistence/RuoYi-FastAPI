@@ -105,8 +105,7 @@ export default function FileSearchForm({
         <TreeSelect
           placeholder={t('file:shared.selectADepartment')}
           allowClear
-          showSearch
-          treeNodeFilterProp="label"
+          showSearch={{ treeNodeFilterProp: 'label' }}
           fieldNames={{ label: 'label', value: 'id', children: 'children' }}
           treeData={treeOptions(deptOptions)}
           style={{ width: 200 }}

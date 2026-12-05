@@ -38,22 +38,22 @@
 .cron-field.ant-radio-group {
   display: block;
   width: 100%;
-  font-size: 14px;
+  font-size: var(--ui-control-font-size);
   color: var(--ant-color-text-secondary, #606266);
 }
 .cron-field-row {
   display: flex;
   align-items: center;
-  min-height: 32px;
+  min-height: var(--ui-control-height);
   margin-bottom: 18px;
-  line-height: 32px;
+  line-height: var(--ui-control-height);
 }
 .cron-field-row .ant-radio-wrapper {
   flex: none;
   margin: 0;
   color: inherit;
   font-weight: 500;
-  line-height: 32px;
+  line-height: var(--ui-control-height);
 }
 .cron-field-row .ant-radio-wrapper > span:last-child {
   padding-inline: 8px 0;
@@ -73,7 +73,7 @@
   display: inline-flex;
   flex: 0 0 150px;
   width: 150px;
-  height: 32px;
+  height: var(--ui-control-height);
   border: 1px solid var(--ant-color-border, #dcdfe6);
   border-radius: 4px;
   overflow: hidden;
@@ -85,9 +85,9 @@
   border-color: var(--ant-color-primary, #409eff);
 }
 .cron-number .ant-btn {
-  flex: 0 0 32px;
-  width: 32px;
-  height: 30px;
+  flex: 0 0 var(--ui-control-height);
+  width: var(--ui-control-height);
+  height: calc(var(--ui-control-height) - 2px);
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -107,13 +107,13 @@
   flex: 1;
   min-width: 0;
   width: 84px;
-  height: 30px;
+  height: calc(var(--ui-control-height) - 2px);
   border: 0;
   border-radius: 0;
   box-shadow: none;
 }
 .cron-number .ant-input-number-input {
-  height: 30px;
+  height: calc(var(--ui-control-height) - 2px);
   padding: 0 4px;
   text-align: center;
 }

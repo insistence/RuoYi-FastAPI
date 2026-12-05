@@ -85,7 +85,6 @@
       <el-tab-pane :label="$t('pluginAdmin:messages.dependencyStatus')">
         <el-table
           :data="result.dependencies || []"
-          size="small"
           border
           :empty-text="$t('pluginAdmin:messages.noDependencyDeclarations')"
         >
@@ -141,7 +140,6 @@
       <el-tab-pane :label="$t('pluginAdmin:messages.installationPlan')">
         <el-table
           :data="result.plan || []"
-          size="small"
           border
           :empty-text="$t('pluginAdmin:messages.noInstallationPlan')"
         >
@@ -193,7 +191,6 @@
         <el-descriptions
           :column="2"
           border
-          size="small"
           class="mb16"
         >
           <el-descriptions-item :label="$t('pluginAdmin:messages.policyMode')">{{
@@ -216,7 +213,6 @@
         </el-descriptions>
         <el-table
           :data="policy.items || []"
-          size="small"
           border
           :empty-text="$t('pluginAdmin:messages.noPolicyEntries')"
         >

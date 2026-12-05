@@ -26,7 +26,6 @@
         <!-- 组件属性 -->
         <el-form
           v-show="currentTab === 'field' && showField"
-          size="small"
           label-width="90px"
         >
           <el-form-item
@@ -505,10 +504,7 @@
             v-if="activeData['list-type'] !== undefined"
             :label="$t('tool:builder.listType')"
           >
-            <el-radio-group
-              v-model="activeData['list-type']"
-              size="small"
-            >
+            <el-radio-group v-model="activeData['list-type']">
               <el-radio-button label="text">{{
                 $t('tool:builder.uploadList.text')
               }}</el-radio-button>
@@ -582,11 +578,9 @@
                 <el-input
                   v-model="item.label"
                   :placeholder="$t('tool:builder.optionLabel')"
-                  size="small"
                 />
                 <el-input
                   :placeholder="$t('tool:builder.optionValue')"
-                  size="small"
                   :value="item.value"
                   @input="setOptionValue(item, $event)"
                 />
@@ -614,10 +608,7 @@
           <template v-if="['el-cascader'].indexOf(activeData.tag || '') > -1">
             <el-divider>{{ $t('tool:builder.options') }}</el-divider>
             <el-form-item :label="$t('tool:builder.dataType')">
-              <el-radio-group
-                v-model="activeData.dataType"
-                size="small"
-              >
+              <el-radio-group v-model="activeData.dataType">
                 <el-radio-button label="dynamic">
                   {{ $t('tool:builder.dynamicData') }}
                 </el-radio-button>
@@ -927,7 +918,6 @@
         <!-- 表单属性 -->
         <el-form
           v-show="currentTab === 'form'"
-          size="small"
           label-width="90px"
         >
           <el-form-item :label="$t('tool:builder.formName')">

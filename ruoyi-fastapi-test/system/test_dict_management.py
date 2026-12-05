@@ -5,9 +5,25 @@ from playwright.async_api import expect
 
 from common.browser_harness import BrowserHarness
 from common.config import Config
+from common.ui import form_layout
 from system.page import SystemPage
 
 pytestmark = pytest.mark.e2e
+
+
+@pytest.mark.frontend('react')
+async def test_dict_type_validation_preserves_layout(browser_harness: BrowserHarness) -> None:
+    """字典名称和类型同时显示必填提示时，弹窗表单和确认按钮保持位置。"""
+    view = SystemPage()
+    await view.setup(browser_harness)
+    await view.open('/system/dict', '/system/dict/type/list')
+    dialog = await view.add()
+    form = dialog.locator('form')
+    submit = view.button(dialog, '确定')
+    initial_layout = await form_layout(form, submit)
+    await submit.click()
+    await expect(form.locator('.ant-form-item-explain-error:visible')).to_have_count(2)
+    assert await form_layout(form, submit) == pytest.approx(initial_layout, abs=1)
 
 
 async def verify_dictionary_data(view: SystemPage, resource: str, kind: str) -> None:
@@ -102,7 +118,7 @@ async def test_dict_management_page(browser_harness: BrowserHarness) -> None:
         await verify_dictionary_data(view, data_resource, kind)
         await view.button(view.page, '关闭').click()
         view.list_path = f'{resource}/list'
-        await view.rendered()
+        await expect(view.row(name)).to_be_visible()
         await view.search({'字典名称': name})
         deleted = await view.delete(name, resource, record['dictId'])
         assert deleted['total'] == 0

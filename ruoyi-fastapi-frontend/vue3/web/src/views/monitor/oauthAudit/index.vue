@@ -8,7 +8,7 @@
     >
       <template #actions>
         <el-button
-          type="primary"
+          type="warning"
           plain
           icon="Download"
           v-hasPermi="['monitor:oauthAudit:export']"

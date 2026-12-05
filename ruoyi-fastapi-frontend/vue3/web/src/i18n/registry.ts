@@ -17,6 +17,8 @@ import enAuthCenter from './locales/en-US/authCenter.json'
 
 import zhDashboard from './locales/zh-CN/dashboard.json'
 import enDashboard from './locales/en-US/dashboard.json'
+import zhAnalytics from './locales/zh-CN/analytics.json'
+import enAnalytics from './locales/en-US/analytics.json'
 
 import zhMonitor from './locales/zh-CN/monitor.json'
 import enMonitor from './locales/en-US/monitor.json'
@@ -50,6 +52,7 @@ export const resources = {
     oauth: zhOauth,
     monitor: zhMonitor,
     dashboard: zhDashboard,
+    analytics: zhAnalytics,
     authCenter: zhAuthCenter,
     components: zhComponents,
   },
@@ -65,6 +68,7 @@ export const resources = {
     oauth: enOauth,
     monitor: enMonitor,
     dashboard: enDashboard,
+    analytics: enAnalytics,
     authCenter: enAuthCenter,
     components: enComponents,
   },

@@ -47,3 +47,21 @@
 .breadcrumb-leave-active {
   position: absolute;
 }
+
+::view-transition-new(root),
+::view-transition-old(root) {
+  animation: none !important;
+  backface-visibility: hidden;
+  position: fixed;
+  inset: 0;
+}
+
+::view-transition-old(root),
+.dark::view-transition-new(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root),
+.dark::view-transition-old(root) {
+  z-index: 2147483646;
+}
