@@ -388,15 +388,20 @@
 .tags-nav-left:disabled,
 .tags-nav-right:disabled {
   flex-basis: 10px;
+  min-width: 0;
   opacity: 0;
   pointer-events: none;
+}
+.tags-scroll-pane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
 }
 .tags-scroll {
   position: relative;
   display: flex;
   align-items: center;
-  flex: 1;
-  min-width: 0;
   height: 100%;
   overflow-x: auto;
   overflow-y: hidden;
@@ -404,6 +409,55 @@
 }
 .tags-scroll::-webkit-scrollbar {
   display: none;
+}
+.tags-scrollbar {
+  appearance: none;
+  position: absolute;
+  z-index: 2;
+  inset: auto 2px 0;
+  width: calc(100% - 4px);
+  height: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-text-muted);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease-out;
+}
+.tags-scroll-pane:hover .tags-scrollbar,
+.tags-scrollbar:is(:active, :focus-visible) {
+  opacity: 1;
+  pointer-events: auto;
+  transition-duration: 0.34s;
+}
+.tags-scrollbar::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--tags-thumb-width);
+  height: 6px;
+  border-radius: 4px;
+  background: currentColor;
+  opacity: 0.3;
+  cursor: pointer;
+}
+.tags-scrollbar::-moz-range-thumb {
+  width: var(--tags-thumb-width);
+  height: 6px;
+  border: 0;
+  border-radius: 4px;
+  background: currentColor;
+  opacity: 0.3;
+  cursor: pointer;
+}
+.tags-scrollbar::-moz-range-track {
+  background: transparent;
+}
+.tags-scrollbar::-webkit-slider-thumb:hover {
+  opacity: 0.5;
+}
+.tags-scrollbar::-moz-range-thumb:hover {
+  opacity: 0.5;
 }
 .tags-item {
   position: relative;
@@ -432,7 +486,7 @@
   text-decoration: none;
 }
 .tags-item a :is(.svg-icon, .anticon) {
-  margin-right: 5px;
+  margin-inline-end: 3px;
 }
 .tags-close {
   display: inline-flex;
@@ -465,13 +519,10 @@
   color: var(--ant-color-primary);
   font-weight: 550;
 }
-.tags-chrome .tags-scroll {
-  align-items: flex-end;
-}
 .tags-chrome .tags-item {
   height: 30px;
   padding: 0 12px;
-  margin: 0;
+  margin: 0 0 -1px;
   border: 0;
   border-radius: 0;
   background: transparent;

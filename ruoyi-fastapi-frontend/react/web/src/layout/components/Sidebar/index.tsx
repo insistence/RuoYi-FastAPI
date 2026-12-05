@@ -84,11 +84,11 @@ export default function Sidebar({
           components: {
             Menu: {
               itemHeight: 44,
-              itemMarginInline: 12,
+              itemMarginInline: collapsed ? 6 : 12,
               itemMarginBlock: 2,
               itemBorderRadius: 8,
               subMenuItemBorderRadius: 8,
-              collapsedWidth: 54,
+              collapsedWidth: '100%',
               collapsedIconSize: 18,
               iconSize: 18,
               iconMarginInlineEnd: 11,
