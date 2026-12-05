@@ -15,31 +15,64 @@ function luminance(channels: number[]) {
   return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722
 }
 
+function mix(from: number[], to: number[], amount: number) {
+  return from.map((value, index) => Math.round(value + (to[index] - value) * amount))
+}
+
+// CSS hue-rotate rotates the red and blue differences from sRGB luma. Matching
+// those coordinates retains the neutral highlights and shadows in the glass artwork.
+function artworkFilter(color: number[], original: number[]) {
+  function chroma([r, g, b]: number[]) {
+    const luma = 0.213 * r + 0.715 * g + 0.072 * b
+    return { angle: Math.atan2(b - luma, r - luma), strength: Math.hypot(b - luma, r - luma) }
+  }
+  const from = chroma(original)
+  const to = chroma(color)
+  const rotation = ((from.angle - to.angle) * 180) / Math.PI
+  const saturation = Math.min(1.25, to.strength / from.strength)
+  return `hue-rotate(${rotation.toFixed(2)}deg) saturate(${saturation.toFixed(3)})`
+}
+
+function readableColor(color: number[], background: number[], text: number[]) {
+  const backdrop = luminance(background) + 0.05
+  for (let step = 0; step < 20; step++) {
+    const candidate = mix(color, text, step / 20)
+    const light = luminance(candidate) + 0.05
+    if (Math.max(light, backdrop) / Math.min(light, backdrop) >= 4.6) return candidate
+  }
+  return text
+}
+
 /** Bridge CSS semantics to component libraries that compute palettes from concrete colors. */
 export function applyGlassAccent(seed: string, dark: boolean) {
   const root = document.documentElement
   const style = getComputedStyle(root)
-  const fallback = style.getPropertyValue('--ui-accent-default').trim()
+  const role = (name: string) => rgb(style.getPropertyValue('--ui-' + name).trim())
   const isCustom =
     /^#[\da-f]{6}$/i.test(seed) &&
-    seed.toLowerCase() !== style.getPropertyValue('--ui-accent-seed').trim()
-  const source = isCustom ? seed : fallback
-  const channels = rgb(source).map((channel) => {
-    return isCustom && dark ? Math.round(channel + (255 - channel) * 0.36) : channel
-  })
-  root.style.setProperty('--ui-accent-source', hex(channels))
-  root.style.setProperty('--ui-on-accent', luminance(channels) > 0.179 ? '#000' : '#fff')
-
-  // Small links may sit over the colored part of the canvas, including with a custom accent.
-  const backdrop = luminance(rgb(style.getPropertyValue('--ui-canvas-shade').trim())) + 0.05
-  const foreground = rgb(style.getPropertyValue('--ui-text').trim())
-  let ink = channels
-  for (let step = 1; step <= 10; step++) {
-    const light = luminance(ink) + 0.05
-    if (Math.max(light, backdrop) / Math.min(light, backdrop) >= 4.6) break
-    ink = channels.map((value, i) => Math.round(value + ((foreground[i] - value) * step) / 10))
+    seed.toLowerCase() !== style.getPropertyValue('--ui-accent-seed').trim().toLowerCase()
+  const text = role('text')
+  const white = [255, 255, 255]
+  let accent = role('accent-default')
+  if (isCustom) {
+    const selected = rgb(seed)
+    root.style.setProperty('--ui-account-art-filter', artworkFilter(selected, role('accent-seed')))
+    // The workspace wave has cyan glass, while the account illustration starts blue.
+    root.style.setProperty('--ui-glass-wave-tint', artworkFilter(selected, [64, 208, 208]))
+    accent = readableColor(dark ? mix(selected, white, 0.36) : selected, role('solid'), text)
+    // Supply concrete colors for the Ant theme as well as the glass canvas.
+    root.style.setProperty('--ui-accent-mist', hex(mix(accent, white, 0.95)))
+    root.style.setProperty('--ui-accent-wash', hex(mix(accent, white, 0.81)))
+  } else {
+    root.style.removeProperty('--ui-accent-mist')
+    root.style.removeProperty('--ui-accent-wash')
+    root.style.removeProperty('--ui-account-art-filter')
+    root.style.removeProperty('--ui-glass-wave-tint')
   }
-  root.style.setProperty('--ui-accent-ink', hex(ink))
+  root.toggleAttribute('data-custom-accent', isCustom)
+  root.style.setProperty('--ui-accent-source', hex(accent))
+  root.style.setProperty('--ui-on-accent', luminance(accent) > 0.179 ? '#000' : '#fff')
+  root.style.setProperty('--ui-accent-ink', hex(readableColor(accent, role('canvas-shade'), text)))
 }
 
 export function readGlassAntTokens() {
@@ -47,7 +80,7 @@ export function readGlassAntTokens() {
   const value = (role: string) => style.getPropertyValue('--ui-' + role).trim()
   return {
     colorPrimary: value('accent'),
-    colorLink: value('accent'),
+    colorLink: value('accent-ink'),
     colorSuccess: value('success'),
     colorWarning: value('warning'),
     colorError: value('danger'),

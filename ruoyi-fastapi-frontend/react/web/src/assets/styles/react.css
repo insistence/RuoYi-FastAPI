@@ -339,7 +339,8 @@ select {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    /* Floating panels measure their position synchronously, including in reduced motion. */
+    transition-duration: 0s !important;
   }
 }
 .plugin-frame-content {
@@ -417,6 +418,9 @@ select {
 .ant-card {
   background: var(--ui-surface-raised);
   border-color: var(--ui-glass-edge);
+}
+.ant-switch.ant-switch-checked {
+  --ant-switch-handle-bg: var(--ui-on-accent);
 }
 .ant-input-outlined,
 .ant-picker-outlined,

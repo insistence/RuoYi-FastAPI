@@ -67,7 +67,7 @@ const storageSetting = readLayoutSettings()
 
 const state: SettingsState = {
   title: '',
-  theme: storageSetting.theme || '#2563eb',
+  theme: storageSetting.theme || defaultSettings.theme,
   isDark: document.documentElement.classList.contains('dark'),
   sideTheme: storageSetting.sideTheme || sideTheme,
   showSettings: showSettings,

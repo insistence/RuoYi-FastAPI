@@ -63,6 +63,7 @@
   },
   "settings": {
     "navigation": "Menu navigation",
+    "menuLayout": "Menu layout",
     "sidebar": "Side menu",
     "mixed": "Mixed menu",
     "top": "Top menu",
@@ -73,6 +74,15 @@
     "light": "Light sidebar",
     "selected": "Selected",
     "color": "Theme color",
+    "customColor": "Custom color",
+    "palette": {
+      "clearSky": "Clear Sky",
+      "peacockTeal": "Peacock Teal",
+      "pineGreen": "Pine Green",
+      "irisViolet": "Iris Violet",
+      "begoniaRose": "Begonia Rose",
+      "goldenAmber": "Golden Amber"
+    },
     "layout": "System layout",
     "tabs": "Enable tabs",
     "persistTabs": "Remember open tabs",

@@ -92,6 +92,16 @@ body {
 .el-table--group::after {
   background-color: var(--ui-divider);
 }
+.el-switch__core {
+  background-color: var(--ui-control-bg);
+  border-color: var(--ui-control-border);
+}
+.el-switch__core::after {
+  background-color: var(--ui-text-muted);
+}
+.el-switch.is-checked .el-switch__core::after {
+  background-color: var(--ui-on-accent);
+}
 .el-tabs__active-bar,
 .el-switch.is-checked .el-switch__core,
 .el-radio__input.is-checked .el-radio__inner,
@@ -110,6 +120,37 @@ body {
 .link-type,
 .link-type:focus {
   color: var(--ui-accent-ink);
+}
+.el-radio-button__inner {
+  background-color: var(--ui-control-bg);
+  color: var(--ui-text);
+  border-color: var(--ui-control-border);
+}
+.el-radio-button:first-child .el-radio-button__inner {
+  border-left-color: var(--ui-control-border);
+}
+.el-radio-button__inner:hover {
+  color: var(--ui-accent-ink);
+}
+.el-radio-button__orig-radio:checked + .el-radio-button__inner {
+  background-color: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--ui-on-accent);
+  box-shadow: -1px 0 0 var(--ui-accent);
+}
+.el-radio-button__orig-radio:disabled + .el-radio-button__inner {
+  background-color: var(--ui-disabled-bg);
+  border-color: var(--ui-divider);
+  color: var(--ui-disabled-text);
+  box-shadow: none;
+}
+.el-radio-button__orig-radio:disabled:checked + .el-radio-button__inner {
+  background-color: var(--ui-accent-soft);
+  border-color: var(--ui-accent-border);
+}
+.el-radio-button:focus-visible .el-radio-button__inner {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: -2px;
 }
 .el-input-group__append,
 .el-input-group__prepend,

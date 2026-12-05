@@ -62,6 +62,7 @@
   },
   "settings": {
     "navigation": "菜单导航设置",
+    "menuLayout": "菜单布局",
     "sidebar": "左侧菜单",
     "mixed": "混合菜单",
     "top": "顶部菜单",
@@ -72,6 +73,15 @@
     "light": "浅色侧边栏",
     "selected": "已选中",
     "color": "主题颜色",
+    "customColor": "自定义颜色",
+    "palette": {
+      "clearSky": "霁蓝",
+      "peacockTeal": "孔雀青",
+      "pineGreen": "松针绿",
+      "irisViolet": "鸢尾紫",
+      "begoniaRose": "海棠红",
+      "goldenAmber": "琥珀金"
+    },
     "layout": "系统布局配置",
     "tabs": "开启页签",
     "persistTabs": "持久化标签页",

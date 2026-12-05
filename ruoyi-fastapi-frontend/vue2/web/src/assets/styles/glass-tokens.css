@@ -11,19 +11,20 @@
   --ui-solid: var(--ui-solid-light);
   --ui-surface: rgb(253 255 255 / 40%);
   --ui-surface-raised: rgb(255 255 255 / 66%);
-  --ui-overlay: rgb(249 253 255 / 88%);
-  --ui-chrome: rgb(248 253 255 / 54%);
+  --ui-overlay: color-mix(in srgb, var(--ui-accent-mist, #f9fdff) 88%, transparent);
+  --ui-chrome: color-mix(in srgb, var(--ui-accent-mist, #f8fdff) 54%, transparent);
   --ui-glass-edge: rgb(255 255 255 / 83%);
   --ui-glass-sheen: linear-gradient(
     132deg,
     rgb(255 255 255 / 41%),
     transparent 28%,
     transparent 77%,
-    rgb(158 196 255 / 14%)
+    var(--ui-reflection-tint, rgb(158 196 255 / 14%))
   );
   --ui-glass-shadow:
-    inset 0 1px 0 white, inset 0 -1px 0 rgb(115 166 235 / 23%), 0 3px 12px rgb(33 77 144 / 8%);
-  --ui-overlay-shadow: inset 0 1px 0 white, 0 10px 32px rgb(35 75 143 / 17%);
+    inset 0 1px 0 white, inset 0 -1px 0 var(--ui-edge-tint, rgb(115 166 235 / 23%)),
+    0 3px 12px var(--ui-shadow-tint, rgb(33 77 144 / 8%));
+  --ui-overlay-shadow: inset 0 1px 0 white, 0 10px 32px var(--ui-shadow-tint, rgb(35 75 143 / 17%));
   --ui-mask: rgb(28 49 82 / 27%);
   --ui-text: #13233d;
   --ui-text-muted: #435979;
@@ -57,7 +58,8 @@
   --ui-chart-5: #6f99b2;
   --ui-chart-6: #df8387;
   --ui-glass-filter: blur(14px) saturate(1.35);
-  --ui-glass-wave-filter: hue-rotate(43deg) saturate(0.96) brightness(1.08);
+  --ui-glass-wave-tint: hue-rotate(43deg) saturate(0.96);
+  --ui-glass-wave-filter: var(--ui-glass-wave-tint) brightness(1.08);
   --ui-glass-wave-opacity: 0.78;
   --ui-radius-control: 6px;
   --ui-radius-panel: 12px;
@@ -118,7 +120,7 @@ html.dark {
   --ui-chart-4: #edbd7e;
   --ui-chart-5: #92bbd0;
   --ui-chart-6: #df979e;
-  --ui-glass-wave-filter: grayscale(1) brightness(1.04);
+  --ui-glass-wave-filter: var(--ui-glass-wave-tint) brightness(1.04);
   --ui-glass-wave-opacity: 0.46;
   --ui-glass-filter: blur(14px);
 }
@@ -180,6 +182,23 @@ html.dark {
   --sea-shadow: var(--ui-glass-shadow);
   --sea-ink: var(--ui-text);
   --sea-muted: var(--ui-text-muted);
+}
+
+:root[data-custom-accent] {
+  --ui-chart-1: var(--ui-accent);
+}
+
+:root[data-custom-accent]:not(.dark) {
+  --ui-canvas-base: var(--ui-accent-mist);
+  --ui-canvas-shade: var(--ui-accent-wash);
+  --ui-canvas-arc: color-mix(in srgb, var(--ui-accent) 22%, transparent);
+  --ui-canvas-secondary-arc: color-mix(in srgb, var(--ui-accent) 13%, transparent);
+  --ui-reflection-tint: color-mix(in srgb, var(--ui-accent) 9%, transparent);
+  --ui-edge-tint: color-mix(in srgb, var(--ui-accent) 16%, transparent);
+  --ui-shadow-tint: color-mix(in srgb, var(--ui-accent) 10%, transparent);
+  --ui-divider: var(--ui-accent-wash);
+  --ui-control-hover: color-mix(in srgb, var(--ui-accent) 9%, var(--ui-solid));
+  --ui-table-head: var(--ui-accent-mist);
 }
 
 /* Resolve the action palette on the control where its semantic tone is set. */

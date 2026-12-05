@@ -511,84 +511,40 @@
   background: var(--ant-color-bg-container, #fff);
   overflow-y: auto;
 }
+.layout-settings .ant-drawer-section {
+  border-inline-start: 1px solid var(--ui-glass-edge);
+}
+.layout-settings .ant-drawer-header,
+.layout-settings .ant-drawer-footer {
+  padding: 16px 20px;
+  border-color: var(--ui-divider);
+}
+.layout-settings .ant-drawer-footer {
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+.layout-settings .ant-drawer-title {
+  color: var(--ui-text);
+  font-size: 18px;
+  font-weight: 650;
+}
 .layout-settings .ant-drawer-body {
-  padding: 20px;
-}
-.layout-settings .ant-drawer-body::-webkit-scrollbar {
-  width: 6px;
-}
-.layout-settings .ant-drawer-body::-webkit-scrollbar-thumb {
-  background: rgb(0 0 0 / 25%);
-  border-radius: 4px;
+  min-height: 0;
+  padding: 0;
+  overscroll-behavior: contain;
 }
 .layout-settings .ant-drawer-mask {
   background: var(--ui-mask);
 }
-.layout-settings-title {
-  margin: 14px 0;
-  color: var(--ant-color-text, #303133);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.1;
+.layout-settings .accent-custom-sample {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--ui-control-border);
+  border-radius: 4px;
 }
-.layout-settings-section {
-  margin: 18.72px 0;
-  font-size: 15px;
-}
-.layout-theme-color:focus-visible {
-  outline: 2px solid var(--ant-color-primary, #2563eb);
-  outline-offset: 3px;
-}
-.layout-setting-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 42px;
-  padding: 12px 8px 12px 0;
-  color: var(--ui-text);
-  font-size: 14px;
-  line-height: normal;
-}
-.layout-setting-row > :last-child {
-  flex: none;
-}
-.layout-setting-row .ant-radio-button-wrapper {
+.layout-settings .ant-radio-button-wrapper {
   padding-inline: 11px;
   font-size: var(--ui-control-font-size);
-}
-.layout-theme-color {
-  position: relative;
-  width: 32px;
-  height: 32px;
-  padding: 4px;
-  border: 1px solid var(--ant-color-border, #dcdfe6);
-  border-radius: 4px;
-  background: var(--ant-color-bg-container, #fff);
-  cursor: pointer;
-}
-.layout-theme-color > span {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-}
-.layout-theme-color .anticon {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 12px;
-}
-.layout-settings .ant-divider {
-  margin: 24px 0;
-}
-.layout-settings-actions {
-  display: flex;
-  gap: 12px;
-}
-.layout-settings-actions .ant-btn-color-primary {
-  background: var(--ant-color-primary-bg, var(--ui-accent-soft));
 }
 .layout-sidebar-mask {
   display: none;

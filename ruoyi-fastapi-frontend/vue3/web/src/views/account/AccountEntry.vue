@@ -243,10 +243,11 @@ const themeLabel = computed(() =>
   background: url('@/assets/images/login-glass-caustic.webp') right 64% / min(108%, 142svh) auto
     no-repeat;
   mask-image: linear-gradient(to right, transparent, #000 22%);
+  filter: var(--ui-account-art-filter, none);
   opacity: 0.76;
 }
 html.dark .account-entry .account-panel::before {
-  filter: grayscale(1) brightness(1.12);
+  filter: var(--ui-account-art-filter, grayscale(1)) brightness(1.12);
   opacity: 0.64;
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
@@ -485,6 +486,7 @@ html.dark .account-entry .account-panel::before {
     inset: 0;
     content: '';
     background: var(--login-art) center / cover no-repeat;
+    filter: var(--ui-account-art-filter, none);
   }
   html.dark .account-scene {
     --login-art: url('@/assets/images/login-glass-dark.webp');
