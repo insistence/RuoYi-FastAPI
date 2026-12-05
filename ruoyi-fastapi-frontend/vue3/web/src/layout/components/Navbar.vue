@@ -222,7 +222,7 @@ function lockScreen() {
 
 <style lang="scss" scoped>
 .navbar {
-  --navbar-icon-size: calc(var(--ui-control-font-size) + 4px);
+  --navbar-icon-size: calc(var(--ui-control-font-size) + 8px);
 
   display: flex;
   align-items: center;
@@ -281,6 +281,10 @@ function lockScreen() {
   .topbar-container {
     flex: 1;
     min-width: 0;
+
+    :deep(.svg-icon) {
+      font-size: calc(var(--navbar-icon-size) - 4px);
+    }
   }
 
   .sidebar-logo-container {

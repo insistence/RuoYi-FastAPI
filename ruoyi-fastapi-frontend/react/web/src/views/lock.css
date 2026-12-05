@@ -63,7 +63,7 @@
   bottom: -4px;
   width: 26px;
   height: 26px;
-  font-size: 13px;
+  font-size: 20px;
   border-radius: 50%;
   background: var(--ui-accent-soft);
   color: var(--ui-accent);
@@ -84,7 +84,7 @@
   height: 32px;
   padding: 0;
   color: inherit;
-  font-size: 18px;
+  font-size: 24px;
 }
 .lock-hint {
   margin: 0 0 28px;
@@ -122,7 +122,8 @@
   width: 42px;
   height: 42px;
   flex-shrink: 0;
-  font-size: 18px;
+  font-size: 22px;
+  line-height: 1;
   border: 0;
   background: var(--ui-accent);
   color: var(--ui-on-accent);

@@ -177,10 +177,13 @@ const themeLabel = computed(() =>
   text-align: center;
 }
 .account-entry {
-  --login-field-height: calc(var(--ui-control-height) + clamp(10px, 3.65svh - 17px, 20px));
+  --login-field-height: calc(var(--ui-control-height) + clamp(4px, 6svh - 36px, 20px));
   --login-field-inset: clamp(14px, 1.76svh, 18px);
   --login-control-border: color-mix(in srgb, var(--ui-control-border) 68%, var(--ui-solid));
   --login-sheet-inset: clamp(20px, 2.4vw, 38px);
+  --login-block-gap: clamp(6px, 4svh - 21px, 20px);
+  --login-sheet-block-inset: min(var(--login-sheet-inset), 2 * var(--login-block-gap));
+  --login-tools-top: var(--login-block-gap);
   --login-sheet-fill: color-mix(in srgb, var(--ui-surface) 55%, transparent);
   --login-sheet-filter: blur(7px) saturate(1.12);
   --login-field-fill: color-mix(in srgb, var(--ui-control-bg) 62%, transparent);
@@ -200,6 +203,7 @@ const themeLabel = computed(() =>
     0 3px 10px color-mix(in srgb, var(--ui-accent) 20%, transparent);
   font-family: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --login-font-size: calc(var(--ui-control-font-size) + 2px);
+  --login-field-icon-size: calc(var(--login-font-size) + 8px);
   grid-template-columns: minmax(0, 9fr) minmax(0, 7fr);
   background: linear-gradient(
     100deg,
@@ -209,7 +213,8 @@ const themeLabel = computed(() =>
   color: var(--ui-text);
 }
 .account-entry .account-wordmark {
-  inset: 22px auto auto clamp(24px, 3.125vw, 48px);
+  inset: var(--login-tools-top) auto auto clamp(24px, 3.125vw, 48px);
+  min-height: 44px;
   gap: 8px;
   color: var(--ui-text);
   font-size: clamp(20px, 2.54svh, 26px);
@@ -227,8 +232,9 @@ const themeLabel = computed(() =>
     var(--ui-canvas-shade),
     transparent 100%
   );
-  padding: clamp(80px, 19.5svh, 200px) clamp(28px, 3.5vw, 56px)
-    max(16px, env(safe-area-inset-bottom));
+  /* Clear the toolbar and let the form and footer share the remaining height. */
+  padding: calc(var(--login-tools-top) + 44px + 8px + var(--login-sheet-block-inset))
+    clamp(28px, 3.5vw, 56px) max(8px, var(--login-block-gap), env(safe-area-inset-bottom));
   padding-inline-start: clamp(42px, 4.4vw, 70px);
 }
 .account-entry .account-panel::before {
@@ -256,7 +262,7 @@ html.dark .account-entry .account-panel::before {
   }
 }
 .account-entry .account-language {
-  inset: 22px clamp(24px, 3.125vw, 48px) auto auto;
+  inset: var(--login-tools-top) clamp(24px, 3.125vw, 48px) auto auto;
   gap: 10px;
   padding: 0;
   border: 0;
@@ -270,19 +276,19 @@ html.dark .account-entry .account-panel::before {
   width: 44px;
   height: 44px;
   color: var(--ui-text);
-  font-size: 22px;
+  font-size: 26px;
 }
 .account-entry .account-content {
   position: relative;
   z-index: 0;
   width: min(100%, clamp(356px, 46svh, 470px));
-  margin-bottom: calc(var(--login-sheet-inset) + 20px);
+  margin-block: auto calc(var(--login-sheet-block-inset) + var(--login-block-gap));
 }
 /* Draw the glass outside the form so its fields retain their alignment. */
 .account-entry .account-content::before {
   position: absolute;
   z-index: -1;
-  inset: calc(0px - var(--login-sheet-inset));
+  inset: calc(0px - var(--login-sheet-block-inset)) calc(0px - var(--login-sheet-inset));
   content: '';
   pointer-events: none;
   border: 1px solid var(--ui-glass-edge);
@@ -311,15 +317,15 @@ html.dark .account-entry .account-panel::before {
   }
 }
 .account-entry .account-heading {
-  margin-bottom: clamp(20px, 3.9svh, 40px);
+  margin-bottom: calc(1.5 * var(--login-block-gap));
 }
 .account-entry .account-heading h1 {
-  font-size: clamp(36px, 5.08svh, 52px);
+  font-size: clamp(30px, 5svh, 52px);
   line-height: 1.18;
   font-weight: 700;
 }
 .account-entry .account-heading p {
-  margin-top: 8px;
+  margin-top: calc(var(--login-block-gap) / 2);
   font-size: clamp(17px, 2.15svh, 22px);
   line-height: 1.5;
 }
@@ -352,7 +358,7 @@ html.dark .account-entry .account-panel::before {
   width: auto;
   height: auto;
   margin: 0;
-  padding: 0 0 8px;
+  padding: 0 0 clamp(2px, var(--login-block-gap) - 5px, 8px);
   color: var(--ui-text);
   font-size: var(--login-font-size);
   line-height: 24px;
@@ -382,7 +388,7 @@ html.dark .account-entry .account-panel::before {
 }
 .account-entry :deep(.el-input__prefix-inner) {
   color: var(--ui-text);
-  font-size: 20px;
+  font-size: var(--login-field-icon-size);
 }
 .account-entry :deep(.el-input__prefix-inner > :last-child) {
   margin-inline-end: var(--login-field-inset);
@@ -398,7 +404,7 @@ html.dark .account-entry .account-panel::before {
   border-radius: 6px;
   color: var(--ui-text);
   background: transparent;
-  font-size: 20px;
+  font-size: var(--login-field-icon-size);
   cursor: pointer;
 }
 .account-entry :deep(.password-visibility:enabled:hover) {
@@ -409,6 +415,7 @@ html.dark .account-entry .account-panel::before {
   gap: 16px;
 }
 .account-entry :deep(.captcha-refresh) {
+  font-size: var(--login-field-icon-size);
   background-color: var(--login-field-fill);
   background-image: var(--login-field-sheen);
   box-shadow: var(--login-field-shadow);
@@ -462,16 +469,13 @@ html.dark .account-entry .account-panel::before {
   box-shadow: var(--login-submit-shadow);
 }
 .account-entry :deep(.return-link) {
-  margin-top: clamp(16px, 2.34svh, 24px);
+  margin-top: var(--login-block-gap);
   font-size: var(--login-font-size);
 }
 .account-entry .account-panel footer {
   font-size: 14px;
 }
 @media (min-width: 1024px) {
-  .register-entry .account-panel {
-    padding-block-start: clamp(104px, 14svh, 144px);
-  }
   .account-scene {
     --login-art: url('@/assets/images/login-glass-light.webp');
     position: relative;
@@ -496,39 +500,23 @@ html.dark .account-entry .account-panel::before {
     }
   }
 }
-@media (min-width: 1024px) and (max-height: 800px) {
-  .register-entry {
-    --login-sheet-inset: 24px;
-  }
-  .account-entry .account-panel {
-    padding-block-start: calc(72px + var(--login-sheet-inset));
-  }
-  .register-entry .account-heading {
-    margin-bottom: 16px;
-  }
-  .register-entry .account-content {
-    margin-bottom: calc(var(--login-sheet-inset) + 16px);
-  }
-  .register-entry :deep(.return-link) {
-    margin-top: 14px;
-  }
-}
 @media (max-width: 1023px) {
   .account-entry {
     --login-sheet-inset: clamp(16px, 5.2vw, 24px);
+    --login-tools-top: min(16px, var(--login-block-gap));
     grid-template-columns: minmax(0, 1fr);
   }
   .account-scene {
     display: none;
   }
   .account-entry .account-panel {
-    padding: 100px clamp(30px, 9.2vw, 46px) max(16px, env(safe-area-inset-bottom));
+    padding-inline: clamp(30px, 9.2vw, 46px);
   }
   .account-entry .account-content {
     width: min(100%, 470px);
   }
   .account-entry .account-wordmark {
-    inset: 19px auto auto 19px;
+    inset: var(--login-tools-top) auto auto 19px;
     max-width: calc(100% - 140px);
     font-size: 20px;
     gap: 4px;
@@ -538,7 +526,7 @@ html.dark .account-entry .account-panel::before {
     height: 38px;
   }
   .account-entry .account-language {
-    inset: 16px 14px auto auto;
+    inset: var(--login-tools-top) 14px auto auto;
     gap: 2px;
   }
   .account-entry .account-panel footer {

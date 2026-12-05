@@ -201,6 +201,7 @@
   text-overflow: ellipsis;
 }
 .app-layout .layout-header {
+  --navbar-icon-size: calc(var(--ui-control-font-size) + 8px);
   padding: 0 16px;
   gap: 8px;
   height: var(--shell-navbar-height);
@@ -214,7 +215,6 @@
   padding: 0;
   border: 0;
   border-radius: 6px;
-  font-size: calc(var(--ui-control-font-size) + 4px);
 }
 .layout-header > .ant-breadcrumb {
   font-size: 15px;
@@ -250,8 +250,9 @@
   border-radius: 6px;
   color: var(--ui-text, var(--ant-color-text));
 }
-.layout-header .header-actions :is(.anticon, .svg-icon) {
-  font-size: calc(var(--ui-control-font-size) + 4px);
+.layout-header .layout-hamburger .svg-icon,
+.layout-header .header-actions .svg-icon {
+  font-size: var(--navbar-icon-size);
 }
 .layout-header .header-actions .header-avatar {
   padding: 0;
@@ -295,6 +296,9 @@
 }
 .layout-header .layout-top-nav .ant-menu-item-icon + .ant-menu-title-content {
   margin-inline-start: 4px;
+}
+.layout-header .layout-top-nav .svg-icon.ant-menu-item-icon {
+  font-size: calc(var(--navbar-icon-size) - 4px);
 }
 .layout-content {
   display: flex;

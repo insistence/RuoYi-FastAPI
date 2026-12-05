@@ -235,7 +235,7 @@ export default defineComponent({
 
 <style lang="scss" scoped>
 .navbar {
-  --navbar-icon-size: calc(var(--ui-component-font-size) + 4px);
+  --navbar-icon-size: calc(var(--ui-component-font-size) + 8px);
   --navbar-button-size: calc(var(--ui-action-height) + 4px);
   display: flex;
   align-items: center;
@@ -293,6 +293,10 @@ export default defineComponent({
   .topbar-container {
     flex: 1;
     min-width: 0;
+
+    ::v-deep .svg-icon {
+      font-size: calc(var(--navbar-icon-size) - 4px);
+    }
   }
 
   .sidebar-logo-container {

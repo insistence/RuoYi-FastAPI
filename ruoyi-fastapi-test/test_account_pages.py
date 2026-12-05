@@ -20,6 +20,51 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.e2e
 
 
+@pytest.mark.parametrize('route', ['/login', '/register'])
+async def test_large_account_form_fits_short_desktop(browser_harness: BrowserHarness, route: str) -> None:
+    """大布局下，登录和注册页适配笔记本视口，验证码与输入框等高对齐。"""
+    page = await browser_harness.new_page(viewport={'width': 1280, 'height': 660})
+    if Config.frontend_framework == 'react':
+        await page.add_init_script("""localStorage.setItem('react-appearance-settings', '{"size":"large"}')""")
+    else:
+        await page.context.add_cookies([{'name': 'size', 'value': 'large', 'url': Config.frontend_url}])
+    await page.route(
+        '**/captchaImage*',
+        lambda route: route.fulfill(
+            json={
+                'code': 200,
+                'captchaEnabled': True,
+                'registerEnabled': True,
+                # 与后端验证码相同的 160 × 60 GIF 画布。
+                'img': 'R0lGODlhoAA8AIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',
+            }
+        ),
+    )
+    await page.goto('/')
+    register_link = page.get_by_role('link', name='立即注册')
+    await expect(register_link).to_be_visible()
+    if route == '/register':
+        await register_link.click()
+        await page.wait_for_url('**/register')
+    size = 'default' if Config.frontend_framework == 'vue2' else 'large'
+    await expect(page.locator('html')).to_have_attribute('data-ui-size', size)
+    captcha = page.locator('.captcha, .captcha-row')
+    image = captcha.locator('button img')
+    await expect(image).to_be_visible()
+    await image.evaluate('image => image.decode()')
+    await page.evaluate('document.fonts.ready')
+    field = captcha.locator('.el-input > input, .el-input__wrapper, .ant-input-affix-wrapper')
+    field_box = await field.bounding_box()
+    image_box = await image.bounding_box()
+    assert field_box and image_box
+    assert image_box['y'] == pytest.approx(field_box['y'], abs=1)
+    assert image_box['y'] + image_box['height'] == pytest.approx(field_box['y'] + field_box['height'], abs=1)
+    overflow = await page.locator('html').evaluate(
+        'root => [root.scrollHeight - root.clientHeight, root.scrollWidth - root.clientWidth]'
+    )
+    assert max(overflow) <= 1, overflow
+
+
 async def test_registration_password_confirmation_preserves_layout(browser_harness: BrowserHarness) -> None:
     """在已开放注册的页面验证两次密码是否一致，以及错误显隐时的表单布局。"""
     page = await browser_harness.new_page(viewport={'width': 1366, 'height': 900})

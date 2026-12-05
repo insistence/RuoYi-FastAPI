@@ -241,7 +241,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: 20px;
 }
 
 .lock-username {
@@ -254,6 +254,10 @@ onBeforeUnmount(() => {
   font-weight: 600;
   margin-bottom: 6px;
   letter-spacing: 1px;
+}
+
+.lock-username :deep(.language-trigger) {
+  font-size: 24px;
 }
 
 .lock-hint {
@@ -323,7 +327,8 @@ onBeforeUnmount(() => {
   background: var(--ui-accent);
   border: none;
   color: var(--ui-on-accent);
-  font-size: 18px;
+  font-size: 22px;
+  line-height: 1;
   cursor: pointer;
   transition:
     transform 0.2s,
