@@ -1,9 +1,11 @@
 .lock-container {
+  position: fixed;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  min-height: 100svh;
+  justify-content: safe center;
+  overflow: auto;
   padding: 24px 16px;
   background: var(--sea-canvas);
   color: var(--sea-ink);
@@ -12,19 +14,23 @@
   font-size: clamp(42px, 6vw, 64px);
   font-weight: 550;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
+  letter-spacing: 4px;
+  margin-bottom: 8px;
   line-height: 1.15;
 }
 .lock-date,
 .lock-hint,
 .lock-footer button {
   color: var(--sea-muted);
-  font-size: 14px;
+  font-size: 13px;
 }
 .lock-date {
-  margin: 6px 0 28px;
+  margin-bottom: 48px;
+  font-size: 15px;
+  letter-spacing: 2px;
 }
 .lock-card {
+  flex-shrink: 0;
   width: min(100%, 370px);
   padding: 32px;
   display: flex;
@@ -39,12 +45,13 @@
 }
 .lock-card .avatar-wrap {
   position: relative;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 .lock-avatar {
   display: block;
-  width: 64px;
-  height: 64px;
+  width: 80px;
+  height: 80px;
+  border: 3px solid var(--sea-edge);
   object-fit: cover;
   border-radius: 50%;
 }
@@ -52,10 +59,11 @@
   display: grid;
   place-items: center;
   position: absolute;
-  right: -3px;
-  bottom: 0;
-  width: 22px;
-  height: 22px;
+  right: -4px;
+  bottom: -4px;
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
   border-radius: 50%;
   background: var(--ui-accent-soft);
   color: var(--ui-accent);
@@ -67,19 +75,29 @@
   gap: 6px;
   overflow-wrap: anywhere;
   font-weight: 600;
-  font-size: 19px;
+  font-size: 18px;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+.lock-username .ant-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: inherit;
+  font-size: 18px;
 }
 .lock-hint {
-  margin: 4px 0 22px;
+  margin: 0 0 28px;
 }
 .lock-card .input-wrap {
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 3px 3px 3px 12px;
+  padding: 4px 4px 4px 20px;
   background: var(--ui-control-bg);
   border: 1px solid var(--ui-control-border);
-  border-radius: var(--ant-border-radius);
+  border-radius: 50px;
+  transition: border-color 0.3s;
 }
 .lock-card .input-wrap:focus-within {
   border-color: var(--ui-accent);
@@ -88,12 +106,12 @@
 .lock-input {
   min-width: 0;
   flex: 1;
-  padding: 6px 0;
+  padding: 10px 0;
   border: 0;
   outline: none;
   color: var(--ui-input-text);
   background: transparent;
-  font-size: var(--ui-control-font-size);
+  font-size: 15px;
 }
 .lock-input::placeholder {
   color: var(--ui-placeholder);
@@ -101,12 +119,14 @@
 .unlock-btn {
   display: grid;
   place-items: center;
-  width: calc(var(--ui-control-height) + 4px);
-  height: calc(var(--ui-control-height) + 4px);
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  font-size: 18px;
   border: 0;
   background: var(--ui-accent);
   color: var(--ui-on-accent);
-  border-radius: 4px;
+  border-radius: 50%;
   cursor: pointer;
 }
 .unlock-btn:hover:not(:disabled) {
@@ -117,21 +137,64 @@
   outline-offset: 2px;
 }
 .unlock-btn:disabled {
-  opacity: 0.65;
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.unlock-btn .loading-dot {
+  font-size: 13px;
+  letter-spacing: 1px;
 }
 .lock-card .error-msg {
-  margin-top: 12px;
+  margin-top: 14px;
   color: var(--ui-danger);
+  font-size: 13px;
+  text-align: center;
 }
 .lock-footer {
-  margin-top: 20px;
+  margin-top: 24px;
 }
 .lock-footer button {
   border: 0;
-  font-size: var(--ui-control-font-size);
+  padding: 0;
   background: transparent;
   cursor: pointer;
 }
 .lock-footer button:hover {
-  color: var(--ui-accent-hover);
+  color: var(--sea-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lock-card .input-wrap.shake {
+    animation: lock-shake 0.5s ease;
+  }
+  .lock-card .error-msg {
+    animation: lock-error-in 0.3s ease;
+  }
+}
+@keyframes lock-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(8px);
+  }
+  60% {
+    transform: translateX(-6px);
+  }
+  80% {
+    transform: translateX(6px);
+  }
+}
+@keyframes lock-error-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

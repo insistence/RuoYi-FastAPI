@@ -16,9 +16,7 @@
       aria-labelledby="account-heading"
     >
       <div class="account-language">
-        <LanguageSelect>
-          <template #icon><svg-icon icon-class="navbar-global" /></template>
-        </LanguageSelect>
+        <LanguageSelect />
         <button
           type="button"
           class="theme-switch"

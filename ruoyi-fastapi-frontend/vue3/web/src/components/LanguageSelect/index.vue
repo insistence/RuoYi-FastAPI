@@ -12,7 +12,7 @@
       :title="t('common:language')"
       :disabled="busy"
     >
-      <slot name="icon"><svg-icon icon-class="international" /></slot>
+      <GlobalOutlined aria-hidden="true" />
     </button>
     <template #dropdown>
       <el-dropdown-menu>
@@ -32,6 +32,7 @@
 </template>
 
 <script lang="ts" setup name="LanguageSelect">
+import { GlobalOutlined } from '@ant-design/icons-vue'
 import { ElMessage } from 'element-plus'
 import { i18n } from '@/i18n'
 import { localeState, t } from '@/i18n/adapter'

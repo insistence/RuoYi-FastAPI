@@ -596,7 +596,7 @@ export default function User() {
                 />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col span={userId === undefined ? 12 : 0}>
               <Form.Item
                 name="userName"
                 label={t('system:user.username')}

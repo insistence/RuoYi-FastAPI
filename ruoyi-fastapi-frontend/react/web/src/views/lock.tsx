@@ -11,7 +11,7 @@ import useUserStore from '@/store/modules/user'
 import useLockStore from '@/store/modules/lock'
 import LanguageSelect from '@/components/LanguageSelect'
 import defaultAvatar from '@/assets/images/profile.jpg'
-import { LockOutlined, ArrowRightOutlined, LoadingOutlined } from '@ant-design/icons'
+import { LockOutlined } from '@ant-design/icons'
 import './lock.css'
 
 export default function LockScreen() {
@@ -22,6 +22,7 @@ export default function LockScreen() {
     lock = useLockStore()
   const [password, setPassword] = useState(''),
     [busy, setBusy] = useState(false),
+    [shaking, setShaking] = useState(false),
     [error, setError] = useLocalizedText(''),
     [now, setNow] = useState(new Date())
   const input = useRef<HTMLInputElement>(null),
@@ -43,6 +44,7 @@ export default function LockScreen() {
     if (pending.current) return
     if (!password) {
       setError((t) => t('auth:login.passwordRequired'))
+      setShaking(true)
       input.current?.focus()
       return
     }
@@ -54,6 +56,7 @@ export default function LockScreen() {
       lock.unlockScreen()
     } catch (reason) {
       setError((t) => getErrorMessage(reason) || t('auth:unlockFailed'))
+      setShaking(true)
       setPassword('')
       input.current?.focus()
     } finally {
@@ -81,10 +84,7 @@ export default function LockScreen() {
       <div className="lock-date">
         {new Intl.DateTimeFormat(i18n.locale, {
           timeZone: getDisplayTimezone(),
-          weekday: 'long',
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
+          dateStyle: 'full',
         }).format(now)}
       </div>
       <section
@@ -108,16 +108,15 @@ export default function LockScreen() {
             <LockOutlined />
           </div>
         </div>
-        {user.loaded && (
-          <div className="lock-username">
-            <span>{user.nickName || user.name}</span>
-            <LanguageSelect />
-          </div>
-        )}
+        <div className="lock-username">
+          {user.loaded && <span>{user.nickName || user.name}</span>}
+          <LanguageSelect />
+        </div>
         <p className="lock-hint">{t('auth:lock.hint')}</p>
         <form
-          className="input-wrap"
+          className={shaking ? 'input-wrap shake' : 'input-wrap'}
           onSubmit={unlock}
+          onAnimationEnd={() => setShaking(false)}
         >
           <input
             ref={input}
@@ -137,7 +136,7 @@ export default function LockScreen() {
             disabled={busy}
             aria-label={t('auth:lock.unlock')}
           >
-            {busy ? <LoadingOutlined spin /> : <ArrowRightOutlined />}
+            {busy ? <span className="loading-dot">···</span> : '→'}
           </button>
         </form>
         {error && (

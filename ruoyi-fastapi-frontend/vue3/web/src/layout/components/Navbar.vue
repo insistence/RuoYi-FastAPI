@@ -37,9 +37,7 @@
         v-if="appStore.device !== 'mobile'"
         id="header-search"
       />
-      <LanguageSelect>
-        <template #icon><GlobalOutlined aria-hidden="true" /></template>
-      </LanguageSelect>
+      <LanguageSelect />
       <template v-if="appStore.device !== 'mobile'">
         <el-tooltip
           :content="$t('layout:navbar.source')"
@@ -151,7 +149,6 @@
 </template>
 
 <script lang="ts" setup>
-import { GlobalOutlined } from '@ant-design/icons-vue'
 import { t } from '@/i18n/adapter'
 import { ElMessageBox } from 'element-plus'
 import Breadcrumb from '@/components/Breadcrumb/index.vue'

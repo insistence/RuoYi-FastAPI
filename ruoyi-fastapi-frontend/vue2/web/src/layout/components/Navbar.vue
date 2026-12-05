@@ -37,13 +37,7 @@
         v-if="device !== 'mobile'"
         id="header-search"
       />
-      <LanguageSelect>
-        <svg-icon
-          slot="icon"
-          class-name="navbar-icon"
-          icon-class="navbar-global"
-        />
-      </LanguageSelect>
+      <LanguageSelect />
       <template v-if="device !== 'mobile'">
         <el-tooltip
           :content="$t('layout:navbar.source')"

@@ -16,9 +16,7 @@
       aria-labelledby="account-heading"
     >
       <div class="account-language">
-        <LanguageSelect>
-          <template #icon><GlobalOutlined aria-hidden="true" /></template>
-        </LanguageSelect>
+        <LanguageSelect />
         <button
           type="button"
           class="theme-switch"
@@ -42,7 +40,6 @@
 </template>
 
 <script setup lang="ts">
-import { GlobalOutlined } from '@ant-design/icons-vue'
 import LanguageSelect from '@/components/LanguageSelect/index.vue'
 import { t } from '@/i18n/adapter'
 import settings from '@/settings'
