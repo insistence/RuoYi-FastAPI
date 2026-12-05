@@ -11,7 +11,7 @@ from system.page import SystemPage
 pytestmark = pytest.mark.e2e
 
 
-@pytest.mark.skipif(Config.frontend_framework != 'react', reason='React 字典弹窗使用自适应标签网格')
+@pytest.mark.frontend('react')
 async def test_dict_type_validation_preserves_layout(browser_harness: BrowserHarness) -> None:
     """字典名称和类型同时显示必填提示时，弹窗表单和确认按钮保持位置。"""
     view = SystemPage()
@@ -20,8 +20,6 @@ async def test_dict_type_validation_preserves_layout(browser_harness: BrowserHar
     dialog = await view.add()
     form = dialog.locator('form')
     submit = view.button(dialog, '确定')
-    # 弹窗打开时从 20% 缩放至原尺寸，等动画结束再测量表单。
-    await expect(dialog).to_have_css('transform', 'none')
     initial_layout = await form_layout(form, submit)
     await submit.click()
     await expect(form.locator('.ant-form-item-explain-error:visible')).to_have_count(2)

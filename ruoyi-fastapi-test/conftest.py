@@ -19,6 +19,25 @@ if TYPE_CHECKING:
     from playwright.async_api import Browser, Playwright
 
 
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """
+    为当前前端保留通用测试和适用的框架专属测试。
+
+    :param config: 当前 pytest 会话的配置
+    :param items: 本次会话收集的测试项
+    """
+    selected, deselected = [], []
+    for item in items:
+        marker = item.get_closest_marker('frontend')
+        if marker is None or Config.frontend_framework in marker.args:
+            selected.append(item)
+        else:
+            deselected.append(item)
+    if deselected:
+        config.hook.pytest_deselected(items=deselected)
+        items[:] = selected
+
+
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_makereport(
     item: pytest.Item, call: pytest.CallInfo[None]

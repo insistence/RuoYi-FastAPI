@@ -4,14 +4,13 @@ import pytest
 from playwright.async_api import expect
 
 from common.browser_harness import BrowserHarness
-from common.config import Config
 from common.ui import button_name
 from system.page import SystemPage
 
 pytestmark = pytest.mark.e2e
 
 
-@pytest.mark.skipif(Config.frontend_framework != 'vue2', reason='覆盖 Element UI 和 vue-treeselect 的暗色样式')
+@pytest.mark.frontend('vue2')
 @pytest.mark.asyncio
 async def test_vue2_dark_department_table_and_tree_select(browser_harness: BrowserHarness) -> None:
     """实际悬浮部门行并打开上级部门选择器，检查单元格、控件和菜单均使用暗色主题。"""
