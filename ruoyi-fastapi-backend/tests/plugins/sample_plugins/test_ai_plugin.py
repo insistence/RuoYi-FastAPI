@@ -29,36 +29,36 @@ EXPECTED_AI_PERMISSIONS = {
     'ai:chat:list',
 }
 EXPECTED_AI_PYTHON_DEPENDENCIES = [
-    'agno==3.2.1',
-    'anthropic==2.12.0',
-    'cerebras-cloud-sdk==1.91.0',
+    'agno==3.3.0',
+    'anthropic==2.17.0',
+    'cerebras-cloud-sdk==2.0.0',
     'cohere==7.3.2',
-    'google-genai==3.6.1',
+    'google-genai==3.7.0',
     'groq==1.7.0',
-    'litellm==1.110.2',
+    'litellm==1.112.2',
     'llama-api-client==0.6.0',
-    'mistralai==3.8.0',
-    'ollama==0.6.3',
-    'openai==3.57.0',
+    'mistralai==3.11.0',
+    'ollama==0.6.5',
+    'openai==3.65.0',
     'portkey-ai==2.3.4',
 ]
 EXPECTED_AI_VUE2_NPM_DEPENDENCIES = [
     '@antv/infographic==0.2.20',
     '@terrastruct/d2==0.1.33',
-    'katex==0.16.28',
-    'markstream-vue2==2.0.19',
+    'katex==0.16.47',
+    'markstream-vue2==2.0.33',
     'mermaid==11.17.2',
     'shiki==3.23.0',
-    'stream-diffs==0.0.2',
+    'stream-diffs==0.0.6',
 ]
 EXPECTED_AI_VUE3_NPM_DEPENDENCIES = [
     '@antv/infographic==0.2.20',
     '@terrastruct/d2==0.1.33',
-    'katex==0.19.0',
-    'markstream-vue==2.0.19',
-    'mermaid==12.2.0',
+    'katex==0.19.1',
+    'markstream-vue==2.0.33',
+    'mermaid==12.4.1',
     'shiki==3.23.0',
-    'stream-diffs==0.0.2',
+    'stream-diffs==0.0.6',
 ]
 EXPECTED_AI_VUE3_NPM_DEV_DEPENDENCIES = ['vite-plugin-monaco-editor-esm==2.0.3']
 EXPECTED_DEFAULT_NUM_HISTORY_RUNS = 3

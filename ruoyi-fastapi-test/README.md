@@ -58,7 +58,7 @@ pnpm run build:h5
 pnpm run build:mp-weixin
 
 # 返回仓库根目录，安装 Chromium 后验证实际 H5 构建
-python -m pip install playwright==1.65.2
+python -m pip install -c ruoyi-fastapi-test/requirements.txt playwright
 python -m playwright install chromium
 python .github/scripts/mobile_smoke.py --framework vue2
 python .github/scripts/mobile_smoke.py --framework vue3

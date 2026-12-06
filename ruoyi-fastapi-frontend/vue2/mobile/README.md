@@ -2,7 +2,7 @@
 
 Node.js 使用 22.x（最低 22.22.2）或 24.x（最低 24.15.0），推荐对应版本线的最新补丁。CI 分别验证两条版本线。包管理器版本以 `package.json` 的 `packageManager` 为准。
 
-基于 `uni-app` 的 Vue 2、TypeScript、Tailwind CSS 4.3.3 和 weapp-tailwindcss 5.6.3 开发。
+基于 `uni-app` 的 Vue 2、TypeScript、Tailwind CSS 4.3.5 和 weapp-tailwindcss 5.8.0 开发。
 
 ## 快速开始
 
@@ -47,8 +47,8 @@ pnpm format:check # 只检查，不修改文件
 
 - Tailwind 入口为 `src/app.css`，与 [Vue 2 Webpack 参考模板](https://github.com/icebreaker-template/uni-app-webpack-tailwindcss-v4) 一样，通过 `src/main.ts` 直接导入，确保开发模式的 Tailwind loader 能处理入口；不要改回 `<style>` 内的嵌套 `@import`，否则 H5 开发页面会缺少工具类样式。`vue.config.js` 的 `WeappTailwindcss` 同时负责 H5 和小程序 CSS 生成。不要再配置 `weapp-tw patch`，也不要额外注册 Tailwind 的 PostCSS 插件。`tailwind.config.js` 仅保留 Iconify 插件，颜色与扫描范围在 CSS 入口中维护。
 - `cssMatcher` 排除 uni-h5 直接复制的 `static/index.<hash>.css`，避免插件把框架基础样式误当成 Tailwind 入口并覆盖。开发与生产浏览器检查同时验证工具类、图标、导航栏和页面高度。
-- 上游 Vue 2 模板用于存量项目兼容参考，官方新项目主线是 Vue 3 + Vite。本工程保留 Vue 2、Vue CLI 5 / Webpack 5，锁定 Tailwind CSS 4.3.3 和 weapp-tailwindcss 5.6.3；后续升级必须同时验证开发启动、H5 和微信构建。Tailwind 4 的 H5 浏览器要求参见 [兼容说明](https://tailwindcss.com/docs/compatibility)，`browserslist` 不会自动补齐其现代 CSS 能力。
-- `@dcloudio` 平台与编译器包统一使用 `2.0.2-5020620260917001`，Vue 与 `vue-template-compiler` 保持 2.6.14。升级时需整组调整，并重新验证 H5、微信和无原生 Intl 的浏览器构建。
+- 上游 Vue 2 模板用于存量项目兼容参考，官方新项目主线是 Vue 3 + Vite。本工程保留 Vue 2、Vue CLI 5 / Webpack 5，锁定 Tailwind CSS 4.3.5 和 weapp-tailwindcss 5.8.0；后续升级必须同时验证开发启动、H5 和微信构建。Tailwind 4 的 H5 浏览器要求参见 [兼容说明](https://tailwindcss.com/docs/compatibility)，`browserslist` 不会自动补齐其现代 CSS 能力。
+- `@dcloudio` 平台与编译器包统一使用 `2.0.2-5030820261130001`，Vue 与 `vue-template-compiler` 保持 2.6.14。升级时需整组调整，并重新验证 H5、微信和无原生 Intl 的浏览器构建。
 - Vue CLI 5 / webpack 5 的兼容补丁由 `postinstall` 自动执行：DefinePlugin 使用公开 API，微信独立分包插件延迟加载。当前补丁覆盖普通小程序构建；启用独立分包前需单独迁移其 webpack 4 插件。
 - `pnpm-workspace.yaml` 的 `overrides` 将间接依赖 `postcss-urlrewrite` 固定到 0.3.0，使用上游的 `util.types.isRegExp` 修复，兼容 Node 24。
 - Jest 保持 25.5.4，与 uni-app 自动化工具配套；不要直接升级到最新大版本。

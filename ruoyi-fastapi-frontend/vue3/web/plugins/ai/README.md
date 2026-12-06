@@ -53,7 +53,7 @@ plugins/ai/
 
 涉及的主要依赖：
 
-- `markstream-vue@2.0.19`
+- `markstream-vue@2.0.33`
 - `stream-diffs`
 - `shiki`
 - `mermaid`

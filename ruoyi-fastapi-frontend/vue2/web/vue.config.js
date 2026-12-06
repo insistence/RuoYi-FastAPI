@@ -131,7 +131,6 @@ setAliasIfExists(
   'shiki$',
   shikiRoot ? path.join(shikiRoot, 'dist/index.mjs') : null
 )
-setAliasIfExists(markstreamAlias, 'shiki', shikiRoot ? path.join(shikiRoot, 'dist') : null)
 setAliasIfExists(
   markstreamAlias,
   'shiki/wasm',

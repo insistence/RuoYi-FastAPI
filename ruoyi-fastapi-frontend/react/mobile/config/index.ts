@@ -79,6 +79,13 @@ export default defineConfig({
           ],
         },
   mini: {
+    // Vite 在 Windows 上也使用正斜杠，Rollup 要求输出资源名为相对路径。
+    imageUrlLoaderOption: {
+      name(file) {
+        const relativePath = path.relative(root, file).split(path.sep).join('/')
+        return relativePath.replace(/^src\//, '')
+      },
+    },
     postcss: { pxtransform: { enable: true }, cssModules: { enable: false } },
   },
   h5: {
