@@ -1,6 +1,6 @@
 # RuoYi-FastAPI Vue3 移动端
 
-基于 `uni-app` 的 Vue3、Vite 5.4.21、Tailwind CSS 4.3.3 和 weapp-tailwindcss 5.6.3 开发。
+基于 `uni-app` 的 Vue3、Vite 5.4.21、Tailwind CSS 4.3.5 和 weapp-tailwindcss 5.8.0 开发。
 
 ## 特性
 
@@ -37,7 +37,7 @@ API 类型沿用 Vue 3 Web 的目录结构。通用响应和分页类型在 `src
 >
 > 另外谨慎升级 `package.json` 中锁定的 `pinia`/`vue`/`@vue/*` 相关包的版本，新版本可能 `uni-app` 没有兼容，造成一些奇怪的 bug
 
-当前 `@dcloudio` 平台与编译器包统一使用 `3.0.0-5020620260917001`；Vue、`@vue/shared` 和 `@vue/runtime-core` 固定为 3.4.21，与 uni-app 编译器一致。Vite 恢复并保留项目原有的 5.4.21，等待 uni-app 上游适配后再跨大版本升级。上游仍声明 Vite 5.2.8 的精确 peer 版本，因此安装时可能保留这一已有提示。Tailwind CSS 4 和 weapp-tailwindcss 5 的升级独立保留。
+当前 `@dcloudio` 平台与编译器包统一使用 `3.0.0-5030420261029002`；Vue、`@vue/shared` 和 `@vue/runtime-core` 固定为 3.4.21，与 uni-app 编译器一致。Vite 恢复并保留项目原有的 5.4.21，等待 uni-app 上游适配后再跨大版本升级。上游仍声明 Vite 5.2.8 的精确 peer 版本，因此安装时可能保留这一已有提示。Tailwind CSS 4 和 weapp-tailwindcss 5 的升级独立保留。
 
 Tailwind 入口为 `src/app.css`，通过 `src/App.vue` 引入。`vite.config.ts` 中的 `WeappTailwindcss` 同时负责 H5 和小程序 CSS 生成；不要在 H5 禁用插件，也不要重复注册 `@tailwindcss/vite`、`@tailwindcss/postcss` 或运行 `weapp-tw patch`。`tailwind.config.ts` 仅保留 Iconify 插件，颜色与扫描范围在 CSS 入口中维护。参见 [官方接入说明](https://tw.weapp.dev/docs/quick-start/frameworks/uni-app-vite)。
 

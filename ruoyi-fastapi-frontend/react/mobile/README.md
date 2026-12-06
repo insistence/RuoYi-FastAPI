@@ -1,6 +1,6 @@
 # React / Taro 移动端
 
-以 Vue3 移动端的 17 个页面为基础，采用 Taro 4.3、React 18.2、TypeScript、Vite 4.5.14、Tailwind CSS 4.3.3 和 weapp-tailwindcss 5.6.3。页面路径、接口和 `store/modules` 的职责保持对应关系。
+以 Vue3 移动端的 17 个页面为基础，采用 Taro 4.3、React 18.2、TypeScript、Vite 4.5.14、Tailwind CSS 4.3.5 和 weapp-tailwindcss 5.8.0。页面路径、接口和 `store/modules` 的职责保持对应关系。
 
 ## 启动与接口地址
 
@@ -16,7 +16,7 @@ pnpm build:mp-weixin
 
 本工程统一使用 `pnpm@11.28.6`。`pnpm-lock.yaml` 应与 `package.json`、`pnpm-workspace.yaml` 一起提交到 Git，固定直接和传递依赖。首次拉取及 CI 使用 `pnpm install --frozen-lockfile`；有意新增或升级依赖时使用 `pnpm add` / `pnpm update`，检查锁文件差异并一起提交。不要手工编辑或删除锁文件。
 
-Taro 核心包保持同一版本，Vite 保留 Taro 4.3 runner 声明支持的 4.5.14。Vite 6 在本工程中存在 H5 开发服务启动问题，Vite 7 删除了 Taro 使用的旧 HTML 钩子，Vite 8 还更换了底层打包器，因此等待上游适配后再升级。weapp-tailwindcss 5.6.3 的可选 Vite peer 要求 5.2 以上，安装时仍会显示兼容提示；当前组合已验证开发服务、H5 和小程序构建，后续升级应重复这些检查。React 18.2、React Native 0.73 和 Expo 50 也必须作为一组维护，不能跟随 Web 端升级到 React 19。
+Taro 核心包保持同一版本，Vite 保留 Taro 4.3 runner 声明支持的 4.5.14。Vite 6 在本工程中存在 H5 开发服务启动问题，Vite 7 删除了 Taro 使用的旧 HTML 钩子，Vite 8 还更换了底层打包器，因此等待上游适配后再升级。weapp-tailwindcss 5.8.0 的可选 Vite peer 要求 5.2 以上，安装时仍会显示兼容提示；当前组合已验证开发服务、H5 和小程序构建，后续升级应重复这些检查。React 18.2、React Native 0.73 和 Expo 50 也必须作为一组维护，不能跟随 Web 端升级到 React 19。
 
 `src/app.css` 使用 Tailwind CSS 4 的 CSS 入口，`WeappTailwindcss` 在 H5 和小程序构建中统一生成样式；不要再叠加 Tailwind 官方 Vite / PostCSS 插件。参见 [weapp-tailwindcss 的 Taro 接入说明](https://tw.weapp.dev/docs/quick-start/frameworks/taro)。
 

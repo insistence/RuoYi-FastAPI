@@ -471,14 +471,14 @@ dependencies:
     vue2:
       npm:
         - dayjs>=1.11.0
-        - markstream-vue2==2.0.19
-        - stream-diffs==0.0.2
+        - markstream-vue2==2.0.33
+        - stream-diffs==0.0.6
       npmDev: []
     vue3:
       npm:
         - dayjs>=1.11.0
-        - markstream-vue==2.0.19
-        - stream-diffs==0.0.2
+        - markstream-vue==2.0.33
+        - stream-diffs==0.0.6
       npmDev:
         - vite-plugin-monaco-editor-esm==2.0.3
 ```
