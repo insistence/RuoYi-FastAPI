@@ -13,8 +13,8 @@ hljs.registerLanguage('py', python)
 
 test('generated JSON locale files have distinct readable tabs and valid highlighted content', () => {
   const paths = [
-    'frontend/src/i18n/locales/zh-CN/demo.json',
-    'frontend/src/i18n/locales/en-US/demo.json',
+    'clients/admin console/vue2/web/src/i18n/locales/zh-CN/demo.json',
+    'clients/admin console/vue2/web/src/i18n/locales/en-US/demo.json',
   ]
   expect(previewFileLabel(paths[0])).not.toBe(previewFileLabel(paths[1]))
   expect(previewFileLabel(paths[0])).toBe(paths[0])
@@ -30,14 +30,16 @@ test('generated JSON locale files have distinct readable tabs and valid highligh
 test('gettext catalog tabs show the language and file name', () => {
   for (const locale of ['zh-CN', 'en-US']) {
     expect(
-      previewFileLabel(`backend/i18n/catalogs/${locale}/LC_MESSAGES/core/generated.demo.item.po`)
+      previewFileLabel(
+        `applications/业务服务/i18n/catalogs/${locale}/LC_MESSAGES/core/generated.demo.item.po`
+      )
     ).toBe(`${locale}/core/generated.demo.item.po`)
   }
 })
 
 test('Python template remains the initial tab with its actual unique key', () => {
   const files = {
-    'frontend/src/i18n/locales/en-US/demo.json': '{}',
+    'clients/admin console/vue2/web/src/i18n/locales/en-US/demo.json': '{}',
     'python/do.py.jinja2': 'class Demo: pass',
   }
   expect(initialPreviewFile(files)).toBe('python/do.py.jinja2')

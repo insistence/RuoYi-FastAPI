@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import pytest
 from test_generated_time_contract import column, make_table, render_table
 
-from utils.gen_i18n_util import GenI18nUtil
+from utils.gen_util import GenProjectLayout
 from utils.template_util import TemplateUtils
 
 
@@ -15,7 +15,9 @@ from utils.template_util import TemplateUtils
 )
 def test_generated_typescript_matches_host(framework: str, web_type: str) -> None:
     """用宿主的严格类型配置编译生成的 CRUD、树表和主子表。"""
-    host = GenI18nUtil.PROJECT_ROOT / 'ruoyi-fastapi-frontend' / framework / 'web'
+    layout = GenProjectLayout.discover(web_type)
+    web_root = Path(layout.frontend_src_path(framework)).parent
+    host = layout.frontend_root / framework / 'web'
     cache = host / '.cache'
     cache.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=cache) as temporary:
@@ -44,10 +46,12 @@ def test_generated_typescript_matches_host(framework: str, web_type: str) -> Non
                 table.sub_table.columns.extend([flags.model_copy(), column('tags', 'json', 'list')])
             for template, content in render_table(table, db_type).items():
                 filename = TemplateUtils.get_file_name(template, table)
-                if filename.startswith('frontend/src/'):
-                    target = project / Path(filename).relative_to('frontend')
+                if Path(filename).is_relative_to(web_root / 'src'):
+                    target = project / Path(filename).relative_to(web_root)
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_text(content, encoding='utf-8')
+
+            assert (project / 'src/api' / f'test_{category}' / 'item.ts').is_file()
 
         paths = json.loads((host / 'tsconfig.json').read_text(encoding='utf-8'))['compilerOptions']['paths']
         aliases = {name: [(host / path).as_posix() for path in values] for name, values in paths.items()}

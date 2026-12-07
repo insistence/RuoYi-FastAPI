@@ -7,6 +7,7 @@ import pytest
 from config import database
 from module_generator.entity.vo.gen_vo import GenTableColumnModel, GenTableModel, GenTableParamsModel
 from module_generator.service.gen_service import GenTableService
+from utils.gen_util import GenProjectLayout, GenUtils
 from utils.template_util import TemplateInitializer, TemplateUtils
 
 MAX_GENERATED_LINE_LENGTH = 120
@@ -126,7 +127,8 @@ def test_template_list_and_context_include_optional_view(tpl_web_type: str, view
 
     assert view_template in templates
     assert context['genView'] is True
-    assert TemplateUtils.get_file_name(view_template, gen_table) == 'frontend/src/views/test/item/view.vue'
+    src = GenProjectLayout.discover(tpl_web_type).frontend_src_path(GenUtils.get_web_framework(tpl_web_type))
+    assert TemplateUtils.get_file_name(view_template, gen_table) == f'{src}/views/test/item/view.vue'
 
 
 def test_template_list_omits_view_when_disabled() -> None:
@@ -173,23 +175,28 @@ async def test_set_table_from_options_restores_view_flag() -> None:
     assert result.view is True
 
 
+@pytest.mark.parametrize(('platform_type', 'business_type'), [('mysql', 'postgresql'), ('postgresql', 'mysql')])
 def test_secondary_source_templates_use_named_dependency_and_isolated_metadata(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, platform_type: str, business_type: str
 ) -> None:
-    """辅助数据源模板使用具名依赖及独立元数据。"""
+    """业务代码绑定具名数据源，菜单 SQL 采用平台库方言。"""
     gen_table = _gen_table(gen_view=False)
     gen_table.data_source_name = 'reporting'
     monkeypatch.setattr(
         type(database.DataBaseConfig),
         'get_source',
-        lambda _self, _name=None: SimpleNamespace(db_type='postgresql'),
+        lambda _self, name=None: SimpleNamespace(db_type=business_type if name == 'reporting' else platform_type),
     )
 
     context = TemplateUtils.prepare_context(gen_table)
     env = TemplateInitializer.init_jinja2()
     controller = env.get_template('python/controller.py.jinja2').render(**context)
     entity = env.get_template('python/do.py.jinja2').render(**context)
+    menu_sql = env.get_template('sql/sql.jinja2').render(**context)
 
+    assert context['dbType'] == business_type
+    assert ('LAST_INSERT_ID()' in menu_sql) == (platform_type == 'mysql')
+    assert ('returning menu_id into parentId' in menu_sql) == (platform_type == 'postgresql')
     assert "DBSessionDependency('reporting')" in controller
     assert 'from common.aspect.db_session import DBSessionDependency' in controller
     assert "DataSourceBase = get_data_source_base('reporting')" in entity

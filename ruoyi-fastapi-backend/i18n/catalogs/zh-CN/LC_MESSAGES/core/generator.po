@@ -55,6 +55,15 @@ msgstr "MySQL TIME 也可表示时长。确认字段表示一天内时间后，�
 msgid "generator.outputMustBeBundleRoot"
 msgstr "请选择独立生成目录，不能直接覆盖应用源码目录"
 
+msgid "generator.ambiguousFrontendRoot"
+msgstr "发现多个匹配的前端工程，请通过 RUOYI_FRONTEND_ROOT 指定目标目录"
+
+msgid "generator.projectDirectoryRequired"
+msgstr "工程根目录需要有效的目录名"
+
+msgid "generator.outputPathConflict"
+msgstr "表 %(first)s 和 %(second)s 的生成路径重复：%(path)s"
+
 msgid "generator.postgresTimestampAmbiguous"
 msgstr "PostgreSQL 无时区 timestamp 含义不明确，请将真实时刻列改为 TIMESTAMP(3) WITH TIME ZONE 后重新导入生成配置"
 

@@ -2,7 +2,7 @@
 export function previewFileLabel(path: string) {
   const filename = path.replace(/\.jinja2$/, '')
   if (filename.endsWith('.po')) {
-    return filename.replace(/^backend\/i18n\/catalogs\/([^/]+)\/LC_MESSAGES\//, '$1/')
+    return filename.replace(/^(?:.*\/)?i18n\/catalogs\/([^/]+)\/LC_MESSAGES\//, '$1/')
   }
   return filename.endsWith('.json') ? filename : filename.slice(filename.lastIndexOf('/') + 1)
 }

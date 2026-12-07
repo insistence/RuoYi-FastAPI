@@ -22,18 +22,20 @@ afterAll(() => vi.unstubAllGlobals())
 
 test('locale resources have distinct tabs that select and copy the matching file', async () => {
   await act(() => i18n.setPreference('zh-CN'))
-  const chinesePath = 'react/locales/zh-CN/example.json'
-  const englishPath = 'react/locales/en-US/example.json'
+  const chinesePath = 'clients/admin console/react/web/src/i18n/locales/zh-CN/example.json'
+  const englishPath = 'clients/admin console/react/web/src/i18n/locales/en-US/example.json'
   const chinese = '{"name":"名称"}'
   const english = '{"name":"Name"}'
   render(
     <CodePreview
       preview={{
         'python/do.py.jinja2': 'class Example: pass',
-        [`${chinesePath}.jinja2`]: chinese,
-        [`${englishPath}.jinja2`]: english,
-        'backend/i18n/catalogs/zh-CN/LC_MESSAGES/core/generated.demo.item.po': 'msgstr "名称"',
-        'backend/i18n/catalogs/en-US/LC_MESSAGES/core/generated.demo.item.po': 'msgstr "Name"',
+        [chinesePath]: chinese,
+        [englishPath]: english,
+        'applications/业务服务/i18n/catalogs/zh-CN/LC_MESSAGES/core/generated.demo.item.po':
+          'msgstr "名称"',
+        'applications/业务服务/i18n/catalogs/en-US/LC_MESSAGES/core/generated.demo.item.po':
+          'msgstr "Name"',
       }}
       onClose={() => {}}
     />

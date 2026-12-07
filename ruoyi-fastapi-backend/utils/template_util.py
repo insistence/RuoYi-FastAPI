@@ -12,7 +12,7 @@ from exceptions.exception import ServiceWarning
 from module_generator.entity.vo.gen_vo import GenTableColumnModel, GenTableModel
 from utils.common_util import CamelCaseUtil
 from utils.gen_i18n_util import GenI18nUtil
-from utils.gen_util import GenUtils
+from utils.gen_util import GenProjectLayout, GenUtils
 from utils.string_util import StringUtil
 from utils.time_util import GenTimeUtil, TimezoneUtil
 
@@ -59,15 +59,10 @@ class TemplateUtils:
     """
     模板工具类。
 
-    :cvar FRONTEND_PROJECT_PATH: 生成器定位前端资源使用的项目路径
-    :cvar BACKEND_PROJECT_PATH: 生成器定位后端资源使用的项目路径
     :cvar DEFAULT_PARENT_MENU_ID: 生成菜单时使用的默认上级菜单标识
     :cvar FORM_COL_SPAN_MAP: 表单列数到栅格宽度的映射
     """
 
-    # 项目路径
-    FRONTEND_PROJECT_PATH = 'frontend/src'
-    BACKEND_PROJECT_PATH = 'backend'
     DEFAULT_PARENT_MENU_ID = '3'
     FORM_COL_SPAN_MAP = {2: '12', 3: '8'}
 
@@ -105,7 +100,7 @@ class TemplateUtils:
         :return: 模板上下文字典
         :raises ServiceWarning: 请先完善生成配置信息
         """
-        if not gen_table.options:
+        if not gen_table.options and not gen_table.crud:
             raise ServiceWarning(message='请先完善生成配置信息', msg_key='generator.configurationRequired')
         gen_table = gen_table.model_copy(deep=True)
         for table in (gen_table, gen_table.sub_table):
@@ -171,6 +166,7 @@ class TemplateUtils:
             'dicts': cls.get_dicts(gen_table),
             'exportDictTypes': sorted({col.dict_type for col in gen_table.columns or [] if col.dict_type}),
             'dbType': source_config.db_type,
+            'menuDbType': DataBaseConfig.default_source.db_type,
             'dataSourceName': source_name,
             'defaultDataSourceName': default_source_name,
             'dbSessionDependency': (
@@ -356,14 +352,10 @@ class TemplateUtils:
         :return: 模板列表
         """
         tpl_category = gen_table.tpl_category
-        tpl_web_type = gen_table.tpl_web_type
+        framework = GenUtils.get_web_framework(gen_table.tpl_web_type)
         params_obj = json.loads(gen_table.options) if gen_table.options else None
-        use_web_type = 'vue'
-        if tpl_web_type == 'element-plus':
-            use_web_type = 'vue/v3'
-        elif tpl_web_type == 'react-antd':
-            use_web_type = 'react'
-        extension = 'tsx' if tpl_web_type == 'react-antd' else 'vue'
+        use_web_type = {'vue2': 'vue', 'vue3': 'vue/v3', 'react': 'react'}[framework]
+        extension = 'tsx' if framework == 'react' else 'vue'
         templates = [
             'python/controller.py.jinja2',
             'python/dao.py.jinja2',
@@ -400,38 +392,40 @@ class TemplateUtils:
         return GenUtils.format_generated_python({name: env.get_template(name).render(**context) for name in templates})
 
     @classmethod
-    def get_file_name(cls, template: str, gen_table: GenTableModel) -> str:
+    def get_file_name(cls, template: str, gen_table: GenTableModel, layout: GenProjectLayout | None = None) -> str:
         """
         根据模板生成文件名。
 
         :param template: 模板路径
         :param gen_table: 生成表的配置信息
+        :param layout: 同次渲染已识别的工程目录
         :return: 模板生成文件名
         """
         package_name = GenUtils.require_metadata(gen_table.package_name)
         module_name = GenUtils.require_metadata(gen_table.module_name)
         business_name = GenUtils.require_metadata(gen_table.business_name)
 
-        vue_path = cls.FRONTEND_PROJECT_PATH
-        python_path = f'{cls.BACKEND_PROJECT_PATH}/{package_name.replace(".", "/")}'
+        layout = layout or GenProjectLayout.discover(gen_table.tpl_web_type)
+        frontend_path = layout.frontend_src_path(GenUtils.get_web_framework(gen_table.tpl_web_type))
+        python_path = f'{layout.backend_root.name}/{package_name.replace(".", "/")}'
 
         module = template.rsplit('/', 1)[-1].removesuffix('.py.jinja2')
         if module in {'controller', 'dao', 'do', 'service', 'vo'}:
             directory = f'entity/{module}' if module in {'do', 'vo'} else module
             return f'{python_path}/{directory}/{business_name}_{module}.py'
         if 'sql.jinja2' in template:
-            return f'{cls.BACKEND_PROJECT_PATH}/sql/{business_name}_menu.sql'
+            return f'{layout.backend_root.name}/sql/{business_name}_menu.sql'
         if template == 'typescript/fields.ts.jinja2':
-            return f'{vue_path}/views/{module_name}/{business_name}/fields.ts'
+            return f'{frontend_path}/views/{module_name}/{business_name}/fields.ts'
         if 'types.ts.jinja2' in template:
-            return f'{vue_path}/types/api/{module_name}/{business_name}.types.ts'
+            return f'{frontend_path}/types/api/{module_name}/{business_name}.types.ts'
         if 'api.ts.jinja2' in template:
-            return f'{vue_path}/api/{module_name}/{business_name}.ts'
+            return f'{frontend_path}/api/{module_name}/{business_name}.ts'
         for extension in ('vue', 'tsx'):
             if f'index.{extension}.jinja2' in template or f'index-tree.{extension}.jinja2' in template:
-                return f'{vue_path}/views/{module_name}/{business_name}/index.{extension}'
+                return f'{frontend_path}/views/{module_name}/{business_name}/index.{extension}'
             if f'view.{extension}.jinja2' in template:
-                return f'{vue_path}/views/{module_name}/{business_name}/view.{extension}'
+                return f'{frontend_path}/views/{module_name}/{business_name}/view.{extension}'
         return ''
 
     @classmethod
@@ -442,7 +436,7 @@ class TemplateUtils:
         :param package_name: 包名
         :return: 包前缀
         """
-        return package_name[: package_name.rfind('.')]
+        return package_name.rpartition('.')[0]
 
     @classmethod
     def get_vo_import_list(cls, gen_table: GenTableModel) -> list[str]:

@@ -15,10 +15,12 @@ test('generated locale resources retain distinct preview labels and full file id
   const files = {
     'vue/index.vue.jinja2': '<template />',
     'python/do.py.jinja2': 'class Demo: pass',
-    'frontend/src/i18n/locales/zh-CN/demo.json': '{}',
-    'frontend/src/i18n/locales/en-US/demo.json': '{}',
-    'backend/i18n/catalogs/en-US/LC_MESSAGES/core/generated.demo.item.po': 'msgid "demo"',
-    'backend/i18n/catalogs/zh-CN/LC_MESSAGES/core/generated.demo.item.po': 'msgid "demo"',
+    'clients/admin console/vue3/web/src/i18n/locales/zh-CN/demo.json': '{}',
+    'clients/admin console/vue3/web/src/i18n/locales/en-US/demo.json': '{}',
+    'applications/业务服务/i18n/catalogs/en-US/LC_MESSAGES/core/generated.demo.item.po':
+      'msgid "demo"',
+    'applications/业务服务/i18n/catalogs/zh-CN/LC_MESSAGES/core/generated.demo.item.po':
+      'msgid "demo"',
   }
   expect(initialPreviewFile(files)).toBe('python/do.py.jinja2')
   expect(previewFileLabel('vue/index.vue.jinja2')).toBe('index.vue')
@@ -27,16 +29,18 @@ test('generated locale resources retain distinct preview labels and full file id
   expect(jsonKeys.map(previewFileLabel)).toStrictEqual(jsonKeys)
   for (const locale of ['zh-CN', 'en-US']) {
     expect(
-      previewFileLabel(`backend/i18n/catalogs/${locale}/LC_MESSAGES/core/generated.demo.item.po`)
+      previewFileLabel(
+        `applications/业务服务/i18n/catalogs/${locale}/LC_MESSAGES/core/generated.demo.item.po`
+      )
     ).toBe(`${locale}/core/generated.demo.item.po`)
   }
   expect(new Set(Object.keys(files).map(previewFileLabel)).size).toBe(Object.keys(files).length)
 })
 
 test('preview defaults to an available resource when no Python model template exists', () => {
-  expect(initialPreviewFile({ 'frontend/src/i18n/locales/en-US/demo.json': '{}' })).toBe(
-    'frontend/src/i18n/locales/en-US/demo.json'
-  )
+  expect(
+    initialPreviewFile({ 'clients/admin console/vue3/web/src/i18n/locales/en-US/demo.json': '{}' })
+  ).toBe('clients/admin console/vue3/web/src/i18n/locales/en-US/demo.json')
   expect(initialPreviewFile({})).toBe('')
 })
 

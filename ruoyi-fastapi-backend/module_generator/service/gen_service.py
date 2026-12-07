@@ -29,7 +29,7 @@ from module_generator.entity.vo.gen_vo import (
 )
 from utils.common_util import CamelCaseUtil
 from utils.gen_i18n_util import GenI18nUtil
-from utils.gen_util import GenUtils
+from utils.gen_util import GenProjectLayout, GenUtils
 from utils.template_util import TemplateInitializer, TemplateUtils
 
 RenderInfo = tuple[list[str], list[str], dict[str, Any], GenTableModel]
@@ -411,16 +411,11 @@ class GenTableService:
         env = TemplateInitializer.init_jinja2()
         render_info = await cls.__get_gen_render_info(query_db, table_name, source_name)
         try:
-            output_root = cls._get_output_root(render_info[3])
+            output_root = cls._get_output_root(render_info[3], render_info[2]['generatedI18n'].layout)
             files = await asyncio.to_thread(cls._render_files, env, render_info)
             output_paths = {name: cls.__get_output_path(output_root, name) for name in files}
             # 全部词库解析、合并成功后才开始写入，避免无效资源造成半份产物。
-            for relative_path, content in files.items():
-                output_path = output_paths[relative_path]
-                if output_path.exists():
-                    existing = output_path.read_text(encoding='utf-8')
-                    files[relative_path] = GenI18nUtil.merge_content(relative_path, existing, content)
-            render_info[2]['generatedI18n'].refresh_pending(files)
+            cls._merge_local_catalogs(output_root, files, render_info[2]['generatedI18n'])
             for relative_path, content in files.items():
                 output_path = output_paths[relative_path]
                 output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -448,11 +443,12 @@ class GenTableService:
         :param table_names: 业务表名称组
         :param source_name: 数据源名称
         :return: 下载代码结果
-        :raises ServiceException: 业务表不存在或不属于本次指定的数据源
+        :raises ServiceException: 业务表不属于指定数据源或多个表生成到同一源码路径
         """
         source_name = cls._source_name(source_name)
         configured_table_names = await GenTableDao.get_gen_table_names(query_db, source_name)
-        invalid_table_names = list(dict.fromkeys(name for name in table_names if name not in configured_table_names))
+        table_names = list(dict.fromkeys(table_names))
+        invalid_table_names = [name for name in table_names if name not in configured_table_names]
         if invalid_table_names:
             raise ServiceException(
                 message=f'业务表不存在或不属于数据源 {source_name}：{", ".join(invalid_table_names)}',
@@ -462,9 +458,19 @@ class GenTableService:
 
         files = {}
         generators = []
+        path_owners: dict[str, str] = {}
+        env = TemplateInitializer.init_jinja2()
         for table_name in table_names:
-            env = TemplateInitializer.init_jinja2()
             render_info = await cls.__get_gen_render_info(query_db, table_name, source_name)
+            for path in render_info[1]:
+                if path in path_owners:
+                    owner = path_owners[path]
+                    raise ServiceException(
+                        message=f'表 {owner} 和 {table_name} 的生成路径重复：{path}',
+                        msg_key='generator.outputPathConflict',
+                        msg_params={'first': owner, 'second': table_name, 'path': path},
+                    )
+                path_owners[path] = table_name
             generated_files = await asyncio.to_thread(cls._render_files, env, render_info)
             generators.append(render_info[2]['generatedI18n'])
             for path, content in generated_files.items():
@@ -509,6 +515,7 @@ class GenTableService:
         :param relative_path: 生成文件的相对路径
         :return: 已校验的输出路径
         :raises ServiceWarning: 请选择独立生成目录，不能直接覆盖应用源码目录
+        :raises IsADirectoryError: 目标文件路径已被目录占用
         """
         resolved = (output_root / relative_path).resolve()
         if not resolved.is_relative_to(output_root.resolve()):
@@ -516,14 +523,49 @@ class GenTableService:
                 message='请选择独立生成目录，不能直接覆盖应用源码目录',
                 msg_key='generator.outputMustBeBundleRoot',
             )
+        if resolved.is_dir():
+            raise IsADirectoryError(str(resolved))
         return resolved
 
+    @classmethod
+    def _merge_local_catalogs(cls, root: Path, files: dict[str, str], i18n: GenI18nUtil) -> None:
+        """
+        合并已有词库。首次使用仓库布局时，从旧包读取同一模块的人工译文。
+
+        :param root: 独立生成目录
+        :param files: 本次将写入的文件内容
+        :param i18n: 当前模块的目标框架和语言配置
+        """
+        for locale in i18n.locales:
+            for name, legacy_name in (
+                (
+                    i18n.backend_catalog_path(locale),
+                    f'backend/i18n/catalogs/{locale}/LC_MESSAGES/core/{i18n.namespace}.po',
+                ),
+                (i18n.frontend_catalog_path(locale), f'frontend/src/i18n/locales/{locale}/{i18n.namespace}.json'),
+            ):
+                source = cls.__get_output_path(root, name)
+                if not source.exists():
+                    source = cls.__get_output_path(root, legacy_name)
+                    if not source.is_file():
+                        continue
+                    if legacy_name.startswith('frontend/'):
+                        # 旧包所有框架共用 frontend/src，随包说明记录了实际生成的框架。
+                        readme = cls.__get_output_path(root, f'i18n/{i18n.namespace}.README.md')
+                        if not readme.is_file() or f'目标应用：{i18n.framework}/web；' not in readme.read_text(
+                            encoding='utf-8'
+                        ):
+                            continue
+                files[name] = i18n.merge_content(name, source.read_text(encoding='utf-8'), files[name])
+        i18n.refresh_pending(files)
+
     @staticmethod
-    def _get_output_root(gen_table: GenTableModel) -> Path:
+    def _get_output_root(gen_table: GenTableModel, layout: GenProjectLayout | None = None) -> Path:
         """
         保持生成路径为独立生成包根，拒绝直接覆盖已知应用源码。
 
         :param gen_table: 生成配置
+        :param layout: 当前生成包使用的工程目录
         :return: 独立生成目录
         :raises ServiceWarning: 请选择独立生成目录，不能直接覆盖应用源码目录
         """
@@ -531,11 +573,16 @@ class GenTableService:
             Path(os.getcwd(), GenConfig.GEN_PATH) if gen_table.gen_path in (None, '', '/') else Path(gen_table.gen_path)
         )
         resolved = root.resolve()
-        app_roots = [
-            GenI18nUtil.PROJECT_ROOT / 'ruoyi-fastapi-frontend' / framework / 'web'
-            for framework in GenI18nUtil.FRAMEWORKS.values()
-        ]
-        if any(resolved == app.resolve() or app.resolve() in resolved.parents for app in app_roots):
+        layout = layout or GenProjectLayout.discover(gen_table.tpl_web_type)
+        if (
+            resolved == layout.backend_root.parent
+            or (resolved / layout.backend_root.name / 'app.py').is_file()
+            or any(
+                resolved.is_relative_to((layout.frontend_root / framework / 'web').resolve())
+                or (resolved / layout.frontend_src_path(framework)).with_name('package.json').is_file()
+                for framework in GenUtils.WEB_FRAMEWORKS.values()
+            )
+        ):
             raise ServiceWarning(
                 message='请选择独立生成目录，不能直接覆盖应用源码目录',
                 msg_key='generator.outputMustBeBundleRoot',
@@ -565,7 +612,10 @@ class GenTableService:
         await cls.set_pk_column(gen_table)
         context = TemplateUtils.prepare_context(gen_table)
         template_list = TemplateUtils.get_template_list(gen_table)
-        output_files = [TemplateUtils.get_file_name(template, gen_table) for template in template_list]
+        output_files = [
+            TemplateUtils.get_file_name(template, gen_table, context['generatedI18n'].layout)
+            for template in template_list
+        ]
 
         return template_list, output_files, context, gen_table
 

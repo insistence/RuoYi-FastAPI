@@ -7,7 +7,7 @@ from jinja2 import StrictUndefined
 from test_generated_time_contract import make_table, render_case, render_table
 
 from module_generator.service.gen_service import GenTableService
-from utils.gen_i18n_util import GenI18nUtil
+from utils.gen_util import GenProjectLayout
 from utils.template_util import TemplateInitializer, TemplateUtils
 
 
@@ -20,13 +20,14 @@ def test_react_templates_render_all_business_files(db_type: str, category: str) 
     files = {TemplateUtils.get_file_name(name, table): text for name, text in rendered.items()}
     assert '' not in files
     assert len(files) == len(rendered)
-    assert {name for name in files if name.startswith('frontend/')} == {
-        'frontend/src/api/test/item.ts',
-        'frontend/src/types/api/test/item.types.ts',
-        'frontend/src/views/test/item/index.tsx',
-        'frontend/src/views/test/item/view.tsx',
+    src = GenProjectLayout.discover('react-antd').frontend_src_path('react')
+    assert {name for name in files if name.startswith(f'{src}/')} == {
+        f'{src}/api/test/item.ts',
+        f'{src}/types/api/test/item.types.ts',
+        f'{src}/views/test/item/index.tsx',
+        f'{src}/views/test/item/view.tsx',
     }
-    page = files['frontend/src/views/test/item/index.tsx']
+    page = files[f'{src}/views/test/item/index.tsx']
     assert 'serializeTimeFieldsForSubmit' in page
     assert 'prepareTimeFields' in page
     assert 'BusinessDateTimePicker' in page
@@ -91,7 +92,8 @@ def test_react_preview_preserves_unicode_and_safe_string_literals(category: str,
     filenames = [TemplateUtils.get_file_name(name, table) for name in templates]
     files = GenTableService._render_files(environment, (templates, filenames, context, table))
     namespace = context['i18nNamespace']
-    resource = files[f'frontend/src/i18n/locales/zh-CN/{namespace}.json']
+    i18n = context['generatedI18n']
+    resource = files[i18n.frontend_catalog_path('zh-CN')]
     assert '中文名称「测试」😀' in resource
     assert '\\u4e2d' not in resource
     assert '\ufffd' not in resource
@@ -141,9 +143,8 @@ const specimen = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
   assert.ok(!html.includes('<标签>'));
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """
-    app = GenI18nUtil.PROJECT_ROOT / 'ruoyi-fastapi-frontend/react/web'
     result = subprocess.run(
-        ['node', '-e', script, str(app), str(specimen)],
+        ['node', '-e', script, str(i18n.app_root), str(specimen)],
         capture_output=True,
         text=True,
         encoding='utf-8',

@@ -205,12 +205,17 @@ class GenTableTest(SystemPage):
                 return names, '\n'.join(archive.read(name).decode('utf-8') for name in names if name.endswith('.py'))
 
         names, generated = await asyncio.to_thread(read_generated_code)
-        assert any(name.startswith('frontend/src/api/') and name.endswith('.ts') for name in names), names
-        assert any(name.startswith('frontend/src/types/api/') and name.endswith('.types.ts') for name in names), names
-        assert any(name.endswith('.tsx' if self.is_react else '.vue') for name in names), names
+        catalogs = {name for name in code if '/i18n/catalogs/' in name and name.endswith('.po')}
+        assert catalogs and catalogs.union(locale_files).issubset(names), names
+        (web_src,) = {name.rsplit('/i18n/locales/', 1)[0] for name in locale_files}
+        (backend_root,) = {name.rsplit('/i18n/catalogs/', 1)[0] for name in catalogs}
+        assert any(name.startswith(f'{web_src}/api/') and name.endswith('.ts') for name in names), names
+        assert any(name.startswith(f'{web_src}/types/api/') and name.endswith('.types.ts') for name in names), names
+        page_suffix = '.tsx' if self.is_react else '.vue'
+        assert any(name.startswith(f'{web_src}/views/') and name.endswith(page_suffix) for name in names), names
         if self.is_react:
             assert not any(name.endswith('.vue') for name in names), names
-        assert any(name.endswith('.py') for name in names), names
+        assert any(name.startswith(f'{backend_root}/') and name.endswith('.py') for name in names), names
         assert self.table_comment in generated and self.table_name in generated
 
     async def delete_table(self) -> None:

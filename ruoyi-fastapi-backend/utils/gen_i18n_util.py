@@ -1,7 +1,6 @@
 import io
 import json
 import re
-from pathlib import Path
 from typing import Any, Never
 
 from babel import Locale, UnknownLocaleError
@@ -12,17 +11,19 @@ from config.env import I18nConfig
 from exceptions.exception import ServiceWarning
 from i18n.registry import LocaleRegistry
 from module_generator.entity.vo.gen_vo import GenTableColumnModel, GenTableModel
+from utils.gen_util import GenProjectLayout, GenUtils
 
 
 class GenI18nUtil:
     """
     生成模块的独立语言资源与增量合并工具。
 
-    :cvar PROJECT_ROOT: 用于定位项目资源的根目录
-    :cvar FRAMEWORKS: 支持生成翻译资源的前端框架
     :cvar KEY_PATTERN: 检查消息键格式的正则表达式
     :cvar PO_LINE_PATTERN: 校验 PO 消息行语法的正则表达式
     :ivar framework: 目标前端框架
+    :ivar layout: 本次生成识别到的前后端工程目录
+    :ivar frontend_src: 目标应用源码在生成包中的路径
+    :ivar docs_path: 当前业务待译清单及接入说明共用的路径前缀
     :ivar app_root: 生成翻译资源时使用的应用根目录
     :ivar source_locale: 源消息使用的语言标识
     :ivar locales: 生成翻译资源的目标语言列表
@@ -33,8 +34,6 @@ class GenI18nUtil:
     :ivar field_prefixes: 生成字段消息键时识别的前缀
     """
 
-    PROJECT_ROOT = Path(__file__).resolve().parents[2]
-    FRAMEWORKS = {'element-ui': 'vue2', 'element-plus': 'vue3', 'react-antd': 'react'}
     KEY_PATTERN = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$')
     PO_LINE_PATTERN = re.compile(r'^(?:msg(?:ctxt|id(?:_plural)?|str(?:\[\d+\])?)\s+)?"(?:[^"\\]|\\.)*"$')
 
@@ -45,8 +44,10 @@ class GenI18nUtil:
         :param table: 本次生成使用的业务表副本
         :raises ServiceWarning: 生成基准语言与目标应用或后端配置不一致
         """
-        self.framework = self.FRAMEWORKS.get(table.tpl_web_type, 'vue2')
-        self.app_root = self.PROJECT_ROOT / 'ruoyi-fastapi-frontend' / self.framework / 'web'
+        self.framework = GenUtils.get_web_framework(table.tpl_web_type)
+        self.layout = GenProjectLayout.discover(table.tpl_web_type)
+        self.frontend_src = self.layout.frontend_src_path(self.framework)
+        self.app_root = self.layout.frontend_root / self.framework / 'web'
         try:
             options = json.loads(table.options or '{}')
         except (TypeError, ValueError):
@@ -96,6 +97,7 @@ class GenI18nUtil:
         self.namespace = f'generated.{table.module_name}.{table.business_name}'
         if not table.module_name or not table.business_name or not self.KEY_PATTERN.fullmatch(self.namespace):
             self.invalid_configuration()
+        self.docs_path = f'{self.layout.backend_root.name}/docs/code-generation/{self.framework}/{self.namespace}'
         self.frontend = {locale: {} for locale in self.locales}
         self.backend = {locale: {} for locale in self.locales}
         self.field_prefixes = {id(column): 'fields' for column in table.columns or []}
@@ -313,7 +315,16 @@ class GenI18nUtil:
         :param locale: 目标语言
         :return: 当前业务模块在生成包中的后端 PO 路径
         """
-        return f'backend/i18n/catalogs/{locale}/LC_MESSAGES/core/{self.namespace}.po'
+        return f'{self.layout.backend_root.name}/i18n/catalogs/{locale}/LC_MESSAGES/core/{self.namespace}.po'
+
+    def frontend_catalog_path(self, locale: str) -> str:
+        """
+        获取目标前端框架下的模块语言资源路径。
+
+        :param locale: 目标语言
+        :return: 相对仓库根目录的 JSON 文件路径
+        """
+        return f'{self.frontend_src}/i18n/locales/{locale}/{self.namespace}.json'
 
     @classmethod
     def merge_content(cls, relative_path: str, existing: str, generated: str) -> str:
@@ -327,13 +338,13 @@ class GenI18nUtil:
         :raises ServiceWarning: 已有语言资源格式无效，生成已停止以保留原文件
         """
         try:
-            if relative_path.startswith('frontend/src/i18n/locales/') and relative_path.endswith('.json'):
+            if '/src/i18n/locales/' in relative_path and relative_path.endswith('.json'):
                 old = json.loads(existing)
                 new = json.loads(generated)
                 if not isinstance(old, dict) or not isinstance(new, dict):
                     raise ValueError('Locale resources must be objects')
                 return json.dumps(cls.merge_json(old, new), ensure_ascii=False, indent=2) + '\n'
-            if relative_path.startswith('backend/i18n/catalogs/') and relative_path.endswith('.po'):
+            if '/i18n/catalogs/' in relative_path and relative_path.endswith('.po'):
                 return cls.merge_po(existing, generated)
         except (ValueError, TypeError, PoFileError) as exc:
             raise ServiceWarning(
@@ -350,7 +361,7 @@ class GenI18nUtil:
         """
         pending = {}
         for locale in self.locales:
-            frontend = json.loads(artifacts[f'frontend/src/i18n/locales/{locale}/{self.namespace}.json'])
+            frontend = json.loads(artifacts[self.frontend_catalog_path(locale)])
             backend = self.read_catalog(artifacts[self.backend_catalog_path(locale)])
             missing_frontend = []
             for suffix in self.frontend[locale]:
@@ -367,7 +378,7 @@ class GenI18nUtil:
                     if key not in backend or not backend[key].string or backend[key].fuzzy
                 ],
             }
-        artifacts[f'i18n/{self.namespace}.pending.json'] = json.dumps(pending, ensure_ascii=False, indent=2) + '\n'
+        artifacts[f'{self.docs_path}.pending.json'] = json.dumps(pending, ensure_ascii=False, indent=2) + '\n'
 
     def artifacts(self) -> dict[str, str]:
         """
@@ -379,28 +390,26 @@ class GenI18nUtil:
         pending = {}
         for locale in self.locales:
             values = self.frontend[locale]
-            path = f'frontend/src/i18n/locales/{locale}/{self.namespace}.json'
+            path = self.frontend_catalog_path(locale)
             result[path] = json.dumps(self.nest(values), ensure_ascii=False, indent=2) + '\n'
             result[self.backend_catalog_path(locale)] = self.po_content(self.backend[locale], locale)
             pending[locale] = {
                 'frontend': [self.key(key) for key, value in values.items() if not value.strip()],
                 'backend': [key for key, value in self.backend[locale].items() if not value.strip()],
             }
-        result[f'i18n/{self.namespace}.pending.json'] = json.dumps(pending, ensure_ascii=False, indent=2) + '\n'
-        result[f'i18n/{self.namespace}.README.md'] = (
+        result[f'{self.docs_path}.pending.json'] = json.dumps(pending, ensure_ascii=False, indent=2) + '\n'
+        result[f'{self.docs_path}.README.md'] = (
             f'# {self.namespace}\n\n'
-            f'目标应用：{self.framework}/web；基准语言：{self.source_locale}；生成语言：{", ".join(self.locales)}。\n\n'
-            '本目录是独立生成包。将 frontend/src 下的代码与语言资源合并到目标应用 src，'
-            '不要复制到其他端或建立跨端资源引用。已有 generated.* 命名空间由目标应用构建期注册，'
-            '新语言还须先配置目标应用 locale-meta.json；语言列表优先使用 i18nLocales 参数，否则读取目标应用配置；'
-            '独立后端没有前端源码时默认使用后端已注册语言。\n\n'
-            '字段和表注释是基准文案。未知译文保留空字符串，pending.json 列出待补译键，'
-            '不能将空译文当成正式完成；使用目标应用固定版本 x18n apply/set 补译后运行 i18n:check。'
-            'i18nTranslations 可按语言提供稳定模块内路径的译文；后端词条使用 backend. 前缀。\n\n'
-            f'将 backend/i18n/catalogs/<语言>/LC_MESSAGES/core/{self.namespace}.po 按原目录放入后端。'
-            '落盘生成会增量合并已有 JSON 和模块 PO，保留人工译文。补齐待译词条后，在后端目录运行 '
-            'python scripts/compile_i18n.py，与其他业务模块一起编译为 core.mo。\n\n'
-            '重新生成不覆盖已有语言键，也不删除旧文件；页面代码仍按生成器原有规则更新。'
-            'genPath 表示独立生成包根目录，不应直接选择应用根目录或 src 目录。\n'
+            f'本模块使用 {self.framework}/web，基准语言为 {self.source_locale}，生成语言包括 {", ".join(self.locales)}。\n\n'
+            f'按仓库相对路径合并生成包。前端代码和语言资源位于 `{self.frontend_src}/`。'
+            '目标应用在构建时注册 `generated.*` 命名空间。新增语言时，在目标应用的 '
+            '`src/i18n/locale-meta.json` 中启用该语言。生成器优先采用 `i18nLocales`，'
+            '其次读取目标应用配置，单独部署后端时默认使用后端已注册的语言。\n\n'
+            f'字段和表注释提供基准文案。查看同目录的 `{self.namespace}.pending.json` 补齐空译文。'
+            '使用目标应用固定版本的 `x18n apply/set` 补译后，运行 `i18n:check`。'
+            '`i18nTranslations` 可按语言和模块内的键指定译文，后端键使用 `backend.` 前缀。\n\n'
+            f'后端语言资源位于 `{self.backend_catalog_path("<语言>")}`。补译后进入 '
+            f'`{self.layout.backend_root.name}`，运行 `python scripts/compile_i18n.py` 编译为 `core.mo`。'
+            '再次生成到同一输出目录时，已有 JSON 和模块 PO 中的人工译文会保留。\n'
         )
         return result
