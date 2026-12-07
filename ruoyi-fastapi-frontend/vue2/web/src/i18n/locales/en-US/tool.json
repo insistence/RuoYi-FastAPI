@@ -55,7 +55,7 @@
     "vue2ElementUITemplate": "Vue2 Element UI template",
     "vue3ElementPlusTemplate": "Vue3 Element Plus template",
     "packagePath": "Package path",
-    "targetPythonModuleEGModuleAdminSystemWhereSystemIsThe": "Target Python module, e.g. module_admin.system, where system is the subsystem name.",
+    "targetPythonModuleEGModuleAdminSystemWhereSystemIsThe": "Top-level Python package, e.g. module_system. The host discovers routes in its controller directory.",
     "moduleName": "Module name",
     "subsystemNameEGSystem": "Subsystem name, e.g. system.",
     "featureName": "Feature name",

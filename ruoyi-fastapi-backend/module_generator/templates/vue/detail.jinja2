@@ -1,0 +1,28 @@
+{% macro value(column, field, vue3) -%}
+{% if column.dict_type and column.html_type in ['checkbox', 'radio', 'select'] %}
+<dict-tag
+  :options="{{ '' if vue3 else 'dict.type.' }}{{ column.dict_type }}"
+  :value="{{ "String(" ~ field ~ " ?? '').split(',').filter(Boolean)" if column.html_type == 'checkbox' else field ~ ' ?? undefined' }}"
+/>
+{% elif column.time_kind == 'instant' %}
+{{ '{{' }} parseTime({{ field }}) {{ '}}' }}
+{% elif column.html_type == 'imageUpload' %}
+<image-preview :src="{{ field }} || undefined" :width="60" :height="60" />
+{% else %}
+{{ '{{' }} {{ field }} {{ '}}' }}
+{% endif %}
+{%- endmacro %}
+
+{% macro children(vue3) -%}
+{% set t = 't' if vue3 else '$t' %}
+<h4 class="section-header">{{ '{{' }} {{ t }}('{{ i18nText("children.title", subTable.function_name ~ "信息") }}') {{ '}}' }}</h4>
+<el-table :data="info.{{ subclassName }}List || []">
+  {% for column in subTable.columns if column.list and not column.pk and column.python_field != subTableFkclassName %}
+  <el-table-column :label="{{ t }}('{{ i18nFieldKey(column) }}')" prop="{{ column.python_field }}">
+    <template #default="{ row }">
+      {{ value(column, 'row.' ~ column.python_field, vue3) | trim | indent(6) }}
+    </template>
+  </el-table-column>
+  {% endfor %}
+</el-table>
+{%- endmacro %}

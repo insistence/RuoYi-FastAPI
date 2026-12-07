@@ -20,6 +20,7 @@ from exceptions.exception import ServiceWarning
 from module_generator.entity.vo.gen_vo import GenTableColumnModel, GenTableModel
 from scripts import check_docstrings
 from scripts.check_docstrings import BACKEND
+from utils.gen_util import GenProjectLayout
 from utils.template_util import TemplateInitializer, TemplateUtils
 
 
@@ -171,7 +172,7 @@ def test_generated_python_quality(tmp_path: Path) -> None:
             table.sub_table.columns.append(column('values_json', 'json', 'list'))
         for name, source in render_table(table, db_type).items():
             if name.endswith('.py.jinja2'):
-                path = Path(TemplateUtils.get_file_name(name, table)).relative_to('backend')
+                path = Path(TemplateUtils.get_file_name(name, table)).relative_to(BACKEND.name)
                 sources[path] = source
 
     # 将旧版插件装入临时宿主包，让插件间的绝对导入与部署时一致。
@@ -244,9 +245,9 @@ def test_generated_python_quality(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize('category', ['crud', 'tree', 'sub'])
-@pytest.mark.parametrize('web_type', ['element-ui', 'element-plus'])
+@pytest.mark.parametrize(('framework', 'web_type'), [('vue2', 'element-ui'), ('vue3', 'element-plus')])
 def test_generated_frontend_contains_business_files_and_reuses_project_time_modules(
-    category: str, web_type: str
+    category: str, framework: str, web_type: str
 ) -> None:
     """生成的前端包含业务文件并复用项目时间模块。"""
     table = make_table('mysql', category, web_type)
@@ -255,15 +256,18 @@ def test_generated_frontend_contains_business_files_and_reuses_project_time_modu
 
     assert '' not in files
     assert len(files) == len(rendered)
-    assert {path for path in files if path.startswith('frontend/')} == {
-        'frontend/src/api/test/item.ts',
-        'frontend/src/types/api/test/item.types.ts',
-        'frontend/src/views/test/item/index.vue',
-        'frontend/src/views/test/item/view.vue',
+    web_src = GenProjectLayout.discover(web_type).frontend_src_path(framework)
+    assert web_src.endswith(f'/{framework}/web/src')
+    assert {path for path in files if path.startswith(f'{web_src}/')} == {
+        f'{web_src}/api/test/item.ts',
+        f'{web_src}/types/api/test/item.types.ts',
+        f'{web_src}/views/test/item/index.vue',
+        f'{web_src}/views/test/item/view.vue',
     }
-    page = files['frontend/src/views/test/item/index.vue']
-    assert 'from "@/components/BusinessDateTimePicker/index.vue"' in page
-    assert 'serializeTimeFieldsForSubmit } from "@/utils/time"' in page
+    page = files[f'{web_src}/views/test/item/index.vue']
+    assert "from '@/components/BusinessDateTimePicker/index.vue'" in page
+    assert "from '@/utils/time'" in page
+    assert 'serializeTimeFieldsForSubmit' in page
     assert 'initializeBusinessTimezone' not in page
     assert '@/api/login' not in page
 
@@ -475,6 +479,10 @@ def test_mysql_time_requires_explicit_time_of_day_control() -> None:
     [
         ('not-valid', 'generator.invalidFieldAlias'),
         ('class', 'generator.invalidFieldAlias'),
+        ('modelDump', 'generator.invalidFieldAlias'),
+        ('modelDumpJson', 'generator.invalidFieldAlias'),
+        ('modelValidateStrings', 'generator.invalidFieldAlias'),
+        ('modelConfig', 'generator.invalidFieldAlias'),
         ('itemId', 'generator.duplicateFieldAlias'),
     ],
 )

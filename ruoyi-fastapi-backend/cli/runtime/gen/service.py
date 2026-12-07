@@ -32,11 +32,23 @@ class GenRuntimeService:
         self.infrastructure_gateway = infrastructure_gateway or GenInfrastructureGateway()
         self.domain_support = domain_support or GenDomainSupport(self.infrastructure_gateway)
 
-    async def import_tables(self, table_names: list[str], *, dry_run: bool = False) -> dict[str, Any]:
+    def list_sources(self) -> list[dict[str, Any]]:
+        """
+        获取可用于代码生成的数据源选项。
+
+        :return: 数据源名称、类型和默认标记
+        """
+        gen_table_service = self.infrastructure_gateway.get_gen_table_service()
+        return self.domain_support.serialize_gen_items(gen_table_service.get_data_source_list_services())
+
+    async def import_tables(
+        self, table_names: list[str], *, dry_run: bool = False, source_name: str | None = None
+    ) -> dict[str, Any]:
         """
         导入数据库表到代码生成业务表。
 
         :param table_names: 待导入表名列表
+        :param source_name: 业务数据源名称
         :param dry_run: 是否仅演练执行
         :return: 导入结果
         """
@@ -52,6 +64,7 @@ class GenRuntimeService:
                 gen_table_list = await gen_table_service.get_gen_db_table_list_by_name_services(
                     session,
                     normalized_table_names,
+                    source_name,
                 )
                 matched_table_names = [gen_table.table_name for gen_table in gen_table_list if gen_table.table_name]
                 missing_table_names = [
@@ -68,6 +81,15 @@ class GenRuntimeService:
                         'missingTables': missing_table_names,
                     }
 
+                if missing_table_names:
+                    return {
+                        'ok': False,
+                        'message': '未找到全部待导入的物理表',
+                        'requestedTables': normalized_table_names,
+                        'matchedTables': matched_table_names,
+                        'missingTables': missing_table_names,
+                        'exit_code': ARGUMENT_ERROR,
+                    }
                 result = await gen_table_service.import_gen_table_services(
                     session,
                     gen_table_list,
@@ -92,6 +114,7 @@ class GenRuntimeService:
         paged: bool = False,
         page_num: int = 1,
         page_size: int = 20,
+        source_name: str | None = None,
     ) -> dict[str, Any]:
         """
         查询代码生成业务表列表。
@@ -101,6 +124,7 @@ class GenRuntimeService:
         :param paged: 是否启用分页
         :param page_num: 页码
         :param page_size: 每页数量
+        :param source_name: 业务数据源名称
         :return: 查询结果
         """
         async_session_local = self.infrastructure_gateway.get_async_session_local()
@@ -108,6 +132,7 @@ class GenRuntimeService:
         try:
             gen_vo_module = self.infrastructure_gateway.get_gen_vo_module()
             query_model = gen_vo_module.GenTablePageQueryModel(
+                data_source_name=source_name,
                 table_name=table_name or None,
                 table_comment=table_comment or None,
                 page_num=page_num,
@@ -130,6 +155,8 @@ class GenRuntimeService:
             'pageNum': page_num,
             'pageSize': page_size,
         }
+        if source_name:
+            filters['dataSourceName'] = source_name
         return self.domain_support.build_list_payload(result, filters=filters, paged=paged)
 
     async def list_gen_db_tables(
@@ -140,6 +167,7 @@ class GenRuntimeService:
         paged: bool = False,
         page_num: int = 1,
         page_size: int = 20,
+        source_name: str | None = None,
     ) -> dict[str, Any]:
         """
         查询数据库中可导入的物理表列表。
@@ -149,6 +177,7 @@ class GenRuntimeService:
         :param paged: 是否启用分页
         :param page_num: 页码
         :param page_size: 每页数量
+        :param source_name: 业务数据源名称
         :return: 查询结果
         """
         async_session_local = self.infrastructure_gateway.get_async_session_local()
@@ -156,6 +185,7 @@ class GenRuntimeService:
         try:
             gen_vo_module = self.infrastructure_gateway.get_gen_vo_module()
             query_model = gen_vo_module.GenTablePageQueryModel(
+                data_source_name=source_name,
                 table_name=table_name or None,
                 table_comment=table_comment or None,
                 page_num=page_num,
@@ -173,20 +203,25 @@ class GenRuntimeService:
             'pageNum': page_num,
             'pageSize': page_size,
         }
+        if source_name:
+            filters['dataSourceName'] = source_name
         return self.domain_support.build_list_payload(result, filters=filters, paged=paged)
 
-    async def create_tables(self, sql: str, sql_file: str, *, dry_run: bool = False) -> dict[str, Any]:
+    async def create_tables(
+        self, sql: str, sql_file: str, *, dry_run: bool = False, source_name: str | None = None
+    ) -> dict[str, Any]:
         """
         根据 SQL 创建表并导入代码生成业务表。
 
         :param sql: 直接传入的 SQL 文本
         :param sql_file: SQL 文件路径
+        :param source_name: 业务数据源名称
         :param dry_run: 是否仅演练执行
         :return: 创建结果
         """
         try:
             sql_text = self.domain_support.resolve_sql_text(sql, sql_file)
-            sql_statements, table_names = self.domain_support.parse_create_table_sql(sql_text)
+            sql_statements, table_names = self.domain_support.parse_create_table_sql(sql_text, source_name)
         except ValueError as exc:
             return {'ok': False, 'message': '创建表结构失败', 'error': str(exc), 'exit_code': ARGUMENT_ERROR}
         except Exception as exc:
@@ -211,6 +246,7 @@ class GenRuntimeService:
                     session,
                     sql_text,
                     self.domain_support.build_cli_current_user(),
+                    source_name,
                 )
         except service_exception as exc:
             return {'ok': False, 'message': '创建表结构失败', 'error': str(exc), 'exit_code': DATABASE_ERROR}
@@ -269,7 +305,7 @@ class GenRuntimeService:
                         'exit_code': RUNTIME_ERROR,
                     }
                 rows = await gen_table_column_service.get_gen_table_column_list_by_table_id_services(session, table_id)
-                tables = await gen_table_service.get_gen_table_all_services(session)
+                tables = await gen_table_service.get_gen_table_all_services(session, info.data_source_name)
         except Exception as exc:
             return {
                 'ok': False,
@@ -299,6 +335,7 @@ class GenRuntimeService:
         mode: str = 'zip',
         output_file: str = '',
         dry_run: bool = False,
+        source_name: str | None = None,
     ) -> dict[str, Any]:
         """
         导出代码生成结果。
@@ -306,6 +343,7 @@ class GenRuntimeService:
         :param table_names: 业务表名称列表
         :param mode: 导出模式，支持 ``zip`` 与 ``local``
         :param output_file: zip 导出目标文件路径
+        :param source_name: 业务数据源名称
         :param dry_run: 是否仅演练执行
         :return: 导出结果
         """
@@ -314,6 +352,11 @@ class GenRuntimeService:
             return {'ok': False, 'message': '至少需要传入一个表名', 'exit_code': ARGUMENT_ERROR}
         if mode not in {'zip', 'local'}:
             return {'ok': False, 'message': '导出模式仅支持 zip 或 local', 'exit_code': ARGUMENT_ERROR}
+
+        try:
+            self.infrastructure_gateway.get_database_config(source_name)
+        except ValueError as exc:
+            return {'ok': False, 'message': '导出代码失败', 'error': str(exc), 'exit_code': ARGUMENT_ERROR}
 
         gen_config = self.infrastructure_gateway.get_gen_config()
         if mode == 'local' and not gen_config.allow_overwrite:
@@ -341,15 +384,16 @@ class GenRuntimeService:
 
         async_session_local = self.infrastructure_gateway.get_async_session_local()
         gen_table_service = self.infrastructure_gateway.get_gen_table_service()
-        service_exception = self.infrastructure_gateway.get_service_exception_class()
         try:
             async with async_session_local() as session:
                 if mode == 'zip':
-                    zip_bytes = await gen_table_service.batch_gen_code_services(session, normalized_table_names)
+                    zip_bytes = await gen_table_service.batch_gen_code_services(
+                        session, normalized_table_names, source_name
+                    )
                 else:
                     messages = []
                     for table_name in normalized_table_names:
-                        result = await gen_table_service.generate_code_services(session, table_name)
+                        result = await gen_table_service.generate_code_services(session, table_name, source_name)
                         messages.append({'tableName': table_name, 'message': result.message, 'ok': result.is_success})
                     return {
                         'ok': True,
@@ -359,10 +403,13 @@ class GenRuntimeService:
                         'genPath': gen_config.GEN_PATH,
                         'results': messages,
                     }
-        except service_exception as exc:
-            return {'ok': False, 'message': '导出代码失败', 'error': str(exc), 'exit_code': DATABASE_ERROR}
         except Exception as exc:
-            return {'ok': False, 'message': '导出代码失败', 'error': str(exc), 'exit_code': DATABASE_ERROR}
+            return {
+                'ok': False,
+                'message': '导出代码失败',
+                'error': str(getattr(exc, 'message', None) or exc),
+                'exit_code': DATABASE_ERROR,
+            }
 
         target_file = output_file.strip() or f'gen_code_{"_".join(normalized_table_names)}.zip'
         try:
@@ -379,11 +426,12 @@ class GenRuntimeService:
             'size': len(zip_bytes),
         }
 
-    async def sync_gen_table_from_db(self, table_name: str) -> dict[str, Any]:
+    async def sync_gen_table_from_db(self, table_name: str, *, source_name: str | None = None) -> dict[str, Any]:
         """
         将指定代码生成业务表与数据库表结构进行同步。
 
         :param table_name: 业务表名称
+        :param source_name: 业务数据源名称
         :return: 同步结果
         """
         normalized_table_name = table_name.strip()
@@ -395,7 +443,7 @@ class GenRuntimeService:
         service_exception = self.infrastructure_gateway.get_service_exception_class()
         try:
             async with async_session_local() as session:
-                result = await gen_table_service.sync_db_services(session, normalized_table_name)
+                result = await gen_table_service.sync_db_services(session, normalized_table_name, source_name)
         except service_exception as exc:
             return {'ok': False, 'message': '同步数据库表结构失败', 'error': str(exc), 'exit_code': DATABASE_ERROR}
         except Exception as exc:

@@ -5,14 +5,17 @@ import re
 from typing import Any
 
 from jinja2 import Environment, FileSystemLoader
+from pydantic.alias_generators import to_camel
+from sqlglot.expressions import Literal
 
 from common.constant import GenConstant
+from common.vo import CamelModel
 from config.env import DataBaseConfig
 from exceptions.exception import ServiceWarning
 from module_generator.entity.vo.gen_vo import GenTableColumnModel, GenTableModel
 from utils.common_util import CamelCaseUtil
 from utils.gen_i18n_util import GenI18nUtil
-from utils.gen_util import GenUtils
+from utils.gen_util import GenProjectLayout, GenUtils
 from utils.string_util import StringUtil
 from utils.time_util import GenTimeUtil, TimezoneUtil
 
@@ -47,7 +50,10 @@ class TemplateInitializer:
                     'snake_to_camel': CamelCaseUtil.snake_to_camel,
                     'get_sqlalchemy_type': TemplateUtils.get_sqlalchemy_type,
                     'model_field_label': TemplateUtils.model_field_label,
+                    'pydantic_alias': to_camel,
+                    'python_doc_text': TemplateUtils.python_doc_text,
                     'python_literal': repr,
+                    'sql_string': TemplateUtils.sql_string,
                 }
             )
             return env
@@ -59,17 +65,24 @@ class TemplateUtils:
     """
     模板工具类。
 
-    :cvar FRONTEND_PROJECT_PATH: 生成器定位前端资源使用的项目路径
-    :cvar BACKEND_PROJECT_PATH: 生成器定位后端资源使用的项目路径
     :cvar DEFAULT_PARENT_MENU_ID: 生成菜单时使用的默认上级菜单标识
     :cvar FORM_COL_SPAN_MAP: 表单列数到栅格宽度的映射
     """
 
-    # 项目路径
-    FRONTEND_PROJECT_PATH = 'frontend/src'
-    BACKEND_PROJECT_PATH = 'backend'
     DEFAULT_PARENT_MENU_ID = '3'
     FORM_COL_SPAN_MAP = {2: '12', 3: '8'}
+
+    @staticmethod
+    def sql_string(value: str | int | dict[str, str], db_type: str) -> str:
+        """
+        按平台库方言输出菜单 SQL 中的字符串字面量。
+
+        :param value: 菜单文本、路由、配置值或多语言名称
+        :param db_type: 平台库使用的数据库类型
+        :return: 带引号且已转义的 SQL 字符串
+        """
+        text = json.dumps(value, ensure_ascii=False) if isinstance(value, dict) else str(value)
+        return Literal.string(text).sql(dialect='postgres' if db_type == 'postgresql' else 'mysql')
 
     @staticmethod
     def orm_field_name(field: str) -> str:
@@ -105,7 +118,7 @@ class TemplateUtils:
         :return: 模板上下文字典
         :raises ServiceWarning: 请先完善生成配置信息
         """
-        if not gen_table.options:
+        if not gen_table.options and not gen_table.crud:
             raise ServiceWarning(message='请先完善生成配置信息', msg_key='generator.configurationRequired')
         gen_table = gen_table.model_copy(deep=True)
         for table in (gen_table, gen_table.sub_table):
@@ -152,6 +165,14 @@ class TemplateUtils:
             'voImportList': cls.get_vo_import_list(gen_table),
             'permissionPrefix': cls.get_permission_prefix(module_name, business_name),
             'columns': gen_table.columns,
+            'requiredColumns': [column for column in gen_table.columns or [] if column.required],
+            'subRequiredColumns': [
+                column
+                for column in (gen_table.sub_table.columns or [])
+                if column.required and not column.increment and column.column_name != gen_table.sub_table_fk_name
+            ]
+            if gen_table.sub and gen_table.sub_table
+            else [],
             'instantFields': [
                 column.python_field
                 for column in gen_table.columns or []
@@ -171,6 +192,7 @@ class TemplateUtils:
             'dicts': cls.get_dicts(gen_table),
             'exportDictTypes': sorted({col.dict_type for col in gen_table.columns or [] if col.dict_type}),
             'dbType': source_config.db_type,
+            'menuDbType': DataBaseConfig.default_source.db_type,
             'dataSourceName': source_name,
             'defaultDataSourceName': default_source_name,
             'dbSessionDependency': (
@@ -206,6 +228,16 @@ class TemplateUtils:
         return context
 
     @staticmethod
+    def python_doc_text(text: str | None) -> str:
+        """
+        将元数据转义为可嵌入 Python 双引号文档字符串的文本。
+
+        :param text: 功能名或字段说明
+        :return: 保留 Unicode 的文档字符串正文
+        """
+        return json.dumps(text or '', ensure_ascii=False)[1:-1]
+
+    @staticmethod
     def model_field_label(comment: str) -> str:
         """
         保留列的原始说明，并为外语标签补充中文字段标识。
@@ -221,12 +253,17 @@ class TemplateUtils:
         校验生成模型和前端使用的业务字段名。
 
         :param table: 生成表配置
-        :raises ServiceWarning: 配置的字段名不是有效标识符或在表内重复
+        :raises ServiceWarning: 字段名无法用于生成模型，或在表内重复
         """
         fields: set[str] = set()
         for column in table.columns or []:
             name = column.python_field or ''
-            if not re.fullmatch(r'[a-z][A-Za-z0-9]*', name) or keyword.iskeyword(cls.orm_field_name(name)):
+            field = cls.orm_field_name(name)
+            # model_config 用于模型配置；保护前缀只有与真实成员重名时才会导致建类失败。
+            model_conflict = field == 'model_config' or (
+                field.startswith(('model_validate', 'model_dump')) and hasattr(CamelModel, field)
+            )
+            if not re.fullmatch(r'[a-z][A-Za-z0-9]*', name) or keyword.iskeyword(field) or model_conflict:
                 raise ServiceWarning(
                     message=f'{table.table_name}.{column.column_name}: 无效的字段名 {name!r}',
                     msg_key='generator.invalidFieldAlias',
@@ -312,10 +349,13 @@ class TemplateUtils:
         :param gen_table: 生成表的配置信息
         """
         params_obj = json.loads(gen_table.options or '{}')
-        fields = {column.column_name: column.python_field for column in gen_table.columns or []}
+        fields = {column.column_name: column for column in gen_table.columns or []}
         for key in (GenConstant.TREE_CODE, GenConstant.TREE_PARENT_CODE, GenConstant.TREE_NAME):
             column_name = params_obj.get(key) or ''
-            context[key] = fields.get(column_name) or cls.to_camel_case(column_name)
+            column = fields.get(column_name)
+            context[key] = column.python_field if column and column.python_field else cls.to_camel_case(column_name)
+        parent = fields.get(params_obj.get(GenConstant.TREE_PARENT_CODE))
+        context['treeRootId'] = '0' if parent and parent.python_type == 'str' else 0
         context['expandColumn'] = cls.get_expand_column(gen_table)
 
     @classmethod
@@ -356,14 +396,10 @@ class TemplateUtils:
         :return: 模板列表
         """
         tpl_category = gen_table.tpl_category
-        tpl_web_type = gen_table.tpl_web_type
+        framework = GenUtils.get_web_framework(gen_table.tpl_web_type)
         params_obj = json.loads(gen_table.options) if gen_table.options else None
-        use_web_type = 'vue'
-        if tpl_web_type == 'element-plus':
-            use_web_type = 'vue/v3'
-        elif tpl_web_type == 'react-antd':
-            use_web_type = 'react'
-        extension = 'tsx' if tpl_web_type == 'react-antd' else 'vue'
+        use_web_type = {'vue2': 'vue', 'vue3': 'vue/v3', 'react': 'react'}[framework]
+        extension = 'tsx' if framework == 'react' else 'vue'
         templates = [
             'python/controller.py.jinja2',
             'python/dao.py.jinja2',
@@ -400,38 +436,40 @@ class TemplateUtils:
         return GenUtils.format_generated_python({name: env.get_template(name).render(**context) for name in templates})
 
     @classmethod
-    def get_file_name(cls, template: str, gen_table: GenTableModel) -> str:
+    def get_file_name(cls, template: str, gen_table: GenTableModel, layout: GenProjectLayout | None = None) -> str:
         """
         根据模板生成文件名。
 
         :param template: 模板路径
         :param gen_table: 生成表的配置信息
+        :param layout: 同次渲染已识别的工程目录
         :return: 模板生成文件名
         """
         package_name = GenUtils.require_metadata(gen_table.package_name)
         module_name = GenUtils.require_metadata(gen_table.module_name)
         business_name = GenUtils.require_metadata(gen_table.business_name)
 
-        vue_path = cls.FRONTEND_PROJECT_PATH
-        python_path = f'{cls.BACKEND_PROJECT_PATH}/{package_name.replace(".", "/")}'
+        layout = layout or GenProjectLayout.discover(gen_table.tpl_web_type)
+        frontend_path = layout.frontend_src_path(GenUtils.get_web_framework(gen_table.tpl_web_type))
+        python_path = f'{layout.backend_root.name}/{package_name.replace(".", "/")}'
 
         module = template.rsplit('/', 1)[-1].removesuffix('.py.jinja2')
         if module in {'controller', 'dao', 'do', 'service', 'vo'}:
             directory = f'entity/{module}' if module in {'do', 'vo'} else module
             return f'{python_path}/{directory}/{business_name}_{module}.py'
         if 'sql.jinja2' in template:
-            return f'{cls.BACKEND_PROJECT_PATH}/sql/{business_name}_menu.sql'
+            return f'{layout.backend_root.name}/sql/{business_name}_menu.sql'
         if template == 'typescript/fields.ts.jinja2':
-            return f'{vue_path}/views/{module_name}/{business_name}/fields.ts'
+            return f'{frontend_path}/views/{module_name}/{business_name}/fields.ts'
         if 'types.ts.jinja2' in template:
-            return f'{vue_path}/types/api/{module_name}/{business_name}.types.ts'
+            return f'{frontend_path}/types/api/{module_name}/{business_name}.types.ts'
         if 'api.ts.jinja2' in template:
-            return f'{vue_path}/api/{module_name}/{business_name}.ts'
+            return f'{frontend_path}/api/{module_name}/{business_name}.ts'
         for extension in ('vue', 'tsx'):
             if f'index.{extension}.jinja2' in template or f'index-tree.{extension}.jinja2' in template:
-                return f'{vue_path}/views/{module_name}/{business_name}/index.{extension}'
+                return f'{frontend_path}/views/{module_name}/{business_name}/index.{extension}'
             if f'view.{extension}.jinja2' in template:
-                return f'{vue_path}/views/{module_name}/{business_name}/view.{extension}'
+                return f'{frontend_path}/views/{module_name}/{business_name}/view.{extension}'
         return ''
 
     @classmethod
@@ -442,7 +480,7 @@ class TemplateUtils:
         :param package_name: 包名
         :return: 包前缀
         """
-        return package_name[: package_name.rfind('.')]
+        return package_name.rpartition('.')[0]
 
     @classmethod
     def get_vo_import_list(cls, gen_table: GenTableModel) -> list[str]:
@@ -554,7 +592,7 @@ class TemplateUtils:
         cls.add_dicts(dicts, columns)
         if gen_table.sub_table is not None:
             cls.add_dicts(dicts, gen_table.sub_table.columns or [])
-        return ', '.join(dicts)
+        return ', '.join(sorted(dicts))
 
     @classmethod
     def add_dicts(cls, dicts: set[str], columns: list[GenTableColumnModel]) -> None:
@@ -604,7 +642,7 @@ class TemplateUtils:
         :return: 上级菜单ID
         """
         parent_id = params_obj.get(GenConstant.PARENT_MENU_ID)
-        if isinstance(parent_id, (int, str)) and parent_id:
+        if isinstance(parent_id, (int, str)) and not isinstance(parent_id, bool) and parent_id != '':
             return parent_id
         return cls.DEFAULT_PARENT_MENU_ID
 

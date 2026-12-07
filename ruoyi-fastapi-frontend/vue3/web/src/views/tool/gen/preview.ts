@@ -1,7 +1,7 @@
 /** 模板用文件名展示，语言资源保留语言目录以区分同名文件。 */
 export function previewFileLabel(key: string) {
   if (key.endsWith('.po')) {
-    return key.replace(/^backend\/i18n\/catalogs\/([^/]+)\/LC_MESSAGES\//, '$1/')
+    return key.replace(/^(?:.*\/)?i18n\/catalogs\/([^/]+)\/LC_MESSAGES\//, '$1/')
   }
   return key.endsWith('.jinja2') ? key.slice(key.lastIndexOf('/') + 1, -'.jinja2'.length) : key
 }

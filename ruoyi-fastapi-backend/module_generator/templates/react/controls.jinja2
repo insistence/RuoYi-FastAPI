@@ -1,14 +1,13 @@
 {% macro validation_trigger(column) -%}
-{{ 'onChange' if column.python_type == 'bool' or column.html_type in ['imageUpload', 'fileUpload'] or (column.dict_type and column.html_type in ['select', 'radio']) else 'onBlur' }}
+{{ 'onChange' if column.python_type == 'bool' or column.html_type in ['imageUpload', 'fileUpload'] or (column.dict_type and column.html_type in ['select', 'radio', 'checkbox']) else 'onBlur' }}
 {%- endmacro %}
 {% macro control(column, query=False) -%}
-{% set comment = column.column_comment.split('（')[0] %}
 {% if column.python_type.startswith('dict') or column.python_type.startswith('list') %}
 <Input.TextArea autoSize placeholder={t('{{ i18nFieldKey(column, "input") }}')} />
 {% elif column.python_type == 'bool' %}
 <Radio.Group options={[{ value: true, label: t('common:yes') }, { value: false, label: t('common:no') }]} />
 {% elif column.time_kind == 'instant' %}
-<BusinessDateTimePicker label={ t('{{ i18nFieldKey(column) }}') } />
+<BusinessDateTimePicker label={t('{{ i18nFieldKey(column) }}')} />
 {% elif column.time_kind == 'date' %}
 <Input type="date" />
 {% elif column.time_kind == 'time' %}
@@ -21,18 +20,18 @@
 <ImageUpload />
 {% elif column.html_type == 'fileUpload' and not query %}
 <FileUpload />
-{% elif column.dict_type and column.html_type in ['select', 'radio', 'checkbox'] %}
+{% elif column.dict_type and column.html_type in ['select', 'radio', 'checkbox'] and not column.super_column %}
 {% if column.html_type == 'checkbox' and not query %}
 <Checkbox.Group options={dicts[{{ column.dict_type | tojson }}] || []} />
 {% elif column.html_type == 'radio' and not query %}
-<Radio.Group options={(dicts[{{ column.dict_type | tojson }}] || []){% if column.python_type == 'int' %}.map(option => ({ ...option, value: Number(option.value) })){% endif %}} />
+<Radio.Group options={(dicts[{{ column.dict_type | tojson }}] || []){% if column.python_type == 'int' %}.map((option) => ({ ...option, value: Number(option.value) })){% endif %}} />
 {% else %}
-<Select placeholder={ t('{{ i18nFieldKey(column, "select") }}') } allowClear options={(dicts[{{ column.dict_type | tojson }}] || []){% if column.python_type == 'int' %}.map(option => ({ ...option, value: Number(option.value) })){% endif %}} className="w100" />
+<Select allowClear placeholder={t('{{ i18nFieldKey(column, "select") }}')} options={(dicts[{{ column.dict_type | tojson }}] || []){% if column.python_type == 'int' %}.map((option) => ({ ...option, value: Number(option.value) })){% endif %}} />
 {% endif %}
 {% elif column.python_type in ['int', 'float', 'Decimal'] %}
-<InputNumber placeholder={ t('{{ i18nFieldKey(column, "input") }}') } className="w100" {% if column.python_type == 'Decimal' %}stringMode{% endif %} />
+<InputNumber placeholder={t('{{ i18nFieldKey(column, "input") }}')} style={{ '{{' }} width: '100%' }}{% if column.python_type == 'Decimal' %} stringMode{% endif %} />
 {% else %}
-<Input placeholder={ t('{{ i18nFieldKey(column, "input") }}') } allowClear />
+<Input placeholder={t('{{ i18nFieldKey(column, "input") }}')} allowClear />
 {% endif %}
 {%- endmacro %}
 {% macro display(column, value='value') -%}
@@ -40,16 +39,16 @@
 {{ value }} == null ? '-' : JSON.stringify({{ value }})
 {% elif column.python_type == 'bool' %}
 {{ value }} == null ? '-' : t({{ value }} ? 'common:yes' : 'common:no')
-{% elif column.dict_type %}
-<DictTag options={dicts[{{ column.dict_type | tojson }}] || []} value={ {{  value  }} } />
+{% elif column.dict_type and column.html_type in ['select', 'radio', 'checkbox'] and not column.super_column %}
+<DictTag options={dicts[{{ column.dict_type | tojson }}] || []} value={{ '{' ~ value ~ '}' }} />
 {% elif column.time_kind == 'instant' %}
 formatBusinessTime({{ value }})
 {% elif column.html_type == 'imageUpload' %}
-<ImagePreview src={ {{ value }} ?? undefined } />
+<ImagePreview src={{ '{' ~ value ~ ' ?? undefined}' }} />
 {% elif column.html_type == 'fileUpload' %}
-<FileUpload value={ {{  value  }} } disabled />
+<FileUpload value={{ '{' ~ value ~ '}' }} disabled />
 {% elif column.html_type == 'editor' %}
-<div dangerouslySetInnerHTML={ { __html: DOMPurify.sanitize({{ value }} || '') } } />
+<div dangerouslySetInnerHTML={{ '{{' }} __html: DOMPurify.sanitize({{ value }} || '') }} />
 {% else %}
 {{ value }} ?? '-'
 {% endif %}

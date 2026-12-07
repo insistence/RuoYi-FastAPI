@@ -23,7 +23,7 @@
 
 ## 数据库结构与迁移
 
-生成的 `backend/sql/*_menu.sql` 注册菜单和权限。涉及业务表结构时，分别核对新环境初始化和已有环境升级。仓库的全新安装分别使用 [MySQL 初始化 SQL](../../../../../ruoyi-fastapi-backend/sql/ruoyi-fastapi.sql) 和 [PostgreSQL 初始化 SQL](../../../../../ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql)。按该模块支持的方言检查类型、默认值和索引。
+生成包中 `<后端工程>/sql/*_menu.sql` 用于注册菜单和权限，`<后端工程>` 取本次生成使用的后端目录名。涉及业务表结构时，分别核对新环境初始化和已有环境升级。仓库的全新安装分别使用 [MySQL 初始化 SQL](../../../../../ruoyi-fastapi-backend/sql/ruoyi-fastapi.sql) 和 [PostgreSQL 初始化 SQL](../../../../../ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql)。按该模块支持的方言检查类型、默认值和索引。
 
 1. **准备比较基线。** 生成代码的开发库需要新表结构。为默认数据源生成 Alembic 迁移时，将开发配置的默认连接指向同方言、保留上一版实际表结构的隔离副本，在后端目录用 `ruoyi db current --env=dev` 核对它的修订号，并检查目标表或列确实仍是旧状态。先做差异比较，再启动可能执行 `create_all` 的新版宿主，或另行验证全新安装脚本。
 

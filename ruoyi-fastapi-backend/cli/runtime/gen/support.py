@@ -60,7 +60,7 @@ class GenDomainSupport:
         :param table_names: 原始表名列表
         :return: 规范化后的表名列表
         """
-        return [table_name.strip() for table_name in table_names if table_name.strip()]
+        return list(dict.fromkeys(table_name.strip() for table_name in table_names if table_name.strip()))
 
     @staticmethod
     def serialize_gen_item(item: Any) -> dict[str, Any]:
@@ -83,17 +83,18 @@ class GenDomainSupport:
         """
         return [self.serialize_gen_item(item) for item in items]
 
-    def parse_create_table_sql(self, sql: str) -> tuple[list[Any], list[str]]:
+    def parse_create_table_sql(self, sql: str, source_name: str | None = None) -> tuple[list[Any], list[str]]:
         """
         解析建表 SQL 并提取建表语句信息。
 
+        :param source_name: 业务数据源名称
         :param sql: 原始 SQL 文本
         :return: SQL AST 列表与建表表名列表
         :raises ValueError: SQL 非法时抛出异常
         """
         sqlglot_module = self.infrastructure_gateway.get_sqlglot_module()
         expressions_module = self.infrastructure_gateway.get_sqlglot_expressions_module()
-        database_config = self.infrastructure_gateway.get_database_config()
+        database_config = self.infrastructure_gateway.get_database_config(source_name)
         sql_statements = sqlglot_module.parse(sql, dialect=database_config.sqlglot_parse_dialect)
         has_create = any(isinstance(sql_statement, expressions_module.Create) for sql_statement in sql_statements)
         has_forbidden_keyword = any(

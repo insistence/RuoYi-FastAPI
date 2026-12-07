@@ -1,104 +1,125 @@
-{% from 'vue/inputs.jinja2' import input with context %}
+{% from 'vue/query.jinja2' import query_body, export_body with context %}
+{% from 'vue/inputs.jinja2' import dict_value, input, picker with context %}
 {% set hasUserDateQuery = columns | selectattr('query') | selectattr('time_kind', 'equalto', 'instant') | selectattr('query_type', 'equalto', 'BETWEEN') | list %}
-{% macro picker(column, model, vue3=True, range=False) -%}
-{% set date_format = 'YYYY-MM-DD' if vue3 else 'yyyy-MM-dd' %}
-{% if column.time_kind == 'instant' and not range %}
-<business-date-time-picker v-model="{{ model }}" :timezone="getTimeFieldsTimezone({{ model.rsplit('.', 1)[0] }})" :label="t('{{ i18nFieldKey(column) }}')" />
-{% elif column.time_kind == 'time' %}
-<el-time-picker
-  v-model="{{ model }}"
-  {% if range %}is-range{% endif %}
-  value-format="HH:mm:ss.SSS"
-  format="HH:mm:ss"
-  clearable
-  :placeholder="t('{{ i18nFieldKey(column, "select") }}')"
-/>
-{% else %}
-<el-date-picker
-  v-model="{{ model }}"
-  type="{{ 'daterange' if range else 'datetime' if column.time_kind == 'instant' else 'date' }}"
-  value-format="{{ date_format }}{{ ' HH:mm:ss' if not range and column.time_kind == 'instant' else '' }}"
-  {% if range %}
-  range-separator="-"
-  :start-placeholder="t('system:startDate')"
-  :end-placeholder="t('system:endDate')"
-  {% else %}
-  :placeholder="t('{{ i18nFieldKey(column, "select") }}')"
-  {% endif %}
-  clearable
-/>
-{% endif %}
-{%- endmacro %}
 <template>
-  <div class="app-container">
-    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="auto">
-      {% for column in columns %}
-      {% if column.query %}
-      {% set dictType = column.dict_type %}
-      {% set AttrName = column.python_field[0] | upper + column.python_field[1:] %}
-      {% set parentheseIndex = column.column_comment.find("（") %}
-      {% set comment = column.column_comment[:parentheseIndex] if parentheseIndex != -1 else column.column_comment %}
-      {% if column.html_type == "input" %}
-      <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ column.python_field }}">
-        {% call input(column, 'queryParams.' ~ column.python_field, true) %}:placeholder="t('{{ i18nFieldKey(column, "input") }}')"
-          clearable
-          style="width: 240px"
-          @keyup.enter="handleQuery"{% endcall %}
-      </el-form-item>
-      {% elif (column.html_type == "select" or column.html_type == "radio") and dictType %}
-      <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ column.python_field }}">
-        <el-select v-model="queryParams.{{ column.python_field }}" :placeholder="t('{{ i18nFieldKey(column, "select") }}')" clearable style="width: 240px">
-          <el-option
-            v-for="dict in {{ dictType }}"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      {% elif (column.html_type == "select" or column.html_type == "radio") and not dictType %}
-      <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ column.python_field }}">
-        <el-select v-model="queryParams.{{ column.python_field }}" :placeholder="t('{{ i18nFieldKey(column, "select") }}')" clearable style="width: 240px">
-          <el-option :label="t('{{ i18nText("dictionary.configure", "请选择字典生成", "Select a dictionary in generator settings") }}')" value="" />
-        </el-select>
-      </el-form-item>
-      {% elif column.time_kind and column.query_type != "BETWEEN" %}
-      <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ column.python_field }}">
-        {{ picker(column, "queryParams." ~ column.python_field ~ "", True, False) | indent(10) }}
-      </el-form-item>
-      {% elif column.time_kind and column.query_type == "BETWEEN" %}
-      <el-form-item :label="t('{{ i18nFieldKey(column) }}')" style="width: 308px">
-        {{ picker(column, "daterange" ~ AttrName ~ "", True, True) | indent(10) }}
-      </el-form-item>
-      {% endif %}
-      {% endif %}
-      {% endfor %}
-      <el-form-item>
-        <el-button type="primary" icon="Search" @click="handleQuery">{% raw %}{{{% endraw %} t('system:search') {% raw %}}}{% endraw %}</el-button>
-        <el-button icon="Refresh" @click="resetQuery">{% raw %}{{{% endraw %} t('system:reset') {% raw %}}}{% endraw %}</el-button>
-      </el-form-item>
-    </el-form>
+  <ManagementList>
+    <template #filters>
+      <el-form
+        :model="queryParams"
+        ref="queryRef"
+        :inline="true"
+        v-show="showSearch"
+        label-width="auto"
+      >
+        {% for column in columns %}
+        {% if column.query %}
+        {% set dictType = column.dict_type %}
+        {% set AttrName = column.python_field[0] | upper + column.python_field[1:] %}
+        {% if not column.time_kind and column.html_type not in ["radio", "select"] %}
+        <el-form-item
+          :label="t('{{ i18nFieldKey(column) }}')"
+          prop="{{ column.python_field }}"
+        >
+          {{ input(column, 'queryParams.' ~ column.python_field, true, true) | trim | indent(10) }}
+        </el-form-item>
+        {% elif (column.html_type == "select" or column.html_type == "radio") and dictType %}
+        <el-form-item
+          :label="t('{{ i18nFieldKey(column) }}')"
+          prop="{{ column.python_field }}"
+        >
+          <el-select
+            v-model="queryParams.{{ column.python_field }}"
+            :placeholder="t('{{ i18nFieldKey(column, "select") }}')"
+            clearable
+          >
+            <el-option
+              v-for="dict in {{ dictType }}"
+              :key="dict.value"
+              :label="dict.label"
+              :value="{{ dict_value(column) }}"
+            />
+          </el-select>
+        </el-form-item>
+        {% elif (column.html_type == "select" or column.html_type == "radio") and not dictType %}
+        <el-form-item
+          :label="t('{{ i18nFieldKey(column) }}')"
+          prop="{{ column.python_field }}"
+        >
+          <el-select
+            v-model="queryParams.{{ column.python_field }}"
+            :placeholder="t('{{ i18nFieldKey(column, "select") }}')"
+            clearable
+          >
+            <el-option
+              :label="t('{{ i18nText("dictionary.configure", "请选择字典生成", "Select a dictionary in generator settings") }}')"
+              value=""
+            />
+          </el-select>
+        </el-form-item>
+        {% elif column.time_kind and column.query_type != "BETWEEN" %}
+        <el-form-item
+          :label="t('{{ i18nFieldKey(column) }}')"
+          prop="{{ column.python_field }}"
+        >
+          {{ picker(column, "queryParams." ~ column.python_field, true, false) | trim | indent(10) }}
+        </el-form-item>
+        {% elif column.time_kind and column.query_type == "BETWEEN" %}
+        <el-form-item :label="t('{{ i18nFieldKey(column) }}')">
+          {{ picker(column, "daterange" ~ AttrName, true, true) | trim | indent(10) }}
+        </el-form-item>
+        {% endif %}
+        {% endif %}
+        {% endfor %}
+        <el-form-item>
+          <el-button
+            icon="Refresh"
+            @click="resetQuery"
+          >{% raw %}{{{% endraw %} t('system:reset') {% raw %}}}{% endraw %}</el-button>
+          <el-button
+            type="primary"
+            icon="Search"
+            @click="handleQuery"
+          >{% raw %}{{{% endraw %} t('system:search') {% raw %}}}{% endraw %}</el-button>
+        </el-form-item>
+      </el-form>
+    </template>
 
-    <el-row :gutter="10" class="mb8 management-actions">
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="Plus"
-          @click="handleAdd()"
-          v-hasPermi="['{{ moduleName }}:{{ businessName }}:add']"
-        >{% raw %}{{{% endraw %} t('system:add') {% raw %}}}{% endraw %}</el-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="info"
-          plain
-          icon="Sort"
-          @click="toggleExpandAll"
-        >{% raw %}{{{% endraw %} t('system:expandCollapse') {% raw %}}}{% endraw %}</el-button>
-      </el-col>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
-    </el-row>
+    <template #actions>
+      <el-row
+        :gutter="10"
+        class="mb8"
+      >
+        <el-col :span="1.5">
+          <el-button
+            type="primary"
+            icon="Plus"
+            @click="handleAdd()"
+            v-hasPermi="['{{ moduleName }}:{{ businessName }}:add']"
+          >{% raw %}{{{% endraw %} t('system:add') {% raw %}}}{% endraw %}</el-button>
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="info"
+            plain
+            icon="Sort"
+            @click="toggleExpandAll"
+          >{% raw %}{{{% endraw %} t('system:expandCollapse') {% raw %}}}{% endraw %}</el-button>
+        </el-col>
+        <el-col :span="1.5">
+          <el-button
+            type="warning"
+            plain
+            icon="Download"
+            @click="handleExport"
+            v-hasPermi="['{{ moduleName }}:{{ businessName }}:export']"
+          >{% raw %}{{{% endraw %} t('system:export') {% raw %}}}{% endraw %}</el-button>
+        </el-col>
+        <right-toolbar
+          v-model:showSearch="showSearch"
+          @queryTable="getList"
+        />
+      </el-row>
+    </template>
 
     <el-table
       v-if="refreshTable"
@@ -110,52 +131,106 @@
     >
       {% for column in columns %}
       {% set pythonField = column.python_field %}
-      {% set parentheseIndex = column.column_comment.find("（") %}
-      {% set comment = column.column_comment[:parentheseIndex] if parentheseIndex != -1 else column.column_comment %}
       {% if column.pk %}
       {% elif column.list and column.time_kind == "instant" %}
-      <el-table-column :label="t('{{ i18nFieldKey(column) }}')" align="center" prop="{{ pythonField }}" width="180">
+      <el-table-column
+        :label="t('{{ i18nFieldKey(column) }}')"
+        align="center"
+        prop="{{ pythonField }}"
+        width="180"
+      >
         <template #default="scope">
           <span>{% raw %}{{{% endraw %} parseTime(scope.row.{{ pythonField }}) {% raw %}}}{% endraw %}</span>
         </template>
       </el-table-column>
       {% elif column.list and column.html_type == "imageUpload" %}
-      <el-table-column :label="t('{{ i18nFieldKey(column) }}')" align="center" prop="{{ pythonField }}" width="100">
+      <el-table-column
+        :label="t('{{ i18nFieldKey(column) }}')"
+        align="center"
+        prop="{{ pythonField }}"
+        width="100"
+      >
         <template #default="scope">
-          <image-preview :src="scope.row.{{ pythonField }}" :width="50" :height="50"/>
+          <image-preview
+            :src="scope.row.{{ pythonField }}"
+            :width="50"
+            :height="50"
+          />
         </template>
       </el-table-column>
       {% elif column.list and column.dict_type and column.html_type in ["checkbox", "radio", "select"] %}
-      <el-table-column :label="t('{{ i18nFieldKey(column) }}')" align="center" prop="{{ pythonField }}">
+      <el-table-column
+        :label="t('{{ i18nFieldKey(column) }}')"
+        align="center"
+        prop="{{ pythonField }}"
+      >
         <template #default="scope">
           {% if column.html_type == "checkbox" %}
-            <dict-tag :options="{{ column.dict_type }}" :value="scope.row.{{ pythonField }} ? scope.row.{{ pythonField }}.split(',') : []"/>
+            <dict-tag
+              :options="{{ column.dict_type }}"
+              :value="scope.row.{{ pythonField }} ? scope.row.{{ pythonField }}.split(',') : []"
+            />
           {% else %}
-            <dict-tag :options="{{ column.dict_type }}" :value="scope.row.{{ pythonField }}"/>
+            <dict-tag
+              :options="{{ column.dict_type }}"
+              :value="scope.row.{{ pythonField }}"
+            />
           {% endif %}
         </template>
       </el-table-column>
       {% elif column.list and pythonField %}
-      <el-table-column :label="t('{{ i18nFieldKey(column) }}')" align="center" prop="{{ pythonField }}" />
+      <el-table-column
+        :label="t('{{ i18nFieldKey(column) }}')"
+        align="center"
+        prop="{{ pythonField }}"
+      />
       {% endif %}
       {% endfor %}
-      <el-table-column :label="t('system:actions')" align="center" class-name="small-padding fixed-width">
+      <el-table-column
+        :label="t('system:actions')"
+        align="center"
+        class-name="small-padding fixed-width"
+      >
         <template #default="scope">
           {% if genView %}
-          <el-button link type="primary" icon="View" @click="handleViewData(scope.row as {{ BusinessName }}Row)" v-hasPermi="['{{ moduleName }}:{{ businessName }}:query']">{% raw %}{{{% endraw %} t('components:details') {% raw %}}}{% endraw %}</el-button>
+          <el-button
+            link
+            type="primary"
+            icon="View"
+            @click="handleViewData(scope.row as {{ BusinessName }}Row)"
+            v-hasPermi="['{{ moduleName }}:{{ businessName }}:query']"
+          >{% raw %}{{{% endraw %} t('components:details') {% raw %}}}{% endraw %}</el-button>
           {% endif %}
-          <el-button link type="success" icon="Edit" @click="handleUpdate(scope.row as {{ BusinessName }}Row)" v-hasPermi="['{{ moduleName }}:{{ businessName }}:edit']">{% raw %}{{{% endraw %} t('system:edit') {% raw %}}}{% endraw %}</el-button>
-          <el-button link type="primary" icon="Plus" @click="handleAdd(scope.row as {{ BusinessName }}Row)" v-hasPermi="['{{ moduleName }}:{{ businessName }}:add']">{% raw %}{{{% endraw %} t('system:add') {% raw %}}}{% endraw %}</el-button>
-          <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row as {{ BusinessName }}Row)" v-hasPermi="['{{ moduleName }}:{{ businessName }}:remove']">{% raw %}{{{% endraw %} t('system:delete') {% raw %}}}{% endraw %}</el-button>
+          <el-button
+            link
+            type="success"
+            icon="Edit"
+            @click="handleUpdate(scope.row as {{ BusinessName }}Row)"
+            v-hasPermi="['{{ moduleName }}:{{ businessName }}:edit']"
+          >{% raw %}{{{% endraw %} t('system:edit') {% raw %}}}{% endraw %}</el-button>
+          <el-button
+            link
+            type="primary"
+            icon="Plus"
+            @click="handleAdd(scope.row as {{ BusinessName }}Row)"
+            v-hasPermi="['{{ moduleName }}:{{ businessName }}:add']"
+          >{% raw %}{{{% endraw %} t('system:add') {% raw %}}}{% endraw %}</el-button>
+          <el-button
+            link
+            type="danger"
+            icon="Delete"
+            @click="handleDelete(scope.row as {{ BusinessName }}Row)"
+            v-hasPermi="['{{ moduleName }}:{{ businessName }}:remove']"
+          >{% raw %}{{{% endraw %} t('system:delete') {% raw %}}}{% endraw %}</el-button>
         </template>
       </el-table-column>
     </el-table>
 
     {% if genView %}
-    <!-- {{ functionName }}详情抽屉 -->
+
     <{{ businessName }}-view-drawer ref="{{ businessName }}ViewRef" />
     {% endif %}
-    <!-- 添加或修改{{ functionName }}对话框 -->
+
     {% if table.form_col_num == 2 %}
     {% set dialogWidth = "800px" %}
     {% elif table.form_col_num == 3 %}
@@ -163,19 +238,34 @@
     {% else %}
     {% set dialogWidth = "500px" %}
     {% endif %}
-    <el-dialog :title="title" v-model="open" width="{{ dialogWidth }}" append-to-body>
-      <el-form ref="{{ businessName }}Ref" :model="form" :rules="rules" :validate-on-rule-change="false" label-width="auto">
+    <el-dialog
+      :title="title"
+      v-model="open"
+      width="{{ dialogWidth }}"
+      append-to-body
+    >
+      <el-form
+        ref="{{ businessName }}Ref"
+        :model="form"
+        :rules="rules"
+        :validate-on-rule-change="false"
+        label-width="auto"
+      >
         <el-row>
       {% for column in columns %}
       {% set field = column.python_field %}
-      {% if (column.insert or column.edit) and not column.pk and column.column_name not in column_not_add_show + column_not_edit_show %}
+      {% if (column.insert or column.edit) and (not column.pk or (column.insert and not column.increment)) and column.column_name not in column_not_add_show + column_not_edit_show %}
       {% if column.usable_column or not column.super_column %}
-      {% set parentheseIndex = column.column_comment.find("（") %}
-      {% set comment = column.column_comment[:parentheseIndex] if parentheseIndex != -1 else column.column_comment %}
       {% set dictType = column.dict_type %}
       {% if treeParentCode and column.python_field == treeParentCode %}
-          <el-col v-if="renderField({{ column.insert | lower }}, {{ column.edit | lower }})" :span="{{ colSpan }}">
-            <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ treeParentCode }}">
+          <el-col
+            v-if="renderField({{ column.insert | lower }}, {{ (column.edit and not column.pk) | lower }})"
+            :span="{{ colSpan }}"
+          >
+            <el-form-item
+              :label="t('{{ i18nFieldKey(column) }}')"
+              prop="{{ treeParentCode }}"
+            >
               <el-tree-select
                 v-model="form.{{ treeParentCode }}"
                 :data="{{ businessName }}Options"
@@ -187,110 +277,208 @@
             </el-form-item>
           </el-col>
       {% elif column.html_type == "input" %}
-          <el-col v-if="renderField({{ column.insert | lower }}, {{ column.edit | lower }})" :span="{{ colSpan }}">
-            <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ field }}">
-              {% call input(column, 'form.' ~ field, true) %}:placeholder="t('{{ i18nFieldKey(column, "input") }}')"{% endcall %}
+          <el-col
+            v-if="renderField({{ column.insert | lower }}, {{ (column.edit and not column.pk) | lower }})"
+            :span="{{ colSpan }}"
+          >
+            <el-form-item
+              :label="t('{{ i18nFieldKey(column) }}')"
+              prop="{{ field }}"
+            >
+              {{ input(column, 'form.' ~ field, true) | trim | indent(14) }}
             </el-form-item>
           </el-col>
       {% elif column.html_type == "imageUpload" %}
-          <el-col v-if="renderField({{ column.insert | lower }}, {{ column.edit | lower }})" :span="{{ colSpan }}">
-            <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ field }}">
-              <image-upload :model-value="form.{{ field }} ?? undefined" @update:model-value="form.{{ field }} = $event"/>
+          <el-col
+            v-if="renderField({{ column.insert | lower }}, {{ (column.edit and not column.pk) | lower }})"
+            :span="{{ colSpan }}"
+          >
+            <el-form-item
+              :label="t('{{ i18nFieldKey(column) }}')"
+              prop="{{ field }}"
+            >
+              <image-upload
+                :model-value="form.{{ field }} ?? undefined"
+                @update:model-value="form.{{ field }} = $event"
+              />
             </el-form-item>
           </el-col>
       {% elif column.html_type == "fileUpload" %}
-          <el-col v-if="renderField({{ column.insert | lower }}, {{ column.edit | lower }})" :span="{{ colSpan }}">
-            <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ field }}">
-              <file-upload :model-value="form.{{ field }} ?? undefined" @update:model-value="form.{{ field }} = $event"/>
+          <el-col
+            v-if="renderField({{ column.insert | lower }}, {{ (column.edit and not column.pk) | lower }})"
+            :span="{{ colSpan }}"
+          >
+            <el-form-item
+              :label="t('{{ i18nFieldKey(column) }}')"
+              prop="{{ field }}"
+            >
+              <file-upload
+                :model-value="form.{{ field }} ?? undefined"
+                @update:model-value="form.{{ field }} = $event"
+              />
             </el-form-item>
           </el-col>
       {% elif column.html_type == "editor" %}
-          <el-col v-if="renderField({{ column.insert | lower }}, {{ column.edit | lower }})" :span="24">
-            <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ field }}">
-              <editor :model-value="form.{{ field }} ?? undefined" @update:model-value="form.{{ field }} = $event" :min-height="192"/>
+          <el-col
+            v-if="renderField({{ column.insert | lower }}, {{ (column.edit and not column.pk) | lower }})"
+            :span="24"
+          >
+            <el-form-item
+              :label="t('{{ i18nFieldKey(column) }}')"
+              prop="{{ field }}"
+            >
+              <editor
+                :model-value="form.{{ field }} ?? undefined"
+                @update:model-value="form.{{ field }} = $event"
+                :min-height="192"
+              />
             </el-form-item>
           </el-col>
       {% elif column.html_type == "select" and dictType %}
-          <el-col v-if="renderField({{ column.insert | lower }}, {{ column.edit | lower }})" :span="{{ colSpan }}">
-            <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ field }}">
-              <el-select v-model="form.{{ field }}" :placeholder="t('{{ i18nFieldKey(column, "select") }}')">
+          <el-col
+            v-if="renderField({{ column.insert | lower }}, {{ (column.edit and not column.pk) | lower }})"
+            :span="{{ colSpan }}"
+          >
+            <el-form-item
+              :label="t('{{ i18nFieldKey(column) }}')"
+              prop="{{ field }}"
+            >
+              <el-select
+                v-model="form.{{ field }}"
+                :placeholder="t('{{ i18nFieldKey(column, "select") }}')"
+              >
                 <el-option
                   v-for="dict in {{ dictType }}"
                   :key="dict.value"
                   :label="dict.label"
-                  {% if column.python_type == 'int' %}
-                  :value="parseInt(dict.value)"
-                  {% else %}
-                  :value="dict.value"
-                  {% endif %}
-                ></el-option>
+                  :value="{{ dict_value(column) }}"
+                 />
               </el-select>
             </el-form-item>
           </el-col>
       {% elif column.html_type == "select" and not dictType %}
-          <el-col v-if="renderField({{ column.insert | lower }}, {{ column.edit | lower }})" :span="{{ colSpan }}">
-            <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ field }}">
-              <el-select v-model="form.{{ field }}" :placeholder="t('{{ i18nFieldKey(column, "select") }}')">
-                <el-option :label="t('{{ i18nText("dictionary.configure", "请选择字典生成", "Select a dictionary in generator settings") }}')" value="" />
+          <el-col
+            v-if="renderField({{ column.insert | lower }}, {{ (column.edit and not column.pk) | lower }})"
+            :span="{{ colSpan }}"
+          >
+            <el-form-item
+              :label="t('{{ i18nFieldKey(column) }}')"
+              prop="{{ field }}"
+            >
+              <el-select
+                v-model="form.{{ field }}"
+                :placeholder="t('{{ i18nFieldKey(column, "select") }}')"
+              >
+                <el-option
+                  :label="t('{{ i18nText("dictionary.configure", "请选择字典生成", "Select a dictionary in generator settings") }}')"
+                  value=""
+                />
               </el-select>
             </el-form-item>
           </el-col>
       {% elif column.html_type == "checkbox" and dictType %}
-          <el-col v-if="renderField({{ column.insert | lower }}, {{ column.edit | lower }})" :span="{{ colSpan }}">
-            <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ field }}">
-              <el-checkbox-group :model-value="Array.isArray(form.{{ field }}) ? form.{{ field }} : []" @update:model-value="form.{{ field }} = $event.map(String)">
+          <el-col
+            v-if="renderField({{ column.insert | lower }}, {{ (column.edit and not column.pk) | lower }})"
+            :span="{{ colSpan }}"
+          >
+            <el-form-item
+              :label="t('{{ i18nFieldKey(column) }}')"
+              prop="{{ field }}"
+            >
+              <el-checkbox-group
+                :model-value="Array.isArray(form.{{ field }}) ? form.{{ field }} : []"
+                @update:model-value="form.{{ field }} = $event.map(String)"
+              >
                 <el-checkbox
                   v-for="dict in {{ dictType }}"
                   :key="dict.value"
-                  :label="dict.value">
+                  :value="dict.value">
                   {% raw %}{{{% endraw %} dict.label {% raw %}}}{% endraw %}
                 </el-checkbox>
               </el-checkbox-group>
             </el-form-item>
           </el-col>
       {% elif column.html_type == "checkbox" and not dictType %}
-          <el-col v-if="renderField({{ column.insert | lower }}, {{ column.edit | lower }})" :span="{{ colSpan }}">
-            <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ field }}">
-              <el-checkbox-group :model-value="Array.isArray(form.{{ field }}) ? form.{{ field }} : []" @update:model-value="form.{{ field }} = $event.map(String)">
+          <el-col
+            v-if="renderField({{ column.insert | lower }}, {{ (column.edit and not column.pk) | lower }})"
+            :span="{{ colSpan }}"
+          >
+            <el-form-item
+              :label="t('{{ i18nFieldKey(column) }}')"
+              prop="{{ field }}"
+            >
+              <el-checkbox-group
+                :model-value="Array.isArray(form.{{ field }}) ? form.{{ field }} : []"
+                @update:model-value="form.{{ field }} = $event.map(String)"
+              >
                 <el-checkbox>{% raw %}{{{% endraw %} t('{{ i18nText("dictionary.configure", "请选择字典生成", "Select a dictionary in generator settings") }}') {% raw %}}}{% endraw %}</el-checkbox>
               </el-checkbox-group>
             </el-form-item>
           </el-col>
       {% elif column.html_type == "radio" and dictType %}
-          <el-col v-if="renderField({{ column.insert | lower }}, {{ column.edit | lower }})" :span="{{ colSpan }}">
-            <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ field }}">
-              <el-radio-group :model-value="form.{{ field }} ?? undefined" @update:model-value="form.{{ field }} = $event == null ? undefined : {{ 'Number' if column.python_type in ('int', 'float') else 'Boolean' if column.python_type == 'bool' else 'String' }}($event)">
+          <el-col
+            v-if="renderField({{ column.insert | lower }}, {{ (column.edit and not column.pk) | lower }})"
+            :span="{{ colSpan }}"
+          >
+            <el-form-item
+              :label="t('{{ i18nFieldKey(column) }}')"
+              prop="{{ field }}"
+            >
+              <el-radio-group
+                :model-value="form.{{ field }} ?? undefined"
+                @update:model-value="form.{{ field }} = $event == null ? undefined : {{ '$event === true' if column.python_type == 'bool' else 'Number($event)' if column.python_type in ('int', 'float') else 'String($event)' }}"
+              >
                 <el-radio
                   v-for="dict in {{ dictType }}"
                   :key="dict.value"
-                  {% if column.python_type == 'int' %}
-                  :label="parseInt(dict.value)"
-                  {% else %}
-                  :label="dict.value"
-                  {% endif %}>
+                  :value="{{ dict_value(column) }}">
                   {% raw %}{{{% endraw %} dict.label {% raw %}}}{% endraw %}
                 </el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
       {% elif column.html_type == "radio" and not dictType %}
-          <el-col v-if="renderField({{ column.insert | lower }}, {{ column.edit | lower }})" :span="{{ colSpan }}">
-            <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ field }}">
-              <el-radio-group :model-value="form.{{ field }} ?? undefined" @update:model-value="form.{{ field }} = $event == null ? undefined : {{ 'Number' if column.python_type in ('int', 'float') else 'Boolean' if column.python_type == 'bool' else 'String' }}($event)">
-                <el-radio :label="t('{{ i18nText("dictionary.configure", "请选择字典生成", "Select a dictionary in generator settings") }}')" value="" />
+          <el-col
+            v-if="renderField({{ column.insert | lower }}, {{ (column.edit and not column.pk) | lower }})"
+            :span="{{ colSpan }}"
+          >
+            <el-form-item
+              :label="t('{{ i18nFieldKey(column) }}')"
+              prop="{{ field }}"
+            >
+              <el-radio-group
+                :model-value="form.{{ field }} ?? undefined"
+                @update:model-value="form.{{ field }} = $event == null ? undefined : {{ '$event === true' if column.python_type == 'bool' else 'Number($event)' if column.python_type in ('int', 'float') else 'String($event)' }}"
+              >
+                <el-radio
+                  :label="t('{{ i18nText("dictionary.configure", "请选择字典生成", "Select a dictionary in generator settings") }}')"
+                  value=""
+                />
               </el-radio-group>
             </el-form-item>
           </el-col>
       {% elif column.time_kind %}
-          <el-col v-if="renderField({{ column.insert | lower }}, {{ column.edit | lower }})" :span="{{ colSpan }}">
-            <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ field }}">
-              {{ picker(column, "form." ~ field ~ "", True, False) | indent(10) }}
+          <el-col
+            v-if="renderField({{ column.insert | lower }}, {{ (column.edit and not column.pk) | lower }})"
+            :span="{{ colSpan }}"
+          >
+            <el-form-item
+              :label="t('{{ i18nFieldKey(column) }}')"
+              prop="{{ field }}"
+            >
+              {{ picker(column, "form." ~ field, true, false) | trim | indent(14) }}
             </el-form-item>
           </el-col>
       {% elif column.html_type == "textarea" %}
-          <el-col v-if="renderField({{ column.insert | lower }}, {{ column.edit | lower }})" :span="24">
-            <el-form-item :label="t('{{ i18nFieldKey(column) }}')" prop="{{ field }}">
-              {% call input(column, 'form.' ~ field, true) %}type="textarea" :placeholder="t('system:enterContent')"{% endcall %}
+          <el-col
+            v-if="renderField({{ column.insert | lower }}, {{ (column.edit and not column.pk) | lower }})"
+            :span="24"
+          >
+            <el-form-item
+              :label="t('{{ i18nFieldKey(column) }}')"
+              prop="{{ field }}"
+            >
+              {{ input(column, 'form.' ~ field, true) | trim | indent(14) }}
             </el-form-item>
           </el-col>
       {% endif %}
@@ -301,61 +489,63 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">{% raw %}{{{% endraw %} t('system:confirm') {% raw %}}}{% endraw %}</el-button>
+          <el-button
+            type="primary"
+            @click="submitForm"
+          >{% raw %}{{{% endraw %} t('system:confirm') {% raw %}}}{% endraw %}</el-button>
           <el-button @click="cancel">{% raw %}{{{% endraw %} t('system:cancel') {% raw %}}}{% endraw %}</el-button>
         </div>
       </template>
     </el-dialog>
-  </div>
+  </ManagementList>
 </template>
 
 <script setup lang="ts" name="{{ BusinessName }}">
-import type { {{ BusinessName }}Id, {{ BusinessName }}Row, {{ BusinessName }}Form, {{ BusinessName }}QueryForm, {{ BusinessName }}Write{% if table.sub %}, {{ subClassName }}Form{% endif %} } from "@/types/api/{{ moduleName }}/{{ businessName }}.types";
+import type { {{ BusinessName }}Id, {{ BusinessName }}Row, {{ BusinessName }}Form, {{ BusinessName }}QueryForm, {{ BusinessName }}Write } from '@/types/api/{{ moduleName }}/{{ businessName }}.types'
 {% if dicts %}
-import { useDict } from "@/utils/dict";
+import { useDict } from '@/utils/dict'
 {% endif %}
 {% if hasJsonFields %}
-import { formatJsonField, parse{{ BusinessName }}FormJson, parse{{ BusinessName }}QueryFormJson{% if table.sub %}, parse{{ subClassName }}FormJson{% endif %} } from "./fields";
+import { formatJsonField, parse{{ BusinessName }}FormJson, parse{{ BusinessName }}QueryFormJson } from './fields'
 {% endif %}
-import { t } from "@/i18n/adapter";
-import { computed, reactive, ref, toRefs, useTemplateRef{% if table.tree %}, nextTick{% endif %}{% if hasUserDateQuery %}, watch{% endif %} } from "vue";
-import type { FormInstance } from "element-plus";
-import modal from "@/plugins/modal";
-{% if table.tree %}
-import { handleTree } from "@/utils/ruoyi";
-{% else %}
-import { download } from "@/utils/request";
-{% endif %}
-import { useLocaleForm } from "@/composables/useLocaleForm";
-import BusinessDateTimePicker from "@/components/BusinessDateTimePicker/index.vue";
-import { list{{ BusinessName }}, get{{ BusinessName }}, del{{ BusinessName }}, add{{ BusinessName }}, update{{ BusinessName }} } from "@/api/{{ moduleName }}/{{ businessName }}";
-import { {% if hasUserDateQuery %}getDisplayTimezone, {% endif %}getTimeFieldsTimezone, prepareTimeFields, serializeTimeFieldsForSubmit } from "@/utils/time";
+import { t } from '@/i18n/adapter'
+import { computed, onMounted, reactive, ref, toRefs, useTemplateRef, nextTick{% if hasUserDateQuery %}, watch{% endif %} } from 'vue'
+import type { FormInstance } from 'element-plus'
+import modal from '@/plugins/modal'
+import { handleTree } from '@/utils/ruoyi'
+import { download } from '@/utils/request'
+import { useLocaleForm } from '@/composables/useLocaleForm'
+import BusinessDateTimePicker from '@/components/BusinessDateTimePicker/index.vue'
+import { {% if hasJsonQueryFields %}encode{{ BusinessName }}Query, {% endif %}list{{ BusinessName }}, get{{ BusinessName }}, del{{ BusinessName }}, add{{ BusinessName }}, update{{ BusinessName }} } from '@/api/{{ moduleName }}/{{ businessName }}'
+import { {% if hasUserDateQuery %}getDisplayTimezone, {% endif %}getTimeFieldsTimezone, prepareTimeFields, serializeTimeFieldsForSubmit } from '@/utils/time'
 {% if genView %}
-import {{ BusinessName }}ViewDrawer from "./view.vue";
+import {{ BusinessName }}ViewDrawer from './view.vue'
 {% endif %}
-
 
 {% if dicts %}
 {% set dictsNoSymbol = dicts.replace("'", "") %}
-const { {{ dictsNoSymbol }} } = useDict({{ dicts }});
+const { {{ dictsNoSymbol }} } = useDict({{ dicts }})
 {% endif %}
 
-const {{ businessName }}List = ref<{{ BusinessName }}Row[]>([]);
-type TreeOption = Pick<{{ BusinessName }}Row, "{{ treeCode }}" | "{{ treeName }}"> & { children?: TreeOption[] };
-const {{ businessName }}Options = ref<TreeOption[]>([]);
-const open = ref(false);
-const loading = ref(true);
-const showSearch = ref(true);
-const dialogMode = ref("create");
-const title = computed(() => dialogMode.value === "create"
+const {{ businessName }}List = ref<{{ BusinessName }}Row[]>([])
+{% include 'vue/tree-options.jinja2' %}
+
+const {{ businessName }}Options = ref<TreeOption[]>([])
+const open = ref(false)
+const loading = ref(true)
+let listRequest = 0
+let editRequest = 0
+const showSearch = ref(true)
+const dialogMode = ref('create')
+const title = computed(() => dialogMode.value === 'create'
   ? t('{{ i18nKey("createTitle") }}')
-  : t('{{ i18nKey("editTitle") }}'));
-const isExpandAll = ref(true);
-const refreshTable = ref(true);
+  : t('{{ i18nKey("editTitle") }}'))
+const isExpandAll = ref(true)
+const refreshTable = ref(true)
 {% for column in columns %}
 {% if column.time_kind and column.query_type == "BETWEEN" %}
 {% set AttrName = column.python_field[0] | upper + column.python_field[1:] %}
-const daterange{{ AttrName }} = ref<[string, string] | []>([]);
+const daterange{{ AttrName }} = ref<[string, string] | []>([])
 {% endif %}
 {% endfor %}
 
@@ -370,64 +560,47 @@ const data = reactive({
   } as {{ BusinessName }}QueryForm,
   rules: {
     {% for column in columns %}
-    {% if column.required %}
-    {% set parentheseIndex = column.column_comment.find("（") %}
-    {% set comment = column.column_comment[:parentheseIndex] if parentheseIndex != -1 else column.column_comment %}
+    {% if column.required or (column.pk and column.insert and not column.increment) %}
     {{ column.python_field }}: [
-      { required: true, get message() { return t('{{ i18nFieldKey(column, "required") }}'); }, trigger: "{% if column.html_type == 'select' or column.html_type == 'radio' %}change{% else %}blur{% endif %}" }
+      { required: true, get message() { return t('{{ i18nFieldKey(column, "required") }}') }, trigger: '{% if column.html_type == 'select' or column.html_type == 'radio' %}change{% else %}blur{% endif %}' }
     ],
     {% endif %}
     {% endfor %}
   }
-});
+})
 
-const { queryParams, form, rules } = toRefs(data);
-const formRef = useTemplateRef<FormInstance>("{{ businessName }}Ref");
-const queryRef = useTemplateRef<FormInstance>("queryRef");
+const { queryParams, form, rules } = toRefs(data)
+const formRef = useTemplateRef<FormInstance>('{{ businessName }}Ref')
+const queryRef = useTemplateRef<FormInstance>('queryRef')
 {% if genView %}
-const viewRef = useTemplateRef<InstanceType<typeof {{ BusinessName }}ViewDrawer>>("{{ businessName }}ViewRef");
+const viewRef = useTemplateRef<InstanceType<typeof {{ BusinessName }}ViewDrawer>>('{{ businessName }}ViewRef')
 {% endif %}
-useLocaleForm(formRef);
+useLocaleForm(formRef)
 
-/** 查询{{ functionName }}列表 */
-async function getList() {
-  loading.value = true;
-  {% for column in columns %}
-  {% if column.time_kind and column.query_type == "BETWEEN" %}
-  {% set AttrName = column.python_field[0] | upper + column.python_field[1:] %}
-  queryParams.value.begin{{ AttrName }} = daterange{{ AttrName }}.value?.[0];
-  queryParams.value.end{{ AttrName }} = daterange{{ AttrName }}.value?.[1];
-  {% endif %}
-  {% endfor %}
-  const queryData = await serializeTimeFieldsForSubmit(queryParams.value, {{ instantQueryFields | tojson }});
-  if (!queryData) {
-    loading.value = false;
-    return;
-  }
-  {% if hasJsonFields %}
-  const parsedQuery = parse{{ BusinessName }}QueryFormJson(queryData, (message) => modal.msgError(message));
-  if (!parsedQuery) { loading.value = false; return; }
-  {% endif %}
-  list{{ BusinessName }}({% if hasJsonFields %}{ ...queryData, ...parsedQuery }{% else %}queryData{% endif %}).then(response => {
-    {{ businessName }}List.value = handleTree(response.data, "{{ treeCode }}", "{{ treeParentCode }}");
-    loading.value = false;
-  });
+async function getQueryData() {
+  {{ query_body(true) | trim | indent(2) }}
 }
 
-/** 查询{{ functionName }}下拉树结构 */
-function getTreeselect() {
-  list{{ BusinessName }}().then(response => {
-    {{ businessName }}Options.value = [];
-    const data: TreeOption = { {{ treeCode }}: 0, get {{ treeName }}() { return t('{{ i18nText("tree.root", "顶级节点", "Root node") }}'); }, children: [] };
-    data.children = handleTree(response.data, "{{ treeCode }}", "{{ treeParentCode }}");
-    {{ businessName }}Options.value.push(data);
-  });
+/** 查询列表 */
+async function getList() {
+  const request = ++listRequest
+  loading.value = true
+  try {
+    const query = await getQueryData()
+    if (!query) return
+    const response = await list{{ BusinessName }}(query)
+    if (request !== listRequest) return
+    {{ businessName }}List.value = handleTree(response.data, '{{ treeCode }}', '{{ treeParentCode }}')
+  } finally {
+    if (request === listRequest) loading.value = false
+  }
 }
 
 /** 取消按钮 */
 function cancel() {
-  open.value = false;
-  reset();
+  editRequest++
+  open.value = false
+  reset()
 }
 
 /** 表单重置 */
@@ -440,13 +613,13 @@ function reset() {
     {{ column.python_field }}: null,
     {% endif %}
     {% endfor %}
-  }, {{ instantFields | tojson }});
-  formRef.value?.resetFields();
+  }, {{ instantFields | tojson }})
+  formRef.value?.resetFields()
 }
 
 /** 搜索按钮操作 */
 function handleQuery() {
-  getList();
+  return getList()
 }
 
 /** 重置按钮操作 */
@@ -454,71 +627,70 @@ function resetQuery() {
   {% for column in columns %}
   {% if column.time_kind and column.query_type == "BETWEEN" %}
   {% set AttrName = column.python_field[0] | upper + column.python_field[1:] %}
-  daterange{{ AttrName }}.value = [];
+  daterange{{ AttrName }}.value = []
   {% endif %}
   {% endfor %}
-  queryRef.value?.resetFields();
-  handleQuery();
+  queryRef.value?.resetFields()
+  return handleQuery()
 }
 
 /** 新增按钮操作 */
-function handleAdd(row?: {{ BusinessName }}Row) {
-  reset();
-  getTreeselect();
-  if (row != null && row.{{ treeCode }}) {
-    form.value.{{ treeParentCode }} = row.{{ treeCode }};
-  } else {
-    form.value.{{ treeParentCode }} = 0;
-  }
-  open.value = true;
-  dialogMode.value = "create";
+async function handleAdd(row?: {{ BusinessName }}Row) {
+  reset()
+  const request = ++editRequest
+  const options = await getParentOptions()
+  if (request !== editRequest) return
+  {{ businessName }}Options.value = options
+  form.value.{{ treeParentCode }} = row?.{{ treeCode }} ?? rootId
+  open.value = true
+  dialogMode.value = 'create'
 }
 
 /** 展开/折叠操作 */
 function toggleExpandAll() {
-  refreshTable.value = false;
-  isExpandAll.value = !isExpandAll.value;
+  refreshTable.value = false
+  isExpandAll.value = !isExpandAll.value
   nextTick(() => {
-    refreshTable.value = true;
-  });
+    refreshTable.value = true
+  })
 }
 {% if genView %}
 
 /** 详情按钮操作 */
 function handleViewData(row: {{ BusinessName }}Row) {
-  viewRef.value?.open(row.{{ pkColumn.python_field }});
+  viewRef.value?.open(row.{{ pkColumn.python_field }})
 }
 {% endif %}
 
 /** 修改按钮操作 */
-function handleUpdate(row: {{ BusinessName }}Row) {
-  reset();
-  getTreeselect();
-  if (row != null) {
-    form.value.{{ treeParentCode }} = row.{{ treeParentCode }};
-  }
-  get{{ BusinessName }}(row.{{ pkColumn.python_field }}).then(response => {
-    if (response.data.{{ pkColumn.python_field }} == null) return;
-    form.value = prepareTimeFields(response.data, {{ instantFields | tojson }});
-    {% for column in columns %}
-    {% if column.html_type == "checkbox" %}
-    form.value.{{ column.python_field }} = String(response.data.{{ column.python_field }} ?? "").split(",").filter(Boolean);
-    {% endif %}
-    {% endfor %}
-    open.value = true;
-    dialogMode.value = "edit";
-  });
+async function handleUpdate(row: {{ BusinessName }}Row) {
+  const request = ++editRequest
+  reset()
+  const [response, options] = await Promise.all([
+    get{{ BusinessName }}(row.{{ pkColumn.python_field }}),
+    getParentOptions(row.{{ treeCode }}),
+  ])
+  if (request !== editRequest || response.data.{{ pkColumn.python_field }} == null) return
+  {{ businessName }}Options.value = options
+  form.value = prepareTimeFields(response.data, {{ instantFields | tojson }})
+  {% for column in columns %}
+  {% if column.html_type == "checkbox" %}
+  form.value.{{ column.python_field }} = String(response.data.{{ column.python_field }} ?? '').split(',').filter(Boolean)
+  {% endif %}
+  {% endfor %}
+  open.value = true
+  dialogMode.value = 'edit'
 }
 
 /** 提交按钮 */
 function submitForm() {
-  formRef.value?.validate(async valid => {
+  formRef.value?.validate(async (valid) => {
     if (valid) {
-      const serialized = await serializeTimeFieldsForSubmit(form.value, {{ instantFields | tojson }});
-      if (!serialized) return;
+      const serialized = await serializeTimeFieldsForSubmit(form.value, {{ instantFields | tojson }})
+      if (!serialized) return
       {% if hasJsonFields %}
-      const parsedFields = parse{{ BusinessName }}FormJson(serialized, (message) => modal.msgError(message));
-      if (!parsedFields) return;
+      const parsedFields = parse{{ BusinessName }}FormJson(serialized, (message) => modal.msgError(message))
+      if (!parsedFields) return
       {% endif %}
       const submitData: {{ BusinessName }}Write = {
         ...serialized,
@@ -526,66 +698,49 @@ function submitForm() {
         ...parsedFields,
         {% endif %}
         {% for column in columns if column.html_type == "checkbox" %}
-        {{ column.python_field }}: String(serialized.{{ column.python_field }} ?? ""),
+        {{ column.python_field }}: String(serialized.{{ column.python_field }} ?? ''),
         {% endfor %}
-        {% if table.sub %}
-        {{ subclassName }}List: [],
-        {% endif %}
-      };
-      {% if table.sub %}
-      for (const row of {{ subclassName }}List.value) {
-        const child = await serializeTimeFieldsForSubmit(row, {{ subInstantFields | tojson }});
-        if (!child) return;
-        {% if hasJsonFields %}
-        const parsedChild = parse{{ subClassName }}FormJson(child, (message) => modal.msgError(message));
-        if (!parsedChild) return;
-        {% endif %}
-        submitData.{{ subclassName }}List?.push({
-          ...child,
-          {% if hasJsonFields %}
-          ...parsedChild,
-          {% endif %}
-          {% for column in subTable.columns if column.html_type == "checkbox" %}
-          {{ column.python_field }}: String(child.{{ column.python_field }} ?? ""),
-          {% endfor %}
-        });
       }
-      {% endif %}
-      if (form.value.{{ pkColumn.python_field }} != null) {
+      if (dialogMode.value === 'edit') {
         update{{ BusinessName }}(submitData).then(() => {
-          modal.msgSuccess(t('system:updatedSuccessfully'));
-          open.value = false;
-          getList();
-        });
+          modal.msgSuccess(t('system:updatedSuccessfully'))
+          open.value = false
+          getList()
+        })
       } else {
         add{{ BusinessName }}(submitData).then(() => {
-          modal.msgSuccess(t('system:addedSuccessfully'));
-          open.value = false;
-          getList();
-        });
+          modal.msgSuccess(t('system:addedSuccessfully'))
+          open.value = false
+          getList()
+        })
       }
     }
-  });
+  })
 }
 
 /** 删除按钮操作 */
 function handleDelete(row: {{ BusinessName }}Row) {
-  modal.confirm(t('{{ i18nKey("deleteConfirm") }}', { ids: row.{{ pkColumn.python_field }} })).then(function() {
-    return del{{ BusinessName }}(row.{{ pkColumn.python_field }});
+  modal.confirm(t('{{ i18nKey("deleteConfirm") }}', { ids: row.{{ pkColumn.python_field }} })).then(function () {
+    return del{{ BusinessName }}(row.{{ pkColumn.python_field }})
   }).then(() => {
-    getList();
-    modal.msgSuccess(t('system:deletedSuccessfully'));
-  }).catch(() => {});
+    getList()
+    modal.msgSuccess(t('system:deletedSuccessfully'))
+  }).catch(() => {})
+}
+
+/** 导出当前筛选结果 */
+async function handleExport() {
+  {{ export_body(true) | trim | indent(2) }}
 }
 
 /** 是否渲染字段 */
 function renderField(insert: boolean, edit: boolean) {
-  return form.value.{{ pkColumn.python_field }} == null ? insert : edit;
+  return dialogMode.value === 'create' ? insert : edit
 }
 
-getList();
+onMounted(getList)
 {% if hasUserDateQuery %}
 // 重新查询当前时区的日期范围，保留编辑中的表单。
-watch(getDisplayTimezone, handleQuery);
+watch(getDisplayTimezone, handleQuery)
 {% endif %}
 </script>

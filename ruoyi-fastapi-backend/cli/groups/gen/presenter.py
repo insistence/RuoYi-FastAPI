@@ -48,6 +48,8 @@ class GenCommandPresenter:
             f'dry_run: {str(payload.get("dryRun", False)).lower()}',
             f'message: {payload.get("message", "-")}',
         ]
+        if payload.get('dataSourceName'):
+            lines.append(f'data_source_name: {payload["dataSourceName"]}')
         if isinstance(table_names, list) and table_names:
             lines.append('table_names:')
             lines.extend(f'  - {table_name}' for table_name in table_names)
@@ -151,6 +153,7 @@ class GenCommandPresenter:
                 f'ok: {str(payload.get("ok", False)).lower()}',
                 f'table_id: {payload.get("tableId", "-")}',
                 f'table_name: {payload.get("tableName", "-")}',
+                f'data_source_name: {info.get("dataSourceName", "-")}',
                 f'column_count: {payload.get("columnCount", 0)}',
                 f'table_count: {payload.get("tableCount", 0)}',
                 f'table_comment: {SHELL_TEXT_FORMATTER.truncate_text(info.get("tableComment", ""), 80) or "-"}',
@@ -211,6 +214,7 @@ class GenCommandPresenter:
         return [
             f'- [{table_item.get("tableId", "-")}] {SHELL_TEXT_FORMATTER.truncate_text(table_item.get("tableName", ""), 40) or "-"}',
             f'  comment: {SHELL_TEXT_FORMATTER.truncate_text(table_item.get("tableComment", ""), 60) or "-"}',
+            f'  data_source_name: {table_item.get("dataSourceName", "-")}',
             f'  class_name: {table_item.get("className", "-")}',
             f'  tpl_category: {table_item.get("tplCategory", "-")} | module_name: {table_item.get("moduleName", "-")}',
             f'  business_name: {table_item.get("businessName", "-")} | function_name: {table_item.get("functionName", "-")}',

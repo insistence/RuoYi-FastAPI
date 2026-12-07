@@ -1,50 +1,38 @@
-{% if dbType == 'postgresql' %}
-DO $$
-DECLARE
-    parentId bigint;
-BEGIN
-    -- 菜单 SQL
-    insert into sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
-    values('{{ functionName }}', '{{ parentMenuId }}', '1', '{{ businessName }}', '{{ moduleName }}/{{ businessName }}/index', 1, 0, 'C', '0', '0', '{{ permissionPrefix }}:list', '#', 'admin', current_timestamp, '', null, '{{ functionName }}菜单')
-    returning menu_id into parentId;
-
-    -- 按钮 SQL
-    insert into sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
-    values('{{ functionName }}查询', parentId, '1',  '#', '', 1, 0, 'F', '0', '0', '{{ permissionPrefix }}:query',        '#', 'admin', current_timestamp, '', null, '');
-
-    insert into sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
-    values('{{ functionName }}新增', parentId, '2',  '#', '', 1, 0, 'F', '0', '0', '{{ permissionPrefix }}:add',          '#', 'admin', current_timestamp, '', null, '');
-
-    insert into sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
-    values('{{ functionName }}修改', parentId, '3',  '#', '', 1, 0, 'F', '0', '0', '{{ permissionPrefix }}:edit',         '#', 'admin', current_timestamp, '', null, '');
-
-    insert into sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
-    values('{{ functionName }}删除', parentId, '4',  '#', '', 1, 0, 'F', '0', '0', '{{ permissionPrefix }}:remove',       '#', 'admin', current_timestamp, '', null, '');
-
-    insert into sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
-    values('{{ functionName }}导出', parentId, '5',  '#', '', 1, 0, 'F', '0', '0', '{{ permissionPrefix }}:export',       '#', 'admin', current_timestamp, '', null, '');
-END $$;
+{% set postgres = menuDbType == 'postgresql' %}
+{% set now = 'current_timestamp' if postgres else 'sysdate()' %}
+{% set parent = '(select menu_id from parent_menu)' if postgres else '@parent_id' %}
+{% set actions = [('query', '查询'), ('add', '新增'), ('edit', '修改'), ('remove', '删除'), ('export', '导出')] %}
+{% macro names(key, name) -%}
+{%- set translations = generatedI18n.menu_translations(key) -%}
+{{ name | sql_string(menuDbType) }}, {% if translations %}{{ translations | sql_string(menuDbType) }}{{ '::jsonb' if postgres }}{% else %}null{% endif %}
+{%- endmacro %}
+{% set menu_insert -%}
+insert into sys_menu (
+    menu_name, menu_name_i18n, parent_id, order_num, path, component, is_frame, is_cache, menu_type,
+    visible, status, perms, icon, create_by, create_time, update_by, update_time, remark
+) values (
+    {{ names('title', functionName) }}, {{ parentMenuId | sql_string(menuDbType) }}, 1,
+    {{ businessName | sql_string(menuDbType) }}, {{ (moduleName ~ '/' ~ businessName ~ '/index') | sql_string(menuDbType) }}, 1, 0, 'C',
+    '0', '0', {{ (permissionPrefix ~ ':list') | sql_string(menuDbType) }}, '#', 'admin', {{ now }}, '', null, {{ (functionName ~ '菜单') | sql_string(menuDbType) }}
+)
+{%- endset %}
+-- 菜单
+{% if postgres %}
+with parent_menu as (
+{{ menu_insert | indent(4, true) }}
+    returning menu_id
+)
 {% else %}
--- 菜单 SQL
-insert into sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
-values('{{ functionName }}', '{{ parentMenuId }}', '1', '{{ businessName }}', '{{ moduleName }}/{{ businessName }}/index', 1, 0, 'C', '0', '0', '{{ permissionPrefix }}:list', '#', 'admin', sysdate(), '', null, '{{ functionName }}菜单');
-
--- 按钮父菜单ID
-SELECT @parentId := LAST_INSERT_ID();
-
--- 按钮 SQL
-insert into sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
-values('{{ functionName }}查询', @parentId, '1',  '#', '', 1, 0, 'F', '0', '0', '{{ permissionPrefix }}:query',        '#', 'admin', sysdate(), '', null, '');
-
-insert into sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
-values('{{ functionName }}新增', @parentId, '2',  '#', '', 1, 0, 'F', '0', '0', '{{ permissionPrefix }}:add',          '#', 'admin', sysdate(), '', null, '');
-
-insert into sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
-values('{{ functionName }}修改', @parentId, '3',  '#', '', 1, 0, 'F', '0', '0', '{{ permissionPrefix }}:edit',         '#', 'admin', sysdate(), '', null, '');
-
-insert into sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
-values('{{ functionName }}删除', @parentId, '4',  '#', '', 1, 0, 'F', '0', '0', '{{ permissionPrefix }}:remove',       '#', 'admin', sysdate(), '', null, '');
-
-insert into sys_menu (menu_name, parent_id, order_num, path, component, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
-values('{{ functionName }}导出', @parentId, '5',  '#', '', 1, 0, 'F', '0', '0', '{{ permissionPrefix }}:export',       '#', 'admin', sysdate(), '', null, '');
+{{ menu_insert }};
+set @parent_id = LAST_INSERT_ID();
 {% endif %}
+
+-- 按钮
+insert into sys_menu (
+    menu_name, menu_name_i18n, parent_id, order_num, path, component, is_frame, is_cache, menu_type,
+    visible, status, perms, icon, create_by, create_time, update_by, update_time, remark
+) values
+{% for action, label in actions %}
+    ({{ names('menu.' ~ action, functionName ~ label) }}, {{ parent }}, {{ loop.index }}, '', '', 1, 0, 'F',
+     '0', '0', {{ (permissionPrefix ~ ':' ~ action) | sql_string(menuDbType) }}, '#', 'admin', {{ now }}, '', null, ''){{ ';' if loop.last else ',' }}
+{% endfor %}

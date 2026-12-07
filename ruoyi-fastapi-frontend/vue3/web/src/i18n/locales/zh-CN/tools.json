@@ -52,7 +52,7 @@
   "vue2ElementUITemplate": "Vue2 Element UI 模版",
   "vue3ElementPlusTemplate": "Vue3 Element Plus 模版",
   "packagePath": "生成包路径",
-  "targetPythonModuleEGModuleAdminSystemWhereSystem": "生成在哪个python模块下，例如 module_admin.system，system为子系统名",
+  "targetPythonModuleEGModuleAdminSystemWhereSystem": "控制器所在的顶层 Python 包，例如 module_system。宿主会自动注册该包 controller 目录中的路由。",
   "moduleName": "生成模块名",
   "subsystemNameEGSystem": "可理解为子系统名，例如 system",
   "featureName": "生成业务名",

@@ -661,7 +661,13 @@ class DomainDynamicCompletionProvider:
             runtime_module_name='cli.runtime.gen',
             runtime_object_name='GEN_RUNTIME',
             runtime_method_name='list_gen_tables',
-            runtime_kwargs={'table_name': incomplete, 'paged': True, 'page_num': 1, 'page_size': 20},
+            runtime_kwargs={
+                'table_name': incomplete,
+                'source_name': ctx.params.get('source_name') if ctx else None,
+                'paged': True,
+                'page_num': 1,
+                'page_size': 20,
+            },
             field_name='tableName',
         )
 
@@ -686,7 +692,13 @@ class DomainDynamicCompletionProvider:
             runtime_module_name='cli.runtime.gen',
             runtime_object_name='GEN_RUNTIME',
             runtime_method_name='list_gen_db_tables',
-            runtime_kwargs={'table_name': incomplete, 'paged': True, 'page_num': 1, 'page_size': 20},
+            runtime_kwargs={
+                'table_name': incomplete,
+                'source_name': ctx.params.get('source_name') if ctx else None,
+                'paged': True,
+                'page_num': 1,
+                'page_size': 20,
+            },
             field_name='tableName',
         )
 

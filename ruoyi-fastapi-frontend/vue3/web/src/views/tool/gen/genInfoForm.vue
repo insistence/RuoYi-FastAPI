@@ -477,3 +477,11 @@ watch(
 )
 const menuTreeProps = { value: 'menuId', label: 'menuName', children: 'children' }
 </script>
+
+<style scoped>
+:deep(.el-form-item__label > .el-icon) {
+  align-self: center;
+  flex-shrink: 0;
+  margin-inline-start: 4px;
+}
+</style>

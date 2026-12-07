@@ -43,6 +43,17 @@ class GenCommandController:
         self.presenter = presenter or GenCommandPresenter()
         self.runtime_service = runtime_service or GEN_RUNTIME
 
+    def list_sources(self, env: str, output: OutputFormat) -> None:
+        """
+        列出当前环境的业务数据源。
+
+        :param env: 当前命令运行环境
+        :param output: 输出格式
+        """
+        ctx = self.context_factory.build_readonly(env, output)
+        items = self.runtime_service.list_sources()
+        self.execution_service.complete_payload(ctx, {'ok': True, 'env': ctx.env, 'count': len(items), 'items': items})
+
     def import_table(
         self,
         table_names: list[str],
@@ -51,6 +62,8 @@ class GenCommandController:
         allow_prod: bool,
         yes: bool,
         dry_run: bool,
+        *,
+        source_name: str | None = None,
     ) -> None:
         """
         导入数据库表到代码生成业务表。
@@ -61,6 +74,7 @@ class GenCommandController:
         :param allow_prod: 是否允许生产环境危险命令
         :param yes: 是否跳过确认
         :param dry_run: 是否演练执行
+        :param source_name: 业务数据源名称
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -70,7 +84,11 @@ class GenCommandController:
             dry_run,
             command_name='gen import-table',
         )
-        payload = self.execution_service.run_async(self.runtime_service.import_tables(table_names, dry_run=dry_run))
+        payload = self.execution_service.run_async(
+            self.runtime_service.import_tables(table_names, dry_run=dry_run, source_name=source_name)
+        )
+        if source_name:
+            payload['dataSourceName'] = source_name
         payload['env'] = ctx.env
         self.execution_service.complete_payload(ctx, payload)
 
@@ -84,6 +102,7 @@ class GenCommandController:
         paged: bool,
         page_num: int,
         page_size: int,
+        source_name: str | None = None,
     ) -> None:
         """
         查看代码生成业务表列表。
@@ -95,11 +114,13 @@ class GenCommandController:
         :param paged: 是否启用分页
         :param page_num: 页码
         :param page_size: 每页数量
+        :param source_name: 业务数据源名称
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.execution_service.run_async(
             self.runtime_service.list_gen_tables(
                 table_name=table_name,
+                source_name=source_name,
                 table_comment=table_comment,
                 paged=paged,
                 page_num=page_num,
@@ -124,6 +145,7 @@ class GenCommandController:
         paged: bool,
         page_num: int,
         page_size: int,
+        source_name: str | None = None,
     ) -> None:
         """
         查看数据库中可导入的物理表列表。
@@ -135,11 +157,13 @@ class GenCommandController:
         :param paged: 是否启用分页
         :param page_num: 页码
         :param page_size: 每页数量
+        :param source_name: 业务数据源名称
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.execution_service.run_async(
             self.runtime_service.list_gen_db_tables(
                 table_name=table_name,
+                source_name=source_name,
                 table_comment=table_comment,
                 paged=paged,
                 page_num=page_num,
@@ -182,6 +206,7 @@ class GenCommandController:
         *,
         sql: str,
         sql_file: str,
+        source_name: str | None = None,
     ) -> None:
         """
         根据建表 SQL 创建表结构并导入代码生成业务表。
@@ -193,6 +218,7 @@ class GenCommandController:
         :param dry_run: 是否演练执行
         :param sql: 直接传入的 SQL 文本
         :param sql_file: SQL 文件路径
+        :param source_name: 业务数据源名称
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -202,7 +228,11 @@ class GenCommandController:
             dry_run,
             command_name='gen create-table',
         )
-        payload = self.execution_service.run_async(self.runtime_service.create_tables(sql, sql_file, dry_run=dry_run))
+        payload = self.execution_service.run_async(
+            self.runtime_service.create_tables(sql, sql_file, dry_run=dry_run, source_name=source_name)
+        )
+        if source_name:
+            payload['dataSourceName'] = source_name
         payload['env'] = ctx.env
         self.execution_service.complete_payload(ctx, payload)
 
@@ -235,6 +265,7 @@ class GenCommandController:
         *,
         mode: str,
         output_file: str,
+        source_name: str | None = None,
     ) -> None:
         """
         导出代码生成结果。
@@ -247,6 +278,7 @@ class GenCommandController:
         :param dry_run: 是否演练执行
         :param mode: 导出模式
         :param output_file: zip 导出目标文件路径
+        :param source_name: 业务数据源名称
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -257,8 +289,12 @@ class GenCommandController:
             command_name='gen export',
         )
         payload = self.execution_service.run_async(
-            self.runtime_service.export_code(table_names, mode=mode, output_file=output_file, dry_run=dry_run)
+            self.runtime_service.export_code(
+                table_names, mode=mode, output_file=output_file, dry_run=dry_run, source_name=source_name
+            )
         )
+        if source_name:
+            payload['dataSourceName'] = source_name
         payload['env'] = ctx.env
         self.execution_service.complete_payload_with_text(
             ctx,
@@ -274,6 +310,8 @@ class GenCommandController:
         output: OutputFormat,
         allow_prod: bool,
         yes: bool,
+        *,
+        source_name: str | None = None,
     ) -> None:
         """
         同步指定业务表的数据库表结构。
@@ -283,6 +321,7 @@ class GenCommandController:
         :param output: 输出格式
         :param allow_prod: 是否允许生产环境危险命令
         :param yes: 是否跳过确认
+        :param source_name: 业务数据源名称
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -292,6 +331,10 @@ class GenCommandController:
             False,
             command_name='gen sync-db',
         )
-        payload = self.execution_service.run_async(self.runtime_service.sync_gen_table_from_db(table_name))
+        payload = self.execution_service.run_async(
+            self.runtime_service.sync_gen_table_from_db(table_name, source_name=source_name)
+        )
+        if source_name:
+            payload['dataSourceName'] = source_name
         payload['env'] = ctx.env
         self.execution_service.complete_payload(ctx, payload)

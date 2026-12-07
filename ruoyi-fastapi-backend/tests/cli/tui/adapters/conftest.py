@@ -271,14 +271,27 @@ class RuntimeQueryStub:
         """
         return self._payload('gen', 'preview', str(table_id), '--output=json')
 
-    async def get_gen_export_dry_run(self, table_name: str) -> object:
+    async def check_gen_physical_table(self, table_name: str, source_name: str | None) -> object:
+        """
+        模拟按数据源检查同步目标表。
+
+        :param table_name: 所选表名
+        :param source_name: 所选数据源
+        :return: 导入预演的匹配结果
+        """
+        source_args = [f'--data-source={source_name}'] if source_name else []
+        return self._payload('gen', 'import-table', table_name, *source_args, '--dry-run', '--output=json')
+
+    async def get_gen_export_dry_run(self, table_name: str, source_name: str | None = None) -> object:
         """
         提供用于界面测试的生成代码导出的预演结果。
 
         :param table_name: 表名称
+        :param source_name: 所选数据源
         :return: 用于界面测试的生成代码导出的预演结果
         """
-        return self._payload('gen', 'export', table_name, '--dry-run', '--output=json')
+        source_args = [f'--data-source={source_name}'] if source_name else []
+        return self._payload('gen', 'export', table_name, *source_args, '--dry-run', '--output=json')
 
     async def get_configs(self) -> object:
         """

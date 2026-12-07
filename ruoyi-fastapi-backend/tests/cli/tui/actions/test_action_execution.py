@@ -141,6 +141,27 @@ def test_action_templates_build_typed_parameters() -> None:
 
 
 @pytest.mark.asyncio
+async def test_gen_actions_use_selected_source_and_complete_table_name() -> None:
+    """同名长表的同步和导出预演均使用当前记录所属的数据源。"""
+    gen_adapter = importlib.import_module('cli.tui.adapters.gen')
+    runtime = AsyncMock()
+    service = action_execution_module.TuiActionExecutionService(gen_runtime=runtime)
+    table_name = 'order_detail_' + 'history_' * 5
+    for table_id, source_name in enumerate(('warehouse', 'archive'), start=1):
+        record = gen_adapter.GEN_BROWSER_ADAPTER.record_builder.build_gen_record(
+            {'tableName': table_name, 'tableId': table_id, 'dataSourceName': source_name}, 'dev'
+        )
+        for slot in ('utility', 'global'):
+            spec = actions_module.TUI_ACTION_REGISTRY.resolve_browser_action(
+                view_key='gen', slot=slot, record=record, env='dev'
+            )
+            assert spec is not None
+            await service.execute(spec, 'dev')
+        runtime.sync_gen_table_from_db.assert_awaited_with(table_name, source_name=source_name)
+        runtime.export_code.assert_awaited_with([table_name], source_name=source_name, mode='zip', dry_run=True)
+
+
+@pytest.mark.asyncio
 async def test_action_execution_service_calls_runtime_directly() -> None:
     """操作执行服务直接调用运行时。"""
     service = action_execution_module.TuiActionExecutionService()

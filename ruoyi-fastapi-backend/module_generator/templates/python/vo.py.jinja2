@@ -1,24 +1,50 @@
+{% macro model_fields(model_columns, required_columns) %}
+    model_config = ConfigDict(from_attributes=True)
+
+    {% for column in model_columns %}
+    {{ column.python_field | camel_to_snake }}: {{ column.vo_type }} | None = Field(default=None, {{ optional_alias(column.python_field) }}description={{ column.column_comment | model_field_label | tojson }})
+    {% endfor %}
+
+    {% for column in required_columns %}
+    {% set comment = column.column_comment.split('（', 1)[0] %}
+    @NotBlank(
+        field_name='{{ column.python_field | camel_to_snake }}',
+        message=I18nMessage(
+            {{ (comment ~ '不能为空') | tojson }},
+            msg_key={{ i18nBackendFieldKey(column, 'required') | tojson }},
+        ),
+    )
+    def get_{{ column.python_field | camel_to_snake }}(self) -> {{ column.vo_type }} | None:
+        """
+        校验必填字段。
+
+        :return: 当前记录的 {{ column.python_field | camel_to_snake }} 字段值
+        """
+        return self.{{ column.python_field | camel_to_snake }}
+    {% if not loop.last %}{{ "\n" }}{% endif %}
+    {% endfor %}
+
+    {% if required_columns %}
+    def validate_fields(self) -> None:
+        """校验模型的必填字段。"""
+    {% for column in required_columns %}
+        self.get_{{ column.python_field | camel_to_snake }}()
+    {% endfor %}
+    {% endif %}
+{% endmacro %}
+{% macro optional_alias(name) -%}
+{%- if name | camel_to_snake | pydantic_alias != name -%}
+alias={{ name | python_literal }},{{ ' ' }}
+{%- endif -%}
+{%- endmacro %}
 {% set pk_field = pkColumn.python_field | camel_to_snake %}
-{% set pkParentheseIndex = pkColumn.column_comment.find("（") %}
-{% set pk_field_comment = pkColumn.column_comment[:pkParentheseIndex] if pkParentheseIndex != -1 else pkColumn.column_comment %}
-{% set vo_field_required = namespace(has_required=False) %}
+{% set pk_field_comment = pkColumn.column_comment.split('（', 1)[0] %}
 {% set vo_field_daterange = namespace(has_daterange=False) %}
 {% for column in columns %}
-{% if column.required %}
-    {% set vo_field_required.has_required = True %}
-{% endif %}
 {% if column.time_kind and column.query_type == "BETWEEN" %}
     {% set vo_field_daterange.has_daterange = True %}
 {% endif %}
 {% endfor %}
-{% set sub_vo_field_required = namespace(has_required=False) %}
-{% if table.sub %}
-{% for sub_column in subTable.columns %}
-{% if sub_column.required %}
-    {% set sub_vo_field_required.has_required = True %}
-{% endif %}
-{% endfor %}
-{% endif %}
 {% if hasJsonQueryFields %}
 import json
 {% endif %}
@@ -34,7 +60,7 @@ from typing import TypeAlias
 {% endif %}
 
 from pydantic import ConfigDict, Field{{ ", field_validator" if hasJsonQueryFields else "" }}
-{% if vo_field_required.has_required or sub_vo_field_required.has_required %}
+{% if requiredColumns or subRequiredColumns %}
 from pydantic_validation_decorator import NotBlank
 {% endif %}
 
@@ -47,152 +73,44 @@ from common.mixin import GeneratedTimeRangeQueryMixin
 {% endif %}
 {% endfor %}
 from common.vo import CamelModel
-{% if vo_field_required.has_required or sub_vo_field_required.has_required %}
+{% if requiredColumns or subRequiredColumns %}
 from i18n.message import I18nMessage
 {% endif %}
 
 {{ BusinessName }}Key: TypeAlias = {{ pkColumn.vo_type or pkColumn.python_type }}
 
 
-{% if table.sub %}
-class {{ BusinessName }}BaseModel(CamelModel):
-    """{{ functionName }}表对应的 Pydantic 模型。"""
+class {{ BusinessName }}{{ 'BaseModel' if table.sub else 'Model' }}(CamelModel):
+    """{{ functionName | python_doc_text }}表对应的 Pydantic 模型。"""
 
-    model_config = ConfigDict(from_attributes=True)
-
-    {% for column in columns %}
-    {{ column.python_field | camel_to_snake }}: {{ column.vo_type }} | None = Field(default=None, alias={{ column.python_field | python_literal }}, description={{ column.column_comment | model_field_label | tojson }})
-    {% endfor %}
-
-    {% for column in columns %}
-    {% if column.required %}
-    {% set parentheseIndex = column.column_comment.find("（") %}
-    {% set comment = column.column_comment[:parentheseIndex] if parentheseIndex != -1 else column.column_comment %}
-    @NotBlank(
-        field_name='{{ column.python_field | camel_to_snake }}',
-        message=I18nMessage(
-            {{ (comment ~ '不能为空') | tojson }},
-            msg_key={{ i18nBackendFieldKey(column, 'required') | tojson }},
-        ),
-    )
-    def get_{{ column.python_field | camel_to_snake }}(self) -> {{ column.vo_type }} | None:
-        """
-        校验必填字段。
-
-        :return: 当前记录的 {{ column.python_field | camel_to_snake }} 字段值
-        """
-        return self.{{ column.python_field | camel_to_snake }}
-    {% if not loop.last %}{{ "\n" }}{% endif %}
-    {% endif %}
-    {% endfor %}
-
-    {% if vo_field_required.has_required %}
-    def validate_fields(self) -> None:
-        """校验模型的必填字段。"""
-    {% for column in columns %}
-    {% if column.required %}
-        self.get_{{ column.python_field | camel_to_snake }}()
-    {% endif %}
-    {% endfor %}
-    {% endif %}
-
-
-{% endif %}
-class {{ BusinessName }}Model({% if table.sub %}{{ BusinessName }}BaseModel{% else %}CamelModel{% endif %}):
-    """{{ functionName }}表对应的 Pydantic 模型。"""
-
-    {% if not table.sub %}
-    model_config = ConfigDict(from_attributes=True)
-
-    {% for column in columns %}
-    {{ column.python_field | camel_to_snake }}: {{ column.vo_type }} | None = Field(default=None, alias={{ column.python_field | python_literal }}, description={{ column.column_comment | model_field_label | tojson }})
-    {% endfor %}
-    {% endif %}
-    {% if table.sub %}
-    {{ subclassName }}_list: list['{{ subTable.business_name | capitalize }}Model'] | None = Field(default=None, description='子表列信息')
-    {% endif %}
-
-    {% if not table.sub %}
-    {% for column in columns %}
-    {% if column.required %}
-    {% set parentheseIndex = column.column_comment.find("（") %}
-    {% set comment = column.column_comment[:parentheseIndex] if parentheseIndex != -1 else column.column_comment %}
-    @NotBlank(
-        field_name='{{ column.python_field | camel_to_snake }}',
-        message=I18nMessage(
-            {{ (comment ~ '不能为空') | tojson }},
-            msg_key={{ i18nBackendFieldKey(column, 'required') | tojson }},
-        ),
-    )
-    def get_{{ column.python_field | camel_to_snake }}(self) -> {{ column.vo_type }} | None:
-        """
-        校验必填字段。
-
-        :return: 当前记录的 {{ column.python_field | camel_to_snake }} 字段值
-        """
-        return self.{{ column.python_field | camel_to_snake }}
-    {% if not loop.last %}{{ "\n" }}{% endif %}
-    {% endif %}
-    {% endfor %}
-
-    {% if vo_field_required.has_required %}
-    def validate_fields(self) -> None:
-        """校验模型的必填字段。"""
-    {% for column in columns %}
-    {% if column.required %}
-        self.get_{{ column.python_field | camel_to_snake }}()
-    {% endif %}
-    {% endfor %}
-    {% endif %}
-    {% endif %}
-
+{{ model_fields(columns, requiredColumns) }}
 
 {% if table.sub %}
+class {{ BusinessName }}Model({{ BusinessName }}BaseModel):
+    """{{ functionName | python_doc_text }}及其明细。"""
+
+    {{ subclassName }}_list: list['{{ subTable.business_name | capitalize }}Model'] | None = Field(default=None, description='子表明细列表')
+    {% if subRequiredColumns %}
+
+    def validate_fields(self) -> None:
+        """校验主记录和随单提交的明细字段。"""
+        {% if requiredColumns %}
+        super().validate_fields()
+        {% endif %}
+        for detail in self.{{ subclassName }}_list or []:
+            detail.validate_fields()
+    {% endif %}
+
+
 class {{ subTable.business_name | capitalize }}Model(CamelModel):
-    """{{ subTable.function_name }}表对应的 Pydantic 模型。"""
+    """{{ subTable.function_name | python_doc_text }}表对应的 Pydantic 模型。"""
 
-    model_config = ConfigDict(from_attributes=True)
-
-    {% for sub_column in subTable.columns %}
-    {{ sub_column.python_field | camel_to_snake }}: {{ sub_column.vo_type }} | None = Field(default=None, alias={{ sub_column.python_field | python_literal }}, description={{ sub_column.column_comment | model_field_label | tojson }})
-    {% endfor %}
-
-    {% for sub_column in subTable.columns %}
-    {% if sub_column.required %}
-    {% set parentheseIndex = sub_column.column_comment.find("（") %}
-    {% set comment = sub_column.column_comment[:parentheseIndex] if parentheseIndex != -1 else sub_column.column_comment %}
-    @NotBlank(
-        field_name='{{ sub_column.python_field | camel_to_snake }}',
-        message=I18nMessage(
-            {{ (comment ~ '不能为空') | tojson }},
-            msg_key={{ i18nBackendFieldKey(sub_column, 'required') | tojson }},
-        ),
-    )
-    def get_{{ sub_column.python_field | camel_to_snake }}(self) -> {{ sub_column.vo_type }} | None:
-        """
-        校验子表的必填字段。
-
-        :return: 子表记录的 {{ sub_column.python_field | camel_to_snake }} 字段值
-        """
-        return self.{{ sub_column.python_field | camel_to_snake }}
-    {% if not loop.last %}{{ "\n" }}{% endif %}
-    {% endif %}
-    {% endfor %}
-
-    {% if sub_vo_field_required.has_required %}
-    def validate_fields(self) -> None:
-        """校验模型的必填字段。"""
-    {% for sub_column in subTable.columns %}
-    {% if sub_column.required %}
-        self.get_{{ sub_column.python_field | camel_to_snake }}()
-    {% endif %}
-    {% endfor %}
-    {% endif %}
+{{ model_fields(subTable.columns, subRequiredColumns) }}
 {% endif %}
 
 
 class {{ BusinessName }}QueryModel({% if vo_field_daterange.has_daterange %}GeneratedTimeRangeQueryMixin, {% endif %}{% if table.sub %}{{ BusinessName }}BaseModel{% else %}{{ BusinessName }}Model{% endif %}):
-    """{{ functionName }}不分页查询模型。"""
+    """{{ functionName | python_doc_text }}不分页查询模型。"""
     {% if vo_field_daterange.has_daterange %}
 
     time_range_fields: ClassVar[dict[str, str]] = {
@@ -205,15 +123,15 @@ class {{ BusinessName }}QueryModel({% if vo_field_daterange.has_daterange %}Gene
 
     {% for column in columns %}
     {% if column.time_kind and column.query_type == "BETWEEN" %}
-    begin_{{ column.python_field | camel_to_snake }}: {% if column.time_kind == 'time' %}BusinessTime{% else %}BusinessDate{% endif %} | None = Field(default=None, alias={{ ('begin' ~ column.python_field[0] | upper ~ column.python_field[1:]) | python_literal }}, description={{ ('开始' ~ column.column_comment) | tojson }})
-    end_{{ column.python_field | camel_to_snake }}: {% if column.time_kind == 'time' %}BusinessTime{% else %}BusinessDate{% endif %} | None = Field(default=None, alias={{ ('end' ~ column.python_field[0] | upper ~ column.python_field[1:]) | python_literal }}, description={{ ('结束' ~ column.column_comment) | tojson }})
+    begin_{{ column.python_field | camel_to_snake }}: {% if column.time_kind == 'time' %}BusinessTime{% else %}BusinessDate{% endif %} | None = Field(default=None, {{ optional_alias('begin' ~ column.python_field[0] | upper ~ column.python_field[1:]) }}description={{ ('开始' ~ column.column_comment) | tojson }})
+    end_{{ column.python_field | camel_to_snake }}: {% if column.time_kind == 'time' %}BusinessTime{% else %}BusinessDate{% endif %} | None = Field(default=None, {{ optional_alias('end' ~ column.python_field[0] | upper ~ column.python_field[1:]) }}description={{ ('结束' ~ column.column_comment) | tojson }})
     {% endif %}
     {% endfor %}
     {% endif %}
 
 
 class {{ BusinessName }}PageQueryModel({{ BusinessName }}QueryModel):
-    """{{ functionName }}分页查询模型。"""
+    """{{ functionName | python_doc_text }}分页查询模型。"""
 
     page_num: int = Field(default=1, description='当前页码')
     page_size: int = Field(default=10, description='每页记录数')
@@ -248,6 +166,6 @@ class {{ BusinessName }}HttpQueryModel({{ BusinessName }}PageQueryModel):
 
 {% endif %}
 class Delete{{ BusinessName }}Model(CamelModel):
-    """删除{{ functionName }}模型。"""
+    """删除{{ functionName | python_doc_text }}模型。"""
 
     {{ pk_field }}s: str = Field(description={{ ('需要删除的' ~ pk_field_comment) | tojson }})

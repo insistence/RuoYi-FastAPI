@@ -50,6 +50,7 @@ class BrowserRecordSnapshot:
     :ivar metadata_lines: 记录元信息文本行
     :ivar detail_sections: 记录联动详情分区列表
     :ivar detail_loader: 按需加载记录详情的回调
+    :ivar data_source_name: 生成器记录所属的业务数据源
     :ivar _cached_detail_sections: 已加载的详情分区
     """
 
@@ -60,6 +61,7 @@ class BrowserRecordSnapshot:
     metadata_lines: list[str]
     detail_sections: list[DetailSectionSnapshot]
     detail_loader: Callable[[], Awaitable[list[DetailSectionSnapshot]]] | None = None
+    data_source_name: str | None = None
     _cached_detail_sections: tuple[DetailSectionSnapshot, ...] | None = field(
         default=None,
         init=False,

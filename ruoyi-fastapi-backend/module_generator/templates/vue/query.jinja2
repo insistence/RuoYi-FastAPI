@@ -1,0 +1,31 @@
+{% macro query_body(vue3) -%}
+{% set params = 'queryParams.value' if vue3 else 'this.queryParams' %}
+{% for column in columns if column.query and column.time_kind and column.query_type == 'BETWEEN' %}
+{% set suffix = column.cap_python_field %}
+{% set range = 'daterange' ~ suffix ~ '.value' if vue3 else 'this.daterange' ~ suffix %}
+{{ params }}.begin{{ suffix }} = {{ range }}?.[0]
+{{ params }}.end{{ suffix }} = {{ range }}?.[1]
+{% endfor %}
+{% if hasJsonQueryFields %}
+const query = await serializeTimeFieldsForSubmit({{ params }}, {{ instantQueryFields | tojson }})
+if (!query) return
+const parsed = parse{{ BusinessName }}QueryFormJson(query, (message) => {{ 'modal' if vue3 else 'this.$modal' }}.msgError(message))
+if (parsed) return { ...query, ...parsed }
+{% else %}
+return serializeTimeFieldsForSubmit({{ params }}, {{ instantQueryFields | tojson }})
+{% endif %}
+{%- endmacro %}
+
+{% macro export_body(vue3) -%}
+const query = await {{ '' if vue3 else 'this.' }}getQueryData()
+if (!query) return
+return {{ '' if vue3 else 'this.' }}download(
+  '{{ moduleName }}/{{ businessName }}/export',
+  {% if hasJsonQueryFields %}
+  encode{{ BusinessName }}Query(query),
+  {% else %}
+  query,
+  {% endif %}
+  `${t('{{ i18nKey("title") }}')}_${Date.now()}.xlsx`
+)
+{%- endmacro %}

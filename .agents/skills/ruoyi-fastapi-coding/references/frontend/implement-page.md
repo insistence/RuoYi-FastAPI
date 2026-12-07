@@ -2,7 +2,7 @@
 
 ## 从接口确定页面需要的字段
 
-普通模块先合并所选 Web 框架的生成产物，再沿同一业务接口补充交互。下面以仓库现有的岗位管理为例。维护其他模块时，从它的 controller 核对方法、响应模型和权限，再在目标前端编写业务 API。表单绑定后端 VO 对外的字段名，例如 `postName`；状态用字典值 `'0'` 或 `'1'`，排序值 `postSort` 按数值提交。[岗位接口](../../../../../ruoyi-fastapi-backend/module_admin/controller/post_controller.py) · [前端岗位类型](../../../../../ruoyi-fastapi-frontend/vue3/web/src/types/api/system/post.types.ts)
+使用生成器时，先合并所选 Web 框架的生成产物，再沿同一业务接口补充交互。由 Agent 直接实现时，参照目标框架的同类页面编写。下面以仓库现有的岗位管理为例。维护其他模块时，从它的 controller 核对方法、响应模型和权限，再在目标前端编写业务 API。表单绑定后端 VO 对外的字段名，例如 `postName`；状态用字典值 `'0'` 或 `'1'`，排序值 `postSort` 按数值提交。[岗位接口](../../../../../ruoyi-fastapi-backend/module_admin/controller/post_controller.py) · [前端岗位类型](../../../../../ruoyi-fastapi-frontend/vue3/web/src/types/api/system/post.types.ts)
 
 | 页面动作 | 岗位接口 | 调用方取值与处理 |
 | --- | --- | --- |

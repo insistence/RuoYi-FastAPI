@@ -610,7 +610,7 @@ class GenSettings:
     """
 
     author = 'insistence'
-    package_name = 'module_admin.system'
+    package_name = 'module_system'
     auto_remove_pre = False
     table_prefix = 'sys_'
     allow_overwrite = False

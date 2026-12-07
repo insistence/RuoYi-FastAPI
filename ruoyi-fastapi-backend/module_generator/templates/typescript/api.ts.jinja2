@@ -1,6 +1,19 @@
-import type { ApiResponse, DataResponse, IdBatch{% if not table.tree %}, PageResponse{% endif %} } from '@/types/api/contracts'
-import type { {{ BusinessName }}Detail, {{ BusinessName }}Id, {{ BusinessName }}Query, {{ BusinessName }}Row, {{ BusinessName }}Write } from '@/types/api/{{ moduleName }}/{{ businessName }}.types'
+{% set label = functionName.splitlines() | join(' ') %}
 import request from '@/utils/request'
+import type { ApiResponse, DataResponse, IdBatch{% if not table.tree %}, PageResponse{% endif %} } from '@/types/api/contracts'
+import type {
+  {{ BusinessName }}Detail,
+  {{ BusinessName }}Id,
+  {{ BusinessName }}Query,
+  {{ BusinessName }}Row,
+  {{ BusinessName }}Write,
+} from '@/types/api/{{ moduleName }}/{{ businessName }}.types'
+{% if pkColumn.python_type == 'str' %}
+
+const encodePathSegment = (value: {{ BusinessName }}Id) => encodeURIComponent(String(value))
+const encodeBatchPath = (value: IdBatch<{{ BusinessName }}Id>) =>
+  String(value).split(',').map(encodePathSegment).join(',')
+{% endif %}
 {% if hasJsonQueryFields %}
 
 // 结构化筛选条件按单个查询参数传输，让列表与导出使用相同的编码。
@@ -14,7 +27,7 @@ export function encode{{ BusinessName }}Query(query: {{ BusinessName }}Query) {
 }
 {% endif %}
 
-// 查询{{ functionName }}列表
+// 查询{{ label }}列表
 export function list{{ BusinessName }}(query?: {{ BusinessName }}Query) {
   return request<{% if table.tree %}DataResponse<{{ BusinessName }}Row[]>{% else %}PageResponse<{{ BusinessName }}Row>{% endif %}>({
     url: '/{{ moduleName }}/{{ businessName }}/list',
@@ -23,36 +36,36 @@ export function list{{ BusinessName }}(query?: {{ BusinessName }}Query) {
   })
 }
 
-// 查询{{ functionName }}详细
+// 查询{{ label }}详细
 export function get{{ BusinessName }}({{ pkColumn.python_field }}: {{ BusinessName }}Id) {
   return request<DataResponse<{{ BusinessName }}Detail>>({
-    url: '/{{ moduleName }}/{{ businessName }}/' + {{ pkColumn.python_field }},
-    method: 'get'
+    url: '/{{ moduleName }}/{{ businessName }}/' + {{ 'encodePathSegment(' ~ pkColumn.python_field ~ ')' if pkColumn.python_type == 'str' else pkColumn.python_field }},
+    method: 'get',
   })
 }
 
-// 新增{{ functionName }}
+// 新增{{ label }}
 export function add{{ BusinessName }}(data: {{ BusinessName }}Write) {
   return request<ApiResponse>({
     url: '/{{ moduleName }}/{{ businessName }}',
     method: 'post',
-    data: data
+    data,
   })
 }
 
-// 修改{{ functionName }}
+// 修改{{ label }}
 export function update{{ BusinessName }}(data: {{ BusinessName }}Write) {
   return request<ApiResponse>({
     url: '/{{ moduleName }}/{{ businessName }}',
     method: 'put',
-    data: data
+    data,
   })
 }
 
-// 删除{{ functionName }}
+// 删除{{ label }}
 export function del{{ BusinessName }}({{ pkColumn.python_field }}: IdBatch<{{ BusinessName }}Id>) {
   return request<ApiResponse>({
-    url: '/{{ moduleName }}/{{ businessName }}/' + {{ pkColumn.python_field }},
-    method: 'delete'
+    url: '/{{ moduleName }}/{{ businessName }}/' + {{ 'encodeBatchPath(' ~ pkColumn.python_field ~ ')' if pkColumn.python_type == 'str' else pkColumn.python_field }},
+    method: 'delete',
   })
 }

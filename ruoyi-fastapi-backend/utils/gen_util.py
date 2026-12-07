@@ -1,6 +1,8 @@
+import os
 import re
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -12,14 +14,91 @@ from utils.string_util import StringUtil
 from utils.time_util import GenTimeUtil
 
 
+@dataclass(frozen=True)
+class GenProjectLayout:
+    """
+    一次生成使用的工程目录，用于定位源码和计算包内相对路径。
+
+    :ivar backend_root: 后端工程根目录
+    :ivar frontend_root: 包含各框架 Web 工程的前端聚合目录
+    """
+
+    backend_root: Path
+    frontend_root: Path
+
+    @classmethod
+    def discover(cls, tpl_web_type: str | None = None) -> 'GenProjectLayout':
+        """
+        从后端源码位置及同级 Web 工程清单识别目录，支持显式指定独立部署的工程位置。
+
+        :param tpl_web_type: 当前生成表的前端模板类型
+        :return: 本次使用的工程目录
+        :raises ServiceWarning: 多个前端工程均符合所选模板，或配置的工程没有目录名
+        """
+        backend = Path(os.getenv('RUOYI_BACKEND_ROOT') or Path(__file__).resolve().parents[1]).expanduser().resolve()
+        framework = GenUtils.get_web_framework(tpl_web_type)
+        configured = os.getenv('RUOYI_FRONTEND_ROOT')
+        if configured:
+            frontend = Path(configured).expanduser().resolve()
+            if frontend.name == 'web' and frontend.parent.name in GenUtils.WEB_FRAMEWORKS.values():
+                frontend = frontend.parents[1]
+        else:
+            # 仅匹配同级工程里已知的 Web 清单，不递归扫描仓库或构建目录。
+            parent = backend.parent
+            candidates = {
+                manifest.parents[2]
+                for target in GenUtils.WEB_FRAMEWORKS.values()
+                for manifest in parent.glob(f'*/{target}/web/package.json')
+                if manifest.is_file() and manifest.parents[2] != backend
+            }
+            matching = {root for root in candidates if (root / framework / 'web/package.json').is_file()}
+            candidates = matching or candidates
+            if len(candidates) > 1:
+                raise ServiceWarning(
+                    message='发现多个匹配的前端工程，请通过 RUOYI_FRONTEND_ROOT 指定目标目录',
+                    msg_key='generator.ambiguousFrontendRoot',
+                )
+            frontend = next(iter(candidates), parent / 'frontend')
+        if not backend.name or not frontend.name:
+            raise ServiceWarning(message='工程根目录需要有效的目录名', msg_key='generator.projectDirectoryRequired')
+        return cls(backend, frontend)
+
+    def frontend_src_path(self, framework: str) -> str:
+        """
+        获取目标 Web 源码在生成包中的相对路径。
+
+        :param framework: 目标 Web 框架目录名
+        :return: 以正斜杠分隔的源码相对路径
+        """
+        parent = self.backend_root.parent
+        directory = (
+            self.frontend_root.relative_to(parent)
+            if parent != parent.parent and self.frontend_root.is_relative_to(parent)
+            else Path(self.frontend_root.name)
+        )
+        return (directory / framework / 'web' / 'src').as_posix()
+
+
 class GenUtils:
     """
     代码生成器工具类。
 
     :cvar TEXTAREA_COLUMN_LENGTH: 选择多行输入框时使用的列长度阈值
+    :cvar WEB_FRAMEWORKS: 前端模板类型对应的仓库框架目录名
     """
 
     TEXTAREA_COLUMN_LENGTH = 500
+    WEB_FRAMEWORKS = {'element-ui': 'vue2', 'element-plus': 'vue3', 'react-antd': 'react'}
+
+    @classmethod
+    def get_web_framework(cls, tpl_web_type: str | None) -> str:
+        """
+        根据生成配置定位目标 Web 框架，沿用旧配置的 Vue2 默认模板。
+
+        :param tpl_web_type: 生成表保存的前端模板类型
+        :return: 仓库使用的框架目录名
+        """
+        return cls.WEB_FRAMEWORKS.get(tpl_web_type or '', 'vue2')
 
     @staticmethod
     def format_generated_python(files: dict[str, str]) -> dict[str, str]:
@@ -107,7 +186,7 @@ class GenUtils:
         column.query_type = GenConstant.QUERY_EQ
 
         if data_type in string_types or data_type in text_types:
-            # 字符串长度超过500设置为文本域
+            # 字符串达到长度阈值时使用文本域
             column_length = cls.get_column_length(column_type)
             html_type = (
                 GenConstant.HTML_TEXTAREA
@@ -180,7 +259,9 @@ class GenUtils:
         :param package_name: 包名
         :return: 模块名
         """
-        return package_name.rsplit('.', maxsplit=1)[-1]
+        if '.' in package_name:
+            return package_name.rsplit('.', maxsplit=1)[-1]
+        return package_name.removeprefix('module_') or package_name
 
     @classmethod
     def get_business_name(cls, table_name: str) -> str:
@@ -249,10 +330,8 @@ class GenUtils:
         :param column_type: 字段类型
         :return: 字段长度
         """
-        if '(' in column_type:
-            length = len(column_type.split('(')[1].split(')', maxsplit=1)[0])
-            return length
-        return 0
+        width = re.search(r'\(\s*(\d+)\s*\)', column_type)
+        return int(width[1]) if width else 0
 
     @classmethod
     def split_column_type(cls, column_type: str) -> list[str]:

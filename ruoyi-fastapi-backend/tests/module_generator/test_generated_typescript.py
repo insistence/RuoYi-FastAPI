@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -6,7 +7,7 @@ from tempfile import TemporaryDirectory
 import pytest
 from test_generated_time_contract import column, make_table, render_table
 
-from utils.gen_i18n_util import GenI18nUtil
+from utils.gen_util import GenProjectLayout
 from utils.template_util import TemplateUtils
 
 
@@ -15,7 +16,9 @@ from utils.template_util import TemplateUtils
 )
 def test_generated_typescript_matches_host(framework: str, web_type: str) -> None:
     """用宿主的严格类型配置编译生成的 CRUD、树表和主子表。"""
-    host = GenI18nUtil.PROJECT_ROOT / 'ruoyi-fastapi-frontend' / framework / 'web'
+    layout = GenProjectLayout.discover(web_type)
+    web_root = Path(layout.frontend_src_path(framework)).parent
+    host = layout.frontend_root / framework / 'web'
     cache = host / '.cache'
     cache.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=cache) as temporary:
@@ -24,6 +27,7 @@ def test_generated_typescript_matches_host(framework: str, web_type: str) -> Non
             db_type = 'postgresql' if category == 'tree' else 'mysql'
             table = make_table(db_type, category, web_type)
             table.module_name = f'test_{category}'
+            table.function_name = '业务记录\n多行说明'
             assert table.columns
             flags = column('flags', 'varchar(64)', 'str')
             flags.html_type = 'checkbox'
@@ -44,11 +48,17 @@ def test_generated_typescript_matches_host(framework: str, web_type: str) -> Non
                 table.sub_table.columns.extend([flags.model_copy(), column('tags', 'json', 'list')])
             for template, content in render_table(table, db_type).items():
                 filename = TemplateUtils.get_file_name(template, table)
-                if filename.startswith('frontend/src/'):
-                    target = project / Path(filename).relative_to('frontend')
+                if Path(filename).is_relative_to(web_root / 'src'):
+                    target = project / Path(filename).relative_to(web_root)
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_text(content, encoding='utf-8')
 
+            assert (project / 'src/api' / f'test_{category}' / 'item.ts').is_file()
+            types = (project / 'src/types/api' / f'test_{category}' / 'item.types.ts').read_text(encoding='utf-8')
+            assert 'occurredAt?: IsoTimestamp | null' in types
+            assert 'birthday?: string | null' in types
+
+        shutil.copyfile(host / 'src/types/api/contracts.ts', project / 'src/types/api/contracts.ts')
         paths = json.loads((host / 'tsconfig.json').read_text(encoding='utf-8'))['compilerOptions']['paths']
         aliases = {name: [(host / path).as_posix() for path in values] for name, values in paths.items()}
         aliases['@/*'].insert(0, './src/*')
@@ -72,9 +82,11 @@ def test_generated_typescript_matches_host(framework: str, web_type: str) -> Non
 
 
 def test_generated_json_filters_and_payload_use_the_expected_wire_formats() -> None:
-    """执行生成的 API 与表单代码，验证 JSON 筛选、输入校验和写入请求。"""
+    """执行生成的 API 与表单代码，验证字符串主键、JSON 筛选、输入校验和写入请求。"""
     table = make_table('mysql', 'crud', 'react-antd')
-    assert table.columns
+    assert table.columns and table.pk_column
+    table.pk_column.python_type = table.columns[0].python_type = 'str'
+    table.pk_column.column_type = table.columns[0].column_type = 'varchar(64)'
     table.columns.extend([column('extras', 'json', 'dict'), column('tags', 'json', 'list')])
     rendered = render_table(table, 'mysql')
     sources = {name: rendered[f'typescript/{name}.ts.jinja2'] for name in ('api', 'fields')}
@@ -96,6 +108,8 @@ async function load(name) {
 }
 const api = await load('api');
 const fields = await load('fields');
+assert.equal(api.getItem('A#3').url, '/test/item/A%233');
+assert.equal(api.delItem(['A#3', 'B?1']).url, '/test/item/A%233,B%3F1');
 const values = {extras: {key: ['a&b', 0]}, tags: [false, {id: 4}, 'a,b']};
 const formatted = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, fields.formatJsonField(value)]));
 assert.deepEqual(fields.parseItemFormJson(formatted, assert.fail), values);

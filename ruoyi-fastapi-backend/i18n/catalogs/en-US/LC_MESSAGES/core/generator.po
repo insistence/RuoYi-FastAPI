@@ -57,6 +57,15 @@ msgstr ""
 msgid "generator.outputMustBeBundleRoot"
 msgstr "Choose a separate output directory instead of an application source directory."
 
+msgid "generator.ambiguousFrontendRoot"
+msgstr "Multiple frontend projects match. Set RUOYI_FRONTEND_ROOT to select the target directory."
+
+msgid "generator.projectDirectoryRequired"
+msgstr "Each project root must have a directory name."
+
+msgid "generator.outputPathConflict"
+msgstr "Tables %(first)s and %(second)s would generate the same file: %(path)s"
+
 msgid "generator.postgresTimestampAmbiguous"
 msgstr ""
 "A PostgreSQL timestamp without a time zone is ambiguous. Convert instant columns to TIMESTAMP(3) WITH TIME ZONE and "

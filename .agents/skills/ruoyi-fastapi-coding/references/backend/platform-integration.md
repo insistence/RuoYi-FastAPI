@@ -44,4 +44,12 @@
 
 ## CLI 子命令
 
+按项目默认方式安装依赖后，`ruoyi` 使用当前 Python 环境中安装的 CLI 副本。修改 `cli/` 源码或 `pyproject.toml` 中的命令入口后，激活项目虚拟环境，在含 `pyproject.toml` 的后端工程根目录重新安装 CLI，即使版本号未变也要执行。
+
+```sh
+python -m pip install --force-reinstall --no-deps .
+```
+
+用 `ruoyi` 验证改动。例如新增 `gen` 子命令后，运行 `ruoyi gen --help` 确认命令已列出，再运行该子命令验证行为。
+
 扩展 `ruoyi` 子命令时，从相邻 `cli/groups/<group>/` 查看参数、环境、只读或写操作保护，执行逻辑放在 `cli/runtime/<group>/`。保留调用方依赖的退出码和 `--output=json` 输出，失败路径也应可解析。用命令契约测试检查实际入口。[job 命令控制器](../../../../../ruoyi-fastapi-backend/cli/groups/job/controller.py) · [CLI 契约测试](../../../../../ruoyi-fastapi-backend/tests/cli/root)

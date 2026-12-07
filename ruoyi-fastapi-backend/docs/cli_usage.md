@@ -30,7 +30,7 @@ ruoyi <group> <command> [options]
 
 ### 2.1 执行目录
 
-`ruoyi` 命令必须在后端项目根目录执行，也就是 `ruoyi-fastapi-backend` 目录。
+`ruoyi` 命令在包含 `app.py`、`config/env.py` 和 `cli/` 的后端工程根目录执行。下面以本仓库的目录名为例。
 
 ```bash
 cd ruoyi-fastapi-backend
@@ -81,6 +81,8 @@ python -m pip install -r requirements-pg.txt
 ```bash
 ruoyi --help
 ```
+
+修改 CLI 源码后，可在后端目录运行 `python -m cli.main gen --help` 验证当前检出的代码。下文命令中的 `ruoyi` 均可替换为 `python -m cli.main`。
 
 `textual` 已包含在现有依赖文件中，因此安装 `requirements.txt` 或 `requirements-pg.txt` 后即可直接使用 TUI。
 
@@ -504,27 +506,45 @@ ruoyi crypto rotate --env=dev --output=json --next-kid=v2 --key-size=2048 --yes
 用于代码生成业务表查询、导入、建表、预览和导出。前端产物按目标 Web 工程组织，接口写入 `src/api/<模块>`，类型写入 `src/types/api/<模块>`。Vue 2 和 Vue 3 生成 TypeScript 单文件组件，React 生成 TSX 页面。将新产物合并到已有项目时，先将旧 `.js` API 和 `.jsx` 页面中的业务改动迁入对应的 `.ts`、`.tsx` 文件，再移除同路径的旧文件，以免宿主加载旧实现。
 
 ```bash
-ruoyi gen list --env=dev --output=json
-ruoyi gen db-list --env=dev --output=json
-ruoyi gen detail 1 --env=dev --output=json
-ruoyi gen import-table sys_user sys_role --env=dev --yes
-ruoyi gen import-table sys_user sys_role --env=dev --dry-run
-ruoyi gen create-table --env=dev --sql="create table demo_test (id bigint primary key)" --yes
-ruoyi gen create-table --env=dev --sql-file=./sql/demo.sql --dry-run
-ruoyi gen preview 1 --env=dev
-ruoyi gen preview 1 --env=dev --output=json
-ruoyi gen export sys_user --env=dev --yes
-ruoyi gen export sys_user sys_role --env=dev --mode=zip --output-file=./build/gen.zip --yes
-ruoyi gen export sys_user --env=dev --mode=local --dry-run
-ruoyi gen sync-db sys_user --env=dev --yes
+ruoyi gen sources --env=dev --output=json
+ruoyi gen db-list --env=dev --data-source=reporting --table-name=demo_item
+ruoyi gen import-table demo_item --env=dev --data-source=reporting --dry-run
+ruoyi gen import-table demo_item --env=dev --data-source=reporting --yes
+ruoyi gen list --env=dev --data-source=reporting --table-name=demo_item --output=json
 ```
 
-说明：
+`sources` 列出已配置的数据源名、方言和默认标记。将示例中的 `reporting` 和 `demo_item` 替换为实际值。省略 `--data-source` 时，`list` 列出各数据源的生成配置，`db-list`、`import-table`、`create-table`、`sync-db` 和 `export` 使用默认数据源。`import-table --dry-run` 会读取物理表元数据。已导入的表可从 `list` 继续。
 
-- `import-table` 与 `create-table` 支持 `--dry-run`
-- `create-table` 必须且只能传入 `--sql` 或 `--sql-file` 其中一种
-- `gen preview --output=text` 会按模板分块展示预览代码内容
-- `export --mode=local` 会复用现有生成逻辑，并遵守 `GenConfig.allow_overwrite`
+从列表取得 `tableId`，替换下面的 `1`。详情与预览按 ID 定位。单表 CRUD 可以直接预览，未选前端模板时沿用 Vue 2。需要 Vue 3、React、树字段、主子表关联或自定义权限前缀时，在后台「代码生成」编辑配置并保存。预览按模板名展示源码，ZIP 内使用最终工程路径。
+
+```bash
+ruoyi gen detail 1 --env=dev --output=json
+ruoyi gen preview 1 --env=dev
+ruoyi gen export demo_item --env=dev --data-source=reporting --output-file=./build/demo_item.zip --yes
+```
+
+ZIP 和本地生成使用相同的相对路径。后端文件放在运行源码所在工程的目录名下。前端按后端的同级目录中的 `<框架>/web/package.json` 识别聚合目录，优先匹配所选模板对应的 `vue2`、`vue3` 或 `react`。例如两个工程分别名为 `server`、`console`，选择 Vue 3 后将得到以下文件。
+
+| `demo_item` 的产物 | 此例的路径 |
+| --- | --- |
+| 新导入配置的控制器 | `server/module_system/controller/item_controller.py` |
+| 前端页面 | `console/vue3/web/src/views/system/item/index.vue` |
+| 翻译说明与待译清单 | `server/docs/code-generation/vue3/` |
+
+有多个前端候选目录时，用 `RUOYI_FRONTEND_ROOT` 指定目标聚合目录或框架的 Web 工程路径。需要显式指定后端工程时设置 `RUOYI_BACKEND_ROOT`。只部署后端且缺少前端工程时，生成器仍会输出 `frontend/<框架>/web/src/`。例如官方后端镜像的工作目录为 `/app`，默认后端文件位于包中的 `app/`。
+
+将 ZIP 解压到独立目录，按包内路径与目标工程比对并合入文件。在平台库执行审核后的菜单 SQL，再到后端目录运行 `ruoyi app routes --env=dev --path-prefix=/system/item` 核对接口。已有配置沿用保存的包名，使用宿主自动注册时应将控制器放在顶层包的 `controller/` 下。旧归档中的 `backend/`、`frontend/src/` 和 `i18n/` 分别手工合入后端工程、所选 Web 工程的 `src/` 和该框架的翻译说明目录。
+
+批量导出时可以传入同一数据源的多个表名。如果两个表生成了同路径的源码或菜单 SQL，命令会报告冲突表名和路径。根据提示调整业务名或包名，确认预览后重新导出。
+
+| 其他操作 | 命令与行为 |
+| --- | --- |
+| 从 DDL 建表并导入 | `ruoyi gen create-table --data-source=reporting --sql-file=./sql/demo.sql --dry-run` 按目标方言解析 DDL。执行时将 `--dry-run` 换成 `--yes`。`--sql` 与 `--sql-file` 二选一。 |
+| 物理表结构变更 | `ruoyi gen sync-db demo_item --data-source=reporting --yes` 刷新列配置，随后用 `detail` 与 `preview` 复核字段和表单。 |
+| 预演导出 | `ruoyi gen export demo_item --data-source=reporting --dry-run` 查看导出计划。用 `preview` 验证模板可渲染。 |
+| 导出到本地目录 | `export --mode=local` 需要 `GenConfig.allow_overwrite`。将每张表的 `genPath` 指向独立生成目录，空值或 `/` 使用 `GenConfig.GEN_PATH`。生成后按与 ZIP 相同的仓库相对路径合并。 |
+
+在已有本地生成目录中重新生成时，优先合并新路径中的词库。首次迁移可复用旧后端 PO。旧版生成说明记录的框架与本次一致时，生成器也会复用旧前端 JSON。旧文件保留，缺少旧版说明时，可将校对过的前端词库手工放入新框架路径，再次生成。
 
 ### 5.9 `dev`
 
@@ -986,7 +1006,7 @@ ruoyi ops health --env=dev --output=json
 
 请依次确认：
 
-- 当前目录是否为 `ruoyi-fastapi-backend`
+- 当前目录是否为包含 `app.py`、`config/env.py` 和 `cli/` 的后端工程根目录
 - 当前 Python 环境是否执行过 `python -m pip install -r requirements.txt` 或 `python -m pip install -r requirements-pg.txt`
 - 当前终端是否真的使用了安装依赖的那个 Python 环境
 

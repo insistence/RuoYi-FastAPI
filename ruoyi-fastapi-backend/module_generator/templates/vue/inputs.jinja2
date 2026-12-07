@@ -1,16 +1,88 @@
-{% macro input(column, model, vue3) -%}
+{% macro dict_value(column) -%}
+{{ "dict.value === 'true' || dict.value === '1'" if column.python_type == 'bool' else 'Number(dict.value)' if column.python_type in ['int', 'float'] else 'dict.value' }}
+{%- endmacro %}
+
+{% macro input(column, model, vue3, query=false) -%}
+{% set t = 't' if vue3 else '$t' %}
 {% set value = 'model-value' if vue3 else 'value' %}
 {% set update = 'update:model-value' if vue3 else 'input' %}
 {% if column.python_type == 'bool' %}
-<el-select v-model="{{ model }}" clearable>
-  <el-option :label="{{ 't' if vue3 else '$t' }}('{{ i18nText("fieldValues.true", "是", "Yes") }}')" :value="true" />
-  <el-option :label="{{ 't' if vue3 else '$t' }}('{{ i18nText("fieldValues.false", "否", "No") }}')" :value="false" />
+<el-select
+  v-model="{{ model }}"
+  :placeholder="{{ t }}('{{ i18nFieldKey(column, "select") }}')"
+  clearable
+>
+  <el-option :label="{{ t }}('{{ i18nText("fieldValues.true", "是", "Yes") }}')" :value="true" />
+  <el-option :label="{{ t }}('{{ i18nText("fieldValues.false", "否", "No") }}')" :value="false" />
 </el-select>
-{% elif column.python_type in ['int', 'float'] %}
-<el-input-number :{{ value }}="typeof {{ model }} === 'number' ? {{ model }} : undefined" @{{ update }}="{{ model }} = $event ?? undefined" controls-position="right" />
-{% elif column.python_type.startswith(('dict', 'list')) %}
-<el-input :{{ value }}="formatJsonField({{ model }})" @{{ update }}="{{ model }} = $event" {{ caller() | trim }} />
 {% else %}
-<el-input v-model="{{ model }}" {{ caller() | trim }} />
+{% set large_id = column.column_type and column.column_type.lower().startswith(('bigint', 'int8')) and (column.pk or (table.tree and column.python_field in [treeCode, treeParentCode])) %}
+{% set numeric = column.python_type in ['int', 'float'] and not large_id %}
+<{{ 'el-input-number' if numeric else 'el-input' }}
+  {% if numeric %}
+  :{{ value }}="typeof {{ model }} === 'number' ? {{ model }} : undefined"
+  @{{ update }}="{{ model }} = $event ?? undefined"
+  controls-position="right"
+  {% elif column.python_type.startswith(('dict', 'list')) %}
+  :{{ value }}="formatJsonField({{ model }})"
+  @{{ update }}="{{ model }} = $event"
+  {% else %}
+  v-model="{{ model }}"
+  {% endif %}
+  {% if large_id %}
+  inputmode="numeric"
+  {% endif %}
+  {% if column.html_type == 'textarea' and not query %}
+  type="textarea"
+  {% endif %}
+  :placeholder="{{ t }}('{{ i18nFieldKey(column, "input") }}')"
+  {% if query %}
+  {% if not numeric %}
+  clearable
+  {% endif %}
+  @keyup.enter{{ '' if vue3 else '.native' }}="handleQuery"
+  {% endif %}
+/>
+{% endif %}
+{%- endmacro %}
+
+{% macro picker(column, model, vue3, range=false) -%}
+{% set t = 't' if vue3 else '$t' %}
+{% if column.time_kind == 'instant' and not range %}
+<business-date-time-picker
+  {% if vue3 %}
+  v-model="{{ model }}"
+  {% else %}
+  :value="{{ model }} ?? undefined"
+  @input="{{ model }} = $event"
+  {% endif %}
+  :timezone="getTimeFieldsTimezone({{ model.rsplit('.', 1)[0] }})"
+  :label="{{ t }}('{{ i18nFieldKey(column) }}')"
+/>
+{% elif column.time_kind == 'time' %}
+<el-time-picker
+  v-model="{{ model }}"
+  {% if range %}
+  is-range
+  {% endif %}
+  value-format="HH:mm:ss.SSS"
+  format="HH:mm:ss"
+  :placeholder="{{ t }}('{{ i18nFieldKey(column, "select") }}')"
+  clearable
+/>
+{% else %}
+<el-date-picker
+  v-model="{{ model }}"
+  type="{{ 'daterange' if range else 'date' }}"
+  value-format="{{ 'YYYY-MM-DD' if vue3 else 'yyyy-MM-dd' }}"
+  {% if range %}
+  range-separator="-"
+  :start-placeholder="{{ t }}('{{ 'system' if vue3 else 'common' }}:startDate')"
+  :end-placeholder="{{ t }}('{{ 'system' if vue3 else 'common' }}:endDate')"
+  {% else %}
+  :placeholder="{{ t }}('{{ i18nFieldKey(column, "select") }}')"
+  {% endif %}
+  clearable
+/>
 {% endif %}
 {%- endmacro %}
