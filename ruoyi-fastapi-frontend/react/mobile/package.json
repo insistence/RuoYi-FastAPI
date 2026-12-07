@@ -1,6 +1,6 @@
 {
   "name": "ruoyi-fastapi-react-mobile",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "RuoYi-FastAPI React 移动端",
   "private": true,
   "packageManager": "pnpm@11.28.6",

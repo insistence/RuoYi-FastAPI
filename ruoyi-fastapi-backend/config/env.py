@@ -24,7 +24,7 @@ class AppSettings(BaseSettings):
     app_root_path: str = Field(default='/dev-api', description='部署在反向代理后的应用路径前缀')
     app_host: str = Field(default='0.0.0.0', description='应用监听地址')
     app_port: int = Field(default=9099, description='应用监听端口')
-    app_version: str = Field(default='2.0.0', description='应用版本号')
+    app_version: str = Field(default='2.1.0', description='应用版本号')
     app_release_id: str = Field(default='', description='当前部署的发布标识')
     app_reload: bool = Field(default=True, description='是否在源码变更后自动重启')
     app_workers: int = Field(default=1, description='应用工作进程数')

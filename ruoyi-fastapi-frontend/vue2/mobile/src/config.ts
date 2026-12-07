@@ -6,7 +6,7 @@ export default {
     // 应用名称
     name: 'RuoYi-FastAPI移动端',
     // 应用版本
-    version: '2.0.0',
+    version: '2.1.0',
     // 应用logo
     logo: '/static/logo.png',
     // 官方网站

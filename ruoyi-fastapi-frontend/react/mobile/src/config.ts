@@ -3,7 +3,7 @@ const config = {
   baseUrl: process.env.TARO_APP_BASE_API,
   appInfo: {
     name: 'RuoYi-FastAPI移动端',
-    version: '2.0.0',
+    version: '2.1.0',
     logo,
     site_url: 'https://vfadmin.insistence.tech',
     agreements: [

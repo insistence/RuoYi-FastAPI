@@ -17,7 +17,7 @@
         <img alt="CI" src="https://github.com/insistence/RuoYi-FastAPI/actions/workflows/ci.yml/badge.svg?branch=master">
     </a>
     <a href="https://gitee.com/insistence2022/RuoYi-FastAPI">
-        <img alt="project version" src="https://img.shields.io/badge/version-2.0.0-brightgreen.svg">
+        <img alt="project version" src="https://img.shields.io/badge/version-2.1.0-brightgreen.svg">
     </a>
     <a href="https://github.com/astral-sh/ruff">
         <img alt="Ruff" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json">
