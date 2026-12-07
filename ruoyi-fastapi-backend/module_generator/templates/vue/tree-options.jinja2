@@ -1,0 +1,24 @@
+type TreeOption = Pick<{{ BusinessName }}Row, '{{ treeCode }}' | '{{ treeName }}'> & { children?: TreeOption[] }
+
+const rootId = {{ treeRootId | python_literal }}
+
+async function getParentOptions(excludeCode?: TreeOption['{{ treeCode }}']): Promise<TreeOption[]> {
+  const response = await list{{ BusinessName }}()
+  const nodes = handleTree(response.data, '{{ treeCode }}', '{{ treeParentCode }}')
+
+  function excludeBranch(nodes: TreeOption[]): TreeOption[] {
+    return nodes.filter((node) => {
+      if (String(node.{{ treeCode }}) === String(excludeCode)) return false
+      if (node.children) node.children = excludeBranch(node.children)
+      return true
+    })
+  }
+
+  return [{
+    {{ treeCode }}: rootId,
+    get {{ treeName }}() {
+      return t('{{ i18nText("tree.root", "顶级节点", "Root node") }}')
+    },
+    children: excludeCode == null ? nodes : excludeBranch(nodes),
+  }]
+}

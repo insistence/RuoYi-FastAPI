@@ -1,23 +1,29 @@
 {% set query_model = BusinessName ~ ('HttpQueryModel' if hasJsonQueryFields else 'PageQueryModel') %}
 {% set pk_field = pkColumn.python_field | camel_to_snake %}
-{% set pkParentheseIndex = pkColumn.column_comment.find("（") %}
-{% set pk_field_comment = pkColumn.column_comment[:pkParentheseIndex] if pkParentheseIndex != -1 else pkColumn.column_comment %}
+{% set pk_field_comment = pkColumn.column_comment.split('（', 1)[0] %}
+{% set audit_fields = columns | map(attribute='column_name') | list %}
+{% set add_actor = 'create_by' in audit_fields or 'update_by' in audit_fields %}
+{% set edit_actor = 'update_by' in audit_fields %}
 from typing import Annotated
 
 from fastapi import Form, Path, Query, Request, Response
 from fastapi.responses import StreamingResponse
+{% if requiredColumns or subRequiredColumns %}
 from pydantic_validation_decorator import ValidateFields
+{% endif %}
 from sqlalchemy.ext.asyncio import AsyncSession
 
 {% set project_imports %}
 from common.annotation.log_annotation import Log
 from common.aspect.db_session import DBSessionDependency
 from common.aspect.interface_auth import UserInterfaceAuthDependency
-from common.aspect.pre_auth import CurrentUserDependency, PreAuthDependency
+from common.aspect.pre_auth import {{ 'CurrentUserDependency, ' if add_actor else '' }}PreAuthDependency
 from common.enums import BusinessType
 from common.router import APIRouterPro
 from common.vo import DataResponseModel, {% if not table.tree %}PageResponseModel, {% endif %}ResponseBaseModel
+{% if add_actor %}
 from module_admin.entity.vo.user_vo import CurrentUserModel
+{% endif %}
 from {{ packageName }}.entity.vo.{{ businessName }}_vo import {{ ['Delete' ~ BusinessName ~ 'Model', BusinessName ~ 'Key', BusinessName ~ 'Model', query_model] | sort | join(', ') }}
 from {{ packageName }}.service.{{ businessName }}_service import {{ BusinessName }}Service
 from utils.common_util import bytes2file_response
@@ -27,14 +33,14 @@ from utils.response_util import ResponseUtil
 {{ project_imports.strip().splitlines() | sort | join("\n") }}
 
 {{ businessName }}_controller = APIRouterPro(
-    prefix='/{{ moduleName }}/{{ businessName }}', order_num=50, tags=['{{ functionName }}'], dependencies=[PreAuthDependency()]
+    prefix='/{{ moduleName }}/{{ businessName }}', order_num=50, tags=[{{ functionName | python_literal }}], dependencies=[PreAuthDependency()]
 )
 
 
 @{{ businessName }}_controller.get(
     '/list',
-    summary='获取{{ functionName }}{% if not table.tree %}分页{% endif %}列表接口',
-    description='用于获取{{ functionName }}{% if not table.tree %}分页{% endif %}列表',
+    summary={{ ('获取' ~ functionName ~ ('' if table.tree else '分页') ~ '列表接口') | python_literal }},
+    description={{ ('用于获取' ~ functionName ~ ('' if table.tree else '分页') ~ '列表') | python_literal }},
     response_model={% if table.tree %}DataResponseModel[list[{{ BusinessName }}Model]]{% else %}PageResponseModel[{{ BusinessName }}Model]{% endif %},
     dependencies=[UserInterfaceAuthDependency('{{ permissionPrefix }}:list')],
 )
@@ -59,18 +65,22 @@ async def get_{{ moduleName }}_{{ businessName }}_list(
 
 @{{ businessName }}_controller.post(
     '',
-    summary='新增{{ functionName }}接口',
-    description='用于新增{{ functionName }}',
+    summary={{ ('新增' ~ functionName ~ '接口') | python_literal }},
+    description={{ ('用于新增' ~ functionName) | python_literal }},
     response_model=ResponseBaseModel,
     dependencies=[UserInterfaceAuthDependency('{{ permissionPrefix }}:add')],
 )
+{% if requiredColumns or subRequiredColumns %}
 @ValidateFields(validate_model='add_{{ businessName }}')
-@Log(title='{{ functionName }}', business_type=BusinessType.INSERT)
+{% endif %}
+@Log(title={{ functionName | python_literal }}, business_type=BusinessType.INSERT)
 async def add_{{ moduleName }}_{{ businessName }}(
     request: Request,
     add_{{ businessName }}: {{ BusinessName }}Model,
     query_db: Annotated[AsyncSession, {{ dbSessionDependency }}],
+    {% if add_actor %}
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
+    {% endif %}
 ) -> Response:
     {% for column in columns %}
     {% if column.column_name == "create_by" %}
@@ -87,18 +97,22 @@ async def add_{{ moduleName }}_{{ businessName }}(
 
 @{{ businessName }}_controller.put(
     '',
-    summary='编辑{{ functionName }}接口',
-    description='用于编辑{{ functionName }}',
+    summary={{ ('编辑' ~ functionName ~ '接口') | python_literal }},
+    description={{ ('用于编辑' ~ functionName) | python_literal }},
     response_model=ResponseBaseModel,
     dependencies=[UserInterfaceAuthDependency('{{ permissionPrefix }}:edit')],
 )
+{% if requiredColumns or subRequiredColumns %}
 @ValidateFields(validate_model='edit_{{ businessName }}')
-@Log(title='{{ functionName }}', business_type=BusinessType.UPDATE)
+{% endif %}
+@Log(title={{ functionName | python_literal }}, business_type=BusinessType.UPDATE)
 async def edit_{{ moduleName }}_{{ businessName }}(
     request: Request,
     edit_{{ businessName }}: {{ BusinessName }}Model,
     query_db: Annotated[AsyncSession, {{ dbSessionDependency }}],
+    {% if edit_actor %}
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
+    {% endif %}
 ) -> Response:
     {% for column in columns %}
     {% if column.column_name == "update_by" %}
@@ -113,15 +127,15 @@ async def edit_{{ moduleName }}_{{ businessName }}(
 
 @{{ businessName }}_controller.delete(
     '/{% raw %}{{% endraw %}{{ pk_field }}s{% raw %}}{% endraw %}',
-    summary='删除{{ functionName }}接口',
-    description='用于删除{{ functionName }}',
+    summary={{ ('删除' ~ functionName ~ '接口') | python_literal }},
+    description={{ ('用于删除' ~ functionName) | python_literal }},
     response_model=ResponseBaseModel,
     dependencies=[UserInterfaceAuthDependency('{{ permissionPrefix }}:remove')],
 )
-@Log(title='{{ functionName }}', business_type=BusinessType.DELETE)
+@Log(title={{ functionName | python_literal }}, business_type=BusinessType.DELETE)
 async def delete_{{ moduleName }}_{{ businessName }}(
     request: Request,
-    {{ pk_field }}s: Annotated[str, Path(description='需要删除的{{ pk_field_comment }}')],
+    {{ pk_field }}s: Annotated[str, Path(description={{ ('需要删除的' ~ pk_field_comment) | python_literal }})],
     query_db: Annotated[AsyncSession, {{ dbSessionDependency }}],
 ) -> Response:
     delete_{{ businessName }} = Delete{{ BusinessName }}Model({{ pk_field }}s={{ pk_field }}s)
@@ -133,14 +147,14 @@ async def delete_{{ moduleName }}_{{ businessName }}(
 
 @{{ businessName }}_controller.get(
     '/{% raw %}{{% endraw %}{{ pk_field }}{% raw %}}{% endraw %}',
-    summary='获取{{ functionName }}详情接口',
-    description='用于获取指定{{ functionName }}的详细信息',
+    summary={{ ('获取' ~ functionName ~ '详情接口') | python_literal }},
+    description={{ ('用于获取指定' ~ functionName ~ '的详细信息') | python_literal }},
     response_model=DataResponseModel[{{ BusinessName }}Model],
     dependencies=[UserInterfaceAuthDependency('{{ permissionPrefix }}:query')]
 )
 async def query_detail_{{ moduleName }}_{{ businessName }}(
     request: Request,
-    {{ pk_field }}: Annotated[{{ BusinessName }}Key, Path(description='{{ pk_field_comment }}')],
+    {{ pk_field }}: Annotated[{{ BusinessName }}Key, Path(description={{ pk_field_comment | python_literal }})],
     query_db: Annotated[AsyncSession, {{ dbSessionDependency }}],
 ) -> Response:
     {{ businessName }}_detail_result = await {{ BusinessName }}Service.{{ businessName }}_detail_services(query_db, {{ pk_field }})
@@ -151,12 +165,12 @@ async def query_detail_{{ moduleName }}_{{ businessName }}(
 
 @{{ businessName }}_controller.post(
     '/export',
-    summary='导出{{ functionName }}列表接口',
-    description='用于导出当前符合查询条件的{{ functionName }}列表数据',
+    summary={{ ('导出' ~ functionName ~ '列表接口') | python_literal }},
+    description={{ ('用于导出当前符合查询条件的' ~ functionName ~ '列表数据') | python_literal }},
     response_class=StreamingResponse,
     responses={
         200: {
-            'description': '流式返回{{ functionName }}列表excel文件',
+            'description': {{ ('流式返回' ~ functionName ~ '列表excel文件') | python_literal }},
             'content': {
                 'application/octet-stream': {},
             },
@@ -164,7 +178,7 @@ async def query_detail_{{ moduleName }}_{{ businessName }}(
     },
     dependencies=[UserInterfaceAuthDependency('{{ permissionPrefix }}:export')],
 )
-@Log(title='{{ functionName }}', business_type=BusinessType.EXPORT)
+@Log(title={{ functionName | python_literal }}, business_type=BusinessType.EXPORT)
 async def export_{{ moduleName }}_{{ businessName }}_list(
     request: Request,
     {{ businessName }}_page_query: Annotated[{{ query_model }}, Form()],

@@ -1,5 +1,6 @@
 {% macro scalar(c) -%}
 {%- if c.pk or (table.tree and c.python_field in [treeCode, treeParentCode]) -%}EntityId
+{%- elif c.time_kind == 'instant' -%}IsoTimestamp
 {%- elif c.python_type in ['int', 'float'] -%}number
 {%- elif c.python_type in ['Decimal', 'timedelta'] -%}string | number
 {%- elif c.python_type == 'bool' -%}boolean
@@ -57,7 +58,8 @@ export type {{ name }}Form = {% if overrides %}Omit<{{ name }}Write, '{{ overrid
 {% else %}{{ name }}Write
 {% endif %}
 {% endmacro %}
-import type { EntityId, PageQuery } from '@/types/api/contracts'
+{% set all_fields = (columns or []) + ((subTable.columns or []) if table.sub else []) %}
+import type { EntityId, {% if all_fields | selectattr('time_kind', 'equalto', 'instant') | list %}IsoTimestamp, {% endif %}PageQuery } from '../contracts'
 
 export type {{ BusinessName }}Id = EntityId
 

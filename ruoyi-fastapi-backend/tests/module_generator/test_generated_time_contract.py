@@ -265,8 +265,9 @@ def test_generated_frontend_contains_business_files_and_reuses_project_time_modu
         f'{web_src}/views/test/item/view.vue',
     }
     page = files[f'{web_src}/views/test/item/index.vue']
-    assert 'from "@/components/BusinessDateTimePicker/index.vue"' in page
-    assert 'serializeTimeFieldsForSubmit } from "@/utils/time"' in page
+    assert "from '@/components/BusinessDateTimePicker/index.vue'" in page
+    assert "from '@/utils/time'" in page
+    assert 'serializeTimeFieldsForSubmit' in page
     assert 'initializeBusinessTimezone' not in page
     assert '@/api/login' not in page
 
@@ -478,6 +479,10 @@ def test_mysql_time_requires_explicit_time_of_day_control() -> None:
     [
         ('not-valid', 'generator.invalidFieldAlias'),
         ('class', 'generator.invalidFieldAlias'),
+        ('modelDump', 'generator.invalidFieldAlias'),
+        ('modelDumpJson', 'generator.invalidFieldAlias'),
+        ('modelValidateStrings', 'generator.invalidFieldAlias'),
+        ('modelConfig', 'generator.invalidFieldAlias'),
         ('itemId', 'generator.duplicateFieldAlias'),
     ],
 )

@@ -1,11 +1,13 @@
+import { t } from '@/i18n{{ '' if table.tpl_web_type == 'react-antd' else '/adapter' }}'
 import type { {{ BusinessName }}Form, {{ BusinessName }}QueryForm{% if table.sub %}, {{ subClassName }}Form{% endif %} } from '@/types/api/{{ moduleName }}/{{ businessName }}.types'
-import { t } from '@/i18n'
 
 export function formatJsonField(value: unknown): string | undefined {
   return value == null ? undefined : typeof value === 'string' ? value : JSON.stringify(value)
 }
 
-export function parseJsonArray(input: string | unknown[] | null | undefined): unknown[] | null | undefined {
+export function parseJsonArray(
+  input: string | unknown[] | null | undefined
+): unknown[] | null | undefined {
   if (typeof input !== 'string') return input
   if (!input.trim()) return null
   const parsed: unknown = JSON.parse(input)
@@ -13,11 +15,13 @@ export function parseJsonArray(input: string | unknown[] | null | undefined): un
   return parsed
 }
 
-export function parseJsonObject(input: string | Record<string, unknown> | null | undefined): Record<string, unknown> | null | undefined {
+export function parseJsonObject(input: string | Record<string, unknown> | null | undefined) {
   if (typeof input !== 'string') return input
   if (!input.trim()) return null
   const parsed: unknown = JSON.parse(input)
-  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) throw new TypeError('Expected a JSON object')
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new TypeError('Expected a JSON object')
+  }
   return parsed as Record<string, unknown>
 }
 

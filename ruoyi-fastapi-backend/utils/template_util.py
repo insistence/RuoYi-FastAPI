@@ -5,8 +5,11 @@ import re
 from typing import Any
 
 from jinja2 import Environment, FileSystemLoader
+from pydantic.alias_generators import to_camel
+from sqlglot.expressions import Literal
 
 from common.constant import GenConstant
+from common.vo import CamelModel
 from config.env import DataBaseConfig
 from exceptions.exception import ServiceWarning
 from module_generator.entity.vo.gen_vo import GenTableColumnModel, GenTableModel
@@ -47,7 +50,10 @@ class TemplateInitializer:
                     'snake_to_camel': CamelCaseUtil.snake_to_camel,
                     'get_sqlalchemy_type': TemplateUtils.get_sqlalchemy_type,
                     'model_field_label': TemplateUtils.model_field_label,
+                    'pydantic_alias': to_camel,
+                    'python_doc_text': TemplateUtils.python_doc_text,
                     'python_literal': repr,
+                    'sql_string': TemplateUtils.sql_string,
                 }
             )
             return env
@@ -65,6 +71,18 @@ class TemplateUtils:
 
     DEFAULT_PARENT_MENU_ID = '3'
     FORM_COL_SPAN_MAP = {2: '12', 3: '8'}
+
+    @staticmethod
+    def sql_string(value: str | int | dict[str, str], db_type: str) -> str:
+        """
+        按平台库方言输出菜单 SQL 中的字符串字面量。
+
+        :param value: 菜单文本、路由、配置值或多语言名称
+        :param db_type: 平台库使用的数据库类型
+        :return: 带引号且已转义的 SQL 字符串
+        """
+        text = json.dumps(value, ensure_ascii=False) if isinstance(value, dict) else str(value)
+        return Literal.string(text).sql(dialect='postgres' if db_type == 'postgresql' else 'mysql')
 
     @staticmethod
     def orm_field_name(field: str) -> str:
@@ -147,6 +165,14 @@ class TemplateUtils:
             'voImportList': cls.get_vo_import_list(gen_table),
             'permissionPrefix': cls.get_permission_prefix(module_name, business_name),
             'columns': gen_table.columns,
+            'requiredColumns': [column for column in gen_table.columns or [] if column.required],
+            'subRequiredColumns': [
+                column
+                for column in (gen_table.sub_table.columns or [])
+                if column.required and not column.increment and column.column_name != gen_table.sub_table_fk_name
+            ]
+            if gen_table.sub and gen_table.sub_table
+            else [],
             'instantFields': [
                 column.python_field
                 for column in gen_table.columns or []
@@ -202,6 +228,16 @@ class TemplateUtils:
         return context
 
     @staticmethod
+    def python_doc_text(text: str | None) -> str:
+        """
+        将元数据转义为可嵌入 Python 双引号文档字符串的文本。
+
+        :param text: 功能名或字段说明
+        :return: 保留 Unicode 的文档字符串正文
+        """
+        return json.dumps(text or '', ensure_ascii=False)[1:-1]
+
+    @staticmethod
     def model_field_label(comment: str) -> str:
         """
         保留列的原始说明，并为外语标签补充中文字段标识。
@@ -217,12 +253,17 @@ class TemplateUtils:
         校验生成模型和前端使用的业务字段名。
 
         :param table: 生成表配置
-        :raises ServiceWarning: 配置的字段名不是有效标识符或在表内重复
+        :raises ServiceWarning: 字段名无法用于生成模型，或在表内重复
         """
         fields: set[str] = set()
         for column in table.columns or []:
             name = column.python_field or ''
-            if not re.fullmatch(r'[a-z][A-Za-z0-9]*', name) or keyword.iskeyword(cls.orm_field_name(name)):
+            field = cls.orm_field_name(name)
+            # model_config 用于模型配置；保护前缀只有与真实成员重名时才会导致建类失败。
+            model_conflict = field == 'model_config' or (
+                field.startswith(('model_validate', 'model_dump')) and hasattr(CamelModel, field)
+            )
+            if not re.fullmatch(r'[a-z][A-Za-z0-9]*', name) or keyword.iskeyword(field) or model_conflict:
                 raise ServiceWarning(
                     message=f'{table.table_name}.{column.column_name}: 无效的字段名 {name!r}',
                     msg_key='generator.invalidFieldAlias',
@@ -308,10 +349,13 @@ class TemplateUtils:
         :param gen_table: 生成表的配置信息
         """
         params_obj = json.loads(gen_table.options or '{}')
-        fields = {column.column_name: column.python_field for column in gen_table.columns or []}
+        fields = {column.column_name: column for column in gen_table.columns or []}
         for key in (GenConstant.TREE_CODE, GenConstant.TREE_PARENT_CODE, GenConstant.TREE_NAME):
             column_name = params_obj.get(key) or ''
-            context[key] = fields.get(column_name) or cls.to_camel_case(column_name)
+            column = fields.get(column_name)
+            context[key] = column.python_field if column and column.python_field else cls.to_camel_case(column_name)
+        parent = fields.get(params_obj.get(GenConstant.TREE_PARENT_CODE))
+        context['treeRootId'] = '0' if parent and parent.python_type == 'str' else 0
         context['expandColumn'] = cls.get_expand_column(gen_table)
 
     @classmethod
@@ -548,7 +592,7 @@ class TemplateUtils:
         cls.add_dicts(dicts, columns)
         if gen_table.sub_table is not None:
             cls.add_dicts(dicts, gen_table.sub_table.columns or [])
-        return ', '.join(dicts)
+        return ', '.join(sorted(dicts))
 
     @classmethod
     def add_dicts(cls, dicts: set[str], columns: list[GenTableColumnModel]) -> None:
@@ -598,7 +642,7 @@ class TemplateUtils:
         :return: 上级菜单ID
         """
         parent_id = params_obj.get(GenConstant.PARENT_MENU_ID)
-        if isinstance(parent_id, (int, str)) and parent_id:
+        if isinstance(parent_id, (int, str)) and not isinstance(parent_id, bool) and parent_id != '':
             return parent_id
         return cls.DEFAULT_PARENT_MENU_ID
 

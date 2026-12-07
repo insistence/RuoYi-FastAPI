@@ -1,0 +1,63 @@
+{% from 'vue/inputs.jinja2' import dict_value, input, picker with context %}
+{% from 'vue/detail.jinja2' import value with context %}
+
+{% macro control(column, vue3) -%}
+{% set model = 'scope.row.' ~ column.python_field %}
+{% set t = 't' if vue3 else '$t' %}
+{% if column.time_kind %}
+{{ picker(column, model, vue3) | trim }}
+{% elif column.html_type in ['select', 'radio', 'checkbox'] %}
+<el-select
+  v-model="{{ model }}"
+  {% if column.html_type == 'checkbox' %}
+  multiple
+  {% endif %}
+  :placeholder="{{ t }}('{{ i18nFieldKey(column, "select") }}')"
+>
+  {% if column.dict_type %}
+  <el-option
+    v-for="dict in {{ '' if vue3 else 'dict.type.' }}{{ column.dict_type }}"
+    :key="dict.value"
+    :label="dict.label"
+    :value="{{ 'dict.value' if column.html_type == 'checkbox' else dict_value(column) }}"
+  />
+  {% else %}
+  <el-option :label="{{ t }}('{{ i18nText("dictionary.configure", "请选择字典生成", "Select a dictionary in generator settings" if vue3 else "Configure a dictionary") }}')" value="" />
+  {% endif %}
+</el-select>
+{% elif column.html_type in ['imageUpload', 'fileUpload', 'editor'] %}
+<{{ {'imageUpload': 'image-upload', 'fileUpload': 'file-upload', 'editor': 'editor'}[column.html_type] }} v-model="{{ model }}" />
+{% else %}
+{{ input(column, model, vue3) | trim }}
+{% endif %}
+{%- endmacro %}
+
+{% macro editor_columns(vue3) -%}
+{% set t = 't' if vue3 else '$t' %}
+{% for column in subTable.columns if column.python_field != subTableFkclassName %}
+{% set add = column.insert and not column.increment %}
+{% set edit = column.edit and not column.pk %}
+{% if column.list or add or edit %}
+<el-table-column
+  :label="{{ t }}('{{ i18nFieldKey(column) }}')"
+  prop="{{ column.python_field }}"
+  min-width="{{ 240 if column.time_kind or column.html_type in ['imageUpload', 'fileUpload', 'editor'] else 150 }}"
+>
+  <template #default="scope">
+    {% if add and edit %}
+    {{ control(column, vue3) | trim | indent(4) }}
+    {% elif add or edit %}
+    <template v-if="{{ '!existingRows.has(scope.row)' if add else 'existingRows.has(scope.row)' }}">
+      {{ control(column, vue3) | trim | indent(6) }}
+    </template>
+    <span v-else>
+      {{ value(column, 'scope.row.' ~ column.python_field, vue3) | trim | indent(6) }}
+    </span>
+    {% else %}
+    {{ value(column, 'scope.row.' ~ column.python_field, vue3) | trim | indent(4) }}
+    {% endif %}
+  </template>
+</el-table-column>
+{% endif %}
+{% endfor %}
+{%- endmacro %}

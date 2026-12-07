@@ -6,7 +6,7 @@
         {% endif %}
         {{ 'DbUtcDateTime()' if column.time_kind == 'instant' else column.column_type | get_sqlalchemy_type(dataSourceName) }},
         {% if foreign_key %}
-        ForeignKey('{{ tableName }}.{{ pkColumn.column_name }}'),
+        ForeignKey({{ (tableName ~ '.' ~ pkColumn.column_name) | python_literal }}),
         {% endif %}
         {% if column.column_name in ['create_time', 'update_time'] and column.time_kind == 'instant' %}
         default=TimezoneUtil.utc_now,
@@ -93,9 +93,9 @@ else:
 
 
 class {{ ClassName }}({% if main_time.create and main_time.update %}AuditTimeMixin, {% elif main_time.create %}CreateTimeMixin, {% elif main_time.update %}UpdateTimeMixin, {% endif %}{% if dataSourceName == defaultDataSourceName %}Base{% else %}DataSourceBase{% endif %}):
-    """{{ functionName }}表。"""
+    """{{ functionName | python_doc_text }}表。"""
 
-    __tablename__ = '{{ tableName }}'
+    __tablename__ = {{ tableName | python_literal }}
     __table_args__ = {'comment': {{ (tableComment or '') | python_literal }}}
     {% if main_time.create and (main_time.create.required or main_time.create.pk) %}
     __create_time_nullable__ = False
@@ -123,9 +123,10 @@ class {{ ClassName }}({% if main_time.create and main_time.update %}AuditTimeMix
 
 {% if table.sub %}
 class {{ subClassName }}({% if sub_time.create and sub_time.update %}AuditTimeMixin, {% elif sub_time.create %}CreateTimeMixin, {% elif sub_time.update %}UpdateTimeMixin, {% endif %}{% if dataSourceName == defaultDataSourceName %}Base{% else %}DataSourceBase{% endif %}):
-    """{{ subTable.function_name }}表。"""
+    """{{ subTable.function_name | python_doc_text }}表。"""
 
-    __tablename__ = '{{ subTableName }}'
+    __tablename__ = {{ subTableName | python_literal }}
+    __table_args__ = {'comment': {{ (subTable.table_comment or '') | python_literal }}}
     {% if sub_time.create and (sub_time.create.required or sub_time.create.pk) %}
     __create_time_nullable__ = False
     {% endif %}

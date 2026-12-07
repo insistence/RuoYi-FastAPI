@@ -1,3 +1,4 @@
+{% from 'vue/detail.jinja2' import value, children with context %}
 <template>
   <el-drawer
     :title="t('{{ i18nKey("detailTitle") }}')"
@@ -8,35 +9,26 @@
     :before-close="handleClose"
     class="detail-drawer"
   >
-    <div v-loading="loading" class="drawer-content">
+    <div
+      v-loading="loading"
+      class="drawer-content"
+    >
       <h4 class="section-header">{% raw %}{{{% endraw %} t('system:basicInformation') {% raw %}}}{% endraw %}</h4>
       {% set detail = namespace(index=0) %}
       {% for column in columns %}
       {% if not column.pk and column.list %}
-      {% set dictType = column.dict_type %}
       {% set pythonField = column.python_field %}
-      {% set parentheseIndex = column.column_comment.find("（") %}
-      {% set comment = column.column_comment[:parentheseIndex] if parentheseIndex != -1 else column.column_comment %}
       {% if detail.index % 2 == 0 %}
-      <el-row :gutter="20" class="mb8">
+      <el-row
+        :gutter="20"
+        class="mb8"
+      >
       {% endif %}
         <el-col :span="12">
           <div class="info-item">
             <label class="info-label">{% raw %}{{{% endraw %} t('{{ i18nText("detail.fieldCaption", "{{label}}：", "{{label}}:") }}', { label: t('{{ i18nFieldKey(column) }}') }) {% raw %}}}{% endraw %}</label>
             <span class="info-value plaintext">
-              {% if dictType and column.html_type in ["checkbox", "radio", "select"] %}
-              {% if column.html_type == "checkbox" %}
-              <dict-tag :options="{{ dictType }}" :value="info.{{ pythonField }} ? info.{{ pythonField }}.split(',') : []" />
-              {% else %}
-              <dict-tag :options="{{ dictType }}" :value="info.{{ pythonField }} ?? undefined" />
-              {% endif %}
-              {% elif column.time_kind == "instant" %}
-              {% raw %}{{{% endraw %} parseTime(info.{{ pythonField }}) {% raw %}}}{% endraw %}
-              {% elif column.html_type == "imageUpload" %}
-              <image-preview :src="info.{{ pythonField }} || undefined" :width="60" :height="60" />
-              {% else %}
-              {% raw %}{{{% endraw %} info.{{ pythonField }} {% raw %}}}{% endraw %}
-              {% endif %}
+              {{ value(column, 'info.' ~ pythonField, true) | trim | indent(14) }}
             </span>
           </div>
         </el-col>
@@ -49,44 +41,51 @@
       {% if detail.index % 2 != 0 %}
       </el-row>
       {% endif %}
+      {% if table.sub %}
+      {{ children(true) | trim | indent(6) }}
+      {% endif %}
     </div>
   </el-drawer>
 </template>
 
 <script setup lang="ts" name="{{ BusinessName }}ViewDrawer">
-import type { {{ BusinessName }}Id, {{ BusinessName }}Detail } from "@/types/api/{{ moduleName }}/{{ businessName }}.types";
+import type { {{ BusinessName }}Id, {{ BusinessName }}Detail } from '@/types/api/{{ moduleName }}/{{ businessName }}.types'
 {% if dicts %}
-import { useDict } from "@/utils/dict";
+import { useDict } from '@/utils/dict'
 {% endif %}
-import { ref } from "vue";
-import { t } from "@/i18n/adapter";
-import { get{{ BusinessName }} } from "@/api/{{ moduleName }}/{{ businessName }}";
-
+import { ref } from 'vue'
+import { t } from '@/i18n/adapter'
+import { get{{ BusinessName }} } from '@/api/{{ moduleName }}/{{ businessName }}'
 
 {% if dicts %}
 {% set dictsNoSymbol = dicts.replace("'", "") %}
-const { {{ dictsNoSymbol }} } = useDict({{ dicts }});
+const { {{ dictsNoSymbol }} } = useDict({{ dicts }})
 {% endif %}
 
-const visible = ref(false);
-const loading = ref(false);
-const info = ref<{{ BusinessName }}Detail>({});
+const visible = ref(false)
+const loading = ref(false)
+let detailRequest = 0
+const info = ref<{{ BusinessName }}Detail>({})
 
 async function open({{ pkColumn.python_field }}: {{ BusinessName }}Id) {
-  visible.value = true;
-  loading.value = true;
+  const request = ++detailRequest
+  info.value = {}
+  visible.value = true
+  loading.value = true
   try {
-    const response = await get{{ BusinessName }}({{ pkColumn.python_field }});
-    info.value = response.data;
+    const response = await get{{ BusinessName }}({{ pkColumn.python_field }})
+    if (request === detailRequest) info.value = response.data
   } finally {
-    loading.value = false;
+    if (request === detailRequest) loading.value = false
   }
 }
 
 function handleClose(done: () => void) {
-  info.value = {};
-  done();
+  detailRequest++
+  loading.value = false
+  info.value = {}
+  done()
 }
 
-defineExpose({ open });
+defineExpose({ open })
 </script>

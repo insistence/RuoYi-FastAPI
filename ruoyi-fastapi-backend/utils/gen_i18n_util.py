@@ -158,6 +158,19 @@ class GenI18nUtil:
             self.frontend[locale][suffix] = value
         return key
 
+    def menu_translations(self, key: str) -> dict[str, str]:
+        """
+        从生成配置中取出平台菜单已有的译名。
+
+        :param key: 菜单标题或按钮对应的翻译键
+        :return: 已有译文的语言与名称映射
+        """
+        return {
+            locale: entries[key]
+            for locale, entries in self.translations.items()
+            if locale != self.source_locale and entries.get(key, '').strip()
+        }
+
     @classmethod
     def _field_label(cls, column: GenTableColumnModel) -> str:
         """
@@ -407,7 +420,9 @@ class GenI18nUtil:
             '其次读取目标应用配置，单独部署后端时默认使用后端已注册的语言。\n\n'
             f'字段和表注释提供基准文案。查看同目录的 `{self.namespace}.pending.json` 补齐空译文。'
             '使用目标应用固定版本的 `x18n apply/set` 补译后，运行 `i18n:check`。'
-            '`i18nTranslations` 可按语言和模块内的键指定译文，后端键使用 `backend.` 前缀。\n\n'
+            '`i18nTranslations` 可按语言和模块内的键指定译文，后端键使用 `backend.` 前缀。'
+            '菜单 SQL 使用 `title` 作为菜单译名，并按 `menu.query`、`menu.add`、`menu.edit`、'
+            '`menu.remove` 和 `menu.export` 读取按钮译名。\n\n'
             f'后端语言资源位于 `{self.backend_catalog_path("<语言>")}`。补译后进入 '
             f'`{self.layout.backend_root.name}`，运行 `python scripts/compile_i18n.py` 编译为 `core.mo`。'
             '再次生成到同一输出目录时，已有 JSON 和模块 PO 中的人工译文会保留。\n'
