@@ -1,5 +1,49 @@
 # 更新日志
 
+## RuoYi-FastAPI v2.1.0
+
+### 项目依赖
+
+1. 升级后端、六个前端工程、插件示例及测试依赖。后端最低 Python 版本由 3.10 提升至 3.11，CI 覆盖 Python 3.11 至 3.15。仍使用 Python 3.10 的环境需先升级解释器，再重新安装依赖 ([#142](https://github.com/insistence/RuoYi-FastAPI/pull/142)、[#147](https://github.com/insistence/RuoYi-FastAPI/pull/147))。
+
+### 升级注意事项
+
+1. 已有数据库需对照 [MySQL 初始化 SQL](./ruoyi-fastapi-backend/sql/ruoyi-fastapi.sql) 或 [PostgreSQL 初始化 SQL](./ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql) 做增量迁移。为 `sys_user` 补充 `locale`、`locale_revision`，为 `sys_menu`、`sys_dict_type`、`sys_dict_data` 分别补充 `menu_name_i18n`、`dict_name_i18n`、`dict_label_i18n`，并按需合入内置菜单和字典的译文 ([#140](https://github.com/insistence/RuoYi-FastAPI/pull/140))。
+2. 代码生成的 ZIP 和本地生成结果改用实际工程目录。按旧版 `backend/`、`frontend/src/` 或 `i18n/` 路径复制文件的脚本需调整，可先导出一张表核对目录映射。详见 [CLI 使用手册](./ruoyi-fastapi-backend/docs/cli_usage.md) ([#149](https://github.com/insistence/RuoYi-FastAPI/pull/149))。
+
+### UI 重构升级
+
+Vue2、Vue3 和 React 三个 Web 管理端同步完成本次界面重构 ([#144](https://github.com/insistence/RuoYi-FastAPI/pull/144))。
+
+1. **主题与账户页面**　登录页、注册页和全局加载动画统一采用玻璃面板样式。认证中心、AI 插件和监控页面同步适配明暗主题及小屏布局。
+2. **导航与布局设置**　统一顶栏图标、侧栏菜单的选中状态和页签栏的滚动交互，菜单图标按后台配置显示。布局设置面板提供六种预设主题色和自定义颜色，可通过布局示意图选择侧栏、混合或顶部导航。
+3. **工作台与登录分析**　登录后默认进入工作台，可打开已授权的应用、添加常用链接、查看通知公告。有登录日志查看权限的用户可切换到分析页，查看近 7 天或 14 天的登录趋势、活跃账号数和浏览器分布。
+4. **管理列表与表单**　列表工具栏、行内操作和代码生成的管理页面统一按操作用途配色，按钮尺寸随布局大小调整。三端统一表单校验提示，表单设计器支持恢复本地草稿并预览表单。
+
+### 新增功能
+
+1. 后端和 Vue2、Vue3、React 的 Web 与移动端支持简体中文和英文。用户可切换界面语言并同步账号语言偏好，接口提示随请求语言返回，管理员可维护菜单名称、字典名称和字典标签的译文 ([#140](https://github.com/insistence/RuoYi-FastAPI/pull/140))。
+2. 代码生成 CLI 和 TUI 支持选择命名数据源。可用 `ruoyi gen sources` 查看可用数据源，按数据源查表、导入、同步或导出。生成的业务模型绑定所选数据源，菜单 SQL 使用平台默认库的方言 ([#149](https://github.com/insistence/RuoYi-FastAPI/pull/149))。
+
+### BUG修复
+
+1. 修复无有效角色时的数据访问权限、用户编辑接口的可写字段及部门迁移时的父部门权限校验，阻止部门和菜单形成循环层级 ([#136](https://github.com/insistence/RuoYi-FastAPI/pull/136))。
+2. 清洗新写入和历史公告展示时的富文本。修复关闭全部 API 文档后仍可访问 OpenAPI Schema 的问题，未知异常响应改为返回可供排查的错误标识 ([#136](https://github.com/insistence/RuoYi-FastAPI/pull/136))。
+3. 修复会话续期与退出并发时的竞态、远端退出失败后本地会话未清理，以及移动端请求和上传对 HTTP 错误、会话失效处理不一致的问题 ([#136](https://github.com/insistence/RuoYi-FastAPI/pull/136)、[#137](https://github.com/insistence/RuoYi-FastAPI/pull/137))。
+4. 修复 Vue 移动端开启自助注册后缺少入口、Web 端插件预演后立即确认被误判为重复提交，以及 React Web 的 AI 对话上传图片返回 422 的问题 ([#143](https://github.com/insistence/RuoYi-FastAPI/pull/143))。
+5. 补齐演示模式的路由限制，拦截插件写入、认证交互改密、代码生成建表及同步等操作 ([#146](https://github.com/insistence/RuoYi-FastAPI/pull/146))。
+
+### 代码重构
+
+1. 六个前端工程迁移至严格 TypeScript，按业务模块组织 API 类型。代码生成模板和插件脚手架同步生成 TypeScript 代码，React Web 保留对已有 JSX 插件入口的支持 ([#143](https://github.com/insistence/RuoYi-FastAPI/pull/143)、[#149](https://github.com/insistence/RuoYi-FastAPI/pull/149))。
+
+### 代码优化
+
+1. 精简鉴权查询，默认将当前用户信息缓存 5 秒，减少重复查询。通过应用数据库会话修改用户或权限后，事务提交会触发缓存失效 ([#137](https://github.com/insistence/RuoYi-FastAPI/pull/137))。
+2. 后端引入 ty 类型检查和中文 reST 文档检查。六个前端工程及两个插件示例的测试迁移至 Vitest，各端独立配置 ESLint，并在 CI 中检查测试代码类型和跨时区契约 ([#142](https://github.com/insistence/RuoYi-FastAPI/pull/142)、[#145](https://github.com/insistence/RuoYi-FastAPI/pull/145))。
+3. 修复代码生成详情回填、预览切换及定时任务确认流程的端到端测试偶发失败 ([#135](https://github.com/insistence/RuoYi-FastAPI/pull/135)、[#141](https://github.com/insistence/RuoYi-FastAPI/pull/141))。
+4. 新增 [ruoyi-fastapi-coding 项目开发手册](./.agents/skills/ruoyi-fastapi-coding/SKILL.md)，涵盖普通业务模块、插件、代码生成、国际化和测试 ([#148](https://github.com/insistence/RuoYi-FastAPI/pull/148))。
+
 ## RuoYi-FastAPI v2.0.0
 
 ### 项目依赖
