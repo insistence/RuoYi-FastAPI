@@ -253,10 +253,10 @@ class GenSectionBuilder:
         构建数据库表结构同步前检查分区。
 
         :param table_name: 业务表名称
-        :param payload: ``gen db-list --table-name=...`` JSON 负载
+        :param payload: 按表名导入预演的物理表匹配结果
         :return: 分区快照
         """
-        if not isinstance(payload, dict) or not payload.get('ok', False):
+        if not isinstance(payload, dict) or not isinstance(payload.get('matchedTables'), list):
             return DetailSectionSnapshot(
                 title='同步预检查',
                 status='fail',
@@ -265,12 +265,7 @@ class GenSectionBuilder:
                 ),
             )
 
-        rows = self.page_adapter.extract_page_rows(payload)
-        matched_row = next(
-            (row for row in rows if str(row.get('tableName', '') or '').strip().lower() == table_name.strip().lower()),
-            None,
-        )
-        if matched_row is None:
+        if table_name not in payload['matchedTables']:
             return DetailSectionSnapshot(
                 title='同步预检查',
                 status='warn',
@@ -290,8 +285,7 @@ class GenSectionBuilder:
             lines=[
                 '## 当前状态',
                 f'目标业务表: {table_name}',
-                f'数据库物理表: {matched_row.get("tableName", "-")}',
-                f'表注释: {SHELL_TEXT_FORMATTER.truncate_text(matched_row.get("tableComment", "-"), 56)}',
+                f'数据库物理表: {table_name}',
                 '',
                 '## 建议操作',
                 '已匹配到同名物理表，可继续使用同步数据库表结构动作',
@@ -361,13 +355,11 @@ class GenSectionBuilder:
                 ),
             )
 
-        results = get_list_field(payload, 'results')
         lines = [
             '## 预演结果',
             f'执行模式: {payload.get("mode", "-")}',
             f'dry-run: {"是" if payload.get("dryRun", False) else "否"}',
             f'表数量: {len(payload.get("tableNames", [])) if isinstance(payload.get("tableNames"), list) else 0}',
-            f'结果数量: {len(results)}',
             '',
             '## 摘要',
             f'结果摘要: {SHELL_TEXT_FORMATTER.truncate_text(payload.get("message", "-"), 72)}',
@@ -376,15 +368,6 @@ class GenSectionBuilder:
             lines.append(f'输出文件: {SHELL_TEXT_FORMATTER.truncate_text(payload.get("outputFile", "-"), 72)}')
         if payload.get('genPath'):
             lines.append(f'输出目录: {SHELL_TEXT_FORMATTER.truncate_text(payload.get("genPath", "-"), 72)}')
-        if results:
-            lines.extend(['', '## 结果样本'])
-            for item in results[:4]:
-                if not isinstance(item, dict):
-                    continue
-                lines.append(
-                    f'> {item.get("tableName", "-")} · {"成功" if item.get("ok", False) else "失败"} · '
-                    f'{SHELL_TEXT_FORMATTER.truncate_text(item.get("message", "-"), 48)}'
-                )
         return DetailSectionSnapshot(
             title='导出预览',
             status='ok',
@@ -424,20 +407,29 @@ class GenSectionBuilder:
         )
 
     @staticmethod
-    def build_gen_export_entry_section(table_name: str) -> DetailSectionSnapshot:
+    def build_gen_export_entry_section(table_name: str, source_name: str | None, env: str) -> DetailSectionSnapshot:
         """
-        构建代码导出向导入口分区。
+        构建与当前生成配置一致的代码导出命令。
 
         :param table_name: 当前业务表名称
+        :param source_name: 生成配置所属数据源
+        :param env: 当前运行环境
         :return: 分区快照
         """
         return DetailSectionSnapshot(
             title='导出入口',
             status='info',
             lines=TUI_COPY.build_command_hint_lines(
-                scenario=f'准备导出当前业务表 {table_name} 的生成结果时，应先通过向导确认目标表、输出目录和覆盖范围。',
-                command=TUI_COPY.build_cli_command_hint('wizard', 'gen-export', '--output=text'),
-                guide='进入向导后优先选择当前业务表，并在最终确认前检查导出目录和文件覆盖预览。',
+                scenario=f'预演当前业务表 {table_name} 的 ZIP 导出。',
+                command=TUI_COPY.build_cli_command_hint(
+                    'gen',
+                    'export',
+                    table_name,
+                    f'--env={env}',
+                    *([f'--data-source={source_name}'] if source_name else []),
+                    '--dry-run',
+                ),
+                guide='核对输出路径后，去掉 --dry-run 执行导出。',
             ),
         )
 
@@ -499,14 +491,14 @@ class GenSectionBuilder:
         :param env: 当前运行环境
         :return: 详情分区列表
         """
-        del env
         table_id = int(table_row.get('tableId') or 0)
         table_name = str(table_row.get('tableName', '-') or '-')
+        source_name = table_row.get('dataSourceName')
         detail_payload, preview_payload, export_payload, sync_check_payload = await asyncio.gather(
             self.query_service.get_gen_detail(table_id),
             self.query_service.get_gen_preview(table_id),
-            self.query_service.get_gen_export_dry_run(table_name),
-            self.query_service.get_gen_db_tables(table_name=table_name, page_size=5),
+            self.query_service.get_gen_export_dry_run(table_name, source_name),
+            self.query_service.check_gen_physical_table(table_name, source_name),
         )
         return [
             self.build_gen_focus_section(detail_payload),
@@ -517,7 +509,7 @@ class GenSectionBuilder:
             self.build_gen_columns_section(detail_payload),
             self.build_gen_preview_section(preview_payload),
             self.build_gen_export_preview_section(export_payload),
-            self.build_gen_export_entry_section(table_name),
+            self.build_gen_export_entry_section(table_name, source_name, env),
         ]
 
     def build_gen_overview_section(
@@ -605,12 +597,14 @@ class GenRecordBuilder:
         table_name = str(table_row.get('tableName', '-') or '-')
         class_name = str(table_row.get('className', '-') or '-')
         module_name = str(table_row.get('moduleName', '-') or '-')
+        source_name = table_row.get('dataSourceName')
 
         return BrowserRecordSnapshot(
             key=f'gen:{table_id}',
-            title=SHELL_TEXT_FORMATTER.truncate_text(table_name, 40),
+            title=table_name,
             status='ok',
-            summary=f'生成类 {SHELL_TEXT_FORMATTER.truncate_text(class_name, 24)} · 模块 {SHELL_TEXT_FORMATTER.truncate_text(module_name, 20)}',
+            summary=f'生成类 {SHELL_TEXT_FORMATTER.truncate_text(class_name, 24)} · 模块 {SHELL_TEXT_FORMATTER.truncate_text(module_name, 20)} · 数据源 {source_name or "默认"}',
+            data_source_name=source_name,
             metadata_lines=[
                 '## 表身份',
                 f'表 ID: {table_id}',

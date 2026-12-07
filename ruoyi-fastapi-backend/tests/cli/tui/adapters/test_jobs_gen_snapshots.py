@@ -327,6 +327,7 @@ async def test_collect_gen_page_snapshot_links_first_table_detail(
                             {
                                 'tableId': 201,
                                 'tableName': 'sys_user',
+                                'dataSourceName': 'sales',
                                 'className': 'SysUser',
                                 'moduleName': 'system',
                             }
@@ -381,29 +382,11 @@ async def test_collect_gen_page_snapshot_links_first_table_detail(
                     'dryRun': True,
                     'message': '代码导出预演完成',
                     'tableNames': ['sys_user'],
-                    'results': [
-                        {
-                            'tableName': 'sys_user',
-                            'ok': True,
-                            'message': '已生成 6 份模板预演结果',
-                        }
-                    ],
+                    'outputFile': '/build/sys_user.zip',
                 }
             )
-        if arguments[0:2] == ('gen', 'db-list') and '--table-name=sys_user' in arguments:
-            return SimpleNamespace(
-                payload={
-                    'ok': True,
-                    'page': {
-                        'rows': [
-                            {
-                                'tableName': 'sys_user',
-                                'tableComment': '用户表',
-                            }
-                        ]
-                    },
-                }
-            )
+        if arguments[:3] == ('gen', 'import-table', 'sys_user') and '--data-source=sales' in arguments:
+            return SimpleNamespace(payload={'ok': True, 'matchedTables': ['sys_user']})
         return SimpleNamespace(
             payload={
                 'ok': True,
@@ -447,7 +430,10 @@ async def test_collect_gen_page_snapshot_links_first_table_detail(
     assert any('模板数量: 2' in line for line in detail_sections[6].lines)
     assert any('api.py.vm' in line for line in detail_sections[6].lines)
     assert any('代码导出预演完成' in line for line in detail_sections[7].lines)
-    assert any('wizard gen-export' in line for line in detail_sections[8].lines)
+    assert '输出文件: /build/sys_user.zip' in detail_sections[7].lines
+    assert any(
+        'gen export sys_user --env=dev --data-source=sales --dry-run' in line for line in detail_sections[8].lines
+    )
     assert snapshot.shared_sections[0].title == '总览判断'
     assert any('可导入物理表: 1 张' in line for line in snapshot.shared_sections[0].lines)
     assert any('代码预览 / 导出预览 / 导入入口 / 建表入口' in line for line in snapshot.shared_sections[0].lines)
@@ -460,8 +446,8 @@ async def test_collect_gen_page_snapshot_links_first_table_detail(
     assert any('gen create-table --dry-run --sql' in line for line in snapshot.shared_sections[3].lines)
     assert any(call[0:2] == ('gen', 'detail') for call in calls)
     assert any(call[0:2] == ('gen', 'preview') for call in calls)
-    assert any(call[0:2] == ('gen', 'export') and '--dry-run' in call for call in calls)
-    assert any(call[0:2] == ('gen', 'db-list') and '--table-name=sys_user' in call for call in calls)
+    assert any(call[:3] == ('gen', 'export', 'sys_user') and '--data-source=sales' in call for call in calls)
+    assert any(call[:3] == ('gen', 'import-table', 'sys_user') and '--dry-run' in call for call in calls)
 
 
 @pytest.mark.asyncio

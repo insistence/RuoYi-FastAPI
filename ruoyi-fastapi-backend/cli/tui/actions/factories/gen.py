@@ -29,15 +29,14 @@ class GenActionTemplateFactory:
         :param env: 当前运行环境
         :return: 命令参数
         """
-        del env
-        table_name = self.support.require_record_title(record)
-        if table_name is None:
+        target = self.build_target_parameters(record, env)
+        if target is None:
             return None
-        return {'table_name': table_name, 'mode': 'zip', 'dry_run': True}
+        return {**target, 'mode': 'zip', 'dry_run': True}
 
-    def build_sync_db_parameters(self, record: BrowserRecordSnapshot | None, env: str) -> ActionParameters | None:
+    def build_target_parameters(self, record: BrowserRecordSnapshot | None, env: str) -> ActionParameters | None:
         """
-        构建代码生成表结构同步命令参数。
+        从所选生成配置提取表名和数据源。
 
         :param record: 当前记录
         :param env: 当前运行环境
@@ -45,9 +44,16 @@ class GenActionTemplateFactory:
         """
         del env
         table_name = self.support.require_record_title(record)
-        if table_name is None:
+        if (
+            record is None
+            or table_name is None
+            or not self.support.spec_factory.parse_record_suffix(record, 'gen').isdigit()
+        ):
             return None
-        return {'table_name': table_name}
+        target: ActionParameters = {'table_name': table_name}
+        if record.data_source_name:
+            target['source_name'] = record.data_source_name
+        return target
 
     @staticmethod
     def build_export_dry_run_summary(record: BrowserRecordSnapshot | None, env: str) -> list[str]:
@@ -127,6 +133,6 @@ class GenActionTemplateFactory:
         return TuiActionTemplate(
             action_id='gen-sync-db',
             label=TUI_COPY.build_action_label('gen_sync_db'),
-            parameter_builder=self.build_sync_db_parameters,
+            parameter_builder=self.build_target_parameters,
             summary_builder=self.build_sync_db_summary,
         )

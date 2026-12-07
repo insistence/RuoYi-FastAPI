@@ -35,12 +35,12 @@ class ProjectRuntimeLocator:
         将当前后端项目根目录加入 ``sys.path`` 首位。
 
         :return: 当前后端项目根目录
-        :raises typer.Exit: 当前目录不是后端项目根目录时退出命令
+        :raises SystemExit: 当前目录不是后端项目根目录时退出命令
         """
         project_dir = Path.cwd().resolve()
         if not self.is_backend_project_dir(project_dir):
-            typer.echo('`ruoyi` 命令需在 `ruoyi-fastapi-backend` 目录下执行', err=True)
-            raise typer.Exit(code=2)
+            typer.echo('请在包含 app.py、config/env.py 和 cli/ 的后端工程根目录运行 ruoyi', err=True)
+            raise SystemExit(2)
 
         project_dir_str = str(project_dir)
         if sys.path and sys.path[0] == project_dir_str:

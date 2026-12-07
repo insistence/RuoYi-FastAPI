@@ -47,13 +47,20 @@ class GenInfrastructureGateway:
         return import_module('common.vo').PageModel
 
     @staticmethod
-    def get_database_config() -> Any:
+    def get_database_config(source_name: str | None = None) -> Any:
         """
         获取数据库配置对象。
 
+        :param source_name: 业务数据源名称
         :return: 数据库配置对象
+        :raises ValueError: 业务数据源未配置
         """
-        return import_module('config.env').DataBaseConfig.default_source
+        from exceptions.exception import DataSourceNotFoundException  # noqa: PLC0415 - 保留命令启动时的惰性加载
+
+        try:
+            return import_module('config.env').DataBaseConfig.get_source(source_name)
+        except DataSourceNotFoundException as exc:
+            raise ValueError(exc.message) from exc
 
     @staticmethod
     def get_gen_config() -> Any:

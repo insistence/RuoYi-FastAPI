@@ -164,10 +164,11 @@ class TuiActionExecutionService:
         :return: 生成代码导出预览或表同步的执行结果
         """
         table_name = str(parameters.get('table_name') or '')
+        source_name = str(parameters.get('source_name') or '') or None
         if action_id == 'gen-export-dry-run':
-            return await self.gen_runtime.export_code([table_name], mode='zip', dry_run=True)
+            return await self.gen_runtime.export_code([table_name], mode='zip', dry_run=True, source_name=source_name)
         if action_id == 'gen-sync-db':
-            return await self.gen_runtime.sync_gen_table_from_db(table_name)
+            return await self.gen_runtime.sync_gen_table_from_db(table_name, source_name=source_name)
         return self._unsupported_action(action_id)
 
     async def _dispatch_database(self, action_id: str, parameters: ActionParameters) -> dict[str, Any]:

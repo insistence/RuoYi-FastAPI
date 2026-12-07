@@ -75,6 +75,41 @@ def test_job_logs_json_output_has_stable_contract(
         assert isinstance(first_item.get('jobMessage'), str | None)
 
 
+def test_gen_sources_exposes_only_source_options(
+    run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
+    parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict[str, Any]],
+) -> None:
+    """只读数据源选项可由脚本消费，并仅暴露名称、方言和默认标记。"""
+    completed = run_cli_command('gen', 'sources', '--env=dev', '--output=json')
+    payload = parse_json_stdout(completed)
+
+    assert completed.returncode == SUCCESS
+    assert payload['ok'] and payload['count'] == len(payload['items'])
+    assert all(set(item) == {'name', 'dbType', 'isDefault'} for item in payload['items'])
+    assert sum(item['isDefault'] for item in payload['items']) == 1
+
+
+@pytest.mark.parametrize(
+    'arguments',
+    [
+        ['export', GEN_TEST_TABLE_NAME],
+        ['create-table', '--sql', GEN_CREATE_SQL],
+    ],
+)
+def test_gen_dry_run_rejects_unconfigured_source(
+    arguments: list[str],
+    run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
+    parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict[str, Any]],
+) -> None:
+    """导出与建表预演在打开数据库连接前返回数据源参数错误。"""
+    completed = run_cli_command('gen', *arguments, '--data-source=missing_demo', '--dry-run', '--yes', '--output=json')
+    payload = parse_json_stdout(completed)
+
+    assert completed.returncode == ARGUMENT_ERROR
+    assert not payload['ok']
+    assert payload['error'] == '数据源未配置：missing_demo'
+
+
 def test_gen_list_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict[str, Any]],

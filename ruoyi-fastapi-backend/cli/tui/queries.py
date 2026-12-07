@@ -593,15 +593,30 @@ class TuiRuntimeQueryService:
         )
         return result if isinstance(result, dict) else {}
 
-    async def get_gen_export_dry_run(self, table_name: str) -> dict[str, Any]:
+    async def check_gen_physical_table(self, table_name: str, source_name: str | None) -> dict[str, Any]:
+        """
+        检查指定数据源是否存在与所选配置对应的物理表。
+
+        :param table_name: 物理表名
+        :param source_name: 生成配置所属数据源
+        :return: 导入预演返回的物理表匹配结果
+        """
+        result = await self.executor.run_async(
+            lambda: self.gen_runtime.import_tables([table_name], source_name=source_name, dry_run=True),
+            label='检查同步目标表',
+        )
+        return result if isinstance(result, dict) else {}
+
+    async def get_gen_export_dry_run(self, table_name: str, source_name: str | None = None) -> dict[str, Any]:
         """
         为终端界面查询生成代码导出的预演结果。
 
         :param table_name: 表名称
+        :param source_name: 生成配置所属数据源
         :return: 生成代码导出的预演结果
         """
         result = await self.executor.run_async(
-            lambda: self.gen_runtime.export_code([table_name], mode='zip', dry_run=True),
+            lambda: self.gen_runtime.export_code([table_name], source_name=source_name, mode='zip', dry_run=True),
             label='代码导出演练',
         )
         return result if isinstance(result, dict) else {}

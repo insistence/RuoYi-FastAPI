@@ -104,7 +104,7 @@ ACTION_PURPOSE_LABELS = {
     'completion_install': '自动识别当前 Shell，写入补全脚本并按需更新 rc 文件激活命令',
     'config_sync': '将数据库中的参数值重新写入 Redis 缓存',
     'db_init_dry_run': '仅预演初始化到最新迁移版本，不直接执行真实升级',
-    'gen_export_dry_run': '先演练导出流程并确认输出模式、模板数量和结果摘要',
+    'gen_export_dry_run': '核对待导出的表、导出模式和输出文件路径',
     'gen_sync_db': '将数据库中的最新字段结构同步回当前业务表配置',
     'job_sync': '将最新任务配置同步到调度执行器',
     'ops_ping_db': '快速确认当前环境数据库是否可连接并返回基础探活结果',

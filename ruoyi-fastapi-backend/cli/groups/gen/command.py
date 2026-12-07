@@ -15,6 +15,37 @@ app = typer.Typer(
 _GEN_COMMAND_CONTROLLER = GenCommandController()
 
 
+def _validate_source_name(value: str | None) -> str | None:
+    """
+    规范化显式指定的业务数据源名称。
+
+    :param value: 命令行选项值
+    :return: 数据源名称或未指定标记
+    :raises typer.BadParameter: 显式指定的名称为空
+    """
+    if value is None:
+        return None
+    if not value.strip():
+        raise typer.BadParameter('数据源名称不能为空')
+    return value.strip()
+
+
+DataSourceOption = Annotated[
+    str | None, typer.Option('--data-source', callback=_validate_source_name, help='业务数据源名称')
+]
+
+
+@app.command('sources', help='查看配置的业务数据源及默认项')
+def sources(env: EnvOption = 'dev', output: OutputOption = 'text') -> None:
+    """
+    查看代码生成可选的业务数据源。
+
+    :param env: 当前命令运行环境
+    :param output: 输出格式
+    """
+    _GEN_COMMAND_CONTROLLER.list_sources(env, output)
+
+
 @app.command('import-table', help='导入数据库表到代码生成业务表')
 def import_table(
     table_names: Annotated[
@@ -29,6 +60,7 @@ def import_table(
     allow_prod: AllowProdOption = False,
     yes: YesOption = False,
     dry_run: DryRunOption = False,
+    source_name: DataSourceOption = None,
 ) -> None:
     """
     导入数据库表到代码生成业务表。
@@ -39,6 +71,7 @@ def import_table(
     :param allow_prod: 是否允许生产环境危险命令
     :param yes: 是否跳过确认
     :param dry_run: 是否演练执行
+    :param source_name: 业务数据源名称
     """
     _GEN_COMMAND_CONTROLLER.import_table(
         table_names,
@@ -47,6 +80,7 @@ def import_table(
         allow_prod,
         yes,
         dry_run,
+        source_name=source_name,
     )
 
 
@@ -64,6 +98,7 @@ def list_command(
     paged: bool = typer.Option(False, '--paged/--no-paged', help='是否启用分页结果'),
     page_num: int = typer.Option(1, '--page-num', min=1, help='分页页码'),
     page_size: int = typer.Option(20, '--page-size', min=1, help='分页每页数量'),
+    source_name: DataSourceOption = None,
 ) -> None:
     """
     查看代码生成业务表列表。
@@ -75,6 +110,7 @@ def list_command(
     :param paged: 是否启用分页
     :param page_num: 页码
     :param page_size: 每页数量
+    :param source_name: 业务数据源名称
     """
     _GEN_COMMAND_CONTROLLER.list_tables(
         env,
@@ -84,6 +120,7 @@ def list_command(
         paged=paged,
         page_num=page_num,
         page_size=page_size,
+        source_name=source_name,
     )
 
 
@@ -101,6 +138,7 @@ def db_list(
     paged: bool = typer.Option(False, '--paged/--no-paged', help='是否启用分页结果'),
     page_num: int = typer.Option(1, '--page-num', min=1, help='分页页码'),
     page_size: int = typer.Option(20, '--page-size', min=1, help='分页每页数量'),
+    source_name: DataSourceOption = None,
 ) -> None:
     """
     查看数据库中可导入的物理表列表。
@@ -112,6 +150,7 @@ def db_list(
     :param paged: 是否启用分页
     :param page_num: 页码
     :param page_size: 每页数量
+    :param source_name: 业务数据源名称
     """
     _GEN_COMMAND_CONTROLLER.list_db_tables(
         env,
@@ -121,6 +160,7 @@ def db_list(
         paged=paged,
         page_num=page_num,
         page_size=page_size,
+        source_name=source_name,
     )
 
 
@@ -154,6 +194,7 @@ def create_table(
         help='从文件读取建表 SQL',
         autocompletion=COMPLETION_PROVIDER_GATEWAY.complete_sql_files,
     ),
+    source_name: DataSourceOption = None,
 ) -> None:
     """
     根据建表 SQL 创建表结构并导入代码生成业务表。
@@ -165,6 +206,7 @@ def create_table(
     :param dry_run: 是否演练执行
     :param sql: 直接传入的 SQL 文本
     :param sql_file: SQL 文件路径
+    :param source_name: 业务数据源名称
     """
     _GEN_COMMAND_CONTROLLER.create_table(
         env,
@@ -174,6 +216,7 @@ def create_table(
         dry_run,
         sql=sql,
         sql_file=sql_file,
+        source_name=source_name,
     )
 
 
@@ -214,6 +257,7 @@ def export(
         help='zip 导出目标文件路径',
         autocompletion=COMPLETION_PROVIDER_GATEWAY.complete_output_paths,
     ),
+    source_name: DataSourceOption = None,
 ) -> None:
     """
     导出代码生成结果。
@@ -226,6 +270,7 @@ def export(
     :param dry_run: 是否演练执行
     :param mode: 导出模式
     :param output_file: zip 导出目标文件路径
+    :param source_name: 业务数据源名称
     """
     _GEN_COMMAND_CONTROLLER.export(
         table_names,
@@ -236,6 +281,7 @@ def export(
         dry_run,
         mode=mode,
         output_file=output_file,
+        source_name=source_name,
     )
 
 
@@ -252,6 +298,7 @@ def sync_db(
     output: OutputOption = 'text',
     allow_prod: AllowProdOption = False,
     yes: YesOption = False,
+    source_name: DataSourceOption = None,
 ) -> None:
     """
     同步指定业务表的数据库表结构。
@@ -261,5 +308,6 @@ def sync_db(
     :param output: 输出格式
     :param allow_prod: 是否允许生产环境危险命令
     :param yes: 是否跳过确认
+    :param source_name: 业务数据源名称
     """
-    _GEN_COMMAND_CONTROLLER.sync_db(table_name, env, output, allow_prod, yes)
+    _GEN_COMMAND_CONTROLLER.sync_db(table_name, env, output, allow_prod, yes, source_name=source_name)
