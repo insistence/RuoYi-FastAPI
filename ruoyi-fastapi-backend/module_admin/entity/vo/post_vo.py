@@ -64,11 +64,16 @@ class PostModel(CamelModel):
         """
         return self.post_sort
 
+    @Size(field_name='remark', min_length=0, max_length=500, message='备注长度不能超过500个字符')
+    def get_remark(self) -> str | None:
+        return self.remark
+
     def validate_fields(self) -> None:
         """校验岗位编码、岗位名称、显示顺序。"""
         self.get_post_code()
         self.get_post_name()
         self.get_post_sort()
+        self.get_remark()
 
 
 class PostQueryModel(DateRangeQueryMixin, PostModel):

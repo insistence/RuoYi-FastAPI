@@ -178,12 +178,17 @@ class _UserFields(CamelModel, Generic[_UserId, _UserName]):
         """
         return self.phonenumber
 
+    @Size(field_name='remark', min_length=0, max_length=500, message='备注长度不能超过500个字符')
+    def get_remark(self) -> str | None:
+        return self.remark
+
     def validate_fields(self) -> None:
         """校验用户账号、用户昵称、用户邮箱、手机号码。"""
         self.get_user_name()
         self.get_nick_name()
         self.get_email()
         self.get_phonenumber()
+        self.get_remark()
 
 
 class UserModel(_UserFields[int | None, str | None]):

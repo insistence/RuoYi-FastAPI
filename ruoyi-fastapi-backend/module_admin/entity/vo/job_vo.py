@@ -140,10 +140,15 @@ class JobModel(CamelModel, Generic[_JobId]):
         """
         return self.cron_expression
 
+    @Size(field_name='remark', min_length=0, max_length=500, message='备注长度不能超过500个字符')
+    def get_remark(self) -> str | None:
+        return self.remark
+
     def validate_fields(self) -> None:
         """校验调用目标字符串、cron执行表达式。"""
         self.get_invoke_target()
         self.get_cron_expression()
+        self.get_remark()
 
 
 class JobPreviewRequest(CamelModel):

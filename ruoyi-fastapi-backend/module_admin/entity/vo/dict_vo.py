@@ -62,10 +62,15 @@ class DictTypeBaseModel(CamelModel):
         """
         return self.dict_type
 
+    @Size(field_name='remark', min_length=0, max_length=500, message='备注长度不能超过500个字符')
+    def get_remark(self) -> str | None:
+        return self.remark
+
     def validate_fields(self) -> None:
         """校验字典名称、字典类型。"""
         self.get_dict_name()
         self.get_dict_type()
+        self.get_remark()
 
 
 class DictTypeModel(DictTypeBaseModel):
@@ -164,12 +169,17 @@ class DictDataBaseModel(CamelModel):
         """
         return self.css_class
 
+    @Size(field_name='remark', min_length=0, max_length=500, message='备注长度不能超过500个字符')
+    def get_remark(self) -> str | None:
+        return self.remark
+
     def validate_fields(self) -> None:
         """校验字典标签、字典键值、字典类型、样式属性（其他样式扩展）。"""
         self.get_dict_label()
         self.get_dict_value()
         self.get_dict_type()
         self.get_css_class()
+        self.get_remark()
 
 
 class DictDataModel(DictDataBaseModel):
