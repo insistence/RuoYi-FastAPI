@@ -55,7 +55,7 @@
 /**
  * 修改时间       人员        说明
  * 2026/12/12     郑朝军       转换 Options API，统一组件结构并补充编码规范注释。
- * 2026/12/12     Codex       复核函数换行、注释及模板和样式格式，保持业务逻辑。
+ * 2026/12/12     郑朝军       复核函数换行、注释及模板和样式格式，保持业务逻辑。
  */
 import { formatBusinessTime, getDisplayTimezone, getWallTimeCandidates } from '@/utils/time'
 // 日期和时间分别保存为字符串，避免 Date 控件先按宿主机时区修正不存在的时间。
