@@ -1,18 +1,37 @@
+/**
+ * 模块说明：页面 / 系统管理 / 文件 / 组件 / 文件Formatters。
+ * 修改记录：2026/12/12 郑朝军 统一编码格式并补充函数注释，保留业务行为。
+ */
 import { parseTime } from '@/utils/ruoyi'
-
-export function formatFileSize(size) {
+/**
+ * 格式化文件大小
+ * @param {unknown} size - 大小
+ * @returns {String} 处理后得到的文本
+ */
+export function formatFileSize(size)
+{
   const bytes = Number(size || 0)
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(2)} MB`
   return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`
 }
-
-export function accessTypeLabel(accessType) {
+/**
+ * 访问类型标签
+ * @param {unknown} accessType - 访问类型
+ * @returns {String} 处理后得到的文本
+ */
+export function accessTypeLabel(accessType)
+{
   return accessType === 'public' ? '公开文件' : '受保护文件'
 }
-
-export function statusLabel(status) {
+/**
+ * 状态标签
+ * @param {unknown} status - 状态
+ * @returns {unknown} 当前处理结果
+ */
+export function statusLabel(status)
+{
   return (
     {
       active: '正常',
@@ -21,29 +40,49 @@ export function statusLabel(status) {
     }[status] || status
   )
 }
-
-export function expirationLabel(expireTime) {
+/**
+ * Expiration标签
+ * @param {unknown} expireTime - 过期时间
+ * @returns {unknown} 当前处理结果
+ */
+export function expirationLabel(expireTime)
+{
   if (!expireTime) return '永久有效'
   const remainingTime = new Date(expireTime).getTime() - Date.now()
   if (remainingTime <= 0) return '已过期'
   if (remainingTime <= 7 * 24 * 60 * 60 * 1000) return '即将过期'
   return parseTime(expireTime, '{y}-{m}-{d}')
 }
-
-export function expirationTagType(expireTime) {
+/**
+ * Expiration标签类型
+ * @param {unknown} expireTime - 过期时间
+ * @returns {String} 处理后得到的文本
+ */
+export function expirationTagType(expireTime)
+{
   if (!expireTime) return 'info'
   const remainingTime = new Date(expireTime).getTime() - Date.now()
   if (remainingTime <= 0) return 'danger'
   return remainingTime <= 7 * 24 * 60 * 60 * 1000 ? 'warning' : 'success'
 }
-
-export function isAclExpiring(expireTime) {
+/**
+ * 判断访问权限Expiring
+ * @param {unknown} expireTime - 过期时间
+ * @returns {unknown} 当前处理结果
+ */
+export function isAclExpiring(expireTime)
+{
   if (!expireTime) return false
   const remainingTime = new Date(expireTime).getTime() - Date.now()
   return remainingTime > 0 && remainingTime <= 7 * 24 * 60 * 60 * 1000
 }
-
-export function storageStatusLabel(storageStatus) {
+/**
+ * 存储状态标签
+ * @param {unknown} storageStatus - 存储状态
+ * @returns {unknown} 当前处理结果
+ */
+export function storageStatusLabel(storageStatus)
+{
   return (
     {
       normal: '正常',
@@ -53,8 +92,13 @@ export function storageStatusLabel(storageStatus) {
     }[storageStatus] || '未知'
   )
 }
-
-export function storageStatusTagType(storageStatus) {
+/**
+ * 存储状态标签类型
+ * @param {unknown} storageStatus - 存储状态
+ * @returns {unknown} 当前处理结果
+ */
+export function storageStatusTagType(storageStatus)
+{
   return (
     {
       normal: 'success',
@@ -64,8 +108,13 @@ export function storageStatusTagType(storageStatus) {
     }[storageStatus] || 'info'
   )
 }
-
-export function actionLabel(action) {
+/**
+ * 操作标签
+ * @param {unknown} action - 操作
+ * @returns {unknown} 当前处理结果
+ */
+export function actionLabel(action)
+{
   return (
     {
       upload: '上传',
@@ -81,8 +130,13 @@ export function actionLabel(action) {
     }[action] || action
   )
 }
-
-export function resultLabel(result) {
+/**
+ * 结果标签
+ * @param {unknown} result - 结果
+ * @returns {unknown} 当前处理结果
+ */
+export function resultLabel(result)
+{
   return (
     {
       allowed: '已授权',
@@ -92,8 +146,13 @@ export function resultLabel(result) {
     }[result] || result
   )
 }
-
-export function resultTagType(result) {
+/**
+ * 结果标签类型
+ * @param {unknown} result - 结果
+ * @returns {unknown} 当前处理结果
+ */
+export function resultTagType(result)
+{
   return (
     {
       allowed: 'primary',
@@ -103,21 +162,39 @@ export function resultTagType(result) {
     }[result] || 'info'
   )
 }
-
-export function parseOperationDetail(operationDetail) {
+/**
+ * 解析操作详情
+ * @param {unknown} operationDetail - 操作详情
+ * @returns {Array} 处理后得到的列表
+ */
+export function parseOperationDetail(operationDetail)
+{
   if (!operationDetail) return []
-  try {
+  try
+  {
     const detail = JSON.parse(operationDetail)
     return Object.entries(detail).map(([key, value]) => ({
       label: auditDetailKeyLabel(key),
       value: typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value ?? '-'),
     }))
-  } catch {
-    return [{ label: '操作详情', value: operationDetail }]
+  }
+  catch
+  {
+    return [
+      {
+        label: '操作详情',
+        value: operationDetail,
+      },
+    ]
   }
 }
-
-function auditDetailKeyLabel(key) {
+/**
+ * 审计详情键标签
+ * @param {String|Number} key - 键
+ * @returns {unknown} 当前处理结果
+ */
+function auditDetailKeyLabel(key)
+{
   return (
     {
       previousAclVersion: '原权限版本',

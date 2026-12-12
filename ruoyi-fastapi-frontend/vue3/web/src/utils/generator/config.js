@@ -1,3 +1,7 @@
+/**
+ * 模块说明：工具 / Generator / 配置。
+ * 修改记录：2026/12/12 郑朝军 统一编码格式并补充函数注释，保留业务行为。
+ */
 export const formConf = {
   formRef: 'formRef',
   formModel: 'formData',
@@ -10,7 +14,6 @@ export const formConf = {
   span: 24,
   formBtns: true,
 }
-
 export const inputComponents = [
   {
     label: '单行文本',
@@ -21,7 +24,9 @@ export const inputComponents = [
     defaultValue: undefined,
     span: 24,
     labelWidth: null,
-    style: { width: '100%' },
+    style: {
+      width: '100%',
+    },
     clearable: true,
     prepend: '',
     append: '',
@@ -49,7 +54,9 @@ export const inputComponents = [
       minRows: 4,
       maxRows: 4,
     },
-    style: { width: '100%' },
+    style: {
+      width: '100%',
+    },
     maxlength: null,
     'show-word-limit': false,
     readonly: false,
@@ -69,7 +76,9 @@ export const inputComponents = [
     span: 24,
     'show-password': true,
     labelWidth: null,
-    style: { width: '100%' },
+    style: {
+      width: '100%',
+    },
     clearable: true,
     prepend: '',
     append: '',
@@ -105,7 +114,6 @@ export const inputComponents = [
     document: 'https://element-plus.org/zh-CN/component/input-number',
   },
 ]
-
 export const selectComponents = [
   {
     label: '下拉选择',
@@ -115,7 +123,9 @@ export const selectComponents = [
     defaultValue: undefined,
     span: 24,
     labelWidth: null,
-    style: { width: '100%' },
+    style: {
+      width: '100%',
+    },
     clearable: true,
     disabled: false,
     required: true,
@@ -143,7 +153,9 @@ export const selectComponents = [
     defaultValue: [],
     span: 24,
     labelWidth: null,
-    style: { width: '100%' },
+    style: {
+      width: '100%',
+    },
     props: {
       props: {
         multiple: false,
@@ -277,7 +289,9 @@ export const selectComponents = [
     defaultValue: '',
     span: 24,
     labelWidth: null,
-    style: { width: '100%' },
+    style: {
+      width: '100%',
+    },
     disabled: false,
     clearable: true,
     required: true,
@@ -294,7 +308,9 @@ export const selectComponents = [
     defaultValue: null,
     span: 24,
     labelWidth: null,
-    style: { width: '100%' },
+    style: {
+      width: '100%',
+    },
     disabled: false,
     clearable: true,
     required: true,
@@ -317,7 +333,9 @@ export const selectComponents = [
     type: 'date',
     span: 24,
     labelWidth: null,
-    style: { width: '100%' },
+    style: {
+      width: '100%',
+    },
     disabled: false,
     clearable: true,
     required: true,
@@ -335,7 +353,9 @@ export const selectComponents = [
     defaultValue: null,
     span: 24,
     labelWidth: null,
-    style: { width: '100%' },
+    style: {
+      width: '100%',
+    },
     type: 'daterange',
     'range-separator': '至',
     'start-placeholder': '开始日期',
@@ -405,10 +425,11 @@ export const selectComponents = [
     changeTag: true,
     document: 'https://element-plus.org/zh-CN/component/upload',
     tip: '只能上传不超过 2MB 的文件',
-    style: { width: '100%' },
+    style: {
+      width: '100%',
+    },
   },
 ]
-
 export const layoutComponents = [
   {
     layout: 'rowFormItem',
@@ -437,7 +458,6 @@ export const layoutComponents = [
     document: 'https://element-plus.org/zh-CN/component/button',
   },
 ]
-
 // 组件rule的触发方式，无触发方式的组件不生成rule
 export const trigger = {
   'el-input': 'blur',

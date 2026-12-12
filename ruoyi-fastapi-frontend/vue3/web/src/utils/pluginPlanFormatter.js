@@ -1,4 +1,10 @@
-export function normalizePluginPlanResponse(result) {
+/**
+ * 规范化插件计划响应
+ * @param {unknown} result - 结果
+ * @returns {Object} 处理后得到的对象
+ */
+export function normalizePluginPlanResponse(result)
+{
   const payload = result || {}
   const plan = payload.plan || {}
   const items = Array.isArray(plan.items) ? plan.items : []
@@ -12,7 +18,6 @@ export function normalizePluginPlanResponse(result) {
   const executablePluginIds = requestedPluginIds.length
     ? orderedPluginIds.filter((pluginId) => requestedPluginIdSet.has(pluginId))
     : orderedPluginIds
-
   return {
     ok: Boolean(payload.ok),
     message: payload.message || '',
@@ -28,12 +33,16 @@ export function normalizePluginPlanResponse(result) {
       : blockers.length + capabilityBlockers.length,
   }
 }
-
-export function normalizePluginBatchResponse(result) {
+/**
+ * 规范化插件批量响应
+ * @param {unknown} result - 结果
+ * @returns {Object} 处理后得到的对象
+ */
+export function normalizePluginBatchResponse(result)
+{
   const payload = result || {}
   const planResult = normalizePluginPlanResponse(payload)
   const summary = payload.summary || {}
-
   return {
     ...planResult,
     dryRun: Boolean(payload.dryRun),
@@ -48,21 +57,37 @@ export function normalizePluginBatchResponse(result) {
     },
   }
 }
-
-export function getPlanOperationLabel(operation, operationOptions = []) {
-  if (!operation) {
+/**
+ * 获取计划操作标签
+ * @param {unknown} operation - 操作
+ * @param {Array} operationOptions - 操作选项
+ * @returns {unknown} 当前处理结果
+ */
+export function getPlanOperationLabel(operation, operationOptions = [])
+{
+  if (!operation)
+  {
     return '-'
   }
-
   const matched = operationOptions.find((item) => String(item.value) === String(operation))
   return matched?.label || operation
 }
-
-export function getPlanReadyTagType(ready) {
+/**
+ * 获取计划就绪标签类型
+ * @param {unknown} ready - 就绪
+ * @returns {String} 处理后得到的文本
+ */
+export function getPlanReadyTagType(ready)
+{
   return ready ? 'success' : 'danger'
 }
-
-export function getPlanBlockerStatusLabel(status) {
+/**
+ * 获取计划Blocker状态标签
+ * @param {unknown} status - 状态
+ * @returns {unknown} 当前处理结果
+ */
+export function getPlanBlockerStatusLabel(status)
+{
   const statusMap = {
     missing: '依赖缺失',
     not_installed: '未安装',
@@ -72,34 +97,47 @@ export function getPlanBlockerStatusLabel(status) {
     cycle: '循环依赖',
     unknown_operation: '未知操作',
   }
-
   return statusMap[status] || status || '-'
 }
-
-export function getValidationLevelLabel(level) {
+/**
+ * 获取校验级别标签
+ * @param {unknown} level - 级别
+ * @returns {unknown} 当前处理结果
+ */
+export function getValidationLevelLabel(level)
+{
   const levelMap = {
     error: '错误',
     warning: '警告',
     info: '提示',
   }
-
   return levelMap[level] || level || '-'
 }
-
-export function getValidationLevelTagType(level) {
+/**
+ * 获取校验级别标签类型
+ * @param {unknown} level - 级别
+ * @returns {unknown} 当前处理结果
+ */
+export function getValidationLevelTagType(level)
+{
   const typeMap = {
     error: 'danger',
     warning: 'warning',
     info: 'info',
   }
-
   return typeMap[level] || 'info'
 }
-
-export function normalizePluginActionResult(result) {
+/**
+ * 规范化插件操作结果
+ * @param {unknown} result - 结果
+ * @returns {Object} 处理后得到的对象
+ */
+export function normalizePluginActionResult(result)
+{
   const normalized = result || {}
   const firstCheck = Array.isArray(normalized.checks) ? normalized.checks[0] : undefined
-  if (!firstCheck) {
+  if (!firstCheck)
+  {
     return {
       ...normalized,
       manifestIssues: Array.isArray(normalized.manifestIssues) ? normalized.manifestIssues : [],
@@ -108,7 +146,6 @@ export function normalizePluginActionResult(result) {
         : [],
     }
   }
-
   return {
     ...normalized,
     pluginId: normalized.pluginId || firstCheck.pluginId,
@@ -124,12 +161,16 @@ export function normalizePluginActionResult(result) {
     menuConflicts: firstCheck.menuConflicts || [],
   }
 }
-
-export function normalizePluginOperationLogDetail(detail) {
+/**
+ * 规范化插件操作日志详情
+ * @param {Object} detail - 详情
+ * @returns {Object} 处理后得到的对象
+ */
+export function normalizePluginOperationLogDetail(detail)
+{
   const payload = detail || {}
   const result = payload.result || {}
   const summary = payload.summary || result.summary || {}
-
   return {
     ...payload,
     result,
@@ -142,8 +183,13 @@ export function normalizePluginOperationLogDetail(detail) {
     failedSuggestion: buildOperationFailedSuggestion(result),
   }
 }
-
-function buildOperationValidationItems(result) {
+/**
+ * 构建操作校验项集合
+ * @param {unknown} result - 结果
+ * @returns {Array} 处理后得到的列表
+ */
+function buildOperationValidationItems(result)
+{
   const firstCheck = Array.isArray(result.checks) ? result.checks[0] : {}
   const validationGroups = [
     ['依赖', result.dependencies || firstCheck.dependencies],
@@ -153,7 +199,6 @@ function buildOperationValidationItems(result) {
     ['结构', result.structureErrors || firstCheck.structureErrors],
     ['菜单冲突', result.menuConflicts || firstCheck.menuConflicts],
   ]
-
   return validationGroups.flatMap(([category, items]) =>
     Array.isArray(items)
       ? items.map((item) => ({
@@ -166,16 +211,23 @@ function buildOperationValidationItems(result) {
       : []
   )
 }
-
-function buildOperationConfigChanges(result, summary) {
-  if (Array.isArray(summary.changes)) {
+/**
+ * 构建操作配置Changes
+ * @param {unknown} result - 结果
+ * @param {unknown} summary - 摘要
+ * @returns {unknown} 当前处理结果
+ */
+function buildOperationConfigChanges(result, summary)
+{
+  if (Array.isArray(summary.changes))
+  {
     return summary.changes
   }
-  if (Array.isArray(result.summary?.changes)) {
+  if (Array.isArray(result.summary?.changes))
+  {
     return result.summary.changes
   }
   const changedKeys = Array.isArray(summary.changedKeys) ? summary.changedKeys : []
-
   return changedKeys.map((key) => ({
     key,
     label: key,
@@ -184,8 +236,13 @@ function buildOperationConfigChanges(result, summary) {
     secret: false,
   }))
 }
-
-function buildOperationFailedSuggestion(result) {
+/**
+ * 构建操作失败Suggestion
+ * @param {unknown} result - 结果
+ * @returns {unknown} 当前处理结果
+ */
+function buildOperationFailedSuggestion(result)
+{
   return (
     result.failed?.suggestion ||
     result.failed?.result?.message ||

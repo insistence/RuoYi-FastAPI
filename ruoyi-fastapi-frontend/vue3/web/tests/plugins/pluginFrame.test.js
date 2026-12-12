@@ -1,31 +1,11 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { effectScope, nextTick, reactive, ref, watch } from 'vue'
-import { compileScript, parse } from '@vue/compiler-sfc'
+import { readComponentOptions } from '../component-options.js'
 
 // 使用 Vue 调度器执行组件的真实会话监听逻辑。
 // 仅查询参数变化导致 router.meta 重建时，不应重新打开已有页面。
-const source = readFileSync(
-  new URL('../../src/components/PluginFrame/index.vue', import.meta.url),
-  'utf8'
-)
-const { descriptor } = parse(source)
-const compiled = compileScript(descriptor, { id: 'plugin-frame-watch-test' })
-const sessionWatch = compiled.scriptSetupAst.find(
-  (statement) =>
-    statement.type === 'ExpressionStatement' &&
-    statement.expression.type === 'CallExpression' &&
-    statement.expression.callee.name === 'watch'
-).expression
-const installWatcher = new Function(
-  'watch',
-  'route',
-  'userStore',
-  'cleanup',
-  'error',
-  'active',
-  'openPlugin',
-  `return ${descriptor.scriptSetup.content.slice(sessionWatch.start, sessionWatch.end)}`
+const options = readComponentOptions(
+  new URL('../../src/components/PluginFrame/index.vue', import.meta.url)
 )
 const route = reactive({ meta: { pluginId: 'demo' }, query: { pluginRoute: '/' } })
 const userStore = reactive({ token: 'host-session' })
@@ -33,17 +13,21 @@ const error = ref('')
 const cleanupCalls = []
 let reopened = 0
 const scope = effectScope()
+const context = reactive({
+  $route: route,
+  userStore,
+  error,
+  runtimeState: { active: true },
+  cleanup: (logout) => cleanupCalls.push(logout),
+  openPlugin: () => {
+    reopened += 1
+  },
+})
+const watchName = Object.keys(options.watch)[0]
 scope.run(() =>
-  installWatcher(
-    watch,
-    route,
-    userStore,
-    (logout) => cleanupCalls.push(logout),
-    error,
-    true,
-    () => {
-      reopened += 1
-    }
+  watch(
+    () => options.computed[watchName].call(context),
+    options.watch[watchName].handler.bind(context)
   )
 )
 

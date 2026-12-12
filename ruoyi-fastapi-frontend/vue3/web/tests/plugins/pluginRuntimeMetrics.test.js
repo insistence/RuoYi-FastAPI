@@ -1,47 +1,19 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { compileScript, parse } from '@vue/compiler-sfc'
-import { computed, effectScope, nextTick, reactive, ref, watch } from 'vue'
+import { readComponentOptions, createOptionsInstance } from '../component-options.js'
+import { nextTick, reactive, toRefs } from 'vue'
 
 // 执行组件的真实监听与请求逻辑，只替换网络边界和卸载钩子。
-const source = readFileSync(
-  new URL('../../src/views/system/plugin/components/PluginRuntimeMetrics.vue', import.meta.url),
-  'utf8'
-)
-const { descriptor } = parse(source)
-const compiled = compileScript(descriptor, { id: 'plugin-runtime-metrics-test' })
-const script = compiled.scriptSetupAst
-  .filter((statement) => statement.type !== 'ImportDeclaration')
-  .map((statement) => descriptor.scriptSetup.content.slice(statement.start, statement.end))
-  .join('\n')
-const setup = new Function(
-  'computed',
-  'ref',
-  'watch',
-  'onBeforeUnmount',
-  'defineProps',
-  'getPluginRuntimeMetrics',
-  `${script}\nreturn { data, loading, error, refresh }`
-)
 const props = reactive({ pluginId: 'first_plugin' })
 const requests = []
-let unmount
-const scope = effectScope()
-const state = scope.run(() =>
-  setup(
-    computed,
-    ref,
-    watch,
-    (callback) => {
-      unmount = callback
-    },
-    () => props,
-    (pluginId, signal) =>
-      new Promise((resolve, reject) => {
-        requests.push({ pluginId, signal, resolve, reject })
-      })
-  )
+const options = readComponentOptions(
+  new URL('../../src/views/system/plugin/components/PluginRuntimeMetrics.vue', import.meta.url),
+  {
+    getPluginRuntimeMetrics: (pluginId, signal) =>
+      new Promise((resolve, reject) => requests.push({ pluginId, signal, resolve, reject })),
+  }
 )
+const { instance, unmount } = createOptionsInstance(options, props)
+const state = { ...toRefs(instance), refresh: instance.refresh }
 assert.equal(state.loading.value, true)
 assert.equal(requests[0].pluginId, 'first_plugin')
 
@@ -72,7 +44,6 @@ assert.equal(state.data.value.supported, false)
 
 const closing = state.refresh()
 unmount()
-scope.stop()
 assert.equal(requests[4].signal.aborted, true)
 requests[4].reject(new Error('cancelled'))
 await closing

@@ -1,28 +1,18 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { compileFunction } from 'node:vm'
-import { compileScript, parse } from 'vue/compiler-sfc'
+import { readComponentOptions } from '../component-options.js'
 import { splitRegisteredUris } from '../../src/utils/oauthUri.js'
 
 // 执行真实组件的表单转换，覆盖从后台详情重新打开后切换授权方式的场景。
-const source = readFileSync(
+const options = readComponentOptions(
   new URL('../../src/views/system/oauth/client/index.vue', import.meta.url),
-  'utf8'
+  { splitRegisteredUris }
 )
-const { descriptor } = parse(source)
-const { scriptSetupAst } = compileScript(descriptor, { id: 'client-form-regression' })
-const functions = scriptSetupAst
-  .filter(
-    (node) =>
-      node.type === 'FunctionDeclaration' &&
-      ['emptyForm', 'toEditor', 'payload'].includes(node.id.name)
-  )
-  .map((node) => descriptor.scriptSetup.content.slice(node.start, node.end))
-  .join('\n')
-const { form, toEditor, payload } = compileFunction(
-  `${functions}\nconst form = emptyForm(); return { form, toEditor, payload };`,
-  ['splitRegisteredUris']
-)(splitRegisteredUris)
+const component = {}
+for (const name of ['emptyForm', 'toEditor', 'payload']) {
+  component[name] = options.methods[name].bind(component)
+}
+component.form = component.emptyForm()
+const { form, toEditor, payload } = component
 
 Object.assign(
   form,

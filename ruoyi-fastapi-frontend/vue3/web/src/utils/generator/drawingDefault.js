@@ -1,7 +1,15 @@
+/**
+ * 模块说明：工具 / Generator / Drawing默认。
+ * 修改记录：2026/12/12 郑朝军 统一编码格式并补充函数注释，保留业务行为。
+ */
 export const drawingDefaultValue = []
-
-export function initDrawingDefaultValue() {
-  if (drawingDefaultValue.length === 0) {
+/**
+ * 初始化表单设计默认值
+ */
+export function initDrawingDefaultValue()
+{
+  if (drawingDefaultValue.length === 0)
+  {
     drawingDefaultValue.push({
       layout: 'colFormItem',
       tagIcon: 'input',
@@ -12,7 +20,9 @@ export function initDrawingDefaultValue() {
       placeholder: '请输入手机号',
       defaultValue: '',
       span: 24,
-      style: { width: '100%' },
+      style: {
+        width: '100%',
+      },
       clearable: true,
       prepend: '',
       append: '',
@@ -33,7 +43,10 @@ export function initDrawingDefaultValue() {
     })
   }
 }
-
-export function cleanDrawingDefaultValue() {
+/**
+ * Clean表单设计默认值
+ */
+export function cleanDrawingDefaultValue()
+{
   drawingDefaultValue.splice(0, drawingDefaultValue.length)
 }

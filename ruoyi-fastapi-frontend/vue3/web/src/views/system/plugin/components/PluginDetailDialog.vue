@@ -1,148 +1,92 @@
+<style lang="scss" scoped>
+.mb16 { margin-bottom: 16px; }
+.detail-section-title { margin: 14px 0 8px; font-size: 13px; font-weight: 600; color: var(--el-text-color-regular); }
+.detail-section-title-first { margin-top: 0; }
+.detail-tag-list { display: flex; min-height: 24px; flex-wrap: wrap; gap: 6px; align-items: center; }
+.detail-empty-text { color: var(--el-text-color-regular); }
+.detail-row-actions { display: flex; justify-content: center; gap: 4px; }
+.release-identity { overflow-wrap: anywhere; }
+.release-explanation { margin-top: 4px; color: var(--el-text-color-regular); line-height: 1.5; }
+.release-error :deep(.el-alert__description) { overflow-wrap: anywhere; }
+</style>
+
 <template>
+  <!-- 插件详情 -->
   <el-dialog
     title="插件详情"
     :model-value="modelValue"
     width="min(920px, calc(100vw - 32px))"
     append-to-body
-    @update:model-value="emit('update:modelValue', $event)"
-  >
+    @update:model-value="$emit('update:modelValue', $event)">
+    <!-- 分页签内容 -->
     <el-tabs v-model="activeTab">
-      <el-tab-pane
-        label="概览"
-        name="overview"
-      >
+      <!-- 概览 -->
+      <el-tab-pane label="概览" name="overview">
         <div class="detail-section-title detail-section-title-first">基础信息</div>
         <el-descriptions
-          :column="2"
-          border
           class="mb16"
-        >
+          :column="2"
+          border>
           <el-descriptions-item label="插件ID">{{ detail.pluginId }}</el-descriptions-item>
           <el-descriptions-item label="插件名称">{{ detail.pluginName }}</el-descriptions-item>
-          <el-descriptions-item :label="detail.source === 'artifact' ? '制品版本' : '源码版本'">{{
-            detail.version
-          }}</el-descriptions-item>
-          <el-descriptions-item label="已安装版本">{{
-            detail.installedVersion || '-'
-          }}</el-descriptions-item>
-          <el-descriptions-item label="启用设置">{{
-            detail.enabled === '0' ? '启用' : '停用'
-          }}</el-descriptions-item>
-          <el-descriptions-item label="插件状态">{{
-            getStatusLabel(detail.status)
-          }}</el-descriptions-item>
+          <el-descriptions-item :label="detail.source === 'artifact' ? '制品版本' : '源码版本'">{{ detail.version }}</el-descriptions-item>
+          <el-descriptions-item label="已安装版本">{{ detail.installedVersion || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="启用设置">{{ detail.enabled === '0' ? '启用' : '停用' }}</el-descriptions-item>
+          <el-descriptions-item label="插件状态">{{ getStatusLabel(detail.status) }}</el-descriptions-item>
           <el-descriptions-item label="来源">{{ detail.source || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="更新时间">{{
-            formatPluginTime(detail.updateTime)
-          }}</el-descriptions-item>
-          <el-descriptions-item label="分类">{{
-            detail.metadata?.category || '-'
-          }}</el-descriptions-item>
-          <el-descriptions-item label="标签">{{
-            formatDetailTags(detail.metadata?.tags)
-          }}</el-descriptions-item>
-          <el-descriptions-item label="作者">{{
-            detail.metadata?.author || '-'
-          }}</el-descriptions-item>
-          <el-descriptions-item label="许可证">{{
-            detail.metadata?.license || '-'
-          }}</el-descriptions-item>
-          <el-descriptions-item
-            label="最近错误"
-            :span="2"
-            >{{ detail.lastError || '-' }}</el-descriptions-item
-          >
-          <el-descriptions-item
-            label="插件说明"
-            :span="2"
-            >{{ detail.description || '-' }}</el-descriptions-item
-          >
+          <el-descriptions-item label="更新时间">{{ formatPluginTime(detail.updateTime) }}</el-descriptions-item>
+          <el-descriptions-item label="分类">{{ detail.metadata?.category || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="标签">{{ formatDetailTags(detail.metadata?.tags) }}</el-descriptions-item>
+          <el-descriptions-item label="作者">{{ detail.metadata?.author || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="许可证">{{ detail.metadata?.license || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="最近错误" :span="2">{{ detail.lastError || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="插件说明" :span="2">{{ detail.description || '-' }}</el-descriptions-item>
         </el-descriptions>
 
         <template v-if="detail.source === 'artifact'">
           <div class="detail-section-title">制品发布</div>
           <el-alert
+            class="mb16"
             v-if="releaseView.unavailable"
             title="暂未获取发布状态，请刷新列表后查看"
             type="info"
             show-icon
-            :closable="false"
-            class="mb16"
-          />
+            :closable="false" />
           <el-alert
+            class="mb16 release-error"
             v-if="releaseView.error"
             title="制品发布异常"
             :description="releaseView.error"
             type="error"
             show-icon
-            :closable="false"
-            class="mb16 release-error"
-          />
+            :closable="false" />
           <el-alert
+            class="mb16"
             v-if="releaseView.restartRequired"
             title="尚未完成全部 worker 的状态确认"
             description="请在停机维护窗口完成发布操作，再启动全部 worker；以下状态以实际进程报告为准。"
             type="warning"
             show-icon
-            :closable="false"
-            class="mb16"
-          />
+            :closable="false" />
           <el-descriptions
-            :column="2"
-            border
             class="mb16"
-          >
+            :column="2"
+            border>
             <el-descriptions-item label="发布状态">
               <el-tag :type="releaseView.tagType">{{ releaseView.label }}</el-tag>
             </el-descriptions-item>
-            <el-descriptions-item label="维护准备">{{
-              releaseView.preparationLabel
-            }}</el-descriptions-item>
-            <el-descriptions-item
-              label="Worker 状态"
-              :span="2"
-              >{{ releaseView.workerSummary }}</el-descriptions-item
-            >
-            <el-descriptions-item label="目标匹配 / 停用确认"
-              >{{ releaseView.counts.healthy }} /
-              {{ releaseView.counts.disabled }}</el-descriptions-item
-            >
-            <el-descriptions-item label="不一致 / 失败"
-              >{{ releaseView.counts.mismatch }} /
-              {{ releaseView.counts.failed }}</el-descriptions-item
-            >
-            <el-descriptions-item label="未确认 / 心跳过期"
-              >{{ releaseView.counts.missing }} /
-              {{ releaseView.counts.stale }}</el-descriptions-item
-            >
-            <el-descriptions-item label="目标代码版本">{{
-              detail.release?.targetVersion || '-'
-            }}</el-descriptions-item>
-            <el-descriptions-item
-              label="目标制品摘要"
-              :span="2"
-              ><code class="release-identity">{{
-                detail.release?.targetDigest || '未选择目标'
-              }}</code></el-descriptions-item
-            >
-            <el-descriptions-item
-              label="已准备摘要"
-              :span="2"
-              ><code class="release-identity">{{
-                detail.release?.preparedDigest || '尚未完成维护准备'
-              }}</code></el-descriptions-item
-            >
-            <el-descriptions-item
-              label="发布代际"
-              :span="2"
-              ><code class="release-identity">{{
-                detail.release?.generation || '-'
-              }}</code></el-descriptions-item
-            >
-            <el-descriptions-item
-              label="已安装数据结构版本"
-              :span="2"
-            >
+            <el-descriptions-item label="维护准备">{{ releaseView.preparationLabel }}</el-descriptions-item>
+            <el-descriptions-item label="Worker 状态" :span="2">{{ releaseView.workerSummary }}</el-descriptions-item>
+            <el-descriptions-item label="目标匹配 / 停用确认">{{ releaseView.counts.healthy }} / {{ releaseView.counts.disabled
+              }}</el-descriptions-item>
+            <el-descriptions-item label="不一致 / 失败">{{ releaseView.counts.mismatch }} / {{ releaseView.counts.failed
+              }}</el-descriptions-item>
+            <el-descriptions-item label="未确认 / 心跳过期">{{ releaseView.counts.missing }} / {{ releaseView.counts.stale }}</el-descriptions-item>
+            <el-descriptions-item label="目标代码版本">{{ detail.release?.targetVersion || '-' }}</el-descriptions-item>
+            <el-descriptions-item label="目标制品摘要" :span="2"><code class="release-identity">{{ detail.release?.targetDigest || '未选择目标' }}</code></el-descriptions-item>
+            <el-descriptions-item label="已准备摘要" :span="2"><code class="release-identity">{{ detail.release?.preparedDigest || '尚未完成维护准备' }}</code></el-descriptions-item>
+            <el-descriptions-item label="发布代际" :span="2"><code class="release-identity">{{ detail.release?.generation || '-' }}</code></el-descriptions-item>
+            <el-descriptions-item label="已安装数据结构版本" :span="2">
               {{ detail.installedVersion || '-' }}
               <div class="release-explanation">
                 表示数据库迁移和安装资源已到达的版本；代码回滚不会降低此版本。worker
@@ -154,331 +98,254 @@
 
         <div class="detail-section-title">后端声明</div>
         <el-descriptions
-          :column="2"
-          border
           class="mb16"
-        >
-          <el-descriptions-item
-            label="后端路径"
-            :span="2"
-            >{{ detail.backendPath || '-' }}</el-descriptions-item
-          >
-          <el-descriptions-item
-            label="后端模块"
-            :span="2"
-            >{{ detail.backend?.module || '-' }}</el-descriptions-item
-          >
-          <el-descriptions-item label="自动扫描路由">{{
-            formatYesNo(detail.backend?.autoScanRouters)
-          }}</el-descriptions-item>
-          <el-descriptions-item label="定时任务">{{
-            detail.backend?.jobs?.length || 0
-          }}</el-descriptions-item>
+          :column="2"
+          border>
+          <el-descriptions-item label="后端路径" :span="2">{{ detail.backendPath || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="后端模块" :span="2">{{ detail.backend?.module || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="自动扫描路由">{{ formatYesNo(detail.backend?.autoScanRouters) }}</el-descriptions-item>
+          <el-descriptions-item label="定时任务">{{ detail.backend?.jobs?.length || 0 }}</el-descriptions-item>
         </el-descriptions>
 
         <div class="detail-section-title">前端声明</div>
-        <el-descriptions
-          :column="2"
-          border
-        >
-          <el-descriptions-item
-            label="前端路径"
-            :span="2"
-            >{{ detail.frontendPath || '-' }}</el-descriptions-item
-          >
-          <el-descriptions-item label="前端插件ID">{{
-            detail.frontend?.pluginId || '-'
-          }}</el-descriptions-item>
-          <el-descriptions-item label="前端基础路径">{{
-            detail.frontend?.basePath || '-'
-          }}</el-descriptions-item>
-          <el-descriptions-item label="视图目录">{{
-            detail.frontend?.viewsPath || '-'
-          }}</el-descriptions-item>
-          <el-descriptions-item label="API 目录">{{
-            detail.frontend?.apiPath || '-'
-          }}</el-descriptions-item>
-          <el-descriptions-item label="前端交付">{{
-            getFrontendDeliveryLabel(detail.frontend?.delivery)
-          }}</el-descriptions-item>
-          <el-descriptions-item label="菜单声明">{{
-            detail.frontend?.menus?.length || 0
-          }}</el-descriptions-item>
+        <el-descriptions :column="2" border>
+          <el-descriptions-item label="前端路径" :span="2">{{ detail.frontendPath || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="前端插件ID">{{ detail.frontend?.pluginId || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="前端基础路径">{{ detail.frontend?.basePath || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="视图目录">{{ detail.frontend?.viewsPath || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="API 目录">{{ detail.frontend?.apiPath || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="前端交付">{{ getFrontendDeliveryLabel(detail.frontend?.delivery) }}</el-descriptions-item>
+          <el-descriptions-item label="菜单声明">{{ detail.frontend?.menus?.length || 0 }}</el-descriptions-item>
         </el-descriptions>
       </el-tab-pane>
+      <!-- 运行观测 -->
       <el-tab-pane
         label="运行观测"
         name="metrics"
-        lazy
-      >
-        <PluginRuntimeMetrics
-          v-if="modelValue && activeTab === 'metrics'"
-          :plugin-id="detail.pluginId"
-        />
+        lazy>
+        <plugin-runtime-metrics v-if="modelValueActiveTabVisible" :plugin-id="detail.pluginId" />
       </el-tab-pane>
+      <!-- 菜单 -->
       <el-tab-pane label="菜单">
+        <!-- 列表与表格数据 -->
         <el-table
           :data="detail.frontend?.menus || []"
           size="small"
           border
-          empty-text="暂无菜单声明"
-        >
+          empty-text="暂无菜单声明">
           <el-table-column
             label="名称"
             prop="name"
             min-width="140"
-            :show-overflow-tooltip="true"
-          />
+            :show-overflow-tooltip="true" />
           <el-table-column
             label="路径"
             prop="path"
             min-width="140"
-            :show-overflow-tooltip="true"
-          />
+            :show-overflow-tooltip="true" />
           <el-table-column
             label="组件"
             prop="component"
             min-width="180"
-            :show-overflow-tooltip="true"
-          />
+            :show-overflow-tooltip="true" />
           <el-table-column
             label="权限"
             prop="perms"
             min-width="160"
-            :show-overflow-tooltip="true"
-          >
+            :show-overflow-tooltip="true">
             <template #default="scope">{{ scope.row.perms || '-' }}</template>
           </el-table-column>
           <el-table-column
             label="类型"
             prop="type"
             width="70"
-            align="center"
-          />
+            align="center" />
           <el-table-column
             label="排序"
             prop="orderNum"
             width="70"
-            align="center"
-          />
+            align="center" />
         </el-table>
       </el-tab-pane>
+      <!-- 权限 -->
       <el-tab-pane label="权限">
+        <!-- 列表与表格数据 -->
         <el-table
           :data="detail.permissions || []"
           size="small"
           border
-          empty-text="暂无权限声明"
-        >
+          empty-text="暂无权限声明">
           <el-table-column
             label="权限标识"
             prop="code"
             min-width="180"
-            :show-overflow-tooltip="true"
-          />
+            :show-overflow-tooltip="true" />
           <el-table-column
             label="展示名称"
             prop="name"
             min-width="140"
-            :show-overflow-tooltip="true"
-          >
+            :show-overflow-tooltip="true">
             <template #default="scope">{{ scope.row.name || '-' }}</template>
           </el-table-column>
           <el-table-column
             label="说明"
             prop="description"
             min-width="220"
-            :show-overflow-tooltip="true"
-          >
+            :show-overflow-tooltip="true">
             <template #default="scope">{{ scope.row.description || '-' }}</template>
           </el-table-column>
         </el-table>
       </el-tab-pane>
+      <!-- 配置 -->
       <el-tab-pane label="配置">
+        <!-- 列表与表格数据 -->
         <el-table
           :data="detail.config || []"
           size="small"
           border
-          empty-text="暂无配置声明"
-        >
+          empty-text="暂无配置声明">
           <el-table-column
             label="配置键"
             prop="key"
             min-width="160"
-            :show-overflow-tooltip="true"
-          />
+            :show-overflow-tooltip="true" />
           <el-table-column
             label="名称"
             prop="label"
             min-width="140"
-            :show-overflow-tooltip="true"
-          >
+            :show-overflow-tooltip="true">
             <template #default="scope">{{ scope.row.label || '-' }}</template>
           </el-table-column>
           <el-table-column
             label="类型"
             prop="type"
             width="100"
-            align="center"
-          />
+            align="center" />
           <el-table-column
             label="必填"
             width="70"
-            align="center"
-          >
+            align="center">
             <template #default="scope">
-              <el-tag :type="scope.row.required ? 'warning' : 'info'">{{
-                scope.row.required ? '是' : '否'
-              }}</el-tag>
+              <el-tag :type="scope.row.required ? 'warning' : 'info'">{{ scope.row.required ? '是' : '否' }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column
             label="敏感"
             width="70"
-            align="center"
-          >
+            align="center">
             <template #default="scope">
-              <el-tag :type="scope.row.secret ? 'warning' : 'info'">{{
-                scope.row.secret ? '是' : '否'
-              }}</el-tag>
+              <el-tag :type="scope.row.secret ? 'warning' : 'info'">{{ scope.row.secret ? '是' : '否' }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column
             label="默认值"
             min-width="160"
-            :show-overflow-tooltip="true"
-          >
+            :show-overflow-tooltip="true">
             <template #default="scope">{{ formatConfigDefaultValue(scope.row) }}</template>
           </el-table-column>
           <el-table-column
             label="约束"
             min-width="200"
-            :show-overflow-tooltip="true"
-          >
+            :show-overflow-tooltip="true">
             <template #default="scope">{{ formatConfigConstraint(scope.row) }}</template>
           </el-table-column>
           <el-table-column
             label="说明"
             prop="description"
             min-width="220"
-            :show-overflow-tooltip="true"
-          />
+            :show-overflow-tooltip="true" />
         </el-table>
       </el-tab-pane>
+      <!-- 依赖 -->
       <el-tab-pane label="依赖">
         <div class="detail-section-title detail-section-title-first">运行依赖</div>
+        <!-- 列表与表格数据 -->
         <el-table
           :data="detailDependencyRows"
           size="small"
           border
-          empty-text="暂无运行依赖声明"
-        >
+          empty-text="暂无运行依赖声明">
           <el-table-column
             label="类型"
             prop="label"
             width="120"
-            align="center"
-          />
+            align="center" />
           <el-table-column
             label="数量"
             width="80"
-            align="center"
-          >
+            align="center">
             <template #default="scope">{{ scope.row.items.length }}</template>
           </el-table-column>
-          <el-table-column
-            label="依赖项"
-            min-width="520"
-          >
+          <el-table-column label="依赖项" min-width="520">
             <template #default="scope">
               <div class="detail-tag-list">
                 <el-tag
-                  v-for="item in scope.row.items"
                   :key="scope.row.kind + item"
+                  v-for="item in scope.row.items"
                   :type="scope.row.tagType"
-                  effect="plain"
-                  >{{ item }}</el-tag
-                >
-                <span
-                  v-if="!scope.row.items.length"
-                  class="detail-empty-text"
-                  >-</span
-                >
+                  effect="plain">{{ item }}</el-tag>
+                <span class="detail-empty-text" v-if="!scope.row.items.length">-</span>
               </div>
             </template>
           </el-table-column>
         </el-table>
 
         <div class="detail-section-title">数据库脚本</div>
+        <!-- 列表与表格数据 -->
         <el-table
           :data="detailScriptRows"
           size="small"
           border
-          empty-text="暂无数据库脚本声明"
-        >
+          empty-text="暂无数据库脚本声明">
           <el-table-column
             label="类型"
             prop="label"
             width="120"
-            align="center"
-          />
+            align="center" />
           <el-table-column
             label="数量"
             width="80"
-            align="center"
-          >
+            align="center">
             <template #default="scope">{{ scope.row.items.length }}</template>
           </el-table-column>
-          <el-table-column
-            label="脚本"
-            min-width="520"
-          >
+          <el-table-column label="脚本" min-width="520">
             <template #default="scope">
               <div class="detail-tag-list">
                 <el-tag
-                  v-for="item in scope.row.items"
                   :key="scope.row.kind + item"
+                  v-for="item in scope.row.items"
                   type="info"
-                  effect="plain"
-                  >{{ item }}</el-tag
-                >
-                <span
-                  v-if="!scope.row.items.length"
-                  class="detail-empty-text"
-                  >-</span
-                >
+                  effect="plain">{{ item }}</el-tag>
+                <span class="detail-empty-text" v-if="!scope.row.items.length">-</span>
               </div>
             </template>
           </el-table-column>
         </el-table>
 
         <div class="detail-section-title">执行历史</div>
+        <!-- 列表与表格数据 -->
         <el-table
           v-loading="migrationLoading"
           :data="migrationHistory"
           size="small"
           border
-          empty-text="暂无 migration 执行历史"
-        >
+          empty-text="暂无 migration 执行历史">
           <el-table-column
             label="脚本"
             prop="migrationPath"
             min-width="220"
-            :show-overflow-tooltip="true"
-          />
+            :show-overflow-tooltip="true" />
           <el-table-column
             label="版本"
             prop="version"
             width="100"
-            align="center"
-          >
+            align="center">
             <template #default="scope">{{ scope.row.version || '-' }}</template>
           </el-table-column>
           <el-table-column
             label="状态"
             width="120"
-            align="center"
-          >
+            align="center">
             <template #default="scope">
               <el-tag :type="getMigrationStatusTagType(scope.row.status)">
                 {{ getMigrationStatusLabel(scope.row.status) }}
@@ -489,372 +356,413 @@
             label="次数"
             prop="attemptCount"
             width="70"
-            align="center"
-          >
+            align="center">
             <template #default="scope">{{ scope.row.attemptCount ?? 0 }}</template>
           </el-table-column>
           <el-table-column
             label="语句"
             prop="statementCount"
             width="70"
-            align="center"
-          >
+            align="center">
             <template #default="scope">{{ scope.row.statementCount ?? 0 }}</template>
           </el-table-column>
           <el-table-column
             label="开始时间"
             width="160"
-            align="center"
-          >
-            <template #default="scope">{{
-              formatPluginTime(scope.row.startedTime || scope.row.createTime)
-            }}</template>
+            align="center">
+            <template #default="scope">{{ formatPluginTime(scope.row.startedTime || scope.row.createTime) }}</template>
           </el-table-column>
           <el-table-column
             label="结束时间"
             width="160"
-            align="center"
-          >
+            align="center">
             <template #default="scope">{{ formatPluginTime(scope.row.finishedTime) }}</template>
           </el-table-column>
           <el-table-column
             label="错误信息"
             min-width="220"
-            :show-overflow-tooltip="true"
-          >
+            :show-overflow-tooltip="true">
             <template #default="scope">{{ scope.row.errorMessage || '-' }}</template>
           </el-table-column>
           <el-table-column
             label="操作"
             width="110"
             align="center"
-            fixed="right"
-          >
+            fixed="right">
             <template #default="scope">
               <div class="detail-row-actions">
                 <el-tooltip
                   v-if="canMarkMigrationSuccess(scope.row)"
                   content="标记成功"
-                  placement="top"
-                >
+                  placement="top">
                   <el-button
                     link
                     type="success"
                     icon="CircleCheck"
-                    @click="emit('mark-migration-success', scope.row)"
                     v-hasPermi="['system:plugin:edit']"
-                  />
+                    @click="$emit('mark-migration-success', scope.row)" />
                 </el-tooltip>
                 <el-tooltip
                   v-if="canMarkMigrationFailed(scope.row)"
                   content="标记失败"
-                  placement="top"
-                >
+                  placement="top">
                   <el-button
                     link
                     type="danger"
                     icon="CircleClose"
-                    @click="emit('mark-migration-failed', scope.row)"
                     v-hasPermi="['system:plugin:edit']"
-                  />
+                    @click="$emit('mark-migration-failed', scope.row)" />
                 </el-tooltip>
-                <span
-                  v-if="!canMarkMigrationSuccess(scope.row) && !canMarkMigrationFailed(scope.row)"
-                  >-</span
-                >
+                <span v-if="getCanMarkMigrationSuccessScopeVisible(scope)">-</span>
               </div>
             </template>
           </el-table-column>
         </el-table>
 
         <div class="detail-section-title">插件依赖</div>
+        <!-- 列表与表格数据 -->
         <el-table
           :data="detail.pluginDependencies || []"
           size="small"
           border
-          empty-text="暂无插件依赖"
-        >
+          empty-text="暂无插件依赖">
           <el-table-column
             label="插件ID"
             prop="id"
             width="160"
-            :show-overflow-tooltip="true"
-          />
+            :show-overflow-tooltip="true" />
           <el-table-column
             label="版本约束"
             prop="version"
             width="140"
-            :show-overflow-tooltip="true"
-          >
+            :show-overflow-tooltip="true">
             <template #default="scope">{{ scope.row.version || '-' }}</template>
           </el-table-column>
           <el-table-column
             label="说明"
             prop="description"
             min-width="220"
-            :show-overflow-tooltip="true"
-          />
+            :show-overflow-tooltip="true" />
         </el-table>
         <div class="detail-section-title">定时任务</div>
+        <!-- 列表与表格数据 -->
         <el-table
           :data="detail.backend?.jobs || []"
           size="small"
           border
-          empty-text="暂无定时任务声明"
-        >
+          empty-text="暂无定时任务声明">
           <el-table-column
             label="任务ID"
             prop="id"
             width="140"
-            :show-overflow-tooltip="true"
-          />
+            :show-overflow-tooltip="true" />
           <el-table-column
             label="名称"
             prop="name"
             min-width="140"
-            :show-overflow-tooltip="true"
-          >
+            :show-overflow-tooltip="true">
             <template #default="scope">{{ scope.row.name || '-' }}</template>
           </el-table-column>
           <el-table-column
             label="调用目标"
             prop="callable"
             min-width="220"
-            :show-overflow-tooltip="true"
-          />
+            :show-overflow-tooltip="true" />
           <el-table-column
             label="Cron"
             prop="cronExpression"
             width="150"
-            :show-overflow-tooltip="true"
-          />
+            :show-overflow-tooltip="true" />
           <el-table-column
             label="默认启用"
             width="90"
-            align="center"
-          >
+            align="center">
             <template #default="scope">
-              <el-tag :type="scope.row.enabled ? 'success' : 'info'">{{
-                scope.row.enabled ? '是' : '否'
-              }}</el-tag>
+              <el-tag :type="scope.row.enabled ? 'success' : 'info'">{{ scope.row.enabled ? '是' : '否' }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column
             label="说明"
             prop="description"
             min-width="220"
-            :show-overflow-tooltip="true"
-          />
+            :show-overflow-tooltip="true" />
         </el-table>
       </el-tab-pane>
     </el-tabs>
     <template #footer>
       <div class="dialog-footer">
         <el-button
-          v-if="detail.status === 'error' && detail.source !== 'artifact'"
+          v-if="detailVisible"
           type="primary"
-          @click="emit('repair')"
           v-hasPermi="['system:plugin:edit']"
-          >重新安装修复</el-button
-        >
-        <el-button @click="emit('update:modelValue', false)">关 闭</el-button>
+          @click="$emit('repair')">重新安装修复</el-button>
+        <el-button @click="$emit('update:modelValue', false)">关 闭</el-button>
       </div>
     </template>
   </el-dialog>
 </template>
 
-<script setup name="PluginDetailDialog">
-import { computed, ref } from 'vue'
+<script>
+/**
+ * 组件名称：PluginDetailDialog
+ * 功能说明：页面 / 系统管理 / 插件 / 组件 / 插件详情对话框组件
+ * 研发时间：2026/12/12（本次规范整理）
+ * 研发人员：原项目研发人员（原文件未记录）
+ *
+ * 参数说明：
+ * @prop {Boolean}  modelValue               - 模型值
+ * @prop {Object}   detail                   - 详情
+ * @prop {Function} getStatusLabel           - 获取状态标签
+ * @prop {Function} formatPluginTime         - 格式化插件时间
+ * @prop {Function} formatConfigDefaultValue - 格式化配置默认值
+ * @prop {Function} formatConfigConstraint   - 格式化配置约束
+ * @prop {Array}    migrationHistory         - 迁移History
+ * @prop {Boolean}  migrationLoading         - 迁移加载状态
+ *
+ * 变量说明：
+ * @data {String} activeTab - 激活页签
+ *
+ * 事件说明：
+ * @event formatYesNo                            - 格式化是否
+ * @event formatDetailTags                       - 格式化详情页签
+ * @event getFrontendDeliveryLabel               - 获取FrontendDelivery标签
+ * @event normalizeDetailItems                   - 规范化详情项集合
+ * @event getMigrationStatusLabel                - 获取迁移状态标签
+ * @event getMigrationStatusTagType              - 获取迁移状态标签类型
+ * @event canMarkMigrationSuccess                - 判断标记迁移成功
+ * @event canMarkMigrationFailed                 - 判断标记迁移失败
+ * @event getCanMarkMigrationSuccessScopeVisible - 计算span的显示条件
+ *
+ * 插槽说明：
+ */
+
+/**
+ * 修改时间       人员        说明
+ * 2026/12/12     郑朝军       转换 Options API，统一组件结构并补充编码规范注释。
+ * 2026/12/12     Codex       复核函数换行、注释及模板和样式格式，保持业务逻辑。
+ */
 import { getPluginReleaseView } from '@/utils/pluginReleaseFormatter'
 import PluginRuntimeMetrics from './PluginRuntimeMetrics.vue'
-
-const activeTab = ref('overview')
-
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false,
+export default
+{
+  name: 'PluginDetailDialog',
+  emits: ['update:modelValue', 'repair', 'mark-migration-success', 'mark-migration-failed'],
+  components:
+  {
+    PluginRuntimeMetrics,
   },
-  detail: {
-    type: Object,
-    default: () => ({}),
+  props:
+  {
+    modelValue: { type: Boolean, default: false },
+    /**
+     * 默认
+     * @returns {Object} 处理后得到的对象
+     */
+    detail: { type: Object, default: () => ({}) },
+    getStatusLabel: { type: Function, required: true },
+    formatPluginTime: { type: Function, required: true },
+    formatConfigDefaultValue: { type: Function, required: true },
+    formatConfigConstraint: { type: Function, required: true },
+    /**
+     * 默认
+     * @returns {Array} 处理后得到的列表
+     */
+    migrationHistory: { type: Array, default: () => [] },
+    migrationLoading: { type: Boolean, default: false },
   },
-  getStatusLabel: {
-    type: Function,
-    required: true,
+  /**
+   * 初始化组件状态、配置和依赖
+   * @returns {Object} 当前组件使用的状态与配置
+   */
+  data()
+  {
+    const componentData = reactive({})
+    componentData.activeTab = 'overview'
+    return componentData
   },
-  formatPluginTime: {
-    type: Function,
-    required: true,
-  },
-  formatConfigDefaultValue: {
-    type: Function,
-    required: true,
-  },
-  formatConfigConstraint: {
-    type: Function,
-    required: true,
-  },
-  migrationHistory: {
-    type: Array,
-    default: () => [],
-  },
-  migrationLoading: {
-    type: Boolean,
-    default: false,
-  },
-})
-
-const emit = defineEmits([
-  'update:modelValue',
-  'repair',
-  'mark-migration-success',
-  'mark-migration-failed',
-])
-
-const releaseView = computed(() => getPluginReleaseView(props.detail))
-
-const detailDependencyRows = computed(() => {
-  const dependencies = props.detail.dependencies || {}
-  return [
+  computed:
+  {
+    /**
+     * Release查看
+     * @returns {unknown} 当前处理结果
+     */
+    releaseView()
     {
-      kind: 'python',
-      label: 'Python',
-      tagType: 'success',
-      items: normalizeDetailItems(dependencies.python),
+      return getPluginReleaseView(this.$props.detail)
     },
+    /**
+     * 详情依赖列表行
+     * @returns {Array} 处理后得到的列表
+     */
+    detailDependencyRows()
     {
-      kind: 'npm',
-      label: 'npm',
-      tagType: 'primary',
-      items: normalizeDetailItems(dependencies.npm),
+      const dependencies = this.$props.detail.dependencies || {}
+      return [
+        {
+          kind: 'python',
+          label: 'Python',
+          tagType: 'success',
+          items: this.normalizeDetailItems(dependencies.python),
+        },
+        {
+          kind: 'npm',
+          label: 'npm',
+          tagType: 'primary',
+          items: this.normalizeDetailItems(dependencies.npm),
+        },
+        {
+          kind: 'npmDev',
+          label: 'npmDev',
+          tagType: 'warning',
+          items: this.normalizeDetailItems(dependencies.npmDev),
+        },
+      ]
     },
+    /**
+     * 详情Script列表行
+     * @returns {Array} 处理后得到的列表
+     */
+    detailScriptRows()
     {
-      kind: 'npmDev',
-      label: 'npmDev',
-      tagType: 'warning',
-      items: normalizeDetailItems(dependencies.npmDev),
+      const backend = this.$props.detail.backend || {}
+      return [
+        {
+          kind: 'migration',
+          label: 'Migration',
+          items: this.normalizeDetailItems(backend.migrations),
+        },
+        {
+          kind: 'seed',
+          label: 'Seed',
+          items: this.normalizeDetailItems(backend.seeds),
+        },
+      ]
     },
-  ]
-})
-
-const detailScriptRows = computed(() => {
-  const backend = props.detail.backend || {}
-  return [
+    /**
+     * 计算plugin-运行时-metrics的显示条件
+     * @returns {unknown} 模板绑定结果
+     */
+    modelValueActiveTabVisible()
     {
-      kind: 'migration',
-      label: 'Migration',
-      items: normalizeDetailItems(backend.migrations),
+      return this.modelValue && this.activeTab === 'metrics'
     },
+    /**
+     * 计算组件-button的显示条件
+     * @returns {unknown} 模板绑定结果
+     */
+    detailVisible()
     {
-      kind: 'seed',
-      label: 'Seed',
-      items: normalizeDetailItems(backend.seeds),
+      return this.detail.status === 'error' && this.detail.source !== 'artifact'
     },
-  ]
-})
-
-function formatYesNo(value) {
-  if (value === undefined || value === null) {
-    return '-'
-  }
-  return value ? '是' : '否'
-}
-
-function formatDetailTags(tags) {
-  return Array.isArray(tags) && tags.length ? tags.join(', ') : '-'
-}
-
-function getFrontendDeliveryLabel(delivery) {
-  if (!delivery) {
-    return '-'
-  }
-  const typeMap = {
-    none: '无前端资源',
-    source: '源码交付',
-    bundle: '独立前端制品',
-  }
-  return typeMap[delivery.type] || delivery.type || '-'
-}
-
-function normalizeDetailItems(items) {
-  return Array.isArray(items) ? items.filter(Boolean) : []
-}
-
-function getMigrationStatusLabel(status) {
-  const statusMap = {
-    running: '执行中/中断',
-    success: '成功',
-    failed: '失败',
-    unknown: '未知',
-  }
-  return statusMap[status] || status || '-'
-}
-
-function getMigrationStatusTagType(status) {
-  const statusMap = {
-    running: 'warning',
-    success: 'success',
-    failed: 'danger',
-    unknown: 'info',
-  }
-  return statusMap[status] || 'info'
-}
-
-function canMarkMigrationSuccess(row) {
-  return props.detail.source !== 'artifact' && ['running', 'failed'].includes(row?.status)
-}
-
-function canMarkMigrationFailed(row) {
-  return props.detail.source !== 'artifact' && row?.status === 'running'
+  },
+  methods:
+  {
+    /**
+     * 格式化是否
+     * @param {unknown} value - 值
+     * @returns {String} 处理后得到的文本
+     */
+    formatYesNo(value)
+    {
+      if (value === undefined || value === null)
+      {
+        return '-'
+      }
+      return value ? '是' : '否'
+    },
+    /**
+     * 格式化详情页签
+     * @param {unknown} tags - 页签
+     * @returns {String} 处理后得到的文本
+     */
+    formatDetailTags(tags)
+    {
+      return Array.isArray(tags) && tags.length ? tags.join(', ') : '-'
+    },
+    /**
+     * 获取FrontendDelivery标签
+     * @param {unknown} delivery - Delivery
+     * @returns {unknown} 当前处理结果
+     */
+    getFrontendDeliveryLabel(delivery)
+    {
+      if (!delivery)
+      {
+        return '-'
+      }
+      const typeMap = {
+        none: '无前端资源',
+        source: '源码交付',
+        bundle: '独立前端制品',
+      }
+      return typeMap[delivery.type] || delivery.type || '-'
+    },
+    /**
+     * 规范化详情项集合
+     * @param {Array} items - 项集合
+     * @returns {Array} 处理后得到的列表
+     */
+    normalizeDetailItems(items)
+    {
+      return Array.isArray(items) ? items.filter(Boolean) : []
+    },
+    /**
+     * 获取迁移状态标签
+     * @param {unknown} status - 状态
+     * @returns {unknown} 当前处理结果
+     */
+    getMigrationStatusLabel(status)
+    {
+      const statusMap = {
+        running: '执行中/中断',
+        success: '成功',
+        failed: '失败',
+        unknown: '未知',
+      }
+      return statusMap[status] || status || '-'
+    },
+    /**
+     * 获取迁移状态标签类型
+     * @param {unknown} status - 状态
+     * @returns {unknown} 当前处理结果
+     */
+    getMigrationStatusTagType(status)
+    {
+      const statusMap = {
+        running: 'warning',
+        success: 'success',
+        failed: 'danger',
+        unknown: 'info',
+      }
+      return statusMap[status] || 'info'
+    },
+    /**
+     * 判断标记迁移成功
+     * @param {Object} row - 行
+     * @returns {unknown} 当前处理结果
+     */
+    canMarkMigrationSuccess(row)
+    {
+      return this.$props.detail.source !== 'artifact' && ['running', 'failed'].includes(row?.status)
+    },
+    /**
+     * 判断标记迁移失败
+     * @param {Object} row - 行
+     * @returns {unknown} 当前处理结果
+     */
+    canMarkMigrationFailed(row)
+    {
+      return this.$props.detail.source !== 'artifact' && row?.status === 'running'
+    },
+    /**
+     * 计算span的显示条件
+     * @param {unknown} scope - 模板作用域中的范围
+     * @returns {unknown} 模板绑定结果
+     */
+    getCanMarkMigrationSuccessScopeVisible(scope)
+    {
+      return !this.canMarkMigrationSuccess(scope.row) && !this.canMarkMigrationFailed(scope.row)
+    },
+  },
 }
 </script>
-
-<style scoped>
-.mb16 {
-  margin-bottom: 16px;
-}
-
-.detail-section-title {
-  margin: 14px 0 8px;
-  color: var(--el-text-color-regular);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.detail-section-title-first {
-  margin-top: 0;
-}
-
-.detail-tag-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-height: 24px;
-  align-items: center;
-}
-
-.detail-empty-text {
-  color: var(--el-text-color-regular);
-}
-
-.detail-row-actions {
-  display: flex;
-  justify-content: center;
-  gap: 4px;
-}
-
-.release-identity {
-  overflow-wrap: anywhere;
-}
-
-.release-explanation {
-  margin-top: 4px;
-  color: var(--el-text-color-regular);
-  line-height: 1.5;
-}
-
-.release-error :deep(.el-alert__description) {
-  overflow-wrap: anywhere;
-}
-</style>

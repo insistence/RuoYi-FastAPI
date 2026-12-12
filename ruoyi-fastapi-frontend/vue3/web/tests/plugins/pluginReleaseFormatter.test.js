@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { compileScript, parse } from '@vue/compiler-sfc'
+import { readComponentOptions } from '../component-options.js'
 import { computed, reactive } from 'vue'
 import { getPluginReleaseView } from '../../src/utils/pluginReleaseFormatter.js'
 
@@ -76,12 +75,9 @@ assert.equal(
 )
 
 // 执行页面的真实操作限制：即使旧版接口响应缺少能力元数据，制品记录也应保持只读。
-const pageSource = readFileSync(
-  new URL('../../src/views/system/plugin/index.vue', import.meta.url),
-  'utf8'
+const page = readComponentOptions(
+  new URL('../../src/views/system/plugin/index.vue', import.meta.url)
 )
-const { descriptor } = parse(pageSource)
-const compiled = compileScript(descriptor, { id: 'plugin-release-read-only-test' })
 const gateNames = [
   'canSelectForBatch',
   'canInstall',
@@ -91,13 +87,9 @@ const gateNames = [
   'isOperationBlocked',
   'isCapabilityOperationBlocked',
 ]
-const gateSource = compiled.scriptSetupAst
-  .filter(
-    (statement) => statement.type === 'FunctionDeclaration' && gateNames.includes(statement.id.name)
-  )
-  .map((statement) => descriptor.scriptSetup.content.slice(statement.start, statement.end))
-  .join('\n')
-const gates = new Function(`${gateSource}\nreturn {${gateNames.join(',')}}`)()
+const gates = {}
+for (const name of gateNames) gates[name] = page.methods[name].bind(gates)
+
 for (const status of ['discovered', 'installed', 'pending_upgrade', 'error']) {
   const artifact = { source: 'artifact', enabled: '0', installedVersion: '1.0.0', status }
   assert.equal(gates.canSelectForBatch(artifact), false)

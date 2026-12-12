@@ -1,79 +1,147 @@
+/**
+ * 模块说明：插件 / 缓存。
+ * 修改记录：2026/12/12 郑朝军 统一编码格式并补充函数注释，保留业务行为。
+ */
 const sessionCache = {
-  set(key, value) {
-    if (!sessionStorage) {
+  /**
+   * 更新  的值
+   * @param {String|Number} key - 键
+   * @param {unknown} value - 值
+   */
+  set(key, value)
+  {
+    if (!sessionStorage)
+    {
       return
     }
-    if (key != null && value != null) {
+    if (key != null && value != null)
+    {
       sessionStorage.setItem(key, value)
     }
   },
-  get(key) {
-    if (!sessionStorage) {
+  /**
+   * 读取  的当前值
+   * @param {String|Number} key - 键
+   * @returns {unknown} 当前处理结果
+   */
+  get(key)
+  {
+    if (!sessionStorage)
+    {
       return null
     }
-    if (key == null) {
+    if (key == null)
+    {
       return null
     }
     return sessionStorage.getItem(key)
   },
-  setJSON(key, jsonValue) {
-    if (jsonValue != null) {
+  /**
+   * 设置JSON
+   * @param {String|Number} key - 键
+   * @param {unknown} jsonValue - JSON值
+   */
+  setJSON(key, jsonValue)
+  {
+    if (jsonValue != null)
+    {
       this.set(key, JSON.stringify(jsonValue))
     }
   },
-  getJSON(key) {
+  /**
+   * 获取JSON
+   * @param {String|Number} key - 键
+   * @returns {unknown} 当前处理结果
+   */
+  getJSON(key)
+  {
     const value = this.get(key)
-    if (value != null) {
+    if (value != null)
+    {
       return JSON.parse(value)
     }
     return null
   },
-  remove(key) {
+  /**
+   * 移除
+   * @param {String|Number} key - 键
+   */
+  remove(key)
+  {
     sessionStorage.removeItem(key)
   },
 }
 const localCache = {
-  set(key, value) {
-    if (!localStorage) {
+  /**
+   * 更新  的值
+   * @param {String|Number} key - 键
+   * @param {unknown} value - 值
+   */
+  set(key, value)
+  {
+    if (!localStorage)
+    {
       return
     }
-    if (key != null && value != null) {
+    if (key != null && value != null)
+    {
       localStorage.setItem(key, value)
     }
   },
-  get(key) {
-    if (!localStorage) {
+  /**
+   * 读取  的当前值
+   * @param {String|Number} key - 键
+   * @returns {unknown} 当前处理结果
+   */
+  get(key)
+  {
+    if (!localStorage)
+    {
       return null
     }
-    if (key == null) {
+    if (key == null)
+    {
       return null
     }
     return localStorage.getItem(key)
   },
-  setJSON(key, jsonValue) {
-    if (jsonValue != null) {
+  /**
+   * 设置JSON
+   * @param {String|Number} key - 键
+   * @param {unknown} jsonValue - JSON值
+   */
+  setJSON(key, jsonValue)
+  {
+    if (jsonValue != null)
+    {
       this.set(key, JSON.stringify(jsonValue))
     }
   },
-  getJSON(key) {
+  /**
+   * 获取JSON
+   * @param {String|Number} key - 键
+   * @returns {unknown} 当前处理结果
+   */
+  getJSON(key)
+  {
     const value = this.get(key)
-    if (value != null) {
+    if (value != null)
+    {
       return JSON.parse(value)
     }
     return null
   },
-  remove(key) {
+  /**
+   * 移除
+   * @param {String|Number} key - 键
+   */
+  remove(key)
+  {
     localStorage.removeItem(key)
   },
 }
-
-export default {
-  /**
-   * 会话级缓存
-   */
+export default
+{
   session: sessionCache,
-  /**
-   * 本地缓存
-   */
   local: localCache,
 }
