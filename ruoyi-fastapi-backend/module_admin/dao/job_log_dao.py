@@ -1,3 +1,20 @@
+"""
+系统管理模块：job log dao。
+
+公开接口（按定义顺序）:
+    JobLogDao: 定时任务日志管理模块数据库操作层
+        get_job_log_list: 根据查询参数获取定时任务日志列表信息
+        add_job_log_dao: 新增定时任务日志数据库操作
+        delete_job_log_dao: 删除定时任务日志数据库操作
+        clear_job_log_dao: 清除定时任务日志数据库操作
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 from sqlalchemy import delete, desc, select
@@ -12,21 +29,25 @@ from utils.time_util import TimezoneUtil
 
 
 class JobLogDao:
-    """
-    定时任务日志管理模块数据库操作层
-    """
+    """定时任务日志管理模块数据库操作层"""
 
     @classmethod
     async def get_job_log_list(
-        cls, db: AsyncSession, query_object: JobLogPageQueryModel, is_page: bool = False
+        cls,
+        db: AsyncSession,
+        query_object: JobLogPageQueryModel,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         根据查询参数获取定时任务日志列表信息
 
-        :param db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 定时任务日志列表信息对象
+        Args:
+            db (AsyncSession): orm对象
+            query_object (JobLogPageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 定时任务日志列表信息对象
         """
         time_range = TimezoneUtil.local_date_strings_to_utc(
             query_object.begin_time, query_object.end_time, timezone_name=TimezoneUtil.get_request_timezone()
@@ -51,13 +72,20 @@ class JobLogDao:
         return job_log_list
 
     @classmethod
-    def add_job_log_dao(cls, db: Session, job_log: JobLogModel) -> SysJobLog:
+    def add_job_log_dao(
+        cls,
+        db: Session,
+        job_log: JobLogModel,
+    ) -> SysJobLog:
         """
         新增定时任务日志数据库操作
 
-        :param db: orm对象
-        :param job_log: 定时任务日志对象
-        :return:
+        Args:
+            db (Session): orm对象
+            job_log (JobLogModel): 定时任务日志对象
+
+        Returns:
+            SysJobLog:
         """
         db_job_log = SysJobLog(**job_log.model_dump())
         db.add(db_job_log)
@@ -66,13 +94,20 @@ class JobLogDao:
         return db_job_log
 
     @classmethod
-    async def delete_job_log_dao(cls, db: AsyncSession, job_log: JobLogModel) -> None:
+    async def delete_job_log_dao(
+        cls,
+        db: AsyncSession,
+        job_log: JobLogModel,
+    ) -> None:
         """
         删除定时任务日志数据库操作
 
-        :param db: orm对象
-        :param job_log: 定时任务日志对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            job_log (JobLogModel): 定时任务日志对象
+
+        Returns:
+            None:
         """
         await db.execute(delete(SysJobLog).where(SysJobLog.job_log_id.in_([job_log.job_log_id])))
 
@@ -81,7 +116,10 @@ class JobLogDao:
         """
         清除定时任务日志数据库操作
 
-        :param db: orm对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+
+        Returns:
+            None:
         """
         await db.execute(delete(SysJobLog))

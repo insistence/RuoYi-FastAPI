@@ -1,3 +1,19 @@
+"""
+自动化测试：user controller。
+
+公开接口（按定义顺序）:
+    test_admin_reset_password_uses_front_end_default_rule: Verify admin reset password uses front end default rule.
+    test_update_user_profile_model_rejects_management_fields: Verify update user profile model rejects management
+        fields.
+    test_update_user_profile_only_forwards_editable_fields: Verify update user profile only forwards editable fields.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import inspect
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -14,6 +30,12 @@ from utils.pwd_util import PwdUtil
 
 @pytest.mark.asyncio
 async def test_admin_reset_password_uses_front_end_default_rule() -> None:
+    """
+    Verify admin reset password uses front end default rule.
+
+    Returns:
+        None: 无返回值。
+    """
     redis = SimpleNamespace()
     request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(redis=redis)))
     reset_user = EditUserModel(userId=2, password='abcdef')
@@ -58,12 +80,27 @@ async def test_admin_reset_password_uses_front_end_default_rule() -> None:
     ],
 )
 def test_update_user_profile_model_rejects_management_fields(management_field: dict) -> None:
+    """
+    Verify update user profile model rejects management fields.
+
+    Args:
+        management_field (dict): Management field 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValidationError):
         UpdateUserProfileModel(nickName='普通用户', **management_field)
 
 
 @pytest.mark.asyncio
 async def test_update_user_profile_only_forwards_editable_fields() -> None:
+    """
+    Verify update user profile only forwards editable fields.
+
+    Returns:
+        None: 无返回值。
+    """
     request = SimpleNamespace()
     user_info = UpdateUserProfileModel(
         nickName='新昵称',

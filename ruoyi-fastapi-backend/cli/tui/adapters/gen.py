@@ -1,3 +1,38 @@
+"""
+命令行工具模块：gen。
+
+公开接口（按定义顺序）:
+    GenRenderingSupport: 代码生成浏览页渲染支持对象。
+        render_yes_no: 将常见布尔语义值转换为“是/否”。
+    GenSectionBuilder: 代码生成浏览页分区构建器。
+        build_gen_focus_section: 构建业务表概览分区。
+        build_gen_generation_section: 构建代码生成配置分区。
+        build_gen_column_summary_section: 构建字段概览分区。
+        build_gen_columns_section: 构建业务表字段分区。
+        build_gen_precheck_section: 构建代码生成前校验分区。
+        build_gen_sync_precheck_section: 构建数据库表结构同步前检查分区。
+        build_gen_preview_section: 构建代码预览分区。
+        build_gen_export_preview_section: 构建代码导出预演分区。
+        build_importable_tables_section: 构建数据库可导入表共享分区。
+        build_gen_export_entry_section: 构建代码导出向导入口分区。
+        build_gen_import_entry_section: 构建物理表导入入口分区。
+        build_gen_create_entry_section: 构建建表 SQL 导入入口分区。
+        load_gen_detail_sections: 按需加载单条业务表详情分区。
+        build_gen_overview_section: 构建代码生成页总览判断共享分区。
+    GenRecordBuilder: 代码生成浏览记录构建器。
+        build_gen_record: 构建单条业务表浏览记录。
+        build_failure_record: 构建代码生成页失败兜底记录。
+    GenBrowserAdapter: 代码生成浏览页适配器。
+        apply_gen_query: 按业务表名、生成类名或模块名查询词过滤业务表行数据。
+        collect_snapshot: 采集代码生成浏览页只读快照。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from typing import Any
 
@@ -26,8 +61,11 @@ class GenRenderingSupport:
         """
         将常见布尔语义值转换为“是/否”。
 
-        :param value: 原始值
-        :return: 中文布尔文本
+        Args:
+            value (object): 原始值
+
+        Returns:
+            str: 中文布尔文本
         """
         normalized = str(value).strip().lower()
         return '是' if normalized in {'1', 'y', 'yes', 'true'} else '否'
@@ -39,8 +77,9 @@ class GenSectionBuilder:
 
     该构建器负责构建代码生成页共享分区，以及单条业务表详情分区。
 
-    :param page_adapter: 代码生成浏览页适配器
-    :param rendering: 代码生成浏览页渲染支持对象
+    Attributes:
+        page_adapter: 代码生成浏览页适配器
+        rendering: 代码生成浏览页渲染支持对象
     """
 
     def __init__(
@@ -52,9 +91,12 @@ class GenSectionBuilder:
         """
         初始化代码生成浏览页分区构建器。
 
-        :param page_adapter: 代码生成浏览页适配器
-        :param rendering: 代码生成浏览页渲染支持对象
-        :return: None
+        Args:
+            page_adapter (BaseBrowserAdapter): 代码生成浏览页适配器
+            rendering (GenRenderingSupport): 代码生成浏览页渲染支持对象
+
+        Returns:
+            None: None
         """
         self.page_adapter = page_adapter
         self.rendering = rendering
@@ -64,8 +106,11 @@ class GenSectionBuilder:
         """
         构建业务表概览分区。
 
-        :param payload: `gen detail` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `gen detail` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         detail = payload.get('detail') if isinstance(payload, dict) else None
         info = detail.get('info') if isinstance(detail, dict) else None
@@ -89,8 +134,11 @@ class GenSectionBuilder:
         """
         构建代码生成配置分区。
 
-        :param payload: `gen detail` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `gen detail` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         detail = payload.get('detail') if isinstance(payload, dict) else None
         info = detail.get('info') if isinstance(detail, dict) else None
@@ -120,8 +168,11 @@ class GenSectionBuilder:
         """
         构建字段概览分区。
 
-        :param payload: `gen detail` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `gen detail` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         detail = payload.get('detail') if isinstance(payload, dict) else None
         rows = detail.get('rows') if isinstance(detail, dict) else None
@@ -151,8 +202,11 @@ class GenSectionBuilder:
         """
         构建业务表字段分区。
 
-        :param payload: `gen detail` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `gen detail` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         detail = payload.get('detail') if isinstance(payload, dict) else None
         rows = detail.get('rows') if isinstance(detail, dict) else None
@@ -168,7 +222,12 @@ class GenSectionBuilder:
                 continue
             lines.extend(
                 [
-                    f'## {SHELL_TEXT_FORMATTER.truncate_text(row.get("columnName", "-"), 24)} · {SHELL_TEXT_FORMATTER.truncate_text(row.get("columnType", "-"), 20)}',
+                    (
+                        '## '
+                        f'{SHELL_TEXT_FORMATTER.truncate_text(row.get("columnName", "-"), 24)}'
+                        ' · '
+                        f'{SHELL_TEXT_FORMATTER.truncate_text(row.get("columnType", "-"), 20)}'
+                    ),
                     (
                         f'> 主键: {self.rendering.render_yes_no(row.get("isPk", "-"))} | '
                         f'必填: {self.rendering.render_yes_no(row.get("isRequired", "-"))} | '
@@ -197,9 +256,12 @@ class GenSectionBuilder:
         """
         构建代码生成前校验分区。
 
-        :param detail_payload: `gen detail` JSON 负载
-        :param preview_payload: `gen preview` JSON 负载
-        :return: 分区快照
+        Args:
+            detail_payload (dict[str, Any] | None): `gen detail` JSON 负载
+            preview_payload (dict[str, Any] | None): `gen preview` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         detail = detail_payload.get('detail') if isinstance(detail_payload, dict) else None
         info = detail.get('info') if isinstance(detail, dict) else None
@@ -255,9 +317,12 @@ class GenSectionBuilder:
         """
         构建数据库表结构同步前检查分区。
 
-        :param table_name: 业务表名称
-        :param payload: `gen db-list --table-name=...` JSON 负载
-        :return: 分区快照
+        Args:
+            table_name (str): 业务表名称
+            payload (dict[str, Any] | None): `gen db-list --table-name=...` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -305,8 +370,11 @@ class GenSectionBuilder:
         """
         构建代码预览分区。
 
-        :param payload: `gen preview` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `gen preview` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -352,8 +420,11 @@ class GenSectionBuilder:
         """
         构建代码导出预演分区。
 
-        :param payload: `gen export --dry-run` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `gen export --dry-run` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -398,8 +469,11 @@ class GenSectionBuilder:
         """
         构建数据库可导入表共享分区。
 
-        :param payload: `gen db-list` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `gen db-list` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -417,7 +491,11 @@ class GenSectionBuilder:
         )
         if rows:
             lines = [
-                f'{SHELL_TEXT_FORMATTER.truncate_text(row.get("tableName", "-"), 40)} · {SHELL_TEXT_FORMATTER.truncate_text(row.get("tableComment", "-"), 48)}'
+                (
+                    f'{SHELL_TEXT_FORMATTER.truncate_text(row.get("tableName", "-"), 40)}'
+                    ' · '
+                    f'{SHELL_TEXT_FORMATTER.truncate_text(row.get("tableComment", "-"), 48)}'
+                )
                 for row in rows[:8]
             ]
         return DetailSectionSnapshot(
@@ -431,8 +509,11 @@ class GenSectionBuilder:
         """
         构建代码导出向导入口分区。
 
-        :param table_name: 当前业务表名称
-        :return: 分区快照
+        Args:
+            table_name (str): 当前业务表名称
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         return DetailSectionSnapshot(
             title='导出入口',
@@ -449,8 +530,11 @@ class GenSectionBuilder:
         """
         构建物理表导入入口分区。
 
-        :param importable_rows: 可导入物理表列表
-        :return: 分区快照
+        Args:
+            importable_rows (list[dict[str, Any]]): 可导入物理表列表
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         suggested_table_names = [
             str(row.get('tableName', '') or '').strip()
@@ -462,11 +546,17 @@ class GenSectionBuilder:
             title='导入入口',
             status='info',
             lines=TUI_COPY.build_command_hint_lines(
-                scenario='准备把数据库物理表纳入代码生成管理时，应先核对物理表名、注释和目标环境，再通过导入命令执行 dry-run 预演。',
+                scenario=(
+                    '准备把数据库物理表纳入代码生成管理时，应先核对物理表名、注释和目标环境，再通过导入命令执行 '
+                    'dry-run 预演。'
+                ),
                 command=TUI_COPY.build_cli_command_hint(
                     'gen', 'import-table', suggested_tables, '--dry-run', '--output=text'
                 ),
-                guide='建议先从“可导入数据表”中确认目标表名，必要时一次只导入 1 到 3 张表，确认 dry-run 输出后再执行真实导入。',
+                guide=(
+                    '建议先从“可导入数据表”中确认目标表名，必要时一次只导入 1 到 3 张表，确认 dry-run '
+                    '输出后再执行真实导入。'
+                ),
             ),
         )
 
@@ -475,18 +565,25 @@ class GenSectionBuilder:
         """
         构建建表 SQL 导入入口分区。
 
-        :return: 分区快照
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         sql_template = 'CREATE TABLE demo_table (id bigint primary key);'
         return DetailSectionSnapshot(
             title='建表入口',
             status='info',
             lines=TUI_COPY.build_command_hint_lines(
-                scenario='准备根据建表 SQL 直接创建物理表并导入代码生成配置时，应先使用单条 SQL 执行 dry-run 预演，确认语句可解析且只包含目标表。',
+                scenario=(
+                    '准备根据建表 SQL 直接创建物理表并导入代码生成配置时，应先使用单条 SQL 执行 dry-run '
+                    '预演，确认语句可解析且只包含目标表。'
+                ),
                 command=TUI_COPY.build_cli_command_hint(
                     'gen', 'create-table', '--dry-run', '--sql', sql_template, '--output=text'
                 ),
-                guide='建议优先使用单条 CREATE TABLE 语句做预演；若 SQL 较长或来自文件，可改用 --sql-file 方式，但不要同时传入 --sql 与 --sql-file。',
+                guide=(
+                    '建议优先使用单条 CREATE TABLE 语句做预演；若 SQL 较长或来自文件，可改用 --sql-file '
+                    '方式，但不要同时传入 --sql 与 --sql-file。'
+                ),
             ),
         )
 
@@ -498,9 +595,12 @@ class GenSectionBuilder:
         """
         按需加载单条业务表详情分区。
 
-        :param table_row: 业务表列表行数据
-        :param env: 当前运行环境
-        :return: 详情分区列表
+        Args:
+            table_row (dict[str, Any]): 业务表列表行数据
+            env (str): 当前运行环境
+
+        Returns:
+            list[DetailSectionSnapshot]: 详情分区列表
         """
         del env
         table_id = int(table_row.get('tableId') or 0)
@@ -532,10 +632,13 @@ class GenSectionBuilder:
         """
         构建代码生成页总览判断共享分区。
 
-        :param gen_rows: 全量业务表行列表
-        :param filtered_rows: 当前筛选后的业务表行列表
-        :param importable_rows: 可导入物理表行列表
-        :return: 分区快照
+        Args:
+            gen_rows (list[dict[str, Any]]): 全量业务表行列表
+            filtered_rows (list[dict[str, Any]]): 当前筛选后的业务表行列表
+            importable_rows (list[dict[str, Any]]): 可导入物理表行列表
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         incomplete_count = sum(
             1
@@ -578,8 +681,9 @@ class GenRecordBuilder:
 
     该对象负责构建代码生成页单条业务表浏览记录与失败兜底记录。
 
-    :param page_adapter: 代码生成浏览页适配器
-    :param section_builder: 代码生成浏览页分区构建器
+    Attributes:
+        page_adapter: 代码生成浏览页适配器
+        section_builder: 代码生成浏览页分区构建器
     """
 
     def __init__(
@@ -590,20 +694,30 @@ class GenRecordBuilder:
         """
         初始化代码生成浏览记录构建器。
 
-        :param page_adapter: 代码生成浏览页适配器
-        :param section_builder: 代码生成浏览页分区构建器
-        :return: None
+        Args:
+            page_adapter (BaseBrowserAdapter): 代码生成浏览页适配器
+            section_builder (GenSectionBuilder): 代码生成浏览页分区构建器
+
+        Returns:
+            None: None
         """
         self.page_adapter = page_adapter
         self.section_builder = section_builder
 
-    def build_gen_record(self, table_row: dict[str, Any], env: str) -> BrowserRecordSnapshot:
+    def build_gen_record(
+        self,
+        table_row: dict[str, Any],
+        env: str,
+    ) -> BrowserRecordSnapshot:
         """
         构建单条业务表浏览记录。
 
-        :param table_row: 业务表列表行数据
-        :param env: 当前运行环境
-        :return: 浏览记录快照
+        Args:
+            table_row (dict[str, Any]): 业务表列表行数据
+            env (str): 当前运行环境
+
+        Returns:
+            BrowserRecordSnapshot: 浏览记录快照
         """
         table_id = table_row.get('tableId', '-')
         table_name = str(table_row.get('tableName', '-') or '-')
@@ -614,7 +728,12 @@ class GenRecordBuilder:
             key=f'gen:{table_id}',
             title=SHELL_TEXT_FORMATTER.truncate_text(table_name, 40),
             status='ok',
-            summary=f'生成类 {SHELL_TEXT_FORMATTER.truncate_text(class_name, 24)} · 模块 {SHELL_TEXT_FORMATTER.truncate_text(module_name, 20)}',
+            summary=(
+                '生成类 '
+                f'{SHELL_TEXT_FORMATTER.truncate_text(class_name, 24)}'
+                ' · 模块 '
+                f'{SHELL_TEXT_FORMATTER.truncate_text(module_name, 20)}'
+            ),
             metadata_lines=[
                 '## 表身份',
                 f'表 ID: {table_id}',
@@ -634,8 +753,11 @@ class GenRecordBuilder:
         """
         构建代码生成页失败兜底记录。
 
-        :param payload: 失败结果负载
-        :return: 浏览记录快照
+        Args:
+            payload (dict[str, Any] | None): 失败结果负载
+
+        Returns:
+            BrowserRecordSnapshot: 浏览记录快照
         """
         return self.page_adapter.build_failure_record(
             key='gen:unavailable',
@@ -663,10 +785,13 @@ class GenBrowserAdapter(BaseBrowserAdapter):
         """
         初始化代码生成浏览页适配器。
 
-        :param rendering: 代码生成浏览页渲染支持对象
-        :param section_builder: 代码生成浏览页分区构建器
-        :param record_builder: 代码生成浏览记录构建器
-        :return: None
+        Args:
+            rendering (GenRenderingSupport | None): 代码生成浏览页渲染支持对象
+            section_builder (GenSectionBuilder | None): 代码生成浏览页分区构建器
+            record_builder (GenRecordBuilder | None): 代码生成浏览记录构建器
+
+        Returns:
+            None: None
         """
         super().__init__(
             page_title='代码生成',
@@ -687,9 +812,12 @@ class GenBrowserAdapter(BaseBrowserAdapter):
         """
         按业务表名、生成类名或模块名查询词过滤业务表行数据。
 
-        :param rows: 原始业务表行列表
-        :param query: 当前搜索词
-        :return: 过滤后的业务表行列表
+        Args:
+            rows (list[dict[str, Any]]): 原始业务表行列表
+            query (str): 当前搜索词
+
+        Returns:
+            list[dict[str, Any]]: 过滤后的业务表行列表
         """
         normalized_query = str(query).strip().lower()
         if not normalized_query:
@@ -702,13 +830,20 @@ class GenBrowserAdapter(BaseBrowserAdapter):
             or normalized_query in str(row.get('moduleName', '') or '').strip().lower()
         ]
 
-    async def collect_snapshot(self, env: str, query: str = '') -> BrowserPageSnapshot:
+    async def collect_snapshot(
+        self,
+        env: str,
+        query: str = '',
+    ) -> BrowserPageSnapshot:
         """
         采集代码生成浏览页只读快照。
 
-        :param env: 当前运行环境
-        :param query: 当前搜索词
-        :return: 浏览页快照
+        Args:
+            env (str): 当前运行环境
+            query (str): 当前搜索词
+
+        Returns:
+            BrowserPageSnapshot: 浏览页快照
         """
         search_context = self.resolve_search_context(query)
         gen_tables_payload, db_tables_payload = await asyncio.gather(

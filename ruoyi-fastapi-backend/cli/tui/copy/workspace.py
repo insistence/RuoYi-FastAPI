@@ -1,3 +1,58 @@
+"""
+命令行工具模块：workspace。
+
+公开接口（按定义顺序）:
+    TuiWorkspaceCopyMixin: TUI 工作区与状态文案混入。
+        build_workspace_label: 根据工作台标签标识构建文案。
+        build_workspace_title: 根据工作台标题标识构建文案。
+        build_workspace_empty_text: 根据工作台空态标识构建文案。
+        build_status_panel_empty_text: 构建状态面板空态提示文案。
+        build_signal_rail_empty_text: 构建信号带空态提示文案。
+        build_more_detail_hint: 构建查看更多提示文案。
+        build_empty_state_suggestion: 构建通用空态建议文案。
+        build_loading_state_suggestion: 构建通用加载态建议文案。
+        build_failure_state_suggestion: 构建通用失败态建议文案。
+        build_dashboard_failure_suggestion: 构建首页失败态建议文案。
+        build_dashboard_empty_suggestion: 构建首页空态建议文案。
+        build_state_section_title: 根据状态区块标识构建标题文案。
+        build_dashboard_hero_title: 构建首页 Hero 标题文案。
+        build_dashboard_hero_subtitle: 构建首页 Hero 副标题文案。
+        build_browser_empty_record_copy: 根据字段标识构建浏览页空记录文案。
+        build_browser_loading_copy: 根据字段标识构建浏览页加载占位文案。
+        build_detail_empty_section_copy: 根据字段标识构建详情页空态文案。
+        build_refresh_page_suggestion: 构建详情页场景下的统一建议操作文案。
+        build_dashboard_page_suggestion: 构建首页总览面板场景下的统一建议操作文案。
+        build_unavailable_record_title: 构建浏览页失败兜底记录标题。
+        build_load_failure_section_title: 构建浏览页失败兜底分区标题。
+        build_empty_record_title: 构建浏览页空记录标题。
+        build_unavailable_subtitle: 构建浏览页数据不可用副标题。
+        build_empty_record_summary: 构建浏览页空记录摘要。
+        build_loaded_collection_subtitle: 构建浏览页“已加载”副标题。
+        build_summary_with_message: 构建带结果摘要补充的副标题。
+        build_count_detail_subtitle: 构建带数量的详情页副标题。
+        build_value_detail_subtitle: 构建带单值信息的详情页副标题。
+        build_workspace_hero_lines: 构建工作区顶部摘要文本行。
+        build_navigation_item_lines: 构建左侧导航项文案。
+        build_section_item_lines: 构建详情页分区导航项文案。
+        build_record_item_lines: 构建浏览页记录导航项文案。
+        build_section_detail_lines: 构建详情页右侧分区内容文案。
+        build_browser_action_panel_lines: 构建浏览页动作面板文案。
+        build_status_panel_text: 构建状态面板渲染文本。
+        build_metric_panel_text: 构建指标卡渲染文本。
+        build_signal_rail_text: 构建首页信号带渲染文本。
+        build_workspace_header_lines: 构建工作区顶部状态栏文本行。
+        build_dashboard_signal_lines: 构建首页信号带文案。
+        build_dashboard_summary_text: 构建首页摘要文本。
+        build_detail_summary_text: 构建详情页摘要文本。
+        build_browser_summary_text: 构建浏览页摘要文本。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from cli.tui.copy.fragments import (
     ACTION_HINT_COPY,
     BROWSER_ACTION_PANEL_COPY,
@@ -18,17 +73,18 @@ from cli.tui.copy.fragments import (
 
 
 class TuiWorkspaceCopyMixin:
-    """
-    TUI 工作区与状态文案混入。
-    """
+    """TUI 工作区与状态文案混入。"""
 
     @staticmethod
     def build_workspace_label(label_key: str) -> str:
         """
         根据工作台标签标识构建文案。
 
-        :param label_key: 标签标识
-        :return: 标签文案
+        Args:
+            label_key (str): 标签标识
+
+        Returns:
+            str: 标签文案
         """
         normalized_key = str(label_key).strip().lower()
         return WORKSPACE_LABELS.get(normalized_key, normalized_key)
@@ -38,8 +94,11 @@ class TuiWorkspaceCopyMixin:
         """
         根据工作台标题标识构建文案。
 
-        :param title_key: 标题标识
-        :return: 标题文案
+        Args:
+            title_key (str): 标题标识
+
+        Returns:
+            str: 标题文案
         """
         normalized_key = str(title_key).strip().lower()
         return WORKSPACE_TITLES.get(normalized_key, normalized_key)
@@ -49,8 +108,11 @@ class TuiWorkspaceCopyMixin:
         """
         根据工作台空态标识构建文案。
 
-        :param text_key: 空态标识
-        :return: 空态文案
+        Args:
+            text_key (str): 空态标识
+
+        Returns:
+            str: 空态文案
         """
         normalized_key = str(text_key).strip().lower()
         return WORKSPACE_EMPTY_TEXTS.get(normalized_key, normalized_key)
@@ -60,7 +122,8 @@ class TuiWorkspaceCopyMixin:
         """
         构建状态面板空态提示文案。
 
-        :return: 空态提示文案
+        Returns:
+            str: 空态提示文案
         """
         return STATUS_PANEL_COPY['empty']
 
@@ -69,7 +132,8 @@ class TuiWorkspaceCopyMixin:
         """
         构建信号带空态提示文案。
 
-        :return: 空态提示文案
+        Returns:
+            str: 空态提示文案
         """
         return SIGNAL_RAIL_COPY['empty']
 
@@ -78,7 +142,8 @@ class TuiWorkspaceCopyMixin:
         """
         构建查看更多提示文案。
 
-        :return: 提示文案
+        Returns:
+            str: 提示文案
         """
         return GENERAL_COPY['more_detail_hint']
 
@@ -87,7 +152,8 @@ class TuiWorkspaceCopyMixin:
         """
         构建通用空态建议文案。
 
-        :return: 建议文案
+        Returns:
+            str: 建议文案
         """
         return STATE_SUGGESTIONS['empty']
 
@@ -96,7 +162,8 @@ class TuiWorkspaceCopyMixin:
         """
         构建通用加载态建议文案。
 
-        :return: 建议文案
+        Returns:
+            str: 建议文案
         """
         return STATE_SUGGESTIONS['loading']
 
@@ -105,7 +172,8 @@ class TuiWorkspaceCopyMixin:
         """
         构建通用失败态建议文案。
 
-        :return: 建议文案
+        Returns:
+            str: 建议文案
         """
         return STATE_SUGGESTIONS['failure']
 
@@ -114,7 +182,8 @@ class TuiWorkspaceCopyMixin:
         """
         构建首页失败态建议文案。
 
-        :return: 建议文案
+        Returns:
+            str: 建议文案
         """
         return STATE_SUGGESTIONS['dashboard_failure']
 
@@ -123,7 +192,8 @@ class TuiWorkspaceCopyMixin:
         """
         构建首页空态建议文案。
 
-        :return: 建议文案
+        Returns:
+            str: 建议文案
         """
         return STATE_SUGGESTIONS['dashboard_empty']
 
@@ -132,8 +202,11 @@ class TuiWorkspaceCopyMixin:
         """
         根据状态区块标识构建标题文案。
 
-        :param title_key: 区块标识
-        :return: 标题文案
+        Args:
+            title_key (str): 区块标识
+
+        Returns:
+            str: 标题文案
         """
         normalized_key = str(title_key).strip().lower()
         return STATE_SECTION_TITLES.get(normalized_key, normalized_key)
@@ -143,7 +216,8 @@ class TuiWorkspaceCopyMixin:
         """
         构建首页 Hero 标题文案。
 
-        :return: 标题文案
+        Returns:
+            str: 标题文案
         """
         return DASHBOARD_HERO_COPY['title']
 
@@ -152,7 +226,8 @@ class TuiWorkspaceCopyMixin:
         """
         构建首页 Hero 副标题文案。
 
-        :return: 副标题文案
+        Returns:
+            str: 副标题文案
         """
         return DASHBOARD_HERO_COPY['subtitle']
 
@@ -161,8 +236,11 @@ class TuiWorkspaceCopyMixin:
         """
         根据字段标识构建浏览页空记录文案。
 
-        :param field_key: 字段标识
-        :return: 文案
+        Args:
+            field_key (str): 字段标识
+
+        Returns:
+            str: 文案
         """
         normalized_key = str(field_key).strip().lower()
         return BROWSER_EMPTY_RECORD_COPY.get(normalized_key, normalized_key)
@@ -172,8 +250,11 @@ class TuiWorkspaceCopyMixin:
         """
         根据字段标识构建浏览页加载占位文案。
 
-        :param field_key: 字段标识
-        :return: 文案
+        Args:
+            field_key (str): 字段标识
+
+        Returns:
+            str: 文案
         """
         normalized_key = str(field_key).strip().lower()
         return BROWSER_LOADING_COPY.get(normalized_key, normalized_key)
@@ -183,8 +264,11 @@ class TuiWorkspaceCopyMixin:
         """
         根据字段标识构建详情页空态文案。
 
-        :param field_key: 字段标识
-        :return: 文案
+        Args:
+            field_key (str): 字段标识
+
+        Returns:
+            str: 文案
         """
         normalized_key = str(field_key).strip().lower()
         return DETAIL_EMPTY_SECTION_COPY.get(normalized_key, normalized_key)
@@ -194,9 +278,12 @@ class TuiWorkspaceCopyMixin:
         """
         构建详情页场景下的统一建议操作文案。
 
-        :param page_name: 页面名称
-        :param detail: 后续动作描述
-        :return: 建议文案
+        Args:
+            page_name (str): 页面名称
+            detail (str): 后续动作描述
+
+        Returns:
+            str: 建议文案
         """
         return f'可按 [R] 刷新，或进入{page_name}页面{detail}'
 
@@ -205,9 +292,12 @@ class TuiWorkspaceCopyMixin:
         """
         构建首页总览面板场景下的统一建议操作文案。
 
-        :param page_name: 页面名称
-        :param detail: 后续动作描述
-        :return: 建议文案
+        Args:
+            page_name (str): 页面名称
+            detail (str): 后续动作描述
+
+        Returns:
+            str: 建议文案
         """
         return f'按 [R] 刷新，或进入{page_name}页面{detail}'
 
@@ -216,8 +306,11 @@ class TuiWorkspaceCopyMixin:
         """
         构建浏览页失败兜底记录标题。
 
-        :param resource_name: 资源名称
-        :return: 标题文本
+        Args:
+            resource_name (str): 资源名称
+
+        Returns:
+            str: 标题文本
         """
         return f'{resource_name}数据暂不可用'
 
@@ -226,8 +319,11 @@ class TuiWorkspaceCopyMixin:
         """
         构建浏览页失败兜底分区标题。
 
-        :param resource_name: 资源名称
-        :return: 分区标题
+        Args:
+            resource_name (str): 资源名称
+
+        Returns:
+            str: 分区标题
         """
         return f'{resource_name}加载失败'
 
@@ -236,8 +332,11 @@ class TuiWorkspaceCopyMixin:
         """
         构建浏览页空记录标题。
 
-        :param resource_name: 资源名称
-        :return: 标题文本
+        Args:
+            resource_name (str): 资源名称
+
+        Returns:
+            str: 标题文本
         """
         return f'暂无{resource_name}'
 
@@ -246,9 +345,12 @@ class TuiWorkspaceCopyMixin:
         """
         构建浏览页数据不可用副标题。
 
-        :param resource_name: 资源名称
-        :param message: 错误摘要
-        :return: 副标题文本
+        Args:
+            resource_name (str): 资源名称
+            message (str): 错误摘要
+
+        Returns:
+            str: 副标题文本
         """
         return f'{resource_name}数据不可用：{message}'
 
@@ -257,20 +359,30 @@ class TuiWorkspaceCopyMixin:
         """
         构建浏览页空记录摘要。
 
-        :param detail: 摘要说明
-        :return: 摘要文本
+        Args:
+            detail (str): 摘要说明
+
+        Returns:
+            str: 摘要文本
         """
         return detail
 
     @staticmethod
-    def build_loaded_collection_subtitle(count: int, unit: str, detail: str) -> str:
+    def build_loaded_collection_subtitle(
+        count: int,
+        unit: str,
+        detail: str,
+    ) -> str:
         """
         构建浏览页“已加载”副标题。
 
-        :param count: 数量
-        :param unit: 单位
-        :param detail: 补充说明
-        :return: 副标题文本
+        Args:
+            count (int): 数量
+            unit (str): 单位
+            detail (str): 补充说明
+
+        Returns:
+            str: 副标题文本
         """
         return f'已加载 {count} {unit}，{detail}'
 
@@ -279,34 +391,52 @@ class TuiWorkspaceCopyMixin:
         """
         构建带结果摘要补充的副标题。
 
-        :param summary: 主摘要
-        :param message: 结果消息
-        :return: 副标题文本
+        Args:
+            summary (str): 主摘要
+            message (str): 结果消息
+
+        Returns:
+            str: 副标题文本
         """
         return f'{summary} | {message}'
 
     @staticmethod
-    def build_count_detail_subtitle(prefix: str, count: int, unit: str, suffix: str) -> str:
+    def build_count_detail_subtitle(
+        prefix: str,
+        count: int,
+        unit: str,
+        suffix: str,
+    ) -> str:
         """
         构建带数量的详情页副标题。
 
-        :param prefix: 前缀文本
-        :param count: 数量
-        :param unit: 数量单位
-        :param suffix: 后缀文本
-        :return: 副标题文本
+        Args:
+            prefix (str): 前缀文本
+            count (int): 数量
+            unit (str): 数量单位
+            suffix (str): 后缀文本
+
+        Returns:
+            str: 副标题文本
         """
         return f'{prefix} {count} {unit}{suffix}'
 
     @staticmethod
-    def build_value_detail_subtitle(prefix: str, value: str, suffix: str) -> str:
+    def build_value_detail_subtitle(
+        prefix: str,
+        value: str,
+        suffix: str,
+    ) -> str:
         """
         构建带单值信息的详情页副标题。
 
-        :param prefix: 前缀文本
-        :param value: 值文本
-        :param suffix: 后缀文本
-        :return: 副标题文本
+        Args:
+            prefix (str): 前缀文本
+            value (str): 值文本
+            suffix (str): 后缀文本
+
+        Returns:
+            str: 副标题文本
         """
         return f'{prefix} {value}{suffix}'
 
@@ -324,14 +454,17 @@ class TuiWorkspaceCopyMixin:
         """
         构建工作区顶部摘要文本行。
 
-        :param view_label: 当前页面显示名称
-        :param title: 页面标题
-        :param subtitle: 页面副标题
-        :param env: 当前环境
-        :param summary: 页面摘要
-        :param refreshed_at: 刷新时间
-        :param shortcut_hint: 快捷键提示
-        :return: 文本行列表
+        Args:
+            view_label (str): 当前页面显示名称
+            title (str): 页面标题
+            subtitle (str): 页面副标题
+            env (str): 当前环境
+            summary (str): 页面摘要
+            refreshed_at (str): 刷新时间
+            shortcut_hint (str): 快捷键提示
+
+        Returns:
+            list[str]: 文本行列表
         """
         return [
             f'[{view_label} 控制台]',
@@ -346,15 +479,23 @@ class TuiWorkspaceCopyMixin:
         ]
 
     @staticmethod
-    def build_navigation_item_lines(index: int, label: str, shortcut: str, description: str) -> list[str]:
+    def build_navigation_item_lines(
+        index: int,
+        label: str,
+        shortcut: str,
+        description: str,
+    ) -> list[str]:
         """
         构建左侧导航项文案。
 
-        :param index: 导航索引
-        :param label: 导航标题
-        :param shortcut: 快捷键
-        :param description: 导航说明
-        :return: 文本行列表
+        Args:
+            index (int): 导航索引
+            label (str): 导航标题
+            shortcut (str): 快捷键
+            description (str): 导航说明
+
+        Returns:
+            list[str]: 文本行列表
         """
         return [
             f'▌ {WORKSPACE_LABELS["menu"]} {index + 1:02d} · {label}',
@@ -362,15 +503,23 @@ class TuiWorkspaceCopyMixin:
         ]
 
     @staticmethod
-    def build_section_item_lines(index: int, title: str, status_badge: str, preview: str) -> list[str]:
+    def build_section_item_lines(
+        index: int,
+        title: str,
+        status_badge: str,
+        preview: str,
+    ) -> list[str]:
         """
         构建详情页分区导航项文案。
 
-        :param index: 分区索引
-        :param title: 分区标题
-        :param status_badge: 状态徽标
-        :param preview: 预览文本
-        :return: 文本行列表
+        Args:
+            index (int): 分区索引
+            title (str): 分区标题
+            status_badge (str): 状态徽标
+            preview (str): 预览文本
+
+        Returns:
+            list[str]: 文本行列表
         """
         return [
             f'▌ {WORKSPACE_LABELS["section"]} {index + 1:02d} · {title}',
@@ -378,15 +527,23 @@ class TuiWorkspaceCopyMixin:
         ]
 
     @staticmethod
-    def build_record_item_lines(index: int, title: str, status_badge: str, summary: str) -> list[str]:
+    def build_record_item_lines(
+        index: int,
+        title: str,
+        status_badge: str,
+        summary: str,
+    ) -> list[str]:
         """
         构建浏览页记录导航项文案。
 
-        :param index: 记录索引
-        :param title: 记录标题
-        :param status_badge: 状态徽标
-        :param summary: 记录摘要
-        :return: 文本行列表
+        Args:
+            index (int): 记录索引
+            title (str): 记录标题
+            status_badge (str): 状态徽标
+            summary (str): 记录摘要
+
+        Returns:
+            list[str]: 文本行列表
         """
         return [
             f'▌ {WORKSPACE_LABELS["record"]} {index + 1:02d} · {title}',
@@ -394,15 +551,23 @@ class TuiWorkspaceCopyMixin:
         ]
 
     @staticmethod
-    def build_section_detail_lines(title: str, status_label: str, status_badge: str, body: str) -> list[str]:
+    def build_section_detail_lines(
+        title: str,
+        status_label: str,
+        status_badge: str,
+        body: str,
+    ) -> list[str]:
         """
         构建详情页右侧分区内容文案。
 
-        :param title: 分区标题
-        :param status_label: 分区状态
-        :param status_badge: 状态徽标
-        :param body: 主体文本
-        :return: 文本行列表
+        Args:
+            title (str): 分区标题
+            status_label (str): 分区状态
+            status_badge (str): 状态徽标
+            body (str): 主体文本
+
+        Returns:
+            list[str]: 文本行列表
         """
         return [
             f'{status_badge} {title}',
@@ -416,9 +581,12 @@ class TuiWorkspaceCopyMixin:
         """
         构建浏览页动作面板文案。
 
-        :param action_lines: 可执行动作文本
-        :param feedback_lines: 最近动作反馈文本
-        :return: 文本行列表
+        Args:
+            action_lines (list[str]): 可执行动作文本
+            feedback_lines (list[str]): 最近动作反馈文本
+
+        Returns:
+            list[str]: 文本行列表
         """
         lines = [
             BROWSER_ACTION_PANEL_COPY['action_section_title'],
@@ -438,29 +606,46 @@ class TuiWorkspaceCopyMixin:
         return lines
 
     @staticmethod
-    def build_status_panel_text(title: str, status_code: str, status_label: str, body: str) -> str:
+    def build_status_panel_text(
+        title: str,
+        status_code: str,
+        status_label: str,
+        body: str,
+    ) -> str:
         """
         构建状态面板渲染文本。
 
-        :param title: 面板标题
-        :param status_code: 状态码
-        :param status_label: 状态标签
-        :param body: 面板正文
-        :return: 渲染文本
+        Args:
+            title (str): 面板标题
+            status_code (str): 状态码
+            status_label (str): 状态标签
+            body (str): 面板正文
+
+        Returns:
+            str: 渲染文本
         """
         return f'{status_code} {title}\n{WORKSPACE_LABELS["status"]} · {status_label}\n\n{body}'
 
     @staticmethod
-    def build_metric_panel_text(title: str, value: str, status_code: str, status_label: str, hint: str) -> str:
+    def build_metric_panel_text(
+        title: str,
+        value: str,
+        status_code: str,
+        status_label: str,
+        hint: str,
+    ) -> str:
         """
         构建指标卡渲染文本。
 
-        :param title: 指标标题
-        :param value: 指标值
-        :param status_code: 状态码
-        :param status_label: 状态标签
-        :param hint: 提示文本
-        :return: 渲染文本
+        Args:
+            title (str): 指标标题
+            value (str): 指标值
+            status_code (str): 状态码
+            status_label (str): 状态标签
+            hint (str): 提示文本
+
+        Returns:
+            str: 渲染文本
         """
         return (
             f'{METRIC_COPY["label"]} · {title}\n'
@@ -475,9 +660,12 @@ class TuiWorkspaceCopyMixin:
         """
         构建首页信号带渲染文本。
 
-        :param pulse: 当前脉冲字符
-        :param body: 主体文本
-        :return: 渲染文本
+        Args:
+            pulse (str): 当前脉冲字符
+            body (str): 主体文本
+
+        Returns:
+            str: 渲染文本
         """
         return '\n'.join(
             [
@@ -498,11 +686,14 @@ class TuiWorkspaceCopyMixin:
         """
         构建工作区顶部状态栏文本行。
 
-        :param env: 当前环境
-        :param view_label: 当前页面显示名称
-        :param timestamp: 当前时间
-        :param shortcut_hint: 快捷键提示
-        :return: 文本行列表
+        Args:
+            env (str): 当前环境
+            view_label (str): 当前页面显示名称
+            timestamp (str): 当前时间
+            shortcut_hint (str): 快捷键提示
+
+        Returns:
+            list[str]: 文本行列表
         """
         return [
             f'RuoYi 控制台 · 环境 {env.upper()} · 页面 {view_label}',
@@ -522,13 +713,16 @@ class TuiWorkspaceCopyMixin:
         """
         构建首页信号带文案。
 
-        :param status_track: 面板状态轨迹
-        :param fail_count: 失败数量
-        :param warn_count: 警告数量
-        :param ok_count: 正常数量
-        :param total_count: 总数量
-        :param navigation_shortcut_hint: 页面快捷键提示
-        :return: 文本行列表
+        Args:
+            status_track (str): 面板状态轨迹
+            fail_count (int): 失败数量
+            warn_count (int): 警告数量
+            ok_count (int): 正常数量
+            total_count (int): 总数量
+            navigation_shortcut_hint (str): 页面快捷键提示
+
+        Returns:
+            list[str]: 文本行列表
         """
         return [
             f'面板轨迹 · {status_track or "-"}',
@@ -537,15 +731,23 @@ class TuiWorkspaceCopyMixin:
         ]
 
     @staticmethod
-    def build_dashboard_summary_text(total_count: int, ok_count: int, warn_count: int, fail_count: int) -> str:
+    def build_dashboard_summary_text(
+        total_count: int,
+        ok_count: int,
+        warn_count: int,
+        fail_count: int,
+    ) -> str:
         """
         构建首页摘要文本。
 
-        :param total_count: 面板总数
-        :param ok_count: 正常数量
-        :param warn_count: 警告数量
-        :param fail_count: 失败数量
-        :return: 摘要文本
+        Args:
+            total_count (int): 面板总数
+            ok_count (int): 正常数量
+            warn_count (int): 警告数量
+            fail_count (int): 失败数量
+
+        Returns:
+            str: 摘要文本
         """
         posture = '存在风险' if fail_count else '需要关注' if warn_count else '运行稳定'
         return (
@@ -554,15 +756,23 @@ class TuiWorkspaceCopyMixin:
         )
 
     @staticmethod
-    def build_detail_summary_text(total_count: int, ok_count: int, warn_count: int, fail_count: int) -> str:
+    def build_detail_summary_text(
+        total_count: int,
+        ok_count: int,
+        warn_count: int,
+        fail_count: int,
+    ) -> str:
         """
         构建详情页摘要文本。
 
-        :param total_count: 分区总数
-        :param ok_count: 正常数量
-        :param warn_count: 警告数量
-        :param fail_count: 失败数量
-        :return: 摘要文本
+        Args:
+            total_count (int): 分区总数
+            ok_count (int): 正常数量
+            warn_count (int): 警告数量
+            fail_count (int): 失败数量
+
+        Returns:
+            str: 摘要文本
         """
         return (
             f'当前页共 {total_count} 个分区，正常 {ok_count} 个，警告 {warn_count} 个，失败 {fail_count} 个。'
@@ -580,12 +790,15 @@ class TuiWorkspaceCopyMixin:
         """
         构建浏览页摘要文本。
 
-        :param total_count: 记录总数
-        :param ok_count: 正常数量
-        :param warn_count: 警告数量
-        :param fail_count: 失败数量
-        :param action_hint: 动作提示文案
-        :return: 摘要文本
+        Args:
+            total_count (int): 记录总数
+            ok_count (int): 正常数量
+            warn_count (int): 警告数量
+            fail_count (int): 失败数量
+            action_hint (str): 动作提示文案
+
+        Returns:
+            str: 摘要文本
         """
         return (
             f'当前页共 {total_count} 条记录，正常 {ok_count} 条，警告 {warn_count} 条，失败 {fail_count} 条。'

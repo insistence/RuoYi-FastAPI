@@ -1,3 +1,18 @@
+"""
+命令行工具模块：options。
+
+公开接口（按定义顺序）:
+    PluginScaffoldOptions: 插件模板生成选项。
+    PluginScaffoldTemplateResolver: 插件模板预设解析器。
+        resolve: 解析插件模板预设。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 
 
@@ -6,14 +21,15 @@ class PluginScaffoldOptions:
     """
     插件模板生成选项。
 
-    :param backend: 是否生成后端模板
-    :param frontend: 是否生成前端模板
-    :param migration: 是否生成 migration 示例
-    :param seed: 是否生成 seed 示例
-    :param job: 是否生成定时任务示例
-    :param config: 是否生成配置项示例
-    :param test: 是否生成测试样例
-    :param crud: 是否生成 CRUD 页面示例
+    Attributes:
+        backend: 是否生成后端模板
+        frontend: 是否生成前端模板
+        migration: 是否生成 migration 示例
+        seed: 是否生成 seed 示例
+        job: 是否生成定时任务示例
+        config: 是否生成配置项示例
+        test: 是否生成测试样例
+        crud: 是否生成 CRUD 页面示例
     """
 
     backend: bool = True
@@ -41,8 +57,14 @@ class PluginScaffoldTemplateResolver:
         """
         解析插件模板预设。
 
-        :param template: 插件模板名称
-        :return: 插件模板生成选项
+        Args:
+            template (str): 插件模板名称
+
+        Returns:
+            PluginScaffoldOptions: 插件模板生成选项
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         normalized_template = (template or cls.DEFAULT_TEMPLATE).strip() or cls.DEFAULT_TEMPLATE
         if normalized_template == 'minimal':

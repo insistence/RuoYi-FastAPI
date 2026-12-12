@@ -1,10 +1,36 @@
+"""
+自动化测试：structure checks。
+
+公开接口（按定义顺序）:
+    test_plugin_runtime_check_reports_structure_errors: 校验插件运行时检查会报告结构错误。
+    test_plugin_runtime_check_uses_runtime_frontend_plugin_root: 校验插件检查使用运行时环境提供的前端插件目录。
+    test_plugin_runtime_check_reports_migration_structure_errors: 校验插件运行时检查会报告 migration 结构错误。
+    test_plugin_runtime_check_reports_hook_structure_errors: 校验插件运行时检查会报告 hook 结构错误。
+    test_plugin_runtime_check_accepts_sql_seed: 校验插件运行时检查接受 SQL seed。
+    test_plugin_runtime_check_accepts_namespaced_permissions: 校验插件运行时检查接受不同插件使用各自权限命名空间。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 
 from tests.plugins.core.runtime.fakes import build_runtime, create_controller_dir, create_frontend_view, write_manifest
 
 
 def test_plugin_runtime_check_reports_structure_errors(tmp_path: Path) -> None:
-    """校验插件运行时检查会报告结构错误。"""
+    """
+    校验插件运行时检查会报告结构错误。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
@@ -41,7 +67,15 @@ frontend:
 
 
 def test_plugin_runtime_check_uses_runtime_frontend_plugin_root(tmp_path: Path) -> None:
-    """校验插件检查使用运行时环境提供的前端插件目录。"""
+    """
+    校验插件检查使用运行时环境提供的前端插件目录。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'api-server'
     frontend_root = project_root / 'web-client'
@@ -71,7 +105,15 @@ frontend:
 
 
 def test_plugin_runtime_check_reports_migration_structure_errors(tmp_path: Path) -> None:
-    """校验插件运行时检查会报告 migration 结构错误。"""
+    """
+    校验插件运行时检查会报告 migration 结构错误。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -100,7 +142,15 @@ frontend:
 
 
 def test_plugin_runtime_check_reports_hook_structure_errors(tmp_path: Path) -> None:
-    """校验插件运行时检查会报告 hook 结构错误。"""
+    """
+    校验插件运行时检查会报告 hook 结构错误。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -129,7 +179,15 @@ frontend:
 
 
 def test_plugin_runtime_check_accepts_sql_seed(tmp_path: Path) -> None:
-    """校验插件运行时检查接受 SQL seed。"""
+    """
+    校验插件运行时检查接受 SQL seed。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -155,7 +213,15 @@ backend:
 
 
 def test_plugin_runtime_check_accepts_namespaced_permissions(tmp_path: Path) -> None:
-    """校验插件运行时检查接受不同插件使用各自权限命名空间。"""
+    """
+    校验插件运行时检查接受不同插件使用各自权限命名空间。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',

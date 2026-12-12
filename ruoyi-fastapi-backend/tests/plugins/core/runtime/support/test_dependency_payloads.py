@@ -1,3 +1,21 @@
+"""
+自动化测试：dependency payloads。
+
+公开接口（按定义顺序）:
+    build_npm_plan_item: 构造测试用 npm 依赖安装计划项。
+    test_batch_report_builder_prefers_explicit_requested_plugin_ids: 校验批量报告优先使用显式请求的插件 ID。
+    test_batch_report_builder_falls_back_to_ordered_plugin_ids: 校验批量报告在未显式指定时采用排序后的插件 ID。
+    test_npm_package_json_synchronizer_preserves_manifest_versions: 校验 package.json 同步保留清单中的 npm 版本约束。
+    test_npm_package_json_synchronizer_skips_failed_and_non_npm_items: 校验 package.json 同步跳过失败项与非 npm 依赖。
+    test_npm_package_json_synchronizer_uses_star_without_version: 校验未声明版本的 npm 依赖使用星号约束。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 from pathlib import Path
 
@@ -12,7 +30,18 @@ def build_npm_plan_item(
     requirement: str,
     name: str,
 ) -> DependencyInstallPlanItem:
-    """构造测试用 npm 依赖安装计划项。"""
+    """
+    构造测试用 npm 依赖安装计划项。
+
+    Args:
+        workdir (Path): Workdir 参数。
+        kind (str): Kind 参数。
+        requirement (str): Requirement 参数。
+        name (str): Name 参数。
+
+    Returns:
+        DependencyInstallPlanItem: 处理结果。
+    """
     command = ['npm', 'install']
     if kind == 'npmDev':
         command.append('--save-dev')
@@ -28,7 +57,12 @@ def build_npm_plan_item(
 
 
 def test_batch_report_builder_prefers_explicit_requested_plugin_ids() -> None:
-    """校验批量报告优先使用显式请求的插件 ID。"""
+    """
+    校验批量报告优先使用显式请求的插件 ID。
+
+    Returns:
+        None: 无返回值。
+    """
     payload = {
         'plan': {
             'requestedPluginIds': ['app', 'worker'],
@@ -40,14 +74,27 @@ def test_batch_report_builder_prefers_explicit_requested_plugin_ids() -> None:
 
 
 def test_batch_report_builder_falls_back_to_ordered_plugin_ids() -> None:
-    """校验批量报告在未显式指定时采用排序后的插件 ID。"""
+    """
+    校验批量报告在未显式指定时采用排序后的插件 ID。
+
+    Returns:
+        None: 无返回值。
+    """
     payload = {'plan': {'orderedPluginIds': ['base', 'app']}}
 
     assert PluginBatchReportBuilder.resolve_executable_plugin_ids(payload) == ['base', 'app']
 
 
 def test_npm_package_json_synchronizer_preserves_manifest_versions(tmp_path: Path) -> None:
-    """校验 package.json 同步保留清单中的 npm 版本约束。"""
+    """
+    校验 package.json 同步保留清单中的 npm 版本约束。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     package_json_path = tmp_path / 'package.json'
     package_json_path.write_text('{"dependencies": {}, "devDependencies": {}}\n', encoding='utf-8')
     plan_items = [
@@ -76,7 +123,15 @@ def test_npm_package_json_synchronizer_preserves_manifest_versions(tmp_path: Pat
 
 
 def test_npm_package_json_synchronizer_skips_failed_and_non_npm_items(tmp_path: Path) -> None:
-    """校验 package.json 同步跳过失败项与非 npm 依赖。"""
+    """
+    校验 package.json 同步跳过失败项与非 npm 依赖。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     package_json_path = tmp_path / 'package.json'
     package_json_path.write_text('{"dependencies": {}, "devDependencies": {}}\n', encoding='utf-8')
     failed_npm = build_npm_plan_item(
@@ -105,7 +160,15 @@ def test_npm_package_json_synchronizer_skips_failed_and_non_npm_items(tmp_path: 
 
 
 def test_npm_package_json_synchronizer_uses_star_without_version(tmp_path: Path) -> None:
-    """校验未声明版本的 npm 依赖使用星号约束。"""
+    """
+    校验未声明版本的 npm 依赖使用星号约束。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     package_json_path = tmp_path / 'package.json'
     package_json_path.write_text('{}\n', encoding='utf-8')
     plan_item = build_npm_plan_item(

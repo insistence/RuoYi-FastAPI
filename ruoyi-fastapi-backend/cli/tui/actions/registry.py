@@ -1,3 +1,20 @@
+"""
+命令行工具模块：registry。
+
+公开接口（按定义顺序）:
+    TuiActionSlotResolver: TUI 动作槽位解析器。
+        resolve: 解析指定槽位的动作定义。
+    TuiActionRegistry: TUI 动作注册表。
+        resolve_browser_action: 解析浏览页动作。
+        resolve_detail_action: 解析详情页动作。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 
 from cli.tui.actions.builders import TuiActionSpecFactory, TuiActionTemplate
@@ -13,8 +30,9 @@ class TuiActionSlotResolver:
     该对象将一个页面支持的槽位动作集中定义为映射关系，避免继续在
     `resolve_*_action` 中堆叠条件分支。
 
-    :param slot_templates: 槽位到动作模板的映射
-    :param spec_factory: 动作规格构建器
+    Attributes:
+        slot_templates: 槽位到动作模板的映射
+        spec_factory: 动作规格构建器
     """
 
     slot_templates: dict[ActionSlot, TuiActionTemplate]
@@ -30,10 +48,13 @@ class TuiActionSlotResolver:
         """
         解析指定槽位的动作定义。
 
-        :param slot: 动作槽位
-        :param record: 当前选中记录
-        :param env: 当前运行环境
-        :return: 动作定义
+        Args:
+            slot (ActionSlot): 动作槽位
+            record (BrowserRecordSnapshot | None): 当前选中记录
+            env (str): 当前运行环境
+
+        Returns:
+            TuiActionSpec | None: 动作定义
         """
         template = self.slot_templates.get(slot)
         if template is None:
@@ -49,8 +70,9 @@ class TuiActionRegistry:
     该注册表负责集中维护浏览页和详情页的动作解析器，从而将
     原本散落的条件分发收敛为可声明的映射关系。
 
-    :param browser_resolvers: 浏览页动作槽位解析器映射
-    :param detail_resolvers: 详情页动作槽位解析器映射
+    Attributes:
+        browser_resolvers: 浏览页动作槽位解析器映射
+        detail_resolvers: 详情页动作槽位解析器映射
     """
 
     browser_resolvers: dict[str, TuiActionSlotResolver]
@@ -67,11 +89,14 @@ class TuiActionRegistry:
         """
         解析浏览页动作。
 
-        :param view_key: 当前页面视图标识
-        :param slot: 动作槽位
-        :param record: 当前选中记录
-        :param env: 当前运行环境
-        :return: 动作定义
+        Args:
+            view_key (str): 当前页面视图标识
+            slot (ActionSlot): 动作槽位
+            record (BrowserRecordSnapshot | None): 当前选中记录
+            env (str): 当前运行环境
+
+        Returns:
+            TuiActionSpec | None: 动作定义
         """
         resolver = self.browser_resolvers.get(view_key)
         if resolver is None:
@@ -88,10 +113,13 @@ class TuiActionRegistry:
         """
         解析详情页动作。
 
-        :param view_key: 当前页面视图标识
-        :param slot: 动作槽位
-        :param env: 当前运行环境
-        :return: 动作定义
+        Args:
+            view_key (str): 当前页面视图标识
+            slot (ActionSlot): 动作槽位
+            env (str): 当前运行环境
+
+        Returns:
+            TuiActionSpec | None: 动作定义
         """
         resolver = self.detail_resolvers.get(view_key)
         if resolver is None:

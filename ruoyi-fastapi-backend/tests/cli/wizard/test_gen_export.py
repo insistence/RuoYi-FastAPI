@@ -1,3 +1,18 @@
+"""
+自动化测试：gen export。
+
+公开接口（按定义顺序）:
+    test_gen_export_wizard_executes_nested_cli_with_selected_tables: Verify gen export wizard executes nested cli with
+        selected tables.
+    test_gen_export_wizard_accepts_default_context_values: Verify gen export wizard accepts default context values.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from types import ModuleType, SimpleNamespace
 
 from pytest import MonkeyPatch
@@ -7,6 +22,16 @@ def test_gen_export_wizard_executes_nested_cli_with_selected_tables(
     monkeypatch: MonkeyPatch,
     gen_export_flow: ModuleType,
 ) -> None:
+    """
+    Verify gen export wizard executes nested cli with selected tables.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        gen_export_flow (ModuleType): Gen export flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     captured: dict[str, object] = {}
     answers = iter(['dev', 'sys_user,sys_role', 'zip', 'build/demo.zip', True, True])
     monkeypatch.setattr(
@@ -71,6 +96,16 @@ def test_gen_export_wizard_accepts_default_context_values(
     monkeypatch: MonkeyPatch,
     gen_export_flow: ModuleType,
 ) -> None:
+    """
+    Verify gen export wizard accepts default context values.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        gen_export_flow (ModuleType): Gen export flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     captured_defaults: dict[str, object] = {}
     captured_confirm_defaults: list[tuple[str, bool]] = []
     answers = iter(['dev', 'sys_user', 'zip', 'build/demo.zip', True, False])

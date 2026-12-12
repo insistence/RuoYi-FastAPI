@@ -1,3 +1,17 @@
+"""
+插件模块：result。
+
+公开接口（按定义顺序）:
+    PluginOperationResult: 插件操作结果视图。
+        from_payload: 从插件运行时 payload 构建结果视图。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -6,9 +20,7 @@ from typing_extensions import Self
 
 @dataclass(frozen=True)
 class PluginOperationResult:
-    """
-    插件操作结果视图。
-    """
+    """插件操作结果视图。"""
 
     payload: Mapping[str, object]
     ok: bool
@@ -24,9 +36,12 @@ class PluginOperationResult:
         """
         从插件运行时 payload 构建结果视图。
 
-        :param payload: 插件运行时负载
-        :param default_message: 默认消息
-        :return: 插件操作结果视图
+        Args:
+            payload (Mapping[str, object]): 插件运行时负载
+            default_message (str): 默认消息
+
+        Returns:
+            Self: 插件操作结果视图
         """
         return cls(
             payload=payload,

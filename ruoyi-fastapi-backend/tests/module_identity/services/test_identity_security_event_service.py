@@ -1,4 +1,23 @@
-from datetime import datetime, timedelta, timezone
+"""
+自动化测试：identity security event service。
+
+公开接口（按定义顺序）:
+    security_session: 创建身份安全事件涉及表的真实异步数据库会话。
+    test_password_change_increments_version_and_keeps_only_current_session: 修改密码应递增版本、撤销全部
+        Refresh，并可保留当前交互 Session。
+    test_claim_change_keeps_sso_by_default_and_transaction_can_rollback: 角色/部门变化默认保留
+        SSO，且全部安全写入服从调用方事务。
+    test_missing_subject_fails_before_revocation: 主体映射缺失必须 fail closed，且不能先撤销部分凭据。
+    test_role_event_updates_all_current_members: 角色停用应按成员集合批量更新版本与 Refresh。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from datetime import datetime, timedelta, timezone  # noqa: I001
 
 import pytest
 import pytest_asyncio
@@ -15,6 +34,7 @@ from module_identity.service.identity_service import (
     IdentitySecurityEventService,
 )
 
+
 _NOW = datetime(2026, 8, 24, 8, 0, tzinfo=timezone.utc)
 _INITIAL_VERSION = 3
 _PASSWORD_REFRESH_COUNT = 2
@@ -24,7 +44,12 @@ _ROLE_REFRESH_COUNT = 4
 
 @pytest_asyncio.fixture
 async def security_session() -> AsyncSession:
-    """创建身份安全事件涉及表的真实异步数据库会话。"""
+    """
+    创建身份安全事件涉及表的真实异步数据库会话。
+
+    Yields:
+        AsyncSession: 处理结果。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     tables = [
         SysUser.__table__,
@@ -42,8 +67,23 @@ async def security_session() -> AsyncSession:
     await engine.dispose()
 
 
-async def _seed_user(session: AsyncSession, user_id: int, *, with_subject: bool = True) -> None:
-    """写入一个用户及其可撤销的 Session、Refresh。"""
+async def _seed_user(
+    session: AsyncSession,
+    user_id: int,
+    *,
+    with_subject: bool = True,
+) -> None:
+    """
+    写入一个用户及其可撤销的 Session、Refresh。
+
+    Args:
+        session (AsyncSession): Session 参数。
+        user_id (int): 用户唯一标识。
+        with_subject (bool): With subject 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     session.add(SysUser(user_id=user_id, user_name=f'user-{user_id}', nick_name='User'))
     if with_subject:
         session.add(
@@ -99,7 +139,15 @@ async def _seed_user(session: AsyncSession, user_id: int, *, with_subject: bool 
 async def test_password_change_increments_version_and_keeps_only_current_session(
     security_session: AsyncSession,
 ) -> None:
-    """修改密码应递增版本、撤销全部 Refresh，并可保留当前交互 Session。"""
+    """
+    修改密码应递增版本、撤销全部 Refresh，并可保留当前交互 Session。
+
+    Args:
+        security_session (AsyncSession): Security session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_user(security_session, 7)
     result = await IdentitySecurityEventService.handle_user_event(
         security_session,
@@ -130,7 +178,15 @@ async def test_password_change_increments_version_and_keeps_only_current_session
 async def test_claim_change_keeps_sso_by_default_and_transaction_can_rollback(
     security_session: AsyncSession,
 ) -> None:
-    """角色/部门变化默认保留 SSO，且全部安全写入服从调用方事务。"""
+    """
+    角色/部门变化默认保留 SSO，且全部安全写入服从调用方事务。
+
+    Args:
+        security_session (AsyncSession): Security session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_user(security_session, _CLAIM_USER_ID)
     await IdentitySecurityEventService.handle_user_event(
         security_session,
@@ -158,7 +214,15 @@ async def test_claim_change_keeps_sso_by_default_and_transaction_can_rollback(
 
 @pytest.mark.asyncio
 async def test_missing_subject_fails_before_revocation(security_session: AsyncSession) -> None:
-    """主体映射缺失必须 fail closed，且不能先撤销部分凭据。"""
+    """
+    主体映射缺失必须 fail closed，且不能先撤销部分凭据。
+
+    Args:
+        security_session (AsyncSession): Security session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_user(security_session, 9, with_subject=False)
     with pytest.raises(IdentitySecurityEventError, match='缺少用户主体映射'):
         await IdentitySecurityEventService.handle_user_event(security_session, 9, 'user_disabled', now=_NOW)
@@ -172,7 +236,15 @@ async def test_missing_subject_fails_before_revocation(security_session: AsyncSe
 
 @pytest.mark.asyncio
 async def test_role_event_updates_all_current_members(security_session: AsyncSession) -> None:
-    """角色停用应按成员集合批量更新版本与 Refresh。"""
+    """
+    角色停用应按成员集合批量更新版本与 Refresh。
+
+    Args:
+        security_session (AsyncSession): Security session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_user(security_session, 10)
     await _seed_user(security_session, 11)
     security_session.add_all([SysUserRole(user_id=10, role_id=5), SysUserRole(user_id=11, role_id=5)])

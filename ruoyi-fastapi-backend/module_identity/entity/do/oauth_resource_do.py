@@ -1,3 +1,19 @@
+"""
+身份认证与授权模块：oauth resource do。
+
+公开接口（按定义顺序）:
+    SysOAuthResource: OAuth资源服务器表
+    SysOAuthScope: OAuth权限表
+    SysOAuthClientScope: OAuth客户端与权限关联表
+    SysOAuthClientResource: OAuth客户端与资源关联表
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import (
     CHAR,
     JSON,
@@ -18,9 +34,7 @@ from utils.time_util import TimezoneUtil
 
 
 class SysOAuthResource(Base):
-    """
-    OAuth资源服务器表
-    """
+    """OAuth资源服务器表"""
 
     __tablename__ = 'sys_oauth_resource'
     __table_args__ = (
@@ -61,9 +75,7 @@ class SysOAuthResource(Base):
 
 
 class SysOAuthScope(Base):
-    """
-    OAuth权限表
-    """
+    """OAuth权限表"""
 
     __tablename__ = 'sys_oauth_scope'
     __table_args__ = (
@@ -103,9 +115,7 @@ class SysOAuthScope(Base):
 
 
 class SysOAuthClientScope(Base):
-    """
-    OAuth客户端与权限关联表
-    """
+    """OAuth客户端与权限关联表"""
 
     __tablename__ = 'sys_oauth_client_scope'
     __table_args__ = (
@@ -135,9 +145,7 @@ class SysOAuthClientScope(Base):
 
 
 class SysOAuthClientResource(Base):
-    """
-    OAuth客户端与资源关联表
-    """
+    """OAuth客户端与资源关联表"""
 
     __tablename__ = 'sys_oauth_client_resource'
     __table_args__ = (

@@ -1,4 +1,45 @@
-from typing import Annotated, Literal
+"""
+系统管理模块：file controller。
+
+公开接口（按定义顺序）:
+    get_system_file_list: 获取文件分页列表接口。
+    get_system_file_stats: 获取文件管理统计接口。
+    get_system_file_reconcile_issue_list: 获取文件存储对账异常分页列表接口。
+    get_system_file_reconcile_run_list: 获取文件存储对账任务分页列表接口。
+    get_system_file_reconcile_stats: 获取文件存储对账统计接口。
+    start_system_file_reconcile: 启动文件存储对账任务接口。
+    handle_system_file_reconcile_issue: 处理文件存储对账异常接口。
+    get_system_file_retention_policy_list: 获取文件业务保留策略列表接口。
+    add_system_file_retention_policy: 新增文件业务保留策略接口。
+    edit_system_file_retention_policy: 修改文件业务保留策略接口。
+    delete_system_file_retention_policy: 删除文件业务保留策略接口。
+    get_system_file_retention_reminder_list: 获取文件保留期限提醒分页列表接口。
+    scan_system_file_retention_reminder: 执行文件保留期限提醒扫描接口。
+    read_system_file_retention_reminder: 标记文件保留期限提醒已读接口。
+    extend_system_file_retention: 延长文件保留期限接口。
+    dispose_system_expired_file: 处置到期文件接口。
+    search_system_file_acl_subjects: 查询文件授权主体选项接口。
+    get_system_file_acl_dept_tree: 获取文件授权部门树接口。
+    batch_save_system_file_acl: 批量保存文件访问控制接口。
+    get_system_file_acl_list: 获取文件访问控制列表接口。
+    save_system_file_acl: 保存文件访问控制接口。
+    get_system_file_reference_list: 获取文件业务引用列表接口。
+    get_system_file_access_log_list: 获取文件访问审计分页列表接口。
+    download_system_file: 文件管理下载接口。
+    transfer_system_file: 转移文件接口。
+    delete_system_file: 删除文件接口。
+    restore_system_file: 恢复文件接口。
+    purge_system_file: 永久清理回收站文件接口。
+    get_system_file_detail: 获取文件详情接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated, Literal  # noqa: I001
 from uuid import UUID
 
 from fastapi import BackgroundTasks, Path, Query, Request, Response
@@ -66,6 +107,7 @@ from utils.log_util import logger
 from utils.response_util import ResponseUtil
 from utils.upload_util import UploadUtil
 
+
 file_controller = APIRouterPro(
     prefix='/system/file', order_num=11, tags=['系统管理-文件管理'], dependencies=[PreAuthDependency()]
 )
@@ -87,6 +129,19 @@ async def get_system_file_list(
         DataScopeDependency(SysFileInfo, user_alias='owner_user_id', dept_alias='dept_id'),
     ],
 ) -> Response:
+    """
+    获取文件分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        file_page_query (Annotated[FileInfoPageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     file_page_query_result = await FileQueryService.get_file_list_services(
         query_db,
         file_page_query,
@@ -114,6 +169,19 @@ async def get_system_file_stats(
         DataScopeDependency(SysFileInfo, user_alias='owner_user_id', dept_alias='dept_id'),
     ],
 ) -> Response:
+    """
+    获取文件管理统计接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        file_page_query (Annotated[FileInfoPageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     file_stats_result = await FileQueryService.get_file_stats_services(
         query_db,
         file_page_query,
@@ -137,6 +205,18 @@ async def get_system_file_reconcile_issue_list(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    获取文件存储对账异常分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        issue_page_query (Annotated[FileReconcileIssuePageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     issue_page_query_result = await FileReconcileService.get_reconcile_issue_list_services(
         query_db,
         current_user,
@@ -161,6 +241,18 @@ async def get_system_file_reconcile_run_list(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    获取文件存储对账任务分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        run_page_query (Annotated[FileReconcileRunPageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     run_page_query_result = await FileReconcileService.get_reconcile_run_list_services(
         query_db,
         current_user,
@@ -184,6 +276,17 @@ async def get_system_file_reconcile_stats(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    获取文件存储对账统计接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     reconcile_stats = await FileReconcileService.get_reconcile_stats_services(
         query_db,
         current_user,
@@ -209,6 +312,19 @@ async def start_system_file_reconcile(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    启动文件存储对账任务接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        start_reconcile (FileReconcileStartModel): Start reconcile 参数。
+        background_tasks (BackgroundTasks): 响应完成后执行的后台任务集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     reconcile_run = await FileReconcileService.start_reconcile_run_services(
         query_db,
         check_hash=start_reconcile.check_hash,
@@ -236,6 +352,19 @@ async def handle_system_file_reconcile_issue(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    处理文件存储对账异常接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        issue_id (Annotated[int, Path(gt=0, description='对账异常ID')]): issue 标识。
+        handle_reconcile (FileReconcileHandleModel): Handle reconcile 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     handle_result = await FileReconcileService.handle_reconcile_issue_services(
         query_db,
         current_user,
@@ -259,6 +388,16 @@ async def get_system_file_retention_policy_list(
     request: Request,
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取文件业务保留策略列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     policy_list_result = await FileRetentionPolicyService.get_file_retention_policy_list_services(query_db)
     logger.info('文件业务保留策略列表获取成功')
 
@@ -283,6 +422,18 @@ async def add_system_file_retention_policy(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    新增文件业务保留策略接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        policy (FileRetentionPolicyModel): Policy 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     policy_result = await FileRetentionPolicyService.add_file_retention_policy_services(
         query_db,
         policy,
@@ -311,6 +462,18 @@ async def edit_system_file_retention_policy(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    修改文件业务保留策略接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        policy (FileRetentionPolicyModel): Policy 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     policy_result = await FileRetentionPolicyService.edit_file_retention_policy_services(
         query_db,
         policy,
@@ -338,6 +501,17 @@ async def delete_system_file_retention_policy(
     business_type: Annotated[str, Path(min_length=1, max_length=50, description='业务类型')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    删除文件业务保留策略接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        business_type (Annotated[str, Path(min_length=1, max_length=50, description='业务类型')]): Business type 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     policy_result = await FileRetentionPolicyService.delete_file_retention_policy_services(
         query_db,
         business_type,
@@ -363,6 +537,19 @@ async def get_system_file_retention_reminder_list(
         DataScopeDependency(SysFileInfo, user_alias='owner_user_id', dept_alias='dept_id'),
     ],
 ) -> Response:
+    """
+    获取文件保留期限提醒分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        reminder_page_query (Annotated[FileRetentionNoticePageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     reminder_page_query_result = await FileRetentionNoticeService.get_file_retention_notice_list_services(
         query_db,
         reminder_page_query,
@@ -394,6 +581,18 @@ async def scan_system_file_retention_reminder(
         DataScopeDependency(SysFileInfo, user_alias='owner_user_id', dept_alias='dept_id'),
     ],
 ) -> Response:
+    """
+    执行文件保留期限提醒扫描接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     scan_result = await FileRetentionNoticeService.scan_file_retention_notices_services(
         query_db,
         file_data_scope_sql=file_data_scope_sql,
@@ -426,6 +625,20 @@ async def read_system_file_retention_reminder(
         DataScopeDependency(SysFileInfo, user_alias='owner_user_id', dept_alias='dept_id'),
     ],
 ) -> Response:
+    """
+    标记文件保留期限提醒已读接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        notice_ids (Annotated[str, Path(description='提醒ID')]): notice 标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     read_result = await FileRetentionNoticeService.mark_file_retention_notices_read_services(
         query_db,
         notice_ids,
@@ -460,6 +673,21 @@ async def extend_system_file_retention(
         DataScopeDependency(SysFileInfo, user_alias='owner_user_id', dept_alias='dept_id'),
     ],
 ) -> Response:
+    """
+    延长文件保留期限接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        notice_id (Annotated[int, Path(gt=0, description='提醒ID')]): 通知唯一标识。
+        extend_retention (ExtendFileRetentionModel): Extend retention 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     extend_result = await FileRetentionDispositionService.extend_file_retention_services(
         query_db,
         current_user,
@@ -493,6 +721,21 @@ async def dispose_system_expired_file(
         DataScopeDependency(SysFileInfo, user_alias='owner_user_id', dept_alias='dept_id'),
     ],
 ) -> Response:
+    """
+    处置到期文件接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        notice_id (Annotated[int, Path(gt=0, description='提醒ID')]): 通知唯一标识。
+        dispose_file (DisposeExpiredFileModel): Dispose file 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     dispose_result = await FileRetentionDispositionService.dispose_expired_file_services(
         query_db,
         current_user,
@@ -522,6 +765,21 @@ async def search_system_file_acl_subjects(
     keyword: Annotated[str | None, Query(max_length=50)] = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> Response:
+    """
+    查询文件授权主体选项接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        subject_type (Annotated[Literal['user', 'role', 'dept'], Query(alias='subjectType')]): Subject type 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        user_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysUser)]): 用户数据访问范围的 SQL 条件。
+        dept_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 部门数据访问范围的 SQL 条件。
+        keyword (Annotated[str | None, Query(max_length=50)]): Keyword 参数。
+        limit (Annotated[int, Query(ge=1, le=50)]): 最大记录数。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     subject_list_result = await FileAclService.search_file_acl_subjects_services(
         query_db,
         subject_type,
@@ -547,6 +805,17 @@ async def get_system_file_acl_dept_tree(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     dept_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    获取文件授权部门树接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        dept_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 部门数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     dept_tree_result = await FileAclService.get_file_acl_dept_tree_services(query_db, dept_data_scope_sql)
     logger.info('文件授权部门树获取成功')
 
@@ -574,6 +843,22 @@ async def batch_save_system_file_acl(
     user_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysUser)],
     dept_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    批量保存文件访问控制接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        batch_save_file_acl (BatchSaveFileAclModel): Batch save file acl 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+        user_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysUser)]): 用户数据访问范围的 SQL 条件。
+        dept_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 部门数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     save_file_acl_result = await FileAclService.batch_save_file_acl_services(
         query_db,
         current_user,
@@ -606,6 +891,21 @@ async def get_system_file_acl_list(
     user_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysUser)],
     dept_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    获取文件访问控制列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        file_id (UUID): 文件唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+        user_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysUser)]): 用户数据访问范围的 SQL 条件。
+        dept_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 部门数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     file_acl_list_result = await FileAclService.get_file_acl_list_services(
         query_db,
         str(file_id),
@@ -640,6 +940,23 @@ async def save_system_file_acl(
     user_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysUser)],
     dept_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    保存文件访问控制接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        file_id (UUID): 文件唯一标识。
+        save_file_acl (SaveFileAclModel): Save file acl 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+        user_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysUser)]): 用户数据访问范围的 SQL 条件。
+        dept_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 部门数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     save_file_acl_result = await FileAclService.save_file_acl_services(
         query_db,
         current_user,
@@ -671,6 +988,19 @@ async def get_system_file_reference_list(
         DataScopeDependency(SysFileInfo, user_alias='owner_user_id', dept_alias='dept_id'),
     ],
 ) -> Response:
+    """
+    获取文件业务引用列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        file_id (UUID): 文件唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     file_reference_list_result = await FileReferenceService.get_file_reference_list_services(
         query_db,
         str(file_id),
@@ -698,6 +1028,20 @@ async def get_system_file_access_log_list(
         DataScopeDependency(SysFileInfo, user_alias='owner_user_id', dept_alias='dept_id'),
     ],
 ) -> Response:
+    """
+    获取文件访问审计分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        file_id (UUID): 文件唯一标识。
+        access_log_page_query (Annotated[FileAccessLogPageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     access_log_page_query_result = await FileQueryService.get_file_access_log_list_services(
         query_db,
         str(file_id),
@@ -740,6 +1084,21 @@ async def download_system_file(
         DataScopeDependency(SysFileInfo, user_alias='owner_user_id', dept_alias='dept_id'),
     ],
 ) -> Response:
+    """
+    文件管理下载接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        file_id (UUID): 文件唯一标识。
+        display_name (str): 下载时展示的文件名称。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     download_result = await CommonService.download_managed_file_services(
         request,
         query_db,
@@ -785,6 +1144,23 @@ async def transfer_system_file(
     user_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysUser)],
     dept_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    转移文件接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        file_ids (Annotated[str, Path(description='需要转移的文件ID')]): 文件标识集合。
+        transfer_file (TransferFileModel): Transfer file 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+        user_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysUser)]): 用户数据访问范围的 SQL 条件。
+        dept_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 部门数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     transfer_file_result = await FileTransferService.transfer_file_services(
         query_db,
         current_user,
@@ -819,6 +1195,20 @@ async def delete_system_file(
         DataScopeDependency(SysFileInfo, user_alias='owner_user_id', dept_alias='dept_id'),
     ],
 ) -> Response:
+    """
+    删除文件接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        file_ids (Annotated[str, Path(description='需要删除的文件ID')]): 文件标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     delete_file_result = await FileLifecycleService.delete_file_services(
         query_db,
         current_user,
@@ -850,6 +1240,20 @@ async def restore_system_file(
         DataScopeDependency(SysFileInfo, user_alias='owner_user_id', dept_alias='dept_id'),
     ],
 ) -> Response:
+    """
+    恢复文件接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        file_ids (Annotated[str, Path(description='需要恢复的文件ID')]): 文件标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     restore_file_result = await FileLifecycleService.restore_file_services(
         query_db,
         current_user,
@@ -881,6 +1285,20 @@ async def purge_system_file(
         DataScopeDependency(SysFileInfo, user_alias='owner_user_id', dept_alias='dept_id'),
     ],
 ) -> Response:
+    """
+    永久清理回收站文件接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        file_ids (Annotated[str, Path(description='需要永久清理的文件ID')]): 文件标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     purge_file_result = await FileLifecycleService.purge_file_services(
         query_db,
         current_user,
@@ -909,6 +1327,19 @@ async def get_system_file_detail(
         DataScopeDependency(SysFileInfo, user_alias='owner_user_id', dept_alias='dept_id'),
     ],
 ) -> Response:
+    """
+    获取文件详情接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        file_id (UUID): 文件唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        file_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysFileInfo, user_alias='owner_user_id',
+            dept_alias='dept_id')]): 文件数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     file_detail_result = await FileQueryService.file_detail_services(query_db, str(file_id), file_data_scope_sql)
     logger.info(f'获取file_id为{file_id}的信息成功')
 

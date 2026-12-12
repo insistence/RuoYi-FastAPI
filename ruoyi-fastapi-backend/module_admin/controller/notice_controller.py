@@ -1,4 +1,25 @@
-from typing import Annotated
+"""
+系统管理模块：notice controller。
+
+公开接口（按定义顺序）:
+    get_system_notice_list: 获取通知公告分页列表接口。
+    get_system_notice_top: 获取首页顶部通知公告接口。
+    mark_system_notice_read: 标记通知公告已读接口。
+    get_system_notice_read_user_list: 获取公告已读用户分页列表接口。
+    mark_all_system_notice_read: 批量标记通知公告已读接口。
+    add_system_notice: 新增通知公告接口。
+    edit_system_notice: 编辑通知公告接口。
+    delete_system_notice: 删除通知公告接口。
+    query_detail_system_post: 获取通知公告详情接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated  # noqa: I001
 
 from fastapi import Path, Query, Request, Response
 from pydantic_validation_decorator import ValidateFields
@@ -26,6 +47,7 @@ from module_admin.service.notice_service import NoticeService
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
+
 notice_controller = APIRouterPro(
     prefix='/system/notice', order_num=10, tags=['系统管理-通知公告管理'], dependencies=[PreAuthDependency()]
 )
@@ -44,6 +66,17 @@ async def get_system_notice_list(
     notice_page_query: Annotated[NoticePageQueryModel, Query()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取通知公告分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        notice_page_query (Annotated[NoticePageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取分页数据
     notice_page_query_result = await NoticeService.get_notice_list_services(query_db, notice_page_query, is_page=True)
     logger.info('获取成功')
@@ -62,6 +95,17 @@ async def get_system_notice_top(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    获取首页顶部通知公告接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     notice_top_result = await NoticeService.get_notice_top_services(query_db, current_user.user.user_id)
     logger.info('获取成功')
 
@@ -80,6 +124,18 @@ async def mark_system_notice_read(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    标记通知公告已读接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        notice_id (Annotated[int, Query(alias='noticeId', description='公告ID')]): 通知唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     mark_read_result = await NoticeService.mark_notice_read_services(query_db, current_user.user.user_id, [notice_id])
     logger.info(mark_read_result.message)
 
@@ -98,6 +154,17 @@ async def get_system_notice_read_user_list(
     read_user_page_query: Annotated[NoticeReadUserPageQueryModel, Query()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取公告已读用户分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        read_user_page_query (Annotated[NoticeReadUserPageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     read_user_page_query_result = await NoticeService.get_notice_read_user_list_services(
         query_db, read_user_page_query, is_page=True
     )
@@ -118,6 +185,18 @@ async def mark_all_system_notice_read(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    批量标记通知公告已读接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        ids (Annotated[str, Query(description='逗号分隔的公告ID')]): Ids 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     notice_ids = NoticeService.parse_notice_ids(ids)
     mark_read_result = await NoticeService.mark_notice_read_services(query_db, current_user.user.user_id, notice_ids)
     logger.info(mark_read_result.message)
@@ -141,6 +220,18 @@ async def add_system_notice(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    新增通知公告接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        add_notice (NoticeModel): Add notice 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     add_notice.create_by = current_user.user.user_name
     add_notice.update_by = current_user.user.user_name
     add_notice_result = await NoticeService.add_notice_services(query_db, add_notice)
@@ -165,6 +256,18 @@ async def edit_system_notice(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    编辑通知公告接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        edit_notice (NoticeModel): Edit notice 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     edit_notice.update_by = current_user.user.user_name
     edit_notice_result = await NoticeService.edit_notice_services(query_db, edit_notice)
     logger.info(edit_notice_result.message)
@@ -186,6 +289,17 @@ async def delete_system_notice(
     notice_ids: Annotated[str, Path(description='需要删除的公告ID')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    删除通知公告接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        notice_ids (Annotated[str, Path(description='需要删除的公告ID')]): notice 标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     delete_notice = DeleteNoticeModel(noticeIds=notice_ids)
     delete_notice_result = await NoticeService.delete_notice_services(query_db, delete_notice)
     logger.info(delete_notice_result.message)
@@ -205,6 +319,17 @@ async def query_detail_system_post(
     notice_id: Annotated[int, Path(description='公告ID')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取通知公告详情接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        notice_id (Annotated[int, Path(description='公告ID')]): 通知唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     notice_detail_result = await NoticeService.notice_detail_services(query_db, notice_id)
     logger.info(f'获取notice_id为{notice_id}的信息成功')
 

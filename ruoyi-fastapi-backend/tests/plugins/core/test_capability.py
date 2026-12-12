@@ -1,3 +1,19 @@
+"""
+自动化测试：capability。
+
+公开接口（按定义顺序）:
+    build_discovered_plugin: 构建能力测试使用的已发现插件。
+    test_capability_blocks_all_state_change_operations_when_runtime_is_not_manageable:
+        校验运行时不可管理时阻止全部状态变更操作。
+    test_capability_allows_state_change_operations_in_dev_mode: 校验开发模式允许运行插件状态变更操作。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 
 from plugins.core.capability import PluginRuntimeCapabilityResolver
@@ -6,7 +22,15 @@ from plugins.core.manifest.schema import PluginManifest
 
 
 def build_discovered_plugin(*, with_frontend: bool = True) -> DiscoveredPlugin:
-    """构建能力测试使用的已发现插件。"""
+    """
+    构建能力测试使用的已发现插件。
+
+    Args:
+        with_frontend (bool): With frontend 参数。
+
+    Returns:
+        DiscoveredPlugin: 处理结果。
+    """
     manifest_data: dict[str, object] = {
         'id': 'demo',
         'name': 'Demo',
@@ -24,7 +48,12 @@ def build_discovered_plugin(*, with_frontend: bool = True) -> DiscoveredPlugin:
 
 
 def test_capability_blocks_all_state_change_operations_when_runtime_is_not_manageable() -> None:
-    """校验运行时不可管理时阻止全部状态变更操作。"""
+    """
+    校验运行时不可管理时阻止全部状态变更操作。
+
+    Returns:
+        None: 无返回值。
+    """
     capability = PluginRuntimeCapabilityResolver(frontend_mode='built', backend_runtime_mode='service').resolve(
         build_discovered_plugin()
     )
@@ -40,7 +69,12 @@ def test_capability_blocks_all_state_change_operations_when_runtime_is_not_manag
 
 
 def test_capability_allows_state_change_operations_in_dev_mode() -> None:
-    """校验开发模式允许运行插件状态变更操作。"""
+    """
+    校验开发模式允许运行插件状态变更操作。
+
+    Returns:
+        None: 无返回值。
+    """
     capability = PluginRuntimeCapabilityResolver(frontend_mode='dev', backend_runtime_mode='dev').resolve(
         build_discovered_plugin()
     )

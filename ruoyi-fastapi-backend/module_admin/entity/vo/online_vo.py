@@ -1,3 +1,19 @@
+"""
+系统管理模块：online vo。
+
+公开接口（按定义顺序）:
+    OnlineModel: 在线用户对应pydantic模型
+    OnlineQueryModel: 岗位管理不分页查询模型
+    OnlinePageResponseModel: 在线用户分页响应模型
+    DeleteOnlineModel: 强退在线用户模型
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
@@ -6,9 +22,7 @@ from common.types import ApiUtcDateTime
 
 
 class OnlineModel(BaseModel):
-    """
-    在线用户对应pydantic模型
-    """
+    """在线用户对应pydantic模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -23,18 +37,14 @@ class OnlineModel(BaseModel):
 
 
 class OnlineQueryModel(DateRangeQueryMixin, OnlineModel):
-    """
-    岗位管理不分页查询模型
-    """
+    """岗位管理不分页查询模型"""
 
     begin_time: str | None = Field(default=None, description='开始时间')
     end_time: str | None = Field(default=None, description='结束时间')
 
 
 class OnlinePageResponseModel(BaseModel):
-    """
-    在线用户分页响应模型
-    """
+    """在线用户分页响应模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -43,9 +53,7 @@ class OnlinePageResponseModel(BaseModel):
 
 
 class DeleteOnlineModel(BaseModel):
-    """
-    强退在线用户模型
-    """
+    """强退在线用户模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 

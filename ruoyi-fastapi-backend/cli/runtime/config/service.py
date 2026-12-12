@@ -1,3 +1,24 @@
+"""
+命令行工具模块：service。
+
+公开接口（按定义顺序）:
+    ConfigRuntimeService: 参数配置运行时服务。
+        build_cli_config_model: 将 ORM 配置记录显式转换为 CLI 可用的配置模型。
+        load_config_from_database: 从数据库加载参数配置。
+        load_config_from_cache: 从缓存加载参数配置。
+        list_configs: 查询参数配置列表。
+        get_config: 按参数键读取配置详情。
+        set_config: 新增或更新参数配置，并同步缓存。
+        sync_config_cache: 刷新参数配置缓存。
+        diagnose_config: 诊断数据库参数配置与 Redis 缓存的一致性状态。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any, Literal
 
 from cli.exit_codes import ARGUMENT_ERROR, DATABASE_ERROR, REDIS_ERROR
@@ -13,8 +34,9 @@ class ConfigRuntimeService:
     该服务作为参数配置运行时 facade，对外统一暴露参数配置列表、详情、
     写入、缓存刷新与一致性诊断入口。
 
-    :param infrastructure_gateway: 参数配置基础设施网关
-    :param domain_support: 参数配置领域支持对象
+    Attributes:
+        infrastructure_gateway: 参数配置基础设施网关
+        domain_support: 参数配置领域支持对象
     """
 
     def __init__(
@@ -26,9 +48,12 @@ class ConfigRuntimeService:
         """
         初始化参数配置运行时服务。
 
-        :param infrastructure_gateway: 参数配置基础设施网关
-        :param domain_support: 参数配置领域支持对象
-        :return: None
+        Args:
+            infrastructure_gateway (ConfigInfrastructureGateway | None): 参数配置基础设施网关
+            domain_support (ConfigDomainSupport | None): 参数配置领域支持对象
+
+        Returns:
+            None: None
         """
         self.infrastructure_gateway = infrastructure_gateway or ConfigInfrastructureGateway()
         self.domain_support = domain_support or ConfigDomainSupport(self.infrastructure_gateway)
@@ -42,9 +67,12 @@ class ConfigRuntimeService:
         ORM 蛇形字段对象时，需要主动映射为驼峰 alias 输入，避免详情查询结果
         被静默序列化为空。
 
-        :param config_vo_module: 配置 VO 模块
-        :param config_record: ORM 配置记录
-        :return: CLI 可用配置模型
+        Args:
+            config_vo_module (Any): 配置 VO 模块
+            config_record (Any): ORM 配置记录
+
+        Returns:
+            Any | None: CLI 可用配置模型
         """
         if config_record is None:
             return None
@@ -68,8 +96,12 @@ class ConfigRuntimeService:
         """
         从数据库加载参数配置。
 
-        :param config_key: 参数键名
-        :return: 成功时返回配置模型与序列化结果，失败时返回错误结果字典
+        Args:
+            config_key (str): 参数键名
+
+        Returns:
+            tuple[Any | None, dict[str, Any] | None] | dict[str, Any]:
+                成功时返回配置模型与序列化结果，失败时返回错误结果字典
         """
         async_session_local = self.infrastructure_gateway.get_async_session_local()
         config_dao = self.infrastructure_gateway.get_config_dao()
@@ -93,8 +125,12 @@ class ConfigRuntimeService:
         """
         从缓存加载参数配置。
 
-        :param config_key: 参数键名
-        :return: 成功时返回原始缓存值与序列化结果，失败时返回错误结果字典
+        Args:
+            config_key (str): 参数键名
+
+        Returns:
+            tuple[str | None, dict[str, Any] | None] | dict[str, Any]:
+                成功时返回原始缓存值与序列化结果，失败时返回错误结果字典
         """
         redis = None
         redis_util = self.infrastructure_gateway.get_redis_util()
@@ -125,15 +161,18 @@ class ConfigRuntimeService:
         """
         查询参数配置列表。
 
-        :param config_name: 参数名称过滤条件
-        :param config_key: 参数键名过滤条件
-        :param config_type: 参数类型过滤条件
-        :param begin_date: 开始日期
-        :param end_date: 结束日期
-        :param paged: 是否开启分页
-        :param page_num: 页码
-        :param page_size: 每页数量
-        :return: CLI 标准结果字典
+        Args:
+            config_name (str): 参数名称过滤条件
+            config_key (str): 参数键名过滤条件
+            config_type (Literal['Y', 'N'] | None): 参数类型过滤条件
+            begin_date (str): 开始日期
+            end_date (str): 结束日期
+            paged (bool): 是否开启分页
+            page_num (int): 页码
+            page_size (int): 每页数量
+
+        Returns:
+            dict[str, Any]: CLI 标准结果字典
         """
         async_session_local = self.infrastructure_gateway.get_async_session_local()
         config_service = self.infrastructure_gateway.get_config_service()
@@ -181,9 +220,12 @@ class ConfigRuntimeService:
         """
         按参数键读取配置详情。
 
-        :param config_key: 参数键名
-        :param source: 读取来源
-        :return: CLI 标准结果字典
+        Args:
+            config_key (str): 参数键名
+            source (Literal['db', 'cache', 'both']): 读取来源
+
+        Returns:
+            dict[str, Any]: CLI 标准结果字典
         """
         database_model: Any | None = None
         database_payload: dict[str, Any] | None = None
@@ -234,13 +276,16 @@ class ConfigRuntimeService:
         """
         新增或更新参数配置，并同步缓存。
 
-        :param config_key: 参数键名
-        :param config_value: 参数键值
-        :param config_name: 参数名称
-        :param config_type: 参数类型
-        :param remark: 备注
-        :param dry_run: 是否仅执行演练
-        :return: CLI 标准结果字典
+        Args:
+            config_key (str): 参数键名
+            config_value (str): 参数键值
+            config_name (str | None): 参数名称
+            config_type (Literal['Y', 'N'] | None): 参数类型
+            remark (str | None): 备注
+            dry_run (bool): 是否仅执行演练
+
+        Returns:
+            dict[str, Any]: CLI 标准结果字典
         """
         async_session_local = self.infrastructure_gateway.get_async_session_local()
         config_dao = self.infrastructure_gateway.get_config_dao()
@@ -317,7 +362,8 @@ class ConfigRuntimeService:
         """
         刷新参数配置缓存。
 
-        :return: CLI 标准结果字典
+        Returns:
+            dict[str, Any]: CLI 标准结果字典
         """
         redis = None
         async_session_local = self.infrastructure_gateway.get_async_session_local()
@@ -348,8 +394,11 @@ class ConfigRuntimeService:
         """
         诊断数据库参数配置与 Redis 缓存的一致性状态。
 
-        :param sample_limit: 示例键名输出上限
-        :return: CLI 标准结果字典
+        Args:
+            sample_limit (int): 示例键名输出上限
+
+        Returns:
+            dict[str, Any]: CLI 标准结果字典
         """
         redis = None
         async_session_local = self.infrastructure_gateway.get_async_session_local()

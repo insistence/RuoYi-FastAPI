@@ -1,3 +1,15 @@
+"""
+命令行工具模块：fragments。
+
+本模块不定义公开类或函数。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 VIEW_LABELS = {
     'dashboard': '总览',
     'app': '应用',
@@ -28,7 +40,9 @@ GENERAL_COPY = {
     'action_confirm_hint': '按键提示 · [Enter] 确认执行  [Esc] 取消返回',
     'more_detail_hint': '> 进入对应页面查看更多',
     'tui_command_help': '进入只读巡检工作台',
-    'tui_missing_dependency_hint': '请重新执行 `pip install -r requirements.txt` 或 `pip install -r requirements-pg.txt`',
+    ('tui_missing_dependency_hint'): (
+        '请重新执行 `pip install -r requirements.txt` 或 `pip install -r requirements-pg.txt`'
+    ),
     'tui_missing_dependency_message': '当前环境未安装 TUI 可选依赖，无法启动 `ruoyi tui`',
 }
 
@@ -310,7 +324,9 @@ ACTION_HINT_COPY = {
     },
     'detail_default': '当前页面以查看分区为主。{interaction_hint}',
     'detail_templates': {
-        'app': '建议先确认环境映射、应用配置、补全诊断和路由状态，再决定是否执行启动前检查或安装补全。{interaction_hint}',
+        ('app'): (
+            '建议先确认环境映射、应用配置、补全诊断和路由状态，再决定是否执行启动前检查或安装补全。{interaction_hint}'
+        ),
         'crypto': '建议先确认运行校验、公钥身份和兼容版本，再决定是否生成新密钥或执行轮换预演。{interaction_hint}',
         'database': '建议先确认 revision、Heads 和历史链路，再决定是否执行初始化预演或升级预演。{interaction_hint}',
         'ops': '建议先确认数据库探活、Redis 探活、依赖版本和服务器资源，再决定是否执行综合运行巡检。{interaction_hint}',

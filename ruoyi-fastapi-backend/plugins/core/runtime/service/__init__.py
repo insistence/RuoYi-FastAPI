@@ -1,4 +1,17 @@
-from .facade import PluginRuntimeService
+"""
+插件包：plugins.core.runtime.service。
+
+本模块不定义公开类或函数。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from .facade import PluginRuntimeService  # noqa: I001
+
 
 __all__ = [
     'PluginRuntimeService',

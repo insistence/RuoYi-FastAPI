@@ -1,4 +1,25 @@
-import argparse
+"""
+维护脚本模块：migrate legacy files。
+
+公开接口（按定义顺序）:
+    FileSignature: 文件稳定性签名
+    LegacyFileInfo: 历史文件信息
+    get_file_signature: 获取普通文件的稳定性签名
+    get_legacy_file_skip_reason: 获取历史文件跳过原因
+    collect_legacy_files: 收集待迁移的历史文件
+    calculate_file_hash: 计算稳定文件的SHA-256
+    build_legacy_file_info: 构造历史文件信息模型
+    migrate_legacy_files: 将公开目录中的历史文件登记到文件信息表
+    parse_args: 解析命令行参数
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import argparse  # noqa: I001
 import asyncio
 import hashlib
 import mimetypes
@@ -18,6 +39,7 @@ from module_admin.entity.vo.file_vo import FileInfoModel
 from utils.log_util import logger
 from utils.upload_util import UploadUtil
 
+
 FILE_NAME_MAX_LENGTH = 255
 STORAGE_KEY_MAX_LENGTH = 500
 EXTENSION_MAX_LENGTH = 20
@@ -26,9 +48,7 @@ CONTENT_TYPE_MAX_LENGTH = 255
 
 @dataclass(frozen=True)
 class FileSignature:
-    """
-    文件稳定性签名
-    """
+    """文件稳定性签名"""
 
     file_size: int
     modified_time_ns: int
@@ -39,9 +59,7 @@ class FileSignature:
 
 @dataclass(frozen=True)
 class LegacyFileInfo:
-    """
-    历史文件信息
-    """
+    """历史文件信息"""
 
     filepath: Path
     storage_key: str
@@ -57,8 +75,14 @@ def get_file_signature(filepath: Path) -> FileSignature:
     """
     获取普通文件的稳定性签名
 
-    :param filepath: 文件路径
-    :return: 文件稳定性签名
+    Args:
+        filepath (Path): 文件路径
+
+    Returns:
+        FileSignature: 文件稳定性签名
+
+    Raises:
+        ValueError: 文件不是普通文件
     """
     file_stat = filepath.lstat()
     if not stat.S_ISREG(file_stat.st_mode):
@@ -82,12 +106,15 @@ def get_legacy_file_skip_reason(
     """
     获取历史文件跳过原因
 
-    :param storage_key: 存储相对路径
-    :param filename: 存储文件名
-    :param extension: 文件扩展名
-    :param content_type: 文件内容类型
-    :param file_size: 文件大小
-    :return: 跳过原因
+    Args:
+        storage_key (str): 存储相对路径
+        filename (str): 存储文件名
+        extension (str): 文件扩展名
+        content_type (str | None): 文件内容类型
+        file_size (int): 文件大小
+
+    Returns:
+        str | None: 跳过原因
     """
     if extension not in UploadConfig.DEFAULT_ALLOWED_EXTENSION:
         return '文件扩展名不在允许列表'
@@ -108,7 +135,8 @@ def collect_legacy_files() -> tuple[list[LegacyFileInfo], int]:
     """
     收集待迁移的历史文件
 
-    :return: 符合要求的文件信息和跳过数量
+    Returns:
+        tuple[list[LegacyFileInfo], int]: 符合要求的文件信息和跳过数量
     """
     upload_root = Path(UploadConfig.UPLOAD_PATH).resolve()
     legacy_files = []
@@ -158,9 +186,15 @@ async def calculate_file_hash(filepath: Path, expected_signature: FileSignature 
     """
     计算稳定文件的SHA-256
 
-    :param filepath: 文件路径
-    :param expected_signature: 扫描阶段记录的文件签名
-    :return: 文件SHA-256
+    Args:
+        filepath (Path): 文件路径
+        expected_signature (FileSignature | None): 扫描阶段记录的文件签名
+
+    Returns:
+        str: 文件SHA-256
+
+    Raises:
+        ValueError: 文件在扫描后发生变化
     """
     before_signature = await asyncio.to_thread(get_file_signature, filepath)
     if expected_signature is not None and before_signature != expected_signature:
@@ -181,8 +215,11 @@ async def build_legacy_file_info(legacy_file: LegacyFileInfo) -> FileInfoModel:
     """
     构造历史文件信息模型
 
-    :param legacy_file: 历史文件信息
-    :return: 文件信息模型
+    Args:
+        legacy_file (LegacyFileInfo): 历史文件信息
+
+    Returns:
+        FileInfoModel: 文件信息模型
     """
     return FileInfoModel(
         fileId=str(uuid.uuid4()),
@@ -209,10 +246,16 @@ async def migrate_legacy_files(
     """
     将公开目录中的历史文件登记到文件信息表
 
-    :param dry_run: 是否仅扫描不写入数据库
-    :param batch_size: 每批提交数量
-    :param maintenance_confirmed: 是否已确认停止公开文件上传
-    :return: 新增数量和跳过数量
+    Args:
+        dry_run (bool): 是否仅扫描不写入数据库
+        batch_size (int): 每批提交数量
+        maintenance_confirmed (bool): 是否已确认停止公开文件上传
+
+    Returns:
+        tuple[int, int]: 新增数量和跳过数量
+
+    Raises:
+        ValueError: 每批提交数量必须大于0
     """
     if batch_size < 1:
         raise ValueError('每批提交数量必须大于0')
@@ -260,7 +303,8 @@ def parse_args() -> argparse.Namespace:
     """
     解析命令行参数
 
-    :return: 命令行参数
+    Returns:
+        argparse.Namespace: 命令行参数
     """
     parser = argparse.ArgumentParser(description='登记公开目录中的历史文件')
     parser.add_argument('--env', type=str, default='', help='运行环境')

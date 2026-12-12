@@ -1,3 +1,37 @@
+"""
+自动化测试：tui browser screen。
+
+公开接口（按定义顺序）:
+    test_browser_screen_builds_sections_from_selected_record: Verify browser screen builds sections from selected
+        record.
+    test_browser_screen_resolves_job_actions: Verify browser screen resolves job actions.
+    test_browser_screen_builds_action_panel_with_feedback: Verify browser screen builds action panel with feedback.
+    test_browser_screen_executes_action_without_suspending_app: Verify browser screen executes action without suspending
+        app.
+    test_browser_screen_filter_shortcut_remembers_and_refreshes: Verify browser screen filter shortcut remembers and
+        refreshes.
+    test_browser_screen_detail_loader_failure_falls_back_to_failure_section: Verify browser screen detail loader failure
+        falls back to failure section.
+    test_browser_screen_search_submit_remembers_and_refreshes: Verify browser screen search submit remembers and
+        refreshes.
+    test_browser_screen_support_builds_summary_actions_and_fallbacks: Verify browser screen support builds summary
+        actions and fallbacks.
+    test_browser_screen_focus_service_moves_and_scrolls_between_focus_targets: Verify browser screen focus service moves
+        and scrolls between focus targets.
+    test_browser_screen_clear_search_remembers_empty_and_refreshes: Verify browser screen clear search remembers empty
+        and refreshes.
+    test_browser_screen_unmount_cancels_background_tasks: Verify browser screen unmount cancels background tasks.
+    test_browser_screen_failure_sections_use_current_snapshot_title: Verify browser screen failure sections use current
+        snapshot title.
+    test_browser_screen_scrolls_in_small_viewport: Verify browser screen scrolls in small viewport.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from types import SimpleNamespace
 
@@ -6,6 +40,15 @@ from pytest import MonkeyPatch
 
 
 def test_browser_screen_builds_sections_from_selected_record(tui_modules: SimpleNamespace) -> None:
+    """
+    Verify browser screen builds sections from selected record.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     snapshot = tui_modules.cli_tui_adapters.BrowserPageSnapshot(
         title='Jobs',
         subtitle='subtitle',
@@ -43,6 +86,15 @@ def test_browser_screen_builds_sections_from_selected_record(tui_modules: Simple
 
 
 def test_browser_screen_resolves_job_actions(tui_modules: SimpleNamespace) -> None:
+    """
+    Verify browser screen resolves job actions.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     snapshot = tui_modules.cli_tui_adapters.BrowserPageSnapshot(
         title='Jobs',
         subtitle='subtitle',
@@ -79,6 +131,15 @@ def test_browser_screen_resolves_job_actions(tui_modules: SimpleNamespace) -> No
 
 
 def test_browser_screen_builds_action_panel_with_feedback(tui_modules: SimpleNamespace) -> None:
+    """
+    Verify browser screen builds action panel with feedback.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     snapshot = tui_modules.cli_tui_adapters.BrowserPageSnapshot(
         title='Jobs',
         subtitle='subtitle',
@@ -116,6 +177,16 @@ async def test_browser_screen_executes_action_without_suspending_app(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify browser screen executes action without suspending app.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     snapshot = tui_modules.cli_tui_adapters.BrowserPageSnapshot(
         title='代码生成',
         subtitle='subtitle',
@@ -147,7 +218,13 @@ async def test_browser_screen_executes_action_without_suspending_app(
     assert action is not None
 
     def refresh_current_view() -> None:
-        pass
+        """
+        Refresh current view.
+
+        Returns:
+            None: 无返回值。
+        """
+        pass  # noqa: PIE790
 
     fake_app = SimpleNamespace(
         action_refresh_current_view=refresh_current_view,
@@ -171,7 +248,13 @@ async def test_browser_screen_executes_action_without_suspending_app(
     monkeypatch.setattr(screen, 'notify', lambda *args, **kwargs: None)
 
     async def fake_render_record_detail() -> None:
-        return None
+        """
+        Fake render record detail.
+
+        Returns:
+            None: 无返回值。
+        """
+        return None  # noqa: RET501
 
     monkeypatch.setattr(screen, '_render_record_detail', fake_render_record_detail)
 
@@ -184,6 +267,16 @@ def test_browser_screen_filter_shortcut_remembers_and_refreshes(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify browser screen filter shortcut remembers and refreshes.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     snapshot = tui_modules.cli_tui_adapters.BrowserPageSnapshot(
         title='任务',
         subtitle='subtitle',
@@ -227,7 +320,26 @@ def test_browser_screen_filter_shortcut_remembers_and_refreshes(
 async def test_browser_screen_detail_loader_failure_falls_back_to_failure_section(
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify browser screen detail loader failure falls back to failure section.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
+
     async def failing_loader() -> list[object]:
+        """
+        Failing loader.
+
+        Returns:
+            list[object]: 处理结果。
+
+        Raises:
+            RuntimeError: boom
+        """
         raise RuntimeError('boom')
 
     snapshot = tui_modules.cli_tui_adapters.BrowserPageSnapshot(
@@ -257,6 +369,12 @@ async def test_browser_screen_detail_loader_failure_falls_back_to_failure_sectio
     rendered_calls: list[bool] = []
 
     async def fake_render_record_detail() -> None:
+        """
+        Fake render record detail.
+
+        Returns:
+            None: 无返回值。
+        """
         rendered_calls.append(True)
 
     screen._render_record_detail = fake_render_record_detail  # type: ignore[method-assign]
@@ -278,6 +396,16 @@ def test_browser_screen_search_submit_remembers_and_refreshes(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify browser screen search submit remembers and refreshes.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     snapshot = tui_modules.cli_tui_adapters.BrowserPageSnapshot(
         title='任务',
         subtitle='subtitle',
@@ -316,6 +444,15 @@ def test_browser_screen_search_submit_remembers_and_refreshes(
 def test_browser_screen_support_builds_summary_actions_and_fallbacks(
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify browser screen support builds summary actions and fallbacks.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     support = tui_modules.cli_tui_browser.BrowserScreenSupport()
     snapshot = tui_modules.cli_tui_adapters.BrowserPageSnapshot(
         title='任务',
@@ -369,6 +506,15 @@ def test_browser_screen_support_builds_summary_actions_and_fallbacks(
 def test_browser_screen_focus_service_moves_and_scrolls_between_focus_targets(
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify browser screen focus service moves and scrolls between focus targets.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     focus_service = tui_modules.cli_tui_browser.BrowserScreenFocusService()
     focused: list[str] = []
     sidebar = SimpleNamespace(focus=lambda: focused.append('sidebar'))
@@ -404,6 +550,16 @@ def test_browser_screen_clear_search_remembers_empty_and_refreshes(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify browser screen clear search remembers empty and refreshes.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     snapshot = tui_modules.cli_tui_adapters.BrowserPageSnapshot(
         title='任务',
         subtitle='subtitle',
@@ -440,6 +596,15 @@ def test_browser_screen_clear_search_remembers_empty_and_refreshes(
 
 
 def test_browser_screen_unmount_cancels_background_tasks(tui_modules: SimpleNamespace) -> None:
+    """
+    Verify browser screen unmount cancels background tasks.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     snapshot = tui_modules.cli_tui_adapters.BrowserPageSnapshot(
         title='缓存',
         subtitle='subtitle',
@@ -457,13 +622,27 @@ def test_browser_screen_unmount_cancels_background_tasks(tui_modules: SimpleName
     cancelled: list[str] = []
 
     class DummyTask:
+        """Dummy task 对象。"""
+
         def __init__(self, name: str) -> None:
             self.name = name
 
         def done(self) -> bool:
+            """
+            Done.
+
+            Returns:
+                bool: 判断结果。
+            """
             return False
 
         def cancel(self) -> None:
+            """
+            Cancel.
+
+            Returns:
+                None: 无返回值。
+            """
             cancelled.append(self.name)
 
     screen._record_detail_task = DummyTask('detail')  # type: ignore[assignment]
@@ -477,6 +656,15 @@ def test_browser_screen_unmount_cancels_background_tasks(tui_modules: SimpleName
 
 
 def test_browser_screen_failure_sections_use_current_snapshot_title(tui_modules: SimpleNamespace) -> None:
+    """
+    Verify browser screen failure sections use current snapshot title.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     snapshot = tui_modules.cli_tui_adapters.BrowserPageSnapshot(
         title='缓存',
         subtitle='subtitle',
@@ -498,6 +686,15 @@ def test_browser_screen_failure_sections_use_current_snapshot_title(tui_modules:
 
 @pytest.mark.asyncio
 async def test_browser_screen_scrolls_in_small_viewport(tui_modules: SimpleNamespace) -> None:
+    """
+    Verify browser screen scrolls in small viewport.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     thin_scrollbar_size = 1
     app = tui_modules.cli_tui_app.RuoyiTuiApp('dev')
     app.action_show_dashboard = lambda: None  # type: ignore[method-assign]

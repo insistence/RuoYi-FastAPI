@@ -1,3 +1,43 @@
+"""
+公共工具模块：file util。
+
+公开接口（按定义顺序）:
+    FileStorageInfo: 文件存储信息协议
+    FileByteRange: 文件字节范围
+        length: 获取范围字节数
+    FileDownloadResult: 文件下载结果
+    StagedFile: 待删除文件暂存信息
+    FileReconcileFinding: 文件存储对账异常
+    FileReconcileScanResult: 文件存储对账扫描结果
+    FileUtil: 文件工具类
+        parse_byte_range: 解析HTTP单区间Range请求头
+        parse_file_ids: 解析并校验文件ID
+        enrich_storage_status: 补充文件物理存储状态
+        get_storage_status: 获取文件物理存储状态
+        stage_file_deletions: 将待删除文件移入回收区
+        restore_staged_files: 将隔离区文件恢复到原路径
+        prepare_deleted_files_for_restore: 校验待恢复文件并生成暂存信息
+        prepare_deleted_files_for_purge: 校验待永久清理文件并生成暂存信息
+        purge_deleted_files: 永久删除回收区文件
+        restore_deleted_files: 将已删除文件从回收区恢复到原路径
+        cleanup_trash_directories: 清理恢复后留下的空回收区目录
+    FileReconcileUtil: 文件存储对账工具类
+        scan_storage: 执行数据库和本地文件系统双向对账
+        get_storage_roots: 获取对账使用的本地存储根目录
+        resolve_location: 安全解析指定存储区域内的相对路径
+        calculate_file_hash: 计算普通文件SHA-256
+        calculate_file_integrity: 稳定计算普通文件大小和SHA-256
+        move_regular_file: 在受控存储区域之间移动普通文件
+        delete_quarantine_file: 永久删除隔离区普通文件
+        build_finding: 构造包含稳定唯一标识的对账异常
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import hashlib
 import os
 import re
@@ -16,9 +56,7 @@ from utils.upload_util import FilePathUtil, UploadUtil
 
 
 class FileStorageInfo(Protocol):
-    """
-    文件存储信息协议
-    """
+    """文件存储信息协议"""
 
     file_id: str
     storage_type: str
@@ -29,9 +67,7 @@ class FileStorageInfo(Protocol):
 
 @dataclass(frozen=True)
 class FileByteRange:
-    """
-    文件字节范围
-    """
+    """文件字节范围"""
 
     start: int
     end: int
@@ -43,16 +79,15 @@ class FileByteRange:
         """
         获取范围字节数
 
-        :return: 范围字节数
+        Returns:
+            int: 范围字节数
         """
         return max(self.end - self.start + 1, 0)
 
 
 @dataclass(frozen=True)
 class FileDownloadResult:
-    """
-    文件下载结果
-    """
+    """文件下载结果"""
 
     data: AsyncGenerator[bytes, None]
     filename: str
@@ -62,9 +97,7 @@ class FileDownloadResult:
 
 @dataclass(frozen=True)
 class StagedFile:
-    """
-    待删除文件暂存信息
-    """
+    """待删除文件暂存信息"""
 
     source_path: Path
     trash_path: Path
@@ -72,9 +105,7 @@ class StagedFile:
 
 @dataclass(frozen=True)
 class FileReconcileFinding:
-    """
-    文件存储对账异常
-    """
+    """文件存储对账异常"""
 
     issue_key: str
     issue_type: str
@@ -95,9 +126,7 @@ class FileReconcileFinding:
 
 @dataclass(frozen=True)
 class FileReconcileScanResult:
-    """
-    文件存储对账扫描结果
-    """
+    """文件存储对账扫描结果"""
 
     findings: list[FileReconcileFinding]
     scanned_file_count: int
@@ -106,9 +135,7 @@ class FileReconcileScanResult:
 
 @dataclass(frozen=True)
 class _FileReconcileContext:
-    """
-    文件存储对账内部上下文
-    """
+    """文件存储对账内部上下文"""
 
     file_info: dict[str, Any]
     source_root: str
@@ -119,20 +146,29 @@ class _FileReconcileContext:
 
 
 class FileUtil:
-    """
-    文件工具类
-    """
+    """文件工具类"""
 
     FILE_RANGE_PATTERN = re.compile(r'^bytes=(\d*)-(\d*)$', re.IGNORECASE)
 
     @classmethod
-    def parse_byte_range(cls, range_header: str | None, file_size: int) -> FileByteRange:
+    def parse_byte_range(
+        cls,
+        range_header: str | None,
+        file_size: int,
+    ) -> FileByteRange:
         """
         解析HTTP单区间Range请求头
 
-        :param range_header: Range请求头
-        :param file_size: 文件总大小
-        :return: 文件字节范围
+        Args:
+            range_header (str | None): Range请求头
+            file_size (int): 文件总大小
+
+        Returns:
+            FileByteRange: 文件字节范围
+
+        Raises:
+            ValueError: 文件大小不能小于0
+            FileRangeNotSatisfiableException: 未满足当前函数显式校验的约束时抛出。
         """
         if file_size < 0:
             raise ValueError('文件大小不能小于0')
@@ -178,8 +214,14 @@ class FileUtil:
         """
         解析并校验文件ID
 
-        :param file_ids: 文件ID字符串
-        :return: 文件ID列表
+        Args:
+            file_ids (str): 文件ID字符串
+
+        Returns:
+            list[str]: 文件ID列表
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if not file_ids:
             raise ServiceException(message='文件ID不能为空')
@@ -198,8 +240,11 @@ class FileUtil:
         """
         补充文件物理存储状态
 
-        :param file_rows: 文件信息列表
-        :return: None
+        Args:
+            file_rows (list[dict[str, Any]]): 文件信息列表
+
+        Returns:
+            None: None
         """
         for file_row in file_rows:
             file_row['storageStatus'] = cls.get_storage_status(file_row)
@@ -209,11 +254,24 @@ class FileUtil:
         """
         获取文件物理存储状态
 
-        :param file_info: 文件信息
-        :return: 文件物理存储状态
+        Args:
+            file_info (dict[str, Any]): 文件信息
+
+        Returns:
+            str: 文件物理存储状态
         """
 
         def get_value(snake_name: str, camel_name: str) -> Any:
+            """
+            获取指定字段的值。
+
+            Args:
+                snake_name (str): Snake name 参数。
+                camel_name (str): Camel name 参数。
+
+            Returns:
+                Any: 查询或读取的结果。
+            """
             return file_info.get(snake_name) if snake_name in file_info else file_info.get(camel_name)
 
         try:
@@ -254,8 +312,11 @@ class FileUtil:
         """
         将待删除文件移入回收区
 
-        :param file_infos: 文件信息列表
-        :return: 暂存文件列表
+        Args:
+            file_infos (list[FileStorageInfo]): 文件信息列表
+
+        Returns:
+            list[StagedFile]: 暂存文件列表
         """
         staged_files = []
         try:
@@ -283,8 +344,14 @@ class FileUtil:
         """
         获取文件原路径和回收区路径
 
-        :param file_info: 文件信息
-        :return: 文件暂存信息
+        Args:
+            file_info (FileStorageInfo): 文件信息
+
+        Returns:
+            StagedFile: 文件暂存信息
+
+        Raises:
+            ValueError: 文件存储类型或访问类型异常
         """
         if file_info.storage_type != 'local' or file_info.access_type not in {'public', 'private'}:
             raise ValueError('文件存储类型或访问类型异常')
@@ -303,8 +370,11 @@ class FileUtil:
         """
         将隔离区文件恢复到原路径
 
-        :param staged_files: 暂存文件列表
-        :return: None
+        Args:
+            staged_files (list[StagedFile]): 暂存文件列表
+
+        Returns:
+            None: None
         """
         for staged_file in reversed(staged_files):
             try:
@@ -322,8 +392,15 @@ class FileUtil:
         """
         校验待恢复文件并生成暂存信息
 
-        :param file_infos: 文件信息列表
-        :return: 暂存文件列表
+        Args:
+            file_infos (list[FileStorageInfo]): 文件信息列表
+
+        Returns:
+            list[StagedFile]: 暂存文件列表
+
+        Raises:
+            FileNotFoundError: 回收区文件不存在
+            FileExistsError: 文件原路径已存在
         """
         staged_files = []
         for file_info in file_infos:
@@ -340,8 +417,15 @@ class FileUtil:
         """
         校验待永久清理文件并生成暂存信息
 
-        :param file_infos: 文件信息列表
-        :return: 暂存文件列表
+        Args:
+            file_infos (list[FileStorageInfo]): 文件信息列表
+
+        Returns:
+            list[StagedFile]: 暂存文件列表
+
+        Raises:
+            FileExistsError: 待清理文件仍存在于正式存储目录
+            ValueError: 回收区路径不是普通文件
         """
         staged_files = []
         for file_info in file_infos:
@@ -358,8 +442,15 @@ class FileUtil:
         """
         永久删除回收区文件
 
-        :param staged_files: 暂存文件列表
-        :return: None
+        Args:
+            staged_files (list[StagedFile]): 暂存文件列表
+
+        Returns:
+            None: None
+
+        Raises:
+            FileExistsError: 待清理文件仍存在于正式存储目录
+            ValueError: 回收区路径不是普通文件
         """
         for staged_file in staged_files:
             if staged_file.source_path.exists():
@@ -375,8 +466,11 @@ class FileUtil:
         """
         将已删除文件从回收区恢复到原路径
 
-        :param staged_files: 暂存文件列表
-        :return: None
+        Args:
+            staged_files (list[StagedFile]): 暂存文件列表
+
+        Returns:
+            None: None
         """
         restored_files = []
         try:
@@ -396,8 +490,11 @@ class FileUtil:
         """
         将恢复失败的文件重新移入回收区
 
-        :param staged_files: 暂存文件列表
-        :return: None
+        Args:
+            staged_files (list[StagedFile]): 暂存文件列表
+
+        Returns:
+            None: None
         """
         for staged_file in reversed(staged_files):
             try:
@@ -414,30 +511,41 @@ class FileUtil:
         """
         清理恢复后留下的空回收区目录
 
-        :param staged_files: 暂存文件列表
-        :return: None
+        Args:
+            staged_files (list[StagedFile]): 暂存文件列表
+
+        Returns:
+            None: None
         """
         for staged_file in staged_files:
             UploadUtil.remove_empty_directory(staged_file.trash_path.parent)
 
 
 class FileReconcileUtil:
-    """
-    文件存储对账工具类
-    """
+    """文件存储对账工具类"""
 
     MAX_SCAN_ENTRIES = 1_000_000
     HASH_CHUNK_SIZE = 1024 * 1024
     ORPHAN_GRACE_SECONDS = 300
 
     @classmethod
-    def scan_storage(cls, file_infos: list[dict[str, Any]], check_hash: bool = False) -> FileReconcileScanResult:
+    def scan_storage(
+        cls,
+        file_infos: list[dict[str, Any]],
+        check_hash: bool = False,
+    ) -> FileReconcileScanResult:
         """
         执行数据库和本地文件系统双向对账
 
-        :param file_infos: 文件信息列表
-        :param check_hash: 是否校验文件SHA-256
-        :return: 对账扫描结果
+        Args:
+            file_infos (list[dict[str, Any]]): 文件信息列表
+            check_hash (bool): 是否校验文件SHA-256
+
+        Returns:
+            FileReconcileScanResult: 对账扫描结果
+
+        Raises:
+            RuntimeError: 未满足当前函数显式校验的约束时抛出。
         """
         roots = cls.get_storage_roots()
         cls._validate_storage_roots(roots)
@@ -526,7 +634,8 @@ class FileReconcileUtil:
         """
         获取对账使用的本地存储根目录
 
-        :return: 存储区域和绝对根目录映射
+        Returns:
+            dict[str, Path]: 存储区域和绝对根目录映射
         """
         return {
             'public': Path(UploadConfig.UPLOAD_PATH).resolve(),
@@ -536,13 +645,23 @@ class FileReconcileUtil:
         }
 
     @classmethod
-    def resolve_location(cls, root_name: str, relative_key: str) -> Path:
+    def resolve_location(
+        cls,
+        root_name: str,
+        relative_key: str,
+    ) -> Path:
         """
         安全解析指定存储区域内的相对路径
 
-        :param root_name: 存储区域
-        :param relative_key: 相对路径
-        :return: 安全文件路径
+        Args:
+            root_name (str): 存储区域
+            relative_key (str): 相对路径
+
+        Returns:
+            Path: 安全文件路径
+
+        Raises:
+            ValueError: 存储区域不合法
         """
         roots = cls.get_storage_roots()
         if root_name not in roots:
@@ -555,8 +674,11 @@ class FileReconcileUtil:
         """
         计算普通文件SHA-256
 
-        :param filepath: 文件路径
-        :return: SHA-256
+        Args:
+            filepath (Path): 文件路径
+
+        Returns:
+            str: SHA-256
         """
         return cls.calculate_file_integrity(filepath)[1]
 
@@ -565,8 +687,14 @@ class FileReconcileUtil:
         """
         稳定计算普通文件大小和SHA-256
 
-        :param filepath: 文件路径
-        :return: 文件大小和SHA-256
+        Args:
+            filepath (Path): 文件路径
+
+        Returns:
+            tuple[int, str]: 文件大小和SHA-256
+
+        Raises:
+            ValueError: 目标路径不是普通文件
         """
         if filepath.is_symlink() or not filepath.is_file():
             raise ValueError('目标路径不是普通文件')
@@ -603,11 +731,19 @@ class FileReconcileUtil:
         """
         在受控存储区域之间移动普通文件
 
-        :param source_root: 来源存储区域
-        :param source_key: 来源相对路径
-        :param target_root: 目标存储区域
-        :param target_key: 目标相对路径
-        :return: 来源和目标文件路径
+        Args:
+            source_root (str): 来源存储区域
+            source_key (str): 来源相对路径
+            target_root (str): 目标存储区域
+            target_key (str): 目标相对路径
+
+        Returns:
+            tuple[Path, Path]: 来源和目标文件路径
+
+        Raises:
+            ValueError: 来源路径不是普通文件
+            FileExistsError: 目标路径已存在
+            OSError: 文件移动结果校验失败
         """
         source_path = cls.resolve_location(source_root, source_key)
         target_path = cls.resolve_location(target_root, target_key)
@@ -627,8 +763,14 @@ class FileReconcileUtil:
         """
         永久删除隔离区普通文件
 
-        :param quarantine_key: 隔离区相对路径
-        :return: 已删除文件路径
+        Args:
+            quarantine_key (str): 隔离区相对路径
+
+        Returns:
+            Path: 已删除文件路径
+
+        Raises:
+            ValueError: 隔离区目标不是普通文件
         """
         quarantine_path = cls.resolve_location('quarantine', quarantine_key)
         if quarantine_path.is_symlink() or not quarantine_path.is_file():
@@ -648,7 +790,14 @@ class FileReconcileUtil:
         """
         构造包含稳定唯一标识的对账异常
 
-        :return: 对账异常
+        Returns:
+            FileReconcileFinding: 对账异常
+
+        Args:
+            issue_type (str): Issue type 参数。
+            severity (str): Severity 参数。
+            detail (str): Detail 参数。
+            **metadata (Any): Metadata 参数。
         """
         identity = '|'.join(
             [
@@ -899,7 +1048,21 @@ class FileReconcileUtil:
         expected_key: str,
         check_hash: bool,
     ) -> list[FileReconcileFinding]:
-        """构造文件大小和摘要一致性异常。"""
+        """
+        构造文件大小和摘要一致性异常。
+
+        Args:
+            file_info (dict[str, Any]): File info 参数。
+            actual_path (Path): Actual path 参数。
+            actual_root (str | None): Actual root 参数。
+            actual_key (str | None): Actual key 参数。
+            expected_root (str): Expected root 参数。
+            expected_key (str): Expected key 参数。
+            check_hash (bool): Check hash 参数。
+
+        Returns:
+            list[FileReconcileFinding]: 处理结果。
+        """
         file_id = cls._get_text_value(file_info, 'file_id')
         storage_type = cls._get_text_value(file_info, 'storage_type')
         access_type = cls._get_text_value(file_info, 'access_type')
@@ -950,7 +1113,15 @@ class FileReconcileUtil:
 
     @classmethod
     def _iter_storage_entries(cls, root: Path) -> Iterator[tuple[str, Path, bool]]:
-        """逐项遍历存储目录，避免大目录扫描时一次性占用过多内存。"""
+        """
+        逐项遍历存储目录，避免大目录扫描时一次性占用过多内存。
+
+        Args:
+            root (Path): Root 参数。
+
+        Yields:
+            Iterator[tuple[str, Path, bool]]: 迭代产生的结果。
+        """
         stack = [root]
         while stack:
             directory = stack.pop()
@@ -968,7 +1139,11 @@ class FileReconcileUtil:
                         yield relative_key, entry_path, True
 
     @classmethod
-    def _resolve_lexical_path(cls, root: Path, relative_key: str) -> Path:
+    def _resolve_lexical_path(
+        cls,
+        root: Path,
+        relative_key: str,
+    ) -> Path:
         FilePathUtil.resolve_path_within_root(root, relative_key)
         normalized_key = relative_key.replace('\\', '/')
         candidate_path = root.joinpath(*normalized_key.split('/'))

@@ -1,3 +1,18 @@
+"""
+命令行工具模块：builder。
+
+公开接口（按定义顺序）:
+    PluginScaffoldBuilder: 插件模板构建器。
+        build_plan: 构建插件模板写入计划。
+        apply_plan: 执行插件模板写入计划。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 from typing import Any
 
@@ -16,12 +31,20 @@ class PluginScaffoldBuilder:
     使用 Builder 模式生成后端与前端插件模板文件计划，并在确认无冲突后落地。
     """
 
-    def __init__(self, backend_root: Path, frontend_root: Path) -> None:
+    def __init__(
+        self,
+        backend_root: Path,
+        frontend_root: Path,
+    ) -> None:
         """
         初始化插件模板构建器。
 
-        :param backend_root: 后端项目根目录
-        :param frontend_root: 前端项目根目录
+        Args:
+            backend_root (Path): 后端项目根目录
+            frontend_root (Path): 前端项目根目录
+
+        Returns:
+            None: 无返回值。
         """
         self.backend_root = backend_root
         self.frontend_root = frontend_root
@@ -43,17 +66,23 @@ class PluginScaffoldBuilder:
         """
         构建插件模板写入计划。
 
-        :param plugin_id: 插件ID
-        :param template: 插件模板名称
-        :param backend: 是否创建后端插件模板
-        :param frontend: 是否创建前端插件模板
-        :param migration: 是否创建 migration 示例
-        :param seed: 是否创建 seed 示例
-        :param job: 是否创建定时任务示例
-        :param config: 是否创建配置项示例
-        :param test: 是否创建测试样例
-        :param frontend_version: 前端 Vue 版本，支持 auto、vue2、vue3
-        :return: 插件模板写入计划
+        Args:
+            plugin_id (str): 插件ID
+            template (str): 插件模板名称
+            backend (bool): 是否创建后端插件模板
+            frontend (bool): 是否创建前端插件模板
+            migration (bool): 是否创建 migration 示例
+            seed (bool): 是否创建 seed 示例
+            job (bool): 是否创建定时任务示例
+            config (bool): 是否创建配置项示例
+            test (bool): 是否创建测试样例
+            frontend_version (str): 前端 Vue 版本，支持 auto、vue2、vue3
+
+        Returns:
+            dict[str, Any]: 插件模板写入计划
+
+        Raises:
+            ValueError: backend 和 frontend 至少需要创建一个
         """
         self._validate_plugin_id(plugin_id)
         options = self._merge_options(
@@ -125,8 +154,11 @@ class PluginScaffoldBuilder:
         """
         校验插件模板 ID。
 
-        :param plugin_id: 插件ID
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            None: None
         """
         validate_plugin_id_value(plugin_id)
 
@@ -145,15 +177,18 @@ class PluginScaffoldBuilder:
         """
         合并模板预设和命令行开关。
 
-        :param base_options: 模板预设选项
-        :param backend: 是否创建后端插件模板
-        :param frontend: 是否创建前端插件模板
-        :param migration: 是否创建 migration 示例
-        :param seed: 是否创建 seed 示例
-        :param job: 是否创建定时任务示例
-        :param config: 是否创建配置项示例
-        :param test: 是否创建测试样例
-        :return: 合并后的插件模板生成选项
+        Args:
+            base_options (PluginScaffoldOptions): 模板预设选项
+            backend (bool): 是否创建后端插件模板
+            frontend (bool): 是否创建前端插件模板
+            migration (bool): 是否创建 migration 示例
+            seed (bool): 是否创建 seed 示例
+            job (bool): 是否创建定时任务示例
+            config (bool): 是否创建配置项示例
+            test (bool): 是否创建测试样例
+
+        Returns:
+            PluginScaffoldOptions: 合并后的插件模板生成选项
         """
         return PluginScaffoldOptions(
             backend=base_options.backend and backend,
@@ -170,8 +205,11 @@ class PluginScaffoldBuilder:
         """
         执行插件模板写入计划。
 
-        :param scaffold_plan: 插件模板写入计划
-        :return: None
+        Args:
+            scaffold_plan (dict[str, Any]): 插件模板写入计划
+
+        Returns:
+            None: None
         """
         for file_payload in scaffold_plan['files']:
             file_path = Path(file_payload['path'])
@@ -187,10 +225,13 @@ class PluginScaffoldBuilder:
         """
         构建后端插件模板文件。
 
-        :param plugin_id: 插件ID
-        :param plugin_root: 后端插件根目录
-        :param options: 插件模板生成选项
-        :return: 文件路径和内容列表
+        Args:
+            plugin_id (str): 插件ID
+            plugin_root (Path): 后端插件根目录
+            options (PluginScaffoldOptions): 插件模板生成选项
+
+        Returns:
+            list[tuple[Path, str]]: 文件路径和内容列表
         """
         files = [
             (plugin_root / 'plugin.yaml', PluginBackendScaffoldTemplateBuilder.build_manifest(plugin_id, options)),
@@ -245,11 +286,14 @@ class PluginScaffoldBuilder:
         """
         构建前端插件模板文件。
 
-        :param plugin_id: 插件ID
-        :param plugin_root: 前端插件根目录
-        :param options: 插件模板生成选项
-        :param frontend_version: 已解析的前端 Vue 版本
-        :return: 文件路径和内容列表
+        Args:
+            plugin_id (str): 插件ID
+            plugin_root (Path): 前端插件根目录
+            options (PluginScaffoldOptions): 插件模板生成选项
+            frontend_version (FrontendVersion): 已解析的前端 Vue 版本
+
+        Returns:
+            list[tuple[Path, str]]: 文件路径和内容列表
         """
         files = [
             (

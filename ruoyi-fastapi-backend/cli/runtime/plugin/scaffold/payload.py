@@ -1,3 +1,24 @@
+"""
+命令行工具模块：payload。
+
+公开接口（按定义顺序）:
+    PluginScaffoldPlanPayload: 插件模板写入计划负载。
+        to_payload: 序列化为既有 CLI payload 契约。
+    PluginScaffoldSuccessPayload: 插件模板创建成功负载。
+        to_payload: 序列化为既有 CLI payload 契约。
+    PluginScaffoldConflictPayload: 插件模板目录冲突负载。
+        to_payload: 序列化为既有 CLI payload 契约。
+    PluginScaffoldPayloadBuilder: 插件模板创建响应负载构建器。
+        build_conflict_payload: 构建插件模板目录冲突负载。
+        build_success_payload: 构建插件模板创建成功负载。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -8,9 +29,7 @@ from cli.utils import format_cli_path
 
 @dataclass(frozen=True)
 class PluginScaffoldPlanPayload:
-    """
-    插件模板写入计划负载。
-    """
+    """插件模板写入计划负载。"""
 
     template: str
     backend: bool
@@ -32,7 +51,8 @@ class PluginScaffoldPlanPayload:
         """
         序列化为既有 CLI payload 契约。
 
-        :return: 插件模板写入计划负载
+        Returns:
+            dict[str, Any]: 插件模板写入计划负载
         """
         return {
             'backend': self.backend,
@@ -55,9 +75,7 @@ class PluginScaffoldPlanPayload:
 
 @dataclass(frozen=True)
 class PluginScaffoldSuccessPayload:
-    """
-    插件模板创建成功负载。
-    """
+    """插件模板创建成功负载。"""
 
     plugin_id: str
     scaffold_plan: dict[str, Any]
@@ -67,7 +85,8 @@ class PluginScaffoldSuccessPayload:
         """
         序列化为既有 CLI payload 契约。
 
-        :return: 插件模板创建成功负载
+        Returns:
+            dict[str, Any]: 插件模板创建成功负载
         """
         return {
             'ok': True,
@@ -80,9 +99,7 @@ class PluginScaffoldSuccessPayload:
 
 @dataclass(frozen=True)
 class PluginScaffoldConflictPayload:
-    """
-    插件模板目录冲突负载。
-    """
+    """插件模板目录冲突负载。"""
 
     plugin_id: str
     scaffold_plan: dict[str, Any]
@@ -93,7 +110,8 @@ class PluginScaffoldConflictPayload:
         """
         序列化为既有 CLI payload 契约。
 
-        :return: 插件模板目录冲突负载
+        Returns:
+            dict[str, Any]: 插件模板目录冲突负载
         """
         return {
             'ok': False,
@@ -106,9 +124,7 @@ class PluginScaffoldConflictPayload:
 
 
 class PluginScaffoldPayloadBuilder:
-    """
-    插件模板创建响应负载构建器。
-    """
+    """插件模板创建响应负载构建器。"""
 
     @staticmethod
     def build_conflict_payload(
@@ -121,11 +137,14 @@ class PluginScaffoldPayloadBuilder:
         """
         构建插件模板目录冲突负载。
 
-        :param plugin_id: 插件ID
-        :param scaffold_plan: 插件模板写入计划
-        :param dry_run: 是否预演
-        :param failure_code: 失败退出码
-        :return: 插件模板目录冲突负载
+        Args:
+            plugin_id (str): 插件ID
+            scaffold_plan (dict[str, Any]): 插件模板写入计划
+            dry_run (bool): 是否预演
+            failure_code (int): 失败退出码
+
+        Returns:
+            dict[str, Any]: 插件模板目录冲突负载
         """
         return PluginScaffoldConflictPayload(
             plugin_id,
@@ -135,13 +154,21 @@ class PluginScaffoldPayloadBuilder:
         ).to_payload()
 
     @staticmethod
-    def build_success_payload(plugin_id: str, scaffold_plan: dict[str, Any], *, dry_run: bool) -> dict[str, Any]:
+    def build_success_payload(
+        plugin_id: str,
+        scaffold_plan: dict[str, Any],
+        *,
+        dry_run: bool,
+    ) -> dict[str, Any]:
         """
         构建插件模板创建成功负载。
 
-        :param plugin_id: 插件ID
-        :param scaffold_plan: 插件模板写入计划
-        :param dry_run: 是否预演
-        :return: 插件模板创建成功负载
+        Args:
+            plugin_id (str): 插件ID
+            scaffold_plan (dict[str, Any]): 插件模板写入计划
+            dry_run (bool): 是否预演
+
+        Returns:
+            dict[str, Any]: 插件模板创建成功负载
         """
         return PluginScaffoldSuccessPayload(plugin_id, scaffold_plan, dry_run=dry_run).to_payload()

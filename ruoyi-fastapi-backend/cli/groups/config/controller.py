@@ -1,3 +1,21 @@
+"""
+命令行工具模块：controller。
+
+公开接口（按定义顺序）:
+    ConfigCommandController: 参数配置命令控制器。
+        list_configs: 查看参数配置列表。
+        get_config: 查看单个参数配置详情。
+        set_config: 新增或更新单个参数配置。
+        sync_cache: 刷新参数配置缓存。
+        doctor: 诊断参数配置数据库与缓存是否一致。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Literal
 
 from cli.core import (
@@ -17,9 +35,10 @@ class ConfigCommandController:
     该控制器负责组织 `config` 命令组的上下文准备、runtime 调用、
     payload 注入，以及基于输出格式选择 presenter 或直接返回 JSON。
 
-    :param context_factory: CLI 上下文工厂
-    :param execution_service: CLI 执行服务
-    :param presenter: 参数配置命令文本渲染器
+    Attributes:
+        context_factory: CLI 上下文工厂
+        execution_service: CLI 执行服务
+        presenter: 参数配置命令文本渲染器
     """
 
     def __init__(
@@ -33,11 +52,14 @@ class ConfigCommandController:
         """
         初始化参数配置命令控制器。
 
-        :param context_factory: CLI 上下文工厂
-        :param execution_service: CLI 执行服务
-        :param presenter: 参数配置命令文本渲染器
-        :param runtime_service: 参数配置运行时服务
-        :return: None
+        Args:
+            context_factory (CliContextFactory | None): CLI 上下文工厂
+            execution_service (CliExecutionService | None): CLI 执行服务
+            presenter (ConfigCommandPresenter | None): 参数配置命令文本渲染器
+            runtime_service (ConfigRuntimeService | None): 参数配置运行时服务
+
+        Returns:
+            None: None
         """
         self.context_factory = context_factory or DEFAULT_CORE_SERVICES.context_factory
         self.execution_service = execution_service or DEFAULT_CORE_SERVICES.execution_service
@@ -61,17 +83,20 @@ class ConfigCommandController:
         """
         查看参数配置列表。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param config_name: 参数名称过滤条件
-        :param config_key: 参数键名过滤条件
-        :param config_type: 参数类型过滤条件
-        :param begin_date: 查询开始日期
-        :param end_date: 查询结束日期
-        :param paged: 是否启用分页
-        :param page_num: 页码
-        :param page_size: 每页数量
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            config_name (str): 参数名称过滤条件
+            config_key (str): 参数键名过滤条件
+            config_type (Literal['Y', 'N'] | None): 参数类型过滤条件
+            begin_date (str): 查询开始日期
+            end_date (str): 查询结束日期
+            paged (bool): 是否启用分页
+            page_num (int): 页码
+            page_size (int): 每页数量
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.execution_service.run_async(
@@ -105,11 +130,14 @@ class ConfigCommandController:
         """
         查看单个参数配置详情。
 
-        :param config_key: 需要查询的参数键名
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param source: 配置读取来源
-        :return: None
+        Args:
+            config_key (str): 需要查询的参数键名
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            source (Literal['db', 'cache', 'both']): 配置读取来源
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.execution_service.run_async(self.runtime_service.get_config(config_key, source=source))
@@ -138,17 +166,20 @@ class ConfigCommandController:
         """
         新增或更新单个参数配置。
 
-        :param config_key: 需要写入的参数键名
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否演练执行
-        :param value: 参数键值
-        :param name: 参数名称
-        :param config_type: 参数类型
-        :param remark: 参数备注
-        :return: None
+        Args:
+            config_key (str): 需要写入的参数键名
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            dry_run (bool): 是否演练执行
+            value (str): 参数键值
+            name (str | None): 参数名称
+            config_type (Literal['Y', 'N'] | None): 参数类型
+            remark (str | None): 参数备注
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -181,11 +212,14 @@ class ConfigCommandController:
         """
         刷新参数配置缓存。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -209,10 +243,13 @@ class ConfigCommandController:
         """
         诊断参数配置数据库与缓存是否一致。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param sample_limit: 问题示例键名输出上限
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            sample_limit (int): 问题示例键名输出上限
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.execution_service.run_async(self.runtime_service.diagnose_config(sample_limit=sample_limit))

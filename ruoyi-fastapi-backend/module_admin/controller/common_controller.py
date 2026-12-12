@@ -1,4 +1,21 @@
-from typing import Annotated
+"""
+系统管理模块：common controller。
+
+公开接口（按定义顺序）:
+    common_upload: 通用文件上传接口。
+    common_private_upload: 受保护文件上传接口。
+    common_managed_file_download: 已登记文件下载接口。
+    common_download: 通用文件下载接口。
+    common_download_resource: 通用资源文件下载接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated  # noqa: I001
 from uuid import UUID
 
 from fastapi import BackgroundTasks, File, Query, Request, Response, UploadFile
@@ -18,6 +35,7 @@ from utils.log_util import logger
 from utils.response_util import ResponseUtil
 from utils.upload_util import UploadUtil
 
+
 common_controller = APIRouterPro(prefix='/common', order_num=16, tags=['通用模块'], dependencies=[PreAuthDependency()])
 
 
@@ -34,6 +52,18 @@ async def common_upload(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    通用文件上传接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        file (Annotated[UploadFile, File(...)]): 上传的文件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     upload_result = await CommonService.upload_service(request, query_db, current_user, file, access_type='public')
     logger.info('上传成功')
 
@@ -53,6 +83,18 @@ async def common_private_upload(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    受保护文件上传接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        file (Annotated[UploadFile, File(...)]): 上传的文件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     upload_result = await CommonService.upload_service(request, query_db, current_user, file, access_type='private')
     logger.info('受保护文件上传成功')
 
@@ -83,6 +125,19 @@ async def common_managed_file_download(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    已登记文件下载接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        file_id (UUID): 文件唯一标识。
+        display_name (str): 下载时展示的文件名称。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     download_result = await CommonService.download_managed_file_services(
         request,
         query_db,
@@ -126,6 +181,18 @@ async def common_download(
     file_name: Annotated[str, Query(alias='fileName')],
     delete: Annotated[bool, Query()],
 ) -> Response:
+    """
+    通用文件下载接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        background_tasks (BackgroundTasks): 响应完成后执行的后台任务集合。
+        file_name (Annotated[str, Query(alias='fileName')]): 文件名称。
+        delete (Annotated[bool, Query()]): Delete 参数。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     download_result = await CommonService.download_services(
         background_tasks,
         file_name,
@@ -163,6 +230,16 @@ async def common_download(
     },
 )
 async def common_download_resource(request: Request, resource: Annotated[str, Query()]) -> Response:
+    """
+    通用资源文件下载接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        resource (Annotated[str, Query()]): Resource 参数。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     download_result = await CommonService.download_resource_services(
         resource,
         range_header=request.headers.get('Range'),

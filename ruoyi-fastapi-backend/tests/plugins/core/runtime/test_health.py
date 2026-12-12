@@ -1,3 +1,23 @@
+"""
+自动化测试：health。
+
+公开接口（按定义顺序）:
+    write_plugin_with_health: 写入带健康检查的测试插件。
+    test_plugin_health_checker_executes_async_checker_with_context: 校验健康检查器可以执行异步 checker 并传入上下文。
+    test_plugin_health_checker_normalizes_boolean_result: 校验健康检查器支持布尔返回值。
+    test_plugin_health_checker_returns_unknown_when_checker_missing: 校验未声明健康检查时返回 unknown。
+    test_plugin_health_checker_rejects_foreign_plugin_module: 校验健康检查不能指向其他插件模块。
+    test_plugin_health_checker_reports_timeout: 校验健康检查超时时返回 timeout 状态而不是抛出异常。
+    test_plugin_health_checker_rejects_sync_checker_without_executing_it:
+        校验同步健康检查会在执行前被拒绝，避免超时后继续运行。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 
 import pytest
@@ -6,8 +26,22 @@ from plugins.core.discovery.scanner import PluginScanner
 from plugins.core.runtime.health import PluginHealthChecker
 
 
-def write_plugin_with_health(plugin_root: Path, health_content: str, checker_path: str = 'health:check') -> None:
-    """写入带健康检查的测试插件。"""
+def write_plugin_with_health(
+    plugin_root: Path,
+    health_content: str,
+    checker_path: str = 'health:check',
+) -> None:
+    """
+    写入带健康检查的测试插件。
+
+    Args:
+        plugin_root (Path): Plugin root 参数。
+        health_content (str): Health content 参数。
+        checker_path (str): Checker path 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root.mkdir(parents=True)
     (plugin_root / 'health.py').write_text(health_content, encoding='utf-8')
     (plugin_root / 'plugin.yaml').write_text(
@@ -26,7 +60,15 @@ backend:
 
 @pytest.mark.asyncio
 async def test_plugin_health_checker_executes_async_checker_with_context(tmp_path: Path) -> None:
-    """校验健康检查器可以执行异步 checker 并传入上下文。"""
+    """
+    校验健康检查器可以执行异步 checker 并传入上下文。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_health'
     write_plugin_with_health(
         plugin_root,
@@ -46,7 +88,15 @@ async def test_plugin_health_checker_executes_async_checker_with_context(tmp_pat
 
 @pytest.mark.asyncio
 async def test_plugin_health_checker_normalizes_boolean_result(tmp_path: Path) -> None:
-    """校验健康检查器支持布尔返回值。"""
+    """
+    校验健康检查器支持布尔返回值。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_health'
     write_plugin_with_health(plugin_root, 'async def check():\n    return False\n')
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')
@@ -60,7 +110,15 @@ async def test_plugin_health_checker_normalizes_boolean_result(tmp_path: Path) -
 
 @pytest.mark.asyncio
 async def test_plugin_health_checker_returns_unknown_when_checker_missing(tmp_path: Path) -> None:
-    """校验未声明健康检查时返回 unknown。"""
+    """
+    校验未声明健康检查时返回 unknown。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_health'
     plugin_root.mkdir(parents=True)
     (plugin_root / 'plugin.yaml').write_text(
@@ -84,7 +142,15 @@ backend:
 
 @pytest.mark.asyncio
 async def test_plugin_health_checker_rejects_foreign_plugin_module(tmp_path: Path) -> None:
-    """校验健康检查不能指向其他插件模块。"""
+    """
+    校验健康检查不能指向其他插件模块。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_health'
     write_plugin_with_health(plugin_root, 'def check():\n    return True\n', checker_path='plugins.other.health:check')
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')
@@ -98,7 +164,15 @@ async def test_plugin_health_checker_rejects_foreign_plugin_module(tmp_path: Pat
 
 @pytest.mark.asyncio
 async def test_plugin_health_checker_reports_timeout(tmp_path: Path) -> None:
-    """校验健康检查超时时返回 timeout 状态而不是抛出异常。"""
+    """
+    校验健康检查超时时返回 timeout 状态而不是抛出异常。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_health'
     write_plugin_with_health(
         plugin_root,
@@ -116,7 +190,15 @@ async def test_plugin_health_checker_reports_timeout(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_plugin_health_checker_rejects_sync_checker_without_executing_it(tmp_path: Path) -> None:
-    """校验同步健康检查会在执行前被拒绝，避免超时后继续运行。"""
+    """
+    校验同步健康检查会在执行前被拒绝，避免超时后继续运行。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_health'
     write_plugin_with_health(
         plugin_root,

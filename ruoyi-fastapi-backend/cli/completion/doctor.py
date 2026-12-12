@@ -1,3 +1,17 @@
+"""
+命令行工具模块：doctor。
+
+公开接口（按定义顺序）:
+    CompletionDoctorService: completion 诊断服务。
+        build_completion_doctor_payload: 构建 completion 诊断结果。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 from typing import Any
 
@@ -21,9 +35,10 @@ class CompletionDoctorService:
     该服务负责汇总活跃 shell、目标脚本路径、rc 文件状态、推荐安装命令
     与环境候选列表，生成 `completion doctor` 所需的结构化结果。
 
-    :param installer_service: completion 安装服务
-    :param shell_spec_registry: shell 元数据注册表
-    :param environment_option_service: 环境选项服务
+    Attributes:
+        installer_service: completion 安装服务
+        shell_spec_registry: shell 元数据注册表
+        environment_option_service: 环境选项服务
     """
 
     def __init__(
@@ -36,10 +51,13 @@ class CompletionDoctorService:
         """
         初始化 completion 诊断服务。
 
-        :param installer_service: completion 安装服务
-        :param shell_spec_registry: shell 元数据注册表
-        :param environment_option_service: 环境选项服务
-        :return: None
+        Args:
+            installer_service (CompletionInstallerService | None): completion 安装服务
+            shell_spec_registry (CompletionShellSpecRegistry | None): shell 元数据注册表
+            environment_option_service (EnvironmentOptionService | None): 环境选项服务
+
+        Returns:
+            None: None
         """
         self.installer_service = installer_service or COMPLETION_INSTALLER
         self.shell_spec_registry = shell_spec_registry or COMPLETION_SHELL_SPEC_REGISTRY
@@ -49,7 +67,8 @@ class CompletionDoctorService:
         """
         构建 completion 诊断结果。
 
-        :return: 诊断结果字典
+        Returns:
+            dict[str, Any]: 诊断结果字典
         """
         active_shell = self.installer_service.detect_active_shell()
         shells: dict[str, dict[str, Any]] = {}

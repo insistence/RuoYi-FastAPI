@@ -1,3 +1,23 @@
+"""
+自动化测试：consent service。
+
+公开接口（按定义顺序）:
+    test_submission_cannot_expand_scope_or_cancel_required_scope: 验证提交范围只能是原请求子集且必需 Scope 不可取消。
+    test_denial_is_a_verified_redirect_and_trusted_client_does_not_skip_consent:
+        验证拒绝错误可安全重定向，trusted_client 不会自动预授权。
+    test_prompt_consent_disables_grant_based_skip: 验证 prompt=consent 强制显示同意页，即使已有 Grant 也不能静默跳过。
+    test_remember_consent_merges_grant_without_commit: 验证 rememberConsent 使用 Grant DAO 合并，提交事务由调用方控制。
+    test_compensation_does_not_restore_concurrently_revoked_grant: 补偿 CAS 不得覆盖管理员在提交后执行的 Grant 撤销。
+    test_compensation_does_not_revoke_concurrently_updated_new_grant: 新建 Grant
+        的撤销补偿不得覆盖另一会话的更新，并记录高风险审计。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
@@ -21,7 +41,16 @@ from module_identity.service.consent_service import ConsentResult, ConsentServic
 
 
 def _context(*, prompt: str | None = None, trusted_client: int = 0) -> AuthorizationContext:
-    """构造同意服务所需的已验证上下文。"""
+    """
+    构造同意服务所需的已验证上下文。
+
+    Args:
+        prompt (str | None): Prompt 参数。
+        trusted_client (int): Trusted client 参数。
+
+    Returns:
+        AuthorizationContext: 处理结果。
+    """
     client = ClientSnapshot(
         client_pk=8001,
         client_id='consent-client',
@@ -73,7 +102,12 @@ def _context(*, prompt: str | None = None, trusted_client: int = 0) -> Authoriza
 
 
 def test_submission_cannot_expand_scope_or_cancel_required_scope() -> None:
-    """验证提交范围只能是原请求子集且必需 Scope 不可取消。"""
+    """
+    验证提交范围只能是原请求子集且必需 Scope 不可取消。
+
+    Returns:
+        None: 无返回值。
+    """
     context = _context()
     with pytest.raises(OAuthProtocolException) as expanded:
         ConsentService.validate_submission(context, True, ['openid', 'profile', 'admin'])
@@ -87,7 +121,12 @@ def test_submission_cannot_expand_scope_or_cancel_required_scope() -> None:
 
 
 def test_denial_is_a_verified_redirect_and_trusted_client_does_not_skip_consent() -> None:
-    """验证拒绝错误可安全重定向，trusted_client 不会自动预授权。"""
+    """
+    验证拒绝错误可安全重定向，trusted_client 不会自动预授权。
+
+    Returns:
+        None: 无返回值。
+    """
     context = _context(trusted_client=1)
     with pytest.raises(OAuthProtocolException) as denied:
         ConsentService.validate_submission(context, False, ['openid', 'profile', 'server-required'])
@@ -97,7 +136,12 @@ def test_denial_is_a_verified_redirect_and_trusted_client_does_not_skip_consent(
 
 
 def test_prompt_consent_disables_grant_based_skip() -> None:
-    """验证 prompt=consent 强制显示同意页，即使已有 Grant 也不能静默跳过。"""
+    """
+    验证 prompt=consent 强制显示同意页，即使已有 Grant 也不能静默跳过。
+
+    Returns:
+        None: 无返回值。
+    """
     context = _context(prompt='consent')
     now = datetime.now(timezone.utc)
     grant = SysOAuthGrant(
@@ -118,7 +162,16 @@ def test_prompt_consent_disables_grant_based_skip() -> None:
 @pytest.mark.asyncio
 @pytest.mark.parametrize('remembered', [True, False])
 async def test_remember_consent_merges_grant_without_commit(data_session: AsyncSession, remembered: bool) -> None:
-    """验证 rememberConsent 使用 Grant DAO 合并，提交事务由调用方控制。"""
+    """
+    验证 rememberConsent 使用 Grant DAO 合并，提交事务由调用方控制。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+        remembered (bool): Remembered 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     initial = _context()
     context = replace(
         initial,
@@ -180,7 +233,15 @@ async def test_remember_consent_merges_grant_without_commit(data_session: AsyncS
 
 @pytest.mark.asyncio
 async def test_compensation_does_not_restore_concurrently_revoked_grant(data_session: AsyncSession) -> None:
-    """补偿 CAS 不得覆盖管理员在提交后执行的 Grant 撤销。"""
+    """
+    补偿 CAS 不得覆盖管理员在提交后执行的 Grant 撤销。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     now = datetime.now(timezone.utc)
     user = SysUser(user_id=8002, user_name='race-user', nick_name='Race User', status='0', del_flag='0')
     client = SysOAuthClient(
@@ -243,7 +304,15 @@ async def test_compensation_does_not_restore_concurrently_revoked_grant(data_ses
 
 @pytest.mark.asyncio
 async def test_compensation_does_not_revoke_concurrently_updated_new_grant(data_session: AsyncSession) -> None:
-    """新建 Grant 的撤销补偿不得覆盖另一会话的更新，并记录高风险审计。"""
+    """
+    新建 Grant 的撤销补偿不得覆盖另一会话的更新，并记录高风险审计。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     now = datetime.now(timezone.utc)
     user = SysUser(user_id=8003, user_name='new-race-user', nick_name='New Race User', status='0', del_flag='0')
     client = SysOAuthClient(

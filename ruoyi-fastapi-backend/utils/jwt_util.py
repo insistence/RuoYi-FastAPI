@@ -1,3 +1,18 @@
+"""
+公共工具模块：jwt util。
+
+公开接口（按定义顺序）:
+    JwtUtil: JWT编解码工具类。
+        encode: 生成JWT并将PyJWT异常转换为认证异常。
+        decode: 解析JWT并将PyJWT异常转换为认证异常。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 import jwt
@@ -9,17 +24,21 @@ from utils.log_util import logger
 
 
 class JwtUtil:
-    """
-    JWT编解码工具类。
-    """
+    """JWT编解码工具类。"""
 
     @classmethod
     def encode(cls, payload: dict[str, Any]) -> str:
         """
         生成JWT并将PyJWT异常转换为认证异常。
 
-        :param payload: JWT载荷
-        :return: 编码后的JWT
+        Args:
+            payload (dict[str, Any]): JWT载荷
+
+        Returns:
+            str: 编码后的JWT
+
+        Raises:
+            AuthException: 未满足当前函数显式校验的约束时抛出。
         """
         try:
             return jwt.encode(payload, JwtConfig.jwt_secret_key, algorithm=JwtConfig.jwt_algorithm)
@@ -28,13 +47,23 @@ class JwtUtil:
             raise AuthException(data='', message='用户token生成失败') from exc
 
     @classmethod
-    def decode(cls, token: str | bytes, options: dict[str, Any] | None = None) -> dict[str, Any]:
+    def decode(
+        cls,
+        token: str | bytes,
+        options: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """
         解析JWT并将PyJWT异常转换为认证异常。
 
-        :param token: 待解析的JWT
-        :param options: PyJWT解析选项
-        :return: JWT载荷
+        Args:
+            token (str | bytes): 待解析的JWT
+            options (dict[str, Any] | None): PyJWT解析选项
+
+        Returns:
+            dict[str, Any]: JWT载荷
+
+        Raises:
+            AuthException: 未满足当前函数显式校验的约束时抛出。
         """
         try:
             return jwt.decode(

@@ -1,9 +1,23 @@
-from collections.abc import Callable
+"""
+命令行工具模块：lifecycle。
+
+公开接口（按定义顺序）:
+    register_lifecycle_commands: 注册插件生命周期命令。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from collections.abc import Callable  # noqa: I001
 from typing import Annotated, Any, Literal
 
 import typer
 
 from cli.context import AllowProdOption, DryRunOption, EnvOption, OutputOption, YesOption
+
 
 PluginBatchOperation = Literal['install', 'enable', 'upgrade']
 PluginMigrationStatus = Literal['running', 'success', 'failed', 'unknown']
@@ -13,9 +27,12 @@ def register_lifecycle_commands(app: typer.Typer, get_controller: Callable[[], A
     """
     注册插件生命周期命令。
 
-    :param app: Typer 命令组
-    :param get_controller: 插件命令控制器工厂
-    :return: None
+    Args:
+        app (typer.Typer): Typer 命令组
+        get_controller (Callable[[], Any]): 插件命令控制器工厂
+
+    Returns:
+        None: None
     """
 
     @app.command('batch', help='按拓扑顺序批量执行插件操作')
@@ -32,15 +49,20 @@ def register_lifecycle_commands(app: typer.Typer, get_controller: Callable[[], A
         """
         按拓扑顺序批量执行插件操作。
 
-        :param operation: 批量操作类型
-        :param plugin_ids: 插件ID列表
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否仅预演
-        :param continue_on_error: 失败后是否继续执行后续插件
-        :return: None
+        Args:
+            operation (Annotated[PluginBatchOperation, typer.Argument(help='批量操作类型：install、enable 或
+                upgrade')]): 批量操作类型
+            plugin_ids (Annotated[list[str] | None, typer.Argument(help='插件ID列表，不传则执行全部插件')]): 插件ID列表
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+            allow_prod (AllowProdOption): 是否允许生产环境危险命令
+            yes (YesOption): 是否跳过确认
+            dry_run (DryRunOption): 是否仅预演
+            continue_on_error (Annotated[bool, typer.Option('--continue-on-error', help='失败后继续执行后续插件')]):
+                失败后是否继续执行后续插件
+
+        Returns:
+            None: None
         """
         get_controller().batch_plugins(
             operation,
@@ -65,13 +87,16 @@ def register_lifecycle_commands(app: typer.Typer, get_controller: Callable[[], A
         """
         安装插件。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否仅预演
-        :return: None
+        Args:
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+            allow_prod (AllowProdOption): 是否允许生产环境危险命令
+            yes (YesOption): 是否跳过确认
+            dry_run (DryRunOption): 是否仅预演
+
+        Returns:
+            None: None
         """
         get_controller().install_plugin(
             plugin_id,
@@ -94,13 +119,16 @@ def register_lifecycle_commands(app: typer.Typer, get_controller: Callable[[], A
         """
         升级插件。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否仅预演
-        :return: None
+        Args:
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+            allow_prod (AllowProdOption): 是否允许生产环境危险命令
+            yes (YesOption): 是否跳过确认
+            dry_run (DryRunOption): 是否仅预演
+
+        Returns:
+            None: None
         """
         get_controller().upgrade_plugin(
             plugin_id,
@@ -123,13 +151,16 @@ def register_lifecycle_commands(app: typer.Typer, get_controller: Callable[[], A
         """
         启用插件。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否仅预演
-        :return: None
+        Args:
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+            allow_prod (AllowProdOption): 是否允许生产环境危险命令
+            yes (YesOption): 是否跳过确认
+            dry_run (DryRunOption): 是否仅预演
+
+        Returns:
+            None: None
         """
         get_controller().set_plugin_enabled(
             plugin_id,
@@ -153,13 +184,16 @@ def register_lifecycle_commands(app: typer.Typer, get_controller: Callable[[], A
         """
         停用插件。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否仅预演
-        :return: None
+        Args:
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+            allow_prod (AllowProdOption): 是否允许生产环境危险命令
+            yes (YesOption): 是否跳过确认
+            dry_run (DryRunOption): 是否仅预演
+
+        Returns:
+            None: None
         """
         get_controller().set_plugin_enabled(
             plugin_id,
@@ -183,13 +217,16 @@ def register_lifecycle_commands(app: typer.Typer, get_controller: Callable[[], A
         """
         安全卸载插件。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否仅预演
-        :return: None
+        Args:
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+            allow_prod (AllowProdOption): 是否允许生产环境危险命令
+            yes (YesOption): 是否跳过确认
+            dry_run (DryRunOption): 是否仅预演
+
+        Returns:
+            None: None
         """
         get_controller().uninstall_plugin(
             plugin_id,
@@ -212,13 +249,16 @@ def register_lifecycle_commands(app: typer.Typer, get_controller: Callable[[], A
         """
         物理清理插件平台元数据。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否仅预演
-        :return: None
+        Args:
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+            allow_prod (AllowProdOption): 是否允许生产环境危险命令
+            yes (YesOption): 是否跳过确认
+            dry_run (DryRunOption): 是否仅预演
+
+        Returns:
+            None: None
         """
         get_controller().purge_plugin(
             plugin_id,
@@ -239,11 +279,14 @@ def register_lifecycle_commands(app: typer.Typer, get_controller: Callable[[], A
         """
         查看插件 migration 历史。
 
-        :param plugin_id: 插件ID
-        :param status: 执行状态
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            status (Annotated[PluginMigrationStatus | None, typer.Option('--status', help='按状态过滤')]): 执行状态
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+
+        Returns:
+            None: None
         """
         get_controller().list_plugin_migrations(plugin_id, status, env, output)
 
@@ -260,14 +303,17 @@ def register_lifecycle_commands(app: typer.Typer, get_controller: Callable[[], A
         """
         人工标记插件 migration 为成功。
 
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param note: 人工恢复备注
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :return: None
+        Args:
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            migration_path (Annotated[str, typer.Argument(help='migration 相对路径')]): migration 相对路径
+            note (Annotated[str, typer.Option('--note', help='人工恢复备注')]): 人工恢复备注
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+            allow_prod (AllowProdOption): 是否允许生产环境危险命令
+            yes (YesOption): 是否跳过确认
+
+        Returns:
+            None: None
         """
         get_controller().mark_plugin_migration_success(
             plugin_id,
@@ -292,14 +338,17 @@ def register_lifecycle_commands(app: typer.Typer, get_controller: Callable[[], A
         """
         人工标记插件 migration 为失败。
 
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param note: 人工恢复备注
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :return: None
+        Args:
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            migration_path (Annotated[str, typer.Argument(help='migration 相对路径')]): migration 相对路径
+            note (Annotated[str, typer.Option('--note', help='人工恢复备注')]): 人工恢复备注
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+            allow_prod (AllowProdOption): 是否允许生产环境危险命令
+            yes (YesOption): 是否跳过确认
+
+        Returns:
+            None: None
         """
         get_controller().mark_plugin_migration_failed(
             plugin_id,

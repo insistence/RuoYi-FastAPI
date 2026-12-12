@@ -1,3 +1,23 @@
+"""
+应用配置模块：job adapter。
+
+公开接口（按定义顺序）:
+    JobAdapter: 统一任务默认值、参数解析和调度配置校验
+        from_record: 读取已保存配置，不在读取阶段阻断无效配置的诊断和停用
+        normalize: 补齐保存和注册共用的默认值，保留显式填写的配置
+        parse_args: 校验位置参数为JSON数组，保留数组内的值类型
+        import_function: 导入任务函数，明确拒绝不存在和不可调用的目标
+        validate_allowed_target: 校验管理接口允许保存的调用模块，按完整模块前缀匹配
+        prepare: 校验完整配置并构造注册参数，不写数据库或改变调度器
+        config_hash: 计算调度配置摘要，供版本跟踪和插件变更校准使用
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import hashlib
 import importlib
 import json
@@ -15,9 +35,7 @@ from utils.string_util import StringUtil
 
 
 class JobAdapter:
-    """
-    统一任务默认值、参数解析和调度配置校验
-    """
+    """统一任务默认值、参数解析和调度配置校验"""
 
     JOB_STORES = frozenset({'default', 'sqlalchemy', 'redis'})
     EXECUTORS = frozenset({'default', 'processpool'})
@@ -42,8 +60,11 @@ class JobAdapter:
         """
         读取已保存配置，不在读取阶段阻断无效配置的诊断和停用
 
-        :param record: 数据库记录或任务对象
-        :return: 任务对象信息
+        Args:
+            record (Any): 数据库记录或任务对象
+
+        Returns:
+            JobModel: 任务对象信息
         """
         if isinstance(record, JobModel):
             return record
@@ -56,8 +77,11 @@ class JobAdapter:
         """
         补齐保存和注册共用的默认值，保留显式填写的配置
 
-        :param job: 任务对象信息
-        :return: 补齐默认值后的任务对象
+        Args:
+            job (JobModel): 任务对象信息
+
+        Returns:
+            JobModel: 补齐默认值后的任务对象
         """
         defaults = {
             'job_group': 'default',
@@ -75,8 +99,14 @@ class JobAdapter:
         """
         校验位置参数为JSON数组，保留数组内的值类型
 
-        :param value: 待解析的位置参数
-        :return: 位置参数列表
+        Args:
+            value (list[Any]): 待解析的位置参数
+
+        Returns:
+            list[Any]: 位置参数列表
+
+        Raises:
+            ValueError: 位置参数必须是 JSON 数组
         """
         if not isinstance(value, list):
             raise ValueError('位置参数必须是 JSON 数组')
@@ -87,8 +117,14 @@ class JobAdapter:
         """
         导入任务函数，明确拒绝不存在和不可调用的目标
 
-        :param target: 调用目标字符串
-        :return: 任务函数
+        Args:
+            target (str): 调用目标字符串
+
+        Returns:
+            Callable[..., Any]: 任务函数
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         try:
             module_name, name = target.rsplit('.', 1)
@@ -104,8 +140,14 @@ class JobAdapter:
         """
         校验管理接口允许保存的调用模块，按完整模块前缀匹配
 
-        :param target: 调用目标字符串
-        :return: None
+        Args:
+            target (str | None): 调用目标字符串
+
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 调用目标不能为空
         """
         if not target:
             raise ValueError('调用目标不能为空')
@@ -126,13 +168,24 @@ class JobAdapter:
             raise ValueError('调用目标字符串不在白名单内')
 
     @classmethod
-    def prepare(cls, job: JobModel, *, function: Callable[..., Any] | None = None) -> dict[str, Any]:
+    def prepare(
+        cls,
+        job: JobModel,
+        *,
+        function: Callable[..., Any] | None = None,
+    ) -> dict[str, Any]:
         """
         校验完整配置并构造注册参数，不写数据库或改变调度器
 
-        :param job: 任务对象信息
-        :param function: 已导入的任务函数，未指定时根据调用目标导入
-        :return: 调度器任务注册参数
+        Args:
+            job (JobModel): 任务对象信息
+            function (Callable[..., Any] | None): 已导入的任务函数，未指定时根据调用目标导入
+
+        Returns:
+            dict[str, Any]: 调度器任务注册参数
+
+        Raises:
+            ValueError: 任务名称不能为空
         """
         job = JobModel.model_validate(cls.normalize(job).model_dump(by_alias=True))
         if not job.job_name or not job.job_name.strip():
@@ -191,8 +244,11 @@ class JobAdapter:
         """
         计算调度配置摘要，供版本跟踪和插件变更校准使用
 
-        :param job: 任务对象信息
-        :return: 任务配置摘要
+        Args:
+            job (JobModel | None): 任务对象信息
+
+        Returns:
+            str: 任务配置摘要
         """
         data = None if job is None else cls.normalize(job).model_dump(include=set(cls.CONFIG_FIELDS), mode='json')
         value = json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(',', ':'))

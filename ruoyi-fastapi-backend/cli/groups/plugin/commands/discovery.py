@@ -1,3 +1,16 @@
+"""
+命令行工具模块：discovery。
+
+公开接口（按定义顺序）:
+    register_discovery_commands: 注册插件发现与诊断命令。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Callable
 from typing import Annotated, Any
 
@@ -10,9 +23,12 @@ def register_discovery_commands(app: typer.Typer, get_controller: Callable[[], A
     """
     注册插件发现与诊断命令。
 
-    :param app: Typer 命令组
-    :param get_controller: 插件命令控制器工厂
-    :return: None
+    Args:
+        app (typer.Typer): Typer 命令组
+        get_controller (Callable[[], Any]): 插件命令控制器工厂
+
+    Returns:
+        None: None
     """
 
     @app.command('list', help='查看本地插件列表')
@@ -23,9 +39,12 @@ def register_discovery_commands(app: typer.Typer, get_controller: Callable[[], A
         """
         查看本地插件列表。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+
+        Returns:
+            None: None
         """
         get_controller().list_plugins(env, output)
 
@@ -38,10 +57,13 @@ def register_discovery_commands(app: typer.Typer, get_controller: Callable[[], A
         """
         查看插件详情。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+
+        Returns:
+            None: None
         """
         get_controller().plugin_info(plugin_id, env, output)
 
@@ -54,10 +76,13 @@ def register_discovery_commands(app: typer.Typer, get_controller: Callable[[], A
         """
         检查插件依赖状态。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            plugin_id (Annotated[str | None, typer.Argument(help='插件ID，不传则检查全部插件')]): 插件ID
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+
+        Returns:
+            None: None
         """
         get_controller().check_plugin(plugin_id, env, output)
 
@@ -70,10 +95,13 @@ def register_discovery_commands(app: typer.Typer, get_controller: Callable[[], A
         """
         执行插件健康检查。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+
+        Returns:
+            None: None
         """
         get_controller().health_plugin(plugin_id, env, output)
 
@@ -87,11 +115,15 @@ def register_discovery_commands(app: typer.Typer, get_controller: Callable[[], A
         """
         生成插件诊断包。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param output_file: 诊断包 JSON 导出文件路径
-        :return: None
+        Args:
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+            output_file (Annotated[str, typer.Option('--output-file', help='诊断包 JSON 导出文件路径')]): 诊断包 JSON
+                导出文件路径
+
+        Returns:
+            None: None
         """
         get_controller().diagnose_plugin(plugin_id, env, output, output_file=output_file)
 
@@ -105,10 +137,14 @@ def register_discovery_commands(app: typer.Typer, get_controller: Callable[[], A
         """
         生成插件 Markdown 文档片段。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param output_file: Markdown 文档导出文件路径
-        :return: None
+        Args:
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+            output_file (Annotated[str, typer.Option('--output-file', help='Markdown 文档导出文件路径')]): Markdown
+                文档导出文件路径
+
+        Returns:
+            None: None
         """
         get_controller().generate_plugin_docs(plugin_id, env, output, output_file=output_file)

@@ -1,3 +1,18 @@
+"""
+命令行工具模块：presenter。
+
+公开接口（按定义顺序）:
+    CryptoCommandPresenter: 传输加密命令文本渲染器。
+        build_crypto_keygen_text: 将密钥生成结果渲染为文本摘要。
+        build_export_public_text: 将公钥导出结果渲染为文本摘要。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 class CryptoCommandPresenter:
     """
     传输加密命令文本渲染器。
@@ -10,8 +25,11 @@ class CryptoCommandPresenter:
         """
         将密钥生成结果渲染为文本摘要。
 
-        :param payload: 密钥生成结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 密钥生成结果字典
+
+        Returns:
+            str: 文本摘要
         """
         env_patch = payload.get('envPatch')
         env_patch_keys = sorted(env_patch.keys()) if isinstance(env_patch, dict) else []
@@ -34,8 +52,11 @@ class CryptoCommandPresenter:
         """
         将公钥导出结果渲染为文本摘要。
 
-        :param payload: 公钥导出结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 公钥导出结果字典
+
+        Returns:
+            str: 文本摘要
         """
         public_key_payload = payload.get('publicKey')
         if not isinstance(public_key_payload, dict):
@@ -69,9 +90,12 @@ class CryptoCommandPresenter:
         """
         将多行文本构建为带标题的块级文本。
 
-        :param title: 块标题
-        :param value: 原始文本值
-        :return: 文本行列表
+        Args:
+            title (str): 块标题
+            value (object): 原始文本值
+
+        Returns:
+            list[str]: 文本行列表
         """
         text = '' if value is None else str(value).strip()
         if not text:

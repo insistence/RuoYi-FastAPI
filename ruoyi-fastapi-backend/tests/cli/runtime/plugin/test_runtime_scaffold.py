@@ -1,3 +1,40 @@
+"""
+自动化测试：runtime scaffold。
+
+公开接口（按定义顺序）:
+    write_frontend_package: 写入测试用前端 package.json。
+    LazyPluginGateway: 测试用 CLI 插件网关，验证开发者能力可懒解析运行时依赖。
+        get_core_runtime_environment: 获取测试运行时环境。
+        build_exception_payload: 构建测试异常负载。
+    test_plugin_runtime_create_plugin_lazily_resolves_runtime_environment: 校验插件模板创建会通过 CLI
+        网关懒解析运行时环境。
+    test_plugin_runtime_create_plugin_dry_run_does_not_write_files: 校验插件模板 dry-run 只返回写入计划，不写文件。
+    test_plugin_runtime_create_plugin_rejects_unsafe_plugin_id: 校验插件模板创建会拒绝不安全的插件ID。
+    test_plugin_runtime_create_plugin_uses_runtime_frontend_dir: 校验插件模板创建使用运行时环境提供的前端目录。
+    test_plugin_runtime_create_plugin_auto_detects_vue2_frontend: 校验脚手架会从 package.json 自动识别 Vue 2
+        并生成对应语法。
+    test_plugin_runtime_create_plugin_auto_detects_vue3_frontend: 校验脚手架会从 package.json 自动识别 Vue 3
+        并生成对应语法。
+    test_plugin_runtime_create_plugin_supports_frontend_version_override: 校验显式 frontend_version 会覆盖 package.json
+        自动识别结果。
+    test_plugin_runtime_create_plugin_rejects_unknown_frontend_version: 校验未知的 frontend_version 会返回清晰错误。
+    test_plugin_runtime_create_plugin_writes_backend_and_frontend_files: 校验插件模板创建会写入后端和前端模板文件。
+    test_plugin_runtime_create_plugin_generates_checkable_template: 校验插件模板创建后可立即通过插件结构检查。
+    test_plugin_runtime_create_plugin_supports_optional_scaffold_parts: 校验插件模板可以按参数跳过前端和可选后端示例。
+    test_plugin_runtime_create_plugin_supports_minimal_template: 校验 minimal 模板只生成后端最小插件和测试样例。
+    test_plugin_runtime_create_plugin_supports_scheduled_job_template: 校验 scheduled-job 模板生成后端任务插件。
+    test_plugin_runtime_create_plugin_supports_crud_page_template: 校验 crud-page 模板生成后端接口、前端页面和测试样例。
+    test_plugin_runtime_create_plugin_rejects_existing_target_dir: 校验插件模板创建会拒绝覆盖已存在目录。
+    test_plugin_runtime_create_plugin_rejects_existing_test_dir: 校验插件模板创建会拒绝覆盖已存在后端测试目录。
+    test_plugin_runtime_create_plugin_rejects_existing_frontend_test_dir: 校验插件模板创建会拒绝覆盖已存在前端测试目录。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 from pathlib import Path
 
@@ -7,7 +44,16 @@ from .conftest import FakeRuntimeEnvironment, build_runtime
 
 
 def write_frontend_package(frontend_root: Path, dependencies: dict[str, str]) -> None:
-    """写入测试用前端 package.json。"""
+    """
+    写入测试用前端 package.json。
+
+    Args:
+        frontend_root (Path): Frontend root 参数。
+        dependencies (dict[str, str]): Dependencies 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     frontend_root.mkdir(parents=True, exist_ok=True)
     (frontend_root / 'package.json').write_text(
         json.dumps({'dependencies': dependencies}),
@@ -16,28 +62,56 @@ def write_frontend_package(frontend_root: Path, dependencies: dict[str, str]) ->
 
 
 class LazyPluginGateway:
-    """
-    测试用 CLI 插件网关，验证开发者能力可懒解析运行时依赖。
-    """
+    """测试用 CLI 插件网关，验证开发者能力可懒解析运行时依赖。"""
 
     def __init__(self, backend_root: Path) -> None:
-        """初始化测试用 CLI 插件网关。"""
+        """
+        初始化测试用 CLI 插件网关。
+
+        Args:
+            backend_root (Path): Backend root 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         self.backend_root = backend_root
         self.runtime_environment_requested = False
 
     def get_core_runtime_environment(self) -> FakeRuntimeEnvironment:
-        """获取测试运行时环境。"""
+        """
+        获取测试运行时环境。
+
+        Returns:
+            FakeRuntimeEnvironment: 查询或读取的结果。
+        """
         self.runtime_environment_requested = True
         return FakeRuntimeEnvironment(self.backend_root)
 
     @staticmethod
     def build_exception_payload(message: str, exc: Exception) -> dict[str, object]:
-        """构建测试异常负载。"""
+        """
+        构建测试异常负载。
+
+        Args:
+            message (str): Message 参数。
+            exc (Exception): 待处理的异常。
+
+        Returns:
+            dict[str, object]: 处理结果。
+        """
         return {'ok': False, 'message': message, 'error': str(exc)}
 
 
 def test_plugin_runtime_create_plugin_lazily_resolves_runtime_environment(tmp_path: Path) -> None:
-    """校验插件模板创建会通过 CLI 网关懒解析运行时环境。"""
+    """
+    校验插件模板创建会通过 CLI 网关懒解析运行时环境。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     backend_root.mkdir()
     plugin_gateway = LazyPluginGateway(backend_root)
@@ -50,7 +124,15 @@ def test_plugin_runtime_create_plugin_lazily_resolves_runtime_environment(tmp_pa
 
 
 def test_plugin_runtime_create_plugin_dry_run_does_not_write_files(tmp_path: Path) -> None:
-    """校验插件模板 dry-run 只返回写入计划，不写文件。"""
+    """
+    校验插件模板 dry-run 只返回写入计划，不写文件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'ruoyi-fastapi-backend'
     backend_root.mkdir(parents=True)
@@ -75,7 +157,15 @@ def test_plugin_runtime_create_plugin_dry_run_does_not_write_files(tmp_path: Pat
 
 
 def test_plugin_runtime_create_plugin_rejects_unsafe_plugin_id(tmp_path: Path) -> None:
-    """校验插件模板创建会拒绝不安全的插件ID。"""
+    """
+    校验插件模板创建会拒绝不安全的插件ID。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'ruoyi-fastapi-backend'
     backend_root.mkdir(parents=True)
@@ -88,7 +178,15 @@ def test_plugin_runtime_create_plugin_rejects_unsafe_plugin_id(tmp_path: Path) -
 
 
 def test_plugin_runtime_create_plugin_uses_runtime_frontend_dir(tmp_path: Path) -> None:
-    """校验插件模板创建使用运行时环境提供的前端目录。"""
+    """
+    校验插件模板创建使用运行时环境提供的前端目录。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'api-server'
     frontend_root = project_root / 'web-client'
@@ -103,7 +201,15 @@ def test_plugin_runtime_create_plugin_uses_runtime_frontend_dir(tmp_path: Path) 
 
 
 def test_plugin_runtime_create_plugin_auto_detects_vue2_frontend(tmp_path: Path) -> None:
-    """校验脚手架会从 package.json 自动识别 Vue 2 并生成对应语法。"""
+    """
+    校验脚手架会从 package.json 自动识别 Vue 2 并生成对应语法。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'api-server'
     frontend_root = project_root / 'web-client'
@@ -125,7 +231,15 @@ def test_plugin_runtime_create_plugin_auto_detects_vue2_frontend(tmp_path: Path)
 
 
 def test_plugin_runtime_create_plugin_auto_detects_vue3_frontend(tmp_path: Path) -> None:
-    """校验脚手架会从 package.json 自动识别 Vue 3 并生成对应语法。"""
+    """
+    校验脚手架会从 package.json 自动识别 Vue 3 并生成对应语法。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'api-server'
     frontend_root = project_root / 'web-client'
@@ -146,7 +260,15 @@ def test_plugin_runtime_create_plugin_auto_detects_vue3_frontend(tmp_path: Path)
 
 
 def test_plugin_runtime_create_plugin_supports_frontend_version_override(tmp_path: Path) -> None:
-    """校验显式 frontend_version 会覆盖 package.json 自动识别结果。"""
+    """
+    校验显式 frontend_version 会覆盖 package.json 自动识别结果。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'api-server'
     frontend_root = project_root / 'web-client'
@@ -167,7 +289,15 @@ def test_plugin_runtime_create_plugin_supports_frontend_version_override(tmp_pat
 
 
 def test_plugin_runtime_create_plugin_rejects_unknown_frontend_version(tmp_path: Path) -> None:
-    """校验未知的 frontend_version 会返回清晰错误。"""
+    """
+    校验未知的 frontend_version 会返回清晰错误。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'project' / 'api-server'
     backend_root.mkdir(parents=True)
 
@@ -178,7 +308,15 @@ def test_plugin_runtime_create_plugin_rejects_unknown_frontend_version(tmp_path:
 
 
 def test_plugin_runtime_create_plugin_writes_backend_and_frontend_files(tmp_path: Path) -> None:
-    """校验插件模板创建会写入后端和前端模板文件。"""
+    """
+    校验插件模板创建会写入后端和前端模板文件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'ruoyi-fastapi-backend'
     backend_root.mkdir(parents=True)
@@ -201,7 +339,15 @@ def test_plugin_runtime_create_plugin_writes_backend_and_frontend_files(tmp_path
 
 
 def test_plugin_runtime_create_plugin_generates_checkable_template(tmp_path: Path) -> None:
-    """校验插件模板创建后可立即通过插件结构检查。"""
+    """
+    校验插件模板创建后可立即通过插件结构检查。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'ruoyi-fastapi-backend'
     backend_root.mkdir(parents=True)
@@ -226,7 +372,15 @@ def test_plugin_runtime_create_plugin_generates_checkable_template(tmp_path: Pat
 
 
 def test_plugin_runtime_create_plugin_supports_optional_scaffold_parts(tmp_path: Path) -> None:
-    """校验插件模板可以按参数跳过前端和可选后端示例。"""
+    """
+    校验插件模板可以按参数跳过前端和可选后端示例。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'ruoyi-fastapi-backend'
     backend_root.mkdir(parents=True)
@@ -262,7 +416,15 @@ def test_plugin_runtime_create_plugin_supports_optional_scaffold_parts(tmp_path:
 
 
 def test_plugin_runtime_create_plugin_supports_minimal_template(tmp_path: Path) -> None:
-    """校验 minimal 模板只生成后端最小插件和测试样例。"""
+    """
+    校验 minimal 模板只生成后端最小插件和测试样例。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'ruoyi-fastapi-backend'
     backend_root.mkdir(parents=True)
@@ -288,7 +450,15 @@ def test_plugin_runtime_create_plugin_supports_minimal_template(tmp_path: Path) 
 
 
 def test_plugin_runtime_create_plugin_supports_scheduled_job_template(tmp_path: Path) -> None:
-    """校验 scheduled-job 模板生成后端任务插件。"""
+    """
+    校验 scheduled-job 模板生成后端任务插件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'ruoyi-fastapi-backend'
     backend_root.mkdir(parents=True)
@@ -312,7 +482,15 @@ def test_plugin_runtime_create_plugin_supports_scheduled_job_template(tmp_path: 
 
 
 def test_plugin_runtime_create_plugin_supports_crud_page_template(tmp_path: Path) -> None:
-    """校验 crud-page 模板生成后端接口、前端页面和测试样例。"""
+    """
+    校验 crud-page 模板生成后端接口、前端页面和测试样例。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'ruoyi-fastapi-backend'
     backend_root.mkdir(parents=True)
@@ -339,7 +517,15 @@ def test_plugin_runtime_create_plugin_supports_crud_page_template(tmp_path: Path
 
 
 def test_plugin_runtime_create_plugin_rejects_existing_target_dir(tmp_path: Path) -> None:
-    """校验插件模板创建会拒绝覆盖已存在目录。"""
+    """
+    校验插件模板创建会拒绝覆盖已存在目录。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'ruoyi-fastapi-backend'
     (backend_root / 'plugins' / 'demo').mkdir(parents=True)
@@ -351,7 +537,15 @@ def test_plugin_runtime_create_plugin_rejects_existing_target_dir(tmp_path: Path
 
 
 def test_plugin_runtime_create_plugin_rejects_existing_test_dir(tmp_path: Path) -> None:
-    """校验插件模板创建会拒绝覆盖已存在后端测试目录。"""
+    """
+    校验插件模板创建会拒绝覆盖已存在后端测试目录。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'ruoyi-fastapi-backend'
     (backend_root / 'tests' / 'plugins' / 'demo').mkdir(parents=True)
@@ -363,7 +557,15 @@ def test_plugin_runtime_create_plugin_rejects_existing_test_dir(tmp_path: Path) 
 
 
 def test_plugin_runtime_create_plugin_rejects_existing_frontend_test_dir(tmp_path: Path) -> None:
-    """校验插件模板创建会拒绝覆盖已存在前端测试目录。"""
+    """
+    校验插件模板创建会拒绝覆盖已存在前端测试目录。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'ruoyi-fastapi-backend'
     frontend_test_root = project_root / 'ruoyi-fastapi-frontend' / 'tests' / 'plugins' / 'demo'

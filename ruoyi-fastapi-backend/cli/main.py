@@ -1,3 +1,21 @@
+"""
+命令行工具模块：main。
+
+公开接口（按定义顺序）:
+    CliImportArgvScope: CLI 导入期参数作用域。
+        run: 在导入期参数作用域内执行回调。
+    CliMainRunner: CLI 根入口运行器。
+        build_cli: 构建 CLI 根应用，并在导入期仅保留最小化参数集。
+        run: 执行 Typer CLI 根应用。
+    main: 执行 CLI 根入口运行器。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import sys
 from dataclasses import dataclass
 
@@ -18,7 +36,8 @@ class CliImportArgvScope:
     需要的最小参数集，避免该过程继续以内联 `try/finally` 形式散落
     在入口运行器中。
 
-    :param project_runtime_locator: CLI 项目运行时定位器
+    Attributes:
+        project_runtime_locator: CLI 项目运行时定位器
     """
 
     project_runtime_locator: ProjectRuntimeLocator
@@ -27,8 +46,11 @@ class CliImportArgvScope:
         """
         在导入期参数作用域内执行回调。
 
-        :param callback: 待执行回调
-        :return: 回调执行结果
+        Args:
+            callback (object): 待执行回调
+
+        Returns:
+            object: 回调执行结果
         """
         original_argv = list(sys.argv)
         try:
@@ -47,9 +69,10 @@ class CliMainRunner:
     completion 分发与 Typer 应用启动，避免 `main.py` 继续停留在
     模块级散乱编排状态。
 
-    :param project_runtime_locator: CLI 项目运行时定位器
-    :param completion_dispatcher: shell completion 分发器
-    :param application_builder: 根应用构建器
+    Attributes:
+        project_runtime_locator: CLI 项目运行时定位器
+        completion_dispatcher: shell completion 分发器
+        application_builder: 根应用构建器
     """
 
     project_runtime_locator: ProjectRuntimeLocator
@@ -61,7 +84,8 @@ class CliMainRunner:
         """
         构建 CLI 根应用，并在导入期仅保留最小化参数集。
 
-        :return: Typer 根应用
+        Returns:
+            object: Typer 根应用
         """
         self.project_runtime_locator.ensure_backend_dir_on_sys_path()
         return self.import_argv_scope.run(self.application_builder.build)
@@ -70,7 +94,8 @@ class CliMainRunner:
         """
         执行 Typer CLI 根应用。
 
-        :return: None
+        Returns:
+            None: None
         """
         cli = self.build_cli()
         self.completion_dispatcher.dispatch(cli)
@@ -91,7 +116,8 @@ def main() -> None:
     """
     执行 CLI 根入口运行器。
 
-    :return: None
+    Returns:
+        None: None
     """
     CLI_MAIN_RUNNER.run()
 

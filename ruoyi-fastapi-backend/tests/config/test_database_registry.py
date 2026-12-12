@@ -1,4 +1,41 @@
-from collections.abc import AsyncGenerator
+"""
+自动化测试：database registry。
+
+公开接口（按定义顺序）:
+    test_database_urls_use_structured_url_and_hide_password: Verify database urls use structured url and hide password.
+    test_engine_factories_use_driver_specific_connect_timeout: Verify engine factories use driver specific connect
+        timeout.
+    test_async_session_factory_disables_expiration_after_commit: Verify async session factory disables expiration after
+        commit.
+    test_health_check_rejects_non_utc_database_session: Verify health check rejects non utc database session.
+    test_initialize_can_suppress_worker_startup_logs: Verify initialize can suppress worker startup logs.
+    test_initialize_logs_source_name: Verify initialize logs source name.
+    test_optional_source_recovers_after_cooldown: Verify optional source recovers after cooldown.
+    test_optional_engine_creation_failure_degrades_and_recovers: Verify optional engine creation failure degrades and
+        recovers.
+    test_required_engine_creation_failure_disposes_other_sources: Verify required engine creation failure disposes other
+        sources.
+    test_initialize_logs_all_sources_and_safe_failure_details: Verify initialize logs all sources and safe failure
+        details.
+    test_invalidated_operational_error_marks_source_down_then_recovers: Verify invalidated operational error marks
+        source down then recovers.
+    test_non_invalidated_operational_error_does_not_mark_source_down: Verify non invalidated operational error does not
+        mark source down.
+    test_multiple_sources_have_independent_engines_and_factories: Verify multiple sources have independent engines and
+        factories.
+    test_dispose_all_releases_sync_and_async_engines: Verify dispose all releases sync and async engines.
+    test_dispose_all_attempts_every_engine_when_disposal_fails: Verify dispose all attempts every engine when disposal
+        fails.
+    test_dependency_provider_is_cached_per_source: Verify dependency provider is cached per source.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from collections.abc import AsyncGenerator  # noqa: I001
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, call
@@ -11,6 +48,7 @@ from typing_extensions import Self
 from common.aspect.db_session import DBSessionDependency, get_db_session_provider
 from config import database
 from exceptions.exception import DataSourceInitializationException, DataSourceUnavailableException
+
 
 EXPECTED_CONNECT_TIMEOUT = 7
 
@@ -34,6 +72,12 @@ def _source(*, required: bool = True) -> SimpleNamespace:
 
 
 def test_database_urls_use_structured_url_and_hide_password() -> None:
+    """
+    Verify database urls use structured url and hide password.
+
+    Returns:
+        None: 无返回值。
+    """
     config = _source()
     async_url = database.build_async_sqlalchemy_database_url(config)
     sync_url = database.build_sync_sqlalchemy_database_url(config)
@@ -59,6 +103,19 @@ def test_engine_factories_use_driver_specific_connect_timeout(
     async_timeout_key: str,
     sync_timeout_key: str,
 ) -> None:
+    """
+    Verify engine factories use driver specific connect timeout.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        db_type (str): 数据库类型。
+        db_port (int): Db port 参数。
+        async_timeout_key (str): Async timeout key 参数。
+        sync_timeout_key (str): Sync timeout key 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     config = _source()
     config.db_type = db_type
     config.db_port = db_port
@@ -67,10 +124,30 @@ def test_engine_factories_use_driver_specific_connect_timeout(
     captured_options: dict[str, dict[str, object]] = {}
 
     def create_async_engine(_url: URL, **options: object) -> object:
+        """
+        Create async engine.
+
+        Args:
+            _url (URL): Url 参数。
+            **options (object): Options 参数。
+
+        Returns:
+            object: 处理结果。
+        """
         captured_options['async'] = options
         return async_engine
 
     def create_sync_engine(_url: URL, **options: object) -> object:
+        """
+        Create sync engine.
+
+        Args:
+            _url (URL): Url 参数。
+            **options (object): Options 参数。
+
+        Returns:
+            object: 处理结果。
+        """
         captured_options['sync'] = options
         return sync_engine
 
@@ -94,13 +171,25 @@ def test_engine_factories_use_driver_specific_connect_timeout(
 
 
 def test_async_session_factory_disables_expiration_after_commit() -> None:
+    """
+    Verify async session factory disables expiration after commit.
+
+    Returns:
+        None: 无返回值。
+    """
     factory = database.create_async_session_factory(MagicMock())
 
     assert factory.kw['expire_on_commit'] is False
 
 
 class _Begin:
-    def __init__(self, should_fail: bool = False, session_timezone: str = '+00:00') -> None:
+    """Begin test helper."""
+
+    def __init__(
+        self,
+        should_fail: bool = False,
+        session_timezone: str = '+00:00',
+    ) -> None:
         self.should_fail = should_fail
         self.session_timezone = session_timezone
 
@@ -113,22 +202,48 @@ class _Begin:
         return False
 
     async def execute(self, statement: object) -> SimpleNamespace:
+        """
+        Execute.
+
+        Args:
+            statement (object): 待执行的数据库语句。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         scalar_value = 1 if str(statement) == 'SELECT 1' else self.session_timezone
         return SimpleNamespace(scalar_one=lambda: scalar_value)
 
 
 class _Engine:
+    """Engine test helper."""
+
     def __init__(self) -> None:
         self.should_fail = True
         self.session_timezone = '+00:00'
         self.dispose = AsyncMock()
 
     def begin(self) -> _Begin:
+        """
+        Begin.
+
+        Returns:
+            _Begin: 处理结果。
+        """
         return _Begin(self.should_fail, self.session_timezone)
 
 
 @pytest.mark.asyncio
 async def test_health_check_rejects_non_utc_database_session(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify health check rejects non utc database session.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = _Engine()
     engine.should_fail = False
     engine.session_timezone = 'SYSTEM'
@@ -146,6 +261,15 @@ async def test_health_check_rejects_non_utc_database_session(monkeypatch: pytest
 
 @pytest.mark.asyncio
 async def test_initialize_can_suppress_worker_startup_logs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify initialize can suppress worker startup logs.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     primary_engine = _Engine()
     primary_engine.should_fail = False
     optional_engine = _Engine()
@@ -179,6 +303,15 @@ async def test_initialize_can_suppress_worker_startup_logs(monkeypatch: pytest.M
 
 @pytest.mark.asyncio
 async def test_initialize_logs_source_name(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify initialize logs source name.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = _Engine()
     engine.should_fail = False
     monkeypatch.setattr(database, 'create_async_db_engine', lambda config: engine)
@@ -199,6 +332,15 @@ async def test_initialize_logs_source_name(monkeypatch: pytest.MonkeyPatch) -> N
 
 @pytest.mark.asyncio
 async def test_optional_source_recovers_after_cooldown(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify optional source recovers after cooldown.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     primary_engine = _Engine()
     primary_engine.should_fail = False
     optional_engine = _Engine()
@@ -226,6 +368,15 @@ async def test_optional_source_recovers_after_cooldown(monkeypatch: pytest.Monke
 
 @pytest.mark.asyncio
 async def test_optional_engine_creation_failure_degrades_and_recovers(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify optional engine creation failure degrades and recovers.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     primary_config = _source()
     optional_config = _source(required=False)
     primary_engine = _Engine()
@@ -235,6 +386,18 @@ async def test_optional_engine_creation_failure_degrades_and_recovers(monkeypatc
     optional_creation_fails = True
 
     def create_engine(config: SimpleNamespace) -> _Engine:
+        """
+        Create engine.
+
+        Args:
+            config (SimpleNamespace): Config 参数。
+
+        Returns:
+            _Engine: 处理结果。
+
+        Raises:
+            ModuleNotFoundError: driver is not installed
+        """
         nonlocal optional_creation_fails
         if config is optional_config and optional_creation_fails:
             raise ModuleNotFoundError('driver is not installed')
@@ -265,12 +428,33 @@ async def test_optional_engine_creation_failure_degrades_and_recovers(monkeypatc
 
 @pytest.mark.asyncio
 async def test_required_engine_creation_failure_disposes_other_sources(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify required engine creation failure disposes other sources.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     primary_config = _source()
     optional_config = _source(required=False)
     optional_engine = _Engine()
     optional_engine.should_fail = False
 
     def create_engine(config: SimpleNamespace) -> _Engine:
+        """
+        Create engine.
+
+        Args:
+            config (SimpleNamespace): Config 参数。
+
+        Returns:
+            _Engine: 处理结果。
+
+        Raises:
+            ModuleNotFoundError: required driver is not installed
+        """
         if config is primary_config:
             raise ModuleNotFoundError('required driver is not installed')
         return optional_engine
@@ -292,6 +476,15 @@ async def test_required_engine_creation_failure_disposes_other_sources(monkeypat
 
 @pytest.mark.asyncio
 async def test_initialize_logs_all_sources_and_safe_failure_details(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify initialize logs all sources and safe failure details.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     primary_engine = _Engine()
     reporting_engine = _Engine()
     reporting_engine.should_fail = False
@@ -335,6 +528,15 @@ async def test_initialize_logs_all_sources_and_safe_failure_details(monkeypatch:
 
 @pytest.mark.asyncio
 async def test_invalidated_operational_error_marks_source_down_then_recovers(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify invalidated operational error marks source down then recovers.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = _Engine()
     engine.should_fail = False
     monkeypatch.setattr(database, 'create_async_db_engine', lambda config: engine)
@@ -347,6 +549,12 @@ async def test_invalidated_operational_error_marks_source_down_then_recovers(mon
 
     @asynccontextmanager
     async def session_factory() -> AsyncGenerator[object, None]:
+        """
+        Session factory.
+
+        Yields:
+            AsyncGenerator[object, None]: 迭代产生的结果。
+        """
         nonlocal session_closed
         try:
             yield object()
@@ -378,6 +586,15 @@ async def test_invalidated_operational_error_marks_source_down_then_recovers(mon
 
 @pytest.mark.asyncio
 async def test_non_invalidated_operational_error_does_not_mark_source_down(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify non invalidated operational error does not mark source down.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = _Engine()
     engine.should_fail = False
     monkeypatch.setattr(database, 'create_async_db_engine', lambda config: engine)
@@ -389,6 +606,12 @@ async def test_non_invalidated_operational_error_does_not_mark_source_down(monke
 
     @asynccontextmanager
     async def session_factory() -> AsyncGenerator[object, None]:
+        """
+        Session factory.
+
+        Yields:
+            AsyncGenerator[object, None]: 迭代产生的结果。
+        """
         yield object()
 
     runtime.async_session_factory = session_factory
@@ -404,6 +627,15 @@ async def test_non_invalidated_operational_error_does_not_mark_source_down(monke
 
 @pytest.mark.asyncio
 async def test_multiple_sources_have_independent_engines_and_factories(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify multiple sources have independent engines and factories.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     primary_config = _source()
     reporting_config = _source(required=False)
     engines = {id(primary_config): _Engine(), id(reporting_config): _Engine()}
@@ -429,6 +661,15 @@ async def test_multiple_sources_have_independent_engines_and_factories(monkeypat
 
 @pytest.mark.asyncio
 async def test_dispose_all_releases_sync_and_async_engines(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify dispose all releases sync and async engines.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = _Engine()
     engine.should_fail = False
     sync_engine = MagicMock()
@@ -449,6 +690,15 @@ async def test_dispose_all_releases_sync_and_async_engines(monkeypatch: pytest.M
 
 @pytest.mark.asyncio
 async def test_dispose_all_attempts_every_engine_when_disposal_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify dispose all attempts every engine when disposal fails.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     registry = database._DataSourceRegistry(
         SimpleNamespace(
             db_default_source='primary',
@@ -479,6 +729,12 @@ async def test_dispose_all_attempts_every_engine_when_disposal_fails(monkeypatch
 
 
 def test_dependency_provider_is_cached_per_source() -> None:
+    """
+    Verify dependency provider is cached per source.
+
+    Returns:
+        None: 无返回值。
+    """
     assert get_db_session_provider('reporting') is get_db_session_provider('reporting')
     assert get_db_session_provider('reporting') is not get_db_session_provider('archive')
     assert DBSessionDependency('reporting').dependency is get_db_session_provider('reporting')

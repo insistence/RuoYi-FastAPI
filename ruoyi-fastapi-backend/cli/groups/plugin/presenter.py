@@ -1,17 +1,53 @@
+"""
+命令行工具模块：presenter。
+
+公开接口（按定义顺序）:
+    PluginCommandPresenter: 插件命令文本渲染器。
+        build_list_text: 将插件列表负载渲染为文本。
+        build_info_text: 将插件详情负载渲染为文本。
+        build_check_text: 将插件检查负载渲染为文本。
+        build_dependency_text: 将插件依赖检查负载渲染为文本。
+        build_precheck_text: 将插件操作预检负载渲染为文本。
+        build_health_text: 将插件健康检查负载渲染为文本。
+        build_diagnose_text: 将插件诊断包负载渲染为文本。
+        build_docs_text: 将插件文档生成负载渲染为文本。
+        build_test_text: 将插件测试负载渲染为文本。
+        build_dependency_install_text: 将插件依赖安装负载渲染为文本。
+        build_dependency_lock_text: 将插件依赖锁文件模板负载渲染为文本。
+        build_dependency_allowlist_example_text: 将插件依赖允许列表示例负载渲染为文本。
+        build_plan_text: 将插件批量操作拓扑计划负载渲染为文本。
+        build_batch_text: 将插件批量执行负载渲染为文本。
+        build_create_text: 将插件创建负载渲染为文本。
+        build_install_text: 将插件安装负载渲染为文本。
+        build_upgrade_text: 将插件升级负载渲染为文本。
+        build_enabled_text: 将插件启停负载渲染为文本。
+        build_purge_text: 将插件物理清理负载渲染为文本。
+        build_migration_list_text: 将插件 migration 历史负载渲染为文本。
+        build_migration_mark_text: 将插件 migration 人工标记负载渲染为文本。
+        build_config_text: 将插件配置负载渲染为文本。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from cli.utils import SHELL_TEXT_FORMATTER
 
 
 class PluginCommandPresenter:
-    """
-    插件命令文本渲染器。
-    """
+    """插件命令文本渲染器。"""
 
     def build_list_text(self, payload: dict[str, object]) -> str:
         """
         将插件列表负载渲染为文本。
 
-        :param payload: 插件列表负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件列表负载
+
+        Returns:
+            str: 文本输出
         """
         lines = [
             f'ok: {str(payload.get("ok", False)).lower()}',
@@ -36,8 +72,11 @@ class PluginCommandPresenter:
         """
         将插件详情负载渲染为文本。
 
-        :param payload: 插件详情负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件详情负载
+
+        Returns:
+            str: 文本输出
         """
         plugin = payload.get('plugin')
         if not isinstance(plugin, dict):
@@ -81,8 +120,11 @@ class PluginCommandPresenter:
         """
         将插件检查负载渲染为文本。
 
-        :param payload: 插件检查负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件检查负载
+
+        Returns:
+            str: 文本输出
         """
         lines = [
             f'ok: {str(payload.get("ok", False)).lower()}',
@@ -102,8 +144,11 @@ class PluginCommandPresenter:
         """
         将插件依赖检查负载渲染为文本。
 
-        :param payload: 插件依赖检查负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件依赖检查负载
+
+        Returns:
+            str: 文本输出
         """
         lines = [
             f'ok: {str(payload.get("ok", False)).lower()}',
@@ -124,8 +169,11 @@ class PluginCommandPresenter:
         """
         将插件操作预检负载渲染为文本。
 
-        :param payload: 插件操作预检负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件操作预检负载
+
+        Returns:
+            str: 文本输出
         """
         lines = [
             f'ok: {str(payload.get("ok", False)).lower()}',
@@ -152,8 +200,11 @@ class PluginCommandPresenter:
         """
         将插件健康检查负载渲染为文本。
 
-        :param payload: 插件健康检查负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件健康检查负载
+
+        Returns:
+            str: 文本输出
         """
         health = payload.get('health')
         lines = [
@@ -183,8 +234,11 @@ class PluginCommandPresenter:
         """
         将插件诊断包负载渲染为文本。
 
-        :param payload: 插件诊断包负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件诊断包负载
+
+        Returns:
+            str: 文本输出
         """
         info = payload.get('info')
         check = payload.get('check')
@@ -238,8 +292,11 @@ class PluginCommandPresenter:
         """
         将插件文档生成负载渲染为文本。
 
-        :param payload: 插件文档生成负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件文档生成负载
+
+        Returns:
+            str: 文本输出
         """
         if payload.get('ok') and isinstance(payload.get('markdown'), str) and not payload.get('outputFile'):
             return str(payload.get('markdown', ''))
@@ -261,8 +318,11 @@ class PluginCommandPresenter:
         """
         将插件测试负载渲染为文本。
 
-        :param payload: 插件测试负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件测试负载
+
+        Returns:
+            str: 文本输出
         """
         lines = [
             f'ok: {str(payload.get("ok", False)).lower()}',
@@ -306,8 +366,11 @@ class PluginCommandPresenter:
         """
         将插件依赖安装负载渲染为文本。
 
-        :param payload: 插件依赖安装负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件依赖安装负载
+
+        Returns:
+            str: 文本输出
         """
         lines = [
             f'ok: {str(payload.get("ok", False)).lower()}',
@@ -350,8 +413,11 @@ class PluginCommandPresenter:
         """
         将插件依赖锁文件模板负载渲染为文本。
 
-        :param payload: 插件依赖锁文件模板负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件依赖锁文件模板负载
+
+        Returns:
+            str: 文本输出
         """
         lines = [
             f'ok: {str(payload.get("ok", False)).lower()}',
@@ -375,8 +441,11 @@ class PluginCommandPresenter:
         """
         将插件依赖允许列表示例负载渲染为文本。
 
-        :param payload: 插件依赖允许列表示例负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件依赖允许列表示例负载
+
+        Returns:
+            str: 文本输出
         """
         if payload.get('ok') and isinstance(payload.get('allowlist'), str) and payload.get('dryRun'):
             return str(payload.get('allowlist', ''))
@@ -397,8 +466,11 @@ class PluginCommandPresenter:
         """
         将插件批量操作拓扑计划负载渲染为文本。
 
-        :param payload: 插件批量操作拓扑计划负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件批量操作拓扑计划负载
+
+        Returns:
+            str: 文本输出
         """
         plan = payload.get('plan')
         items = plan.get('items') if isinstance(plan, dict) else None
@@ -426,8 +498,11 @@ class PluginCommandPresenter:
         """
         将插件批量执行负载渲染为文本。
 
-        :param payload: 插件批量执行负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件批量执行负载
+
+        Returns:
+            str: 文本输出
         """
         lines = [
             f'ok: {str(payload.get("ok", False)).lower()}',
@@ -470,8 +545,11 @@ class PluginCommandPresenter:
         """
         将插件创建负载渲染为文本。
 
-        :param payload: 插件创建负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件创建负载
+
+        Returns:
+            str: 文本输出
         """
         lines = [
             f'message: {payload.get("message", "-")}',
@@ -506,8 +584,11 @@ class PluginCommandPresenter:
         """
         将插件安装负载渲染为文本。
 
-        :param payload: 插件安装负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件安装负载
+
+        Returns:
+            str: 文本输出
         """
         lines = [
             f'message: {payload.get("message", "-")}',
@@ -551,8 +632,11 @@ class PluginCommandPresenter:
         """
         将插件升级负载渲染为文本。
 
-        :param payload: 插件升级负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件升级负载
+
+        Returns:
+            str: 文本输出
         """
         lines = [
             f'message: {payload.get("message", "-")}',
@@ -595,8 +679,11 @@ class PluginCommandPresenter:
         """
         将插件启停负载渲染为文本。
 
-        :param payload: 插件启停负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件启停负载
+
+        Returns:
+            str: 文本输出
         """
         lines = [
             f'message: {payload.get("message", "-")}',
@@ -619,8 +706,11 @@ class PluginCommandPresenter:
         """
         将插件物理清理负载渲染为文本。
 
-        :param payload: 插件物理清理负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件物理清理负载
+
+        Returns:
+            str: 文本输出
         """
         plan = payload.get('plan')
         plan_items = plan.get('items') if isinstance(plan, dict) else None
@@ -653,8 +743,11 @@ class PluginCommandPresenter:
         """
         将插件 migration 历史负载渲染为文本。
 
-        :param payload: 插件 migration 历史负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件 migration 历史负载
+
+        Returns:
+            str: 文本输出
         """
         lines = [
             f'ok: {str(payload.get("ok", False)).lower()}',
@@ -678,8 +771,11 @@ class PluginCommandPresenter:
         """
         将插件 migration 人工标记负载渲染为文本。
 
-        :param payload: 插件 migration 人工标记负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件 migration 人工标记负载
+
+        Returns:
+            str: 文本输出
         """
         return '\n'.join(
             [
@@ -697,8 +793,11 @@ class PluginCommandPresenter:
         """
         将插件配置负载渲染为文本。
 
-        :param payload: 插件配置负载
-        :return: 文本输出
+        Args:
+            payload (dict[str, object]): 插件配置负载
+
+        Returns:
+            str: 文本输出
         """
         lines = [
             f'ok: {str(payload.get("ok", False)).lower()}',
@@ -720,8 +819,11 @@ class PluginCommandPresenter:
         """
         构建依赖检查文本行。
 
-        :param dependencies: 依赖检查负载列表
-        :return: 文本行列表
+        Args:
+            dependencies (list[object]): 依赖检查负载列表
+
+        Returns:
+            list[str]: 文本行列表
         """
         if not dependencies:
             return ['dependencies_detail: none']
@@ -738,8 +840,11 @@ class PluginCommandPresenter:
         """
         构建插件摘要文本行。
 
-        :param plugin: 插件摘要负载
-        :return: 文本行
+        Args:
+            plugin (dict[str, object]): 插件摘要负载
+
+        Returns:
+            str: 文本行
         """
         return (
             f'  - {plugin.get("pluginId", "-")} | {plugin.get("name", "-")} | '
@@ -753,8 +858,11 @@ class PluginCommandPresenter:
         """
         构建插件配置摘要文本行。
 
-        :param config: 插件配置负载
-        :return: 文本行
+        Args:
+            config (dict[str, object]): 插件配置负载
+
+        Returns:
+            str: 文本行
         """
         return (
             f'  - {config.get("key", "-")} | {config.get("label", "-") or "-"} | '
@@ -766,8 +874,11 @@ class PluginCommandPresenter:
         """
         构建插件 migration 历史摘要文本行。
 
-        :param migration: migration 历史负载
-        :return: 文本行
+        Args:
+            migration (dict[str, object]): migration 历史负载
+
+        Returns:
+            str: 文本行
         """
         checksum = str(migration.get('migrationChecksum') or migration.get('checksum') or '')
         migration_path = migration.get('migrationPath') or migration.get('migration_path') or '-'
@@ -781,13 +892,20 @@ class PluginCommandPresenter:
             f'checksum: {checksum[:12] or "-"}{duration_text}'
         )
 
-    def _append_lifecycle_migration_lines(self, lines: list[str], payload: dict[str, object]) -> None:
+    def _append_lifecycle_migration_lines(
+        self,
+        lines: list[str],
+        payload: dict[str, object],
+    ) -> None:
         """
         追加生命周期 migration 结果和恢复建议文本。
 
-        :param lines: 文本行列表
-        :param payload: 生命周期负载
-        :return: None
+        Args:
+            lines (list[str]): 文本行列表
+            payload (dict[str, object]): 生命周期负载
+
+        Returns:
+            None: None
         """
         migration_recovery = payload.get('migrationRecovery')
         if isinstance(migration_recovery, dict):
@@ -813,8 +931,11 @@ class PluginCommandPresenter:
         """
         构建依赖安装计划文本行。
 
-        :param item: 依赖安装计划项
-        :return: 文本行
+        Args:
+            item (dict[str, object]): 依赖安装计划项
+
+        Returns:
+            str: 文本行
         """
         return (
             f'  - {item.get("kind", "-")} | {item.get("requirement", "-")} | '
@@ -826,8 +947,11 @@ class PluginCommandPresenter:
         """
         构建插件物理清理计划文本行。
 
-        :param item: 插件物理清理计划项
-        :return: 文本行
+        Args:
+            item (dict[str, object]): 插件物理清理计划项
+
+        Returns:
+            str: 文本行
         """
         will_run = item.get('willRun', item.get('enabled', False))
         return (
@@ -842,8 +966,11 @@ class PluginCommandPresenter:
         """
         构建插件批量操作计划文本行。
 
-        :param item: 插件批量操作计划项
-        :return: 文本行
+        Args:
+            item (dict[str, object]): 插件批量操作计划项
+
+        Returns:
+            str: 文本行
         """
         return (
             f'  - #{item.get("order", "-")} {item.get("pluginId", "-")} | '
@@ -857,8 +984,11 @@ class PluginCommandPresenter:
         """
         构建插件批量操作计划阻塞项文本行。
 
-        :param item: 插件批量操作计划阻塞项
-        :return: 文本行
+        Args:
+            item (dict[str, object]): 插件批量操作计划阻塞项
+
+        Returns:
+            str: 文本行
         """
         return (
             f'  - {item.get("pluginId", "-")} -> {item.get("dependencyId", "-")} | '
@@ -870,8 +1000,11 @@ class PluginCommandPresenter:
         """
         构建插件批量执行结果文本行。
 
-        :param item: 插件批量执行结果项
-        :return: 文本行
+        Args:
+            item (dict[str, object]): 插件批量执行结果项
+
+        Returns:
+            str: 文本行
         """
         return (
             f'  - {item.get("pluginId", "-")} | operation: {item.get("operation", "-")} | '
@@ -884,8 +1017,11 @@ class PluginCommandPresenter:
         """
         构建插件检查摘要文本行。
 
-        :param check: 插件检查负载
-        :return: 文本行
+        Args:
+            check (dict[str, object]): 插件检查负载
+
+        Returns:
+            str: 文本行
         """
         missing_dependencies = check.get('missingDependencies', [])
         unsatisfied_dependencies = check.get('unsatisfiedDependencies', [])
@@ -902,8 +1038,11 @@ class PluginCommandPresenter:
         """
         构建依赖检查摘要文本行。
 
-        :param dependency: 依赖检查负载
-        :return: 文本行
+        Args:
+            dependency (dict[str, object]): 依赖检查负载
+
+        Returns:
+            str: 文本行
         """
         return (
             f'  - {dependency.get("kind", "-")}:{dependency.get("name", "-")} | '
@@ -917,8 +1056,11 @@ class PluginCommandPresenter:
         """
         构建安装动作摘要文本行。
 
-        :param action: 安装动作负载
-        :return: 文本行
+        Args:
+            action (dict[str, object]): 安装动作负载
+
+        Returns:
+            str: 文本行
         """
         will_run = action.get('willRun', action.get('enabled', False))
         return f'  - {action.get("name", "-")} | will_run: {str(will_run).lower()} | label: {action.get("label", "-")}'

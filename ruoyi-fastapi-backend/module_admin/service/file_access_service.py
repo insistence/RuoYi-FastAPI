@@ -1,3 +1,24 @@
+"""
+系统管理模块：file access service。
+
+公开接口（按定义顺序）:
+    FileAclService: File acl 服务。
+        get_file_acl_list_services: 获取文件访问控制列表service
+        search_file_acl_subjects_services: 查询文件访问控制主体选项service
+        get_file_acl_dept_tree_services: 获取文件授权部门树service
+        save_file_acl_services: 保存文件访问控制service
+        batch_save_file_acl_services: 批量保存文件访问控制service
+    FileAuditService: 文件审计服务层
+        enqueue_file_audit: 将文件审计事件写入日志队列
+        add_system_file_audit: 在后台任务事务内写入文件审计记录
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 from typing import Any, Literal
 
@@ -31,6 +52,8 @@ from utils.time_util import TimezoneUtil
 
 
 class FileAclService:
+    """File acl 服务。"""
+
     @classmethod
     async def get_file_acl_list_services(
         cls,
@@ -43,12 +66,18 @@ class FileAclService:
         """
         获取文件访问控制列表service
 
-        :param query_db: orm对象
-        :param file_id: 文件ID
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :param user_data_scope_sql: 用户数据权限对应的查询sql语句
-        :param dept_data_scope_sql: 部门数据权限对应的查询sql语句
-        :return: 文件访问控制列表及版本
+        Args:
+            query_db (AsyncSession): orm对象
+            file_id (str): 文件ID
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+            user_data_scope_sql (ColumnElement): 用户数据权限对应的查询sql语句
+            dept_data_scope_sql (ColumnElement): 部门数据权限对应的查询sql语句
+
+        Returns:
+            FileAclListModel: 文件访问控制列表及版本
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         file_info = await FileInfoDao.get_file_info_detail_by_id(query_db, file_id, file_data_scope_sql)
         if file_info is None:
@@ -97,9 +126,12 @@ class FileAclService:
         """
         构建文件内置访问权限
 
-        :param file_info: 文件信息
-        :param subject_name_map: 主体名称映射
-        :return: 文件内置访问权限列表
+        Args:
+            file_info (object): 文件信息
+            subject_name_map (dict[tuple[str, int], str]): 主体名称映射
+
+        Returns:
+            list[FileAclBuiltinPermissionModel]: 文件内置访问权限列表
         """
         if getattr(file_info, 'access_type', None) != 'private':
             return []
@@ -171,13 +203,16 @@ class FileAclService:
         """
         查询文件访问控制主体选项service
 
-        :param query_db: orm对象
-        :param subject_type: 主体类型
-        :param keyword: 查询关键字
-        :param limit: 返回数量限制
-        :param user_data_scope_sql: 用户数据权限对应的查询sql语句
-        :param dept_data_scope_sql: 部门数据权限对应的查询sql语句
-        :return: 主体选项列表
+        Args:
+            query_db (AsyncSession): orm对象
+            subject_type (str): 主体类型
+            keyword (str | None): 查询关键字
+            limit (int): 返回数量限制
+            user_data_scope_sql (ColumnElement): 用户数据权限对应的查询sql语句
+            dept_data_scope_sql (ColumnElement): 部门数据权限对应的查询sql语句
+
+        Returns:
+            list[FileAclSubjectOptionModel]: 主体选项列表
         """
         subject_list = await FileAclDao.search_acl_subjects(
             query_db,
@@ -198,9 +233,12 @@ class FileAclService:
         """
         获取文件授权部门树service
 
-        :param query_db: orm对象
-        :param dept_data_scope_sql: 部门数据权限对应的查询sql语句
-        :return: 部门树
+        Args:
+            query_db (AsyncSession): orm对象
+            dept_data_scope_sql (ColumnElement): 部门数据权限对应的查询sql语句
+
+        Returns:
+            list[DeptTreeModel]: 部门树
         """
         dept_list = await FileAclDao.get_acl_dept_list(query_db, dept_data_scope_sql)
         return DeptService.list_to_tree(dept_list)
@@ -220,15 +258,21 @@ class FileAclService:
         """
         保存文件访问控制service
 
-        :param query_db: orm对象
-        :param current_user: 当前用户对象
-        :param file_id: 文件ID
-        :param save_file_acl: 文件访问控制参数
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :param user_data_scope_sql: 用户数据权限对应的查询sql语句
-        :param dept_data_scope_sql: 部门数据权限对应的查询sql语句
-        :param request: Request对象
-        :return: 保存结果
+        Args:
+            query_db (AsyncSession): orm对象
+            current_user (CurrentUserModel): 当前用户对象
+            file_id (str): 文件ID
+            save_file_acl (SaveFileAclModel): 文件访问控制参数
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+            user_data_scope_sql (ColumnElement): 用户数据权限对应的查询sql语句
+            dept_data_scope_sql (ColumnElement): 部门数据权限对应的查询sql语句
+            request (Request | None): Request对象
+
+        Returns:
+            CrudResponseModel: 保存结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         file_info = await FileInfoDao.get_file_info_by_id_for_update(query_db, file_id, file_data_scope_sql)
         if file_info is None:
@@ -336,14 +380,20 @@ class FileAclService:
         """
         批量保存文件访问控制service
 
-        :param query_db: orm对象
-        :param current_user: 当前用户对象
-        :param batch_save_file_acl: 批量文件访问控制参数
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :param user_data_scope_sql: 用户数据权限对应的查询sql语句
-        :param dept_data_scope_sql: 部门数据权限对应的查询sql语句
-        :param request: Request对象
-        :return: 保存结果
+        Args:
+            query_db (AsyncSession): orm对象
+            current_user (CurrentUserModel): 当前用户对象
+            batch_save_file_acl (BatchSaveFileAclModel): 批量文件访问控制参数
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+            user_data_scope_sql (ColumnElement): 用户数据权限对应的查询sql语句
+            dept_data_scope_sql (ColumnElement): 部门数据权限对应的查询sql语句
+            request (Request | None): Request对象
+
+        Returns:
+            CrudResponseModel: 保存结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         file_ids = FileUtil.parse_file_ids(batch_save_file_acl.file_ids)
         user = current_user.user
@@ -448,8 +498,11 @@ class FileAclService:
         """
         按类型分组文件访问控制主体ID
 
-        :param file_acl_list: 文件访问控制列表
-        :return: 主体ID分组
+        Args:
+            file_acl_list (list[SysFileAcl]): 文件访问控制列表
+
+        Returns:
+            dict[str, set[int]]: 主体ID分组
         """
         subject_ids: dict[str, set[int]] = {'user': set(), 'role': set(), 'dept': set()}
         for file_acl in file_acl_list:
@@ -459,9 +512,7 @@ class FileAclService:
 
 
 class FileAuditService:
-    """
-    文件审计服务层
-    """
+    """文件审计服务层"""
 
     @classmethod
     async def enqueue_file_audit(
@@ -489,15 +540,19 @@ class FileAuditService:
         """
         将文件审计事件写入日志队列
 
-        :param request: Request对象
-        :param current_user: 当前用户对象
-        :param file_id: 文件ID
-        :param action: 操作类型
-        :param result: 操作结果
-        :param bytes_sent: 已发送字节数
-        :param error_message: 失败原因
-        :param operation_detail: 操作详情
-        :return: None
+        Args:
+            request (Request | None): Request对象
+            current_user (CurrentUserModel): 当前用户对象
+            file_id (str): 文件ID
+            action (Literal['upload', 'download', 'acl_update', 'transfer', 'delete', 'restore', 'purge', 'reconcile',
+                'retention_extend', 'retention_dispose']): 操作类型
+            result (Literal['allowed', 'denied', 'completed', 'failed']): 操作结果
+            bytes_sent (int): 已发送字节数
+            error_message (str): 失败原因
+            operation_detail (dict[str, Any] | None): 操作详情
+
+        Returns:
+            None: None
         """
         if request is None:
             return
@@ -539,13 +594,16 @@ class FileAuditService:
         """
         在后台任务事务内写入文件审计记录
 
-        :param query_db: orm对象
-        :param file_id: 文件ID
-        :param action: 操作类型
-        :param result: 操作结果
-        :param error_message: 失败原因
-        :param operation_detail: 操作详情
-        :return: None
+        Args:
+            query_db (AsyncSession): orm对象
+            file_id (str): 文件ID
+            action (Literal['purge']): 操作类型
+            result (Literal['completed', 'failed']): 操作结果
+            error_message (str): 失败原因
+            operation_detail (dict[str, Any] | None): 操作详情
+
+        Returns:
+            None: None
         """
         file_access_log = FileAccessLogModel(
             fileId=file_id,
@@ -563,8 +621,11 @@ class FileAuditService:
         """
         序列化文件操作详情
 
-        :param operation_detail: 操作详情
-        :return: 序列化后的操作详情
+        Args:
+            operation_detail (dict[str, Any] | None): 操作详情
+
+        Returns:
+            str: 序列化后的操作详情
         """
         if not operation_detail:
             return ''

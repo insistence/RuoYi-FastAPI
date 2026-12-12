@@ -1,4 +1,16 @@
-from ..result import PluginOperationResult
+"""
+插件包：plugins.core.runtime.support。
+
+本模块不定义公开类或函数。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from ..result import PluginOperationResult  # noqa: I001
 from .batch_report import (
     BatchFailedPayload,
     BatchItemReportPayload,
@@ -92,6 +104,7 @@ from .payload.runtime import (
     PluginRuntimeUpgradeBlockerPayloadDict,
 )
 from .precheck import PluginPrecheckContext
+
 
 __all__ = [
     'ActionPayload',

@@ -1,4 +1,38 @@
-import hmac
+"""
+身份认证与授权模块：interaction service。
+
+公开接口（按定义顺序）:
+    InteractionCreated: Interaction 创建结果的最小一次性返回值
+    InteractionService: 交互流程模块服务层
+        create: 创建短期 Interaction，并原子占用随机 ID
+        get: 从当前启用的应用及权限定义构建页面，不公开管理备注或协议内部字段
+        get_record: 获取仅供后端状态处理使用的完整 Interaction 记录
+        transition: 使用 Redis Lua CAS 原子推进 Interaction 状态并保留 TTL
+        verify_csrf: 使用恒定时间比较验证 Interaction CSRF
+    CaptchaOutcome: 验证码业务结果；HTTP 状态和响应头由 Controller 决定
+    InteractionFlowService: 交互状态模块服务层
+        commit_transition: 提交数据库事务并推进交互状态
+        csrf_record: 校验 CSRF 并返回交互记录
+        require_status: 校验业务前置条件
+        captcha: 生成交互验证码响应
+        captcha_enabled: 读取交互验证码开关
+        reserve_completion: 保留交互完成标记 Key
+        interaction_result: 构建交互结果响应
+        best_effort_delete: 尽力删除 Redis Key 并吞掉删除异常
+        rollback: 回滚数据库事务
+    InteractionLoginOutcome: 登录/改密业务结果；Cookie 和 JSON 响应由 Controller 写出
+    InteractionLoginService: 交互登录模块服务层
+        login: 校验本地凭据并推进认证交互
+        change_password: 修改初始或过期密码并重新建立当前 SSO Session
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import hmac  # noqa: I001
 import json
 import re
 import secrets
@@ -44,6 +78,7 @@ from module_identity.service.session_service import SsoSessionError, SsoSessionS
 from utils.oidc_util import OidcUtil
 from utils.pwd_util import PwdUtil
 from utils.time_util import TimezoneUtil
+
 
 if TYPE_CHECKING:
     from module_identity.entity.do.oauth_client_do import SysOAuthClient
@@ -147,13 +182,18 @@ return 1
         """
         创建短期 Interaction，并原子占用随机 ID
 
-        :param redis: 异步 Redis 客户端
-        :param payload: AuthorizationContext 生成的服务端白名单载荷
-        :param ttl_seconds: 可选 Interaction TTL
-        :param pepper: CSRF 摘要 Pepper，至少 32 bytes
-        :return: 只含标识、原始 CSRF 和初始状态的冻结结果
-        :raises OidcInteractionException: prompt=none 无法静默完成时抛出
-        :raises ValueError: payload、Prompt 或 TTL 不合法时抛出
+        Args:
+            redis (Redis): 异步 Redis 客户端
+            payload (Mapping[str, Any]): AuthorizationContext 生成的服务端白名单载荷
+            ttl_seconds (int | None): 可选 Interaction TTL
+            pepper (str | None): CSRF 摘要 Pepper，至少 32 bytes
+
+        Returns:
+            InteractionCreated: 只含标识、原始 CSRF 和初始状态的冻结结果
+
+        Raises:
+            OidcInteractionException: prompt=none 无法静默完成时抛出
+            ValueError: payload、Prompt 或 TTL 不合法时抛出
         """
 
         record = cls._validate_payload(payload)
@@ -198,15 +238,25 @@ return 1
         return InteractionCreated(interaction_id, csrf_token, initial_status)
 
     @classmethod
-    async def get(cls, redis: Redis, interaction_id: str, db: AsyncSession) -> dict[str, Any]:
+    async def get(
+        cls,
+        redis: Redis,
+        interaction_id: str,
+        db: AsyncSession,
+    ) -> dict[str, Any]:
         """
         从当前启用的应用及权限定义构建页面，不公开管理备注或协议内部字段
 
-        :param redis: 异步 Redis 客户端
-        :param interaction_id: Interaction 标识
-        :param db: 默认平台数据库会话
-        :return: 页面安全载荷
-        :raises OidcInteractionException: Interaction 缺失、过期或状态损坏时抛出
+        Args:
+            redis (Redis): 异步 Redis 客户端
+            interaction_id (str): Interaction 标识
+            db (AsyncSession): 默认平台数据库会话
+
+        Returns:
+            dict[str, Any]: 页面安全载荷
+
+        Raises:
+            OidcInteractionException: Interaction 缺失、过期或状态损坏时抛出
         """
 
         record = await cls._get_record(redis, interaction_id)
@@ -221,14 +271,23 @@ return 1
         return cls._page_projection(record, ttl, client, scopes)
 
     @classmethod
-    async def get_record(cls, redis: Redis, interaction_id: str) -> dict[str, Any]:
+    async def get_record(
+        cls,
+        redis: Redis,
+        interaction_id: str,
+    ) -> dict[str, Any]:
         """
         获取仅供后端状态处理使用的完整 Interaction 记录
 
-        :param redis: 异步 Redis 客户端
-        :param interaction_id: Interaction 标识
-        :return: 完整内部记录；调用方不得直接返回给页面
-        :raises OidcInteractionException: Interaction 缺失或记录损坏时抛出
+        Args:
+            redis (Redis): 异步 Redis 客户端
+            interaction_id (str): Interaction 标识
+
+        Returns:
+            dict[str, Any]: 完整内部记录；调用方不得直接返回给页面
+
+        Raises:
+            OidcInteractionException: Interaction 缺失或记录损坏时抛出
         """
 
         return await cls._get_record(redis, interaction_id)
@@ -246,15 +305,20 @@ return 1
         """
         使用 Redis Lua CAS 原子推进 Interaction 状态并保留 TTL
 
-        :param redis: 异步 Redis 客户端
-        :param interaction_id: Interaction 标识
-        :param expected_statuses: 允许作为当前状态的集合
-        :param target_status: 目标状态
-        :param updates: 可更新的后端认证字段
-        :param expected_version: 调用方读取状态时的版本号
-        :return: 更新后的下一步动作与剩余 TTL；页面元数据由 get 读取
-        :raises OidcInteractionException: Interaction 缺失或并发状态已变化时抛出
-        :raises ValueError: 状态、字段或流转方向不合法时抛出
+        Args:
+            redis (Redis): 异步 Redis 客户端
+            interaction_id (str): Interaction 标识
+            expected_statuses (Collection[str]): 允许作为当前状态的集合
+            target_status (str): 目标状态
+            updates (Mapping[str, Any] | None): 可更新的后端认证字段
+            expected_version (int | None): 调用方读取状态时的版本号
+
+        Returns:
+            dict[str, Any]: 更新后的下一步动作与剩余 TTL；页面元数据由 get 读取
+
+        Raises:
+            OidcInteractionException: Interaction 缺失或并发状态已变化时抛出
+            ValueError: 状态、字段或流转方向不合法时抛出
         """
 
         if target_status not in cls._ALLOWED_STATUSES:
@@ -306,14 +370,23 @@ return 1
         raise OidcInteractionException(message='认证交互状态更新失败', error='server_error', status_code=500)
 
     @classmethod
-    def verify_csrf(cls, record: Mapping[str, Any], csrf_token: str, *, pepper: str | None = None) -> bool:
+    def verify_csrf(
+        cls,
+        record: Mapping[str, Any],
+        csrf_token: str,
+        *,
+        pepper: str | None = None,
+    ) -> bool:
         """
         使用恒定时间比较验证 Interaction CSRF
 
-        :param record: 后端读取的完整 Interaction 记录
-        :param csrf_token: 请求携带的原始 CSRF Token
-        :param pepper: CSRF 摘要 Pepper
-        :return: 摘要匹配时为 True
+        Args:
+            record (Mapping[str, Any]): 后端读取的完整 Interaction 记录
+            csrf_token (str): 请求携带的原始 CSRF Token
+            pepper (str | None): CSRF 摘要 Pepper
+
+        Returns:
+            bool: 摘要匹配时为 True
         """
 
         stored = record.get('csrfHash') if isinstance(record, Mapping) else None
@@ -326,13 +399,23 @@ return 1
         return hmac.compare_digest(actual, stored)
 
     @classmethod
-    async def _get_record(cls, redis: Redis, interaction_id: str) -> dict[str, Any]:
+    async def _get_record(
+        cls,
+        redis: Redis,
+        interaction_id: str,
+    ) -> dict[str, Any]:
         """
         读取并校验后端完整记录
 
-        :param redis: Redis 客户端
-        :param interaction_id: 交互流程标识
-        :return: 通过校验的完整 Interaction 记录
+        Args:
+            redis (Redis): Redis 客户端
+            interaction_id (str): 交互流程标识
+
+        Returns:
+            dict[str, Any]: 通过校验的完整 Interaction 记录
+
+        Raises:
+            OidcInteractionException: 未满足当前函数显式校验的约束时抛出。
         """
 
         if (
@@ -366,8 +449,14 @@ return 1
         """
         校验 Redis 中 Interaction 的完整结构和身份字段组合
 
-        :param record: 交互记录
-        :return: None
+        Args:
+            record (Mapping[str, Any]): 交互记录
+
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 认证交互记录必须为映射对象
         """
 
         if not isinstance(record, Mapping):
@@ -402,8 +491,14 @@ return 1
         """
         校验 AuthorizationContext 生成的 Interaction 载荷
 
-        :param payload: Interaction 载荷
-        :return: 通过校验的交互载荷
+        Args:
+            payload (Mapping[str, Any]): Interaction 载荷
+
+        Returns:
+            dict[str, Any]: 通过校验的交互载荷
+
+        Raises:
+            ValueError: 认证交互载荷必须为映射对象
         """
 
         if not isinstance(payload, Mapping):
@@ -573,8 +668,11 @@ return 1
         """
         将内部交互状态转换为页面的下一步动作
 
-        :param status: 当前交互状态
-        :return: 页面下一步动作
+        Args:
+            status (str): 当前交互状态
+
+        Returns:
+            str: 页面下一步动作
         """
 
         return {
@@ -596,11 +694,14 @@ return 1
         """
         构建不含协议内部绑定和 CSRF 摘要的页面投影
 
-        :param record: 交互记录
-        :param ttl: 剩余有效期秒数
-        :param client: 当前启用的应用
-        :param scopes: 当前应用允许的启用权限定义
-        :return: 交互页面数据
+        Args:
+            record (Mapping[str, Any]): 交互记录
+            ttl (int): 剩余有效期秒数
+            client (SysOAuthClient): 当前启用的应用
+            scopes (Mapping[str, 'SysOAuthScope']): 当前应用允许的启用权限定义
+
+        Returns:
+            dict[str, Any]: 交互页面数据
         """
 
         next_action = InteractionService._next_action(record['status'])
@@ -632,9 +733,7 @@ return 1
 
 @dataclass(frozen=True)
 class CaptchaOutcome:
-    """
-    验证码业务结果；HTTP 状态和响应头由 Controller 决定
-    """
+    """验证码业务结果；HTTP 状态和响应头由 Controller 决定"""
 
     result: CaptchaResponseModel | None = None
     rate_limited: bool = False
@@ -643,9 +742,7 @@ class CaptchaOutcome:
 
 
 class InteractionFlowService:
-    """
-    交互状态模块服务层
-    """
+    """交互状态模块服务层"""
 
     @staticmethod
     async def commit_transition(
@@ -660,14 +757,20 @@ class InteractionFlowService:
         """
         提交数据库事务并推进交互状态
 
-        :param db: 异步数据库会话
-        :param coordinator: 提交后副作用协调器
-        :param redis: Redis 客户端
-        :param interaction_id: 交互流程标识
-        :param target: 交互状态目标值
-        :param updates: 状态更新字段
-        :param compensate: 失败时执行的补偿回调
-        :return: None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            coordinator (AfterCommitCoordinator): 提交后副作用协调器
+            redis (Redis): Redis 客户端
+            interaction_id (str): 交互流程标识
+            target (str): 交互状态目标值
+            updates (dict[str, Any] | None): 状态更新字段
+            compensate (Callable[[], Awaitable[None]] | None): 失败时执行的补偿回调
+
+        Returns:
+            None: None
+
+        Raises:
+            OidcInteractionException: 未满足当前函数显式校验的约束时抛出。
         """
 
         initial = await InteractionService.get_record(redis, interaction_id)
@@ -679,7 +782,8 @@ class InteractionFlowService:
             """
             推进交互状态
 
-            :return: 状态转换结果
+            Returns:
+                None: 状态转换结果
             """
 
             try:
@@ -711,14 +815,24 @@ class InteractionFlowService:
             )
 
     @staticmethod
-    async def csrf_record(redis: Redis, interaction_id: str, csrf_token: str | None) -> dict[str, Any]:
+    async def csrf_record(
+        redis: Redis,
+        interaction_id: str,
+        csrf_token: str | None,
+    ) -> dict[str, Any]:
         """
         校验 CSRF 并返回交互记录
 
-        :param redis: Redis 客户端
-        :param interaction_id: 交互流程标识
-        :param csrf_token: CSRF Token
-        :return: 已校验的交互记录
+        Args:
+            redis (Redis): Redis 客户端
+            interaction_id (str): 交互流程标识
+            csrf_token (str | None): CSRF Token
+
+        Returns:
+            dict[str, Any]: 已校验的交互记录
+
+        Raises:
+            OidcInteractionException: 未满足当前函数显式校验的约束时抛出。
         """
 
         record = await InteractionService.get_record(redis, interaction_id)
@@ -733,9 +847,15 @@ class InteractionFlowService:
         """
         校验业务前置条件
 
-        :param record: 交互记录
-        :param expected: 期望的状态
-        :return: None
+        Args:
+            record (dict[str, Any]): 交互记录
+            expected (str): 期望的状态
+
+        Returns:
+            None: None
+
+        Raises:
+            OidcInteractionException: 未满足当前函数显式校验的约束时抛出。
         """
 
         if record.get('status') != expected:
@@ -747,14 +867,21 @@ class InteractionFlowService:
             )
 
     @staticmethod
-    async def captcha(redis: Redis, interaction_id: str, client_ip: str | None) -> CaptchaOutcome:
+    async def captcha(
+        redis: Redis,
+        interaction_id: str,
+        client_ip: str | None,
+    ) -> CaptchaOutcome:
         """
         生成交互验证码响应
 
-        :param redis: Redis 客户端
-        :param interaction_id: 交互流程标识
-        :param client_ip: 客户端 IP 地址
-        :return: 验证码响应结果
+        Args:
+            redis (Redis): Redis 客户端
+            interaction_id (str): 交互流程标识
+            client_ip (str | None): 客户端 IP 地址
+
+        Returns:
+            CaptchaOutcome: 验证码响应结果
         """
 
         try:
@@ -789,8 +916,11 @@ class InteractionFlowService:
         """
         读取交互验证码开关
 
-        :param redis: Redis 客户端
-        :return: 是否启用验证码
+        Args:
+            redis (Redis): Redis 客户端
+
+        Returns:
+            bool: 是否启用验证码
         """
 
         value = await redis.get(f'{RedisInitKeyConfig.SYS_CONFIG.key}:sys.account.captchaEnabled')
@@ -802,9 +932,12 @@ class InteractionFlowService:
         """
         保留交互完成标记 Key
 
-        :param redis: Redis 客户端
-        :param interaction_id: 交互流程标识
-        :return: 完成标记 Key 或 None
+        Args:
+            redis (Redis): Redis 客户端
+            interaction_id (str): 交互流程标识
+
+        Returns:
+            str | None: 完成标记 Key 或 None
         """
 
         ttl = await redis.ttl(OidcRedisKey.interaction(interaction_id))
@@ -820,9 +953,12 @@ class InteractionFlowService:
         """
         构建交互结果响应
 
-        :param interaction_id: 交互流程标识
-        :param next_action: 下一步交互动作
-        :return: 交互响应
+        Args:
+            interaction_id (str): 交互流程标识
+            next_action (str): 下一步交互动作
+
+        Returns:
+            InteractionResultModel: 交互响应
         """
 
         return InteractionResultModel(
@@ -836,9 +972,12 @@ class InteractionFlowService:
         """
         尽力删除 Redis Key 并吞掉删除异常
 
-        :param redis: Redis 客户端
-        :param key: Redis Key
-        :return: None
+        Args:
+            redis (Redis): Redis 客户端
+            key (str): Redis Key
+
+        Returns:
+            None: None
         """
 
         try:
@@ -851,8 +990,11 @@ class InteractionFlowService:
         """
         回滚数据库事务
 
-        :param db: 异步数据库会话
-        :return: None
+        Args:
+            db (AsyncSession): 异步数据库会话
+
+        Returns:
+            None: None
         """
 
         try:
@@ -863,9 +1005,7 @@ class InteractionFlowService:
 
 @dataclass(frozen=True)
 class InteractionLoginOutcome:
-    """
-    登录/改密业务结果；Cookie 和 JSON 响应由 Controller 写出
-    """
+    """登录/改密业务结果；Cookie 和 JSON 响应由 Controller 写出"""
 
     result: InteractionResultModel | None = None
     cookie: str | None = None
@@ -874,9 +1014,7 @@ class InteractionLoginOutcome:
 
 
 class InteractionLoginService:
-    """
-    交互登录模块服务层
-    """
+    """交互登录模块服务层"""
 
     @staticmethod
     async def login(
@@ -891,14 +1029,17 @@ class InteractionLoginService:
         """
         校验本地凭据并推进认证交互
 
-        :param redis: 交互 Redis
-        :param interaction_id: Interaction 标识
-        :param body: 登录凭据和验证码参数
-        :param db: 异步数据库会话
-        :param csrf_token: Interaction CSRF 原文
-        :param client_ip: 客户端 IP 地址
-        :param user_agent: 客户端 User-Agent
-        :return: 下一步交互动作
+        Args:
+            redis (Redis): 交互 Redis
+            interaction_id (str): Interaction 标识
+            body (InteractionLoginModel): 登录凭据和验证码参数
+            db (AsyncSession): 异步数据库会话
+            csrf_token (str | None): Interaction CSRF 原文
+            client_ip (str | None): 客户端 IP 地址
+            user_agent (str | None): 客户端 User-Agent
+
+        Returns:
+            InteractionLoginOutcome: 下一步交互动作
         """
 
         record = await InteractionFlowService.csrf_record(redis, interaction_id, csrf_token)
@@ -982,7 +1123,8 @@ class InteractionLoginService:
             """
             执行事务补偿
 
-            :return: None
+            Returns:
+                None: None
             """
 
             if session is None:
@@ -1041,12 +1183,15 @@ class InteractionLoginService:
         """
         修改初始或过期密码并重新建立当前 SSO Session
 
-        :param redis: 交互 Redis
-        :param interaction_id: Interaction 标识
-        :param body: 原密码、新密码和确认密码
-        :param db: 异步数据库会话
-        :param csrf_token: Interaction CSRF 原文
-        :return: 下一步交互动作
+        Args:
+            redis (Redis): 交互 Redis
+            interaction_id (str): Interaction 标识
+            body (ChangePasswordModel): 原密码、新密码和确认密码
+            db (AsyncSession): 异步数据库会话
+            csrf_token (str | None): Interaction CSRF 原文
+
+        Returns:
+            InteractionLoginOutcome: 下一步交互动作
         """
 
         record = await InteractionFlowService.csrf_record(redis, interaction_id, csrf_token)
@@ -1128,7 +1273,8 @@ class InteractionLoginService:
                 """
                 执行事务补偿
 
-                :return: None
+                Returns:
+                    None: None
                 """
 
                 await InteractionFlowService.best_effort_delete(redis, OidcRedisKey.interaction(interaction_id))

@@ -1,3 +1,28 @@
+"""
+系统管理模块：menu service。
+
+公开接口（按定义顺序）:
+    MenuService: 菜单管理模块服务层
+        get_menu_tree_services: 获取菜单树信息service
+        get_role_menu_tree_services: 根据角色id获取菜单树信息service
+        get_menu_list_services: 获取菜单列表信息service
+        check_menu_name_unique_services: 校验菜单名称是否唯一service
+        check_route_config_unique_services: 校验路由名称和地址是否唯一service
+        add_menu_services: 新增菜单信息service
+        edit_menu_services: 编辑菜单信息service
+        update_menu_sort_services: 批量保存菜单显示顺序
+        parse_menu_sort_items: 解析并校验菜单排序参数
+        delete_menu_services: 删除菜单信息service
+        menu_detail_services: 获取菜单详细信息service
+        list_to_tree: 工具方法：根据菜单列表信息生成树形嵌套数据
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Sequence
 from typing import Any
 
@@ -18,20 +43,23 @@ from utils.string_util import StringUtil
 
 
 class MenuService:
-    """
-    菜单管理模块服务层
-    """
+    """菜单管理模块服务层"""
 
     @classmethod
     async def get_menu_tree_services(
-        cls, query_db: AsyncSession, current_user: CurrentUserModel | None = None
+        cls,
+        query_db: AsyncSession,
+        current_user: CurrentUserModel | None = None,
     ) -> list[dict[str, Any]]:
         """
         获取菜单树信息service
 
-        :param query_db: orm对象
-        :param current_user: 当前用户对象
-        :return: 菜单树信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            current_user (CurrentUserModel | None): 当前用户对象
+
+        Returns:
+            list[dict[str, Any]]: 菜单树信息对象
         """
         menu_list_result = await MenuDao.get_menu_list_for_tree(
             query_db, current_user.user.user_id, current_user.user.role
@@ -43,15 +71,21 @@ class MenuService:
 
     @classmethod
     async def get_role_menu_tree_services(
-        cls, query_db: AsyncSession, role_id: int, current_user: CurrentUserModel | None = None
+        cls,
+        query_db: AsyncSession,
+        role_id: int,
+        current_user: CurrentUserModel | None = None,
     ) -> RoleMenuQueryModel:
         """
         根据角色id获取菜单树信息service
 
-        :param query_db: orm对象
-        :param role_id: 角色id
-        :param current_user: 当前用户对象
-        :return: 当前角色id的菜单树信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            role_id (int): 角色id
+            current_user (CurrentUserModel | None): 当前用户对象
+
+        Returns:
+            RoleMenuQueryModel: 当前角色id的菜单树信息对象
         """
         menu_list_result = await MenuDao.get_menu_list_for_tree(
             query_db, current_user.user.user_id, current_user.user.role
@@ -66,15 +100,21 @@ class MenuService:
 
     @classmethod
     async def get_menu_list_services(
-        cls, query_db: AsyncSession, page_object: MenuQueryModel, current_user: CurrentUserModel | None = None
+        cls,
+        query_db: AsyncSession,
+        page_object: MenuQueryModel,
+        current_user: CurrentUserModel | None = None,
     ) -> list[dict[str, Any]]:
         """
         获取菜单列表信息service
 
-        :param query_db: orm对象
-        :param page_object: 分页查询参数对象
-        :param current_user: 当前用户对象
-        :return: 菜单列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (MenuQueryModel): 分页查询参数对象
+            current_user (CurrentUserModel | None): 当前用户对象
+
+        Returns:
+            list[dict[str, Any]]: 菜单列表信息对象
         """
         menu_list_result = await MenuDao.get_menu_list(
             query_db, page_object, current_user.user.user_id, current_user.user.role
@@ -83,13 +123,20 @@ class MenuService:
         return CamelCaseUtil.transform_result(menu_list_result)
 
     @classmethod
-    async def check_menu_name_unique_services(cls, query_db: AsyncSession, page_object: MenuModel) -> bool:
+    async def check_menu_name_unique_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: MenuModel,
+    ) -> bool:
         """
         校验菜单名称是否唯一service
 
-        :param query_db: orm对象
-        :param page_object: 菜单对象
-        :return: 校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (MenuModel): 菜单对象
+
+        Returns:
+            bool: 校验结果
         """
         menu_id = -1 if page_object.menu_id is None else page_object.menu_id
         menu = await MenuDao.get_menu_detail_by_info(query_db, MenuModel(menuName=page_object.menu_name))
@@ -98,13 +145,20 @@ class MenuService:
         return CommonConstant.UNIQUE
 
     @classmethod
-    async def check_route_config_unique_services(cls, query_db: AsyncSession, page_object: MenuModel) -> bool:
+    async def check_route_config_unique_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: MenuModel,
+    ) -> bool:
         """
         校验路由名称和地址是否唯一service
 
-        :param query_db: orm对象
-        :param page_object: 菜单对象
-        :return: 校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (MenuModel): 菜单对象
+
+        Returns:
+            bool: 校验结果
         """
         menu_id = -1 if page_object.menu_id is None else page_object.menu_id
         parent_id = MenuConstant.ROOT_ID if page_object.parent_id is None else page_object.parent_id
@@ -135,13 +189,24 @@ class MenuService:
         return CommonConstant.UNIQUE
 
     @classmethod
-    async def add_menu_services(cls, query_db: AsyncSession, page_object: MenuModel) -> CrudResponseModel:
+    async def add_menu_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: MenuModel,
+    ) -> CrudResponseModel:
         """
         新增菜单信息service
 
-        :param query_db: orm对象
-        :param page_object: 新增菜单对象
-        :return: 新增菜单校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (MenuModel): 新增菜单对象
+
+        Returns:
+            CrudResponseModel: 新增菜单校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         if not await cls.check_menu_name_unique_services(query_db, page_object):
             raise ServiceException(message=f'新增菜单{page_object.menu_name}失败，菜单名称已存在')
@@ -158,13 +223,24 @@ class MenuService:
             raise e
 
     @classmethod
-    async def edit_menu_services(cls, query_db: AsyncSession, page_object: MenuModel) -> CrudResponseModel:
+    async def edit_menu_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: MenuModel,
+    ) -> CrudResponseModel:
         """
         编辑菜单信息service
 
-        :param query_db: orm对象
-        :param page_object: 编辑部门对象
-        :return: 编辑菜单校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (MenuModel): 编辑部门对象
+
+        Returns:
+            CrudResponseModel: 编辑菜单校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         edit_menu = page_object.model_dump(exclude_unset=True, exclude={'create_time', 'update_time'})
         menu_info = await cls.menu_detail_services(query_db, page_object.menu_id)
@@ -196,9 +272,15 @@ class MenuService:
         """
         批量保存菜单显示顺序
 
-        :param query_db: orm对象
-        :param page_object: 菜单排序参数
-        :return: 保存结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (MenuSortModel): 菜单排序参数
+
+        Returns:
+            CrudResponseModel: 保存结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         menu_sort_list = cls.parse_menu_sort_items(page_object)
         try:
@@ -214,8 +296,14 @@ class MenuService:
         """
         解析并校验菜单排序参数
 
-        :param page_object: 菜单排序参数
-        :return: 菜单ID与显示顺序列表
+        Args:
+            page_object (MenuSortModel): 菜单排序参数
+
+        Returns:
+            list[dict[str, int]]: 菜单ID与显示顺序列表
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         menu_id_values = [value.strip() for value in page_object.menu_ids.split(',') if value.strip()]
         order_num_values = [value.strip() for value in page_object.order_nums.split(',') if value.strip()]
@@ -237,13 +325,24 @@ class MenuService:
         ]
 
     @classmethod
-    async def delete_menu_services(cls, query_db: AsyncSession, page_object: DeleteMenuModel) -> CrudResponseModel:
+    async def delete_menu_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: DeleteMenuModel,
+    ) -> CrudResponseModel:
         """
         删除菜单信息service
 
-        :param query_db: orm对象
-        :param page_object: 删除菜单对象
-        :return: 删除菜单校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeleteMenuModel): 删除菜单对象
+
+        Returns:
+            CrudResponseModel: 删除菜单校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if page_object.menu_ids:
             menu_id_list = page_object.menu_ids.split(',')
@@ -263,13 +362,20 @@ class MenuService:
             raise ServiceException(message='传入菜单id为空')
 
     @classmethod
-    async def menu_detail_services(cls, query_db: AsyncSession, menu_id: int) -> MenuModel:
+    async def menu_detail_services(
+        cls,
+        query_db: AsyncSession,
+        menu_id: int,
+    ) -> MenuModel:
         """
         获取菜单详细信息service
 
-        :param query_db: orm对象
-        :param menu_id: 菜单id
-        :return: 菜单id对应的信息
+        Args:
+            query_db (AsyncSession): orm对象
+            menu_id (int): 菜单id
+
+        Returns:
+            MenuModel: 菜单id对应的信息
         """
         menu = await MenuDao.get_menu_detail_by_id(query_db, menu_id=menu_id)
         result = MenuModel(**CamelCaseUtil.transform_result(menu)) if menu else MenuModel()
@@ -281,8 +387,11 @@ class MenuService:
         """
         工具方法：根据菜单列表信息生成树形嵌套数据
 
-        :param permission_list: 菜单列表信息
-        :return: 菜单树形嵌套数据
+        Args:
+            permission_list (Sequence[SysMenu]): 菜单列表信息
+
+        Returns:
+            list[MenuTreeModel]: 菜单树形嵌套数据
         """
         _permission_list = [
             MenuTreeModel(id=item.menu_id, label=item.menu_name, parentId=item.parent_id) for item in permission_list

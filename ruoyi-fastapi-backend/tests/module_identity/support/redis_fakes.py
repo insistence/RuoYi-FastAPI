@@ -1,3 +1,25 @@
+"""
+自动化测试：redis fakes。
+
+公开接口（按定义顺序）:
+    FakeRedis: 实现本轮服务所用 SET NX、TTL、GET/DEL 和 Lua 等效语义的 FakeRedis。
+        set: Set.
+        get: Get.
+        exists: 按 Redis EXISTS 语义返回键数量。
+        delete: Delete.
+        rpush: 追加队列元素。
+        lpop: 原子弹出队首元素。
+        ltrim: 按 Redis 负索引语义裁剪列表。
+        ttl: Ttl.
+        eval: Eval.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import json
 import time
@@ -19,7 +41,27 @@ class FakeRedis:
         if item is not None and item[1] is not None and item[1] <= time.monotonic():
             self.values.pop(key, None)
 
-    async def set(self, key: str, value: str, ex: int | None = None, nx: bool = False, **kwargs: Any) -> bool:
+    async def set(
+        self,
+        key: str,
+        value: str,
+        ex: int | None = None,
+        nx: bool = False,
+        **kwargs: Any,
+    ) -> bool:
+        """
+        Set.
+
+        Args:
+            key (str): 目标键名。
+            value (str): 待处理的值。
+            ex (int | None): 过期时间，单位为秒。
+            nx (bool): Nx 参数。
+            **kwargs (Any): 传入的关键字参数。
+
+        Returns:
+            bool: 判断结果。
+        """
         async with self.lock:
             self._purge(key)
             self.set_calls.append((key, {'ex': ex, 'nx': nx, **kwargs}))
@@ -29,36 +71,98 @@ class FakeRedis:
             return True
 
     async def get(self, key: str) -> str | None:
+        """
+        Get.
+
+        Args:
+            key (str): 目标键名。
+
+        Returns:
+            str | None: 处理结果。
+        """
         async with self.lock:
             self._purge(key)
             value = self.values.get(key)
             return value[0] if value else None
 
     async def exists(self, key: str) -> int:
-        """按 Redis EXISTS 语义返回键数量。"""
+        """
+        按 Redis EXISTS 语义返回键数量。
+
+        Args:
+            key (str): 目标键名。
+
+        Returns:
+            int: 处理结果。
+        """
         async with self.lock:
             self._purge(key)
             return int(key in self.values)
 
     async def delete(self, key: str) -> int:
+        """
+        Delete.
+
+        Args:
+            key (str): 目标键名。
+
+        Returns:
+            int: 处理结果。
+        """
         async with self.lock:
             self._purge(key)
             return int(self.values.pop(key, None) is not None)
 
-    async def rpush(self, key: str, value: str) -> int:
-        """追加队列元素。"""
+    async def rpush(
+        self,
+        key: str,
+        value: str,
+    ) -> int:
+        """
+        追加队列元素。
+
+        Args:
+            key (str): 目标键名。
+            value (str): 待处理的值。
+
+        Returns:
+            int: 处理结果。
+        """
         async with self.lock:
             self.lists.setdefault(key, []).append(value)
             return len(self.lists[key])
 
     async def lpop(self, key: str) -> str | None:
-        """原子弹出队首元素。"""
+        """
+        原子弹出队首元素。
+
+        Args:
+            key (str): 目标键名。
+
+        Returns:
+            str | None: 处理结果。
+        """
         async with self.lock:
             values = self.lists.get(key, [])
             return values.pop(0) if values else None
 
-    async def ltrim(self, key: str, start: int, end: int) -> bool:
-        """按 Redis 负索引语义裁剪列表。"""
+    async def ltrim(
+        self,
+        key: str,
+        start: int,
+        end: int,
+    ) -> bool:
+        """
+        按 Redis 负索引语义裁剪列表。
+
+        Args:
+            key (str): 目标键名。
+            start (int): Start 参数。
+            end (int): End 参数。
+
+        Returns:
+            bool: 判断结果。
+        """
         async with self.lock:
             values = self.lists.get(key, [])
             size = len(values)
@@ -68,6 +172,15 @@ class FakeRedis:
             return True
 
     async def ttl(self, key: str) -> int:
+        """
+        Ttl.
+
+        Args:
+            key (str): 目标键名。
+
+        Returns:
+            int: 处理结果。
+        """
         async with self.lock:
             self._purge(key)
             value = self.values.get(key)
@@ -75,7 +188,23 @@ class FakeRedis:
                 return -1
             return max(0, int(value[1] - time.monotonic()))
 
-    async def eval(self, script: str, numkeys: int, *args: Any) -> Any:  # noqa: PLR0911, PLR0912
+    async def eval(  # noqa: PLR0911, PLR0912
+        self,
+        script: str,
+        numkeys: int,
+        *args: Any,
+    ) -> Any:
+        """
+        Eval.
+
+        Args:
+            script (str): 待执行的脚本。
+            numkeys (int): Numkeys 参数。
+            *args (Any): 传入的位置参数。
+
+        Returns:
+            Any: 处理结果。
+        """
         async with self.lock:
             self.eval_calls.append((script, args))
             key = args[0]

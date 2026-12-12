@@ -1,4 +1,23 @@
-import json
+"""
+身份认证与授权模块：interaction controller。
+
+公开接口（按定义顺序）:
+    get_interaction: 获取认证交互页面接口。
+    captcha: 获取认证交互验证码接口。
+    login_endpoint: 提交认证中心登录接口。
+    change_password_endpoint: 提交认证中心改密接口。
+    consent_endpoint: 提交认证中心授权同意接口。
+    cancel: 取消认证中心授权接口。
+    complete: 完成认证中心交互接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 from typing import Annotated, TypeVar
 
 from fastapi import Depends, Header, Request
@@ -34,6 +53,7 @@ from utils.client_ip_util import ClientIPUtil
 from utils.oidc_util import OidcUtil
 from utils.response_util import ResponseUtil
 
+
 interaction_controller = APIRouterPro(
     tags=['认证中心交互'], order_num=5, dependencies=[Depends(require_oidc_protocol_ready)]
 )
@@ -46,9 +66,14 @@ def _redis(request: Request) -> Redis:
     """
     读取应用生命周期创建的 Redis 客户端
 
-    :param request: 当前 HTTP 请求
-    :return: 应用 Redis 客户端
-    :raises OidcInteractionException: Redis 客户端不可用
+    Args:
+        request (Request): 当前 HTTP 请求
+
+    Returns:
+        Redis: 应用 Redis 客户端
+
+    Raises:
+        OidcInteractionException: Redis 客户端不可用
     """
 
     value = getattr(request.app.state, 'redis', None)
@@ -61,7 +86,8 @@ def _not_found() -> Response:
     """
     构造认证中心未启用时的响应
 
-    :return: 认证中心未启用的 404 响应
+    Returns:
+        Response: 认证中心未启用的 404 响应
     """
 
     return _failure_response('认证服务未启用', 404)
@@ -71,20 +97,28 @@ def _invalid_body() -> Response:
     """
     构造认证交互请求无效时的响应
 
-    :return: 请求无效的 400 响应
+    Returns:
+        Response: 请求无效的 400 响应
     """
 
     return _failure_response('认证交互请求无效', 400)
 
 
-def _failure_response(msg: str, status_code: int, headers: dict[str, str] | None = None) -> Response:
+def _failure_response(
+    msg: str,
+    status_code: int,
+    headers: dict[str, str] | None = None,
+) -> Response:
     """
     构造项目统一错误响应并保留安全 HTTP 状态码
 
-    :param msg: 错误消息
-    :param status_code: HTTP 状态码
-    :param headers: 可选响应头
-    :return: 统一错误响应
+    Args:
+        msg (str): 错误消息
+        status_code (int): HTTP 状态码
+        headers (dict[str, str] | None): 可选响应头
+
+    Returns:
+        Response: 统一错误响应
     """
 
     response = ResponseUtil.failure(msg=msg, headers=headers or _NO_STORE)
@@ -97,8 +131,14 @@ def _login_response(outcome: InteractionLoginOutcome) -> Response:
     """
     构造认证登录或改密响应
 
-    :param outcome: 登录流程结果
-    :return: 统一认证响应
+    Args:
+        outcome (InteractionLoginOutcome): 登录流程结果
+
+    Returns:
+        Response: 统一认证响应
+
+    Raises:
+        SsoSessionError: 未满足当前函数显式校验的约束时抛出。
     """
 
     if outcome.failure_message is not None:
@@ -117,10 +157,15 @@ async def _safe_json_body(request: Request, model: type[_MODEL]) -> _MODEL:
     """
     读取并校验认证交互 JSON 请求体
 
-    :param request: 当前 HTTP 请求
-    :param model: 请求体模型类型
-    :return: 校验后的请求体模型
-    :raises OidcInteractionException: 请求体格式或内容无效
+    Args:
+        request (Request): 当前 HTTP 请求
+        model (type[_MODEL]): 请求体模型类型
+
+    Returns:
+        _MODEL: 校验后的请求体模型
+
+    Raises:
+        OidcInteractionException: 请求体格式或内容无效
     """
     # 仅接受 JSON，避免协议请求被宽松解析
     content_type = request.headers.get('content-type', '').split(';', 1)[0].strip().lower()
@@ -163,6 +208,18 @@ async def get_interaction(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     csrf_token: str | None = Header(default=None, alias='X-CSRF-Token'),
 ) -> Response:
+    """
+    获取认证交互页面接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        interaction_id (str): 认证交互标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        csrf_token (str | None): CSRF 校验令牌。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not OidcConfig.oidc_enabled:
         return _not_found()
     redis = _redis(request)
@@ -180,6 +237,16 @@ async def get_interaction(
     response_model=DataResponseModel[CaptchaResponseModel],
 )
 async def captcha(request: Request, interaction_id: str) -> Response:
+    """
+    获取认证交互验证码接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        interaction_id (str): 认证交互标识。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not OidcConfig.oidc_enabled:
         return _not_found()
     outcome = await InteractionFlowService.captcha(_redis(request), interaction_id, ClientIPUtil.get_client_ip(request))
@@ -206,6 +273,18 @@ async def login_endpoint(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     csrf_token: str | None = Header(default=None, alias='X-CSRF-Token'),
 ) -> Response:
+    """
+    提交认证中心登录接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        interaction_id (str): 认证交互标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        csrf_token (str | None): CSRF 校验令牌。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not OidcConfig.oidc_enabled:
         return _not_found()
     try:
@@ -237,6 +316,18 @@ async def change_password_endpoint(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     csrf_token: str | None = Header(default=None, alias='X-CSRF-Token'),
 ) -> Response:
+    """
+    提交认证中心改密接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        interaction_id (str): 认证交互标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        csrf_token (str | None): CSRF 校验令牌。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not OidcConfig.oidc_enabled:
         return _not_found()
     try:
@@ -260,6 +351,18 @@ async def consent_endpoint(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     csrf_token: str | None = Header(default=None, alias='X-CSRF-Token'),
 ) -> Response:
+    """
+    提交认证中心授权同意接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        interaction_id (str): 认证交互标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        csrf_token (str | None): CSRF 校验令牌。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not OidcConfig.oidc_enabled:
         return _not_found()
     try:
@@ -283,6 +386,18 @@ async def cancel(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     csrf_token: str | None = Header(default=None, alias='X-CSRF-Token'),
 ) -> Response:
+    """
+    取消认证中心授权接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        interaction_id (str): 认证交互标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        csrf_token (str | None): CSRF 校验令牌。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not OidcConfig.oidc_enabled:
         return _not_found()
     result = await InteractionConsentService.cancel(_redis(request), interaction_id, query_db, csrf_token)
@@ -302,6 +417,18 @@ async def complete(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     csrf_token: str | None = Header(default=None, alias='X-CSRF-Token'),
 ) -> Response:
+    """
+    完成认证中心交互接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        interaction_id (str): 认证交互标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        csrf_token (str | None): CSRF 校验令牌。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not OidcConfig.oidc_enabled:
         return _not_found()
     await InteractionFlowService.csrf_record(_redis(request), interaction_id, csrf_token)

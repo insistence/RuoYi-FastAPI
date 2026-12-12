@@ -1,4 +1,31 @@
-import json
+"""
+自动化测试：interaction service。
+
+公开接口（按定义顺序）:
+    test_create_uses_nx_ttl_and_returns_csrf_only_once: 验证 Interaction 创建使用 NX/TTL，Redis 仅存 csrfHash。
+    test_create_rejects_explicit_invalid_ttl: 验证显式零值、布尔值和负数不会回退到默认 TTL。
+    test_page_projection_never_leaks_internal_protocol_fields: 验证页面载荷不包含 Redirect、协议绑定、用户或 CSRF
+        内部字段。
+    test_csrf_is_constant_time_verified_and_not_rotated_by_read: 验证 CSRF 正确匹配、错误拒绝，读取页面不会重新建立
+        Token。
+    test_transition_uses_lua_cas_and_rejects_illegal_rollback: 验证状态流转保留 TTL，非法回退和终态回退均拒绝。
+    test_prompt_none_fails_without_interactive_creation: 验证 prompt=none 不登录时返回 login_required，不写入交互状态。
+    test_initial_status_respects_sso_prompt_and_consent: 验证已有 SSO、prompt 和同意要求共同决定初始状态。
+    test_record_validation_and_missing_ttl_fail_closed: 验证损坏记录和永久键不会进入状态机。
+    test_transition_rejects_interaction_without_ttl: 服务层将 Redis CAS 返回的无 TTL 哨兵转换为协议错误并清理键。
+    test_transition_rejects_duplicate_scope_and_incomplete_identity: 验证创建和状态更新不接受重复 Scope
+        或不完整身份三元组。
+    test_max_age_decision_uses_project_local_time: 验证 max_age 使用项目约定的本地无时区时间。
+    test_page_rejects_removed_application_or_scope: 请求创建后停用应用或移除权限时，不继续展示陈旧授权选项。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock
 
@@ -11,12 +38,21 @@ from module_identity.service.interaction_service import InteractionService
 from tests.module_identity.support.redis_fakes import FakeRedis
 from utils.oidc_util import OidcUtil
 
+
 _PEPPER = 'interaction-test-pepper-' + 'x' * 32
 _CHALLENGE = 'A' * 43
 
 
 def _payload(**overrides: object) -> dict[str, object]:
-    """构造 AuthorizationContext 的内部白名单载荷。"""
+    """
+    构造 AuthorizationContext 的内部白名单载荷。
+
+    Args:
+        **overrides (object): Overrides 参数。
+
+    Returns:
+        dict[str, object]: 处理结果。
+    """
     value: dict[str, object] = {
         'interactionId': 'context-id',
         'clientPk': 1001,
@@ -40,7 +76,12 @@ def _payload(**overrides: object) -> dict[str, object]:
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('interaction_page_metadata')
 async def test_create_uses_nx_ttl_and_returns_csrf_only_once() -> None:
-    """验证 Interaction 创建使用 NX/TTL，Redis 仅存 csrfHash。"""
+    """
+    验证 Interaction 创建使用 NX/TTL，Redis 仅存 csrfHash。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     created = await InteractionService.create(redis, _payload(), ttl_seconds=300, pepper=_PEPPER)
     record = await InteractionService.get_record(redis, created.interaction_id)
@@ -59,7 +100,15 @@ async def test_create_uses_nx_ttl_and_returns_csrf_only_once() -> None:
 @pytest.mark.asyncio
 @pytest.mark.parametrize('ttl', [0, False, -1])
 async def test_create_rejects_explicit_invalid_ttl(ttl: object) -> None:
-    """验证显式零值、布尔值和负数不会回退到默认 TTL。"""
+    """
+    验证显式零值、布尔值和负数不会回退到默认 TTL。
+
+    Args:
+        ttl (object): Ttl 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     with pytest.raises(ValueError):
         await InteractionService.create(redis, _payload(), ttl_seconds=ttl, pepper=_PEPPER)  # type: ignore[arg-type]
@@ -69,7 +118,12 @@ async def test_create_rejects_explicit_invalid_ttl(ttl: object) -> None:
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('interaction_page_metadata')
 async def test_page_projection_never_leaks_internal_protocol_fields() -> None:
-    """验证页面载荷不包含 Redirect、协议绑定、用户或 CSRF 内部字段。"""
+    """
+    验证页面载荷不包含 Redirect、协议绑定、用户或 CSRF 内部字段。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     created = await InteractionService.create(redis, _payload(), pepper=_PEPPER)
     page = await InteractionService.get(redis, created.interaction_id, object())
@@ -103,7 +157,12 @@ async def test_page_projection_never_leaks_internal_protocol_fields() -> None:
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('interaction_page_metadata')
 async def test_csrf_is_constant_time_verified_and_not_rotated_by_read() -> None:
-    """验证 CSRF 正确匹配、错误拒绝，读取页面不会重新建立 Token。"""
+    """
+    验证 CSRF 正确匹配、错误拒绝，读取页面不会重新建立 Token。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     created = await InteractionService.create(redis, _payload(), pepper=_PEPPER)
     record = await InteractionService.get_record(redis, created.interaction_id)
@@ -116,7 +175,12 @@ async def test_csrf_is_constant_time_verified_and_not_rotated_by_read() -> None:
 
 @pytest.mark.asyncio
 async def test_transition_uses_lua_cas_and_rejects_illegal_rollback() -> None:
-    """验证状态流转保留 TTL，非法回退和终态回退均拒绝。"""
+    """
+    验证状态流转保留 TTL，非法回退和终态回退均拒绝。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     created = await InteractionService.create(redis, _payload(), pepper=_PEPPER)
     updated = await InteractionService.transition(redis, created.interaction_id, {'awaiting_login'}, 'awaiting_consent')
@@ -132,7 +196,12 @@ async def test_transition_uses_lua_cas_and_rejects_illegal_rollback() -> None:
 
 @pytest.mark.asyncio
 async def test_prompt_none_fails_without_interactive_creation() -> None:
-    """验证 prompt=none 不登录时返回 login_required，不写入交互状态。"""
+    """
+    验证 prompt=none 不登录时返回 login_required，不写入交互状态。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     with pytest.raises(OidcInteractionException) as raised:
         await InteractionService.create(redis, _payload(prompt='none'), pepper=_PEPPER)
@@ -147,7 +216,12 @@ async def test_prompt_none_fails_without_interactive_creation() -> None:
 
 @pytest.mark.asyncio
 async def test_initial_status_respects_sso_prompt_and_consent() -> None:
-    """验证已有 SSO、prompt 和同意要求共同决定初始状态。"""
+    """
+    验证已有 SSO、prompt 和同意要求共同决定初始状态。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     created = await InteractionService.create(
         redis, _payload(prompt=None, authenticatedSid='sid-1', consentRequired=True), pepper=_PEPPER
@@ -168,7 +242,12 @@ async def test_initial_status_respects_sso_prompt_and_consent() -> None:
 
 @pytest.mark.asyncio
 async def test_record_validation_and_missing_ttl_fail_closed() -> None:
-    """验证损坏记录和永久键不会进入状态机。"""
+    """
+    验证损坏记录和永久键不会进入状态机。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     created = await InteractionService.create(redis, _payload(), pepper=_PEPPER)
     key = OidcRedisKey.interaction(created.interaction_id)
@@ -183,7 +262,15 @@ async def test_record_validation_and_missing_ttl_fail_closed() -> None:
 
 @pytest.mark.asyncio
 async def test_transition_rejects_interaction_without_ttl(monkeypatch: pytest.MonkeyPatch) -> None:
-    """服务层将 Redis CAS 返回的无 TTL 哨兵转换为协议错误并清理键。"""
+    """
+    服务层将 Redis CAS 返回的无 TTL 哨兵转换为协议错误并清理键。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     created = await InteractionService.create(redis, _payload(), pepper=_PEPPER)
     key = OidcRedisKey.interaction(created.interaction_id)
@@ -191,6 +278,16 @@ async def test_transition_rejects_interaction_without_ttl(monkeypatch: pytest.Mo
     redis.values[key] = (value, None)
 
     async def get_record(*_args: object, **_kwargs: object) -> dict[str, object]:
+        """
+        Get record.
+
+        Args:
+            *_args (object): Args 参数。
+            **_kwargs (object): Kwargs 参数。
+
+        Returns:
+            dict[str, object]: 查询或读取的结果。
+        """
         return json.loads(value)
 
     monkeypatch.setattr(InteractionService, '_get_record', classmethod(get_record))
@@ -201,7 +298,12 @@ async def test_transition_rejects_interaction_without_ttl(monkeypatch: pytest.Mo
 
 @pytest.mark.asyncio
 async def test_transition_rejects_duplicate_scope_and_incomplete_identity() -> None:
-    """验证创建和状态更新不接受重复 Scope 或不完整身份三元组。"""
+    """
+    验证创建和状态更新不接受重复 Scope 或不完整身份三元组。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     with pytest.raises(ValueError):
         await InteractionService.create(redis, _payload(scopes=['openid', 'openid']), pepper=_PEPPER)
@@ -213,7 +315,12 @@ async def test_transition_rejects_duplicate_scope_and_incomplete_identity() -> N
 
 
 def test_max_age_decision_uses_project_local_time() -> None:
-    """验证 max_age 使用项目约定的本地无时区时间。"""
+    """
+    验证 max_age 使用项目约定的本地无时区时间。
+
+    Returns:
+        None: 无返回值。
+    """
     now = datetime(2026, 8, 24, 13, 0, tzinfo=timezone.utc)
     assert OidcUtil.requires_reauthentication(now - timedelta(seconds=10), 5, now) is True
     assert OidcUtil.requires_reauthentication(now - timedelta(seconds=2), 5, now) is False
@@ -224,7 +331,16 @@ def test_max_age_decision_uses_project_local_time() -> None:
 @pytest.mark.usefixtures('interaction_page_metadata')
 @pytest.mark.parametrize('change', ['client_disabled', 'scope_unbound'])
 async def test_page_rejects_removed_application_or_scope(monkeypatch: pytest.MonkeyPatch, change: str) -> None:
-    """请求创建后停用应用或移除权限时，不继续展示陈旧授权选项。"""
+    """
+    请求创建后停用应用或移除权限时，不继续展示陈旧授权选项。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        change (str): Change 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     created = await InteractionService.create(redis, _payload(), pepper=_PEPPER)
     if change == 'client_disabled':

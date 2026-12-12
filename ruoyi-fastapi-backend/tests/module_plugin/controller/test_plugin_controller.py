@@ -1,4 +1,34 @@
-import json
+"""
+自动化测试：plugin controller。
+
+公开接口（按定义顺序）:
+    build_request: 构造测试用请求对象。
+    load_response_body: 解析测试响应体。
+    test_plugin_operation_response_hides_exit_code_from_web_payload: 校验 Web 插件操作响应不会暴露 CLI 退出码。
+    FakeAsyncSession: 测试用异步数据库会话。
+        commit: 记录事务提交。
+    fake_request_context: 构造日志装饰器所需的最小请求上下文。
+    test_batch_system_plugins_accepts_json_body: 校验批量操作接口使用 JSON 请求体。
+    test_install_system_plugin_accepts_dry_run_query_param: 校验单插件安装接口使用展开后的 dryRun 查询参数。
+    test_install_system_plugin_returns_failure_when_runtime_payload_is_not_ok:
+        校验安装运行时返回失败时接口返回失败响应。
+    test_install_system_plugin_dependencies_forces_dry_run: 校验 Web 依赖安装接口始终只生成 dry-run 安装计划。
+    test_enable_system_plugin_returns_runtime_payload_when_not_ok: 校验启用插件失败时接口透传运行时失败负载。
+    test_disable_system_plugin_delegates_runtime_service: 校验停用插件接口走运行时服务，确保内部事务会被提交。
+    test_get_system_plugin_operation_log_list_returns_page_payload: 校验审计列表接口会返回分页负载并透传查询条件。
+    test_query_detail_system_plugin_operation_log_returns_payload: 校验审计详情接口会返回插件操作审计详情。
+    test_query_detail_system_plugin_operation_log_returns_failure_when_missing: 校验审计详情不存在时返回失败响应。
+    test_retain_system_plugin_operation_log_commits_session: 校验审计保留策略接口会调用管理服务并提交事务。
+    test_export_system_plugin_operation_log_uses_operation_dict: 校验审计导出接口会使用操作类型字典映射。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 from collections.abc import Generator
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -19,16 +49,31 @@ from plugins.core.management.entity.vo.schemas import (
     PluginOperationLogRetentionResultModel,
 )
 
+
 HTTP_OK = 200
 EXPECTED_RETENTION_MATCHED_COUNT = 2
 PLUGIN_OPERATION_FAILURE_EXIT_CODE = 10
 
 
 def build_request(path: str = '/system/plugin/batch', method: str = 'POST') -> object:
-    """构造测试用请求对象。"""
+    """
+    构造测试用请求对象。
+
+    Args:
+        path (str): Path 参数。
+        method (str): Method 参数。
+
+    Returns:
+        object: 处理结果。
+    """
 
     async def empty_body() -> bytes:
-        """返回测试用空请求体。"""
+        """
+        返回测试用空请求体。
+
+        Returns:
+            bytes: 处理结果。
+        """
         return b''
 
     return SimpleNamespace(
@@ -43,12 +88,25 @@ def build_request(path: str = '/system/plugin/batch', method: str = 'POST') -> o
 
 
 def load_response_body(response: object) -> dict:
-    """解析测试响应体。"""
+    """
+    解析测试响应体。
+
+    Args:
+        response (object): Response 参数。
+
+    Returns:
+        dict: 处理结果。
+    """
     return json.loads(response.body.decode())
 
 
 def test_plugin_operation_response_hides_exit_code_from_web_payload() -> None:
-    """校验 Web 插件操作响应不会暴露 CLI 退出码。"""
+    """
+    校验 Web 插件操作响应不会暴露 CLI 退出码。
+
+    Returns:
+        None: 无返回值。
+    """
     payload = {
         'ok': True,
         'message': '插件操作完成',
@@ -66,22 +124,38 @@ def test_plugin_operation_response_hides_exit_code_from_web_payload() -> None:
 
 
 class FakeAsyncSession:
-    """
-    测试用异步数据库会话。
-    """
+    """测试用异步数据库会话。"""
 
     def __init__(self) -> None:
-        """初始化测试会话。"""
+        """
+        初始化测试会话。
+
+        Returns:
+            None: 无返回值。
+        """
         self.committed = False
 
     async def commit(self) -> None:
-        """记录事务提交。"""
+        """
+        记录事务提交。
+
+        Returns:
+            None: 无返回值。
+        """
         self.committed = True
 
 
 @pytest.fixture(autouse=True)
 def fake_request_context(monkeypatch: pytest.MonkeyPatch) -> Generator[CurrentUserModel, None, None]:
-    """构造日志装饰器所需的最小请求上下文。"""
+    """
+    构造日志装饰器所需的最小请求上下文。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Yields:
+        Generator[CurrentUserModel, None, None]: 迭代产生的结果。
+    """
     user = CurrentUserModel(
         permissions=['*:*:*'],
         roles=[],
@@ -91,7 +165,16 @@ def fake_request_context(monkeypatch: pytest.MonkeyPatch) -> Generator[CurrentUs
     pattern_token = RequestContext.set_current_exclude_patterns([])
 
     async def fake_enqueue_operation_log(*args: object, **kwargs: object) -> None:
-        """记录测试中的操作日志入队请求。"""
+        """
+        记录测试中的操作日志入队请求。
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            None: 无返回值。
+        """
 
     monkeypatch.setattr(log_annotation.LogQueueService, 'enqueue_operation_log', fake_enqueue_operation_log)
     try:
@@ -103,13 +186,19 @@ def fake_request_context(monkeypatch: pytest.MonkeyPatch) -> Generator[CurrentUs
 
 @pytest.mark.asyncio
 async def test_batch_system_plugins_accepts_json_body(monkeypatch: pytest.MonkeyPatch) -> None:
-    """校验批量操作接口使用 JSON 请求体。"""
+    """
+    校验批量操作接口使用 JSON 请求体。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     recorded: dict[str, object] = {}
 
     class FakePluginRuntimeService:
-        """
-        测试用插件运行时服务。
-        """
+        """测试用插件运行时服务。"""
 
         async def batch_plugins(
             self,
@@ -119,7 +208,18 @@ async def test_batch_system_plugins_accepts_json_body(monkeypatch: pytest.Monkey
             dry_run: bool = True,
             continue_on_error: bool = False,
         ) -> dict[str, object]:
-            """记录批量操作参数。"""
+            """
+            记录批量操作参数。
+
+            Args:
+                operation (str): Operation 参数。
+                plugin_ids (list[str] | None): plugin 标识集合。
+                dry_run (bool): 是否仅预览操作结果。
+                continue_on_error (bool): Continue on error 参数。
+
+            Returns:
+                dict[str, object]: 处理结果。
+            """
             recorded.update(
                 {
                     'operation': operation,
@@ -156,13 +256,20 @@ async def test_install_system_plugin_accepts_dry_run_query_param(
     monkeypatch: pytest.MonkeyPatch,
     fake_request_context: CurrentUserModel,
 ) -> None:
-    """校验单插件安装接口使用展开后的 dryRun 查询参数。"""
+    """
+    校验单插件安装接口使用展开后的 dryRun 查询参数。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        fake_request_context (CurrentUserModel): Fake request context 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     recorded: dict[str, object] = {}
 
     class FakePluginRuntimeService:
-        """
-        测试用插件运行时服务。
-        """
+        """测试用插件运行时服务。"""
 
         async def install_plugin(
             self,
@@ -171,7 +278,17 @@ async def test_install_system_plugin_accepts_dry_run_query_param(
             dry_run: bool = False,
             operated_by: str | None = None,
         ) -> dict[str, object]:
-            """记录安装参数。"""
+            """
+            记录安装参数。
+
+            Args:
+                plugin_id (str): 插件唯一标识。
+                dry_run (bool): 是否仅预览操作结果。
+                operated_by (str | None): Operated by 参数。
+
+            Returns:
+                dict[str, object]: 处理结果。
+            """
             recorded.update({'plugin_id': plugin_id, 'dry_run': dry_run})
             return {'ok': True, 'message': '安装完成'}
 
@@ -193,12 +310,19 @@ async def test_install_system_plugin_returns_failure_when_runtime_payload_is_not
     monkeypatch: pytest.MonkeyPatch,
     fake_request_context: CurrentUserModel,
 ) -> None:
-    """校验安装运行时返回失败时接口返回失败响应。"""
+    """
+    校验安装运行时返回失败时接口返回失败响应。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        fake_request_context (CurrentUserModel): Fake request context 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     class FakePluginRuntimeService:
-        """
-        测试用插件运行时服务。
-        """
+        """测试用插件运行时服务。"""
 
         async def install_plugin(
             self,
@@ -207,7 +331,17 @@ async def test_install_system_plugin_returns_failure_when_runtime_payload_is_not
             dry_run: bool = False,
             operated_by: str | None = None,
         ) -> dict[str, object]:
-            """返回失败安装结果。"""
+            """
+            返回失败安装结果。
+
+            Args:
+                plugin_id (str): 插件唯一标识。
+                dry_run (bool): 是否仅预览操作结果。
+                operated_by (str | None): Operated by 参数。
+
+            Returns:
+                dict[str, object]: 处理结果。
+            """
             return {'ok': False, 'message': '插件安装失败', 'pluginId': plugin_id}
 
     monkeypatch.setattr(plugin_controller, 'get_plugin_runtime_service', FakePluginRuntimeService)
@@ -228,13 +362,19 @@ async def test_install_system_plugin_returns_failure_when_runtime_payload_is_not
 
 @pytest.mark.asyncio
 async def test_install_system_plugin_dependencies_forces_dry_run(monkeypatch: pytest.MonkeyPatch) -> None:
-    """校验 Web 依赖安装接口始终只生成 dry-run 安装计划。"""
+    """
+    校验 Web 依赖安装接口始终只生成 dry-run 安装计划。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     recorded: dict[str, object] = {}
 
     class FakePluginRuntimeService:
-        """
-        测试用插件运行时服务。
-        """
+        """测试用插件运行时服务。"""
 
         def install_plugin_dependencies(
             self,
@@ -243,7 +383,17 @@ async def test_install_system_plugin_dependencies_forces_dry_run(monkeypatch: py
             dry_run: bool = True,
             policy_config: object | None = None,
         ) -> dict[str, object]:
-            """记录依赖安装参数。"""
+            """
+            记录依赖安装参数。
+
+            Args:
+                plugin_id (str): 插件唯一标识。
+                dry_run (bool): 是否仅预览操作结果。
+                policy_config (object | None): Policy config 参数。
+
+            Returns:
+                dict[str, object]: 处理结果。
+            """
             recorded.update({'plugin_id': plugin_id, 'dry_run': dry_run, 'policy_mode': policy_config.mode})
             return {'ok': True, 'message': '插件依赖安装演练完成', 'pluginId': plugin_id}
 
@@ -263,15 +413,37 @@ async def test_install_system_plugin_dependencies_forces_dry_run(monkeypatch: py
 
 @pytest.mark.asyncio
 async def test_enable_system_plugin_returns_runtime_payload_when_not_ok(monkeypatch: pytest.MonkeyPatch) -> None:
-    """校验启用插件失败时接口透传运行时失败负载。"""
+    """
+    校验启用插件失败时接口透传运行时失败负载。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     class FakePluginRuntimeService:
-        """
-        测试用插件运行时服务。
-        """
+        """测试用插件运行时服务。"""
 
-        async def set_plugin_enabled(self, plugin_id: str, *, enabled: bool, dry_run: bool = False) -> dict:
-            """返回失败启用结果。"""
+        async def set_plugin_enabled(
+            self,
+            plugin_id: str,
+            *,
+            enabled: bool,
+            dry_run: bool = False,
+        ) -> dict:
+            """
+            返回失败启用结果。
+
+            Args:
+                plugin_id (str): 插件唯一标识。
+                enabled (bool): Enabled 参数。
+                dry_run (bool): 是否仅预览操作结果。
+
+            Returns:
+                dict: 处理结果。
+            """
             return {'ok': False, 'message': '启用失败', 'pluginId': plugin_id, 'enabled': enabled}
 
     monkeypatch.setattr(plugin_controller, 'get_plugin_runtime_service', FakePluginRuntimeService)
@@ -292,16 +464,38 @@ async def test_enable_system_plugin_returns_runtime_payload_when_not_ok(monkeypa
 
 @pytest.mark.asyncio
 async def test_disable_system_plugin_delegates_runtime_service(monkeypatch: pytest.MonkeyPatch) -> None:
-    """校验停用插件接口走运行时服务，确保内部事务会被提交。"""
+    """
+    校验停用插件接口走运行时服务，确保内部事务会被提交。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     recorded: dict[str, object] = {}
 
     class FakePluginRuntimeService:
-        """
-        测试用插件运行时服务。
-        """
+        """测试用插件运行时服务。"""
 
-        async def set_plugin_enabled(self, plugin_id: str, *, enabled: bool, dry_run: bool = False) -> dict:
-            """记录插件启停参数。"""
+        async def set_plugin_enabled(
+            self,
+            plugin_id: str,
+            *,
+            enabled: bool,
+            dry_run: bool = False,
+        ) -> dict:
+            """
+            记录插件启停参数。
+
+            Args:
+                plugin_id (str): 插件唯一标识。
+                enabled (bool): Enabled 参数。
+                dry_run (bool): 是否仅预览操作结果。
+
+            Returns:
+                dict: 处理结果。
+            """
             recorded.update({'plugin_id': plugin_id, 'enabled': enabled, 'dry_run': dry_run})
             return {'ok': True, 'message': '停用成功', 'pluginId': plugin_id, 'enabled': enabled}
 
@@ -323,7 +517,15 @@ async def test_disable_system_plugin_delegates_runtime_service(monkeypatch: pyte
 
 @pytest.mark.asyncio
 async def test_get_system_plugin_operation_log_list_returns_page_payload(monkeypatch: pytest.MonkeyPatch) -> None:
-    """校验审计列表接口会返回分页负载并透传查询条件。"""
+    """
+    校验审计列表接口会返回分页负载并透传查询条件。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     recorded: dict[str, object] = {}
     operation_log = PluginOperationLogDetailModel(
         operationId=1,
@@ -345,9 +547,7 @@ async def test_get_system_plugin_operation_log_list_returns_page_payload(monkeyp
     )
 
     class FakePluginService:
-        """
-        测试用插件管理服务。
-        """
+        """测试用插件管理服务。"""
 
         @classmethod
         async def get_plugin_operation_log_page_list_services(
@@ -356,7 +556,17 @@ async def test_get_system_plugin_operation_log_list_returns_page_payload(monkeyp
             query_object: PluginOperationLogPageQueryModel,
             is_page: bool = True,
         ) -> PageModel[PluginOperationLogDetailModel]:
-            """记录审计列表查询参数。"""
+            """
+            记录审计列表查询参数。
+
+            Args:
+                query_db (object): 当前请求使用的异步数据库会话。
+                query_object (PluginOperationLogPageQueryModel): Query object 参数。
+                is_page (bool): Is page 参数。
+
+            Returns:
+                PageModel[PluginOperationLogDetailModel]: 查询或读取的结果。
+            """
             recorded.update(
                 {
                     'query_db': query_db,
@@ -400,7 +610,15 @@ async def test_get_system_plugin_operation_log_list_returns_page_payload(monkeyp
 
 @pytest.mark.asyncio
 async def test_query_detail_system_plugin_operation_log_returns_payload(monkeypatch: pytest.MonkeyPatch) -> None:
-    """校验审计详情接口会返回插件操作审计详情。"""
+    """
+    校验审计详情接口会返回插件操作审计详情。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     recorded: dict[str, object] = {}
     operation_log = PluginOperationLogDetailModel(
         operationId=1,
@@ -415,9 +633,7 @@ async def test_query_detail_system_plugin_operation_log_returns_payload(monkeypa
     )
 
     class FakePluginService:
-        """
-        测试用插件管理服务。
-        """
+        """测试用插件管理服务。"""
 
         @classmethod
         async def plugin_operation_log_detail_services(
@@ -425,7 +641,16 @@ async def test_query_detail_system_plugin_operation_log_returns_payload(monkeypa
             query_db: object,
             operation_id: int,
         ) -> PluginOperationLogDetailModel:
-            """记录审计详情查询参数。"""
+            """
+            记录审计详情查询参数。
+
+            Args:
+                query_db (object): 当前请求使用的异步数据库会话。
+                operation_id (int): operation 标识。
+
+            Returns:
+                PluginOperationLogDetailModel: 处理结果。
+            """
             recorded.update({'query_db': query_db, 'operation_id': operation_id})
             return operation_log
 
@@ -450,16 +675,35 @@ async def test_query_detail_system_plugin_operation_log_returns_payload(monkeypa
 async def test_query_detail_system_plugin_operation_log_returns_failure_when_missing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """校验审计详情不存在时返回失败响应。"""
+    """
+    校验审计详情不存在时返回失败响应。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     class FakePluginService:
-        """
-        测试用插件管理服务。
-        """
+        """测试用插件管理服务。"""
 
         @classmethod
-        async def plugin_operation_log_detail_services(cls, query_db: object, operation_id: int) -> None:
-            """返回空审计详情。"""
+        async def plugin_operation_log_detail_services(
+            cls,
+            query_db: object,
+            operation_id: int,
+        ) -> None:
+            """
+            返回空审计详情。
+
+            Args:
+                query_db (object): 当前请求使用的异步数据库会话。
+                operation_id (int): operation 标识。
+
+            Returns:
+                None: 无返回值。
+            """
             return
 
     monkeypatch.setattr(plugin_controller, 'PluginService', FakePluginService)
@@ -478,7 +722,15 @@ async def test_query_detail_system_plugin_operation_log_returns_failure_when_mis
 
 @pytest.mark.asyncio
 async def test_retain_system_plugin_operation_log_commits_session(monkeypatch: pytest.MonkeyPatch) -> None:
-    """校验审计保留策略接口会调用管理服务并提交事务。"""
+    """
+    校验审计保留策略接口会调用管理服务并提交事务。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     recorded: dict[str, object] = {}
     retention_result = PluginOperationLogRetentionResultModel(
         retentionDays=0,
@@ -489,9 +741,7 @@ async def test_retain_system_plugin_operation_log_commits_session(monkeypatch: p
     )
 
     class FakePluginService:
-        """
-        测试用插件管理服务。
-        """
+        """测试用插件管理服务。"""
 
         @classmethod
         async def retain_plugin_operation_log_services(
@@ -499,7 +749,16 @@ async def test_retain_system_plugin_operation_log_commits_session(monkeypatch: p
             query_db: object,
             retention_model: PluginOperationLogRetentionModel,
         ) -> PluginOperationLogRetentionResultModel:
-            """记录审计保留策略调用参数。"""
+            """
+            记录审计保留策略调用参数。
+
+            Args:
+                query_db (object): 当前请求使用的异步数据库会话。
+                retention_model (PluginOperationLogRetentionModel): Retention model 参数。
+
+            Returns:
+                PluginOperationLogRetentionResultModel: 处理结果。
+            """
             recorded.update({'query_db': query_db, 'retention_days': retention_model.retention_days})
             return retention_result
 
@@ -525,7 +784,15 @@ async def test_retain_system_plugin_operation_log_commits_session(monkeypatch: p
 async def test_export_system_plugin_operation_log_uses_operation_dict(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """校验审计导出接口会使用操作类型字典映射。"""
+    """
+    校验审计导出接口会使用操作类型字典映射。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     recorded: dict[str, object] = {}
     operation_log = PluginOperationLogDetailModel(
         operationId=1,
@@ -540,9 +807,7 @@ async def test_export_system_plugin_operation_log_uses_operation_dict(
     )
 
     class FakePluginService:
-        """
-        测试用插件管理服务。
-        """
+        """测试用插件管理服务。"""
 
         @classmethod
         async def get_plugin_operation_log_export_list_services(
@@ -550,7 +815,16 @@ async def test_export_system_plugin_operation_log_uses_operation_dict(
             query_db: object,
             query_object: PluginOperationLogExportQueryModel,
         ) -> list[PluginOperationLogDetailModel]:
-            """记录审计导出查询参数。"""
+            """
+            记录审计导出查询参数。
+
+            Args:
+                query_db (object): 当前请求使用的异步数据库会话。
+                query_object (PluginOperationLogExportQueryModel): Query object 参数。
+
+            Returns:
+                list[PluginOperationLogDetailModel]: 查询或读取的结果。
+            """
             recorded.update({'query_db': query_db, 'export_limit': query_object.export_limit})
             return [operation_log]
 
@@ -560,7 +834,16 @@ async def test_export_system_plugin_operation_log_uses_operation_dict(
             operation_log_list: list[PluginOperationLogDetailModel],
             operation_dict: dict[str, str],
         ) -> bytes:
-            """记录审计导出字典映射。"""
+            """
+            记录审计导出字典映射。
+
+            Args:
+                operation_log_list (list[PluginOperationLogDetailModel]): Operation log list 参数。
+                operation_dict (dict[str, str]): Operation dict 参数。
+
+            Returns:
+                bytes: 处理结果。
+            """
             recorded.update(
                 {
                     'operation_count': len(operation_log_list),
@@ -570,13 +853,19 @@ async def test_export_system_plugin_operation_log_uses_operation_dict(
             return b'plugin audit export'
 
     class FakePluginOperationService:
-        """
-        测试用插件操作服务。
-        """
+        """测试用插件操作服务。"""
 
         @classmethod
         async def get_plugin_operation_dict_services(cls, query_db: object) -> dict[str, str]:
-            """返回测试用操作类型字典。"""
+            """
+            返回测试用操作类型字典。
+
+            Args:
+                query_db (object): 当前请求使用的异步数据库会话。
+
+            Returns:
+                dict[str, str]: 查询或读取的结果。
+            """
             recorded['dict_query_db'] = query_db
             return {'config_set': '配置保存'}
 

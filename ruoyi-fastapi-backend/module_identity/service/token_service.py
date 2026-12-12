@@ -1,3 +1,26 @@
+"""
+身份认证与授权模块：token service。
+
+公开接口（按定义顺序）:
+    TokenResult: 记录 Token Endpoint 生成的各类令牌
+        token_type: 返回 OAuth Bearer 令牌类型
+        as_dict: 将令牌结果转换为 Token Endpoint 响应字典
+    RefreshTokenReuseDetected: Refresh Token 重放检测错误类型
+    TokenService: OAuth Token 模块服务层
+        authenticate_client: 解析凭据并验证 OAuth Client 身份
+        authorization_code: 消费授权码并签发用户令牌
+        refresh_token: 校验 Refresh Token 并完成令牌轮换
+        client_credentials: 按 Client Credentials Grant 签发机器令牌
+        issue_token: 根据 Grant Type 调度令牌签发流程
+        issue_token_request: 认证 Client 并处理 Token Endpoint 请求
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import hmac
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -47,9 +70,7 @@ from utils.time_util import TimezoneUtil
 
 @dataclass(frozen=True, slots=True)
 class TokenResult:
-    """
-    记录 Token Endpoint 生成的各类令牌
-    """
+    """记录 Token Endpoint 生成的各类令牌"""
 
     access_token: str
     expires_in: int
@@ -62,7 +83,8 @@ class TokenResult:
         """
         返回 OAuth Bearer 令牌类型
 
-        :return: 固定为 OAuth 2.0 Bearer token 类型的字符串
+        Returns:
+            str: 固定为 OAuth 2.0 Bearer token 类型的字符串
         """
 
         return 'Bearer'
@@ -71,7 +93,8 @@ class TokenResult:
         """
         将令牌结果转换为 Token Endpoint 响应字典
 
-        :return: 包含协议字段的字典
+        Returns:
+            dict[str, Any]: 包含协议字段的字典
         """
 
         result: dict[str, Any] = {
@@ -91,17 +114,18 @@ class TokenResult:
         """
         按字段名读取 Token Endpoint 响应值
 
-        :param key: 要读取的 Token Endpoint 响应字段名
-        :return: 对应字段的 Access Token、有效期或可选令牌值
+        Args:
+            key (str): 要读取的 Token Endpoint 响应字段名
+
+        Returns:
+            Any: 对应字段的 Access Token、有效期或可选令牌值
         """
 
         return self.as_dict()[key]
 
 
 class RefreshTokenReuseDetected(OAuthProtocolException):
-    """
-    Refresh Token 重放检测错误类型
-    """
+    """Refresh Token 重放检测错误类型"""
 
     must_commit = True
 
@@ -109,16 +133,15 @@ class RefreshTokenReuseDetected(OAuthProtocolException):
         """
         保存 OAuth 撤销错误代码和描述
 
-        :return: None
+        Returns:
+            None: None
         """
 
         super().__init__('invalid_grant', 'The authorization grant is invalid or expired', 400)
 
 
 class TokenService:
-    """
-    OAuth Token 模块服务层
-    """
+    """OAuth Token 模块服务层"""
 
     _USERINFO_AUDIENCE_SUFFIX = '/oauth2/userinfo'
     _MACHINE_SCOPE_TYPE = 'resource'
@@ -140,12 +163,17 @@ class TokenService:
         """
         解析凭据并验证 OAuth Client 身份
 
-        :param db: 异步数据库会话
-        :param authorization: RFC 7617 Basic Header；机密 Client 必须使用该方式
-        :param client_id: 公共 Client 的表单 Client ID
-        :param client_secret: 仅用于拒绝公共 Client 的 body Secret
-        :return: 已启用 Client 行和不可伪造的 Client Principal
-        :raises OAuthProtocolException: Client 凭据无效时抛出 invalid_client
+        Args:
+            db (AsyncSession): 异步数据库会话
+            authorization (str | None): RFC 7617 Basic Header；机密 Client 必须使用该方式
+            client_id (str | None): 公共 Client 的表单 Client ID
+            client_secret (str | None): 仅用于拒绝公共 Client 的 body Secret
+
+        Returns:
+            tuple[SysOAuthClient, OAuthClientPrincipal]: 已启用 Client 行和不可伪造的 Client Principal
+
+        Raises:
+            OAuthProtocolException: Client 凭据无效时抛出 invalid_client
         """
 
         if authorization is not None and client_secret is not None:
@@ -168,8 +196,11 @@ class TokenService:
             """
             保存认证过程中匹配的 Client Secret 哈希
 
-            :param secret_hash: 已匹配的持久化 Secret 哈希
-            :return: None
+            Args:
+                secret_hash (str): 已匹配的持久化 Secret 哈希
+
+            Returns:
+                None: None
             """
 
             nonlocal matched_secret_hash
@@ -211,13 +242,18 @@ class TokenService:
         """
         撤销重用授权码关联的 Grant 并记录高风险审计
 
-        :param db: 异步数据库会话
-        :param redis: Authorization Code Redis 客户端
-        :param code: 被重复提交的 Authorization Code 明文
-        :param client_id: 已认证 Client 公开标识
-        :param pepper: Authorization Code 摘要 Pepper
-        :return: None
-        :raises OAuthProtocolException: 撤销或审计无法安全持久化时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): Authorization Code Redis 客户端
+            code (str): 被重复提交的 Authorization Code 明文
+            client_id (str): 已认证 Client 公开标识
+            pepper (str | bytes): Authorization Code 摘要 Pepper
+
+        Returns:
+            None: None
+
+        Raises:
+            OAuthProtocolException: 撤销或审计无法安全持久化时抛出
         """
 
         try:
@@ -252,16 +288,21 @@ class TokenService:
         """
         消费授权码并签发用户令牌
 
-        :param db: 异步数据库会话，调用方负责提交或回滚事务
-        :param redis: Authorization Code 所在 Redis 客户端
-        :param request: Token Endpoint 请求或字段映射
-        :param client: 已完成 Client Authentication 的不可伪造主体
-        :param signing_key: 可注入的 RSA 私钥；省略时从 KeyService 读取
-        :param kid: 注入私钥对应的签名 Key ID
-        :param now: 可注入 项目当前时间
-        :param token_pepper: Refresh Token HMAC Pepper
-        :return: 标准 Token 结果
-        :raises OAuthProtocolException: 任一授权绑定或安全状态无效时抛出统一错误
+        Args:
+            db (AsyncSession): 异步数据库会话，调用方负责提交或回滚事务
+            redis (Redis): Authorization Code 所在 Redis 客户端
+            request (TokenRequest | Mapping[str, Any]): Token Endpoint 请求或字段映射
+            client (OAuthClientPrincipal): 已完成 Client Authentication 的不可伪造主体
+            signing_key (RSAPrivateKey | None): 可注入的 RSA 私钥；省略时从 KeyService 读取
+            kid (str | None): 注入私钥对应的签名 Key ID
+            now (datetime | None): 可注入 项目当前时间
+            token_pepper (str | bytes | None): Refresh Token HMAC Pepper
+
+        Returns:
+            TokenResult: 标准 Token 结果
+
+        Raises:
+            OAuthProtocolException: 任一授权绑定或安全状态无效时抛出统一错误
         """
 
         current = TimezoneUtil.to_optional_utc(now) or TimezoneUtil.utc_now()
@@ -401,16 +442,21 @@ class TokenService:
         """
         校验 Refresh Token 并完成令牌轮换
 
-        :param db: 异步数据库会话，调用方负责提交或回滚事务
-        :param request: Refresh Token 请求或字段映射
-        :param client: 已完成 Client Authentication 的不可伪造主体
-        :param signing_key: 可注入的 RSA 私钥
-        :param kid: 注入私钥对应的 Key ID
-        :param now: 可注入 项目当前时间
-        :param token_pepper: Refresh Token HMAC Pepper
-        :return: 新 Access Token 与轮换后的 Refresh Token
-        :raises OAuthProtocolException: Token 无效、过期、重放或绑定状态失效
-        :raises RefreshTokenReuseDetected: 检测到 Refresh Token 重放
+        Args:
+            db (AsyncSession): 异步数据库会话，调用方负责提交或回滚事务
+            request (TokenRequest | Mapping[str, Any]): Refresh Token 请求或字段映射
+            client (OAuthClientPrincipal): 已完成 Client Authentication 的不可伪造主体
+            signing_key (RSAPrivateKey | None): 可注入的 RSA 私钥
+            kid (str | None): 注入私钥对应的 Key ID
+            now (datetime | None): 可注入 项目当前时间
+            token_pepper (str | bytes | None): Refresh Token HMAC Pepper
+
+        Returns:
+            TokenResult: 新 Access Token 与轮换后的 Refresh Token
+
+        Raises:
+            OAuthProtocolException: Token 无效、过期、重放或绑定状态失效
+            RefreshTokenReuseDetected: 检测到 Refresh Token 重放
         """
 
         current = TimezoneUtil.to_optional_utc(now) or TimezoneUtil.utc_now()
@@ -546,14 +592,19 @@ class TokenService:
         """
         按 Client Credentials Grant 签发机器令牌
 
-        :param db: 异步数据库会话，调用方负责提交事务
-        :param request: Client Credentials 请求或字段映射
-        :param client: 已完成 Client Authentication 的不可伪造主体
-        :param signing_key: 可注入的 RSA 私钥
-        :param kid: 注入私钥对应的 Key ID
-        :param now: 可注入 项目当前时间
-        :return: 不包含 Refresh/ID Token 的机器 Token 结果
-        :raises OAuthProtocolException: Client、Scope 或 Resource 策略无效时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话，调用方负责提交事务
+            request (TokenRequest | Mapping[str, Any]): Client Credentials 请求或字段映射
+            client (OAuthClientPrincipal): 已完成 Client Authentication 的不可伪造主体
+            signing_key (RSAPrivateKey | None): 可注入的 RSA 私钥
+            kid (str | None): 注入私钥对应的 Key ID
+            now (datetime | None): 可注入 项目当前时间
+
+        Returns:
+            TokenResult: 不包含 Refresh/ID Token 的机器 Token 结果
+
+        Raises:
+            OAuthProtocolException: Client、Scope 或 Resource 策略无效时抛出
         """
 
         current = TimezoneUtil.to_optional_utc(now) or TimezoneUtil.utc_now()
@@ -613,13 +664,18 @@ class TokenService:
         """
         根据 Grant Type 调度令牌签发流程
 
-        :param db: 异步数据库会话
-        :param redis: 异步 Redis 客户端
-        :param request: 含 grant_type 等字段的 TokenRequest 或请求字段映射
-        :param client: 已认证的 OAuthClientPrincipal 主体
-        :param kwargs: 按 Grant Type 传给具体令牌签发方法的可选参数
-        :return: 包含 Access Token 及有效期的 Token Endpoint 响应对象
-        :raises AssertionError: 内部令牌状态不满足签发条件
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): 异步 Redis 客户端
+            request (TokenRequest | Mapping[str, Any]): 含 grant_type 等字段的 TokenRequest 或请求字段映射
+            client (OAuthClientPrincipal): 已认证的 OAuthClientPrincipal 主体
+            kwargs: 按 Grant Type 传给具体令牌签发方法的可选参数
+
+        Returns:
+            TokenResult: 包含 Access Token 及有效期的 Token Endpoint 响应对象
+
+        Raises:
+            AssertionError: 内部令牌状态不满足签发条件
         """
 
         if not isinstance(client, OAuthClientPrincipal):
@@ -646,14 +702,19 @@ class TokenService:
         """
         在事务边界内执行令牌签发
 
-        :param db: 异步数据库会话，由本方法提交或回滚
-        :param redis: Authorization Code 所在 Redis 客户端
-        :param request: 已解析的 Token Endpoint 字段
-        :param client: 已认证的 Client 主体
-        :param kwargs: 传给令牌签发流程的可选参数
-        :return: 标准 Token 领域结果
-        :raises RefreshTokenReuseDetected: Family 撤销已写入但需映射为 invalid_grant
-        :raises OAuthProtocolException: 业务失败且事务已回滚
+        Args:
+            db (AsyncSession): 异步数据库会话，由本方法提交或回滚
+            redis (Redis): Authorization Code 所在 Redis 客户端
+            request (TokenRequest | Mapping[str, Any]): 已解析的 Token Endpoint 字段
+            client (OAuthClientPrincipal): 已认证的 Client 主体
+            kwargs: 传给令牌签发流程的可选参数
+
+        Returns:
+            TokenResult: 标准 Token 领域结果
+
+        Raises:
+            RefreshTokenReuseDetected: Family 撤销已写入但需映射为 invalid_grant
+            OAuthProtocolException: 业务失败且事务已回滚
         """
 
         try:
@@ -691,14 +752,17 @@ class TokenService:
         """
         认证 Client 并处理 Token Endpoint 请求
 
-        :param db: 异步数据库会话，由本方法提交或回滚
-        :param redis: Authorization Code 所在 Redis 客户端
-        :param request: 已解析的 Token Endpoint 字段
-        :param authorization: RFC 7617 Basic Header
-        :param client_id: 表单 Client ID
-        :param client_secret: 表单 Client Secret
-        :param kwargs: 传给令牌签发流程的可选参数
-        :return: 标准 Token 领域结果
+        Args:
+            db (AsyncSession): 异步数据库会话，由本方法提交或回滚
+            redis (Redis): Authorization Code 所在 Redis 客户端
+            request (TokenRequest | Mapping[str, Any]): 已解析的 Token Endpoint 字段
+            authorization (str | None): RFC 7617 Basic Header
+            client_id (str | None): 表单 Client ID
+            client_secret (str | None): 表单 Client Secret
+            kwargs: 传给令牌签发流程的可选参数
+
+        Returns:
+            TokenResult: 标准 Token 领域结果
         """
 
         try:
@@ -734,20 +798,23 @@ class TokenService:
         """
         构造并签署 Access Token
 
-        :param db: 异步数据库会话
-        :param client: OAuth Client ORM（SysOAuthClient）
-        :param user: 系统用户 ORM（SysUser）
-        :param subject: 身份 Subject ORM（SysIdentitySubject）
-        :param session: SSO Session ORM（SysSsoSession）
-        :param scopes: 已授权且经 Client 绑定校验的 Scope code 列表
-        :param resources: 已校验的 Resource audience 列表
-        :param resource: 与 Resource audience 对应的 OAuth Resource ORM，或 None
-        :param grant_type: 产生该 Access Token 的 OAuth Grant Type 字符串
-        :param grant_id: 持久授权的 Grant ID，一次性在线授权为 None
-        :param signing_key: 用于签署 Access Token JWT 的 RSA 私钥，或 None
-        :param kid: 签名 JWT header 使用的 Key ID，或 None
-        :param now: 生成 JWT 的 项目当前时间
-        :return: 签名后的 JWT Access Token 文本及其有效秒数
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client (SysOAuthClient): OAuth Client ORM（SysOAuthClient）
+            user (SysUser): 系统用户 ORM（SysUser）
+            subject (SysIdentitySubject): 身份 Subject ORM（SysIdentitySubject）
+            session (SysSsoSession): SSO Session ORM（SysSsoSession）
+            scopes (list[str]): 已授权且经 Client 绑定校验的 Scope code 列表
+            resources (list[str]): 已校验的 Resource audience 列表
+            resource (SysOAuthResource | None): 与 Resource audience 对应的 OAuth Resource ORM，或 None
+            grant_type (str): 产生该 Access Token 的 OAuth Grant Type 字符串
+            grant_id (str | None): 持久授权的 Grant ID，一次性在线授权为 None
+            signing_key (RSAPrivateKey | None): 用于签署 Access Token JWT 的 RSA 私钥，或 None
+            kid (str | None): 签名 JWT header 使用的 Key ID，或 None
+            now (datetime): 生成 JWT 的 项目当前时间
+
+        Returns:
+            tuple[str, int]: 签名后的 JWT Access Token 文本及其有效秒数
         """
 
         ttl = cls._access_ttl(client, resource)
@@ -800,18 +867,21 @@ class TokenService:
         """
         构造包含用户声明的 ID Token
 
-        :param db: 异步数据库会话
-        :param client: OAuth Client ORM（SysOAuthClient）
-        :param user: 系统用户 ORM（SysUser）
-        :param subject: 身份 Subject ORM（SysIdentitySubject）
-        :param session: SSO Session ORM（SysSsoSession）
-        :param scopes: 已授权并用于筛选 ID Token 用户声明的 Scope code 列表
-        :param nonce: 授权请求绑定的 OIDC nonce 字符串
-        :param access_token: 同一 Token Endpoint 响应中的 JWT Access Token 文本
-        :param signing_key: 用于签署 ID Token JWT 的 RSA 私钥，或 None
-        :param kid: 签名 JWT header 使用的 Key ID，或 None
-        :param now: 生成 JWT 的 项目当前时间
-        :return: 签名后的 OIDC ID Token JWT 文本
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client (SysOAuthClient): OAuth Client ORM（SysOAuthClient）
+            user (SysUser): 系统用户 ORM（SysUser）
+            subject (SysIdentitySubject): 身份 Subject ORM（SysIdentitySubject）
+            session (SysSsoSession): SSO Session ORM（SysSsoSession）
+            scopes (list[str]): 已授权并用于筛选 ID Token 用户声明的 Scope code 列表
+            nonce (str): 授权请求绑定的 OIDC nonce 字符串
+            access_token (str): 同一 Token Endpoint 响应中的 JWT Access Token 文本
+            signing_key (RSAPrivateKey | None): 用于签署 ID Token JWT 的 RSA 私钥，或 None
+            kid (str | None): 签名 JWT header 使用的 Key ID，或 None
+            now (datetime): 生成 JWT 的 项目当前时间
+
+        Returns:
+            str: 签名后的 OIDC ID Token JWT 文本
         """
 
         ttl = cls._id_ttl(client)
@@ -851,13 +921,16 @@ class TokenService:
         """
         收集 ID Token 所需的用户声明
 
-        :param db: 异步数据库会话
-        :param client: OAuth Client ORM（SysOAuthClient）
-        :param user: 系统用户 ORM（SysUser）
-        :param subject: 身份 Subject ORM（SysIdentitySubject）
-        :param scopes: 用于解析声明策略的 Scope code 列表
-        :param resource: 目标 OAuth Resource ORM，或 None（ID Token 不绑定资源）
-        :return: 按 Scope 策略生成的 OIDC 用户声明字典
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client (SysOAuthClient): OAuth Client ORM（SysOAuthClient）
+            user (SysUser): 系统用户 ORM（SysUser）
+            subject (SysIdentitySubject): 身份 Subject ORM（SysIdentitySubject）
+            scopes (list[str]): 用于解析声明策略的 Scope code 列表
+            resource (SysOAuthResource | None): 目标 OAuth Resource ORM，或 None（ID Token 不绑定资源）
+
+        Returns:
+            dict[str, Any]: 按 Scope 策略生成的 OIDC 用户声明字典
         """
 
         policy, allowed = await ClaimService.resolve_scope_policy(
@@ -901,21 +974,24 @@ class TokenService:
         """
         创建并持久化 Refresh Token 记录
 
-        :param db: 异步数据库会话
-        :param client: OAuth Client ORM（SysOAuthClient）
-        :param grant: 用户对该 Client 的 OAuth Grant ORM（SysOAuthGrant）
-        :param user: 系统用户 ORM（SysUser）
-        :param subject: 身份 Subject ORM（SysIdentitySubject）
-        :param session: 绑定用户身份版本的 SSO Session ORM（SysSsoSession）
-        :param scopes: 写入 Refresh Token 记录的 Scope code 列表
-        :param resources: 写入 Refresh Token 记录的 Resource audience 列表
-        :param now: 签发 Refresh Token 记录的 项目当前时间
-        :param token_pepper: 用于 Refresh Token HMAC 摘要的配置值或覆盖值
-        :param token: 可复用的 opaque Refresh Token 文本，或 None 表示新生成
-        :param family_id: Refresh Token 轮换族标识，或 None 表示创建新族
-        :param parent_token_id: 被轮换的父 Refresh Token ID，或 None
-        :param absolute_expires_at: 轮换族已有的绝对过期时间，或 None
-        :return: 新建 opaque Refresh Token 文本
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client (SysOAuthClient): OAuth Client ORM（SysOAuthClient）
+            grant (SysOAuthGrant): 用户对该 Client 的 OAuth Grant ORM（SysOAuthGrant）
+            user (SysUser): 系统用户 ORM（SysUser）
+            subject (SysIdentitySubject): 身份 Subject ORM（SysIdentitySubject）
+            session (SysSsoSession): 绑定用户身份版本的 SSO Session ORM（SysSsoSession）
+            scopes (list[str]): 写入 Refresh Token 记录的 Scope code 列表
+            resources (list[str]): 写入 Refresh Token 记录的 Resource audience 列表
+            now (datetime): 签发 Refresh Token 记录的 项目当前时间
+            token_pepper (str | bytes | None): 用于 Refresh Token HMAC 摘要的配置值或覆盖值
+            token (str | None): 可复用的 opaque Refresh Token 文本，或 None 表示新生成
+            family_id (str | None): Refresh Token 轮换族标识，或 None 表示创建新族
+            parent_token_id (str | None): 被轮换的父 Refresh Token ID，或 None
+            absolute_expires_at (datetime | None): 轮换族已有的绝对过期时间，或 None
+
+        Returns:
+            str: 新建 opaque Refresh Token 文本
         """
 
         raw = token or generate_refresh_token()
@@ -959,12 +1035,17 @@ class TokenService:
         """
         校验 Client 请求的 Scope 和 Resource
 
-        :param db: 异步数据库会话
-        :param client: OAuth Client ORM（SysOAuthClient）
-        :param scopes: 请求或授权记录中的 Scope code 列表
-        :param resources: 请求或授权记录中的 Resource audience 列表
-        :param machine_only: 是否限制为 resource 类型的机器 Scope
-        :return: 去重后的 Scope code 列表、Resource audience 列表及匹配的 Resource ORM
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client (SysOAuthClient): OAuth Client ORM（SysOAuthClient）
+            scopes (list[str]): 请求或授权记录中的 Scope code 列表
+            resources (list[str]): 请求或授权记录中的 Resource audience 列表
+            machine_only (bool): 是否限制为 resource 类型的机器 Scope
+
+        Returns:
+            tuple[list[str], list[str], SysOAuthResource | None]: 去重后的 Scope code 列表、Resource audience
+                列表及匹配的 Resource
+                ORM
         """
 
         if len(resources) > cls._MAX_RESOURCE_COUNT or len(set(scopes)) != len(scopes):
@@ -1010,15 +1091,20 @@ class TokenService:
         """
         加载并验证用户授权 Grant
 
-        :param db: 异步数据库会话
-        :param grant_id: 授权记录的非空 grant_id 字符串
-        :param user_id: 系统用户主键
-        :param client_pk: OAuth Client ORM 主键
-        :param scopes: 需要包含在 Grant 授权范围内的 Scope code 列表
-        :param resources: 需要包含在 Grant 授权范围内的 Resource audience 列表
-        :param now: 检查 Grant 过期状态的 项目当前时间
-        :return: 匹配请求范围的有效授权 Grant
-        :raises OAuthProtocolException: 授权记录或用户访问策略无效
+        Args:
+            db (AsyncSession): 异步数据库会话
+            grant_id (object): 授权记录的非空 grant_id 字符串
+            user_id (int): 系统用户主键
+            client_pk (int): OAuth Client ORM 主键
+            scopes (list[str]): 需要包含在 Grant 授权范围内的 Scope code 列表
+            resources (list[str]): 需要包含在 Grant 授权范围内的 Resource audience 列表
+            now (datetime): 检查 Grant 过期状态的 项目当前时间
+
+        Returns:
+            SysOAuthGrant: 匹配请求范围的有效授权 Grant
+
+        Raises:
+            OAuthProtocolException: 授权记录或用户访问策略无效
         """
 
         if not isinstance(grant_id, str) or not grant_id:
@@ -1043,16 +1129,23 @@ class TokenService:
 
     @classmethod
     async def _require_user_identity(
-        cls, db: AsyncSession, user_id: int, subject_id: str, auth_version: int
+        cls,
+        db: AsyncSession,
+        user_id: int,
+        subject_id: str,
+        auth_version: int,
     ) -> tuple[SysUser, SysIdentitySubject]:
         """
         验证用户与 Subject 的身份版本
 
-        :param db: 异步数据库会话
-        :param user_id: 系统用户主键
-        :param subject_id: 身份 Subject 的稳定标识
-        :param auth_version: 必须与用户 Subject 和 SSO Session 一致的认证版本
-        :return: 通过状态、删除标记及认证版本校验的系统用户 ORM 与 Subject ORM
+        Args:
+            db (AsyncSession): 异步数据库会话
+            user_id (int): 系统用户主键
+            subject_id (str): 身份 Subject 的稳定标识
+            auth_version (int): 必须与用户 Subject 和 SSO Session 一致的认证版本
+
+        Returns:
+            tuple[SysUser, SysIdentitySubject]: 通过状态、删除标记及认证版本校验的系统用户 ORM 与 Subject ORM
         """
 
         user = await IdentityUserDao.get_user(db, user_id)
@@ -1096,14 +1189,17 @@ class TokenService:
         """
         加载并验证关联的 SSO Session
 
-        :param db: 异步数据库会话
-        :param sid: SSO Session 的 sid 字符串
-        :param user_id: 系统用户主键
-        :param subject_id: 必须与 Session 绑定一致的身份 Subject 标识
-        :param auth_version: 必须与 Session 绑定一致的认证版本
-        :param now: 检查 Session active 和过期状态的 项目当前时间
-        :param allow_offline: 是否允许自然过期但未撤销的SSO会话继续离线续期
-        :return: 与用户身份和 Token 绑定一致的 SSO Session
+        Args:
+            db (AsyncSession): 异步数据库会话
+            sid (str): SSO Session 的 sid 字符串
+            user_id (int): 系统用户主键
+            subject_id (str): 必须与 Session 绑定一致的身份 Subject 标识
+            auth_version (int): 必须与 Session 绑定一致的认证版本
+            now (datetime): 检查 Session active 和过期状态的 项目当前时间
+            allow_offline (bool): 是否允许自然过期但未撤销的SSO会话继续离线续期
+
+        Returns:
+            SysSsoSession: 与用户身份和 Token 绑定一致的 SSO Session
         """
 
         session = await SsoSessionDao.get_for_token(db, sid, now=now, allow_offline=allow_offline)
@@ -1118,13 +1214,20 @@ class TokenService:
         return session
 
     @classmethod
-    async def _resolve_client(cls, db: AsyncSession, client: OAuthClientPrincipal) -> SysOAuthClient:
+    async def _resolve_client(
+        cls,
+        db: AsyncSession,
+        client: OAuthClientPrincipal,
+    ) -> SysOAuthClient:
         """
         确认 OAuth Client 处于可用状态
 
-        :param db: 异步数据库会话
-        :param client: 已认证的 OAuthClientPrincipal 主体
-        :return: 通过 active 状态、Client 类型及认证方式校验的 OAuth Client ORM
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client (OAuthClientPrincipal): 已认证的 OAuthClientPrincipal 主体
+
+        Returns:
+            SysOAuthClient: 通过 active 状态、Client 类型及认证方式校验的 OAuth Client ORM
         """
 
         if not isinstance(client, OAuthClientPrincipal):
@@ -1150,11 +1253,14 @@ class TokenService:
         """
         加载或确认 JWT 签名密钥
 
-        :param db: 异步数据库会话
-        :param signing_key: 可注入的 RSA JWT 签名私钥，或 None
-        :param kid: 注入私钥对应的 JWT Key ID，或 None
-        :param now: 读取 active OIDC 签名密钥的 项目当前时间
-        :return: 用于 JWT 签名的 RSA 私钥及其 Key ID
+        Args:
+            db (AsyncSession): 异步数据库会话
+            signing_key (RSAPrivateKey | None): 可注入的 RSA JWT 签名私钥，或 None
+            kid (str | None): 注入私钥对应的 JWT Key ID，或 None
+            now (datetime): 读取 active OIDC 签名密钥的 项目当前时间
+
+        Returns:
+            tuple[RSAPrivateKey, str]: 用于 JWT 签名的 RSA 私钥及其 Key ID
         """
 
         if signing_key is not None:
@@ -1179,9 +1285,12 @@ class TokenService:
         """
         计算 Access Token 的有效秒数
 
-        :param client: OAuth Client ORM（SysOAuthClient）
-        :param resource: 目标 OAuth Resource ORM，或 None
-        :return: Access Token 有效秒数（取 Client、Resource 与 OIDC 上限的最小值）
+        Args:
+            client (SysOAuthClient): OAuth Client ORM（SysOAuthClient）
+            resource (SysOAuthResource | None): 目标 OAuth Resource ORM，或 None
+
+        Returns:
+            int: Access Token 有效秒数（取 Client、Resource 与 OIDC 上限的最小值）
         """
 
         values: list[int] = []
@@ -1203,9 +1312,14 @@ class TokenService:
         """
         计算 ID Token 的有效秒数
 
-        :param client: OAuth Client ORM（此方法仅按统一签名接收）
-        :return: OIDC ID Token 的有效秒数
-        :raises OAuthProtocolException: 请求不符合 OAuth 协议约束
+        Args:
+            client (SysOAuthClient): OAuth Client ORM（此方法仅按统一签名接收）
+
+        Returns:
+            int: OIDC ID Token 的有效秒数
+
+        Raises:
+            OAuthProtocolException: 请求不符合 OAuth 协议约束
         """
 
         value = OidcConfig.oidc_id_token_ttl_seconds
@@ -1218,9 +1332,14 @@ class TokenService:
         """
         计算 Refresh Token 空闲有效秒数
 
-        :param client: OAuth Client ORM（SysOAuthClient）
-        :return: Refresh Token 空闲有效秒数（不超过 OIDC 配置上限）
-        :raises OAuthProtocolException: 请求不符合 OAuth 协议约束
+        Args:
+            client (SysOAuthClient): OAuth Client ORM（SysOAuthClient）
+
+        Returns:
+            int: Refresh Token 空闲有效秒数（不超过 OIDC 配置上限）
+
+        Raises:
+            OAuthProtocolException: 请求不符合 OAuth 协议约束
         """
 
         value = client.refresh_token_idle_seconds
@@ -1238,9 +1357,14 @@ class TokenService:
         """
         计算 Refresh Token 绝对有效秒数
 
-        :param client: OAuth Client ORM（SysOAuthClient）
-        :return: Refresh Token 绝对有效秒数（不超过 OIDC 配置上限）
-        :raises OAuthProtocolException: 请求不符合 OAuth 协议约束
+        Args:
+            client (SysOAuthClient): OAuth Client ORM（SysOAuthClient）
+
+        Returns:
+            int: Refresh Token 绝对有效秒数（不超过 OIDC 配置上限）
+
+        Raises:
+            OAuthProtocolException: 请求不符合 OAuth 协议约束
         """
 
         value = client.refresh_token_absolute_seconds
@@ -1258,8 +1382,11 @@ class TokenService:
         """
         将 TokenRequest 或映射转换为请求字典
 
-        :param request: TokenRequest 实例或包含 Token Endpoint 字段的映射
-        :return: 用于 Grant Type 分派的已验证 Token Endpoint 字段字典
+        Args:
+            request (TokenRequest | Mapping[str, Any]): TokenRequest 实例或包含 Token Endpoint 字段的映射
+
+        Returns:
+            dict[str, Any]: 用于 Grant Type 分派的已验证 Token Endpoint 字段字典
         """
 
         if isinstance(request, TokenRequest):
@@ -1278,8 +1405,11 @@ class TokenService:
         """
         选择 Token HMAC Pepper 配置
 
-        :param override: 覆盖配置
-        :return: 用于令牌摘要计算的 Pepper 文本或字节串
+        Args:
+            override (str | bytes | None): 覆盖配置
+
+        Returns:
+            str | bytes: 用于令牌摘要计算的 Pepper 文本或字节串
         """
 
         value = OidcConfig.oidc_token_hash_pepper if override is None else override
@@ -1291,13 +1421,20 @@ class TokenService:
         return value
 
     @classmethod
-    def _requested_scopes(cls, value: Any, fallback: Sequence[str]) -> list[str]:
+    def _requested_scopes(
+        cls,
+        value: Any,
+        fallback: Sequence[str],
+    ) -> list[str]:
         """
         解析请求中的 Scope 列表
 
-        :param value: Token Endpoint 的 scope 字符串，或已解析的 Scope code 序列
-        :param fallback: 请求未提供 scope 时使用的已持久化 Scope code 序列
-        :return: 去重校验后的 Scope code 字符串列表
+        Args:
+            value (Any): Token Endpoint 的 scope 字符串，或已解析的 Scope code 序列
+            fallback (Sequence[str]): 请求未提供 scope 时使用的已持久化 Scope code 序列
+
+        Returns:
+            list[str]: 去重校验后的 Scope code 字符串列表
         """
 
         raw = fallback if value is None else value.split() if isinstance(value, str) else value
@@ -1308,13 +1445,20 @@ class TokenService:
         return list(raw)
 
     @classmethod
-    def _requested_resources(cls, value: Any, fallback: Sequence[str]) -> list[str]:
+    def _requested_resources(
+        cls,
+        value: Any,
+        fallback: Sequence[str],
+    ) -> list[str]:
         """
         解析请求中的 Resource 列表
 
-        :param value: Token Endpoint 的 resource audience 字符串或序列
-        :param fallback: 请求未提供 resource 时使用的已持久化 audience 序列
-        :return: 通过单 Resource 限制校验的 audience 字符串列表
+        Args:
+            value (Any): Token Endpoint 的 resource audience 字符串或序列
+            fallback (Sequence[str]): 请求未提供 resource 时使用的已持久化 audience 序列
+
+        Returns:
+            list[str]: 通过单 Resource 限制校验的 audience 字符串列表
         """
 
         raw = fallback if value is None else [value] if isinstance(value, str) else value
@@ -1329,8 +1473,11 @@ class TokenService:
         """
         将时间值转换为整数时间戳
 
-        :param value: 认证时间等需要编码进 JWT claim 的 datetime，或 None
-        :return: Unix 整数时间戳
+        Args:
+            value (datetime | None): 认证时间等需要编码进 JWT claim 的 datetime，或 None
+
+        Returns:
+            int: Unix 整数时间戳
         """
 
         current = TimezoneUtil.to_optional_utc(value)
@@ -1343,10 +1490,15 @@ class TokenService:
         """
         将底层异常映射为 OAuth 协议错误
 
-        :param error: Authorization Code 消费等底层流程抛出的异常
-        :param fallback: 非 OAuthProtocolException 时使用的 OAuth error code
-        :return: None
-        :raises OAuthProtocolException: 请求不符合 OAuth 协议约束
+        Args:
+            error (Exception): Authorization Code 消费等底层流程抛出的异常
+            fallback (str): 非 OAuthProtocolException 时使用的 OAuth error code
+
+        Returns:
+            None: None
+
+        Raises:
+            OAuthProtocolException: 请求不符合 OAuth 协议约束
         """
 
         if isinstance(error, OAuthProtocolException):
@@ -1358,8 +1510,11 @@ class TokenService:
         """
         抛出 invalid_request 协议错误
 
-        :return: None
-        :raises OAuthProtocolException: 请求不符合 OAuth 协议约束
+        Returns:
+            None: None
+
+        Raises:
+            OAuthProtocolException: 请求不符合 OAuth 协议约束
         """
 
         raise OAuthProtocolException('invalid_request', 'Invalid token request', 400)
@@ -1369,8 +1524,11 @@ class TokenService:
         """
         抛出 invalid_client 协议错误
 
-        :return: None
-        :raises OAuthProtocolException: 请求不符合 OAuth 协议约束
+        Returns:
+            None: None
+
+        Raises:
+            OAuthProtocolException: 请求不符合 OAuth 协议约束
         """
 
         raise OAuthProtocolException('invalid_client', 'Client authentication failed', 401)
@@ -1380,8 +1538,11 @@ class TokenService:
         """
         抛出 invalid_grant 协议错误
 
-        :return: None
-        :raises OAuthProtocolException: 请求不符合 OAuth 协议约束
+        Returns:
+            None: None
+
+        Raises:
+            OAuthProtocolException: 请求不符合 OAuth 协议约束
         """
 
         raise OAuthProtocolException('invalid_grant', 'The authorization grant is invalid or expired', 400)
@@ -1391,8 +1552,11 @@ class TokenService:
         """
         抛出 invalid_scope 协议错误
 
-        :return: None
-        :raises OAuthProtocolException: 请求不符合 OAuth 协议约束
+        Returns:
+            None: None
+
+        Raises:
+            OAuthProtocolException: 请求不符合 OAuth 协议约束
         """
 
         raise OAuthProtocolException('invalid_scope', 'Requested scope is not authorized', 400)
@@ -1402,8 +1566,11 @@ class TokenService:
         """
         抛出 server_error 协议错误
 
-        :return: None
-        :raises OAuthProtocolException: 请求不符合 OAuth 协议约束
+        Returns:
+            None: None
+
+        Raises:
+            OAuthProtocolException: 请求不符合 OAuth 协议约束
         """
 
         raise OAuthProtocolException('server_error', 'Token issuance is unavailable', 500)

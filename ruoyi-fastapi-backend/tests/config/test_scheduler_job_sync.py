@@ -1,3 +1,24 @@
+"""
+自动化测试：scheduler job sync。
+
+公开接口（按定义顺序）:
+    jobs: 每个用例使用独立的内存调度器和同步缓存。
+    test_null_update_time_job_is_compared_once_without_rebuild: 空更新时间不会导致重复比较配置或重建任务。
+    test_timezone_only_update_rebuilds_trigger_and_failure_remains_retryable: 存储故障保留旧触发器，重试后应用新时区。
+    test_non_leader_only_notifies_ids_and_tolerates_notification_failure: Verify non leader only notifies ids and
+        tolerates notification failure.
+    test_immediate_sync_notifies_new_leader_if_lease_is_lost_waiting_for_lock: Verify immediate sync notifies new leader
+        if lease is lost waiting for lock.
+    test_immediate_sync_stops_local_updates_if_lease_is_lost_during_read: Verify immediate sync stops local updates if
+        lease is lost during read.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import json
 from collections.abc import AsyncIterator
@@ -16,7 +37,12 @@ from tests.scheduler_helpers import Runtime, job_info
 
 @pytest_asyncio.fixture
 async def jobs() -> AsyncIterator[SchedulerJobs]:
-    """每个用例使用独立的内存调度器和同步缓存。"""
+    """
+    每个用例使用独立的内存调度器和同步缓存。
+
+    Yields:
+        AsyncIterator[SchedulerJobs]: 迭代产生的结果。
+    """
     scheduler = AsyncIOScheduler(timezone=timezone.utc)
     scheduler.start(paused=True)
     try:
@@ -28,7 +54,15 @@ async def jobs() -> AsyncIterator[SchedulerJobs]:
 
 @pytest.mark.asyncio
 async def test_null_update_time_job_is_compared_once_without_rebuild(jobs: SchedulerJobs) -> None:
-    """空更新时间不会导致重复比较配置或重建任务。"""
+    """
+    空更新时间不会导致重复比较配置或重建任务。
+
+    Args:
+        jobs (SchedulerJobs): Jobs 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     info = job_info(
         invokeTarget='module_task.file_task.scan_retention_reminders',
         jobKwargs={'remind_days': 7, 'batch_size': 500},
@@ -48,7 +82,15 @@ async def test_null_update_time_job_is_compared_once_without_rebuild(jobs: Sched
 
 @pytest.mark.asyncio
 async def test_timezone_only_update_rebuilds_trigger_and_failure_remains_retryable(jobs: SchedulerJobs) -> None:
-    """存储故障保留旧触发器，重试后应用新时区。"""
+    """
+    存储故障保留旧触发器，重试后应用新时区。
+
+    Args:
+        jobs (SchedulerJobs): Jobs 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     info = job_info(invokeTarget='module_task.scheduler_test.job', timeZone='Asia/Shanghai')
     job_id = str(info.job_id)
     jobs.register_job(info)
@@ -73,8 +115,23 @@ async def test_timezone_only_update_rebuilds_trigger_and_failure_remains_retryab
 @pytest.mark.parametrize('immediate', [False, True])
 @pytest.mark.parametrize('publish_fails', [False, True])
 async def test_non_leader_only_notifies_ids_and_tolerates_notification_failure(
-    runtime: Runtime, monkeypatch: pytest.MonkeyPatch, immediate: bool, publish_fails: bool
+    runtime: Runtime,
+    monkeypatch: pytest.MonkeyPatch,
+    immediate: bool,
+    publish_fails: bool,
 ) -> None:
+    """
+    Verify non leader only notifies ids and tolerates notification failure.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        immediate (bool): 是否立即执行。
+        publish_fails (bool): Publish fails 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(SchedulerManager, '_is_leader', False)
     publish = SchedulerManager._redis.publish
     publish.side_effect = RuntimeError('offline') if publish_fails else None
@@ -91,6 +148,16 @@ async def test_non_leader_only_notifies_ids_and_tolerates_notification_failure(
 async def test_immediate_sync_notifies_new_leader_if_lease_is_lost_waiting_for_lock(
     runtime: Runtime, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """
+    Verify immediate sync notifies new leader if lease is lost waiting for lock.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     lock = SchedulerManager._sync_lock
     await lock.acquire()
     sync = AsyncMock()
@@ -110,11 +177,30 @@ async def test_immediate_sync_notifies_new_leader_if_lease_is_lost_waiting_for_l
 async def test_immediate_sync_stops_local_updates_if_lease_is_lost_during_read(
     runtime: Runtime, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """
+    Verify immediate sync stops local updates if lease is lost during read.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     await runtime.save()
     await SchedulerManager._sync_jobs_from_database()
     original = runtime.scheduler.get_job('42')
 
     async def read_jobs(_session: object) -> list:
+        """
+        Read jobs.
+
+        Args:
+            _session (object): Session 参数。
+
+        Returns:
+            list: 处理结果。
+        """
         monkeypatch.setattr(SchedulerManager, '_is_leader', False)
         return []
 

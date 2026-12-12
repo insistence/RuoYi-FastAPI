@@ -1,4 +1,16 @@
-from cli.tui.actions.assembly import TuiActionRegistryBuilder
+"""
+命令行工具模块：bootstrap。
+
+本模块不定义公开类或函数。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from cli.tui.actions.assembly import TuiActionRegistryBuilder  # noqa: I001
 from cli.tui.actions.builders import TuiActionSpecFactory, TuiActionTemplateSupport
 from cli.tui.actions.execution import TuiActionExecutionService
 from cli.tui.actions.factories.cache import CacheActionTemplateFactory
@@ -7,6 +19,7 @@ from cli.tui.actions.factories.jobs import JobActionTemplateFactory
 from cli.tui.actions.factories.static import StaticActionTemplateFactory
 from cli.tui.actions.presentation import TuiActionPresentationService
 from cli.tui.capabilities import TUI_CAPABILITY_REGISTRY
+
 
 _ACTION_SPEC_FACTORY = TuiActionSpecFactory()
 TUI_ACTION_EXECUTION_SERVICE = TuiActionExecutionService()

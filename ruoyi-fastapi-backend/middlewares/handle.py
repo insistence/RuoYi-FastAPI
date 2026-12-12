@@ -1,3 +1,16 @@
+"""
+中间件模块：handle。
+
+公开接口（按定义顺序）:
+    handle_middleware: 全局中间件处理
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from fastapi import FastAPI
 
 from config.env import AppConfig, OidcConfig
@@ -14,6 +27,12 @@ from middlewares.transport_crypto_middleware import add_transport_crypto_middlew
 def handle_middleware(app: FastAPI) -> None:
     """
     全局中间件处理
+
+    Args:
+        app (FastAPI): App 参数。
+
+    Returns:
+        None: 无返回值。
     """
     # 加载上下文清理中间件
     add_context_cleanup_middleware(app)

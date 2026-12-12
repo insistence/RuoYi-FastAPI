@@ -1,4 +1,21 @@
-import inspect
+"""
+公共工具模块：api annotation util。
+
+公开接口（按定义顺序）:
+    ApiAnnotationUtil: 接口装饰器通用工具类
+        get_request: 从被装饰函数的入参中提取Request对象
+        get_redis_client: 从应用状态中获取Redis连接
+        resolve_request_redis: 从被装饰函数入参中同时解析Request与Redis连接
+        normalize_http_methods: 标准化HTTP请求方法配置
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import inspect  # noqa: I001
 from collections.abc import Awaitable, Callable, Sequence
 from typing import TypeVar
 
@@ -9,24 +26,31 @@ from typing_extensions import ParamSpec
 from common.enums import HttpMethod
 from utils.log_util import logger
 
+
 P = ParamSpec('P')
 R = TypeVar('R')
 
 
 class ApiAnnotationUtil:
-    """
-    接口装饰器通用工具类
-    """
+    """接口装饰器通用工具类"""
 
     @classmethod
-    def get_request(cls, func: Callable[P, Awaitable[R]], *args: P.args, **kwargs: P.kwargs) -> Request | None:
+    def get_request(
+        cls,
+        func: Callable[P, Awaitable[R]],
+        *args: P.args,
+        **kwargs: P.kwargs,
+    ) -> Request | None:
         """
         从被装饰函数的入参中提取Request对象
 
-        :param func: 被装饰的异步接口函数
-        :param args: 位置参数
-        :param kwargs: 关键字参数
-        :return: Request对象，未找到时返回None
+        Args:
+            func (Callable[P, Awaitable[R]]): 被装饰的异步接口函数
+            args: 位置参数
+            kwargs: 关键字参数
+
+        Returns:
+            Request | None: Request对象，未找到时返回None
         """
         signature = inspect.signature(func)
         bound_arguments = signature.bind_partial(*args, **kwargs)
@@ -37,13 +61,20 @@ class ApiAnnotationUtil:
         return None
 
     @classmethod
-    def get_redis_client(cls, request: Request, skip_message: str) -> aioredis.Redis | None:
+    def get_redis_client(
+        cls,
+        request: Request,
+        skip_message: str,
+    ) -> aioredis.Redis | None:
         """
         从应用状态中获取Redis连接
 
-        :param request: 当前请求对象
-        :param skip_message: 未初始化Redis连接时的日志信息
-        :return: Redis连接对象，未初始化时返回None
+        Args:
+            request (Request): 当前请求对象
+            skip_message (str): 未初始化Redis连接时的日志信息
+
+        Returns:
+            aioredis.Redis | None: Redis连接对象，未初始化时返回None
         """
         redis = getattr(request.app.state, 'redis', None)
         if redis is None:
@@ -62,11 +93,14 @@ class ApiAnnotationUtil:
         """
         从被装饰函数入参中同时解析Request与Redis连接
 
-        :param func: 被装饰的异步接口函数
-        :param skip_message: 未初始化Redis连接时的日志信息
-        :param args: 位置参数
-        :param kwargs: 关键字参数
-        :return: Request对象与Redis连接对象组成的元组
+        Args:
+            func (Callable[P, Awaitable[R]]): 被装饰的异步接口函数
+            skip_message (str): 未初始化Redis连接时的日志信息
+            args: 位置参数
+            kwargs: 关键字参数
+
+        Returns:
+            tuple[Request | None, aioredis.Redis | None]: Request对象与Redis连接对象组成的元组
         """
         request = cls.get_request(func, *args, **kwargs)
         if request is None:
@@ -83,9 +117,15 @@ class ApiAnnotationUtil:
         """
         标准化HTTP请求方法配置
 
-        :param methods: 显式配置的HTTP请求方法
-        :param default_methods: methods为空时使用的默认HTTP请求方法
-        :return: 去重且标准化后的HTTP请求方法元组
+        Args:
+            methods (Sequence[HttpMethod] | None): 显式配置的HTTP请求方法
+            default_methods (Sequence[HttpMethod] | None): methods为空时使用的默认HTTP请求方法
+
+        Returns:
+            tuple[str, ...]: 去重且标准化后的HTTP请求方法元组
+
+        Raises:
+            TypeError: methods参数仅支持HttpMethod枚举
         """
         target_methods = methods if methods is not None else default_methods
         if not target_methods:

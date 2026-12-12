@@ -1,4 +1,17 @@
-from collections.abc import Callable
+"""
+命令行工具模块：dependency。
+
+公开接口（按定义顺序）:
+    register_dependency_commands: 注册插件依赖、预检和计划命令。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from collections.abc import Callable  # noqa: I001
 from typing import Annotated, Any, Literal
 
 import typer
@@ -10,6 +23,7 @@ from cli.groups.plugin.options import (
     PluginDependencyLockCommandOptions,
 )
 
+
 PluginPrecheckOperation = Literal['install', 'enable', 'upgrade', 'uninstall', 'purge']
 PluginPlanOperation = Literal['install', 'enable', 'upgrade']
 
@@ -18,9 +32,12 @@ def register_dependency_commands(app: typer.Typer, get_controller: Callable[[], 
     """
     注册插件依赖、预检和计划命令。
 
-    :param app: Typer 命令组
-    :param get_controller: 插件命令控制器工厂
-    :return: None
+    Args:
+        app (typer.Typer): Typer 命令组
+        get_controller (Callable[[], Any]): 插件命令控制器工厂
+
+    Returns:
+        None: None
     """
 
     @app.command('check-deps', help='检查插件依赖')
@@ -32,10 +49,13 @@ def register_dependency_commands(app: typer.Typer, get_controller: Callable[[], 
         """
         检查插件依赖。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+
+        Returns:
+            None: None
         """
         get_controller().check_plugin_dependencies(plugin_id, env, output)
 
@@ -52,11 +72,16 @@ def register_dependency_commands(app: typer.Typer, get_controller: Callable[[], 
         """
         执行插件操作预检。
 
-        :param operation: 预检操作类型
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            operation (Annotated[PluginPrecheckOperation,
+                typer.Argument(help='预检操作类型：install、enable、upgrade、uninstall 或
+                purge')]): 预检操作类型
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+
+        Returns:
+            None: None
         """
         get_controller().precheck_plugin(operation, plugin_id, env, output)
 
@@ -70,11 +95,15 @@ def register_dependency_commands(app: typer.Typer, get_controller: Callable[[], 
         """
         生成插件批量操作拓扑计划。
 
-        :param operation: 计划操作类型
-        :param plugin_ids: 插件ID列表
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            operation (Annotated[PluginPlanOperation, typer.Argument(help='计划操作类型：install、enable 或
+                upgrade')]): 计划操作类型
+            plugin_ids (Annotated[list[str] | None, typer.Argument(help='插件ID列表，不传则计划全部插件')]): 插件ID列表
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+
+        Returns:
+            None: None
         """
         get_controller().plan_plugins(operation, plugin_ids or [], env, output)
 
@@ -106,19 +135,26 @@ def register_dependency_commands(app: typer.Typer, get_controller: Callable[[], 
         """
         安装插件依赖。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否仅预演
-        :param policy_mode: 临时覆盖策略模式
-        :param allow_unlisted: 是否允许未命中 allowlist 的依赖仅告警
-        :param lockfile: 锁文件路径
-        :param allowlist: 依赖允许列表路径
-        :param offline_dir: 离线制品目录
-        :param require_lockfile: 是否要求锁文件
-        :return: None
+        Args:
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+            allow_prod (AllowProdOption): 是否允许生产环境危险命令
+            yes (YesOption): 是否跳过确认
+            dry_run (DryRunOption): 是否仅预演
+            policy_mode (Annotated[Literal['disabled', 'plan_only', 'explicit', 'locked', 'offline'] | None,
+                typer.Option('--policy-mode', help='临时覆盖插件依赖安装策略模式')]): 临时覆盖策略模式
+            allow_unlisted (Annotated[bool, typer.Option('--allow-unlisted', help='允许未命中 allowlist
+                的依赖仅告警')]): 是否允许未命中
+                allowlist 的依赖仅告警
+            lockfile (Annotated[str, typer.Option('--lockfile', help='指定插件依赖锁文件路径')]): 锁文件路径
+            allowlist (Annotated[str, typer.Option('--allowlist', help='指定插件依赖允许列表路径')]): 依赖允许列表路径
+            offline_dir (Annotated[str, typer.Option('--offline-dir', help='指定插件离线依赖制品目录')]): 离线制品目录
+            require_lockfile (Annotated[bool | None, typer.Option('--require-lockfile/--no-require-lockfile',
+                help='临时切换锁文件要求')]): 是否要求锁文件
+
+        Returns:
+            None: None
         """
         get_controller().install_plugin_dependencies(
             plugin_id,
@@ -155,14 +191,20 @@ def register_dependency_commands(app: typer.Typer, get_controller: Callable[[], 
         """
         生成插件依赖锁文件模板。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param dry_run: 是否仅预演
-        :param output_path: 输出锁文件路径
-        :param offline_dir: 离线制品目录
-        :param overwrite: 是否覆盖已有锁文件
-        :return: None
+        Args:
+            plugin_id (Annotated[str, typer.Argument(help='插件ID')]): 插件ID
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+            dry_run (DryRunOption): 是否仅预演
+            output_path (Annotated[str, typer.Option('--output-path', help='输出锁文件路径，默认写入插件目录
+                plugin.lock.yaml')]):
+                输出锁文件路径
+            offline_dir (Annotated[str, typer.Option('--offline-dir', help='从本地离线制品目录反填版本和
+                hash/integrity')]): 离线制品目录
+            overwrite (Annotated[bool, typer.Option('--overwrite', help='覆盖已有锁文件')]): 是否覆盖已有锁文件
+
+        Returns:
+            None: None
         """
         get_controller().lock_plugin_dependencies(
             plugin_id,
@@ -190,12 +232,17 @@ def register_dependency_commands(app: typer.Typer, get_controller: Callable[[], 
         """
         生成插件依赖允许列表示例。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param dry_run: 是否仅预演
-        :param output_path: 输出允许列表路径
-        :param overwrite: 是否覆盖已有允许列表文件
-        :return: None
+        Args:
+            env (EnvOption): 当前命令运行环境
+            output (OutputOption): 输出格式
+            dry_run (DryRunOption): 是否仅预演
+            output_path (Annotated[str, typer.Option('--output-path', help='输出允许列表路径，默认写入
+                config/plugin_dependency_allowlist.yaml')]): 输出允许列表路径
+            overwrite (Annotated[bool, typer.Option('--overwrite', help='覆盖已有允许列表文件')]):
+                是否覆盖已有允许列表文件
+
+        Returns:
+            None: None
         """
         get_controller().generate_plugin_dependency_allowlist_example(
             env,

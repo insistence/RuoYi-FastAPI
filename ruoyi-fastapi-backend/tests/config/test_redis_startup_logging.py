@@ -1,3 +1,18 @@
+"""
+自动化测试：redis startup logging。
+
+公开接口（按定义顺序）:
+    test_redis_startup_error_is_logged_when_success_summary_is_disabled: 校验非Application
+        leader的Redis错误不会随成功摘要一起被关闭。
+    test_redis_success_summary_can_be_silenced_without_error: 校验非leader的成功连接检查不产生重复INFO。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -8,7 +23,12 @@ from config.get_redis import RedisUtil
 
 @pytest.mark.asyncio
 async def test_redis_startup_error_is_logged_when_success_summary_is_disabled() -> None:
-    """校验非Application leader的Redis错误不会随成功摘要一起被关闭。"""
+    """
+    校验非Application leader的Redis错误不会随成功摘要一起被关闭。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = AsyncMock()
     redis.ping.side_effect = RedisConnectionError('redis unavailable')
 
@@ -26,7 +46,12 @@ async def test_redis_startup_error_is_logged_when_success_summary_is_disabled() 
 
 @pytest.mark.asyncio
 async def test_redis_success_summary_can_be_silenced_without_error() -> None:
-    """校验非leader的成功连接检查不产生重复INFO。"""
+    """
+    校验非leader的成功连接检查不产生重复INFO。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = AsyncMock()
     redis.ping.return_value = True
 

@@ -1,3 +1,18 @@
+"""
+命令行工具模块：service。
+
+公开接口（按定义顺序）:
+    DevelopmentRuntimeService: 开发运行时服务。
+        run_lint: 执行仓库 lint/format 检查。
+        run_tests: 执行项目测试。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 from cli.exit_codes import DEPENDENCY_ERROR, RUNTIME_ERROR
@@ -14,10 +29,11 @@ class DevelopmentRuntimeService:
     该服务作为开发运行时 facade，对外统一暴露 lint/format 和 pytest
     执行入口。
 
-    :param runtime_environment: 运行时环境服务
-    :param tooling_support: 开发工具支持对象
-    :param command_support: 开发命令构建支持对象
-    :param process_gateway: 开发子进程执行网关
+    Attributes:
+        runtime_environment: 运行时环境服务
+        tooling_support: 开发工具支持对象
+        command_support: 开发命令构建支持对象
+        process_gateway: 开发子进程执行网关
     """
 
     def __init__(
@@ -31,11 +47,14 @@ class DevelopmentRuntimeService:
         """
         初始化开发运行时服务。
 
-        :param runtime_environment: 运行时环境服务
-        :param tooling_support: 开发工具支持对象
-        :param command_support: 开发命令构建支持对象
-        :param process_gateway: 开发子进程执行网关
-        :return: None
+        Args:
+            runtime_environment (RuntimeEnvironmentService | None): 运行时环境服务
+            tooling_support (DevelopmentToolingSupport | None): 开发工具支持对象
+            command_support (DevelopmentCommandSupport | None): 开发命令构建支持对象
+            process_gateway (DevelopmentProcessGateway | None): 开发子进程执行网关
+
+        Returns:
+            None: None
         """
         self.runtime_environment = runtime_environment or RUNTIME_ENVIRONMENT
         self.tooling_support = tooling_support or DevelopmentToolingSupport()
@@ -53,11 +72,14 @@ class DevelopmentRuntimeService:
         """
         执行仓库 lint/format 检查。
 
-        :param targets: 目标路径列表
-        :param check_only: 是否仅检查不写回
-        :param fix: 是否允许 `ruff check --fix`
-        :param unsafe_fixes: 是否允许不安全修复
-        :return: lint 执行结果
+        Args:
+            targets (list[str] | None): 目标路径列表
+            check_only (bool): 是否仅检查不写回
+            fix (bool): 是否允许 `ruff check --fix`
+            unsafe_fixes (bool): 是否允许不安全修复
+
+        Returns:
+            dict[str, Any]: lint 执行结果
         """
         normalized_targets = self.tooling_support.resolve_targets(targets)
         format_command = self.command_support.build_format_command(normalized_targets, check_only=check_only)
@@ -110,11 +132,14 @@ class DevelopmentRuntimeService:
         """
         执行项目测试。
 
-        :param targets: 目标测试路径列表
-        :param keyword: pytest `-k` 过滤表达式
-        :param maxfail: 最大失败数，0 表示不限制
-        :param quiet: 是否启用简洁输出
-        :return: 测试执行结果
+        Args:
+            targets (list[str] | None): 目标测试路径列表
+            keyword (str): pytest `-k` 过滤表达式
+            maxfail (int): 最大失败数，0 表示不限制
+            quiet (bool): 是否启用简洁输出
+
+        Returns:
+            dict[str, Any]: 测试执行结果
         """
         if not self.tooling_support.is_pytest_available():
             return {

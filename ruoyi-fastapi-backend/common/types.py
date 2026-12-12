@@ -1,3 +1,21 @@
+"""
+公共组件模块：types。
+
+公开接口（按定义顺序）:
+    validate_aware_datetime_input: 校验API输入的真实时刻
+    validate_business_time_input: 校验不含日期和时区的一天内时间
+    DbUtcDateTime: SQLAlchemy数据库列的UTC时刻类型。
+        load_dialect_impl: 获取当前数据库对应的毫秒精度时间类型
+        process_bind_param: 在写入边界统一UTC时区和毫秒精度
+        process_result_value: 将数据库读出的时间恢复为带时区UTC时刻
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import re
 from datetime import date, datetime, time, timezone
 from typing import Annotated, Any
@@ -16,8 +34,11 @@ def validate_aware_datetime_input(value: Any) -> datetime:
     """
     校验API输入的真实时刻
 
-    :param value: 待校验的输入值
-    :return: 携带UTC时区的毫秒精度时刻
+    Args:
+        value (Any): 待校验的输入值
+
+    Returns:
+        datetime: 携带UTC时区的毫秒精度时刻
     """
     return TimezoneUtil.parse_rfc3339(value)
 
@@ -36,8 +57,14 @@ def validate_business_time_input(value: Any) -> time:
 
     仅接受time对象或HH:mm:ss格式字符串，可含小数秒，不接受时间戳或持续时长。
 
-    :param value: 待校验的输入值
-    :return: 一天内的时间对象
+    Args:
+        value (Any): 待校验的输入值
+
+    Returns:
+        time: 一天内的时间对象
+
+    Raises:
+        ValueError: 一天内时间必须为 HH:mm:ss，可含小数秒，不能带时区
     """
     if isinstance(value, str) and re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?', value):
         value = time.fromisoformat(value)
@@ -65,8 +92,11 @@ class DbUtcDateTime(TypeDecorator[datetime]):
         """
         获取当前数据库对应的毫秒精度时间类型
 
-        :param dialect: SQLAlchemy数据库方言
-        :return: 数据库实际使用的时间类型
+        Args:
+            dialect (Dialect): SQLAlchemy数据库方言
+
+        Returns:
+            TypeEngine[Any]: 数据库实际使用的时间类型
         """
         if dialect.name == 'postgresql':
             return dialect.type_descriptor(TIMESTAMP(timezone=True, precision=3))
@@ -74,13 +104,23 @@ class DbUtcDateTime(TypeDecorator[datetime]):
             return dialect.type_descriptor(DATETIME(fsp=3))
         return dialect.type_descriptor(DateTime())
 
-    def process_bind_param(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+    def process_bind_param(
+        self,
+        value: datetime | None,
+        dialect: Dialect,
+    ) -> datetime | None:
         """
         在写入边界统一UTC时区和毫秒精度
 
-        :param value: 待写入时刻
-        :param dialect: SQLAlchemy数据库方言
-        :return: 符合驱动要求的UTC时刻，空值返回None
+        Args:
+            value (datetime | None): 待写入时刻
+            dialect (Dialect): SQLAlchemy数据库方言
+
+        Returns:
+            datetime | None: 符合驱动要求的UTC时刻，空值返回None
+
+        Raises:
+            ValueError: DbUtcDateTime只接受携带时区信息的datetime
         """
         if value is None:
             return None
@@ -91,13 +131,20 @@ class DbUtcDateTime(TypeDecorator[datetime]):
             return utc_value.replace(tzinfo=None)
         return utc_value
 
-    def process_result_value(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+    def process_result_value(
+        self,
+        value: datetime | None,
+        dialect: Dialect,
+    ) -> datetime | None:
         """
         将数据库读出的时间恢复为带时区UTC时刻
 
-        :param value: 驱动返回的时间值
-        :param dialect: SQLAlchemy数据库方言
-        :return: 携带UTC时区的毫秒精度时刻，空值返回None
+        Args:
+            value (datetime | None): 驱动返回的时间值
+            dialect (Dialect): SQLAlchemy数据库方言
+
+        Returns:
+            datetime | None: 携带UTC时区的毫秒精度时刻，空值返回None
         """
         if value is None:
             return None

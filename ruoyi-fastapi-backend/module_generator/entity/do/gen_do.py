@@ -1,3 +1,17 @@
+"""
+代码生成模块：gen do。
+
+公开接口（按定义顺序）:
+    GenTable: 代码生成业务表
+    GenTableColumn: 代码生成业务表字段
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import CHAR, BigInteger, Column, Integer, String
 from sqlalchemy.orm import foreign, relationship
 
@@ -8,9 +22,7 @@ from utils.common_util import SqlalchemyUtil
 
 
 class GenTable(AuditTimeMixin, Base):
-    """
-    代码生成业务表
-    """
+    """代码生成业务表"""
 
     __tablename__ = 'gen_table'
     __table_args__ = {'comment': '代码生成业务表'}
@@ -65,9 +77,7 @@ class GenTable(AuditTimeMixin, Base):
 
 
 class GenTableColumn(AuditTimeMixin, Base):
-    """
-    代码生成业务表字段
-    """
+    """代码生成业务表字段"""
 
     __tablename__ = 'gen_table_column'
     __table_args__ = {'comment': '代码生成业务表字段'}

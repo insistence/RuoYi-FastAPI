@@ -1,3 +1,18 @@
+"""
+插件模块：upgrade。
+
+公开接口（按定义顺序）:
+    PluginUpgradeLifecycleContext: 插件升级声明式生命周期上下文。
+    PluginUpgradeUseCase: 插件升级 use case。
+        upgrade_plugin: 升级插件并按需记录审计日志。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
@@ -26,9 +41,7 @@ from .runner import PluginLifecycleStep, PluginLifecycleStepFailed, PluginLifecy
 
 @dataclass(slots=True)
 class PluginUpgradeLifecycleContext:
-    """
-    插件升级声明式生命周期上下文。
-    """
+    """插件升级声明式生命周期上下文。"""
 
     plugin_id: str
     dry_run: bool
@@ -51,9 +64,7 @@ class PluginUpgradeLifecycleContext:
 
 
 class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
-    """
-    插件升级 use case。
-    """
+    """插件升级 use case。"""
 
     def __init__(
         self,
@@ -64,9 +75,13 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         初始化插件升级 use case。
 
-        :param dependencies: 插件运行时依赖容器
-        :param runtime_operations: 生命周期工作流所需的运行时协作能力
-        :param context: 插件运行时上下文服务
+        Args:
+            dependencies (PluginRuntimeDependencies): 插件运行时依赖容器
+            runtime_operations (PluginLifecycleRuntimeOperations): 生命周期工作流所需的运行时协作能力
+            context (PluginRuntimeContextService): 插件运行时上下文服务
+
+        Returns:
+            None: 无返回值。
         """
         self.dependencies = dependencies
         self.runtime_operations = runtime_operations
@@ -76,8 +91,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         读取数据库插件状态。
 
-        :param plugin_id: 插件ID
-        :return: 数据库插件状态和错误信息
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            tuple[PluginStateRecord | None, str | None]: 数据库插件状态和错误信息
         """
         return await self.context.load_database_plugin_state(plugin_id)
 
@@ -92,11 +110,14 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         升级插件并按需记录审计日志。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :param record_operation_log: 是否记录插件操作审计日志
-        :param operated_by: 操作者用户名，非预演时写入审计日志
-        :return: 插件升级结果负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+            record_operation_log (bool): 是否记录插件操作审计日志
+            operated_by (str | None): 操作者用户名，非预演时写入审计日志
+
+        Returns:
+            PluginLifecycleResponse: 插件升级结果负载
         """
         payload = await self._upgrade_plugin(plugin_id, dry_run=dry_run)
         payload_view = cast('dict[str, object]', payload)
@@ -114,13 +135,21 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
 
         return payload
 
-    async def _upgrade_plugin(self, plugin_id: str, *, dry_run: bool = False) -> PluginLifecycleResponse:
+    async def _upgrade_plugin(
+        self,
+        plugin_id: str,
+        *,
+        dry_run: bool = False,
+    ) -> PluginLifecycleResponse:
         """
         升级插件。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :return: 插件升级结果负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+
+        Returns:
+            PluginLifecycleResponse: 插件升级结果负载
         """
         context = PluginUpgradeLifecycleContext(plugin_id=plugin_id, dry_run=dry_run)
         try:
@@ -155,8 +184,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         构建 migration 失败恢复建议负载。
 
-        :param error: 原始异常
-        :return: 额外异常负载
+        Args:
+            error (Exception): 原始异常
+
+        Returns:
+            dict[str, object] | None: 额外异常负载
         """
         if not isinstance(error, PluginMigrationError):
             return None
@@ -167,7 +199,8 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         构建插件升级声明式生命周期步骤。
 
-        :return: 插件升级步骤列表
+        Returns:
+            list[PluginLifecycleStep[PluginUpgradeLifecycleContext]]: 插件升级步骤列表
         """
         return [
             PluginLifecycleStep('discover_plugin', self._upgrade_step_discover_plugin),
@@ -195,8 +228,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         发现插件并检查运行模式阻断。
 
-        :param context: 插件升级上下文
-        :return: 阻断 payload 或 None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse | None: 阻断 payload 或 None
         """
         context.backend_root = Path(self.dependencies.runtime_environment.get_backend_dir())
         context.discovered_plugins = self._discover_plugins(context.backend_root)
@@ -217,8 +253,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         构建升级预检和动作计划。
 
-        :param context: 插件升级上下文
-        :return: dry-run payload 或 None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse | None: dry-run payload 或 None
         """
         precheck = await self._build_upgrade_precheck(context)
         self._refresh_upgrade_actions(precheck, context)
@@ -245,8 +284,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         读取已安装插件状态。
 
-        :param context: 插件升级上下文
-        :return: None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.database_plugin = await self.dependencies.state_query_gateway.get_plugin_state(context.plugin_id)
         context.version_state = PluginPayloadBuilder.build_upgrade_version_state(
@@ -263,8 +305,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         打开升级生命周期主事务工作单元。
 
-        :param context: 插件升级上下文
-        :return: None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.session_context = self.dependencies.lifecycle_uow_gateway.open_lifecycle_unit_of_work()
         context.lifecycle_uow = await context.session_context.__aenter__()
@@ -279,8 +324,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         检查升级执行前阻断。
 
-        :param context: 插件升级上下文
-        :return: 阻断 payload 或 None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse | None: 阻断 payload 或 None
         """
         blocker_payload = PluginRuntimePayloadBuilder.build_upgrade_pre_execution_blocker(
             context.plugin_id,
@@ -314,8 +362,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         检查已安装菜单冲突。
 
-        :param context: 插件升级上下文
-        :return: 菜单冲突 payload 或 None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse | None: 菜单冲突 payload 或 None
         """
         installed_menu_conflicts = await context.lifecycle_uow.check_installed_menu_conflicts(
             context.discovered_plugin,
@@ -339,8 +390,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         更新插件基础状态。
 
-        :param context: 插件升级上下文
-        :return: None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         await context.lifecycle_uow.upsert_discovered_plugin(
             context.discovered_plugin,
@@ -357,8 +411,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         安装已启用插件菜单。
 
-        :param context: 插件升级上下文
-        :return: None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         plugin_enabled = getattr(context.database_plugin, 'enabled', '1') == '0'
         await context.lifecycle_uow.install_plugin_menu(
@@ -375,8 +432,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         安装新增默认配置。
 
-        :param context: 插件升级上下文
-        :return: None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.installed_configs = await context.lifecycle_uow.install_plugin_default_config(
             context.discovered_plugin,
@@ -391,8 +451,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         同步升级后插件定时任务。
 
-        :param context: 插件升级上下文
-        :return: None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         plugin_enabled = getattr(context.database_plugin, 'enabled', '1') == '0'
         await context.lifecycle_uow.install_plugin_jobs(
@@ -409,8 +472,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         执行升级 migration。
 
-        :param context: 插件升级上下文
-        :return: None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.migration_results = await self.dependencies.migration_execution_gateway.run_plugin_migrations(
             context.discovered_plugin,
@@ -425,8 +491,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         执行升级 seed。
 
-        :param context: 插件升级上下文
-        :return: None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.seed_results = await PluginSeedRunner(context.discovered_plugin).run(context.session)
 
@@ -439,8 +508,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         执行升级钩子。
 
-        :param context: 插件升级上下文
-        :return: None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.hook_result = await PluginHookRunner(context.discovered_plugin).run(
             'on_upgrade',
@@ -456,8 +528,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         标记插件已安装。
 
-        :param context: 插件升级上下文
-        :return: None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.plugin = await context.lifecycle_uow.mark_plugin_installed(
             context.discovered_plugin,
@@ -472,8 +547,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         提交升级事务。
 
-        :param context: 插件升级上下文
-        :return: None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         await context.lifecycle_uow.commit()
 
@@ -486,8 +564,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         关闭升级数据库会话。
 
-        :param context: 插件升级上下文
-        :return: None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         await self._close_upgrade_session(context)
 
@@ -500,8 +581,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         构建升级预检上下文。
 
-        :param context: 插件升级上下文
-        :return: 插件预检上下文
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginPrecheckContext: 插件预检上下文
         """
         return await self._build_precheck_context(
             cast('Path', context.backend_root),
@@ -517,9 +601,12 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         刷新升级预检和动作计划。
 
-        :param precheck: 插件预检上下文
-        :param context: 插件升级上下文
-        :return: None
+        Args:
+            precheck (PluginPrecheckContext): 插件预检上下文
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            None: None
         """
         context.precheck = precheck
         context.actions = PluginPayloadBuilder.build_upgrade_actions(
@@ -537,8 +624,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         构建升级预检操作 payload。
 
-        :param context: 插件升级上下文
-        :return: 升级操作 payload
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            dict[str, object]: 升级操作 payload
         """
         precheck = cast('PluginPrecheckContext', context.precheck)
         return {
@@ -563,8 +653,11 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         构建升级成功负载。
 
-        :param context: 插件升级上下文
-        :return: 升级成功负载
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            PluginLifecycleResponse: 升级成功负载
         """
         return PluginLifecyclePayloadBuilder.build_success_payload(
             context.plugin_id,
@@ -583,7 +676,10 @@ class PluginUpgradeUseCase(PluginLifecycleUseCaseSupport):
         """
         关闭升级数据库会话。
 
-        :param context: 插件升级上下文
-        :return: None
+        Args:
+            context (PluginUpgradeLifecycleContext): 插件升级上下文
+
+        Returns:
+            None: None
         """
         await self._close_lifecycle_session(context)

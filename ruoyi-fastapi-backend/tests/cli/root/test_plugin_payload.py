@@ -1,9 +1,36 @@
+"""
+自动化测试：plugin payload。
+
+公开接口（按定义顺序）:
+    test_plugin_cli_payload_normalizes_database_enabled_enum: 校验 CLI 不再泄漏数据库 enabled 的 0/1 枚举。
+    test_plugin_cli_payload_distinguishes_lifecycle_target_and_actions: 校验生命周期目标状态与动作执行状态不再共用
+        enabled。
+    test_plugin_cli_payload_removes_irrelevant_purge_enabled_state: 校验物理清理结果不再输出无意义的 enabled 字段。
+    test_plugin_cli_payload_normalizes_purge_and_batch_plan_items: 校验清理动作开关和批量计划插件状态使用各自语义字段。
+    test_plugin_cli_payload_names_manifest_job_default_state: 校验 manifest 任务启用配置明确标识为默认值。
+    test_plugin_cli_payload_normalizes_persisted_plugin_model_state:
+        校验安装结果中的数据库插件模型不会被误标为运行时启用态。
+    test_plugin_cli_presenter_uses_explicit_enabled_labels: 校验 CLI 文本使用 runtime/configured/target/will_run
+        明确区分启停语义。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from cli.groups.plugin.payload import PluginCommandPayloadAdapter
 from cli.groups.plugin.presenter import PluginCommandPresenter
 
 
 def test_plugin_cli_payload_normalizes_database_enabled_enum() -> None:
-    """校验 CLI 不再泄漏数据库 enabled 的 0/1 枚举。"""
+    """
+    校验 CLI 不再泄漏数据库 enabled 的 0/1 枚举。
+
+    Returns:
+        None: 无返回值。
+    """
     payload = {
         'ok': True,
         'plugin': {
@@ -28,7 +55,12 @@ def test_plugin_cli_payload_normalizes_database_enabled_enum() -> None:
 
 
 def test_plugin_cli_payload_distinguishes_lifecycle_target_and_actions() -> None:
-    """校验生命周期目标状态与动作执行状态不再共用 enabled。"""
+    """
+    校验生命周期目标状态与动作执行状态不再共用 enabled。
+
+    Returns:
+        None: 无返回值。
+    """
     payload = {
         'ok': False,
         'pluginId': 'demo',
@@ -53,7 +85,12 @@ def test_plugin_cli_payload_distinguishes_lifecycle_target_and_actions() -> None
 
 
 def test_plugin_cli_payload_removes_irrelevant_purge_enabled_state() -> None:
-    """校验物理清理结果不再输出无意义的 enabled 字段。"""
+    """
+    校验物理清理结果不再输出无意义的 enabled 字段。
+
+    Returns:
+        None: 无返回值。
+    """
     payload = {
         'ok': False,
         'pluginId': 'demo',
@@ -69,7 +106,12 @@ def test_plugin_cli_payload_removes_irrelevant_purge_enabled_state() -> None:
 
 
 def test_plugin_cli_payload_normalizes_purge_and_batch_plan_items() -> None:
-    """校验清理动作开关和批量计划插件状态使用各自语义字段。"""
+    """
+    校验清理动作开关和批量计划插件状态使用各自语义字段。
+
+    Returns:
+        None: 无返回值。
+    """
     purge_payload = {
         'plan': {
             'items': [
@@ -104,7 +146,12 @@ def test_plugin_cli_payload_normalizes_purge_and_batch_plan_items() -> None:
 
 
 def test_plugin_cli_payload_names_manifest_job_default_state() -> None:
-    """校验 manifest 任务启用配置明确标识为默认值。"""
+    """
+    校验 manifest 任务启用配置明确标识为默认值。
+
+    Returns:
+        None: 无返回值。
+    """
     payload = {
         'plugin': {
             'pluginId': 'demo',
@@ -129,7 +176,12 @@ def test_plugin_cli_payload_names_manifest_job_default_state() -> None:
 
 
 def test_plugin_cli_payload_normalizes_persisted_plugin_model_state() -> None:
-    """校验安装结果中的数据库插件模型不会被误标为运行时启用态。"""
+    """
+    校验安装结果中的数据库插件模型不会被误标为运行时启用态。
+
+    Returns:
+        None: 无返回值。
+    """
     payload = {
         'ok': True,
         'pluginId': 'demo',
@@ -150,7 +202,12 @@ def test_plugin_cli_payload_normalizes_persisted_plugin_model_state() -> None:
 
 
 def test_plugin_cli_presenter_uses_explicit_enabled_labels() -> None:
-    """校验 CLI 文本使用 runtime/configured/target/will_run 明确区分启停语义。"""
+    """
+    校验 CLI 文本使用 runtime/configured/target/will_run 明确区分启停语义。
+
+    Returns:
+        None: 无返回值。
+    """
     presenter = PluginCommandPresenter()
     list_text = presenter.build_list_text(
         {

@@ -1,4 +1,51 @@
-import asyncio
+"""
+自动化测试：sso session service。
+
+公开接口（按定义顺序）:
+    SessionFakeRedis: 覆盖 Session 服务所需字符串、Set 和 publish 语义的 FakeRedis。
+        set: Set.
+        get: Get.
+        delete: Delete.
+        sadd: Sadd.
+        srem: Srem.
+        smembers: Smembers.
+        expire: 设置 Set 的剩余 TTL。
+        ttl: 返回 Set 的 Redis 风格剩余 TTL。
+        publish: Publish.
+    test_create_validate_and_remember_absolute_ttl: 创建持久化完整 Session，普通和 remember 绝对 TTL 均受配置约束。
+    test_user_session_set_ttl_never_shortens: 先创建 remember Session 时，普通 Session 不得缩短用户 Set TTL。
+    test_stale_cookie_index_does_not_reject_valid_database_session: 错误 Redis Cookie 映射视为陈旧，DB
+        校验成功后覆盖为正确 sid。
+    test_coordinator_runs_all_callbacks_after_first_failure: 首个提交后回调失败不阻断后续回调，数据库提交仍视为成功。
+    test_wrong_secret_and_security_version_fail_closed: 错误 Secret、Subject auth_version 变化都会撤销并清缓存。
+    test_touch_never_crosses_absolute_and_rotation_invalidates_old: 滑动 touch 受 absolute 上界约束，Cookie
+        轮换立即淘汰旧 Secret。
+    test_expired_session_is_marked_expired: 超过 absolute 后拒绝 Cookie 并把数据库事实标记为 expired。
+    test_db_revocation_invalidates_cached_hit_and_after_commit_order: 跨服务 DB
+        撤销不会被缓存命中绕过，撤销清理可延迟到 after-commit。
+    test_revoke_db_failure_does_not_clear_cache: 数据库撤销失败时不能提前删除 Redis 状态。
+    test_revoke_rollback_keeps_cache_until_after_commit: 数据库回滚时不执行 after-commit 清理，避免缓存先于事实源失效。
+    test_commit_failure_does_not_run_registered_cleanup: 数据库 commit 失败时不执行缓存删除或撤销事件。
+    test_inactive_validation_only_cleans_cache_without_event: 已撤销 Session 的验证只清理陈旧缓存，不重复发布撤销事件。
+    test_create_requires_uuid_and_positive_integer_ttls: Subject 必须为 RFC4122 UUID，TTL 拒绝零值和 bool。
+    test_create_rotate_touch_cache_writes_wait_for_commit: 创建、轮换和 touch 在事务回滚时都不提前写入或删除缓存。
+    test_touch_cache_write_waits_for_commit: touch 的缓存刷新在事务回滚时不执行。
+    test_after_commit_uses_snapshot_and_publishes_when_cache_clear_fails: 提交后回调不读取 ORM
+        后续突变，缓存清理失败仍发布失效事件。
+    test_user_status_and_cookie_response_security: 停用用户 fail-closed，响应 Cookie 强制 __Host 安全属性。
+    test_cookie_parser_rejects_noncanonical_sid_and_invalid_cookie_policy: Cookie sid 必须是服务端生成的规范
+        UUID，清理也不得绕过安全策略。
+    test_session_entry_points_preserve_domain_errors_for_invalid_credentials:
+        直接调用工具后，格式错误和摘要配置错误仍按会话异常处理。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 import builtins
 import json
 from datetime import datetime, timedelta, timezone
@@ -19,6 +66,7 @@ from module_identity.service.infrastructure_service import AfterCommitCoordinato
 from module_identity.service.session_service import SsoSessionError, SsoSessionService
 from utils.oidc_util import OidcUtil
 
+
 _PEPPER = 's' * 32
 _NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
 _COOKIE_SECRET_TEXT_LENGTH = 43
@@ -36,12 +84,39 @@ class SessionFakeRedis:
         self.published: list[tuple[str, str]] = []
         self.lock = asyncio.Lock()
 
-    async def set(self, key: str, value: str, ex: int | None = None, **kwargs: object) -> bool:
+    async def set(
+        self,
+        key: str,
+        value: str,
+        ex: int | None = None,
+        **kwargs: object,
+    ) -> bool:
+        """
+        Set.
+
+        Args:
+            key (str): 目标键名。
+            value (str): 待处理的值。
+            ex (int | None): 过期时间，单位为秒。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            bool: 判断结果。
+        """
         async with self.lock:
             self.values[key] = (value, None if ex is None else asyncio.get_running_loop().time() + ex)
             return True
 
     async def get(self, key: str) -> str | None:
+        """
+        Get.
+
+        Args:
+            key (str): 目标键名。
+
+        Returns:
+            str | None: 处理结果。
+        """
         async with self.lock:
             value = self.values.get(key)
             if value is not None and value[1] is not None and value[1] <= asyncio.get_running_loop().time():
@@ -50,17 +125,54 @@ class SessionFakeRedis:
             return value[0] if value else None
 
     async def delete(self, *keys: str) -> int:
+        """
+        Delete.
+
+        Args:
+            *keys (str): Keys 参数。
+
+        Returns:
+            int: 处理结果。
+        """
         async with self.lock:
             return sum(self.values.pop(key, None) is not None for key in keys)
 
-    async def sadd(self, key: str, *members: str) -> int:
+    async def sadd(
+        self,
+        key: str,
+        *members: str,
+    ) -> int:
+        """
+        Sadd.
+
+        Args:
+            key (str): 目标键名。
+            *members (str): Members 参数。
+
+        Returns:
+            int: 处理结果。
+        """
         self._expire_set_if_needed(key)
         current = self.sets.setdefault(key, set())
         before = len(current)
         current.update(members)
         return len(current) - before
 
-    async def srem(self, key: str, *members: str) -> int:
+    async def srem(
+        self,
+        key: str,
+        *members: str,
+    ) -> int:
+        """
+        Srem.
+
+        Args:
+            key (str): 目标键名。
+            *members (str): Members 参数。
+
+        Returns:
+            int: 处理结果。
+        """
         self._expire_set_if_needed(key)
         current = self.sets.setdefault(key, set())
         removed = sum(member in current for member in members)
@@ -68,11 +180,33 @@ class SessionFakeRedis:
         return removed
 
     async def smembers(self, key: str) -> builtins.set[str]:
+        """
+        Smembers.
+
+        Args:
+            key (str): 目标键名。
+
+        Returns:
+            builtins.set[str]: 处理结果。
+        """
         self._expire_set_if_needed(key)
         return builtins.set(self.sets.get(key, builtins.set()))
 
-    async def expire(self, key: str, seconds: int) -> bool:
-        """设置 Set 的剩余 TTL。"""
+    async def expire(
+        self,
+        key: str,
+        seconds: int,
+    ) -> bool:
+        """
+        设置 Set 的剩余 TTL。
+
+        Args:
+            key (str): 目标键名。
+            seconds (int): Seconds 参数。
+
+        Returns:
+            bool: 判断结果。
+        """
         if key not in self.sets:
             return False
         self.set_expiries[key] = asyncio.get_running_loop().time() + seconds
@@ -80,7 +214,15 @@ class SessionFakeRedis:
         return True
 
     async def ttl(self, key: str) -> int:
-        """返回 Set 的 Redis 风格剩余 TTL。"""
+        """
+        返回 Set 的 Redis 风格剩余 TTL。
+
+        Args:
+            key (str): 目标键名。
+
+        Returns:
+            int: 处理结果。
+        """
         self._expire_set_if_needed(key)
         expiry = self.set_expiries.get(key)
         if key not in self.sets:
@@ -95,14 +237,36 @@ class SessionFakeRedis:
             self.sets.pop(key, None)
             self.set_expiries.pop(key, None)
 
-    async def publish(self, channel: str, message: str) -> int:
+    async def publish(
+        self,
+        channel: str,
+        message: str,
+    ) -> int:
+        """
+        Publish.
+
+        Args:
+            channel (str): Channel 参数。
+            message (str): Message 参数。
+
+        Returns:
+            int: 处理结果。
+        """
         self.published.append((channel, message))
         return 1
 
 
 @pytest.fixture(autouse=True)
 def _configure_oidc(monkeypatch: pytest.MonkeyPatch) -> None:
-    """将全局 OIDC 配置固定为 Session 测试所需的基线。"""
+    """
+    将全局 OIDC 配置固定为 Session 测试所需的基线。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     values = {
         'oidc_enabled': True,
@@ -119,27 +283,61 @@ def _configure_oidc(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _config() -> OidcConfig:
-    """返回当前测试使用的全局 OIDC 配置。"""
+    """
+    返回当前测试使用的全局 OIDC 配置。
+
+    Returns:
+        OidcConfig: 处理结果。
+    """
 
     return OidcConfig
 
 
 def _config_with_long_remember() -> OidcConfig:
-    """创建超过协议上限的 remember-me 配置。"""
+    """
+    创建超过协议上限的 remember-me 配置。
+
+    Returns:
+        OidcConfig: 处理结果。
+    """
     config = _config()
     config.oidc_sso_remember_absolute_seconds = 8 * 24 * 60 * 60
     return config
 
 
 async def _seed_identity(db: AsyncSession, *, auth_version: int = 2) -> None:
-    """写入真实用户和 Subject 事实。"""
+    """
+    写入真实用户和 Subject 事实。
+
+    Args:
+        db (AsyncSession): 数据库会话。
+        auth_version (int): Auth version 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     db.add(SysUser(user_id=1, user_name='session-user', nick_name='Session User', status='0', del_flag='0'))
     db.add(SysIdentitySubject(user_id=1, subject_id=_SUBJECT_ID, auth_version=auth_version, create_by='test'))
     await db.flush()
 
 
-async def _create(db: AsyncSession, redis: SessionFakeRedis, *, remember: bool = False) -> tuple[str, SysSsoSession]:
-    """创建测试 Session。"""
+async def _create(
+    db: AsyncSession,
+    redis: SessionFakeRedis,
+    *,
+    remember: bool = False,
+) -> tuple[str, SysSsoSession]:
+    """
+    创建测试 Session。
+
+    Args:
+        db (AsyncSession): 数据库会话。
+        redis (SessionFakeRedis): Redis 客户端。
+        remember (bool): Remember 参数。
+
+    Returns:
+        tuple[str, SysSsoSession]: 处理结果。
+    """
     queue = AfterCommitCoordinator()
     result = await SsoSessionService.create(
         db,
@@ -162,7 +360,15 @@ async def _create(db: AsyncSession, redis: SessionFakeRedis, *, remember: bool =
 
 @pytest.mark.asyncio
 async def test_create_validate_and_remember_absolute_ttl(data_session: AsyncSession) -> None:
-    """创建持久化完整 Session，普通和 remember 绝对 TTL 均受配置约束。"""
+    """
+    创建持久化完整 Session，普通和 remember 绝对 TTL 均受配置约束。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_identity(data_session)
     redis = SessionFakeRedis()
     cookie, row = await _create(data_session, redis)
@@ -207,7 +413,15 @@ async def test_create_validate_and_remember_absolute_ttl(data_session: AsyncSess
 
 @pytest.mark.asyncio
 async def test_user_session_set_ttl_never_shortens(data_session: AsyncSession) -> None:
-    """先创建 remember Session 时，普通 Session 不得缩短用户 Set TTL。"""
+    """
+    先创建 remember Session 时，普通 Session 不得缩短用户 Set TTL。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_identity(data_session)
     redis = SessionFakeRedis()
     await _create(data_session, redis, remember=True)
@@ -217,7 +431,15 @@ async def test_user_session_set_ttl_never_shortens(data_session: AsyncSession) -
 
 @pytest.mark.asyncio
 async def test_stale_cookie_index_does_not_reject_valid_database_session(data_session: AsyncSession) -> None:
-    """错误 Redis Cookie 映射视为陈旧，DB 校验成功后覆盖为正确 sid。"""
+    """
+    错误 Redis Cookie 映射视为陈旧，DB 校验成功后覆盖为正确 sid。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_identity(data_session)
     redis = SessionFakeRedis()
     cookie, row = await _create(data_session, redis)
@@ -235,15 +457,38 @@ async def test_stale_cookie_index_does_not_reject_valid_database_session(data_se
 
 @pytest.mark.asyncio
 async def test_coordinator_runs_all_callbacks_after_first_failure(data_session: AsyncSession) -> None:
-    """首个提交后回调失败不阻断后续回调，数据库提交仍视为成功。"""
+    """
+    首个提交后回调失败不阻断后续回调，数据库提交仍视为成功。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     coordinator = AfterCommitCoordinator()
     called: list[str] = []
 
     async def fail() -> None:
+        """
+        Fail.
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            RuntimeError: 副作用失败
+        """
         called.append('first')
         raise RuntimeError('副作用失败')
 
     async def succeed() -> None:
+        """
+        Succeed.
+
+        Returns:
+            None: 无返回值。
+        """
         called.append('second')
 
     await coordinator.register(fail)
@@ -255,7 +500,15 @@ async def test_coordinator_runs_all_callbacks_after_first_failure(data_session: 
 
 @pytest.mark.asyncio
 async def test_wrong_secret_and_security_version_fail_closed(data_session: AsyncSession) -> None:
-    """错误 Secret、Subject auth_version 变化都会撤销并清缓存。"""
+    """
+    错误 Secret、Subject auth_version 变化都会撤销并清缓存。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_identity(data_session)
     redis = SessionFakeRedis()
     cookie, row = await _create(data_session, redis)
@@ -281,7 +534,15 @@ async def test_wrong_secret_and_security_version_fail_closed(data_session: Async
 
 @pytest.mark.asyncio
 async def test_touch_never_crosses_absolute_and_rotation_invalidates_old(data_session: AsyncSession) -> None:
-    """滑动 touch 受 absolute 上界约束，Cookie 轮换立即淘汰旧 Secret。"""
+    """
+    滑动 touch 受 absolute 上界约束，Cookie 轮换立即淘汰旧 Secret。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_identity(data_session)
     redis = SessionFakeRedis()
     cookie, row = await _create(data_session, redis)
@@ -316,7 +577,15 @@ async def test_touch_never_crosses_absolute_and_rotation_invalidates_old(data_se
 
 @pytest.mark.asyncio
 async def test_expired_session_is_marked_expired(data_session: AsyncSession) -> None:
-    """超过 absolute 后拒绝 Cookie 并把数据库事实标记为 expired。"""
+    """
+    超过 absolute 后拒绝 Cookie 并把数据库事实标记为 expired。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_identity(data_session)
     redis = SessionFakeRedis()
     cookie, row = await _create(data_session, redis)
@@ -336,7 +605,15 @@ async def test_expired_session_is_marked_expired(data_session: AsyncSession) -> 
 
 @pytest.mark.asyncio
 async def test_db_revocation_invalidates_cached_hit_and_after_commit_order(data_session: AsyncSession) -> None:
-    """跨服务 DB 撤销不会被缓存命中绕过，撤销清理可延迟到 after-commit。"""
+    """
+    跨服务 DB 撤销不会被缓存命中绕过，撤销清理可延迟到 after-commit。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_identity(data_session)
     redis = SessionFakeRedis()
     cookie, row = await _create(data_session, redis)
@@ -364,12 +641,34 @@ async def test_db_revocation_invalidates_cached_hit_and_after_commit_order(data_
 async def test_revoke_db_failure_does_not_clear_cache(
     data_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """数据库撤销失败时不能提前删除 Redis 状态。"""
+    """
+    数据库撤销失败时不能提前删除 Redis 状态。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_identity(data_session)
     redis = SessionFakeRedis()
     _, row = await _create(data_session, redis)
 
     async def fail(*args: object, **kwargs: object) -> bool:
+        """
+        Fail.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            bool: 判断结果。
+
+        Raises:
+            RuntimeError: database unavailable
+        """
         raise RuntimeError('database unavailable')
 
     monkeypatch.setattr(SsoSessionDao, 'revoke', fail)
@@ -381,7 +680,15 @@ async def test_revoke_db_failure_does_not_clear_cache(
 
 @pytest.mark.asyncio
 async def test_revoke_rollback_keeps_cache_until_after_commit(data_session: AsyncSession) -> None:
-    """数据库回滚时不执行 after-commit 清理，避免缓存先于事实源失效。"""
+    """
+    数据库回滚时不执行 after-commit 清理，避免缓存先于事实源失效。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_identity(data_session)
     redis = SessionFakeRedis()
     _, row = await _create(data_session, redis)
@@ -401,7 +708,16 @@ async def test_revoke_rollback_keeps_cache_until_after_commit(data_session: Asyn
 async def test_commit_failure_does_not_run_registered_cleanup(
     data_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """数据库 commit 失败时不执行缓存删除或撤销事件。"""
+    """
+    数据库 commit 失败时不执行缓存删除或撤销事件。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_identity(data_session)
     redis = SessionFakeRedis()
     _, row = await _create(data_session, redis)
@@ -409,6 +725,15 @@ async def test_commit_failure_does_not_run_registered_cleanup(
     assert await SsoSessionService.revoke(data_session, redis, row.sid, now=_NOW, coordinator=queue)
 
     async def fail_commit() -> None:
+        """
+        Fail commit.
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            RuntimeError: commit failed
+        """
         raise RuntimeError('commit failed')
 
     monkeypatch.setattr(data_session, 'commit', fail_commit)
@@ -420,7 +745,15 @@ async def test_commit_failure_does_not_run_registered_cleanup(
 
 @pytest.mark.asyncio
 async def test_inactive_validation_only_cleans_cache_without_event(data_session: AsyncSession) -> None:
-    """已撤销 Session 的验证只清理陈旧缓存，不重复发布撤销事件。"""
+    """
+    已撤销 Session 的验证只清理陈旧缓存，不重复发布撤销事件。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_identity(data_session)
     redis = SessionFakeRedis()
     cookie, row = await _create(data_session, redis)
@@ -435,7 +768,15 @@ async def test_inactive_validation_only_cleans_cache_without_event(data_session:
 
 @pytest.mark.asyncio
 async def test_create_requires_uuid_and_positive_integer_ttls(data_session: AsyncSession) -> None:
-    """Subject 必须为 RFC4122 UUID，TTL 拒绝零值和 bool。"""
+    """
+    Subject 必须为 RFC4122 UUID，TTL 拒绝零值和 bool。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_identity(data_session)
     redis = SessionFakeRedis()
     queue = AfterCommitCoordinator()
@@ -472,7 +813,15 @@ async def test_create_requires_uuid_and_positive_integer_ttls(data_session: Asyn
 
 @pytest.mark.asyncio
 async def test_create_rotate_touch_cache_writes_wait_for_commit(data_session: AsyncSession) -> None:
-    """创建、轮换和 touch 在事务回滚时都不提前写入或删除缓存。"""
+    """
+    创建、轮换和 touch 在事务回滚时都不提前写入或删除缓存。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_identity(data_session)
     redis = SessionFakeRedis()
     queue = AfterCommitCoordinator()
@@ -503,7 +852,15 @@ async def test_create_rotate_touch_cache_writes_wait_for_commit(data_session: As
 
 @pytest.mark.asyncio
 async def test_touch_cache_write_waits_for_commit(data_session: AsyncSession) -> None:
-    """touch 的缓存刷新在事务回滚时不执行。"""
+    """
+    touch 的缓存刷新在事务回滚时不执行。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_identity(data_session)
     redis = SessionFakeRedis()
     cookie, _ = await _create(data_session, redis)
@@ -517,7 +874,16 @@ async def test_touch_cache_write_waits_for_commit(data_session: AsyncSession) ->
 async def test_after_commit_uses_snapshot_and_publishes_when_cache_clear_fails(
     data_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """提交后回调不读取 ORM 后续突变，缓存清理失败仍发布失效事件。"""
+    """
+    提交后回调不读取 ORM 后续突变，缓存清理失败仍发布失效事件。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_identity(data_session)
     redis = SessionFakeRedis()
     coordinator = AfterCommitCoordinator()
@@ -542,6 +908,19 @@ async def test_after_commit_uses_snapshot_and_publishes_when_cache_clear_fails(
     snapshot = SsoSessionService._snapshot(row)
 
     async def fail_clear(*args: object, **kwargs: object) -> None:
+        """
+        Fail clear.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            RuntimeError: redis clear failed
+        """
         raise RuntimeError('redis clear failed')
 
     monkeypatch.setattr(SsoSessionService, '_clear_cache', fail_clear)
@@ -551,7 +930,15 @@ async def test_after_commit_uses_snapshot_and_publishes_when_cache_clear_fails(
 
 @pytest.mark.asyncio
 async def test_user_status_and_cookie_response_security(data_session: AsyncSession) -> None:
-    """停用用户 fail-closed，响应 Cookie 强制 __Host 安全属性。"""
+    """
+    停用用户 fail-closed，响应 Cookie 强制 __Host 安全属性。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_identity(data_session)
     redis = SessionFakeRedis()
     cookie, _ = await _create(data_session, redis)
@@ -575,7 +962,12 @@ async def test_user_status_and_cookie_response_security(data_session: AsyncSessi
 
 
 def test_cookie_parser_rejects_noncanonical_sid_and_invalid_cookie_policy() -> None:
-    """Cookie sid 必须是服务端生成的规范 UUID，清理也不得绕过安全策略。"""
+    """
+    Cookie sid 必须是服务端生成的规范 UUID，清理也不得绕过安全策略。
+
+    Returns:
+        None: 无返回值。
+    """
     secret = 'a' * _COOKIE_SECRET_TEXT_LENGTH
     sid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
     with pytest.raises(ValueError):
@@ -606,7 +998,20 @@ async def test_session_entry_points_preserve_domain_errors_for_invalid_credentia
     pepper: str,
     message: str,
 ) -> None:
-    """直接调用工具后，格式错误和摘要配置错误仍按会话异常处理。"""
+    """
+    直接调用工具后，格式错误和摘要配置错误仍按会话异常处理。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        operation (str): Operation 参数。
+        cookie (str): Cookie 参数。
+        pepper (str): Pepper 参数。
+        message (str): Message 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(OidcConfig, 'oidc_token_hash_pepper', pepper)
     with pytest.raises(SsoSessionError, match=message):
         if operation == 'validate_logout_cookie':

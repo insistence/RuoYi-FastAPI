@@ -1,3 +1,18 @@
+"""
+命令行工具模块：presenter。
+
+公开接口（按定义顺序）:
+    DevCommandPresenter: 开发命令文本渲染器。
+        build_dev_lint_text: 将 lint 执行结果渲染为文本摘要。
+        build_dev_test_text: 将测试执行结果渲染为文本摘要。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 class DevCommandPresenter:
     """
     开发命令文本渲染器。
@@ -10,8 +25,11 @@ class DevCommandPresenter:
         """
         将 lint 执行结果渲染为文本摘要。
 
-        :param payload: lint 执行结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): lint 执行结果字典
+
+        Returns:
+            str: 文本摘要
         """
         targets = payload.get('targets')
         lines = [
@@ -34,8 +52,11 @@ class DevCommandPresenter:
         """
         将测试执行结果渲染为文本摘要。
 
-        :param payload: 测试执行结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 测试执行结果字典
+
+        Returns:
+            str: 文本摘要
         """
         targets = payload.get('targets')
         lines = [
@@ -58,9 +79,12 @@ class DevCommandPresenter:
         """
         构建单个子命令执行结果段落。
 
-        :param title: 段落标题
-        :param payload: 子命令执行结果
-        :return: 文本行列表
+        Args:
+            title (str): 段落标题
+            payload (dict[str, object] | None): 子命令执行结果
+
+        Returns:
+            list[str]: 文本行列表
         """
         if not isinstance(payload, dict):
             return [f'{title}: none']
@@ -88,8 +112,11 @@ class DevCommandPresenter:
         """
         将命令参数列表格式化为可读文本。
 
-        :param command: 命令参数列表
-        :return: 格式化后的命令文本
+        Args:
+            command (object): 命令参数列表
+
+        Returns:
+            str: 格式化后的命令文本
         """
         if not isinstance(command, list):
             return '-'

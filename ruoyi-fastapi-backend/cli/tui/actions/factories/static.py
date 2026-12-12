@@ -1,3 +1,38 @@
+"""
+命令行工具模块：static。
+
+公开接口（按定义顺序）:
+    StaticActionTemplateFactory: 静态页面动作模板工厂。
+        build_job_sync_parameters: 构建任务同步命令参数。
+        build_config_sync_parameters: 构建配置同步命令参数。
+        build_cache_warmup_parameters: 构建缓存预热命令参数。
+        build_db_upgrade_parameters: 构建数据库升级预演参数。
+        build_db_init_dry_run_parameters: 构建数据库初始化预演命令参数。
+        build_app_precheck_parameters: 构建应用启动前检查参数。
+        build_completion_install_parameters: 构建补全安装命令参数。
+        build_prod_check_parameters: 构建综合运行巡检参数。
+        build_crypto_rotate_parameters: 构建加密轮换预演命令参数。
+        build_crypto_keygen_parameters: 构建加密密钥生成命令参数。
+        build_ops_ping_db_parameters: 构建数据库探活命令参数。
+        build_ops_ping_redis_parameters: 构建 Redis 探活命令参数。
+        create_config_sync_template: 创建配置同步动作模板。
+        create_db_upgrade_dry_run_template: 创建数据库升级预演动作模板。
+        create_db_init_dry_run_template: 创建数据库初始化预演动作模板。
+        create_app_precheck_template: 创建应用启动前检查动作模板。
+        create_completion_install_template: 创建补全安装动作模板。
+        create_prod_check_template: 创建综合运行巡检动作模板。
+        create_crypto_rotate_dry_run_template: 创建加密轮换预演动作模板。
+        create_crypto_keygen_template: 创建密钥生成动作模板。
+        create_ops_ping_db_template: 创建数据库探活动作模板。
+        create_ops_ping_redis_template: 创建 Redis 探活动作模板。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 
 from cli.tui.actions.builders import TuiActionTemplate, TuiActionTemplateSupport
@@ -13,7 +48,8 @@ class StaticActionTemplateFactory:
     该对象负责生成不依赖当前记录内容的页面动作模板，统一详情页和
     部分浏览页的固定动作定义。
 
-    :param support: 动作模板共享构建支持
+    Attributes:
+        support: 动作模板共享构建支持
     """
 
     support: TuiActionTemplateSupport
@@ -23,9 +59,12 @@ class StaticActionTemplateFactory:
         """
         构建任务同步命令参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object]: 命令参数
         """
         del record, env
         return {}
@@ -35,9 +74,12 @@ class StaticActionTemplateFactory:
         """
         构建配置同步命令参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object]: 命令参数
         """
         del record, env
         return {}
@@ -47,9 +89,12 @@ class StaticActionTemplateFactory:
         """
         构建缓存预热命令参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object]: 命令参数
         """
         del record, env
         return {}
@@ -59,9 +104,12 @@ class StaticActionTemplateFactory:
         """
         构建数据库升级预演参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object]: 命令参数
         """
         del record, env
         return {'revision': 'head', 'dry_run': True}
@@ -71,9 +119,12 @@ class StaticActionTemplateFactory:
         """
         构建数据库初始化预演命令参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object]: 命令参数
         """
         del record, env
         return {'dry_run': True}
@@ -83,9 +134,12 @@ class StaticActionTemplateFactory:
         """
         构建应用启动前检查参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object]: 命令参数
         """
         del record, env
         return {'include_config': True}
@@ -95,9 +149,12 @@ class StaticActionTemplateFactory:
         """
         构建补全安装命令参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object]: 命令参数
         """
         del record, env
         return {'activate': True}
@@ -107,9 +164,12 @@ class StaticActionTemplateFactory:
         """
         构建综合运行巡检参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object]: 命令参数
         """
         del record, env
         return {'include_config': True}
@@ -119,9 +179,12 @@ class StaticActionTemplateFactory:
         """
         构建加密轮换预演命令参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object]: 命令参数
         """
         del record, env
         return {'key_size': 2048}
@@ -131,9 +194,12 @@ class StaticActionTemplateFactory:
         """
         构建加密密钥生成命令参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object]: 命令参数
         """
         del record, env
         return {'key_size': 2048}
@@ -143,9 +209,12 @@ class StaticActionTemplateFactory:
         """
         构建数据库探活命令参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object]: 命令参数
         """
         del record, env
         return {}
@@ -155,9 +224,12 @@ class StaticActionTemplateFactory:
         """
         构建 Redis 探活命令参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object]: 命令参数
         """
         del record, env
         return {}
@@ -166,7 +238,8 @@ class StaticActionTemplateFactory:
         """
         创建配置同步动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='config-sync-cache',
@@ -182,7 +255,8 @@ class StaticActionTemplateFactory:
         """
         创建数据库升级预演动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='db-upgrade-dry-run',
@@ -199,7 +273,8 @@ class StaticActionTemplateFactory:
         """
         创建数据库初始化预演动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='db-init-dry-run',
@@ -215,7 +290,8 @@ class StaticActionTemplateFactory:
         """
         创建应用启动前检查动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='app-precheck',
@@ -232,7 +308,8 @@ class StaticActionTemplateFactory:
         """
         创建补全安装动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='completion-install',
@@ -250,7 +327,8 @@ class StaticActionTemplateFactory:
         """
         创建综合运行巡检动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='prod-check',
@@ -267,7 +345,8 @@ class StaticActionTemplateFactory:
         """
         创建加密轮换预演动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='crypto-rotate-dry-run',
@@ -283,7 +362,8 @@ class StaticActionTemplateFactory:
         """
         创建密钥生成动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='crypto-keygen',
@@ -301,7 +381,8 @@ class StaticActionTemplateFactory:
         """
         创建数据库探活动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='ops-ping-db',
@@ -317,7 +398,8 @@ class StaticActionTemplateFactory:
         """
         创建 Redis 探活动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='ops-ping-redis',

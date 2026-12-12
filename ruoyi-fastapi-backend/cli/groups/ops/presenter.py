@@ -1,3 +1,19 @@
+"""
+命令行工具模块：presenter。
+
+公开接口（按定义顺序）:
+    OpsCommandPresenter: 运维命令文本渲染器。
+        build_health_text: 将基础健康检查结果渲染为文本摘要。
+        build_server_info_text: 将服务器运行时信息渲染为文本摘要。
+        build_dependencies_text: 将依赖版本检查结果渲染为文本摘要。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from cli.utils import SHELL_TEXT_FORMATTER
 
 
@@ -13,8 +29,11 @@ class OpsCommandPresenter:
         """
         将基础健康检查结果渲染为文本摘要。
 
-        :param payload: 健康检查结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 健康检查结果字典
+
+        Returns:
+            str: 文本摘要
         """
         return '\n'.join(
             [
@@ -30,8 +49,11 @@ class OpsCommandPresenter:
         """
         将服务器运行时信息渲染为文本摘要。
 
-        :param payload: 服务器运行时信息结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 服务器运行时信息结果字典
+
+        Returns:
+            str: 文本摘要
         """
         server = payload.get('server')
         if not isinstance(server, dict):
@@ -92,7 +114,15 @@ class OpsCommandPresenter:
                     f'  start_time: {py_info.get("startTime", "-")}',
                     f'  run_time: {py_info.get("runTime", "-")}',
                     f'  home: {SHELL_TEXT_FORMATTER.truncate_text(py_info.get("home", "-"), 100)}',
-                    f'  process_memory: {py_info.get("used", "-")} / {py_info.get("total", "-")} ({py_info.get("usage", "-")}%)',
+                    (
+                        '  process_memory: '
+                        f'{py_info.get("used", "-")}'
+                        ' / '
+                        f'{py_info.get("total", "-")}'
+                        ' ('
+                        f'{py_info.get("usage", "-")}'
+                        '%)'
+                    ),
                 ]
             )
 
@@ -101,7 +131,16 @@ class OpsCommandPresenter:
             if sys_files:
                 lines.append('disk_samples:')
                 lines.extend(
-                    f'  - {item.get("dirName", "-")} | used: {item.get("used", "-")} / {item.get("total", "-")} | usage: {item.get("usage", "-")}'
+                    (
+                        '  - '
+                        f'{item.get("dirName", "-")}'
+                        ' | used: '
+                        f'{item.get("used", "-")}'
+                        ' / '
+                        f'{item.get("total", "-")}'
+                        ' | usage: '
+                        f'{item.get("usage", "-")}'
+                    )
                     for item in sys_files[:10]
                     if isinstance(item, dict)
                 )
@@ -112,8 +151,11 @@ class OpsCommandPresenter:
         """
         将依赖版本检查结果渲染为文本摘要。
 
-        :param payload: 依赖版本检查结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 依赖版本检查结果字典
+
+        Returns:
+            str: 文本摘要
         """
         packages = payload.get('packages')
         lines = [
@@ -144,9 +186,12 @@ class OpsCommandPresenter:
         """
         构建单项检查结果摘要行。
 
-        :param name: 检查项名称
-        :param status_payload: 检查结果字典
-        :return: 摘要行文本
+        Args:
+            name (str): 检查项名称
+            status_payload (dict[str, object] | None): 检查结果字典
+
+        Returns:
+            str: 摘要行文本
         """
         if not isinstance(status_payload, dict):
             return f'  {name}: unknown'
@@ -163,9 +208,12 @@ class OpsCommandPresenter:
         """
         构建单个依赖项的文本摘要行。
 
-        :param name: 依赖项名称
-        :param dependency_payload: 依赖项结果字典
-        :return: 文本摘要行
+        Args:
+            name (str): 依赖项名称
+            dependency_payload (dict[str, object] | None): 依赖项结果字典
+
+        Returns:
+            str: 文本摘要行
         """
         if not isinstance(dependency_payload, dict):
             return f'  {name}: not-installed'

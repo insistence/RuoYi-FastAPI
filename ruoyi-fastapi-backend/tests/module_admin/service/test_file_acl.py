@@ -1,4 +1,46 @@
-import asyncio
+"""
+自动化测试：file acl。
+
+公开接口（按定义顺序）:
+    make_query_db: Make query db.
+    make_current_user: Make current user.
+    make_file_info: Make file info.
+    make_acl: Make acl.
+    test_private_file_acl_allows_matching_user_role_or_department: Verify private file acl allows matching user role or
+        department.
+    test_private_file_acl_does_not_apply_parent_department_without_include_children: Verify private file acl does not
+        apply parent department without include children.
+    test_file_acl_department_options_are_returned_as_tree: Verify file acl department options are returned as tree.
+    test_file_acl_list_returns_current_version: Verify file acl list returns current version.
+    test_file_acl_list_marks_uploader_permission_non_overridable_when_uploader_is_owner: Verify file acl list marks
+        uploader permission non overridable when uploader is owner.
+    test_file_acl_list_exposes_disabled_uploader_permission: Verify file acl list exposes disabled uploader permission.
+    test_file_acl_role_options_exclude_roles_with_members_outside_user_data_scope: Verify file acl role options exclude
+        roles with members outside user data scope.
+    test_private_file_acl_explicit_deny_overrides_uploader_and_allow_rule: Verify private file acl explicit deny
+        overrides uploader and allow rule.
+    test_private_file_acl_does_not_allow_uploader_when_compatibility_access_is_disabled: Verify private file acl does
+        not allow uploader when compatibility access is disabled.
+    test_private_file_acl_admin_or_owner_is_not_blocked_by_deny: Verify private file acl admin or owner is not blocked
+        by deny.
+    test_save_file_acl_normalizes_department_scope_and_commits: Verify save file acl normalizes department scope and
+        commits.
+    test_batch_save_file_acl_replaces_all_selected_private_files: Verify batch save file acl replaces all selected
+        private files.
+    test_batch_save_file_acl_rejects_public_files: Verify batch save file acl rejects public files.
+    test_save_file_acl_rejects_duplicate_or_expired_entries: Verify save file acl rejects duplicate or expired entries.
+    test_save_file_acl_rejects_subject_outside_data_scope: Verify save file acl rejects subject outside data scope.
+    test_save_file_acl_rejects_file_outside_data_scope: Verify save file acl rejects file outside data scope.
+    test_save_file_acl_rejects_stale_acl_version: Verify save file acl rejects stale acl version.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -13,6 +55,7 @@ from module_admin.entity.vo.file_vo import BatchSaveFileAclModel, SaveFileAclMod
 from module_admin.service.common_service import CommonService
 from module_admin.service.file_access_service import FileAclService, FileAuditService
 
+
 FILE_ID = '11111111-1111-4111-8111-111111111111'
 FILE_ID_2 = '22222222-2222-4222-8222-222222222222'
 PARENT_DEPT_ID = 100
@@ -21,6 +64,12 @@ BATCH_FILE_COUNT = 2
 
 
 def make_query_db() -> SimpleNamespace:
+    """
+    Make query db.
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
 
 
@@ -31,6 +80,19 @@ def make_current_user(
     ancestors: str = '',
     admin: bool = False,
 ) -> SimpleNamespace:
+    """
+    Make current user.
+
+    Args:
+        user_id (int): 用户唯一标识。
+        role_ids (list[int] | None): 角色标识集合。
+        dept_id (int | None): 部门唯一标识。
+        ancestors (str): Ancestors 参数。
+        admin (bool): Admin 参数。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     roles = [SimpleNamespace(role_id=role_id) for role_id in (role_ids or [])]
     dept = SimpleNamespace(dept_id=dept_id, ancestors=ancestors) if dept_id else None
     user = SimpleNamespace(
@@ -50,6 +112,17 @@ def make_file_info(
     upload_user_id: int = 11,
     uploader_access_enabled: str = '1',
 ) -> SimpleNamespace:
+    """
+    Make file info.
+
+    Args:
+        owner_user_id (int): owner user 标识。
+        upload_user_id (int): upload user 标识。
+        uploader_access_enabled (str): Uploader access enabled 参数。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(
         owner_user_id=owner_user_id,
         upload_user_id=upload_user_id,
@@ -63,6 +136,18 @@ def make_acl(
     effect: str = 'allow',
     include_children: str = '0',
 ) -> SimpleNamespace:
+    """
+    Make acl.
+
+    Args:
+        subject_type (str): Subject type 参数。
+        subject_id (int): subject 标识。
+        effect (str): Effect 参数。
+        include_children (str): Include children 参数。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(
         subject_type=subject_type,
         subject_id=subject_id,
@@ -84,6 +169,16 @@ def test_private_file_acl_allows_matching_user_role_or_department(
     current_user: SimpleNamespace,
     file_acl: SimpleNamespace,
 ) -> None:
+    """
+    Verify private file acl allows matching user role or department.
+
+    Args:
+        current_user (SimpleNamespace): 当前已认证用户。
+        file_acl (SimpleNamespace): File acl 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     with patch.object(FileAclDao, 'get_effective_file_acl_list', new=AsyncMock(return_value=[file_acl])):
         result = asyncio.run(
             CommonService._has_private_file_download_permission(
@@ -99,6 +194,12 @@ def test_private_file_acl_allows_matching_user_role_or_department(
 
 
 def test_private_file_acl_does_not_apply_parent_department_without_include_children() -> None:
+    """
+    Verify private file acl does not apply parent department without include children.
+
+    Returns:
+        None: 无返回值。
+    """
     current_user = make_current_user(20, dept_id=120, ancestors='0,100,110')
     file_acl = make_acl('dept', 100, include_children='0')
 
@@ -117,6 +218,12 @@ def test_private_file_acl_does_not_apply_parent_department_without_include_child
 
 
 def test_file_acl_department_options_are_returned_as_tree() -> None:
+    """
+    Verify file acl department options are returned as tree.
+
+    Returns:
+        None: 无返回值。
+    """
     dept_list = [
         SimpleNamespace(dept_id=PARENT_DEPT_ID, dept_name='研发中心', parent_id=0),
         SimpleNamespace(dept_id=CHILD_DEPT_ID, dept_name='平台研发部', parent_id=PARENT_DEPT_ID),
@@ -130,6 +237,12 @@ def test_file_acl_department_options_are_returned_as_tree() -> None:
 
 
 def test_file_acl_list_returns_current_version() -> None:
+    """
+    Verify file acl list returns current version.
+
+    Returns:
+        None: 无返回值。
+    """
     acl_version = 7
     with (
         patch.object(
@@ -173,6 +286,12 @@ def test_file_acl_list_returns_current_version() -> None:
 
 
 def test_file_acl_list_marks_uploader_permission_non_overridable_when_uploader_is_owner() -> None:
+    """
+    Verify file acl list marks uploader permission non overridable when uploader is owner.
+
+    Returns:
+        None: 无返回值。
+    """
     file_info = SimpleNamespace(
         acl_version=0,
         access_type='private',
@@ -210,6 +329,12 @@ def test_file_acl_list_marks_uploader_permission_non_overridable_when_uploader_i
 
 
 def test_file_acl_list_exposes_disabled_uploader_permission() -> None:
+    """
+    Verify file acl list exposes disabled uploader permission.
+
+    Returns:
+        None: 无返回值。
+    """
     file_info = SimpleNamespace(
         access_type='private',
         owner_user_id=10,
@@ -230,6 +355,12 @@ def test_file_acl_list_exposes_disabled_uploader_permission() -> None:
 
 
 def test_file_acl_role_options_exclude_roles_with_members_outside_user_data_scope() -> None:
+    """
+    Verify file acl role options exclude roles with members outside user data scope.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = SimpleNamespace(
         execute=AsyncMock(
             side_effect=[
@@ -251,6 +382,12 @@ def test_file_acl_role_options_exclude_roles_with_members_outside_user_data_scop
 
 
 def test_private_file_acl_explicit_deny_overrides_uploader_and_allow_rule() -> None:
+    """
+    Verify private file acl explicit deny overrides uploader and allow rule.
+
+    Returns:
+        None: 无返回值。
+    """
     current_user = make_current_user(20, role_ids=[5])
     file_acl_list = [make_acl('role', 5, effect='allow'), make_acl('user', 20, effect='deny')]
 
@@ -269,6 +406,12 @@ def test_private_file_acl_explicit_deny_overrides_uploader_and_allow_rule() -> N
 
 
 def test_private_file_acl_does_not_allow_uploader_when_compatibility_access_is_disabled() -> None:
+    """
+    Verify private file acl does not allow uploader when compatibility access is disabled.
+
+    Returns:
+        None: 无返回值。
+    """
     current_user = make_current_user(20)
 
     with patch.object(FileAclDao, 'get_effective_file_acl_list', new=AsyncMock(return_value=[])):
@@ -287,6 +430,15 @@ def test_private_file_acl_does_not_allow_uploader_when_compatibility_access_is_d
 
 @pytest.mark.parametrize('current_user', [make_current_user(20, admin=True), make_current_user(20)])
 def test_private_file_acl_admin_or_owner_is_not_blocked_by_deny(current_user: SimpleNamespace) -> None:
+    """
+    Verify private file acl admin or owner is not blocked by deny.
+
+    Args:
+        current_user (SimpleNamespace): 当前已认证用户。
+
+    Returns:
+        None: 无返回值。
+    """
     file_info = make_file_info(owner_user_id=20 if not current_user.user.admin else 10)
     get_acl_list = AsyncMock(return_value=[make_acl('user', 20, effect='deny')])
 
@@ -306,6 +458,12 @@ def test_private_file_acl_admin_or_owner_is_not_blocked_by_deny(current_user: Si
 
 
 def test_save_file_acl_normalizes_department_scope_and_commits() -> None:
+    """
+    Verify save file acl normalizes department scope and commits.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     current_user = make_current_user(1, admin=True)
     acl_version = 3
@@ -368,6 +526,12 @@ def test_save_file_acl_normalizes_department_scope_and_commits() -> None:
 
 
 def test_batch_save_file_acl_replaces_all_selected_private_files() -> None:
+    """
+    Verify batch save file acl replaces all selected private files.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     current_user = make_current_user(1, admin=True)
     file_infos = [
@@ -410,6 +574,12 @@ def test_batch_save_file_acl_replaces_all_selected_private_files() -> None:
 
 
 def test_batch_save_file_acl_rejects_public_files() -> None:
+    """
+    Verify batch save file acl rejects public files.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     save_model = BatchSaveFileAclModel(fileIds=FILE_ID, entries=[])
     file_infos = [SimpleNamespace(file_id=FILE_ID, access_type='public', acl_version=0)]
@@ -436,6 +606,12 @@ def test_batch_save_file_acl_rejects_public_files() -> None:
 
 
 def test_save_file_acl_rejects_duplicate_or_expired_entries() -> None:
+    """
+    Verify save file acl rejects duplicate or expired entries.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     current_user = make_current_user(1, admin=True)
     file_info = SimpleNamespace(access_type='private', acl_version=0)
@@ -489,6 +665,12 @@ def test_save_file_acl_rejects_duplicate_or_expired_entries() -> None:
 
 
 def test_save_file_acl_rejects_subject_outside_data_scope() -> None:
+    """
+    Verify save file acl rejects subject outside data scope.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     current_user = make_current_user(1, admin=True)
     file_info = SimpleNamespace(access_type='private', acl_version=0)
@@ -518,6 +700,12 @@ def test_save_file_acl_rejects_subject_outside_data_scope() -> None:
 
 
 def test_save_file_acl_rejects_file_outside_data_scope() -> None:
+    """
+    Verify save file acl rejects file outside data scope.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     current_user = make_current_user(20)
     save_model = SaveFileAclModel(aclVersion=0, entries=[])
@@ -550,6 +738,12 @@ def test_save_file_acl_rejects_file_outside_data_scope() -> None:
 
 
 def test_save_file_acl_rejects_stale_acl_version() -> None:
+    """
+    Verify save file acl rejects stale acl version.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     file_info = SimpleNamespace(access_type='private', acl_version=2)
     save_model = SaveFileAclModel(aclVersion=1, entries=[])

@@ -1,3 +1,18 @@
+"""
+公共工具模块：excel util。
+
+公开接口（按定义顺序）:
+    ExcelUtil: Excel操作类
+        export_list2excel: 工具方法：将需要导出的list数据转化为对应excel的二进制数据
+        get_excel_template: 工具方法：将需要导出的list数据转化为对应excel的二进制数据
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import io
 from datetime import datetime
 
@@ -11,19 +26,25 @@ from utils.time_util import TimezoneUtil
 
 
 class ExcelUtil:
-    """
-    Excel操作类
-    """
+    """Excel操作类"""
 
     @classmethod
-    def __mapping_list(cls, list_data: list, mapping_dict: dict, timezone_name: str) -> list[dict]:
+    def __mapping_list(
+        cls,
+        list_data: list,
+        mapping_dict: dict,
+        timezone_name: str,
+    ) -> list[dict]:
         """
         工具方法：将list数据中的字段名映射为对应的中文字段名
 
-        :param list_data: 数据列表
-        :param mapping_dict: 映射字典
-        :param timezone_name: 导出使用的IANA时区名称
-        :return: 映射后的数据列表
+        Args:
+            list_data (list): 数据列表
+            mapping_dict (dict): 映射字典
+            timezone_name (str): 导出使用的IANA时区名称
+
+        Returns:
+            list[dict]: 映射后的数据列表
         """
         datetime_keys = {key for key in mapping_dict if any(isinstance(item.get(key), datetime) for item in list_data)}
         display_mapping = {
@@ -45,14 +66,22 @@ class ExcelUtil:
         return mapping_data
 
     @classmethod
-    def export_list2excel(cls, list_data: list, mapping_dict: dict, timezone_name: str | None = None) -> bytes:
+    def export_list2excel(
+        cls,
+        list_data: list,
+        mapping_dict: dict,
+        timezone_name: str | None = None,
+    ) -> bytes:
         """
         工具方法：将需要导出的list数据转化为对应excel的二进制数据
 
-        :param list_data: 数据列表
-        :param mapping_dict: 映射字典
-        :param timezone_name: 导出时区，省略时使用当前请求时区
-        :return: list数据对应excel的二进制数据
+        Args:
+            list_data (list): 数据列表
+            mapping_dict (dict): 映射字典
+            timezone_name (str | None): 导出时区，省略时使用当前请求时区
+
+        Returns:
+            bytes: list数据对应excel的二进制数据
         """
         export_timezone = TimezoneUtil.validate_timezone_name(timezone_name or TimezoneUtil.get_request_timezone())
         mapping_data = cls.__mapping_list(list_data, mapping_dict, export_timezone)
@@ -64,14 +93,22 @@ class ExcelUtil:
         return binary_data
 
     @classmethod
-    def get_excel_template(cls, header_list: list, selector_header_list: list, option_list: list[dict]) -> bytes:
+    def get_excel_template(
+        cls,
+        header_list: list,
+        selector_header_list: list,
+        option_list: list[dict],
+    ) -> bytes:
         """
         工具方法：将需要导出的list数据转化为对应excel的二进制数据
 
-        :param header_list: 表头数据列表
-        :param selector_header_list: 需要设置为选择器格式的表头数据列表
-        :param option_list: 选择器格式的表头预设的选项列表
-        :return: 模板excel的二进制数据
+        Args:
+            header_list (list): 表头数据列表
+            selector_header_list (list): 需要设置为选择器格式的表头数据列表
+            option_list (list[dict]): 选择器格式的表头预设的选项列表
+
+        Returns:
+            bytes: 模板excel的二进制数据
         """
         # 创建Excel工作簿
         wb = Workbook()
@@ -109,7 +146,10 @@ class ExcelUtil:
             dv = DataValidation(type='list', formula1=f'"{",".join(header_option)}"')
             # 设置数据有效性规则的起始单元格和结束单元格
             dv.add(
-                f'{get_column_letter(column_selector_header_index)}2:{get_column_letter(column_selector_header_index)}1048576'
+                f'{get_column_letter(column_selector_header_index)}'
+                '2:'
+                f'{get_column_letter(column_selector_header_index)}'
+                '1048576'
             )
             # 添加数据有效性规则到工作表
             ws.add_data_validation(dv)

@@ -1,3 +1,19 @@
+"""
+应用配置模块：events。
+
+公开接口（按定义顺序）:
+    JobSnapshot: 任务提交时的不可变配置快照
+        from_job: 从调度器任务提取执行日志所需的配置
+        execution_snapshot: 生成跨进程执行记录需要的可序列化配置快照
+    TimedJobExecutionEvent: 包含任务快照、真实起止时刻和耗时的执行事件
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 from dataclasses import dataclass
 from datetime import datetime
@@ -13,9 +29,7 @@ from utils.time_util import TimezoneUtil
 
 @dataclass(frozen=True)
 class JobSnapshot:
-    """
-    任务提交时的不可变配置快照
-    """
+    """任务提交时的不可变配置快照"""
 
     name: str
     jobstore: str
@@ -32,13 +46,21 @@ class JobSnapshot:
     managed: bool = False
 
     @classmethod
-    def from_job(cls, job: Job, *, managed: bool = False) -> 'JobSnapshot':
+    def from_job(
+        cls,
+        job: Job,
+        *,
+        managed: bool = False,
+    ) -> 'JobSnapshot':
         """
         从调度器任务提取执行日志所需的配置
 
-        :param job: 调度器任务对象
-        :param managed: 是否启用持久化执行管理
-        :return: 与后续任务变更无关的配置快照
+        Args:
+            job (Job): 调度器任务对象
+            managed (bool): 是否启用持久化执行管理
+
+        Returns:
+            JobSnapshot: 与后续任务变更无关的配置快照
         """
         return cls(
             name=job.name,
@@ -60,7 +82,8 @@ class JobSnapshot:
         """
         生成跨进程执行记录需要的可序列化配置快照
 
-        :return: 可序列化的任务配置快照
+        Returns:
+            dict[str, Any]: 可序列化的任务配置快照
         """
         return {
             'jobId': self.job_id,
@@ -76,20 +99,28 @@ class JobSnapshot:
 
 
 class TimedJobExecutionEvent(JobExecutionEvent):
-    """
-    包含任务快照、真实起止时刻和耗时的执行事件
-    """
+    """包含任务快照、真实起止时刻和耗时的执行事件"""
 
-    def __init__(self, code: int, job: Job, run_time: datetime, snapshot: JobSnapshot, **kwargs) -> None:
+    def __init__(
+        self,
+        code: int,
+        job: Job,
+        run_time: datetime,
+        snapshot: JobSnapshot,
+        **kwargs,
+    ) -> None:
         """
         初始化任务执行事件
 
-        :param code: APScheduler事件类型
-        :param job: 调度器任务对象
-        :param run_time: 本次计划执行时刻
-        :param snapshot: 提交任务时的配置快照
-        :param kwargs: 传递给标准执行事件的附加参数
-        :return: None
+        Args:
+            code (int): APScheduler事件类型
+            job (Job): 调度器任务对象
+            run_time (datetime): 本次计划执行时刻
+            snapshot (JobSnapshot): 提交任务时的配置快照
+            kwargs: 传递给标准执行事件的附加参数
+
+        Returns:
+            None: None
         """
         super().__init__(code, job.id, snapshot.jobstore, run_time, **kwargs)
         self.snapshot = snapshot

@@ -1,3 +1,33 @@
+"""
+系统管理模块：job runtime dao。
+
+公开接口（按定义顺序）:
+    JobRuntimeDao: 在业务事务内维护版本、删除记录和手动执行请求
+        ensure_state: 原子建立状态行，避免两个事务首次接触同一任务时重复插入
+        lock_job: 按同步状态、任务记录的固定顺序加锁，并为已有任务建立初始状态
+        record_configuration: 在业务提交前记录最新配置版本，任务删除后仍保留同步状态
+        state_result: 构造可供接口返回的同步状态，避免暴露 ORM 对象
+        get_states: 批量读取任务同步状态，供列表和变更响应使用
+        all_sync_ids: 收集任务与删除记录，支持完整校准和删除同步重试
+        pending_sync_ids: 读取需要重试的同步状态，包括已经删除的任务
+        cancel_unstarted: 删除任务时取消未开始的手动请求，保留运行中的执行记录
+        create_request: 在事务内保存手动请求及配置快照，派发必须发生在提交之后
+        get_execution: 按执行 ID 查询手动或定时执行结果
+        execution_page: 分页查询执行状态，排除配置参数和内部占用凭据
+        sync_page: 分页查询同步状态，删除任务后仍能查看结果和发起重试
+        execution_result: 返回执行状态和必要的时间信息，不返回调用参数快照
+        recover_expired: 重试尚未开始的过期派发；已开始的过期执行标记未知，禁止自动重放
+        pending_ids: 按提交顺序读取一批待派发执行，不持有跨任务的行锁
+        claim_request: 原子领取尚未开始的手动请求，并绑定本次派发凭据
+        fail_dispatch: 记录确定未成功注册的派发失败，保留错误供用户查询
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from datetime import timedelta
 from typing import Any
 from uuid import uuid4
@@ -19,9 +49,7 @@ from utils.time_util import TimezoneUtil
 
 
 class JobRuntimeDao:
-    """
-    在业务事务内维护版本、删除记录和手动执行请求
-    """
+    """在业务事务内维护版本、删除记录和手动执行请求"""
 
     LEASE_SECONDS = 30
 
@@ -30,9 +58,15 @@ class JobRuntimeDao:
         """
         原子建立状态行，避免两个事务首次接触同一任务时重复插入
 
-        :param db: orm对象
-        :param job_id: 任务ID
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            job_id (int): 任务ID
+
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         values = {
             'job_id': job_id,
@@ -54,13 +88,20 @@ class JobRuntimeDao:
         await db.execute(statement)
 
     @classmethod
-    async def lock_job(cls, db: AsyncSession, job_id: int) -> tuple[SysJob | None, SysJobSync | None]:
+    async def lock_job(
+        cls,
+        db: AsyncSession,
+        job_id: int,
+    ) -> tuple[SysJob | None, SysJobSync | None]:
         """
         按同步状态、任务记录的固定顺序加锁，并为已有任务建立初始状态
 
-        :param db: orm对象
-        :param job_id: 任务ID
-        :return: 任务记录和同步状态
+        Args:
+            db (AsyncSession): orm对象
+            job_id (int): 任务ID
+
+        Returns:
+            tuple[SysJob | None, SysJobSync | None]: 任务记录和同步状态
         """
         await cls.ensure_state(db, job_id)
         state = (
@@ -71,14 +112,22 @@ class JobRuntimeDao:
         return job, state
 
     @classmethod
-    async def record_configuration(cls, db: AsyncSession, job_id: int, job: JobModel | None) -> SysJobSync:
+    async def record_configuration(
+        cls,
+        db: AsyncSession,
+        job_id: int,
+        job: JobModel | None,
+    ) -> SysJobSync:
         """
         在业务提交前记录最新配置版本，任务删除后仍保留同步状态
 
-        :param db: orm对象
-        :param job_id: 任务ID
-        :param job: 任务对象信息
-        :return: 最新任务同步状态
+        Args:
+            db (AsyncSession): orm对象
+            job_id (int): 任务ID
+            job (JobModel | None): 任务对象信息
+
+        Returns:
+            SysJobSync: 最新任务同步状态
         """
         await cls.ensure_state(db, job_id)
         state = (
@@ -111,8 +160,11 @@ class JobRuntimeDao:
         """
         构造可供接口返回的同步状态，避免暴露 ORM 对象
 
-        :param state: 任务同步状态对象
-        :return: 任务同步状态字典
+        Args:
+            state (SysJobSync): 任务同步状态对象
+
+        Returns:
+            dict[str, Any]: 任务同步状态字典
         """
         return {
             'jobId': state.job_id,
@@ -127,13 +179,20 @@ class JobRuntimeDao:
         }
 
     @classmethod
-    async def get_states(cls, db: AsyncSession, job_ids: list[int]) -> dict[int, dict[str, Any]]:
+    async def get_states(
+        cls,
+        db: AsyncSession,
+        job_ids: list[int],
+    ) -> dict[int, dict[str, Any]]:
         """
         批量读取任务同步状态，供列表和变更响应使用
 
-        :param db: orm对象
-        :param job_ids: 任务ID集合
-        :return: 任务ID与同步状态的映射
+        Args:
+            db (AsyncSession): orm对象
+            job_ids (list[int]): 任务ID集合
+
+        Returns:
+            dict[int, dict[str, Any]]: 任务ID与同步状态的映射
         """
         if not job_ids:
             return {}
@@ -153,8 +212,11 @@ class JobRuntimeDao:
         """
         收集任务与删除记录，支持完整校准和删除同步重试
 
-        :param db: orm对象
-        :return: 需要校准的任务ID集合
+        Args:
+            db (AsyncSession): orm对象
+
+        Returns:
+            set[int]: 需要校准的任务ID集合
         """
         job_ids = (await db.execute(select(SysJob.job_id))).scalars().all()
         state_ids = (
@@ -167,8 +229,11 @@ class JobRuntimeDao:
         """
         读取需要重试的同步状态，包括已经删除的任务
 
-        :param db: orm对象
-        :return: 待同步任务ID集合
+        Args:
+            db (AsyncSession): orm对象
+
+        Returns:
+            set[int]: 待同步任务ID集合
         """
         return set(
             (await db.execute(select(SysJobSync.job_id).where(SysJobSync.sync_status != 'applied'))).scalars().all()
@@ -179,9 +244,12 @@ class JobRuntimeDao:
         """
         删除任务时取消未开始的手动请求，保留运行中的执行记录
 
-        :param db: orm对象
-        :param job_ids: 任务ID集合
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            job_ids (list[int]): 任务ID集合
+
+        Returns:
+            None: None
         """
         await db.execute(
             update(SysJobExecution)
@@ -196,14 +264,22 @@ class JobRuntimeDao:
         )
 
     @classmethod
-    async def create_request(cls, db: AsyncSession, job: JobModel, requested_by: str | None) -> SysJobExecution:
+    async def create_request(
+        cls,
+        db: AsyncSession,
+        job: JobModel,
+        requested_by: str | None,
+    ) -> SysJobExecution:
         """
         在事务内保存手动请求及配置快照，派发必须发生在提交之后
 
-        :param db: orm对象
-        :param job: 任务对象信息
-        :param requested_by: 手动执行提交者
-        :return: 新建的手动执行请求
+        Args:
+            db (AsyncSession): orm对象
+            job (JobModel): 任务对象信息
+            requested_by (str | None): 手动执行提交者
+
+        Returns:
+            SysJobExecution: 新建的手动执行请求
         """
         request = SysJobExecution(
             execution_id=uuid4().hex,
@@ -222,9 +298,12 @@ class JobRuntimeDao:
         """
         按执行 ID 查询手动或定时执行结果
 
-        :param db: orm对象
-        :param execution_id: 执行ID
-        :return: 执行记录，不存在时返回None
+        Args:
+            db (AsyncSession): orm对象
+            execution_id (str): 执行ID
+
+        Returns:
+            SysJobExecution | None: 执行记录，不存在时返回None
         """
         return await db.get(SysJobExecution, execution_id)
 
@@ -233,9 +312,12 @@ class JobRuntimeDao:
         """
         分页查询执行状态，排除配置参数和内部占用凭据
 
-        :param db: orm对象
-        :param query: 查询参数对象
-        :return: 执行记录分页信息
+        Args:
+            db (AsyncSession): orm对象
+            query (JobExecutionQueryModel): 查询参数对象
+
+        Returns:
+            PageModel: 执行记录分页信息
         """
         fields = [
             getattr(SysJobExecution, name)
@@ -270,9 +352,12 @@ class JobRuntimeDao:
         """
         分页查询同步状态，删除任务后仍能查看结果和发起重试
 
-        :param db: orm对象
-        :param query: 查询参数对象
-        :return: 同步状态分页信息
+        Args:
+            db (AsyncSession): orm对象
+            query (JobSyncQueryModel): 查询参数对象
+
+        Returns:
+            PageModel: 同步状态分页信息
         """
         fields = [
             getattr(SysJobSync, name)
@@ -302,8 +387,11 @@ class JobRuntimeDao:
         """
         返回执行状态和必要的时间信息，不返回调用参数快照
 
-        :param execution: 执行记录对象
-        :return: 执行状态及时间信息
+        Args:
+            execution (SysJobExecution): 执行记录对象
+
+        Returns:
+            dict[str, Any]: 执行状态及时间信息
         """
         return {
             'executionId': execution.execution_id,
@@ -325,8 +413,11 @@ class JobRuntimeDao:
         """
         重试尚未开始的过期派发；已开始的过期执行标记未知，禁止自动重放
 
-        :param db: orm对象
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+
+        Returns:
+            None: None
         """
         now = TimezoneUtil.utc_now()
         await db.execute(
@@ -345,9 +436,12 @@ class JobRuntimeDao:
         """
         按提交顺序读取一批待派发执行，不持有跨任务的行锁
 
-        :param db: orm对象
-        :param limit: 本次读取的最大请求数
-        :return: 执行ID和任务ID列表
+        Args:
+            db (AsyncSession): orm对象
+            limit (int): 本次读取的最大请求数
+
+        Returns:
+            list[tuple[str, int]]: 执行ID和任务ID列表
         """
         rows = (
             await db.execute(
@@ -360,14 +454,22 @@ class JobRuntimeDao:
         return [(row.execution_id, row.job_id) for row in rows]
 
     @classmethod
-    async def claim_request(cls, db: AsyncSession, execution_id: str, job_id: int) -> SysJobExecution | None:
+    async def claim_request(
+        cls,
+        db: AsyncSession,
+        execution_id: str,
+        job_id: int,
+    ) -> SysJobExecution | None:
         """
         原子领取尚未开始的手动请求，并绑定本次派发凭据
 
-        :param db: orm对象
-        :param execution_id: 执行ID
-        :param job_id: 任务ID
-        :return: 已领取的执行请求，未领取时返回None
+        Args:
+            db (AsyncSession): orm对象
+            execution_id (str): 执行ID
+            job_id (int): 任务ID
+
+        Returns:
+            SysJobExecution | None: 已领取的执行请求，未领取时返回None
         """
         job, _state = await cls.lock_job(db, job_id)
         execution = (
@@ -389,15 +491,23 @@ class JobRuntimeDao:
         return execution
 
     @staticmethod
-    async def fail_dispatch(db: AsyncSession, execution_id: str, token: str, message: str) -> None:
+    async def fail_dispatch(
+        db: AsyncSession,
+        execution_id: str,
+        token: str,
+        message: str,
+    ) -> None:
         """
         记录确定未成功注册的派发失败，保留错误供用户查询
 
-        :param db: orm对象
-        :param execution_id: 执行ID
-        :param token: 当前执行占用凭据
-        :param message: 执行结果或未执行原因
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            execution_id (str): 执行ID
+            token (str): 当前执行占用凭据
+            message (str): 执行结果或未执行原因
+
+        Returns:
+            None: None
         """
         await db.execute(
             update(SysJobExecution)

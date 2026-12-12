@@ -1,3 +1,18 @@
+"""
+自动化测试：plugin service。
+
+公开接口（按定义顺序）:
+    test_get_plugin_operation_service_reuses_singleton: 校验 Web 侧插件操作服务懒加载后复用同一实例。
+    test_get_plugin_runtime_service_reuses_singleton: 校验 Web 侧插件运行时服务懒加载后复用同一实例。
+    test_plugin_diagnose_with_audit_filters_recent_logs: 校验插件诊断包会返回目标插件最近审计记录。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 
 import pytest
@@ -15,7 +30,12 @@ from plugins.core.management.service.service import PluginService
 
 
 def test_get_plugin_operation_service_reuses_singleton() -> None:
-    """校验 Web 侧插件操作服务懒加载后复用同一实例。"""
+    """
+    校验 Web 侧插件操作服务懒加载后复用同一实例。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_service_module._PLUGIN_OPERATION_SERVICE_CACHE.clear()
     first_service = get_plugin_operation_service()
     second_service = get_plugin_operation_service()
@@ -24,7 +44,12 @@ def test_get_plugin_operation_service_reuses_singleton() -> None:
 
 
 def test_get_plugin_runtime_service_reuses_singleton() -> None:
-    """校验 Web 侧插件运行时服务懒加载后复用同一实例。"""
+    """
+    校验 Web 侧插件运行时服务懒加载后复用同一实例。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_service_module._PLUGIN_RUNTIME_SERVICE_CACHE.clear()
     first_service = get_plugin_runtime_service()
     second_service = get_plugin_runtime_service()
@@ -34,7 +59,15 @@ def test_get_plugin_runtime_service_reuses_singleton() -> None:
 
 @pytest.mark.asyncio
 async def test_plugin_diagnose_with_audit_filters_recent_logs(tmp_path: Path) -> None:
-    """校验插件诊断包会返回目标插件最近审计记录。"""
+    """
+    校验插件诊断包会返回目标插件最近审计记录。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -69,12 +102,18 @@ async def test_plugin_diagnose_with_audit_filters_recent_logs(tmp_path: Path) ->
             await session.commit()
 
             class FakeRuntimeService:
-                """
-                测试用插件运行时服务。
-                """
+                """测试用插件运行时服务。"""
 
                 async def diagnose_plugin(self, plugin_id: str) -> dict[str, object]:
-                    """返回测试用插件诊断结果。"""
+                    """
+                    返回测试用插件诊断结果。
+
+                    Args:
+                        plugin_id (str): 插件唯一标识。
+
+                    Returns:
+                        dict[str, object]: 处理结果。
+                    """
                     return {
                         'ok': True,
                         'message': '插件诊断包生成完成',

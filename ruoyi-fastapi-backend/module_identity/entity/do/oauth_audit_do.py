@@ -1,3 +1,17 @@
+"""
+身份认证与授权模块：oauth audit do。
+
+公开接口（按定义顺序）:
+    SysOAuthAuditLog: OAuth/OIDC安全审计日志表
+    SysOAuthAuditArchive: OAuth/OIDC安全审计归档表
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import JSON, BigInteger, Column, Index, Integer, String
 
 from common.types import DbUtcDateTime
@@ -6,9 +20,7 @@ from utils.time_util import TimezoneUtil
 
 
 class SysOAuthAuditLog(Base):
-    """
-    OAuth/OIDC安全审计日志表
-    """
+    """OAuth/OIDC安全审计日志表"""
 
     __tablename__ = 'sys_oauth_audit_log'
     __table_args__ = (
@@ -46,9 +58,7 @@ class SysOAuthAuditLog(Base):
 
 
 class SysOAuthAuditArchive(Base):
-    """
-    OAuth/OIDC安全审计归档表
-    """
+    """OAuth/OIDC安全审计归档表"""
 
     __tablename__ = 'sys_oauth_audit_archive'
     __table_args__ = (

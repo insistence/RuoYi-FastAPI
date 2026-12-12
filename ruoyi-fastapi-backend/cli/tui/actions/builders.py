@@ -1,3 +1,25 @@
+"""
+命令行工具模块：builders。
+
+公开接口（按定义顺序）:
+    TuiActionSpecFactory: TUI 动作规格构建器。
+        parse_record_suffix: 从记录键中提取指定前缀后的标识。
+        build_action_preview_lines: 构建统一的动作预览文本。
+        build_action: 构建标准进程内动作。
+    TuiActionTemplate: TUI 动作模板。
+        build: 根据当前页面上下文构建动作定义。
+    TuiActionTemplateSupport: TUI 动作模板共享构建支持。
+        build_scope_purpose_summary: 构建通用的作用范围与目的摘要。
+        extract_job_id: 从任务记录中提取任务 ID。
+        require_record_title: 提取记录标题作为命令目标。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 
 from cli.tui.actions.models import (
@@ -24,9 +46,12 @@ class TuiActionSpecFactory:
         """
         从记录键中提取指定前缀后的标识。
 
-        :param record: 浏览记录
-        :param prefix: 键名前缀
-        :return: 后缀标识
+        Args:
+            record (BrowserRecordSnapshot): 浏览记录
+            prefix (str): 键名前缀
+
+        Returns:
+            str: 后缀标识
         """
         raw_key = str(record.key).strip()
         token_prefix = f'{prefix}:'
@@ -45,11 +70,14 @@ class TuiActionSpecFactory:
         """
         构建统一的动作预览文本。
 
-        :param env: 当前运行环境
-        :param summary_lines: 业务摘要文本
-        :param action_id: 进程内动作标识
-        :param consequence_text: 结果影响说明
-        :return: 预览文本
+        Args:
+            env (str): 当前运行环境
+            summary_lines (list[str]): 业务摘要文本
+            action_id (str): 进程内动作标识
+            consequence_text (str): 结果影响说明
+
+        Returns:
+            list[str]: 预览文本
         """
         return [
             TUI_COPY.build_action_preview_title('summary'),
@@ -80,15 +108,18 @@ class TuiActionSpecFactory:
         """
         构建标准进程内动作。
 
-        :param action_id: 动作唯一标识
-        :param label: 动作显示名称
-        :param parameters: 进程内运行时调用参数
-        :param env: 当前运行环境
-        :param summary_lines: 业务摘要文本
-        :param preview_title: 预览标题
-        :param consequence_text: 结果影响说明
-        :param refresh_view: 执行后是否刷新视图
-        :return: 动作定义
+        Args:
+            action_id (str): 动作唯一标识
+            label (str): 动作显示名称
+            parameters (dict[str, object]): 进程内运行时调用参数
+            env (str): 当前运行环境
+            summary_lines (list[str]): 业务摘要文本
+            preview_title (str | None): 预览标题
+            consequence_text (str): 结果影响说明
+            refresh_view (bool): 执行后是否刷新视图
+
+        Returns:
+            TuiActionSpec: 动作定义
         """
         return TuiActionSpec(
             action_id=action_id,
@@ -113,15 +144,16 @@ class TuiActionTemplate:
     该模板将命令参数构建、摘要构建与执行模式收敛为统一对象，
     使动作注册层可以直接声明“某个槽位对应哪类动作”。
 
-    :param action_id: 动作唯一标识
-    :param label: 动作显示名称
-    :param parameter_builder: 进程内动作参数构建器
-    :param summary_builder: 预览摘要构建器
-    :param action_id_builder: 动态动作标识构建器
-    :param label_builder: 动态动作标题构建器
-    :param preview_title: 预览标题
-    :param consequence_text: 结果影响说明
-    :param refresh_view: 执行后是否刷新视图
+    Attributes:
+        action_id: 动作唯一标识
+        label: 动作显示名称
+        parameter_builder: 进程内动作参数构建器
+        summary_builder: 预览摘要构建器
+        action_id_builder: 动态动作标识构建器
+        label_builder: 动态动作标题构建器
+        preview_title: 预览标题
+        consequence_text: 结果影响说明
+        refresh_view: 执行后是否刷新视图
     """
 
     action_id: str
@@ -144,10 +176,13 @@ class TuiActionTemplate:
         """
         根据当前页面上下文构建动作定义。
 
-        :param record: 当前选中记录
-        :param env: 当前运行环境
-        :param spec_factory: 动作规格构建器
-        :return: 动作定义
+        Args:
+            record (BrowserRecordSnapshot | None): 当前选中记录
+            env (str): 当前运行环境
+            spec_factory (TuiActionSpecFactory): 动作规格构建器
+
+        Returns:
+            TuiActionSpec | None: 动作定义
         """
         parameters = self.parameter_builder(record, env)
         if parameters is None:
@@ -175,18 +210,26 @@ class TuiActionTemplateSupport:
     该对象集中封装多个动作模板都会复用的记录解析与摘要拼装逻辑，
     避免这些基础能力继续散落在模块级函数中。
 
-    :param spec_factory: 动作规格构建器
+    Attributes:
+        spec_factory: 动作规格构建器
     """
 
     spec_factory: TuiActionSpecFactory
 
-    def build_scope_purpose_summary(self, scope: str, purpose: str) -> list[str]:
+    def build_scope_purpose_summary(
+        self,
+        scope: str,
+        purpose: str,
+    ) -> list[str]:
         """
         构建通用的作用范围与目的摘要。
 
-        :param scope: 作用范围说明
-        :param purpose: 目的说明
-        :return: 预览摘要
+        Args:
+            scope (str): 作用范围说明
+            purpose (str): 目的说明
+
+        Returns:
+            list[str]: 预览摘要
         """
         return [
             TUI_COPY.build_labeled_value_line(TUI_COPY.build_action_preview_field_label('scope'), scope),
@@ -197,8 +240,11 @@ class TuiActionTemplateSupport:
         """
         从任务记录中提取任务 ID。
 
-        :param record: 当前记录
-        :return: 任务 ID
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+
+        Returns:
+            str | None: 任务 ID
         """
         if record is None:
             return None
@@ -210,8 +256,11 @@ class TuiActionTemplateSupport:
         """
         提取记录标题作为命令目标。
 
-        :param record: 当前记录
-        :return: 标题文本
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+
+        Returns:
+            str | None: 标题文本
         """
         if record is None:
             return None

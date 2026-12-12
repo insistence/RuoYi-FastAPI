@@ -1,3 +1,20 @@
+"""
+插件模块：documentation。
+
+公开接口（按定义顺序）:
+    PluginDocumentationPayload: 插件文档生成 payload。
+    PluginDocumentationBuilder: 插件文档片段构建器。
+        build_payload: 构建插件文档生成负载。
+        build_payload_from_markdown: 根据 Markdown 内容构建插件文档生成负载。
+        build_markdown: 构建插件 Markdown 文档片段。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Literal, TypeAlias
 
 from pydantic import Field
@@ -9,9 +26,7 @@ from .base import PluginPayloadModel
 
 
 class PluginDocumentationPayload(PluginPayloadModel):
-    """
-    插件文档生成 payload。
-    """
+    """插件文档生成 payload。"""
 
     ok: bool
     message: str
@@ -32,13 +47,20 @@ class PluginDocumentationBuilder:
     """
 
     @classmethod
-    def build_payload(cls, plugin_id: str, discovered_plugin: DiscoveredPlugin) -> PluginDocumentationPayloadDict:
+    def build_payload(
+        cls,
+        plugin_id: str,
+        discovered_plugin: DiscoveredPlugin,
+    ) -> PluginDocumentationPayloadDict:
         """
         构建插件文档生成负载。
 
-        :param plugin_id: 插件ID
-        :param discovered_plugin: 已发现插件
-        :return: 插件文档生成负载
+        Args:
+            plugin_id (str): 插件ID
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+
+        Returns:
+            PluginDocumentationPayloadDict: 插件文档生成负载
         """
         markdown = cls.build_markdown(discovered_plugin)
         return cls.build_payload_from_markdown(plugin_id, markdown)
@@ -48,9 +70,12 @@ class PluginDocumentationBuilder:
         """
         根据 Markdown 内容构建插件文档生成负载。
 
-        :param plugin_id: 插件ID
-        :param markdown: Markdown 文档内容
-        :return: 插件文档生成负载
+        Args:
+            plugin_id (str): 插件ID
+            markdown (str): Markdown 文档内容
+
+        Returns:
+            PluginDocumentationPayloadDict: 插件文档生成负载
         """
         return PluginDocumentationPayload(
             ok=True,
@@ -66,8 +91,11 @@ class PluginDocumentationBuilder:
         """
         构建插件 Markdown 文档片段。
 
-        :param discovered_plugin: 已发现插件
-        :return: Markdown 文档内容
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+
+        Returns:
+            str: Markdown 文档内容
         """
         manifest = discovered_plugin.manifest
         sections = [
@@ -95,8 +123,11 @@ class PluginDocumentationBuilder:
         """
         构建前端菜单文档段落。
 
-        :param discovered_plugin: 已发现插件
-        :return: Markdown 行列表
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+
+        Returns:
+            list[str]: Markdown 行列表
         """
         menus = PluginMenuTree.flatten(discovered_plugin.manifest.frontend.menus)
         lines = ['## 菜单', '']
@@ -116,8 +147,11 @@ class PluginDocumentationBuilder:
         """
         构建权限文档段落。
 
-        :param discovered_plugin: 已发现插件
-        :return: Markdown 行列表
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+
+        Returns:
+            list[str]: Markdown 行列表
         """
         permissions = discovered_plugin.manifest.permissions
         lines = ['## 权限', '']
@@ -137,8 +171,11 @@ class PluginDocumentationBuilder:
         """
         构建配置文档段落。
 
-        :param discovered_plugin: 已发现插件
-        :return: Markdown 行列表
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+
+        Returns:
+            list[str]: Markdown 行列表
         """
         config_items = discovered_plugin.manifest.config.items
         lines = ['## 配置', '']
@@ -176,8 +213,11 @@ class PluginDocumentationBuilder:
         """
         构建依赖文档段落。
 
-        :param discovered_plugin: 已发现插件
-        :return: Markdown 行列表
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+
+        Returns:
+            list[str]: Markdown 行列表
         """
         dependencies = discovered_plugin.manifest.dependencies
         lines = ['## 依赖', '']
@@ -210,8 +250,11 @@ class PluginDocumentationBuilder:
         """
         构建定时任务文档段落。
 
-        :param discovered_plugin: 已发现插件
-        :return: Markdown 行列表
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+
+        Returns:
+            list[str]: Markdown 行列表
         """
         jobs = discovered_plugin.manifest.backend.jobs
         lines = ['## 定时任务', '']
@@ -232,8 +275,11 @@ class PluginDocumentationBuilder:
         """
         构建生命周期文档段落。
 
-        :param discovered_plugin: 已发现插件
-        :return: Markdown 行列表
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+
+        Returns:
+            list[str]: Markdown 行列表
         """
         hooks = discovered_plugin.manifest.backend.hooks
         hook_items = [
@@ -256,8 +302,11 @@ class PluginDocumentationBuilder:
         """
         构建 migration 和 seed 文档段落。
 
-        :param discovered_plugin: 已发现插件
-        :return: Markdown 行列表
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+
+        Returns:
+            list[str]: Markdown 行列表
         """
         backend = discovered_plugin.manifest.backend
         lines = ['## Migration 与 Seed', '', '### Migrations']

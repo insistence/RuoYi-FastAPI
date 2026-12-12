@@ -1,3 +1,21 @@
+"""
+自动化测试：client auth。
+
+公开接口（按定义顺序）:
+    test_basic_credentials_decode_both_form_sides_and_colon: Verify basic credentials decode both form sides and colon.
+    test_basic_requires_strict_standard_base64: Verify basic requires strict standard base64.
+    test_basic_rejects_other_schemes_and_missing_space: Verify basic rejects other schemes and missing space.
+    test_authentication_preserves_domain_error_for_malformed_basic: 工具解析失败仍由认证入口转换为客户端认证失败。
+    test_public_and_confidential_client_policy: Verify public and confidential client policy.
+    test_client_pkce_grant_and_uri_policy: Verify client pkce grant and uri policy.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import base64
 
 import pytest
@@ -13,6 +31,15 @@ from utils.oidc_util import OidcUtil
 
 @pytest.mark.parametrize('scheme', ['Basic', 'basic', 'BASIC', 'bAsIc'])
 def test_basic_credentials_decode_both_form_sides_and_colon(scheme: str) -> None:
+    """
+    Verify basic credentials decode both form sides and colon.
+
+    Args:
+        scheme (str): Scheme 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     raw = 'client+id:secret%2Bvalue%3A2'
     header = scheme + ' ' + base64.b64encode(raw.encode()).decode()
 
@@ -20,12 +47,27 @@ def test_basic_credentials_decode_both_form_sides_and_colon(scheme: str) -> None
 
 
 def test_basic_requires_strict_standard_base64() -> None:
+    """
+    Verify basic requires strict standard base64.
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValueError):
         OidcUtil.parse_basic_credentials('Basic !!!not-base64!!!')
 
 
 @pytest.mark.parametrize('prefix', ['', 'Bearer ', 'BasicX ', ' Basic ', 'Basic\t'])
 def test_basic_rejects_other_schemes_and_missing_space(prefix: str) -> None:
+    """
+    Verify basic rejects other schemes and missing space.
+
+    Args:
+        prefix (str): Prefix 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     header = prefix + base64.b64encode(b'client:SecretCase').decode()
     with pytest.raises(ValueError):
         OidcUtil.parse_basic_credentials(header)
@@ -33,13 +75,27 @@ def test_basic_rejects_other_schemes_and_missing_space(prefix: str) -> None:
 
 @pytest.mark.parametrize('authorization', ['Basic !!!!', 'Bearer abc', 'Basic Y2xpZW50'])
 def test_authentication_preserves_domain_error_for_malformed_basic(authorization: str) -> None:
-    """工具解析失败仍由认证入口转换为客户端认证失败。"""
+    """
+    工具解析失败仍由认证入口转换为客户端认证失败。
+
+    Args:
+        authorization (str): Authorization 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     client = {'client_id': 'client', 'client_type': 'confidential', 'status': '0'}
     with pytest.raises(ClientAuthenticationError, match='客户端认证信息无效'):
         authenticate_client(client, authorization)
 
 
 def test_public_and_confidential_client_policy() -> None:
+    """
+    Verify public and confidential client policy.
+
+    Returns:
+        None: 无返回值。
+    """
     public = {
         'client_id': 'public-app',
         'client_type': 'public',
@@ -71,6 +127,12 @@ def test_public_and_confidential_client_policy() -> None:
 
 
 def test_client_pkce_grant_and_uri_policy() -> None:
+    """
+    Verify client pkce grant and uri policy.
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValueError):
         ClientCreateModel(
             client_name='public',

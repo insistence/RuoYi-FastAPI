@@ -1,4 +1,35 @@
-import asyncio
+"""
+身份认证与授权模块：session service。
+
+公开接口（按定义顺序）:
+    SsoSessionError: SSO Session 创建、校验和撤销错误类型
+    SsoSessionSnapshot: 记录 SSO Session 缓存所需的不可变字段
+    SsoSessionService: OIDC SSO Session 模块服务层
+        create: 校验身份状态并创建 SSO Session 与 Cookie
+        validate_logout_cookie: 校验退出确认时的浏览器会话归属
+        validate: 验证 Cookie、Session 有效期和用户身份安全版本
+        touch: 刷新活动 Session 的最近访问时间和空闲过期时间
+        rotate_cookie: 轮换 Session Cookie Secret 并更新缓存索引
+        revoke: 撤销指定 Session 并清理其 Cookie 凭据
+        revoke_user: 撤销指定用户全部在线及自然过期的 Session，终止其离线访问
+        expire_due: 批量标记已到期的 Session 并登记缓存清理
+        cookie_max_age: 根据 Session 的绝对过期时间计算保持登录 Cookie 的剩余寿命
+        cookie_parameters: 根据配置构造 SSO Cookie 的 HTTP 属性
+    LogoutResult: 记录 RP-Initiated Logout 的重定向结果和错误信息
+        is_local: 判断退出回调是否指向本地地址
+    LogoutServiceError: RP-Initiated Logout 参数或回调校验错误类型
+    LogoutService: OIDC Logout 模块服务层
+        execute_logout: 编排 RP-Initiated Logout 的校验、撤销和响应
+        consume_backchannel_retry: 读取并处理 Back-Channel Logout 重试队列
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 import hmac
 import json
 import logging
@@ -47,6 +78,7 @@ from module_identity.service.key_service import KeyService, KeyServiceError
 from utils.oidc_util import OidcUtil
 from utils.time_util import TimezoneUtil
 
+
 _COOKIE_PREFIX = 'ss1'
 _COOKIE_SECRET_BYTES = 32
 _MAX_IP_ADDRESS_LENGTH = 128
@@ -61,16 +93,12 @@ _SESSION_STATUS_EXPIRED = 'expired'
 
 
 class SsoSessionError(ValueError):
-    """
-    SSO Session 创建、校验和撤销错误类型
-    """
+    """SSO Session 创建、校验和撤销错误类型"""
 
 
 @dataclass(frozen=True)
 class SsoSessionSnapshot:
-    """
-    记录 SSO Session 缓存所需的不可变字段
-    """
+    """记录 SSO Session 缓存所需的不可变字段"""
 
     sid: str
     user_id: int
@@ -88,18 +116,21 @@ class SsoSessionSnapshot:
 
 
 class SsoSessionService:
-    """
-    OIDC SSO Session 模块服务层
-    """
+    """OIDC SSO Session 模块服务层"""
 
     @staticmethod
     def _require_coordinator(coordinator: AfterCommitCoordinator | None) -> AfterCommitCoordinator:
         """
         确认提交后副作用协调器可用
 
-        :param coordinator: 只登记提交后副作用的协调器
-        :return: 通过校验的协调器
-        :raises SsoSessionError: 未提供有效协调器
+        Args:
+            coordinator (AfterCommitCoordinator | None): 只登记提交后副作用的协调器
+
+        Returns:
+            AfterCommitCoordinator: 通过校验的协调器
+
+        Raises:
+            SsoSessionError: 未提供有效协调器
         """
 
         if not isinstance(coordinator, AfterCommitCoordinator):
@@ -111,8 +142,11 @@ class SsoSessionService:
         """
         检查会话相关 TTL 配置均为正整数
 
-        :return: None
-        :raises SsoSessionError: TTL 不是正整数
+        Returns:
+            None: None
+
+        Raises:
+            SsoSessionError: TTL 不是正整数
         """
 
         for field_name in _SESSION_TTL_FIELDS:
@@ -125,10 +159,15 @@ class SsoSessionService:
         """
         根据绝对过期时间计算 Redis 缓存剩余 TTL
 
-        :param absolute_expires_at: Session 绝对过期时间
-        :param now: 当前项目时间
-        :return: 至少一秒的 Redis TTL
-        :raises SsoSessionError: Session 已过期
+        Args:
+            absolute_expires_at (datetime): Session 绝对过期时间
+            now (datetime): 当前项目时间
+
+        Returns:
+            int: 至少一秒的 Redis TTL
+
+        Raises:
+            SsoSessionError: Session 已过期
         """
 
         seconds = int((absolute_expires_at - now).total_seconds())
@@ -141,8 +180,11 @@ class SsoSessionService:
         """
         从 ORM 行提取不依赖数据库会话的 Session 快照
 
-        :param row: 数据库 Session ORM 行
-        :return: 不再依赖 ORM 生命周期的 Session 快照
+        Args:
+            row (SysSsoSession): 数据库 Session ORM 行
+
+        Returns:
+            SsoSessionSnapshot: 不再依赖 ORM 生命周期的 Session 快照
         """
 
         return SsoSessionSnapshot(
@@ -166,8 +208,11 @@ class SsoSessionService:
         """
         将 Session 快照编码为 Redis 缓存载荷
 
-        :param row: 数据库 Session
-        :return: 可 JSON 序列化的缓存摘要
+        Args:
+            row (SsoSessionSnapshot): 数据库 Session
+
+        Returns:
+            dict[str, Any]: 可 JSON 序列化的缓存摘要
         """
 
         return {
@@ -194,14 +239,22 @@ class SsoSessionService:
         }
 
     @classmethod
-    async def _cache_row(cls, redis: Redis, row: SsoSessionSnapshot, now: datetime) -> None:
+    async def _cache_row(
+        cls,
+        redis: Redis,
+        row: SsoSessionSnapshot,
+        now: datetime,
+    ) -> None:
         """
         将 Session 快照写入会话、Cookie 和用户索引缓存
 
-        :param redis: 异步 Redis 客户端
-        :param row: SSO Session 快照
-        :param now: 当前时间
-        :return: None
+        Args:
+            redis (Redis): 异步 Redis 客户端
+            row (SsoSessionSnapshot): SSO Session 快照
+            now (datetime): 当前时间
+
+        Returns:
+            None: None
         """
 
         ttl = cls._remaining_ttl(TimezoneUtil.to_optional_utc(row.absolute_expires_at) or now, now)
@@ -215,14 +268,22 @@ class SsoSessionService:
             await redis.expire(user_sessions_key, ttl)
 
     @classmethod
-    async def _clear_cache(cls, redis: Redis, row: SsoSessionSnapshot, extra_secret_hash: str | None = None) -> None:
+    async def _clear_cache(
+        cls,
+        redis: Redis,
+        row: SsoSessionSnapshot,
+        extra_secret_hash: str | None = None,
+    ) -> None:
         """
         删除 Session、Cookie 和用户索引缓存
 
-        :param redis: 异步 Redis 客户端
-        :param row: SSO Session 快照
-        :param extra_secret_hash: 需要额外清理的 Cookie Secret 摘要
-        :return: None
+        Args:
+            redis (Redis): 异步 Redis 客户端
+            row (SsoSessionSnapshot): SSO Session 快照
+            extra_secret_hash (str | None): 需要额外清理的 Cookie Secret 摘要
+
+        Returns:
+            None: None
         """
 
         hashes = {row.session_secret_hash}
@@ -234,14 +295,22 @@ class SsoSessionService:
             await redis.delete(OidcRedisKey.sso_cookie(digest))
 
     @classmethod
-    async def _publish_revoked(cls, redis: Redis, sid: str, reason: str) -> None:
+    async def _publish_revoked(
+        cls,
+        redis: Redis,
+        sid: str,
+        reason: str,
+    ) -> None:
         """
         发布 Session 已撤销事件
 
-        :param redis: 异步 Redis 客户端
-        :param sid: Session 标识
-        :param reason: 撤销原因
-        :return: None
+        Args:
+            redis (Redis): 异步 Redis 客户端
+            sid (str): Session 标识
+            reason (str): 撤销原因
+
+        Returns:
+            None: None
         """
 
         await redis.publish(
@@ -261,11 +330,14 @@ class SsoSessionService:
         """
         尽力清理 Session 缓存并发布撤销事件
 
-        :param redis: 异步 Redis 客户端
-        :param row: SSO Session 快照
-        :param presented_digest: 当前 Cookie 摘要
-        :param reason: 撤销原因
-        :return: None
+        Args:
+            redis (Redis): 异步 Redis 客户端
+            row (SsoSessionSnapshot): SSO Session 快照
+            presented_digest (str | None): 当前 Cookie 摘要
+            reason (str | None): 撤销原因
+
+        Returns:
+            None: None
         """
 
         try:
@@ -299,21 +371,26 @@ class SsoSessionService:
         """
         校验身份状态并创建 SSO Session 与 Cookie
 
-        :param db: 异步数据库会话，调用方负责提交事务
-        :param redis: Redis 热缓存客户端
-        :param user_id: 本地用户 ID
-        :param subject_id: 稳定 OIDC Subject
-        :param auth_version: 创建时的身份安全版本
-        :param acr: 认证上下文
-        :param amr: 认证方式列表
-        :param ip_address: 登录来源 IP
-        :param user_agent: 登录 User-Agent，仅保存摘要
-        :param remember_me: 是否使用 remember-me 绝对 TTL
-        :param pepper: OIDC Token Pepper
-        :param now: 可注入当前项目时间
-        :param coordinator: 必须由调用方在数据库提交成功后执行缓存写入
-        :return: ``(Cookie 原文, 数据库 Session)``
-        :raises SsoSessionError: Session 状态或事务操作不符合要求
+        Args:
+            db (AsyncSession): 异步数据库会话，调用方负责提交事务
+            redis (Redis): Redis 热缓存客户端
+            user_id (int): 本地用户 ID
+            subject_id (str): 稳定 OIDC Subject
+            auth_version (int): 创建时的身份安全版本
+            acr (str): 认证上下文
+            amr (Sequence[str]): 认证方式列表
+            ip_address (str | None): 登录来源 IP
+            user_agent (str | None): 登录 User-Agent，仅保存摘要
+            remember_me (bool): 是否使用 remember-me 绝对 TTL
+            pepper (str | bytes): OIDC Token Pepper
+            now (datetime | None): 可注入当前项目时间
+            coordinator (AfterCommitCoordinator | None): 必须由调用方在数据库提交成功后执行缓存写入
+
+        Returns:
+            tuple[str, SysSsoSession]: ``(Cookie 原文, 数据库 Session)``
+
+        Raises:
+            SsoSessionError: Session 状态或事务操作不符合要求
         """
 
         current = TimezoneUtil.to_optional_utc(now) or TimezoneUtil.utc_now()
@@ -386,7 +463,8 @@ class SsoSessionService:
             """
             在事务提交后写入新建 Session 的缓存
 
-            :return: None
+            Returns:
+                None: None
             """
 
             try:
@@ -399,16 +477,25 @@ class SsoSessionService:
         return f'{_COOKIE_PREFIX}.{sid}.{secret}', row
 
     @classmethod
-    async def validate_logout_cookie(cls, db: AsyncSession, cookie: str) -> SysSsoSession:
+    async def validate_logout_cookie(
+        cls,
+        db: AsyncSession,
+        cookie: str,
+    ) -> SysSsoSession:
         """
         校验退出确认时的浏览器会话归属
 
         允许用户显式退出自然过期的会话，并继续撤销其关联离线授权。
 
-        :param db: orm对象
-        :param cookie: 浏览器提交的SSO Cookie
-        :return: 已校验归属的SSO会话
-        :raises SsoSessionError: 会话不存在、已撤销或凭据不匹配
+        Args:
+            db (AsyncSession): orm对象
+            cookie (str): 浏览器提交的SSO Cookie
+
+        Returns:
+            SysSsoSession: 已校验归属的SSO会话
+
+        Raises:
+            SsoSessionError: 会话不存在、已撤销或凭据不匹配
         """
 
         try:
@@ -439,14 +526,19 @@ class SsoSessionService:
         """
         验证 Cookie、Session 有效期和用户身份安全版本
 
-        :param db: 异步数据库会话
-        :param redis: Redis 热缓存客户端
-        :param cookie: 客户端 Cookie 原文
-        :param pepper: OIDC Token Pepper
-        :param now: 可注入当前项目时间
-        :param coordinator: 必须由调用方在数据库提交成功后执行缓存清理或失效事件
-        :return: 已验证的数据库 Session
-        :raises SsoSessionError: Cookie 或任何安全状态校验失败
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): Redis 热缓存客户端
+            cookie (str): 客户端 Cookie 原文
+            pepper (str | bytes): OIDC Token Pepper
+            now (datetime | None): 可注入当前项目时间
+            coordinator (AfterCommitCoordinator | None): 必须由调用方在数据库提交成功后执行缓存清理或失效事件
+
+        Returns:
+            SysSsoSession: 已验证的数据库 Session
+
+        Raises:
+            SsoSessionError: Cookie 或任何安全状态校验失败
         """
 
         current = TimezoneUtil.to_optional_utc(now) or TimezoneUtil.utc_now()
@@ -467,7 +559,8 @@ class SsoSessionService:
                 """
                 在 Session 不存在时删除 Cookie 索引
 
-                :return: None
+                Returns:
+                    None: None
                 """
 
                 try:
@@ -483,7 +576,8 @@ class SsoSessionService:
                 """
                 在 Cookie Secret 不匹配时删除当前索引
 
-                :return: None
+                Returns:
+                    None: None
                 """
 
                 try:
@@ -511,7 +605,8 @@ class SsoSessionService:
                     """
                     在 Session 到期后清理缓存
 
-                    :return: None
+                    Returns:
+                        None: None
                     """
 
                     await cls._best_effort_cleanup(redis, snapshot, presented_digest=digest)
@@ -539,7 +634,8 @@ class SsoSessionService:
             """
             在校验成功后刷新 Session 缓存
 
-            :return: None
+            Returns:
+                None: None
             """
 
             try:
@@ -565,14 +661,17 @@ class SsoSessionService:
         """
         将无效 Session 标记为撤销并登记提交后清理动作
 
-        :param db: 异步数据库会话
-        :param redis: 异步 Redis 客户端
-        :param row: SSO Session ORM 记录
-        :param presented_digest: 当前 Cookie 摘要
-        :param reason: 撤销原因
-        :param now: 当前时间
-        :param coordinator: 事务提交协调器
-        :return: None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): 异步 Redis 客户端
+            row (SysSsoSession): SSO Session ORM 记录
+            presented_digest (str): 当前 Cookie 摘要
+            reason (str): 撤销原因
+            now (datetime): 当前时间
+            coordinator (AfterCommitCoordinator): 事务提交协调器
+
+        Returns:
+            None: None
         """
 
         changed = False
@@ -595,7 +694,8 @@ class SsoSessionService:
             """
             在撤销或过期后清理 Session 缓存
 
-            :return: None
+            Returns:
+                None: None
             """
 
             await cls._best_effort_cleanup(
@@ -621,14 +721,19 @@ class SsoSessionService:
         """
         刷新活动 Session 的最近访问时间和空闲过期时间
 
-        :param db: 异步数据库会话
-        :param redis: Redis 热缓存客户端
-        :param cookie: 当前 Cookie 原文
-        :param pepper: OIDC Token Pepper
-        :param now: 可注入当前项目时间
-        :param coordinator: 必须由调用方在数据库提交成功后执行缓存更新
-        :return: 更新后的数据库 Session
-        :raises SsoSessionError: Session 状态或事务操作不符合要求
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): Redis 热缓存客户端
+            cookie (str): 当前 Cookie 原文
+            pepper (str | bytes): OIDC Token Pepper
+            now (datetime | None): 可注入当前项目时间
+            coordinator (AfterCommitCoordinator | None): 必须由调用方在数据库提交成功后执行缓存更新
+
+        Returns:
+            SysSsoSession: 更新后的数据库 Session
+
+        Raises:
+            SsoSessionError: Session 状态或事务操作不符合要求
         """
 
         current = TimezoneUtil.to_optional_utc(now) or TimezoneUtil.utc_now()
@@ -650,7 +755,8 @@ class SsoSessionService:
             """
             在校验成功后刷新 Session 缓存
 
-            :return: None
+            Returns:
+                None: None
             """
 
             try:
@@ -676,14 +782,19 @@ class SsoSessionService:
         """
         轮换 Session Cookie Secret 并更新缓存索引
 
-        :param db: 异步数据库会话
-        :param redis: Redis 热缓存客户端
-        :param cookie: 旧 Cookie 原文
-        :param pepper: OIDC Token Pepper
-        :param now: 可注入当前项目时间
-        :param coordinator: 必须由调用方在数据库提交成功后执行缓存更新
-        :return: 新 Cookie 原文
-        :raises SsoSessionError: Session 状态或事务操作不符合要求
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): Redis 热缓存客户端
+            cookie (str): 旧 Cookie 原文
+            pepper (str | bytes): OIDC Token Pepper
+            now (datetime | None): 可注入当前项目时间
+            coordinator (AfterCommitCoordinator | None): 必须由调用方在数据库提交成功后执行缓存更新
+
+        Returns:
+            str: 新 Cookie 原文
+
+        Raises:
+            SsoSessionError: Session 状态或事务操作不符合要求
         """
 
         current = TimezoneUtil.to_optional_utc(now) or TimezoneUtil.utc_now()
@@ -705,7 +816,8 @@ class SsoSessionService:
             """
             在 Cookie 轮换后更新新旧缓存索引
 
-            :return: None
+            Returns:
+                None: None
             """
 
             try:
@@ -732,13 +844,16 @@ class SsoSessionService:
         """
         撤销指定 Session 并清理其 Cookie 凭据
 
-        :param db: 异步数据库会话
-        :param redis: Redis 热缓存客户端
-        :param sid: 要撤销的 Session 标识
-        :param reason: 撤销原因
-        :param now: 可注入当前项目时间
-        :param coordinator: 必须由调用方在数据库提交成功后执行清理闭包
-        :return: 数据库状态实际改变时返回 True
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): Redis 热缓存客户端
+            sid (str): 要撤销的 Session 标识
+            reason (str): 撤销原因
+            now (datetime | None): 可注入当前项目时间
+            coordinator (AfterCommitCoordinator | None): 必须由调用方在数据库提交成功后执行清理闭包
+
+        Returns:
+            bool: 数据库状态实际改变时返回 True
         """
 
         current = TimezoneUtil.to_optional_utc(now) or TimezoneUtil.utc_now()
@@ -764,7 +879,8 @@ class SsoSessionService:
             """
             在撤销或过期后清理 Session 缓存
 
-            :return: None
+            Returns:
+                None: None
             """
 
             await cls._best_effort_cleanup(redis, snapshot, reason=reason if changed else None)
@@ -787,13 +903,16 @@ class SsoSessionService:
         """
         撤销指定用户全部在线及自然过期的 Session，终止其离线访问
 
-        :param db: 异步数据库会话
-        :param redis: Redis 热缓存客户端
-        :param user_id: 本地用户 ID
-        :param reason: 撤销原因
-        :param now: 可注入当前项目时间
-        :param coordinator: 必须由调用方在数据库提交成功后执行清理闭包
-        :return: 数据库更新的 Session 数量
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): Redis 热缓存客户端
+            user_id (int): 本地用户 ID
+            reason (str): 撤销原因
+            now (datetime | None): 可注入当前项目时间
+            coordinator (AfterCommitCoordinator | None): 必须由调用方在数据库提交成功后执行清理闭包
+
+        Returns:
+            int: 数据库更新的 Session 数量
         """
 
         current = TimezoneUtil.to_optional_utc(now) or TimezoneUtil.utc_now()
@@ -818,7 +937,8 @@ class SsoSessionService:
             """
             在撤销或过期后清理 Session 缓存
 
-            :return: None
+            Returns:
+                None: None
             """
 
             for snapshot in changed_snapshots:
@@ -840,11 +960,14 @@ class SsoSessionService:
         """
         批量标记已到期的 Session 并登记缓存清理
 
-        :param db: 异步数据库会话
-        :param redis: Redis 热缓存客户端
-        :param now: 可注入当前项目时间
-        :param coordinator: 必须由调用方在数据库提交成功后执行缓存清理
-        :return: 数据库更新数量
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): Redis 热缓存客户端
+            now (datetime | None): 可注入当前项目时间
+            coordinator (AfterCommitCoordinator | None): 必须由调用方在数据库提交成功后执行缓存清理
+
+        Returns:
+            int: 数据库更新数量
         """
 
         current = TimezoneUtil.to_optional_utc(now) or TimezoneUtil.utc_now()
@@ -859,7 +982,8 @@ class SsoSessionService:
             """
             在撤销或过期后清理 Session 缓存
 
-            :return: None
+            Returns:
+                None: None
             """
 
             for snapshot in changed_snapshots:
@@ -870,14 +994,24 @@ class SsoSessionService:
         return len(changed_snapshots)
 
     @classmethod
-    def cookie_max_age(cls, session: SysSsoSession, *, now: datetime | None = None) -> int | None:
+    def cookie_max_age(
+        cls,
+        session: SysSsoSession,
+        *,
+        now: datetime | None = None,
+    ) -> int | None:
         """
         根据 Session 的绝对过期时间计算保持登录 Cookie 的剩余寿命
 
-        :param session: 当前 SSO Session ORM
-        :param now: 可注入当前项目时间
-        :return: 保持登录 Cookie 的剩余秒数，普通登录返回 None
-        :raises SsoSessionError: Session 缺少绝对过期时间或已过期
+        Args:
+            session (SysSsoSession): 当前 SSO Session ORM
+            now (datetime | None): 可注入当前项目时间
+
+        Returns:
+            int | None: 保持登录 Cookie 的剩余秒数，普通登录返回 None
+
+        Raises:
+            SsoSessionError: Session 缺少绝对过期时间或已过期
         """
 
         if not session.remember_me:
@@ -892,9 +1026,14 @@ class SsoSessionService:
         """
         根据配置构造 SSO Cookie 的 HTTP 属性
 
-        :param max_age: 可选 Cookie 最大寿命秒数
-        :return: 由 Controller 传给 HTTP Response 的 Cookie 参数
-        :raises SsoSessionError: Logout Session 校验失败
+        Args:
+            max_age (int | None): 可选 Cookie 最大寿命秒数
+
+        Returns:
+            dict[str, str | bool | int]: 由 Controller 传给 HTTP Response 的 Cookie 参数
+
+        Raises:
+            SsoSessionError: Logout Session 校验失败
         """
 
         if not OidcConfig.oidc_sso_cookie_name.startswith('__Host-') or not OidcConfig.oidc_sso_cookie_secure:
@@ -937,9 +1076,7 @@ _BACKCHANNEL_QUEUE_MAX_LENGTH = 1000
 
 @dataclass(frozen=True, slots=True)
 class LogoutResult:
-    """
-    记录 RP-Initiated Logout 的重定向结果和错误信息
-    """
+    """记录 RP-Initiated Logout 的重定向结果和错误信息"""
 
     redirect_uri: str | None
     state: str | None
@@ -950,16 +1087,15 @@ class LogoutResult:
         """
         判断退出回调是否指向本地地址
 
-        :return: LogoutResult 未提供重定向 URI 时是否在本地完成退出
+        Returns:
+            bool: LogoutResult 未提供重定向 URI 时是否在本地完成退出
         """
 
         return self.redirect_uri is None
 
 
 class LogoutServiceError(ValueError):
-    """
-    RP-Initiated Logout 参数或回调校验错误类型
-    """
+    """RP-Initiated Logout 参数或回调校验错误类型"""
 
 
 BackchannelAuditWriter = Callable[..., Awaitable[None]]
@@ -967,9 +1103,7 @@ BackchannelRetryQueue = Callable[..., Awaitable[None]]
 
 
 class LogoutService:
-    """
-    OIDC Logout 模块服务层
-    """
+    """OIDC Logout 模块服务层"""
 
     @classmethod
     async def execute_logout(  # noqa: PLR0913
@@ -992,21 +1126,26 @@ class LogoutService:
         """
         编排 RP-Initiated Logout 的校验、撤销和响应
 
-        :param db: 异步数据库会话
-        :param redis: SSO 热缓存客户端
-        :param id_token_hint: OIDC ID Token Hint
-        :param cookie: 当前 SSO Cookie
-        :param post_logout_redirect_uri: 请求的退出后重定向 URI
-        :param state: 仅在重定向 URI 验证成功后返回的状态值
-        :param now: 可注入的 项目当前时间
-        :param signing_key: 测试或受控部署注入的 RSA 私钥
-        :param signing_kid: 注入私钥对应的 kid
-        :param notifier: 提交后的 Back-Channel 通知回调
-        :param audit_writer: Back-Channel 失败审计回调
-        :param retry_queue: Back-Channel 重试队列回调
-        :param confirmed: 是否已通过当前浏览器的一次性退出确认
-        :return: 不包含敏感材料的退出结果
-        :raises Exception: 核心流程或数据库提交失败时原样抛出异常
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): SSO 热缓存客户端
+            id_token_hint (str | None): OIDC ID Token Hint
+            cookie (str | None): 当前 SSO Cookie
+            post_logout_redirect_uri (str | None): 请求的退出后重定向 URI
+            state (str | None): 仅在重定向 URI 验证成功后返回的状态值
+            now (datetime | None): 可注入的 项目当前时间
+            signing_key (RSAPrivateKey | None): 测试或受控部署注入的 RSA 私钥
+            signing_kid (str | None): 注入私钥对应的 kid
+            notifier (BackchannelNotifier | None): 提交后的 Back-Channel 通知回调
+            audit_writer (BackchannelAuditWriter | None): Back-Channel 失败审计回调
+            retry_queue (BackchannelRetryQueue | None): Back-Channel 重试队列回调
+            confirmed (bool): 是否已通过当前浏览器的一次性退出确认
+
+        Returns:
+            LogoutResult: 不包含敏感材料的退出结果
+
+        Raises:
+            Exception: 核心流程或数据库提交失败时原样抛出异常
         """
 
         coordinator = AfterCommitCoordinator()
@@ -1058,22 +1197,27 @@ class LogoutService:
         """
         在事务中处理 Logout Hint、Session 撤销和通知登记
 
-        :param db: 异步数据库会话；事务由公共编排入口提交或回滚
-        :param redis: SSO 热缓存客户端，仅传递给 Session 服务
-        :param id_token_hint: OIDC ID Token Hint，不会写入日志或响应
-        :param cookie: 当前 ``__Host-`` SSO Cookie
-        :param post_logout_redirect_uri: 待精确匹配的注册退出 URI
-        :param state: 仅在 URI 已验证后附加的原始状态值
-        :param now: 可注入的当前项目时间
-        :param coordinator: 提交后副作用协调器
-        :param signing_key: 测试或受控部署注入的 RSA 私钥
-        :param signing_kid: 注入私钥对应的 kid
-        :param notifier: 提交后的 Back-Channel 通知回调
-        :param audit_writer: 审计写入回调
-        :param retry_queue: 重试队列回调
-        :param confirmed: 是否已通过当前浏览器的一次性退出确认
-        :return: 不包含敏感材料的退出结果
-        :raises LogoutServiceError: 请求违反安全边界
+        Args:
+            db (AsyncSession): 异步数据库会话；事务由公共编排入口提交或回滚
+            redis (Redis): SSO 热缓存客户端，仅传递给 Session 服务
+            id_token_hint (str | None): OIDC ID Token Hint，不会写入日志或响应
+            cookie (str | None): 当前 ``__Host-`` SSO Cookie
+            post_logout_redirect_uri (str | None): 待精确匹配的注册退出 URI
+            state (str | None): 仅在 URI 已验证后附加的原始状态值
+            now (datetime | None): 可注入的当前项目时间
+            coordinator (AfterCommitCoordinator): 提交后副作用协调器
+            signing_key (RSAPrivateKey | None): 测试或受控部署注入的 RSA 私钥
+            signing_kid (str | None): 注入私钥对应的 kid
+            notifier (BackchannelNotifier | None): 提交后的 Back-Channel 通知回调
+            audit_writer (BackchannelAuditWriter | None): 审计写入回调
+            retry_queue (BackchannelRetryQueue | None): 重试队列回调
+            confirmed (bool): 是否已通过当前浏览器的一次性退出确认
+
+        Returns:
+            LogoutResult: 不包含敏感材料的退出结果
+
+        Raises:
+            LogoutServiceError: 请求违反安全边界
         """
 
         if not OidcConfig.oidc_enabled:
@@ -1153,15 +1297,25 @@ class LogoutService:
         return LogoutResult(validated_redirect, state if validated_redirect else None, True)
 
     @classmethod
-    async def _validate_id_token_hint(cls, db: AsyncSession, token: str, now: datetime) -> tuple[dict[str, Any], Any]:
+    async def _validate_id_token_hint(
+        cls,
+        db: AsyncSession,
+        token: str,
+        now: datetime,
+    ) -> tuple[dict[str, Any], Any]:
         """
         验证 ID Token Hint 的签名、发行者和 Session 绑定
 
-        :param db: 异步数据库会话
-        :param token: 令牌值
-        :param now: 当前时间
-        :return: 包含协议字段的字典
-        :raises LogoutServiceError: Logout 参数或回调地址不符合要求
+        Args:
+            db (AsyncSession): 异步数据库会话
+            token (str): 令牌值
+            now (datetime): 当前时间
+
+        Returns:
+            tuple[dict[str, Any], Any]: 包含协议字段的字典
+
+        Raises:
+            LogoutServiceError: Logout 参数或回调地址不符合要求
         """
 
         if not isinstance(token, str) or not token or token.count('.') != _JWT_DOT_COUNT:
@@ -1201,13 +1355,20 @@ class LogoutService:
         return claims, client
 
     @classmethod
-    async def _lock_session_refresh_tokens(cls, db: AsyncSession, sid: str) -> list[Any]:
+    async def _lock_session_refresh_tokens(
+        cls,
+        db: AsyncSession,
+        sid: str,
+    ) -> list[Any]:
         """
         锁定指定 Session 关联的 Refresh Token 记录
 
-        :param db: 异步数据库会话
-        :param sid: Session 标识
-        :return: 规范化后的列表
+        Args:
+            db (AsyncSession): 异步数据库会话
+            sid (str): Session 标识
+
+        Returns:
+            list[Any]: 规范化后的列表
         """
 
         return list(await OAuthTokenDao.list_for_sid_for_update(db, sid))
@@ -1225,13 +1386,16 @@ class LogoutService:
         """
         标记 Session 及其 Refresh Token 为撤销并登记缓存清理
 
-        :param db: 异步数据库会话
-        :param redis: 异步 Redis 客户端
-        :param sid: Session 标识
-        :param refresh_rows: Refresh 记录集合
-        :param now: 当前时间
-        :param coordinator: 事务提交协调器
-        :return: None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): 异步 Redis 客户端
+            sid (str): Session 标识
+            refresh_rows (list[Any]): Refresh 记录集合
+            now (datetime): 当前时间
+            coordinator (AfterCommitCoordinator): 事务提交协调器
+
+        Returns:
+            None: None
         """
 
         await SsoSessionService.revoke(db, redis, sid, reason='rp_initiated_logout', now=now, coordinator=coordinator)
@@ -1257,18 +1421,21 @@ class LogoutService:
         """
         为已撤销 Session 登记各 Client 的 Back-Channel 通知
 
-        :param db: 异步数据库会话
-        :param redis: 异步 Redis 客户端
-        :param sid: Session 标识
-        :param client_pks: 客户端主键集合
-        :param now: 当前时间
-        :param coordinator: 事务提交协调器
-        :param signing_key: 签名密钥
-        :param signing_kid: 签名密钥标识
-        :param notifier: 通知器
-        :param audit_writer: 审计写入回调
-        :param retry_queue: 重试队列回调
-        :return: None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): 异步 Redis 客户端
+            sid (str): Session 标识
+            client_pks (set[int]): 客户端主键集合
+            now (datetime): 当前时间
+            coordinator (AfterCommitCoordinator): 事务提交协调器
+            signing_key (RSAPrivateKey | None): 签名密钥
+            signing_kid (str | None): 签名密钥标识
+            notifier (BackchannelNotifier | None): 通知器
+            audit_writer (BackchannelAuditWriter | None): 审计写入回调
+            retry_queue (BackchannelRetryQueue | None): 重试队列回调
+
+        Returns:
+            None: None
         """
 
         effective_retry_queue = retry_queue or cls._redis_retry_queue(redis)
@@ -1307,9 +1474,12 @@ class LogoutService:
                         """
                         记录 Back-Channel 通知的永久失败
 
-                        :param uri_value: URI 值
-                        :param client_value: 客户端值
-                        :return: None
+                        Args:
+                            uri_value (str): URI 值
+                            client_value (str): 客户端值
+
+                        Returns:
+                            None: None
                         """
 
                         await cls._write_backchannel_audit(
@@ -1334,12 +1504,15 @@ class LogoutService:
                         """
                         记录 Logout Token 签名失败
 
-                        :param uri_value: URI 值
-                        :param client_value: 客户端值
-                        :param event_jti_value: 事件 JTI
-                        :param subject_id_value: Subject 标识
-                        :param include_sid_value: 是否包含 Session 标识
-                        :return: None
+                        Args:
+                            uri_value (str): URI 值
+                            client_value (str): 客户端值
+                            event_jti_value (str): 事件 JTI
+                            subject_id_value (str | None): Subject 标识
+                            include_sid_value (bool): 是否包含 Session 标识
+
+                        Returns:
+                            None: None
                         """
 
                         await cls._write_backchannel_audit(
@@ -1382,15 +1555,19 @@ class LogoutService:
                 """
                 向已登记的 Client 发送退出通知
 
-                :return: None
+                Returns:
+                    None: None
                 """
 
                 async def run(callback: Callable[[], Awaitable[None]]) -> None:
                     """
                     执行一次通知回调并统一处理发送异常
 
-                    :param callback: 提交后回调
-                    :return: None
+                    Args:
+                        callback (Callable[[], Awaitable[None]]): 提交后回调
+
+                    Returns:
+                        None: None
                     """
 
                     async with semaphore:
@@ -1413,14 +1590,19 @@ class LogoutService:
         """
         读取并处理 Back-Channel Logout 重试队列
 
-        :param db: 异步数据库会话
-        :param redis: Redis 队列客户端
-        :param now: 可注入当前时间
-        :param notifier: 测试或受控网络发送器
-        :param max_items: 单轮最大任务数
-        :return: 已取出的任务数
-        :raises PermanentBackchannelError: Back-Channel 通知达到永久失败条件
-        :raises ValueError: 输入值不符合约束
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): Redis 队列客户端
+            now (datetime | None): 可注入当前时间
+            notifier (BackchannelNotifier | None): 测试或受控网络发送器
+            max_items (int): 单轮最大任务数
+
+        Returns:
+            int: 已取出的任务数
+
+        Raises:
+            PermanentBackchannelError: Back-Channel 通知达到永久失败条件
+            ValueError: 输入值不符合约束
         """
 
         limit = max(1, min(int(max_items), _BACKCHANNEL_MAX_QUEUE_ITEMS))
@@ -1528,8 +1710,11 @@ class LogoutService:
         """
         验证 Back-Channel URI 使用允许的网络地址
 
-        :param uri: 回调 URI
-        :return: URI 是否通过 Back-Channel 网络地址安全检查
+        Args:
+            uri (Any): 回调 URI
+
+        Returns:
+            bool: URI 是否通过 Back-Channel 网络地址安全检查
         """
 
         return await is_safe_backchannel_uri(uri)
@@ -1539,9 +1724,12 @@ class LogoutService:
         """
         解析主机名并确认所有地址均为公网地址
 
-        :param hostname: 主机名
-        :param port: 端口
-        :return: 主机解析得到的所有地址是否均为公网地址
+        Args:
+            hostname (str): 主机名
+            port (int): 端口
+
+        Returns:
+            bool: 主机解析得到的所有地址是否均为公网地址
         """
 
         return await public_dns_only(hostname, port)
@@ -1551,9 +1739,12 @@ class LogoutService:
         """
         获取通过公网地址校验的主机地址集合
 
-        :param hostname: 主机名
-        :param port: 端口
-        :return: 通过校验的地址集合
+        Args:
+            hostname (str): 主机名
+            port (int): 端口
+
+        Returns:
+            set[str]: 通过校验的地址集合
         """
 
         return await public_dns_addresses(hostname, port)
@@ -1575,16 +1766,19 @@ class LogoutService:
         """
         为指定 Client 和 Session 签发 Back-Channel Logout Token
 
-        :param client_id: 客户端标识
-        :param sid: Session 标识
-        :param subject_id: Subject 标识
-        :param include_sid: 是否包含 Session 标识
-        :param event_jti: 事件 JTI
-        :param now: 当前时间
-        :param signing_key: 签名密钥
-        :param signing_kid: 签名密钥标识
-        :param db: 异步数据库会话
-        :return: 已签名的 Back-Channel Logout JWT，签名材料不可用时返回 None
+        Args:
+            client_id (str): 客户端标识
+            sid (str): Session 标识
+            subject_id (str | None): Subject 标识
+            include_sid (bool): 是否包含 Session 标识
+            event_jti (str | None): 事件 JTI
+            now (datetime): 当前时间
+            signing_key (RSAPrivateKey | None): 签名密钥
+            signing_kid (str | None): 签名密钥标识
+            db (AsyncSession): 异步数据库会话
+
+        Returns:
+            str | None: 已签名的 Back-Channel Logout JWT，签名材料不可用时返回 None
         """
 
         if signing_key is None or signing_kid is None:
@@ -1628,25 +1822,29 @@ class LogoutService:
         """
         创建发送 Back-Channel Logout 通知并处理失败的回调
 
-        :param uri: 回调 URI
-        :param token: 令牌值
-        :param notifier: 通知器
-        :param timeout_seconds: Back-Channel 请求超时时间
-        :param client_id: 客户端标识
-        :param sid: Session 标识
-        :param subject_id: Subject 标识
-        :param include_sid: 是否包含 Session 标识
-        :param event_jti: 事件 JTI
-        :param audit_writer: 审计写入回调
-        :param retry_queue: 重试队列回调
-        :return: 异步回调
+        Args:
+            uri (str): 回调 URI
+            token (str): 令牌值
+            notifier (BackchannelNotifier | None): 通知器
+            timeout_seconds (float): Back-Channel 请求超时时间
+            client_id (str): 客户端标识
+            sid (str): Session 标识
+            subject_id (str | None): Subject 标识
+            include_sid (bool): 是否包含 Session 标识
+            event_jti (str | None): 事件 JTI
+            audit_writer (BackchannelAuditWriter | None): 审计写入回调
+            retry_queue (BackchannelRetryQueue | None): 重试队列回调
+
+        Returns:
+            Callable[[], Awaitable[None]]: 异步回调
         """
 
         async def notify() -> None:
             """
             发送一次 Back-Channel Logout 通知
 
-            :return: None
+            Returns:
+                None: None
             """
 
             last_error: Exception | None = None
@@ -1693,17 +1891,25 @@ class LogoutService:
 
     @staticmethod
     async def _send_backchannel_once(
-        uri: str, token: str, notifier: BackchannelNotifier | None, timeout_seconds: float
+        uri: str,
+        token: str,
+        notifier: BackchannelNotifier | None,
+        timeout_seconds: float,
     ) -> None:
         """
         向 Client 的 Back-Channel URI 发送 Logout Token
 
-        :param uri: 已注册的 Back-Channel URI
-        :param token: 仅存在于本次内存请求中的 Logout Token
-        :param notifier: 可注入发送器
-        :param timeout_seconds: 有界网络超时
-        :return: None
-        :raises LogoutServiceError: Logout 参数或回调地址不符合要求
+        Args:
+            uri (str): 已注册的 Back-Channel URI
+            token (str): 仅存在于本次内存请求中的 Logout Token
+            notifier (BackchannelNotifier | None): 可注入发送器
+            timeout_seconds (float): 有界网络超时
+
+        Returns:
+            None: None
+
+        Raises:
+            LogoutServiceError: Logout 参数或回调地址不符合要求
         """
 
         addresses: set[str] | None = None
@@ -1726,8 +1932,11 @@ class LogoutService:
         """
         创建绑定数据库会话的 Back-Channel 审计写入器
 
-        :param db: 异步数据库会话
-        :return: 绑定当前数据库会话的 Back-Channel 审计写入器
+        Args:
+            db (AsyncSession): 异步数据库会话
+
+        Returns:
+            BackchannelAuditWriter: 绑定当前数据库会话的 Back-Channel 审计写入器
         """
 
         async def write(
@@ -1741,12 +1950,15 @@ class LogoutService:
             """
             写入一次 Back-Channel 审计事件
 
-            :param event: 事件类型
-            :param uri: 回调 URI
-            :param client_id: 客户端标识
-            :param sid: Session 标识
-            :param failure_code: 失败代码
-            :return: None
+            Args:
+                event (str): 事件类型
+                uri (str): 回调 URI
+                client_id (str): 客户端标识
+                sid (str): Session 标识
+                failure_code (str | None): 失败代码
+
+            Returns:
+                None: None
             """
 
             try:
@@ -1776,13 +1988,16 @@ class LogoutService:
         """
         记录一次 Back-Channel 通知结果
 
-        :param audit_writer: 审计写入回调
-        :param event: 事件类型
-        :param uri: 回调 URI
-        :param client_id: 客户端标识
-        :param sid: Session 标识
-        :param failure_code: 失败代码
-        :return: None
+        Args:
+            audit_writer (BackchannelAuditWriter | None): 审计写入回调
+            event (str): 事件类型
+            uri (str): 回调 URI
+            client_id (str): 客户端标识
+            sid (str): Session 标识
+            failure_code (str | None): 失败代码
+
+        Returns:
+            None: None
         """
 
         if audit_writer is not None:
@@ -1805,14 +2020,17 @@ class LogoutService:
         """
         将失败的 Back-Channel 通知加入重试队列
 
-        :param retry_queue: 重试队列回调
-        :param uri: 回调 URI
-        :param client_id: 客户端标识
-        :param sid: Session 标识
-        :param event_jti: 事件 JTI
-        :param subject_id: Subject 标识
-        :param include_sid: 是否包含 Session 标识
-        :return: None
+        Args:
+            retry_queue (BackchannelRetryQueue | None): 重试队列回调
+            uri (str): 回调 URI
+            client_id (str): 客户端标识
+            sid (str): Session 标识
+            event_jti (str | None): 事件 JTI
+            subject_id (str | None): Subject 标识
+            include_sid (bool): 是否包含 Session 标识
+
+        Returns:
+            None: None
         """
 
         if retry_queue is not None:
@@ -1833,8 +2051,11 @@ class LogoutService:
         """
         创建基于 Redis 的 Back-Channel 重试队列适配器
 
-        :param redis: 异步 Redis 客户端
-        :return: 基于 Redis 的 Back-Channel 重试队列适配器
+        Args:
+            redis (Redis): 异步 Redis 客户端
+
+        Returns:
+            BackchannelRetryQueue: 基于 Redis 的 Back-Channel 重试队列适配器
         """
 
         async def enqueue(
@@ -1849,13 +2070,16 @@ class LogoutService:
             """
             加入一条 Back-Channel 重试任务
 
-            :param uri: 回调 URI
-            :param client_id: 客户端标识
-            :param sid: Session 标识
-            :param event_jti: 事件 JTI
-            :param subject_id: Subject 标识
-            :param include_sid: 是否包含 Session 标识
-            :return: None
+            Args:
+                uri (str): 回调 URI
+                client_id (str): 客户端标识
+                sid (str): Session 标识
+                event_jti (str | None): 事件 JTI
+                subject_id (str | None): Subject 标识
+                include_sid (bool): 是否包含 Session 标识
+
+            Returns:
+                None: None
             """
 
             payload = json.dumps(
@@ -1881,7 +2105,8 @@ class LogoutService:
         """
         读取 Back-Channel 请求超时配置
 
-        :return: 超时时间（秒）
+        Returns:
+            float: 超时时间（秒）
         """
 
         value = getattr(OidcConfig, 'oidc_backchannel_logout_timeout_seconds', _BACKCHANNEL_TIMEOUT_SECONDS)

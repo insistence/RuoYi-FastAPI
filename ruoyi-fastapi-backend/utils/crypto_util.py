@@ -1,3 +1,18 @@
+"""
+公共工具模块：crypto util。
+
+公开接口（按定义顺序）:
+    CryptoUtil: 加解密工具类
+        encrypt: 加密字符串
+        decrypt: 解密字符串
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import base64
 import hashlib
 
@@ -8,9 +23,7 @@ from exceptions.exception import ServiceException
 
 
 class CryptoUtil:
-    """
-    加解密工具类
-    """
+    """加解密工具类"""
 
     _cipher_suite = None
 
@@ -28,8 +41,14 @@ class CryptoUtil:
         """
         加密字符串
 
-        :param data: 明文
-        :return: 密文
+        Args:
+            data (str): 明文
+
+        Returns:
+            str: 密文
+
+        Raises:
+            ServiceException: 加密失败
         """
         if not data:
             return data
@@ -45,8 +64,14 @@ class CryptoUtil:
         """
         解密字符串
 
-        :param token: 密文
-        :return: 明文
+        Args:
+            token (str): 密文
+
+        Returns:
+            str: 明文
+
+        Raises:
+            ServiceException: 解密失败
         """
         if not token:
             return token

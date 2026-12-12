@@ -1,22 +1,56 @@
+"""
+异常处理模块：exception。
+
+公开接口（按定义顺序）:
+    LoginException: 自定义登录异常LoginException
+    AuthException: 自定义令牌异常AuthException
+    OAuthProtocolException: OAuth/OIDC 协议异常。
+        can_redirect: 判断是否允许协议错误重定向。
+        redirect_safe: 返回安全重定向状态别名。
+        as_dict: 转换为 OAuth 标准错误 JSON 字段。
+    OidcInteractionException: 认证交互状态异常。
+        can_redirect: 判断交互是否已经具备安全重定向条件。
+        as_protocol_exception: 显式转换为标准 OAuth 协议异常。
+    PermissionException: 自定义权限异常PermissionException
+    ServiceException: 自定义服务异常ServiceException
+    ServiceWarning: 自定义服务警告ServiceWarning
+    FileRangeNotSatisfiableException: 文件Range范围不可满足异常
+    ModelValidatorException: 自定义模型校验异常ModelValidatorException
+    DataSourceException: 自定义数据源异常DataSourceException
+    DataSourceNotFoundException: 自定义数据源未配置异常DataSourceNotFoundException
+    DataSourceUnavailableException: 自定义数据源不可用异常DataSourceUnavailableException
+    DataSourceInitializationException: 自定义数据源初始化异常DataSourceInitializationException
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from utils.oidc_util import OidcUtil
 
 
 class LoginException(Exception):
-    """
-    自定义登录异常LoginException
-    """
+    """自定义登录异常LoginException"""
 
-    def __init__(self, data: str | None = None, message: str | None = None) -> None:
+    def __init__(
+        self,
+        data: str | None = None,
+        message: str | None = None,
+    ) -> None:
         self.data = data
         self.message = message
 
 
 class AuthException(Exception):
-    """
-    自定义令牌异常AuthException
-    """
+    """自定义令牌异常AuthException"""
 
-    def __init__(self, data: str | None = None, message: str | None = None) -> None:
+    def __init__(
+        self,
+        data: str | None = None,
+        message: str | None = None,
+    ) -> None:
         self.data = data
         self.message = message
 
@@ -61,7 +95,8 @@ class OAuthProtocolException(Exception):
         """
         判断是否允许协议错误重定向。
 
-        :return: Redirect URI 存在且已完成服务端精确校验时为 True
+        Returns:
+            bool: Redirect URI 存在且已完成服务端精确校验时为 True
         """
         return bool(self.redirect_uri and self.redirect_uri_verified)
 
@@ -70,7 +105,8 @@ class OAuthProtocolException(Exception):
         """
         返回安全重定向状态别名。
 
-        :return: 与 :attr:`can_redirect` 相同的安全状态
+        Returns:
+            bool: 与 :attr:`can_redirect` 相同的安全状态
         """
         return self.can_redirect
 
@@ -78,8 +114,11 @@ class OAuthProtocolException(Exception):
         """
         转换为 OAuth 标准错误 JSON 字段。
 
-        :param include_state: 是否在错误 JSON 中包含 state
-        :return: 标准 OAuth 错误字段
+        Args:
+            include_state (bool): 是否在错误 JSON 中包含 state
+
+        Returns:
+            dict[str, str]: 标准 OAuth 错误字段
         """
         result: dict[str, str] = {'error': self.error}
         if self.error_description:
@@ -122,7 +161,8 @@ class OidcInteractionException(Exception):
         """
         判断交互是否已经具备安全重定向条件。
 
-        :return: 交互已绑定并验证 Client Redirect URI 时为 True
+        Returns:
+            bool: 交互已绑定并验证 Client Redirect URI 时为 True
         """
         return bool(self.redirect_uri and self.redirect_uri_verified)
 
@@ -130,7 +170,8 @@ class OidcInteractionException(Exception):
         """
         显式转换为标准 OAuth 协议异常。
 
-        :return: 可由协议控制器处理的 OAuth 异常
+        Returns:
+            OAuthProtocolException: 可由协议控制器处理的 OAuth 异常
         """
         return OAuthProtocolException(
             self.error,
@@ -143,50 +184,56 @@ class OidcInteractionException(Exception):
 
 
 class PermissionException(Exception):
-    """
-    自定义权限异常PermissionException
-    """
+    """自定义权限异常PermissionException"""
 
-    def __init__(self, data: str | None = None, message: str | None = None) -> None:
+    def __init__(
+        self,
+        data: str | None = None,
+        message: str | None = None,
+    ) -> None:
         self.data = data
         self.message = message
 
 
 class ServiceException(Exception):
-    """
-    自定义服务异常ServiceException
-    """
+    """自定义服务异常ServiceException"""
 
-    def __init__(self, data: str | None = None, message: str | None = None) -> None:
+    def __init__(
+        self,
+        data: str | None = None,
+        message: str | None = None,
+    ) -> None:
         self.data = data
         self.message = message
 
 
 class ServiceWarning(Exception):
-    """
-    自定义服务警告ServiceWarning
-    """
+    """自定义服务警告ServiceWarning"""
 
-    def __init__(self, data: str | None = None, message: str | None = None) -> None:
+    def __init__(
+        self,
+        data: str | None = None,
+        message: str | None = None,
+    ) -> None:
         self.data = data
         self.message = message
 
 
 class FileRangeNotSatisfiableException(Exception):
-    """
-    文件Range范围不可满足异常
-    """
+    """文件Range范围不可满足异常"""
 
     def __init__(self, file_size: int) -> None:
         self.file_size = file_size
 
 
 class ModelValidatorException(Exception):
-    """
-    自定义模型校验异常ModelValidatorException
-    """
+    """自定义模型校验异常ModelValidatorException"""
 
-    def __init__(self, data: str | None = None, message: str | None = None) -> None:
+    def __init__(
+        self,
+        data: str | None = None,
+        message: str | None = None,
+    ) -> None:
         self.data = data
         self.message = message
 
@@ -213,18 +260,14 @@ class DataSourceException(ServiceException):
 
 
 class DataSourceNotFoundException(DataSourceException):
-    """
-    自定义数据源未配置异常DataSourceNotFoundException
-    """
+    """自定义数据源未配置异常DataSourceNotFoundException"""
 
     def __init__(self, source_name: str) -> None:
         super().__init__(source_name, message=f'数据源未配置：{source_name}')
 
 
 class DataSourceUnavailableException(DataSourceException):
-    """
-    自定义数据源不可用异常DataSourceUnavailableException
-    """
+    """自定义数据源不可用异常DataSourceUnavailableException"""
 
     def __init__(
         self,
@@ -242,9 +285,7 @@ class DataSourceUnavailableException(DataSourceException):
 
 
 class DataSourceInitializationException(DataSourceException):
-    """
-    自定义数据源初始化异常DataSourceInitializationException
-    """
+    """自定义数据源初始化异常DataSourceInitializationException"""
 
     def __init__(
         self,

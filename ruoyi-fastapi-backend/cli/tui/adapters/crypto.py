@@ -1,3 +1,29 @@
+"""
+命令行工具模块：crypto。
+
+公开接口（按定义顺序）:
+    CryptoDetailSourcePayloads: 传输加密详情页原始数据源快照。
+    CryptoDetailSnapshotCollector: 传输加密详情页数据采集器。
+        collect: 采集传输加密详情页所需原始结果。
+    CryptoSectionBuilder: 传输加密详情分区构建器。
+        build_validate_section: 构建传输加密运行校验分区。
+        build_public_identity_section: 构建公钥身份分区。
+        build_supported_kids_section: 构建兼容版本分区。
+        build_public_preview_section: 构建公钥预览分区。
+        build_overview_section: 构建加密页总览判断分区。
+        build_rotation_entry_section: 构建加密密钥轮换预演入口分区。
+        build_keygen_entry_section: 构建加密密钥生成入口分区。
+        build_sections: 构建传输加密页全部详情分区。
+    CryptoDetailAdapter: 传输加密详情页适配器。
+        collect_snapshot: 采集传输加密状态页只读快照。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from dataclasses import dataclass
 from typing import Any
@@ -19,8 +45,9 @@ class CryptoDetailSourcePayloads:
     """
     传输加密详情页原始数据源快照。
 
-    :param validate_payload: `crypto validate` 结果
-    :param public_payload: `crypto export-public` 结果
+    Attributes:
+        validate_payload: `crypto validate` 结果
+        public_payload: `crypto export-public` 结果
     """
 
     validate_payload: dict[str, Any] | None
@@ -42,8 +69,11 @@ class CryptoDetailSnapshotCollector:
         """
         采集传输加密详情页所需原始结果。
 
-        :param env: 当前运行环境
-        :return: 传输加密详情页原始数据源快照
+        Args:
+            env (str): 当前运行环境
+
+        Returns:
+            CryptoDetailSourcePayloads: 传输加密详情页原始数据源快照
         """
         validate_payload, public_payload = await asyncio.gather(
             self.query_service.get_crypto_validation(),
@@ -68,8 +98,11 @@ class CryptoSectionBuilder:
         """
         构建传输加密运行校验分区。
 
-        :param payload: `crypto validate` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `crypto validate` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict):
             return DetailSectionSnapshot(
@@ -82,7 +115,10 @@ class CryptoSectionBuilder:
         lines = [
             '## 校验结果',
             f'状态: {"通过" if payload.get("ok", False) else "失败"}',
-            f'说明: {SHELL_TEXT_FORMATTER.truncate_text(TUI_ADAPTER_MODEL_RENDERER.extract_payload_message(payload), 72)}',
+            (
+                '说明: '
+                f'{SHELL_TEXT_FORMATTER.truncate_text(TUI_ADAPTER_MODEL_RENDERER.extract_payload_message(payload), 72)}'
+            ),
         ]
         if payload.get('error'):
             lines.append(f'错误: {SHELL_TEXT_FORMATTER.truncate_text(payload.get("error", "-"), 72)}')
@@ -97,8 +133,11 @@ class CryptoSectionBuilder:
         """
         构建公钥身份分区。
 
-        :param payload: `crypto export-public` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `crypto export-public` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         public_key_payload = payload.get('publicKey') if isinstance(payload, dict) else None
         if not isinstance(public_key_payload, dict):
@@ -124,8 +163,11 @@ class CryptoSectionBuilder:
         """
         构建兼容版本分区。
 
-        :param payload: `crypto export-public` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `crypto export-public` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         public_key_payload = payload.get('publicKey') if isinstance(payload, dict) else None
         if not isinstance(public_key_payload, dict):
@@ -155,8 +197,11 @@ class CryptoSectionBuilder:
         """
         构建公钥预览分区。
 
-        :param payload: `crypto export-public` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `crypto export-public` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         public_key_payload = payload.get('publicKey') if isinstance(payload, dict) else None
         if not isinstance(public_key_payload, dict):
@@ -193,9 +238,12 @@ class CryptoSectionBuilder:
         """
         构建加密页总览判断分区。
 
-        :param validate_payload: `crypto validate` JSON 负载
-        :param public_payload: `crypto export-public` JSON 负载
-        :return: 分区快照
+        Args:
+            validate_payload (dict[str, Any] | None): `crypto validate` JSON 负载
+            public_payload (dict[str, Any] | None): `crypto export-public` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         validate_ok = bool(isinstance(validate_payload, dict) and validate_payload.get('ok', False))
         public_ok = bool(isinstance(public_payload, dict) and public_payload.get('ok', False))
@@ -235,8 +283,11 @@ class CryptoSectionBuilder:
         """
         构建加密密钥轮换预演入口分区。
 
-        :param env: 当前运行环境
-        :return: 分区快照
+        Args:
+            env (str): 当前运行环境
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         return DetailSectionSnapshot(
             title='轮换预演入口',
@@ -259,14 +310,20 @@ class CryptoSectionBuilder:
         """
         构建加密密钥生成入口分区。
 
-        :param env: 当前运行环境
-        :return: 分区快照
+        Args:
+            env (str): 当前运行环境
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         return DetailSectionSnapshot(
             title='密钥生成入口',
             status='warn',
             lines=TUI_COPY.build_command_hint_lines(
-                scenario='准备生成新的传输加密密钥对时，应在当前终端直接查看生成结果，并立即核对 KID、密钥长度和环境变量补丁。',
+                scenario=(
+                    '准备生成新的传输加密密钥对时，应在当前终端直接查看生成结果，并立即核对 '
+                    'KID、密钥长度和环境变量补丁。'
+                ),
                 command=TUI_COPY.build_cli_command_hint(
                     'crypto',
                     'keygen',
@@ -287,10 +344,13 @@ class CryptoSectionBuilder:
         """
         构建传输加密页全部详情分区。
 
-        :param validate_payload: `crypto validate` 结果负载
-        :param public_payload: `crypto export-public` 结果负载
-        :param env: 当前运行环境
-        :return: 详情分区列表
+        Args:
+            validate_payload (dict[str, Any] | None): `crypto validate` 结果负载
+            public_payload (dict[str, Any] | None): `crypto export-public` 结果负载
+            env (str): 当前运行环境
+
+        Returns:
+            list[DetailSectionSnapshot]: 详情分区列表
         """
         return [
             self.build_overview_section(validate_payload, public_payload),
@@ -310,7 +370,8 @@ class CryptoDetailAdapter(BaseDetailAdapter):
     该适配器负责采集传输加密相关 CLI 结果，并组装为 TUI 详情页快照。
     页面私有的解析逻辑、分区构建逻辑和快照采集流程统一收口在该类中。
 
-    :param section_builder: 传输加密详情分区构建器
+    Attributes:
+        section_builder: 传输加密详情分区构建器
     """
 
     def __init__(
@@ -321,9 +382,12 @@ class CryptoDetailAdapter(BaseDetailAdapter):
         """
         初始化传输加密详情页适配器。
 
-        :param section_builder: 传输加密详情分区构建器
-        :param snapshot_collector: 传输加密详情页数据采集器
-        :return: None
+        Args:
+            section_builder (CryptoSectionBuilder | None): 传输加密详情分区构建器
+            snapshot_collector (CryptoDetailSnapshotCollector | None): 传输加密详情页数据采集器
+
+        Returns:
+            None: None
         """
         super().__init__(
             page_title='传输加密',
@@ -341,13 +405,20 @@ class CryptoDetailAdapter(BaseDetailAdapter):
         self.section_builder = section_builder or CryptoSectionBuilder()
         self.snapshot_collector = snapshot_collector or CryptoDetailSnapshotCollector()
 
-    async def collect_snapshot(self, env: str, query: str = '') -> DetailPageSnapshot:
+    async def collect_snapshot(
+        self,
+        env: str,
+        query: str = '',
+    ) -> DetailPageSnapshot:
         """
         采集传输加密状态页只读快照。
 
-        :param env: 当前运行环境
-        :param query: 当前搜索词
-        :return: 页面快照
+        Args:
+            env (str): 当前运行环境
+            query (str): 当前搜索词
+
+        Returns:
+            DetailPageSnapshot: 页面快照
         """
         source_payloads = await self.snapshot_collector.collect(env)
         sections = self.section_builder.build_sections(

@@ -1,3 +1,25 @@
+"""
+插件模块：python requirements。
+
+公开接口（按定义顺序）:
+    ParsedPythonRequirement: 已解析 PEP 508 Python 依赖声明。
+        name: 获取规范化包名。
+        specifier: 获取版本约束。
+        required_version: 获取完整版本约束。
+        marker: 获取环境 marker。
+        url: 获取直接引用地址。
+        is_marker_applicable: 判断依赖 marker 是否适用于当前环境。
+        is_version_satisfied: 判断已安装版本是否满足 PEP 440 约束。
+    PythonRequirementParser: PEP 508 Python 依赖声明解析器。
+        parse: 解析 PEP 508 Python 依赖声明。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass, field
 
 from packaging.requirements import Requirement
@@ -21,7 +43,8 @@ class ParsedPythonRequirement:
         """
         获取规范化包名。
 
-        :return: Python 包名
+        Returns:
+            str: Python 包名
         """
         return self.requirement.name
 
@@ -30,7 +53,8 @@ class ParsedPythonRequirement:
         """
         获取版本约束。
 
-        :return: PEP 440 版本约束
+        Returns:
+            str | None: PEP 440 版本约束
         """
         return str(self.requirement.specifier) if self.requirement.specifier else None
 
@@ -39,7 +63,8 @@ class ParsedPythonRequirement:
         """
         获取完整版本约束。
 
-        :return: PEP 440 版本约束
+        Returns:
+            str | None: PEP 440 版本约束
         """
         return self.specifier
 
@@ -48,7 +73,8 @@ class ParsedPythonRequirement:
         """
         获取环境 marker。
 
-        :return: PEP 508 marker
+        Returns:
+            str | None: PEP 508 marker
         """
         return str(self.requirement.marker) if self.requirement.marker else None
 
@@ -57,7 +83,8 @@ class ParsedPythonRequirement:
         """
         获取直接引用地址。
 
-        :return: PEP 508 直接引用地址
+        Returns:
+            str | None: PEP 508 直接引用地址
         """
         return self.requirement.url
 
@@ -65,7 +92,8 @@ class ParsedPythonRequirement:
         """
         判断依赖 marker 是否适用于当前环境。
 
-        :return: 是否适用于当前环境
+        Returns:
+            bool: 是否适用于当前环境
         """
         return self.requirement.marker is None or self.requirement.marker.evaluate()
 
@@ -75,8 +103,11 @@ class ParsedPythonRequirement:
 
         对无法解析或不满足约束的版本统一返回 False，避免依赖策略 fail-open。
 
-        :param installed_version: 已安装或锁定版本
-        :return: 是否满足版本约束
+        Args:
+            installed_version (str | None): 已安装或锁定版本
+
+        Returns:
+            bool: 是否满足版本约束
         """
         if not installed_version:
             return False
@@ -101,8 +132,13 @@ class PythonRequirementParser:
         """
         解析 PEP 508 Python 依赖声明。
 
-        :param requirement: Python 依赖声明
-        :return: 已解析 Python 依赖声明
-        :raises InvalidRequirement: 依赖声明不符合 PEP 508
+        Args:
+            requirement (str): Python 依赖声明
+
+        Returns:
+            ParsedPythonRequirement: 已解析 Python 依赖声明
+
+        Raises:
+            InvalidRequirement: 依赖声明不符合 PEP 508
         """
         return ParsedPythonRequirement(raw=requirement, requirement=Requirement(requirement))

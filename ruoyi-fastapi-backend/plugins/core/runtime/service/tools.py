@@ -1,3 +1,17 @@
+"""
+插件模块：tools。
+
+公开接口（按定义顺序）:
+    PluginToolUseCase: 插件运行时工具 use case。
+        generate_plugin_docs: 生成插件 Markdown 文档片段。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from plugins.core.discovery.scanner import DiscoveredPlugin
 from plugins.core.runtime.support import (
     PluginDocumentationBuilder,
@@ -13,16 +27,22 @@ from .dependency_container import PluginRuntimeDependencies
 
 
 class PluginToolUseCase:
-    """
-    插件运行时工具 use case。
-    """
+    """插件运行时工具 use case。"""
 
-    def __init__(self, dependencies: PluginRuntimeDependencies, context: PluginRuntimeContextService) -> None:
+    def __init__(
+        self,
+        dependencies: PluginRuntimeDependencies,
+        context: PluginRuntimeContextService,
+    ) -> None:
         """
         初始化插件运行时工具 use case。
 
-        :param dependencies: 插件运行时依赖容器
-        :param context: 插件运行时上下文服务
+        Args:
+            dependencies (PluginRuntimeDependencies): 插件运行时依赖容器
+            context (PluginRuntimeContextService): 插件运行时上下文服务
+
+        Returns:
+            None: 无返回值。
         """
         self.dependencies = dependencies
         self.context = context
@@ -31,8 +51,11 @@ class PluginToolUseCase:
         """
         根据插件 ID 获取已发现插件。
 
-        :param plugin_id: 插件ID
-        :return: 已发现插件对象
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            DiscoveredPlugin | None: 已发现插件对象
         """
         return self.context.get_discovered_plugin(plugin_id)
 
@@ -42,8 +65,12 @@ class PluginToolUseCase:
         """
         生成插件 Markdown 文档片段。
 
-        :param plugin_id: 插件ID
-        :return: 插件文档生成负载
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            PluginDocumentationPayloadDict | PluginNotFoundPayloadDict | PluginRuntimeExceptionPayloadDict:
+                插件文档生成负载
         """
         try:
             discovered_plugin = self._get_discovered_plugin(plugin_id)

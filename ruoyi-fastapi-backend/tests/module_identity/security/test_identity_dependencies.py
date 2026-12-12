@@ -1,4 +1,31 @@
-import time
+"""
+自动化测试：identity dependencies。
+
+公开接口（按定义顺序）:
+    test_read_form_rejects_duplicate_and_wrong_content_type: 重复字段与非表单请求必须 fail closed。
+    test_read_form_rejects_oversized_and_misdeclared_body: 协议表单在读取前后均限制 16KiB，不能用伪造 Content-Length
+        绕过。
+    test_read_form_accepts_chunked_body_without_content_length: 缺少 Content-Length 的合法 chunked
+        表单按实际流大小读取。
+    test_read_form_rejects_malformed_percent_escape: 表单百分号转义必须完整且为十六进制。
+    test_access_key_helper_rejects_remote_key_header: kid 验证只允许本地公钥，拒绝 jku/x5u/jwk/x5c。
+    test_userinfo_accepts_case_insensitive_scheme_without_changing_token:
+        方案名大小写不影响真实签名令牌，凭据原文必须保持不变。
+    test_userinfo_rejects_other_schemes_and_missing_space: Verify userinfo rejects other schemes and missing space.
+    test_client_dependency_invalid_client_has_basic_challenge: Client Authentication 依赖的 invalid_client 必须带 Basic
+        challenge。
+    test_protocol_routers_have_no_legacy_preauth_dependency: 协议路由不得自动挂载 Legacy PreAuth。
+    test_protocol_readiness_dependency_returns_503_without_active_key: 协议已开启但签名密钥未就绪时返回稳定 OAuth 503。
+    test_invalid_token_challenge_is_standard_bearer: Access Token 依赖的失败响应不泄漏验签细节。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import time  # noqa: I001
 from types import SimpleNamespace
 from typing import Any
 
@@ -11,6 +38,7 @@ from starlette.requests import Request
 from exceptions.exception import OAuthProtocolException
 from module_identity import dependencies
 from module_identity.controller.token_controller import token_controller
+
 
 _BAD_REQUEST = 400
 _UNSUPPORTED_MEDIA = 415
@@ -26,10 +54,27 @@ def _request(
     declared_length: int | None = None,
     include_content_length: bool = True,
 ) -> Request:
-    """构造最小 URL encoded 请求。"""
+    """
+    构造最小 URL encoded 请求。
+
+    Args:
+        body (bytes): Body 参数。
+        content_type (str): Content type 参数。
+        declared_length (int | None): Declared length 参数。
+        include_content_length (bool): Include content length 参数。
+
+    Returns:
+        Request: 处理结果。
+    """
     sent = False
 
     async def receive() -> dict[str, object]:
+        """
+        Receive.
+
+        Returns:
+            dict[str, object]: 处理结果。
+        """
         nonlocal sent
         if sent:
             return {'type': 'http.disconnect'}
@@ -52,7 +97,15 @@ def _request(
 
 @pytest.mark.asyncio
 async def test_read_form_rejects_duplicate_and_wrong_content_type(monkeypatch: pytest.MonkeyPatch) -> None:
-    """重复字段与非表单请求必须 fail closed。"""
+    """
+    重复字段与非表单请求必须 fail closed。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(dependencies.OidcConfig, 'oidc_enabled', True)
     with pytest.raises(HTTPException) as duplicate:
         await dependencies.read_form(_request(b'client_id=a&client_id=b'))
@@ -64,7 +117,15 @@ async def test_read_form_rejects_duplicate_and_wrong_content_type(monkeypatch: p
 
 @pytest.mark.asyncio
 async def test_read_form_rejects_oversized_and_misdeclared_body(monkeypatch: pytest.MonkeyPatch) -> None:
-    """协议表单在读取前后均限制 16KiB，不能用伪造 Content-Length 绕过。"""
+    """
+    协议表单在读取前后均限制 16KiB，不能用伪造 Content-Length 绕过。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(dependencies.OidcConfig, 'oidc_enabled', True)
     oversized = _request(b'a' * (_MAX_FORM_BYTES + 1))
     with pytest.raises(HTTPException) as too_large:
@@ -78,7 +139,15 @@ async def test_read_form_rejects_oversized_and_misdeclared_body(monkeypatch: pyt
 
 @pytest.mark.asyncio
 async def test_read_form_accepts_chunked_body_without_content_length(monkeypatch: pytest.MonkeyPatch) -> None:
-    """缺少 Content-Length 的合法 chunked 表单按实际流大小读取。"""
+    """
+    缺少 Content-Length 的合法 chunked 表单按实际流大小读取。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(dependencies.OidcConfig, 'oidc_enabled', True)
     request = _request(b'client_id=chunked', include_content_length=False)
     assert await dependencies.read_form(request) == {'client_id': 'chunked'}
@@ -86,7 +155,15 @@ async def test_read_form_accepts_chunked_body_without_content_length(monkeypatch
 
 @pytest.mark.asyncio
 async def test_read_form_rejects_malformed_percent_escape(monkeypatch: pytest.MonkeyPatch) -> None:
-    """表单百分号转义必须完整且为十六进制。"""
+    """
+    表单百分号转义必须完整且为十六进制。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(dependencies.OidcConfig, 'oidc_enabled', True)
     with pytest.raises(HTTPException) as raised:
         await dependencies.read_form(_request(b'client_id=%ZZ'))
@@ -95,7 +172,15 @@ async def test_read_form_rejects_malformed_percent_escape(monkeypatch: pytest.Mo
 
 @pytest.mark.asyncio
 async def test_access_key_helper_rejects_remote_key_header(monkeypatch: pytest.MonkeyPatch) -> None:
-    """kid 验证只允许本地公钥，拒绝 jku/x5u/jwk/x5c。"""
+    """
+    kid 验证只允许本地公钥，拒绝 jku/x5u/jwk/x5c。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(dependencies.OidcConfig, 'oidc_enabled', True)
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     token = jwt.encode(
@@ -113,7 +198,16 @@ async def test_access_key_helper_rejects_remote_key_header(monkeypatch: pytest.M
 async def test_userinfo_accepts_case_insensitive_scheme_without_changing_token(
     monkeypatch: pytest.MonkeyPatch, scheme: str
 ) -> None:
-    """方案名大小写不影响真实签名令牌，凭据原文必须保持不变。"""
+    """
+    方案名大小写不影响真实签名令牌，凭据原文必须保持不变。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        scheme (str): Scheme 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     issuer = 'https://issuer.example'
     monkeypatch.setattr(dependencies.OidcConfig, 'oidc_enabled', True)
     monkeypatch.setattr(dependencies.OidcConfig, 'oidc_issuer', issuer)
@@ -156,6 +250,16 @@ async def test_userinfo_accepts_case_insensitive_scheme_without_changing_token(
 @pytest.mark.asyncio
 @pytest.mark.parametrize('prefix', ['', 'Basic ', 'BearerX ', ' Bearer ', 'Bearer\t'])
 async def test_userinfo_rejects_other_schemes_and_missing_space(monkeypatch: pytest.MonkeyPatch, prefix: str) -> None:
+    """
+    Verify userinfo rejects other schemes and missing space.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        prefix (str): Prefix 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(dependencies.OidcConfig, 'oidc_enabled', True)
     request = Request(
         {
@@ -172,11 +276,32 @@ async def test_userinfo_rejects_other_schemes_and_missing_space(monkeypatch: pyt
 
 @pytest.mark.asyncio
 async def test_client_dependency_invalid_client_has_basic_challenge(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Client Authentication 依赖的 invalid_client 必须带 Basic challenge。"""
+    """
+    Client Authentication 依赖的 invalid_client 必须带 Basic challenge。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(dependencies.OidcConfig, 'oidc_enabled', True)
     monkeypatch.setattr(dependencies, 'read_form', lambda request: _async({'client_id': 'client-1'}))
 
     async def invalid(*args: object, **kwargs: object) -> object:
+        """
+        Invalid.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            object: 处理结果。
+
+        Raises:
+            OAuthProtocolException: invalid_client
+        """
         raise OAuthProtocolException('invalid_client', 'Client authentication failed', 401)
 
     monkeypatch.setattr(dependencies.TokenService, 'authenticate_client', invalid)
@@ -188,7 +313,12 @@ async def test_client_dependency_invalid_client_has_basic_challenge(monkeypatch:
 
 
 def test_protocol_routers_have_no_legacy_preauth_dependency() -> None:
-    """协议路由不得自动挂载 Legacy PreAuth。"""
+    """
+    协议路由不得自动挂载 Legacy PreAuth。
+
+    Returns:
+        None: 无返回值。
+    """
     assert all(
         all(
             getattr(dependency.dependency, '__name__', '') == 'require_oidc_protocol_ready'
@@ -202,7 +332,15 @@ def test_protocol_routers_have_no_legacy_preauth_dependency() -> None:
 async def test_protocol_readiness_dependency_returns_503_without_active_key(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """协议已开启但签名密钥未就绪时返回稳定 OAuth 503。"""
+    """
+    协议已开启但签名密钥未就绪时返回稳定 OAuth 503。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(dependencies.OidcConfig, 'oidc_enabled', True)
     not_ready = SimpleNamespace(ready=False)
     monkeypatch.setattr(
@@ -218,16 +356,35 @@ async def test_protocol_readiness_dependency_returns_503_without_active_key(
 
 
 def test_invalid_token_challenge_is_standard_bearer() -> None:
-    """Access Token 依赖的失败响应不泄漏验签细节。"""
+    """
+    Access Token 依赖的失败响应不泄漏验签细节。
+
+    Returns:
+        None: 无返回值。
+    """
     error = dependencies._invalid_token()
     assert error.status_code == _UNAUTHORIZED
     assert error.headers['WWW-Authenticate'] == 'Bearer error="invalid_token"'
 
 
 def _async(value: object) -> Any:
-    """构造异步测试结果。"""
+    """
+    构造异步测试结果。
+
+    Args:
+        value (object): 待处理的值。
+
+    Returns:
+        Any: 处理结果。
+    """
 
     async def result() -> object:
+        """
+        Result.
+
+        Returns:
+            object: 处理结果。
+        """
         return value
 
     return result()

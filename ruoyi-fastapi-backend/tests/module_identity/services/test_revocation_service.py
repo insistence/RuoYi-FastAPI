@@ -1,4 +1,22 @@
-from datetime import datetime, timezone
+"""
+自动化测试：revocation service。
+
+公开接口（按定义顺序）:
+    test_public_client_can_revoke_only_its_own_refresh_family: Public Client 只能撤销自己签发的 Refresh Token Family。
+    test_revocation_auth_method_pair_is_exact: Revocation 对 Public/none 与 Confidential/Basic 组合逐项 fail closed。
+    test_unknown_refresh_is_idempotent_success: 未知或错误 Secret 不得暴露存在性，且 RFC7009 仍返回成功。
+    test_access_revocation_is_written_only_after_commit: Access JTI 撤销必须在数据库提交成功后写入 Redis。
+    test_public_client_can_revoke_its_own_access_after_commit: Public Client 可撤销自己通过 PKCE 获得的 Access JWT。
+    test_public_client_cannot_revoke_other_client_access: Public Client 不能撤销其他业务 Client 的 Access JWT。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from datetime import datetime, timezone  # noqa: I001
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -11,11 +29,17 @@ from module_identity.service.infrastructure_service import AfterCommitCoordinato
 from module_identity.service.token_protocol_service import RevocationService
 from tests.module_identity.support.redis_fakes import FakeRedis
 
+
 _PEPPER = 'revocation-test-pepper-' + 'x' * 32
 
 
 def _config() -> SimpleNamespace:
-    """构造撤销所需的最小配置。"""
+    """
+    构造撤销所需的最小配置。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
 
     return SimpleNamespace(
         oidc_issuer='https://auth.example.com',
@@ -26,7 +50,15 @@ def _config() -> SimpleNamespace:
 
 @pytest.fixture(autouse=True)
 def _configure_oidc(monkeypatch: pytest.MonkeyPatch) -> None:
-    """将全局 OIDC 配置固定为本文件测试所需的协议值。"""
+    """
+    将全局 OIDC 配置固定为本文件测试所需的协议值。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     monkeypatch.setattr(OidcConfig, 'oidc_issuer', 'https://auth.example.com')
     monkeypatch.setattr(OidcConfig, 'oidc_allowed_clock_skew_seconds', 60)
@@ -34,7 +66,15 @@ def _configure_oidc(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _client(client_type: str = 'public') -> SimpleNamespace:
-    """构造启用的撤销 Client。"""
+    """
+    构造启用的撤销 Client。
+
+    Args:
+        client_type (str): Client type 参数。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
 
     return SimpleNamespace(
         client_pk=10,
@@ -47,7 +87,15 @@ def _client(client_type: str = 'public') -> SimpleNamespace:
 
 @pytest.mark.asyncio
 async def test_public_client_can_revoke_only_its_own_refresh_family(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Public Client 只能撤销自己签发的 Refresh Token Family。"""
+    """
+    Public Client 只能撤销自己签发的 Refresh Token Family。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     monkeypatch.setattr('module_identity.service.token_protocol_service.AuditService.record', AsyncMock())
     client = _client()
@@ -98,7 +146,20 @@ async def test_revocation_auth_method_pair_is_exact(
     principal_method: str,
     expected: bool,
 ) -> None:
-    """Revocation 对 Public/none 与 Confidential/Basic 组合逐项 fail closed。"""
+    """
+    Revocation 对 Public/none 与 Confidential/Basic 组合逐项 fail closed。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        client_type (str): Client type 参数。
+        db_method (str): Db method 参数。
+        principal_type (str): Principal type 参数。
+        principal_method (str): Principal method 参数。
+        expected (bool): 预期结果。
+
+    Returns:
+        None: 无返回值。
+    """
 
     client = _client(client_type)
     client.token_endpoint_auth_method = db_method
@@ -115,7 +176,15 @@ async def test_revocation_auth_method_pair_is_exact(
 
 @pytest.mark.asyncio
 async def test_unknown_refresh_is_idempotent_success(monkeypatch: pytest.MonkeyPatch) -> None:
-    """未知或错误 Secret 不得暴露存在性，且 RFC7009 仍返回成功。"""
+    """
+    未知或错误 Secret 不得暴露存在性，且 RFC7009 仍返回成功。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     client = _client()
     monkeypatch.setattr(
@@ -137,7 +206,15 @@ async def test_unknown_refresh_is_idempotent_success(monkeypatch: pytest.MonkeyP
 
 @pytest.mark.asyncio
 async def test_access_revocation_is_written_only_after_commit(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Access JTI 撤销必须在数据库提交成功后写入 Redis。"""
+    """
+    Access JTI 撤销必须在数据库提交成功后写入 Redis。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     client = _client('confidential')
     monkeypatch.setattr(
@@ -176,7 +253,15 @@ async def test_access_revocation_is_written_only_after_commit(monkeypatch: pytes
 
 @pytest.mark.asyncio
 async def test_public_client_can_revoke_its_own_access_after_commit(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Public Client 可撤销自己通过 PKCE 获得的 Access JWT。"""
+    """
+    Public Client 可撤销自己通过 PKCE 获得的 Access JWT。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     client = _client('public')
     monkeypatch.setattr(
@@ -215,7 +300,15 @@ async def test_public_client_can_revoke_its_own_access_after_commit(monkeypatch:
 
 @pytest.mark.asyncio
 async def test_public_client_cannot_revoke_other_client_access(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Public Client 不能撤销其他业务 Client 的 Access JWT。"""
+    """
+    Public Client 不能撤销其他业务 Client 的 Access JWT。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     client = _client('public')
     monkeypatch.setattr(
@@ -244,9 +337,27 @@ async def test_public_client_cannot_revoke_other_client_access(monkeypatch: pyte
 
 
 def _client_lookup(client: SimpleNamespace) -> object:
-    """返回指定 Client 的异步 DAO 查询桩。"""
+    """
+    返回指定 Client 的异步 DAO 查询桩。
+
+    Args:
+        client (SimpleNamespace): Client 参数。
+
+    Returns:
+        object: 处理结果。
+    """
 
     async def lookup(*_args: object, **_kwargs: object) -> SimpleNamespace:
+        """
+        Lookup.
+
+        Args:
+            *_args (object): Args 参数。
+            **_kwargs (object): Kwargs 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         return client
 
     return lookup

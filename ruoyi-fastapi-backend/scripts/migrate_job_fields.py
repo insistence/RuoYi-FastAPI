@@ -1,3 +1,29 @@
+"""
+维护脚本模块：migrate job fields。
+
+公开接口（按定义顺序）:
+    plan_store_dictionary: 检查旧任务分组字典，生成复用原记录的调度存储字典迁移计划
+    migrate_store_dictionary: 将任务分组字典改为调度存储字典，保留已有编号、排序和自定义标签
+    parse_legacy_args: 按旧调度器的规则迁移位置参数，保留原有值类型和逗号分隔语义
+    parse_legacy_kwargs: 将旧关键字参数转换为JSON对象
+    convert_configuration: 转换旧任务字段，修正放弃执行的宽限时间并保留旧并发上限
+    table_columns: 读取当前表结构，支持DDL部分完成后的再次运行
+    is_current_schema: 检查新字段、主键及唯一规则，避免重复转换已升级的数据
+    preflight: 只读检查主键、名称冲突及参数，所有定义通过后才允许修改表结构
+    add_column: 仅添加尚不存在的迁移字段
+    archive_column: 保留旧字段原文，供升级审计和备份恢复时核对
+    migrate_logs: 分批转换日志参数，只从明确的日志编号信息补全关联，不按名称猜测
+    apply_migration: 应用已通过检查的迁移计划，PostgreSQL使用事务，MySQL可从保留的旧字段重试
+    finalize_schema: 数据转换完成后建立主键、索引和约束
+    main: 默认只读预检，显式选择应用迁移时才修改指定数据源
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import argparse
 import json
 import re
@@ -17,8 +43,14 @@ def plan_store_dictionary(connection: Connection) -> dict[str, Any]:
     """
     检查旧任务分组字典，生成复用原记录的调度存储字典迁移计划
 
-    :param connection: 数据库连接
-    :return: 字典迁移计划
+    Args:
+        connection (Connection): 数据库连接
+
+    Returns:
+        dict[str, Any]: 字典迁移计划
+
+    Raises:
+        ValueError: 新旧调度存储字典同时存在，请先处理 sys_job_group 和 sys_job_store 冲突
     """
     metadata = MetaData()
     types = Table('sys_dict_type', metadata, autoload_with=connection)
@@ -52,9 +84,12 @@ def migrate_store_dictionary(connection: Connection, plan: dict[str, Any]) -> di
     """
     将任务分组字典改为调度存储字典，保留已有编号、排序和自定义标签
 
-    :param connection: 数据库连接
-    :param plan: 只读检查生成的字典迁移计划
-    :return: 字典迁移结果
+    Args:
+        connection (Connection): 数据库连接
+        plan (dict[str, Any]): 只读检查生成的字典迁移计划
+
+    Returns:
+        dict[str, Any]: 字典迁移结果
     """
     if plan['current']:
         return {'current': True, 'added': 0}
@@ -99,8 +134,11 @@ def parse_legacy_args(value: Any) -> list[Any]:
     """
     按旧调度器的规则迁移位置参数，保留原有值类型和逗号分隔语义
 
-    :param value: 旧位置参数
-    :return: JSON位置参数数组
+    Args:
+        value (Any): 旧位置参数
+
+    Returns:
+        list[Any]: JSON位置参数数组
     """
     if value is None or value == '':
         return []
@@ -117,8 +155,14 @@ def parse_legacy_kwargs(value: Any) -> dict[str, Any]:
     """
     将旧关键字参数转换为JSON对象
 
-    :param value: 旧关键字参数
-    :return: JSON关键字参数对象
+    Args:
+        value (Any): 旧关键字参数
+
+    Returns:
+        dict[str, Any]: JSON关键字参数对象
+
+    Raises:
+        ValueError: 关键字参数不是JSON对象
     """
     parsed = {} if value is None or value == '' else (json.loads(value) if isinstance(value, str) else value)
     if not isinstance(parsed, dict):
@@ -130,12 +174,28 @@ def convert_configuration(row: dict[str, Any], *, snapshot: bool = False) -> dic
     """
     转换旧任务字段，修正放弃执行的宽限时间并保留旧并发上限
 
-    :param row: 旧任务记录或执行快照
-    :param snapshot: 是否使用接口驼峰字段名
-    :return: 新字段和值
+    Args:
+        row (dict[str, Any]): 旧任务记录或执行快照
+        snapshot (bool): 是否使用接口驼峰字段名
+
+    Returns:
+        dict[str, Any]: 新字段和值
+
+    Raises:
+        ValueError: 旧执行策略或并发配置无效
     """
 
     def read(name: str, default: Any = None) -> Any:
+        """
+        Read.
+
+        Args:
+            name (str): Name 参数。
+            default (Any): Default 参数。
+
+        Returns:
+            Any: 处理结果。
+        """
         key = (
             ''.join(part.title() if index else part for index, part in enumerate(name.split('_'))) if snapshot else name
         )
@@ -170,9 +230,12 @@ def table_columns(connection: Connection, name: str) -> dict[str, dict]:
     """
     读取当前表结构，支持DDL部分完成后的再次运行
 
-    :param connection: 数据库连接
-    :param name: 表名
-    :return: 列名到列定义的映射
+    Args:
+        connection (Connection): 数据库连接
+        name (str): 表名
+
+    Returns:
+        dict[str, dict]: 列名到列定义的映射
     """
     return {column['name']: column for column in inspect(connection).get_columns(name)}
 
@@ -181,8 +244,11 @@ def is_current_schema(connection: Connection) -> bool:
     """
     检查新字段、主键及唯一规则，避免重复转换已升级的数据
 
-    :param connection: 数据库连接
-    :return: 是否已完成第二轮字段迁移
+    Args:
+        connection (Connection): 数据库连接
+
+    Returns:
+        bool: 是否已完成第二轮字段迁移
     """
     inspector = inspect(connection)
     columns = table_columns(connection, 'sys_job')
@@ -204,8 +270,14 @@ def preflight(connection: Connection) -> dict[str, Any]:
     """
     只读检查主键、名称冲突及参数，所有定义通过后才允许修改表结构
 
-    :param connection: 数据库连接
-    :return: 迁移计划及转换后的任务数据
+    Args:
+        connection (Connection): 数据库连接
+
+    Returns:
+        dict[str, Any]: 迁移计划及转换后的任务数据
+
+    Raises:
+        ValueError: 未满足当前函数显式校验的约束时抛出。
     """
     if is_current_schema(connection):
         return {'current': True, 'jobs': [], 'requests': [], 'policies': {}}
@@ -250,28 +322,43 @@ def preflight(connection: Connection) -> dict[str, Any]:
     return {'current': False, 'jobs': converted, 'requests': requests, 'policies': dict(policies)}
 
 
-def add_column(connection: Connection, table: str, name: str, definition: str) -> None:
+def add_column(
+    connection: Connection,
+    table: str,
+    name: str,
+    definition: str,
+) -> None:
     """
     仅添加尚不存在的迁移字段
 
-    :param connection: 数据库连接
-    :param table: 表名
-    :param name: 字段名
-    :param definition: 固定的DDL字段定义
-    :return: None
+    Args:
+        connection (Connection): 数据库连接
+        table (str): 表名
+        name (str): 字段名
+        definition (str): 固定的DDL字段定义
+
+    Returns:
+        None: None
     """
     if name not in table_columns(connection, table):
         connection.exec_driver_sql(f'ALTER TABLE {table} ADD COLUMN {name} {definition}')
 
 
-def archive_column(connection: Connection, table: str, name: str) -> None:
+def archive_column(
+    connection: Connection,
+    table: str,
+    name: str,
+) -> None:
     """
     保留旧字段原文，供升级审计和备份恢复时核对
 
-    :param connection: 数据库连接
-    :param table: 表名
-    :param name: 旧字段名
-    :return: None
+    Args:
+        connection (Connection): 数据库连接
+        table (str): 表名
+        name (str): 旧字段名
+
+    Returns:
+        None: None
     """
     columns = table_columns(connection, table)
     if f'legacy_{name}' not in columns and name in columns:
@@ -282,8 +369,11 @@ def migrate_logs(connection: Connection) -> int:
     """
     分批转换日志参数，只从明确的日志编号信息补全关联，不按名称猜测
 
-    :param connection: 数据库连接
-    :return: 转换的日志数量
+    Args:
+        connection (Connection): 数据库连接
+
+    Returns:
+        int: 转换的日志数量
     """
     logs = Table('sys_job_log', MetaData(), autoload_with=connection)
     count = 0
@@ -317,9 +407,15 @@ def apply_migration(connection: Connection, plan: dict[str, Any]) -> dict[str, A
     """
     应用已通过检查的迁移计划，PostgreSQL使用事务，MySQL可从保留的旧字段重试
 
-    :param connection: 所有应用worker停止后的独占数据库连接
-    :param plan: 只读预检产生的迁移计划
-    :return: 迁移数量报告
+    Args:
+        connection (Connection): 所有应用worker停止后的独占数据库连接
+        plan (dict[str, Any]): 只读预检产生的迁移计划
+
+    Returns:
+        dict[str, Any]: 迁移数量报告
+
+    Raises:
+        ValueError: 字段迁移仅支持MySQL和PostgreSQL
     """
     if plan['current']:
         return {'current': True, 'jobs': 0, 'requests': 0, 'logs': 0}
@@ -354,13 +450,15 @@ def apply_migration(connection: Connection, plan: dict[str, Any]) -> dict[str, A
             .values(**{key: value for key, value in row.items() if key != 'job_id'})
         )
     request_update = text(
-        'UPDATE sys_job_execution SET job_snapshot=:snapshot, legacy_job_snapshot=:old_snapshot WHERE execution_id=:execution_id'
+        'UPDATE sys_job_execution SET job_snapshot=:snapshot, '
+        'legacy_job_snapshot=:old_snapshot WHERE execution_id=:execution_id'
     ).bindparams(bindparam('snapshot', type_=JSON), bindparam('old_snapshot', type_=JSON))
     for request in plan['requests']:
         connection.execute(request_update, request)
     log_count = migrate_logs(connection)
     connection.exec_driver_sql(
-        "UPDATE sys_job_sync SET sync_status='pending', sync_error=NULL, next_run_time=NULL, schedule_observed_time=NULL"
+        "UPDATE sys_job_sync SET sync_status='pending', sync_error=NULL, next_run_time=NULL, "
+        'schedule_observed_time=NULL'
     )
     finalize_schema(connection)
     return {'current': False, 'jobs': len(plan['jobs']), 'requests': len(plan['requests']), 'logs': log_count}
@@ -370,8 +468,11 @@ def finalize_schema(connection: Connection) -> None:
     """
     数据转换完成后建立主键、索引和约束
 
-    :param connection: 数据库连接
-    :return: None
+    Args:
+        connection (Connection): 数据库连接
+
+    Returns:
+        None: None
     """
     mysql = connection.dialect.name == 'mysql'
     inspector = inspect(connection)
@@ -416,7 +517,8 @@ def main() -> None:
     """
     默认只读预检，显式选择应用迁移时才修改指定数据源
 
-    :return: None
+    Returns:
+        None: None
     """
     parser = argparse.ArgumentParser(description='迁移第二轮任务字段，默认只读检查')
     parser.add_argument('--env-file', default='.env.dev', help='数据源配置文件')

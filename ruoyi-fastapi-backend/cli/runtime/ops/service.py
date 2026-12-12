@@ -1,3 +1,20 @@
+"""
+命令行工具模块：service。
+
+公开接口（按定义顺序）:
+    OperationsRuntimeService: 运维运行时服务。
+        get_dependency_versions: 读取 CLI 和后端运行所依赖的核心 Python 包版本。
+        ping_redis: 检查 Redis 连通性。
+        sync_jobs: 同步调度任务配置。
+        get_server_info: 获取服务器运行信息。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import socket
 from typing import Any
 
@@ -17,9 +34,10 @@ class OperationsRuntimeService:
     该服务作为运维运行时 facade，对外统一暴露依赖版本检查、Redis 探活、
     调度同步以及服务器运行时信息采集入口。
 
-    :param infrastructure_gateway: 运维基础设施网关
-    :param dependency_inspector: 运维依赖检查器
-    :param server_info_support: 服务器信息支持对象
+    Attributes:
+        infrastructure_gateway: 运维基础设施网关
+        dependency_inspector: 运维依赖检查器
+        server_info_support: 服务器信息支持对象
     """
 
     def __init__(
@@ -32,10 +50,13 @@ class OperationsRuntimeService:
         """
         初始化运维运行时服务。
 
-        :param infrastructure_gateway: 运维基础设施网关
-        :param dependency_inspector: 运维依赖检查器
-        :param server_info_support: 服务器信息支持对象
-        :return: None
+        Args:
+            infrastructure_gateway (OperationsInfrastructureGateway | None): 运维基础设施网关
+            dependency_inspector (OperationsDependencyInspector | None): 运维依赖检查器
+            server_info_support (OperationsServerInfoSupport | None): 服务器信息支持对象
+
+        Returns:
+            None: None
         """
         self.infrastructure_gateway = infrastructure_gateway or OperationsInfrastructureGateway()
         self.dependency_inspector = dependency_inspector or OperationsDependencyInspector()
@@ -45,8 +66,11 @@ class OperationsRuntimeService:
         """
         读取 CLI 和后端运行所依赖的核心 Python 包版本。
 
-        :param include_dev: 是否附带开发阶段依赖
-        :return: 依赖检查结果
+        Args:
+            include_dev (bool): 是否附带开发阶段依赖
+
+        Returns:
+            dict[str, Any]: 依赖检查结果
         """
         return self.dependency_inspector.inspect(include_dev=include_dev)
 
@@ -54,7 +78,8 @@ class OperationsRuntimeService:
         """
         检查 Redis 连通性。
 
-        :return: Redis 检查结果
+        Returns:
+            dict[str, Any]: Redis 检查结果
         """
         redis_util = self.infrastructure_gateway.get_redis_util()
         redis_error = self.infrastructure_gateway.get_redis_error_class()
@@ -71,7 +96,8 @@ class OperationsRuntimeService:
         """
         同步调度任务配置。
 
-        :return: 任务同步执行结果
+        Returns:
+            dict[str, Any]: 任务同步执行结果
         """
         redis = None
         scheduler_manager = None
@@ -115,7 +141,8 @@ class OperationsRuntimeService:
         """
         获取服务器运行信息。
 
-        :return: 服务器运行信息字典
+        Returns:
+            dict[str, Any]: 服务器运行信息字典
         """
         try:
             server_service = self.infrastructure_gateway.get_server_service()

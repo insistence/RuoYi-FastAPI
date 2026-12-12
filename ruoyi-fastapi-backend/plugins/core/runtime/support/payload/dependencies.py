@@ -1,3 +1,23 @@
+"""
+插件模块：dependencies。
+
+公开接口（按定义顺序）:
+    PluginDependencyInstallPayload: 插件依赖安装 payload。
+    DependencyInstallReturnCode: 依赖安装命令返回码 payload。
+    PluginDependencyInstallPayloadBuilder: 插件依赖安装负载构建器。
+        build_payload: 从依赖检查结果构建依赖安装 payload。
+        build_base_payload: 构建插件依赖安装基础负载。
+        build_dry_run_payload: 构建插件依赖安装预演负载。
+        build_satisfied_payload: 构建插件依赖已满足负载。
+        build_execution_payload: 构建插件依赖安装执行结果负载。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import TypeAlias
 
 from pydantic import Field
@@ -11,9 +31,7 @@ from .validation import PluginValidationPayloadMixin
 
 
 class PluginDependencyInstallPayload(PluginPayloadModel):
-    """
-    插件依赖安装 payload。
-    """
+    """插件依赖安装 payload。"""
 
     ok: bool
     message: str
@@ -30,9 +48,7 @@ class PluginDependencyInstallPayload(PluginPayloadModel):
 
 
 class DependencyInstallReturnCode(PluginPayloadModel):
-    """
-    依赖安装命令返回码 payload。
-    """
+    """依赖安装命令返回码 payload。"""
 
     return_code: int = Field(alias='returnCode')
 
@@ -65,16 +81,19 @@ class PluginDependencyInstallPayloadBuilder:
         """
         从依赖检查结果构建依赖安装 payload。
 
-        :param plugin_id: 插件ID
-        :param dependency_result: 依赖检查结果
-        :param install_plan_items: 依赖安装计划项列表
-        :param dry_run: 是否预演
-        :param ok: 操作是否成功
-        :param message: 操作消息
-        :param results: 安装结果列表
-        :param include_results: 是否包含安装执行结果
-        :param policy_decision: 依赖安装策略判定
-        :return: 插件依赖安装 payload
+        Args:
+            plugin_id (str): 插件ID
+            dependency_result (DependencyCheckResult): 依赖检查结果
+            install_plan_items (list[DependencyInstallPlanItem]): 依赖安装计划项列表
+            dry_run (bool): 是否预演
+            ok (bool): 操作是否成功
+            message (str): 操作消息
+            results (list[dict[str, object]] | None): 安装结果列表
+            include_results (bool): 是否包含安装执行结果
+            policy_decision (DependencyInstallPolicyDecision | None): 依赖安装策略判定
+
+        Returns:
+            PluginDependencyInstallPayloadDict: 插件依赖安装 payload
         """
         plan = [PluginPlanPayloadMixin.build_dependency_install_plan_item(item) for item in install_plan_items]
         payload = PluginDependencyInstallPayload(
@@ -107,12 +126,15 @@ class PluginDependencyInstallPayloadBuilder:
         """
         构建插件依赖安装基础负载。
 
-        :param plugin_id: 插件ID
-        :param dependency_result: 依赖检查结果
-        :param install_plan_items: 依赖安装计划项列表
-        :param dry_run: 是否预演
-        :param policy_decision: 依赖安装策略判定
-        :return: 插件依赖安装基础负载
+        Args:
+            plugin_id (str): 插件ID
+            dependency_result (DependencyCheckResult): 依赖检查结果
+            install_plan_items (list[DependencyInstallPlanItem]): 依赖安装计划项列表
+            dry_run (bool): 是否预演
+            policy_decision (DependencyInstallPolicyDecision | None): 依赖安装策略判定
+
+        Returns:
+            PluginDependencyInstallPayloadDict: 插件依赖安装基础负载
         """
         return cls.build_payload(
             plugin_id=plugin_id,
@@ -135,11 +157,14 @@ class PluginDependencyInstallPayloadBuilder:
         """
         构建插件依赖安装预演负载。
 
-        :param plugin_id: 插件ID
-        :param dependency_result: 依赖检查结果
-        :param install_plan_items: 依赖安装计划项列表
-        :param policy_decision: 依赖安装策略判定
-        :return: 插件依赖安装预演负载
+        Args:
+            plugin_id (str): 插件ID
+            dependency_result (DependencyCheckResult): 依赖检查结果
+            install_plan_items (list[DependencyInstallPlanItem]): 依赖安装计划项列表
+            policy_decision (DependencyInstallPolicyDecision | None): 依赖安装策略判定
+
+        Returns:
+            PluginDependencyInstallPayloadDict: 插件依赖安装预演负载
         """
         return cls.build_payload(
             plugin_id=plugin_id,
@@ -162,11 +187,14 @@ class PluginDependencyInstallPayloadBuilder:
         """
         构建插件依赖已满足负载。
 
-        :param plugin_id: 插件ID
-        :param dependency_result: 依赖检查结果
-        :param install_plan_items: 依赖安装计划项列表
-        :param policy_decision: 依赖安装策略判定
-        :return: 插件依赖已满足负载
+        Args:
+            plugin_id (str): 插件ID
+            dependency_result (DependencyCheckResult): 依赖检查结果
+            install_plan_items (list[DependencyInstallPlanItem]): 依赖安装计划项列表
+            policy_decision (DependencyInstallPolicyDecision | None): 依赖安装策略判定
+
+        Returns:
+            PluginDependencyInstallPayloadDict: 插件依赖已满足负载
         """
         return cls.build_payload(
             plugin_id=plugin_id,
@@ -191,12 +219,15 @@ class PluginDependencyInstallPayloadBuilder:
         """
         构建插件依赖安装执行结果负载。
 
-        :param plugin_id: 插件ID
-        :param dependency_result: 依赖检查结果
-        :param install_plan_items: 依赖安装计划项列表
-        :param install_results: 依赖安装命令执行结果列表
-        :param policy_decision: 依赖安装策略判定
-        :return: 插件依赖安装执行结果负载
+        Args:
+            plugin_id (str): 插件ID
+            dependency_result (DependencyCheckResult): 依赖检查结果
+            install_plan_items (list[DependencyInstallPlanItem]): 依赖安装计划项列表
+            install_results (list[dict[str, object]]): 依赖安装命令执行结果列表
+            policy_decision (DependencyInstallPolicyDecision | None): 依赖安装策略判定
+
+        Returns:
+            PluginDependencyInstallPayloadDict: 插件依赖安装执行结果负载
         """
         install_ok = all(result['returnCode'] == 0 for result in install_results)
         return cls.build_payload(

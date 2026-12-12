@@ -1,3 +1,43 @@
+"""
+公共工具模块：template util。
+
+公开接口（按定义顺序）:
+    TemplateInitializer: 模板引擎初始化类
+        init_jinja2: 初始化 Jinja2 模板引擎
+    TemplateUtils: 模板工具类
+        prepare_context: 准备模板变量
+        prepare_time_columns: 规范化模板副本中的主表和子表时间字段
+        set_extensions_context: 设置扩展功能上下文
+        set_menu_context: 设置菜单上下文
+        set_tree_context: 设置树形结构上下文
+        set_sub_context: 设置子表上下文
+        get_template_list: 获取模板列表
+        get_file_name: 根据模板生成文件名
+        get_package_prefix: 获取包前缀
+        get_vo_import_list: 获取vo模板导入包列表
+        get_do_import_list: 根据实际ORM列类型构建生成模型的导入列表
+        get_db_type: 获取规范化的数据库列类型
+        merge_same_imports: 合并相同的导入语句
+        get_dicts: 获取字典列表
+        add_dicts: 添加字典列表
+        get_permission_prefix: 获取权限前缀
+        get_col_span: 根据表单列数获取栅格跨度
+        get_parent_menu_id: 获取上级菜单ID
+        get_gen_view: 获取是否生成详情页
+        get_tree_code: 获取树编码
+        get_tree_parent_code: 获取树父编码
+        get_tree_name: 获取树名称
+        get_expand_column: 获取展开列
+        to_camel_case: 将字符串转换为驼峰命名
+        get_sqlalchemy_type: 获取SQLAlchemy类型
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 import os
 import re
@@ -15,16 +55,18 @@ from utils.time_util import GenTimeUtil, TimezoneUtil
 
 
 class TemplateInitializer:
-    """
-    模板引擎初始化类
-    """
+    """模板引擎初始化类"""
 
     @classmethod
     def init_jinja2(cls) -> Environment:
         """
         初始化 Jinja2 模板引擎
 
-        :return: Jinja2 环境对象
+        Returns:
+            Environment: Jinja2 环境对象
+
+        Raises:
+            RuntimeError: 未满足当前函数显式校验的约束时抛出。
         """
         try:
             template_dir = os.path.join(os.getcwd(), 'module_generator', 'templates')
@@ -47,9 +89,7 @@ class TemplateInitializer:
 
 
 class TemplateUtils:
-    """
-    模板工具类
-    """
+    """模板工具类"""
 
     # 项目路径
     FRONTEND_PROJECT_PATH = 'frontend'
@@ -62,8 +102,14 @@ class TemplateUtils:
         """
         准备模板变量
 
-        :param gen_table: 生成表的配置信息
-        :return: 模板上下文字典
+        Args:
+            gen_table (GenTableModel): 生成表的配置信息
+
+        Returns:
+            dict[str, Any]: 模板上下文字典
+
+        Raises:
+            ServiceWarning: 未满足当前函数显式校验的约束时抛出。
         """
         if not gen_table.options:
             raise ServiceWarning(message='请先完善生成配置信息')
@@ -145,7 +191,14 @@ class TemplateUtils:
 
         只处理模板副本，不改写数据库中保存的生成配置。
 
-        :param gen_table: 用于渲染的生成表配置副本
+        Args:
+            gen_table (GenTableModel): 用于渲染的生成表配置副本
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            ServiceWarning: 未满足当前函数显式校验的约束时抛出。
         """
         db_type = DataBaseConfig.get_source(gen_table.data_source_name).db_type
         for table in [gen_table, gen_table.sub_table]:
@@ -165,37 +218,59 @@ class TemplateUtils:
                     column.html_type = semantics.control
 
     @classmethod
-    def set_extensions_context(cls, context: dict, gen_table: GenTableModel) -> None:
+    def set_extensions_context(
+        cls,
+        context: dict,
+        gen_table: GenTableModel,
+    ) -> None:
         """
         设置扩展功能上下文
 
-        :param context: 模板上下文字典
-        :param gen_table: 生成表的配置信息
+        Args:
+            context (dict): 模板上下文字典
+            gen_table (GenTableModel): 生成表的配置信息
+
+        Returns:
+            None: 无返回值。
         """
         params_obj = json.loads(gen_table.options) if gen_table.options else None
         context['genView'] = cls.get_gen_view(params_obj)
 
     @classmethod
-    def set_menu_context(cls, context: dict, gen_table: GenTableModel) -> None:
+    def set_menu_context(
+        cls,
+        context: dict,
+        gen_table: GenTableModel,
+    ) -> None:
         """
         设置菜单上下文
 
-        :param context: 模板上下文字典
-        :param gen_table: 生成表的配置信息
-        :return: 新的模板上下文字典
+        Args:
+            context (dict): 模板上下文字典
+            gen_table (GenTableModel): 生成表的配置信息
+
+        Returns:
+            None: 新的模板上下文字典
         """
         options = gen_table.options
         params_obj = json.loads(options)
         context['parentMenuId'] = cls.get_parent_menu_id(params_obj)
 
     @classmethod
-    def set_tree_context(cls, context: dict, gen_table: GenTableModel) -> None:
+    def set_tree_context(
+        cls,
+        context: dict,
+        gen_table: GenTableModel,
+    ) -> None:
         """
         设置树形结构上下文
 
-        :param context: 模板上下文字典
-        :param gen_table: 生成表的配置信息
-        :return: 新的模板上下文字典
+        Args:
+            context (dict): 模板上下文字典
+            gen_table (GenTableModel): 生成表的配置信息
+
+        Returns:
+            None: 新的模板上下文字典
         """
         options = gen_table.options
         params_obj = json.loads(options)
@@ -205,13 +280,20 @@ class TemplateUtils:
         context['expandColumn'] = cls.get_expand_column(gen_table)
 
     @classmethod
-    def set_sub_context(cls, context: dict, gen_table: GenTableModel) -> None:
+    def set_sub_context(
+        cls,
+        context: dict,
+        gen_table: GenTableModel,
+    ) -> None:
         """
         设置子表上下文
 
-        :param context: 模板上下文字典
-        :param gen_table: 生成表的配置信息
-        :return: 新的模板上下文字典
+        Args:
+            context (dict): 模板上下文字典
+            gen_table (GenTableModel): 生成表的配置信息
+
+        Returns:
+            None: 新的模板上下文字典
         """
         sub_table = gen_table.sub_table
         sub_table_name = gen_table.sub_table_name
@@ -231,8 +313,11 @@ class TemplateUtils:
         """
         获取模板列表
 
-        :param gen_table: 生成表的配置信息
-        :return: 模板列表
+        Args:
+            gen_table (GenTableModel): 生成表的配置信息
+
+        Returns:
+            list[str]: 模板列表
         """
         tpl_category = gen_table.tpl_category
         tpl_web_type = gen_table.tpl_web_type
@@ -261,13 +346,20 @@ class TemplateUtils:
         return templates
 
     @classmethod
-    def get_file_name(cls, template: str, gen_table: GenTableModel) -> str:
+    def get_file_name(
+        cls,
+        template: str,
+        gen_table: GenTableModel,
+    ) -> str:
         """
         根据模板生成文件名
 
-        :param template: 模板路径
-        :param gen_table: 生成表的配置信息
-        :return: 模板生成文件名
+        Args:
+            template (str): 模板路径
+            gen_table (GenTableModel): 生成表的配置信息
+
+        Returns:
+            str: 模板生成文件名
         """
         package_name = gen_table.package_name
         module_name = gen_table.module_name
@@ -301,8 +393,11 @@ class TemplateUtils:
         """
         获取包前缀
 
-        :param package_name: 包名
-        :return: 包前缀
+        Args:
+            package_name (str): 包名
+
+        Returns:
+            str: 包前缀
         """
         return package_name[: package_name.rfind('.')]
 
@@ -311,8 +406,11 @@ class TemplateUtils:
         """
         获取vo模板导入包列表
 
-        :param gen_table: 生成表的配置信息
-        :return: 导入包列表
+        Args:
+            gen_table (GenTableModel): 生成表的配置信息
+
+        Returns:
+            list[str]: 导入包列表
         """
         import_list = set()
         db_type = DataBaseConfig.get_source(gen_table.data_source_name).db_type
@@ -337,8 +435,11 @@ class TemplateUtils:
         """
         根据实际ORM列类型构建生成模型的导入列表
 
-        :param gen_table: 生成表配置信息
-        :return: 已合并同源导入的语句列表
+        Args:
+            gen_table (GenTableModel): 生成表配置信息
+
+        Returns:
+            list[str]: 已合并同源导入的语句列表
         """
         import_list = {'from sqlalchemy import Column'}
         if gen_table.sub:
@@ -367,19 +468,29 @@ class TemplateUtils:
         """
         获取规范化的数据库列类型
 
-        :param column_type: 数据库列类型
-        :return: 保留时区限定的规范化类型名称
+        Args:
+            column_type (str): 数据库列类型
+
+        Returns:
+            str: 保留时区限定的规范化类型名称
         """
         return GenTimeUtil.normalize_db_type(column_type)
 
     @classmethod
-    def merge_same_imports(cls, imports: list[str], import_start: str) -> list[str]:
+    def merge_same_imports(
+        cls,
+        imports: list[str],
+        import_start: str,
+    ) -> list[str]:
         """
         合并相同的导入语句
 
-        :param imports: 导入语句列表
-        :param import_start: 导入语句的起始字符串
-        :return: 合并后的导入语句列表
+        Args:
+            imports (list[str]): 导入语句列表
+            import_start (str): 导入语句的起始字符串
+
+        Returns:
+            list[str]: 合并后的导入语句列表
         """
         merged_imports = []
         _imports = []
@@ -401,8 +512,11 @@ class TemplateUtils:
         """
         获取字典列表
 
-        :param gen_table: 生成表的配置信息
-        :return: 字典列表
+        Args:
+            gen_table (GenTableModel): 生成表的配置信息
+
+        Returns:
+            str: 字典列表
         """
         columns = gen_table.columns or []
         dicts = set()
@@ -412,13 +526,20 @@ class TemplateUtils:
         return ', '.join(dicts)
 
     @classmethod
-    def add_dicts(cls, dicts: set[str], columns: list[GenTableColumnModel]) -> None:
+    def add_dicts(
+        cls,
+        dicts: set[str],
+        columns: list[GenTableColumnModel],
+    ) -> None:
         """
         添加字典列表
 
-        :param dicts: 字典列表
-        :param columns: 字段列表
-        :return: 新的字典列表
+        Args:
+            dicts (set[str]): 字典列表
+            columns (list[GenTableColumnModel]): 字段列表
+
+        Returns:
+            None: 新的字典列表
         """
         for column in columns:
             if (
@@ -431,13 +552,20 @@ class TemplateUtils:
                 dicts.add(f"'{column.dict_type}'")
 
     @classmethod
-    def get_permission_prefix(cls, module_name: str, business_name: str) -> str:
+    def get_permission_prefix(
+        cls,
+        module_name: str,
+        business_name: str,
+    ) -> str:
         """
         获取权限前缀
 
-        :param module_name: 模块名
-        :param business_name: 业务名
-        :return: 权限前缀
+        Args:
+            module_name (str): 模块名
+            business_name (str): 业务名
+
+        Returns:
+            str: 权限前缀
         """
         return f'{module_name}:{business_name}'
 
@@ -446,8 +574,11 @@ class TemplateUtils:
         """
         根据表单列数获取栅格跨度
 
-        :param form_col_num: 表单列数
-        :return: 栅格跨度
+        Args:
+            form_col_num (int | None): 表单列数
+
+        Returns:
+            str: 栅格跨度
         """
         return cls.FORM_COL_SPAN_MAP.get(form_col_num, '24')
 
@@ -456,8 +587,11 @@ class TemplateUtils:
         """
         获取上级菜单ID
 
-        :param params_obj: 菜单参数字典
-        :return: 上级菜单ID
+        Args:
+            params_obj (dict): 菜单参数字典
+
+        Returns:
+            str: 上级菜单ID
         """
         if params_obj and params_obj.get(GenConstant.PARENT_MENU_ID):
             return params_obj.get(GenConstant.PARENT_MENU_ID)
@@ -468,8 +602,11 @@ class TemplateUtils:
         """
         获取是否生成详情页
 
-        :param params_obj: 生成选项
-        :return: 是否生成详情页
+        Args:
+            params_obj (dict | None): 生成选项
+
+        Returns:
+            bool: 是否生成详情页
         """
         if not params_obj or GenConstant.GEN_VIEW not in params_obj:
             return False
@@ -485,8 +622,11 @@ class TemplateUtils:
         """
         获取树编码
 
-        :param params_obj: 菜单参数字典
-        :return: 树编码
+        Args:
+            params_obj (dict): 菜单参数字典
+
+        Returns:
+            str: 树编码
         """
         if GenConstant.TREE_CODE in params_obj:
             return cls.to_camel_case(params_obj.get(GenConstant.TREE_CODE))
@@ -497,8 +637,11 @@ class TemplateUtils:
         """
         获取树父编码
 
-        :param params_obj: 菜单参数字典
-        :return: 树父编码
+        Args:
+            params_obj (dict): 菜单参数字典
+
+        Returns:
+            str: 树父编码
         """
         if GenConstant.TREE_PARENT_CODE in params_obj:
             return cls.to_camel_case(params_obj.get(GenConstant.TREE_PARENT_CODE))
@@ -509,8 +652,11 @@ class TemplateUtils:
         """
         获取树名称
 
-        :param params_obj: 菜单参数字典
-        :return: 树名称
+        Args:
+            params_obj (dict): 菜单参数字典
+
+        Returns:
+            str: 树名称
         """
         if GenConstant.TREE_NAME in params_obj:
             return cls.to_camel_case(params_obj.get(GenConstant.TREE_NAME))
@@ -521,8 +667,11 @@ class TemplateUtils:
         """
         获取展开列
 
-        :param gen_table: 生成表的配置信息
-        :return: 展开列
+        Args:
+            gen_table (GenTableModel): 生成表的配置信息
+
+        Returns:
+            int: 展开列
         """
         options = gen_table.options
         params_obj = json.loads(options)
@@ -540,20 +689,30 @@ class TemplateUtils:
         """
         将字符串转换为驼峰命名
 
-        :param text: 待转换的字符串
-        :return: 转换后的驼峰命名字符串
+        Args:
+            text (str): 待转换的字符串
+
+        Returns:
+            str: 转换后的驼峰命名字符串
         """
         parts = text.split('_')
         return parts[0] + ''.join(word.capitalize() for word in parts[1:])
 
     @classmethod
-    def get_sqlalchemy_type(cls, column_type: str, source_name: str | None = None) -> str:
+    def get_sqlalchemy_type(
+        cls,
+        column_type: str,
+        source_name: str | None = None,
+    ) -> str:
         """
         获取SQLAlchemy类型
 
-        :param column_type: 列类型
-        :param source_name: 数据源名称
-        :return: SQLAlchemy类型
+        Args:
+            column_type (str): 列类型
+            source_name (str | None): 数据源名称
+
+        Returns:
+            str: SQLAlchemy类型
         """
         source_config = DataBaseConfig.get_source(source_name)
         normalized = column_type.lower().strip()

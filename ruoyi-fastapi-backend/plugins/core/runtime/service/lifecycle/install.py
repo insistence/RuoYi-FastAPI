@@ -1,3 +1,18 @@
+"""
+插件模块：install。
+
+公开接口（按定义顺序）:
+    PluginInstallLifecycleContext: 插件安装声明式生命周期上下文。
+    PluginInstallUseCase: 插件安装 use case。
+        install_plugin: 安装插件并按需记录审计日志。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
@@ -25,9 +40,7 @@ from .runner import PluginLifecycleStep, PluginLifecycleStepFailed, PluginLifecy
 
 @dataclass(slots=True)
 class PluginInstallLifecycleContext:
-    """
-    插件安装声明式生命周期上下文。
-    """
+    """插件安装声明式生命周期上下文。"""
 
     plugin_id: str
     dry_run: bool
@@ -48,9 +61,7 @@ class PluginInstallLifecycleContext:
 
 
 class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
-    """
-    插件安装 use case。
-    """
+    """插件安装 use case。"""
 
     def __init__(
         self,
@@ -61,9 +72,13 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         初始化插件安装 use case。
 
-        :param dependencies: 插件运行时依赖容器
-        :param runtime_operations: 生命周期工作流所需的运行时协作能力
-        :param context: 插件运行时上下文服务
+        Args:
+            dependencies (PluginRuntimeDependencies): 插件运行时依赖容器
+            runtime_operations (PluginLifecycleRuntimeOperations): 生命周期工作流所需的运行时协作能力
+            context (PluginRuntimeContextService): 插件运行时上下文服务
+
+        Returns:
+            None: 无返回值。
         """
         self.dependencies = dependencies
         self.runtime_operations = runtime_operations
@@ -80,11 +95,14 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         安装插件并按需记录审计日志。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :param record_operation_log: 是否记录插件操作审计日志
-        :param operated_by: 操作者用户名，非预演时写入审计日志
-        :return: 插件安装结果负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+            record_operation_log (bool): 是否记录插件操作审计日志
+            operated_by (str | None): 操作者用户名，非预演时写入审计日志
+
+        Returns:
+            PluginLifecycleResponse: 插件安装结果负载
         """
         payload = await self._install_plugin(plugin_id, dry_run=dry_run)
         payload_view = cast('dict[str, object]', payload)
@@ -102,13 +120,21 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
 
         return payload
 
-    async def _install_plugin(self, plugin_id: str, *, dry_run: bool = False) -> PluginLifecycleResponse:
+    async def _install_plugin(
+        self,
+        plugin_id: str,
+        *,
+        dry_run: bool = False,
+    ) -> PluginLifecycleResponse:
         """
         安装插件。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :return: 插件安装结果负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+
+        Returns:
+            PluginLifecycleResponse: 插件安装结果负载
         """
         context = PluginInstallLifecycleContext(plugin_id=plugin_id, dry_run=dry_run)
         try:
@@ -143,8 +169,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         构建 migration 失败恢复建议负载。
 
-        :param error: 原始异常
-        :return: 额外异常负载
+        Args:
+            error (Exception): 原始异常
+
+        Returns:
+            dict[str, object] | None: 额外异常负载
         """
         if not isinstance(error, PluginMigrationError):
             return None
@@ -155,7 +184,8 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         构建插件安装声明式生命周期步骤。
 
-        :return: 插件安装步骤列表
+        Returns:
+            list[PluginLifecycleStep[PluginInstallLifecycleContext]]: 插件安装步骤列表
         """
         return [
             PluginLifecycleStep('discover_plugin', self._install_step_discover_plugin),
@@ -183,8 +213,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         发现插件并检查运行模式阻断。
 
-        :param context: 插件安装上下文
-        :return: 阻断 payload 或 None
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse | None: 阻断 payload 或 None
         """
         context.backend_root = Path(self.dependencies.runtime_environment.get_backend_dir())
         context.discovered_plugins = self._discover_plugins(context.backend_root)
@@ -205,8 +238,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         构建安装预检和动作计划。
 
-        :param context: 插件安装上下文
-        :return: dry-run 或阻断 payload
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse | None: dry-run 或阻断 payload
         """
         self._refresh_install_actions(await self._build_install_precheck(context), context)
         if context.dry_run:
@@ -232,8 +268,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         生成缺失依赖安装计划。
 
-        :param context: 插件安装上下文
-        :return: 依赖缺失阻断 payload 或 None
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse | None: 依赖缺失阻断 payload 或 None
         """
         dependency_install_payload = await self.runtime_operations.install_plugin_dependencies_from_result_async(
             context.plugin_id,
@@ -260,8 +299,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         依赖安装后重新预检。
 
-        :param context: 插件安装上下文
-        :return: 依赖阻断 payload 或 None
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse | None: 依赖阻断 payload 或 None
         """
         precheck = await self._build_install_precheck(context)
         if context.dependency_install_view is not None:
@@ -285,8 +327,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         打开安装数据库会话。
 
-        :param context: 插件安装上下文
-        :return: None
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.session_context = self.dependencies.lifecycle_uow_gateway.open_lifecycle_unit_of_work()
         context.lifecycle_uow = await context.session_context.__aenter__()
@@ -301,8 +346,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         检查已安装菜单冲突。
 
-        :param context: 插件安装上下文
-        :return: 菜单冲突 payload 或 None
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse | None: 菜单冲突 payload 或 None
         """
         installed_menu_conflicts = await context.lifecycle_uow.check_installed_menu_conflicts(
             context.discovered_plugin,
@@ -325,8 +373,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         写入插件基础状态。
 
-        :param context: 插件安装上下文
-        :return: None
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.plugin = await context.lifecycle_uow.upsert_discovered_plugin(
             context.discovered_plugin,
@@ -343,8 +394,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         安装插件菜单。
 
-        :param context: 插件安装上下文
-        :return: None
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         plugin_enabled = getattr(context.plugin, 'enabled', '0') == '0'
         await context.lifecycle_uow.install_plugin_menu(
@@ -361,8 +415,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         安装插件默认配置。
 
-        :param context: 插件安装上下文
-        :return: None
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.installed_configs = await context.lifecycle_uow.install_plugin_default_config(
             context.discovered_plugin,
@@ -377,8 +434,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         同步插件定时任务。
 
-        :param context: 插件安装上下文
-        :return: None
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         plugin_enabled = getattr(context.plugin, 'enabled', '0') == '0'
         await context.lifecycle_uow.install_plugin_jobs(
@@ -395,8 +455,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         执行插件 migration。
 
-        :param context: 插件安装上下文
-        :return: None
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.migration_results = await self.dependencies.migration_execution_gateway.run_plugin_migrations(
             context.discovered_plugin,
@@ -411,8 +474,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         执行插件 seed。
 
-        :param context: 插件安装上下文
-        :return: None
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.seed_results = await PluginSeedRunner(context.discovered_plugin).run(context.session)
 
@@ -425,8 +491,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         执行插件安装钩子。
 
-        :param context: 插件安装上下文
-        :return: None
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.hook_result = await PluginHookRunner(context.discovered_plugin).run(
             'on_install',
@@ -442,8 +511,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         标记插件已安装。
 
-        :param context: 插件安装上下文
-        :return: None
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.plugin = await context.lifecycle_uow.mark_plugin_installed(
             context.discovered_plugin,
@@ -458,8 +530,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         提交安装事务。
 
-        :param context: 插件安装上下文
-        :return: None
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         await context.lifecycle_uow.commit()
 
@@ -472,8 +547,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         关闭安装数据库会话。
 
-        :param context: 插件安装上下文
-        :return: None
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         if context.session_context is not None:
             await self._close_install_session(context)
@@ -484,8 +562,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         关闭安装数据库会话。
 
-        :param context: 插件安装上下文
-        :return: None
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            None: None
         """
         await self._close_lifecycle_session(context)
 
@@ -496,8 +577,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         构建安装预检上下文。
 
-        :param context: 插件安装上下文
-        :return: 插件预检上下文
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginPrecheckContext: 插件预检上下文
         """
         return await self._build_precheck_context(
             cast('Path', context.backend_root),
@@ -513,9 +597,12 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         刷新安装预检和动作计划。
 
-        :param precheck: 插件预检上下文
-        :param context: 插件安装上下文
-        :return: None
+        Args:
+            precheck (PluginPrecheckContext): 插件预检上下文
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            None: None
         """
         context.precheck = precheck
         context.actions = PluginPayloadBuilder.build_install_actions(
@@ -533,8 +620,11 @@ class PluginInstallUseCase(PluginLifecycleUseCaseSupport):
         """
         构建安装成功负载。
 
-        :param context: 插件安装上下文
-        :return: 安装成功负载
+        Args:
+            context (PluginInstallLifecycleContext): 插件安装上下文
+
+        Returns:
+            PluginLifecycleResponse: 安装成功负载
         """
         return PluginLifecyclePayloadBuilder.build_success_payload(
             context.plugin_id,

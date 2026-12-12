@@ -1,3 +1,40 @@
+"""
+插件模块：runtime。
+
+公开接口（按定义顺序）:
+    SupportsOk: 支持 ok 属性的检查结果协议。
+    PluginRuntimePrecheckProtocol: runtime payload 所需的预检上下文协议。
+    PluginHealthResultProtocol: runtime 健康检查结果协议。
+    PluginRuntimeDiagnosePayload: 插件诊断包 payload。
+    PluginRuntimeHealthPayload: 插件健康检查 payload。
+    PluginRuntimeHealthResponsePayload: 插件健康检查响应 payload。
+    PluginRuntimePrecheckPayload: 插件操作预检 payload。
+    PluginRuntimeExceptionPayload: 插件运行时异常 payload。
+    PluginRuntimeInvalidOperationPayload: 插件非法操作 payload。
+    PluginRuntimeBatchItemUnsupportedPayload: 插件批量单项不支持 payload。
+    PluginRuntimeDiagnoseFailurePayload: 插件诊断包失败 payload。
+    PluginRuntimeUpgradeBlockerPayload: 插件升级前置阻断 payload。
+    PluginRuntimePayloadBuilder: 插件运行时通用负载构建器。
+        build_exception_payload: 构建运行时异常负载。
+        build_invalid_operation_payload: 构建非法操作负载。
+        build_health_response_payload: 构建插件健康检查响应负载。
+        build_batch_item_unsupported_payload: 构建批量单项不支持负载。
+        build_diagnose_failure_payload: 构建插件诊断包失败负载。
+        build_empty_menu_plan: 构建空插件菜单诊断计划。
+        build_diagnose_payload: 构建插件诊断包负载。
+        build_precheck_payload: 构建插件操作预检负载。
+        build_health_payload: 构建插件健康检查负载。
+        build_failure_state_message: 构建插件失败状态错误信息。
+        build_precheck_actions: 构建插件操作预检动作清单。
+        build_upgrade_pre_execution_blocker: 构建插件升级前置阻断负载。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Mapping
 from typing import Protocol, TypeAlias
 
@@ -16,17 +53,13 @@ from .plan import ActionPayload, VersionStatePayload
 
 
 class SupportsOk(Protocol):
-    """
-    支持 ok 属性的检查结果协议。
-    """
+    """支持 ok 属性的检查结果协议。"""
 
     ok: bool
 
 
 class PluginRuntimePrecheckProtocol(Protocol):
-    """
-    runtime payload 所需的预检上下文协议。
-    """
+    """runtime payload 所需的预检上下文协议。"""
 
     ok: bool
     dependency_result: SupportsOk
@@ -39,9 +72,7 @@ class PluginRuntimePrecheckProtocol(Protocol):
 
 
 class PluginHealthResultProtocol(Protocol):
-    """
-    runtime 健康检查结果协议。
-    """
+    """runtime 健康检查结果协议。"""
 
     plugin_id: str
     ok: bool
@@ -54,9 +85,7 @@ class PluginHealthResultProtocol(Protocol):
 
 
 class PluginRuntimeDiagnosePayload(PluginPayloadModel):
-    """
-    插件诊断包 payload。
-    """
+    """插件诊断包 payload。"""
 
     ok: bool
     message: str
@@ -69,9 +98,7 @@ class PluginRuntimeDiagnosePayload(PluginPayloadModel):
 
 
 class PluginRuntimeHealthPayload(PluginPayloadModel):
-    """
-    插件健康检查 payload。
-    """
+    """插件健康检查 payload。"""
 
     plugin_id: str = Field(alias='pluginId')
     ok: bool
@@ -84,9 +111,7 @@ class PluginRuntimeHealthPayload(PluginPayloadModel):
 
 
 class PluginRuntimeHealthResponsePayload(PluginPayloadModel):
-    """
-    插件健康检查响应 payload。
-    """
+    """插件健康检查响应 payload。"""
 
     ok: bool
     message: str
@@ -95,9 +120,7 @@ class PluginRuntimeHealthResponsePayload(PluginPayloadModel):
 
 
 class PluginRuntimePrecheckPayload(PluginPayloadModel):
-    """
-    插件操作预检 payload。
-    """
+    """插件操作预检 payload。"""
 
     ok: bool
     message: str
@@ -128,9 +151,7 @@ class PluginRuntimePrecheckPayload(PluginPayloadModel):
 
 
 class PluginRuntimeExceptionPayload(PluginPayloadModel):
-    """
-    插件运行时异常 payload。
-    """
+    """插件运行时异常 payload。"""
 
     ok: bool
     message: str
@@ -141,9 +162,7 @@ class PluginRuntimeExceptionPayload(PluginPayloadModel):
 
 
 class PluginRuntimeInvalidOperationPayload(PluginPayloadModel):
-    """
-    插件非法操作 payload。
-    """
+    """插件非法操作 payload。"""
 
     ok: bool
     message: str
@@ -152,9 +171,7 @@ class PluginRuntimeInvalidOperationPayload(PluginPayloadModel):
 
 
 class PluginRuntimeBatchItemUnsupportedPayload(PluginPayloadModel):
-    """
-    插件批量单项不支持 payload。
-    """
+    """插件批量单项不支持 payload。"""
 
     ok: bool
     message: str
@@ -162,9 +179,7 @@ class PluginRuntimeBatchItemUnsupportedPayload(PluginPayloadModel):
 
 
 class PluginRuntimeDiagnoseFailurePayload(PluginPayloadModel):
-    """
-    插件诊断包失败 payload。
-    """
+    """插件诊断包失败 payload。"""
 
     ok: bool
     message: str
@@ -173,9 +188,7 @@ class PluginRuntimeDiagnoseFailurePayload(PluginPayloadModel):
 
 
 class PluginRuntimeUpgradeBlockerPayload(PluginPayloadModel):
-    """
-    插件升级前置阻断 payload。
-    """
+    """插件升级前置阻断 payload。"""
 
     ok: bool
     message: str
@@ -212,9 +225,7 @@ PluginRuntimeUpgradeBlockerPayloadDict: TypeAlias = dict[str, object]
 
 
 class PluginRuntimePayloadBuilder:
-    """
-    插件运行时通用负载构建器。
-    """
+    """插件运行时通用负载构建器。"""
 
     @staticmethod
     def build_exception_payload(
@@ -228,12 +239,15 @@ class PluginRuntimePayloadBuilder:
         """
         构建运行时异常负载。
 
-        :param message: 异常场景提示
-        :param error: 异常对象
-        :param plugin_id: 插件ID
-        :param failed_step: 失败生命周期步骤
-        :param extra_payload: 额外结构化负载
-        :return: 运行时异常负载
+        Args:
+            message (str): 异常场景提示
+            error (Exception): 异常对象
+            plugin_id (str | None): 插件ID
+            failed_step (str | None): 失败生命周期步骤
+            extra_payload (Mapping[str, object] | None): 额外结构化负载
+
+        Returns:
+            PluginRuntimeExceptionPayloadDict: 运行时异常负载
         """
         logger.exception(f'{message}：{error}')
         return PluginRuntimeExceptionPayload(
@@ -255,10 +269,13 @@ class PluginRuntimePayloadBuilder:
         """
         构建非法操作负载。
 
-        :param plugin_id: 插件ID
-        :param operation: 操作类型
-        :param message: 错误提示
-        :return: 非法操作负载
+        Args:
+            plugin_id (str | None): 插件ID
+            operation (str): 操作类型
+            message (str): 错误提示
+
+        Returns:
+            PluginRuntimeInvalidOperationPayloadDict: 非法操作负载
         """
         return PluginRuntimeInvalidOperationPayload(
             ok=False,
@@ -274,9 +291,12 @@ class PluginRuntimePayloadBuilder:
         """
         构建插件健康检查响应负载。
 
-        :param plugin_id: 插件ID
-        :param health_result: 插件健康检查结果
-        :return: 插件健康检查响应负载
+        Args:
+            plugin_id (str): 插件ID
+            health_result (PluginHealthResultProtocol): 插件健康检查结果
+
+        Returns:
+            PluginRuntimeHealthResponsePayloadDict: 插件健康检查响应负载
         """
         return PluginRuntimeHealthResponsePayload(
             ok=health_result.ok,
@@ -292,9 +312,12 @@ class PluginRuntimePayloadBuilder:
         """
         构建批量单项不支持负载。
 
-        :param operation: 批量操作类型
-        :param plugin_id: 插件ID
-        :return: 批量单项不支持负载
+        Args:
+            operation (PluginBatchOperation): 批量操作类型
+            plugin_id (str): 插件ID
+
+        Returns:
+            PluginRuntimeBatchItemUnsupportedPayloadDict: 批量单项不支持负载
         """
         return PluginRuntimeBatchItemUnsupportedPayload(
             ok=False,
@@ -309,9 +332,12 @@ class PluginRuntimePayloadBuilder:
         """
         构建插件诊断包失败负载。
 
-        :param plugin_id: 插件ID
-        :param info_payload: 插件详情负载
-        :return: 插件诊断包失败负载
+        Args:
+            plugin_id (str): 插件ID
+            info_payload (Mapping[str, object]): 插件详情负载
+
+        Returns:
+            PluginRuntimeDiagnoseFailurePayloadDict: 插件诊断包失败负载
         """
         return PluginRuntimeDiagnoseFailurePayload(
             ok=False,
@@ -325,7 +351,8 @@ class PluginRuntimePayloadBuilder:
         """
         构建空插件菜单诊断计划。
 
-        :return: 空插件菜单诊断计划
+        Returns:
+            PluginMenuDiagnosticPlanPayload: 空插件菜单诊断计划
         """
         return {'total': 0, 'permissionCount': 0, 'enabledCount': 0, 'visibleCount': 0, 'items': []}
 
@@ -342,13 +369,16 @@ class PluginRuntimePayloadBuilder:
         """
         构建插件诊断包负载。
 
-        :param plugin_id: 插件ID
-        :param info_payload: 插件详情负载
-        :param check_payload: 插件检查负载
-        :param menu_plan: 菜单诊断计划
-        :param config_payload: 配置诊断负载
-        :param audit_payload: 最近审计负载
-        :return: 插件诊断包负载
+        Args:
+            plugin_id (str): 插件ID
+            info_payload (Mapping[str, object]): 插件详情负载
+            check_payload (Mapping[str, object]): 插件检查负载
+            menu_plan (PluginMenuDiagnosticPlanPayload): 菜单诊断计划
+            config_payload (Mapping[str, object]): 配置诊断负载
+            audit_payload (Mapping[str, object]): 最近审计负载
+
+        Returns:
+            PluginRuntimeDiagnosePayloadDict: 插件诊断包负载
         """
         ok = bool(info_payload.get('ok')) and bool(check_payload.get('ok')) and bool(config_payload.get('ok'))
         return PluginRuntimeDiagnosePayload(
@@ -377,15 +407,18 @@ class PluginRuntimePayloadBuilder:
         """
         构建插件操作预检负载。
 
-        :param plugin_id: 插件ID
-        :param operation: 操作类型
-        :param precheck: 插件操作预检上下文
-        :param version_state: 插件升级版本状态
-        :param actions: 操作动作清单
-        :param database_error: 数据库状态读取错误信息
-        :param purge_plan: 插件物理清理计划
-        :param purge_plan_error: 插件物理清理计划构建错误
-        :return: 插件操作预检负载
+        Args:
+            plugin_id (str): 插件ID
+            operation (PluginBatchOperation): 操作类型
+            precheck (PluginRuntimePrecheckProtocol): 插件操作预检上下文
+            version_state (VersionStatePayload): 插件升级版本状态
+            actions (list[ActionPayload]): 操作动作清单
+            database_error (str | None): 数据库状态读取错误信息
+            purge_plan (PluginPurgePlan | None): 插件物理清理计划
+            purge_plan_error (str | None): 插件物理清理计划构建错误
+
+        Returns:
+            PluginRuntimePrecheckPayloadDict: 插件操作预检负载
         """
         check_payload = dict(precheck.check_payload)
         if purge_plan_error:
@@ -419,8 +452,11 @@ class PluginRuntimePayloadBuilder:
         """
         构建插件健康检查负载。
 
-        :param health_result: 插件健康检查结果
-        :return: 插件健康检查负载
+        Args:
+            health_result (PluginHealthResultProtocol): 插件健康检查结果
+
+        Returns:
+            PluginRuntimeHealthPayloadDict: 插件健康检查负载
         """
         return PluginRuntimeHealthPayload(
             plugin_id=health_result.plugin_id,
@@ -438,9 +474,12 @@ class PluginRuntimePayloadBuilder:
         """
         构建插件失败状态错误信息。
 
-        :param payload: 插件操作返回负载
-        :param default_message: 缺省失败信息
-        :return: 失败状态错误信息
+        Args:
+            payload (Mapping[str, object]): 插件操作返回负载
+            default_message (str): 缺省失败信息
+
+        Returns:
+            str: 失败状态错误信息
         """
         message = payload.get('message') or default_message
         error = payload.get('error')
@@ -458,10 +497,13 @@ class PluginRuntimePayloadBuilder:
         """
         构建插件操作预检动作清单。
 
-        :param operation: 操作类型
-        :param discovered_plugin: 已发现插件
-        :param precheck: 插件操作预检上下文
-        :return: 动作清单
+        Args:
+            operation (PluginBatchOperation): 操作类型
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+            precheck (PluginRuntimePrecheckProtocol): 插件操作预检上下文
+
+        Returns:
+            list[ActionPayload]: 动作清单
         """
         if operation == 'install':
             return PluginPayloadBuilder.build_install_actions(
@@ -496,11 +538,14 @@ class PluginRuntimePayloadBuilder:
         """
         构建插件升级前置阻断负载。
 
-        :param plugin_id: 插件ID
-        :param version_state: 插件升级版本状态
-        :param actions: 升级动作计划
-        :param precheck: 插件操作预检上下文
-        :return: 阻断负载，不需要阻断时返回 None
+        Args:
+            plugin_id (str): 插件ID
+            version_state (VersionStatePayload): 插件升级版本状态
+            actions (list[ActionPayload]): 升级动作计划
+            precheck (PluginRuntimePrecheckProtocol): 插件操作预检上下文
+
+        Returns:
+            PluginRuntimeUpgradeBlockerPayloadDict | None: 阻断负载，不需要阻断时返回 None
         """
         if not version_state['installed']:
             return PluginRuntimePayloadBuilder._build_upgrade_blocker_payload(
@@ -533,12 +578,15 @@ class PluginRuntimePayloadBuilder:
         """
         构建插件升级前置阻断负载。
 
-        :param plugin_id: 插件ID
-        :param message: 阻断提示
-        :param version_state: 插件升级版本状态
-        :param actions: 升级动作计划
-        :param precheck: 插件操作预检上下文
-        :return: 插件升级前置阻断负载
+        Args:
+            plugin_id (str): 插件ID
+            message (str): 阻断提示
+            version_state (VersionStatePayload): 插件升级版本状态
+            actions (list[ActionPayload]): 升级动作计划
+            precheck (PluginRuntimePrecheckProtocol): 插件操作预检上下文
+
+        Returns:
+            PluginRuntimeUpgradeBlockerPayloadDict: 插件升级前置阻断负载
         """
         return PluginRuntimeUpgradeBlockerPayload.model_validate(
             {

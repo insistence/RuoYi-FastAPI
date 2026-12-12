@@ -1,3 +1,39 @@
+"""
+系统管理模块：file service。
+
+公开接口（按定义顺序）:
+    FileAuditSnapshot: 文件审计快照。
+    FileRetentionDispositionService: 文件到期处置服务层
+        extend_file_retention_services: 延长文件保留期限service
+        dispose_expired_file_services: 将到期文件移入回收站service
+    FileLifecycleService: File lifecycle 服务。
+        delete_file_services: 删除文件service
+        purge_file_services: 永久清理回收站文件service
+        purge_recycle_bin_services: 按回收站保留天数自动永久清理文件service
+        restore_file_services: 恢复文件service
+    FileQueryService: File query 服务。
+        get_file_list_services: 获取文件信息列表service
+        get_file_stats_services: 获取文件管理统计信息service
+        file_detail_services: 获取文件详细信息service
+        get_file_access_log_list_services: 获取文件访问审计列表service
+    FileTransferService: File transfer 服务。
+        transfer_file_services: 批量转移文件service
+    FileReconcileService: 文件存储对账服务
+        start_reconcile_run_services: 创建文件存储对账任务
+        execute_reconcile_run_services: 在独立会话中执行文件存储对账任务
+        run_scheduled_reconcile_services: 执行定时文件存储对账
+        get_reconcile_run_list_services: 获取文件存储对账任务列表
+        get_reconcile_issue_list_services: 获取文件存储对账异常列表
+        get_reconcile_stats_services: 获取文件存储对账统计
+        handle_reconcile_issue_services: 处理文件存储对账异常
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import mimetypes
 import uuid
@@ -55,9 +91,7 @@ class FileAuditSnapshot:
 
 
 class FileRetentionDispositionService:
-    """
-    文件到期处置服务层
-    """
+    """文件到期处置服务层"""
 
     @classmethod
     async def extend_file_retention_services(
@@ -72,13 +106,19 @@ class FileRetentionDispositionService:
         """
         延长文件保留期限service
 
-        :param query_db: orm对象
-        :param current_user: 当前用户对象
-        :param notice_id: 提醒ID
-        :param extend_retention: 延期参数
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :param request: Request对象
-        :return: 延期结果
+        Args:
+            query_db (AsyncSession): orm对象
+            current_user (CurrentUserModel): 当前用户对象
+            notice_id (int): 提醒ID
+            extend_retention (ExtendFileRetentionModel): 延期参数
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+            request (Request | None): Request对象
+
+        Returns:
+            CrudResponseModel: 延期结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         user = current_user.user
         if user is None or not user.user_name:
@@ -208,13 +248,19 @@ class FileRetentionDispositionService:
         """
         将到期文件移入回收站service
 
-        :param query_db: orm对象
-        :param current_user: 当前用户对象
-        :param notice_id: 提醒ID
-        :param dispose_file: 处置参数
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :param request: Request对象
-        :return: 处置结果
+        Args:
+            query_db (AsyncSession): orm对象
+            current_user (CurrentUserModel): 当前用户对象
+            notice_id (int): 提醒ID
+            dispose_file (DisposeExpiredFileModel): 处置参数
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+            request (Request | None): Request对象
+
+        Returns:
+            CrudResponseModel: 处置结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         user = current_user.user
         if user is None or not user.user_name:
@@ -346,7 +392,24 @@ class FileRetentionDispositionService:
         reference_count: int | None = None,
         error_message: str = '',
     ) -> None:
-        """写入文件到期处置审计。"""
+        """
+        写入文件到期处置审计。
+
+        Args:
+            request (Request | None): 当前 HTTP 请求。
+            current_user (CurrentUserModel): 当前已认证用户。
+            file_snapshot (FileAuditSnapshot): File snapshot 参数。
+            action (Literal['retention_extend', 'retention_dispose']): Action 参数。
+            result (Literal['denied', 'completed', 'failed']): 待处理的结果。
+            reason (str): Reason 参数。
+            previous_expire_time (datetime | None): Previous expire time 参数。
+            new_expire_time (datetime | None): New expire time 参数。
+            reference_count (int | None): Reference count 参数。
+            error_message (str): Error message 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         operation_detail = {
             'originalName': file_snapshot.original_name,
             'accessType': file_snapshot.access_type,
@@ -369,7 +432,15 @@ class FileRetentionDispositionService:
 
     @staticmethod
     def _build_reference_snapshots(reference_list: list[SysFileReference]) -> list[dict[str, Any]]:
-        """构建释放业务引用的审计快照。"""
+        """
+        构建释放业务引用的审计快照。
+
+        Args:
+            reference_list (list[SysFileReference]): Reference list 参数。
+
+        Returns:
+            list[dict[str, Any]]: 处理结果。
+        """
         return [
             {
                 'referenceId': reference.reference_id,
@@ -383,6 +454,8 @@ class FileRetentionDispositionService:
 
 
 class FileLifecycleService:
+    """File lifecycle 服务。"""
+
     MAX_PURGE_RETENTION_DAYS = 36500
     MAX_PURGE_BATCH_SIZE = 1000
 
@@ -398,12 +471,18 @@ class FileLifecycleService:
         """
         删除文件service
 
-        :param query_db: orm对象
-        :param current_user: 当前用户对象
-        :param delete_file: 删除文件参数
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :param request: Request对象
-        :return: 删除结果
+        Args:
+            query_db (AsyncSession): orm对象
+            current_user (CurrentUserModel): 当前用户对象
+            delete_file (DeleteFileModel): 删除文件参数
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+            request (Request | None): Request对象
+
+        Returns:
+            CrudResponseModel: 删除结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         file_ids = FileUtil.parse_file_ids(delete_file.file_ids)
         user = current_user.user
@@ -508,12 +587,18 @@ class FileLifecycleService:
         """
         永久清理回收站文件service
 
-        :param query_db: orm对象
-        :param current_user: 当前用户对象
-        :param file_ids: 文件ID字符串
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :param request: Request对象
-        :return: 永久清理结果
+        Args:
+            query_db (AsyncSession): orm对象
+            current_user (CurrentUserModel): 当前用户对象
+            file_ids (str): 文件ID字符串
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+            request (Request | None): Request对象
+
+        Returns:
+            CrudResponseModel: 永久清理结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         parsed_file_ids = FileUtil.parse_file_ids(file_ids)
         user = current_user.user
@@ -615,10 +700,16 @@ class FileLifecycleService:
         """
         按回收站保留天数自动永久清理文件service
 
-        :param query_db: orm对象
-        :param retention_days: 回收站保留天数
-        :param batch_size: 单批处理数量
-        :return: 永久清理文件数量
+        Args:
+            query_db (AsyncSession): orm对象
+            retention_days (int): 回收站保留天数
+            batch_size (int): 单批处理数量
+
+        Returns:
+            int: 永久清理文件数量
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         cls._validate_purge_parameters(retention_days, batch_size)
         deleted_before = TimezoneUtil.utc_now() - timedelta(days=retention_days)
@@ -698,12 +789,18 @@ class FileLifecycleService:
         """
         恢复文件service
 
-        :param query_db: orm对象
-        :param current_user: 当前用户对象
-        :param file_ids: 文件ID字符串
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :param request: Request对象
-        :return: 恢复结果
+        Args:
+            query_db (AsyncSession): orm对象
+            current_user (CurrentUserModel): 当前用户对象
+            file_ids (str): 文件ID字符串
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+            request (Request | None): Request对象
+
+        Returns:
+            CrudResponseModel: 恢复结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         parsed_file_ids = FileUtil.parse_file_ids(file_ids)
         user = current_user.user
@@ -815,8 +912,11 @@ class FileLifecycleService:
         """
         在事务结束前固化文件审计字段
 
-        :param file_infos: 文件信息列表
-        :return: 文件审计快照列表
+        Args:
+            file_infos (list[SysFileInfo]): 文件信息列表
+
+        Returns:
+            list[FileAuditSnapshot]: 文件审计快照列表
         """
         return [
             FileAuditSnapshot(
@@ -836,7 +936,19 @@ class FileLifecycleService:
         result: str,
         error_message: str = '',
     ) -> None:
-        """批量写入永久清理审计。"""
+        """
+        批量写入永久清理审计。
+
+        Args:
+            request (Request | None): 当前 HTTP 请求。
+            current_user (CurrentUserModel): 当前已认证用户。
+            file_audit_snapshots (list[FileAuditSnapshot]): File audit snapshots 参数。
+            result (str): 待处理的结果。
+            error_message (str): Error message 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         for file_audit_snapshot in file_audit_snapshots:
             await FileAuditService.enqueue_file_audit(
                 request,
@@ -853,8 +965,24 @@ class FileLifecycleService:
             )
 
     @classmethod
-    def _validate_purge_parameters(cls, retention_days: int, batch_size: int) -> None:
-        """校验自动清理参数。"""
+    def _validate_purge_parameters(
+        cls,
+        retention_days: int,
+        batch_size: int,
+    ) -> None:
+        """
+        校验自动清理参数。
+
+        Args:
+            retention_days (int): Retention days 参数。
+            batch_size (int): Batch size 参数。
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+        """
         if retention_days < 1 or retention_days > cls.MAX_PURGE_RETENTION_DAYS:
             raise ServiceException(message=f'回收站保留天数必须在1到{cls.MAX_PURGE_RETENTION_DAYS}之间')
         if batch_size < 1 or batch_size > cls.MAX_PURGE_BATCH_SIZE:
@@ -862,6 +990,8 @@ class FileLifecycleService:
 
 
 class FileQueryService:
+    """File query 服务。"""
+
     @classmethod
     async def get_file_list_services(
         cls,
@@ -873,11 +1003,14 @@ class FileQueryService:
         """
         获取文件信息列表service
 
-        :param query_db: orm对象
-        :param query_object: 文件信息查询参数
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :param is_page: 是否开启分页
-        :return: 文件信息列表
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (FileInfoPageQueryModel): 文件信息查询参数
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 文件信息列表
         """
         file_list = await FileInfoDao.get_file_info_list(query_db, query_object, file_data_scope_sql, is_page)
         file_rows = file_list.rows if isinstance(file_list, PageModel) else file_list
@@ -896,10 +1029,13 @@ class FileQueryService:
         """
         获取文件管理统计信息service
 
-        :param query_db: orm对象
-        :param query_object: 文件信息查询参数
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :return: 文件管理统计信息
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (FileInfoPageQueryModel): 文件信息查询参数
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+
+        Returns:
+            FileStatsModel: 文件管理统计信息
         """
         return await FileInfoDao.get_file_stats(query_db, query_object, file_data_scope_sql)
 
@@ -913,10 +1049,16 @@ class FileQueryService:
         """
         获取文件详细信息service
 
-        :param query_db: orm对象
-        :param file_id: 文件ID
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :return: 文件详细信息
+        Args:
+            query_db (AsyncSession): orm对象
+            file_id (str): 文件ID
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+
+        Returns:
+            FileInfoDisplayModel: 文件详细信息
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         file_info = await FileInfoDao.get_file_management_detail_by_id(query_db, file_id, file_data_scope_sql)
         if file_info is None:
@@ -938,12 +1080,18 @@ class FileQueryService:
         """
         获取文件访问审计列表service
 
-        :param query_db: orm对象
-        :param file_id: 文件ID
-        :param query_object: 文件访问审计查询参数
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :param is_page: 是否开启分页
-        :return: 文件访问审计列表
+        Args:
+            query_db (AsyncSession): orm对象
+            file_id (str): 文件ID
+            query_object (FileAccessLogPageQueryModel): 文件访问审计查询参数
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 文件访问审计列表
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if await FileInfoDao.get_file_info_detail_by_id(query_db, file_id, file_data_scope_sql) is None:
             raise ServiceException(message='文件信息不存在或超出数据权限')
@@ -954,9 +1102,12 @@ class FileQueryService:
         """
         补充文件业务引用数量
 
-        :param file_rows: 文件信息列表
-        :param reference_count_map: 文件ID和业务引用数量映射
-        :return: None
+        Args:
+            file_rows (list[dict[str, Any]]): 文件信息列表
+            reference_count_map (dict[str, int]): 文件ID和业务引用数量映射
+
+        Returns:
+            None: None
         """
         for file_row in file_rows:
             file_id = str(file_row.get('file_id') or file_row.get('fileId'))
@@ -964,6 +1115,8 @@ class FileQueryService:
 
 
 class FileTransferService:
+    """File transfer 服务。"""
+
     @classmethod
     async def transfer_file_services(
         cls,
@@ -979,15 +1132,21 @@ class FileTransferService:
         """
         批量转移文件service
 
-        :param query_db: orm对象
-        :param current_user: 当前用户对象
-        :param file_ids: 文件ID字符串
-        :param transfer_file: 文件转移参数
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :param user_data_scope_sql: 用户数据权限对应的查询sql语句
-        :param dept_data_scope_sql: 部门数据权限对应的查询sql语句
-        :param request: Request对象
-        :return: 转移结果
+        Args:
+            query_db (AsyncSession): orm对象
+            current_user (CurrentUserModel): 当前用户对象
+            file_ids (str): 文件ID字符串
+            transfer_file (TransferFileModel): 文件转移参数
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+            user_data_scope_sql (ColumnElement): 用户数据权限对应的查询sql语句
+            dept_data_scope_sql (ColumnElement): 部门数据权限对应的查询sql语句
+            request (Request | None): Request对象
+
+        Returns:
+            CrudResponseModel: 转移结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         parsed_file_ids = FileUtil.parse_file_ids(file_ids)
         user = current_user.user
@@ -1082,9 +1241,7 @@ class FileTransferService:
 
 
 class FileReconcileService:
-    """
-    文件存储对账服务
-    """
+    """文件存储对账服务"""
 
     RUN_LOCK_NAME = 'storage_reconcile'
     RUN_STALE_HOURS = 6
@@ -1110,11 +1267,17 @@ class FileReconcileService:
         """
         创建文件存储对账任务
 
-        :param query_db: orm对象
-        :param check_hash: 是否校验文件摘要
-        :param trigger_type: 触发类型
-        :param current_user: 当前用户对象
-        :return: 对账任务
+        Args:
+            query_db (AsyncSession): orm对象
+            check_hash (bool): 是否校验文件摘要
+            trigger_type (str): 触发类型
+            current_user (CurrentUserModel | None): 当前用户对象
+
+        Returns:
+            FileReconcileRunModel: 对账任务
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if trigger_type not in {'manual', 'scheduled'}:
             raise ServiceException(message='对账任务触发类型不正确')
@@ -1154,8 +1317,11 @@ class FileReconcileService:
         """
         在独立会话中执行文件存储对账任务
 
-        :param run_id: 任务ID
-        :return: None
+        Args:
+            run_id (str): 任务ID
+
+        Returns:
+            None: None
         """
         try:
             async with DataSourceRegistry.session() as query_db:
@@ -1218,8 +1384,11 @@ class FileReconcileService:
         """
         执行定时文件存储对账
 
-        :param check_hash: 是否校验文件摘要
-        :return: None
+        Args:
+            check_hash (bool): 是否校验文件摘要
+
+        Returns:
+            None: None
         """
         async with DataSourceRegistry.session() as query_db:
             try:
@@ -1243,6 +1412,15 @@ class FileReconcileService:
     ) -> PageModel | list[FileReconcileRunModel]:
         """
         获取文件存储对账任务列表
+
+        Args:
+            query_db (AsyncSession): 当前请求使用的异步数据库会话。
+            current_user (CurrentUserModel): 当前已认证用户。
+            query_object (FileReconcileRunPageQueryModel): Query object 参数。
+            is_page (bool): Is page 参数。
+
+        Returns:
+            PageModel | list[FileReconcileRunModel]: 查询或读取的结果。
         """
         cls._require_admin(current_user)
         run_list = await FileInfoDao.get_reconcile_run_list(query_db, query_object, is_page)
@@ -1269,6 +1447,15 @@ class FileReconcileService:
     ) -> PageModel | list[FileReconcileIssueModel]:
         """
         获取文件存储对账异常列表
+
+        Args:
+            query_db (AsyncSession): 当前请求使用的异步数据库会话。
+            current_user (CurrentUserModel): 当前已认证用户。
+            query_object (FileReconcileIssuePageQueryModel): Query object 参数。
+            is_page (bool): Is page 参数。
+
+        Returns:
+            PageModel | list[FileReconcileIssueModel]: 查询或读取的结果。
         """
         cls._require_admin(current_user)
         issue_list = await FileInfoDao.get_reconcile_issue_list(query_db, query_object, is_page)
@@ -1299,6 +1486,13 @@ class FileReconcileService:
     ) -> FileReconcileStatsModel:
         """
         获取文件存储对账统计
+
+        Args:
+            query_db (AsyncSession): 当前请求使用的异步数据库会话。
+            current_user (CurrentUserModel): 当前已认证用户。
+
+        Returns:
+            FileReconcileStatsModel: 查询或读取的结果。
         """
         cls._require_admin(current_user)
         stats = await FileInfoDao.get_reconcile_stats(query_db)
@@ -1320,12 +1514,18 @@ class FileReconcileService:
         """
         处理文件存储对账异常
 
-        :param query_db: orm对象
-        :param current_user: 当前用户对象
-        :param issue_id: 异常ID
-        :param handle: 处理参数
-        :param request: Request对象
-        :return: 处理结果
+        Args:
+            query_db (AsyncSession): orm对象
+            current_user (CurrentUserModel): 当前用户对象
+            issue_id (int): 异常ID
+            handle (FileReconcileHandleModel): 处理参数
+            request (Request | None): Request对象
+
+        Returns:
+            CrudResponseModel: 处理结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         cls._require_admin(current_user)
         if await FileInfoDao.has_running_reconcile_run(query_db):
@@ -1396,7 +1596,19 @@ class FileReconcileService:
         current_user: CurrentUserModel,
         current_time: datetime,
     ) -> tuple[str | None, tuple[str, str, str, str] | None]:
-        """执行已通过状态校验的对账处理动作。"""
+        """
+        执行已通过状态校验的对账处理动作。
+
+        Args:
+            query_db (AsyncSession): 当前请求使用的异步数据库会话。
+            issue (SysFileReconcileIssue): Issue 参数。
+            handle (FileReconcileHandleModel): Handle 参数。
+            current_user (CurrentUserModel): 当前已认证用户。
+            current_time (datetime): Current time 参数。
+
+        Returns:
+            tuple[str | None, tuple[str, str, str, str] | None]: 处理结果。
+        """
         user = cls._require_admin(current_user)
         performed_move: tuple[str, str, str, str] | None = None
         file_id = issue.file_id

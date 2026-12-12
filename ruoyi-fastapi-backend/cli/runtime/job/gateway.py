@@ -1,3 +1,23 @@
+"""
+命令行工具模块：gateway。
+
+公开接口（按定义顺序）:
+    JobInfrastructureGateway: 定时任务基础设施网关。
+        get_page_model: 获取分页模型类型。
+        get_async_session_local: 获取异步数据库会话工厂。
+        get_redis_util: 获取 Redis 工具类。
+        get_scheduler_manager: 获取调度器管理类。
+        get_job_vo_module: 获取定时任务 VO 模块。
+        get_job_service: 获取定时任务服务类。
+        get_job_log_service: 获取定时任务日志服务类。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from importlib import import_module
 from typing import Any
 
@@ -15,7 +35,8 @@ class JobInfrastructureGateway:
         """
         获取分页模型类型。
 
-        :return: 分页模型类型
+        Returns:
+            Any: 分页模型类型
         """
         return import_module('common.vo').PageModel
 
@@ -24,7 +45,8 @@ class JobInfrastructureGateway:
         """
         获取异步数据库会话工厂。
 
-        :return: 异步数据库会话工厂
+        Returns:
+            Any: 异步数据库会话工厂
         """
         return import_module('config.database').DataSourceRegistry.session
 
@@ -33,7 +55,8 @@ class JobInfrastructureGateway:
         """
         获取 Redis 工具类。
 
-        :return: Redis 工具类
+        Returns:
+            Any: Redis 工具类
         """
         return import_module('config.get_redis').RedisUtil
 
@@ -42,7 +65,8 @@ class JobInfrastructureGateway:
         """
         获取调度器管理类。
 
-        :return: 调度器管理类
+        Returns:
+            Any: 调度器管理类
         """
         return import_module('config.scheduler.manager').SchedulerManager
 
@@ -51,7 +75,8 @@ class JobInfrastructureGateway:
         """
         获取定时任务 VO 模块。
 
-        :return: 定时任务 VO 模块
+        Returns:
+            Any: 定时任务 VO 模块
         """
         return import_module('module_admin.entity.vo.job_vo')
 
@@ -60,7 +85,8 @@ class JobInfrastructureGateway:
         """
         获取定时任务服务类。
 
-        :return: 定时任务服务类
+        Returns:
+            Any: 定时任务服务类
         """
         return import_module('module_admin.service.job_service').JobService
 
@@ -69,6 +95,7 @@ class JobInfrastructureGateway:
         """
         获取定时任务日志服务类。
 
-        :return: 定时任务日志服务类
+        Returns:
+            Any: 定时任务日志服务类
         """
         return import_module('module_admin.service.job_log_service').JobLogService

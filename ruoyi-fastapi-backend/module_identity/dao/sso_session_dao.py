@@ -1,3 +1,34 @@
+"""
+身份认证与授权模块：sso session dao。
+
+公开接口（按定义顺序）:
+    SsoSessionDao: SSO Session 数据库操作层
+        create: 新增 SSO Session 并刷新主键
+        get_active: 按 Session 标识查询活跃 SSO Session
+        get_by_sid: 按 Session 标识查询 SSO Session
+        get_for_token: 获取令牌校验所需的 SSO 会话
+        touch: 更新 SSO Session 闲置过期时间
+        revoke: 撤销 SSO Session
+        revoke_for_user: 撤销用户的 SSO Session
+        revoke_for_users: 批量撤销用户的 SSO Session
+        expire_due: 处理已到期的 SSO Session
+        list_due: 查询待过期的 SSO Session
+        expire: 使 SSO Session 过期
+        rotate_secret: 轮换 SSO Session 密钥摘要
+        list_for_user: 查询用户 SSO Session 列表
+        list_page: 分页查询 SSO Session
+        count: 统计 SSO Session 数量
+        record_client: 记录成功兑换授权码的会话与应用；调用方须先锁定 Client
+        client_ids_for_sid: 查询精确绑定该会话的参与应用，兼容升级前已有的离线凭据
+        client_ids_for_sids: 批量查询会话关联应用，避免管理列表逐行查询
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Sequence
 from datetime import datetime
 
@@ -10,18 +41,23 @@ from utils.time_util import TimezoneUtil
 
 
 class SsoSessionDao:
-    """
-    SSO Session 数据库操作层
-    """
+    """SSO Session 数据库操作层"""
 
     @classmethod
-    async def create(cls, db: AsyncSession, row: SysSsoSession) -> SysSsoSession:
+    async def create(
+        cls,
+        db: AsyncSession,
+        row: SysSsoSession,
+    ) -> SysSsoSession:
         """
         新增 SSO Session 并刷新主键
 
-        :param db: orm对象
-        :param row: SSO Session 对象
-        :return: 已写入的 SSO Session
+        Args:
+            db (AsyncSession): orm对象
+            row (SysSsoSession): SSO Session 对象
+
+        Returns:
+            SysSsoSession: 已写入的 SSO Session
         """
 
         db.add(row)
@@ -31,16 +67,23 @@ class SsoSessionDao:
 
     @classmethod
     async def get_active(
-        cls, db: AsyncSession, sid: str, for_update: bool = False, now: datetime | None = None
+        cls,
+        db: AsyncSession,
+        sid: str,
+        for_update: bool = False,
+        now: datetime | None = None,
     ) -> SysSsoSession | None:
         """
         按 Session 标识查询活跃 SSO Session
 
-        :param db: orm对象
-        :param sid: SSO Session 标识
-        :param for_update: 是否锁定查询结果
-        :param now: 当前时间
-        :return: 活跃 SSO Session，不存在时返回 None
+        Args:
+            db (AsyncSession): orm对象
+            sid (str): SSO Session 标识
+            for_update (bool): 是否锁定查询结果
+            now (datetime | None): 当前时间
+
+        Returns:
+            SysSsoSession | None: 活跃 SSO Session，不存在时返回 None
         """
 
         now = now or TimezoneUtil.utc_now()
@@ -57,14 +100,22 @@ class SsoSessionDao:
         return result.scalars().first()
 
     @classmethod
-    async def get_by_sid(cls, db: AsyncSession, sid: str, for_update: bool = False) -> SysSsoSession | None:
+    async def get_by_sid(
+        cls,
+        db: AsyncSession,
+        sid: str,
+        for_update: bool = False,
+    ) -> SysSsoSession | None:
         """
         按 Session 标识查询 SSO Session
 
-        :param db: orm对象
-        :param sid: SSO Session 标识
-        :param for_update: 是否锁定查询结果
-        :return: SSO Session，不存在时返回 None
+        Args:
+            db (AsyncSession): orm对象
+            sid (str): SSO Session 标识
+            for_update (bool): 是否锁定查询结果
+
+        Returns:
+            SysSsoSession | None: SSO Session，不存在时返回 None
         """
 
         query = select(SysSsoSession).where(SysSsoSession.sid == sid)
@@ -76,18 +127,26 @@ class SsoSessionDao:
 
     @classmethod
     async def get_for_token(
-        cls, db: AsyncSession, sid: str, *, now: datetime, allow_offline: bool = False
+        cls,
+        db: AsyncSession,
+        sid: str,
+        *,
+        now: datetime,
+        allow_offline: bool = False,
     ) -> SysSsoSession | None:
         """
         获取令牌校验所需的 SSO 会话
 
         自然过期的会话仍可用于离线授权，显式撤销的会话不可继续使用。
 
-        :param db: orm对象
-        :param sid: SSO会话标识
-        :param now: 当前UTC时间
-        :param allow_offline: 是否允许使用自然过期的离线授权会话
-        :return: 可用于令牌校验的会话，校验失败时返回None
+        Args:
+            db (AsyncSession): orm对象
+            sid (str): SSO会话标识
+            now (datetime): 当前UTC时间
+            allow_offline (bool): 是否允许使用自然过期的离线授权会话
+
+        Returns:
+            SysSsoSession | None: 可用于令牌校验的会话，校验失败时返回None
         """
 
         session = await cls.get_active(db, sid, now=now)
@@ -103,15 +162,24 @@ class SsoSessionDao:
         return None
 
     @classmethod
-    async def touch(cls, db: AsyncSession, sid: str, idle_expires_at: datetime, now: datetime | None = None) -> bool:
+    async def touch(
+        cls,
+        db: AsyncSession,
+        sid: str,
+        idle_expires_at: datetime,
+        now: datetime | None = None,
+    ) -> bool:
         """
         更新 SSO Session 闲置过期时间
 
-        :param db: orm对象
-        :param sid: SSO Session 标识
-        :param idle_expires_at: 闲置过期时间
-        :param now: 当前时间
-        :return: 是否更新成功
+        Args:
+            db (AsyncSession): orm对象
+            sid (str): SSO Session 标识
+            idle_expires_at (datetime): 闲置过期时间
+            now (datetime | None): 当前时间
+
+        Returns:
+            bool: 是否更新成功
         """
 
         current = now or TimezoneUtil.utc_now()
@@ -131,15 +199,24 @@ class SsoSessionDao:
         return bool(result.rowcount)
 
     @classmethod
-    async def revoke(cls, db: AsyncSession, sid: str, reason: str | None = None, now: datetime | None = None) -> bool:
+    async def revoke(
+        cls,
+        db: AsyncSession,
+        sid: str,
+        reason: str | None = None,
+        now: datetime | None = None,
+    ) -> bool:
         """
         撤销 SSO Session
 
-        :param db: orm对象
-        :param sid: SSO Session 标识
-        :param reason: 撤销或标记原因
-        :param now: 当前时间
-        :return: 是否撤销成功
+        Args:
+            db (AsyncSession): orm对象
+            sid (str): SSO Session 标识
+            reason (str | None): 撤销或标记原因
+            now (datetime | None): 当前时间
+
+        Returns:
+            bool: 是否撤销成功
         """
 
         result = await db.execute(
@@ -153,16 +230,23 @@ class SsoSessionDao:
 
     @classmethod
     async def revoke_for_user(
-        cls, db: AsyncSession, user_id: int, reason: str | None = None, now: datetime | None = None
+        cls,
+        db: AsyncSession,
+        user_id: int,
+        reason: str | None = None,
+        now: datetime | None = None,
     ) -> int:
         """
         撤销用户的 SSO Session
 
-        :param db: orm对象
-        :param user_id: 用户编号
-        :param reason: 撤销或标记原因
-        :param now: 当前时间
-        :return: 已撤销的 SSO Session 数量
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int): 用户编号
+            reason (str | None): 撤销或标记原因
+            now (datetime | None): 当前时间
+
+        Returns:
+            int: 已撤销的 SSO Session 数量
         """
 
         result = await db.execute(
@@ -186,12 +270,15 @@ class SsoSessionDao:
         """
         批量撤销用户的 SSO Session
 
-        :param db: orm对象
-        :param user_ids: 用户编号序列
-        :param reason: 撤销或标记原因
-        :param now: 当前时间
-        :param exclude_sid: 排除的 SSO Session 标识
-        :return: 已撤销的 SSO Session 数量
+        Args:
+            db (AsyncSession): orm对象
+            user_ids (Sequence[int]): 用户编号序列
+            reason (str | None): 撤销或标记原因
+            now (datetime | None): 当前时间
+            exclude_sid (str | None): 排除的 SSO Session 标识
+
+        Returns:
+            int: 已撤销的 SSO Session 数量
         """
 
         conditions = [SysSsoSession.user_id.in_(user_ids), SysSsoSession.status.in_(('active', 'expired'))]
@@ -207,13 +294,20 @@ class SsoSessionDao:
         return result.rowcount or 0
 
     @classmethod
-    async def expire_due(cls, db: AsyncSession, now: datetime | None = None) -> int:
+    async def expire_due(
+        cls,
+        db: AsyncSession,
+        now: datetime | None = None,
+    ) -> int:
         """
         处理已到期的 SSO Session
 
-        :param db: orm对象
-        :param now: 当前时间
-        :return: 已过期的 SSO Session 数量
+        Args:
+            db (AsyncSession): orm对象
+            now (datetime | None): 当前时间
+
+        Returns:
+            int: 已过期的 SSO Session 数量
         """
 
         now = now or TimezoneUtil.utc_now()
@@ -231,15 +325,21 @@ class SsoSessionDao:
 
     @classmethod
     async def list_due(
-        cls, db: AsyncSession, now: datetime | None = None, for_update: bool = False
+        cls,
+        db: AsyncSession,
+        now: datetime | None = None,
+        for_update: bool = False,
     ) -> Sequence[SysSsoSession]:
         """
         查询待过期的 SSO Session
 
-        :param db: orm对象
-        :param now: 当前时间
-        :param for_update: 是否锁定查询结果
-        :return: 待过期的 SSO Session 序列
+        Args:
+            db (AsyncSession): orm对象
+            now (datetime | None): 当前时间
+            for_update (bool): 是否锁定查询结果
+
+        Returns:
+            Sequence[SysSsoSession]: 待过期的 SSO Session 序列
         """
 
         current = now or TimezoneUtil.utc_now()
@@ -254,14 +354,22 @@ class SsoSessionDao:
         return result.scalars().all()
 
     @classmethod
-    async def expire(cls, db: AsyncSession, sid: str, now: datetime | None = None) -> bool:
+    async def expire(
+        cls,
+        db: AsyncSession,
+        sid: str,
+        now: datetime | None = None,
+    ) -> bool:
         """
         使 SSO Session 过期
 
-        :param db: orm对象
-        :param sid: SSO Session 标识
-        :param now: 当前时间
-        :return: 是否过期成功
+        Args:
+            db (AsyncSession): orm对象
+            sid (str): SSO Session 标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            bool: 是否过期成功
         """
 
         current = now or TimezoneUtil.utc_now()
@@ -290,12 +398,15 @@ class SsoSessionDao:
         """
         轮换 SSO Session 密钥摘要
 
-        :param db: orm对象
-        :param sid: SSO Session 标识
-        :param old_secret_hash: 旧 Session Secret 摘要
-        :param new_secret_hash: 新 Session Secret 摘要
-        :param now: 当前时间
-        :return: 是否轮换成功
+        Args:
+            db (AsyncSession): orm对象
+            sid (str): SSO Session 标识
+            old_secret_hash (str): 旧 Session Secret 摘要
+            new_secret_hash (str): 新 Session Secret 摘要
+            now (datetime | None): 当前时间
+
+        Returns:
+            bool: 是否轮换成功
         """
 
         current = now or TimezoneUtil.utc_now()
@@ -327,12 +438,15 @@ class SsoSessionDao:
         """
         查询用户 SSO Session 列表
 
-        :param db: orm对象
-        :param user_id: 用户编号
-        :param active_only: 是否仅查询启用记录
-        :param for_update: 是否锁定查询结果
-        :param revocable_only: 是否仅查询可撤销的在线或自然过期会话
-        :return: 用户 SSO Session 序列
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int): 用户编号
+            active_only (bool): 是否仅查询启用记录
+            for_update (bool): 是否锁定查询结果
+            revocable_only (bool): 是否仅查询可撤销的在线或自然过期会话
+
+        Returns:
+            Sequence[SysSsoSession]: 用户 SSO Session 序列
         """
 
         query = select(SysSsoSession).where(SysSsoSession.user_id == user_id)
@@ -363,15 +477,18 @@ class SsoSessionDao:
         """
         分页查询 SSO Session
 
-        :param db: orm对象
-        :param user_id: 用户编号
-        :param ip_address: 客户端 IP 地址
-        :param status: 状态过滤值
-        :param start_time: 查询开始时间
-        :param end_time: 查询结束时间
-        :param offset: 分页偏移量
-        :param limit: 分页大小
-        :return: SSO Session 序列
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int | None): 用户编号
+            ip_address (str | None): 客户端 IP 地址
+            status (str | None): 状态过滤值
+            start_time (datetime | None): 查询开始时间
+            end_time (datetime | None): 查询结束时间
+            offset (int): 分页偏移量
+            limit (int): 分页大小
+
+        Returns:
+            Sequence[SysSsoSession]: SSO Session 序列
         """
 
         conditions = []
@@ -419,13 +536,16 @@ class SsoSessionDao:
         """
         统计 SSO Session 数量
 
-        :param db: orm对象
-        :param user_id: 用户编号
-        :param ip_address: 客户端 IP 地址
-        :param status: 状态过滤值
-        :param start_time: 查询开始时间
-        :param end_time: 查询结束时间
-        :return: SSO Session 数量
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int | None): 用户编号
+            ip_address (str | None): 客户端 IP 地址
+            status (str | None): 状态过滤值
+            start_time (datetime | None): 查询开始时间
+            end_time (datetime | None): 查询结束时间
+
+        Returns:
+            int: SSO Session 数量
         """
 
         conditions = []
@@ -453,15 +573,24 @@ class SsoSessionDao:
         return int(result.scalar_one())
 
     @classmethod
-    async def record_client(cls, db: AsyncSession, sid: str, client_pk: int, now: datetime) -> None:
+    async def record_client(
+        cls,
+        db: AsyncSession,
+        sid: str,
+        client_pk: int,
+        now: datetime,
+    ) -> None:
         """
         记录成功兑换授权码的会话与应用；调用方须先锁定 Client
 
-        :param db: orm对象
-        :param sid: SSO Session 标识
-        :param client_pk: Client 内部主键
-        :param now: 本次授权时间
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            sid (str): SSO Session 标识
+            client_pk (int): Client 内部主键
+            now (datetime): 本次授权时间
+
+        Returns:
+            None: None
         """
 
         row = await db.scalar(
@@ -476,25 +605,39 @@ class SsoSessionDao:
         await db.flush()
 
     @classmethod
-    async def client_ids_for_sid(cls, db: AsyncSession, sid: str) -> Sequence[str]:
+    async def client_ids_for_sid(
+        cls,
+        db: AsyncSession,
+        sid: str,
+    ) -> Sequence[str]:
         """
         查询精确绑定该会话的参与应用，兼容升级前已有的离线凭据
 
-        :param db: orm对象
-        :param sid: SSO Session 标识
-        :return: 去重后的 Client 公开标识序列
+        Args:
+            db (AsyncSession): orm对象
+            sid (str): SSO Session 标识
+
+        Returns:
+            Sequence[str]: 去重后的 Client 公开标识序列
         """
 
         return (await cls.client_ids_for_sids(db, [sid])).get(sid, [])
 
     @classmethod
-    async def client_ids_for_sids(cls, db: AsyncSession, sids: list[str]) -> dict[str, list[str]]:
+    async def client_ids_for_sids(
+        cls,
+        db: AsyncSession,
+        sids: list[str],
+    ) -> dict[str, list[str]]:
         """
         批量查询会话关联应用，避免管理列表逐行查询
 
-        :param db: orm对象
-        :param sids: SSO Session 标识列表
-        :return: 会话标识与去重客户端标识列表的映射
+        Args:
+            db (AsyncSession): orm对象
+            sids (list[str]): SSO Session 标识列表
+
+        Returns:
+            dict[str, list[str]]: 会话标识与去重客户端标识列表的映射
         """
 
         if not sids:

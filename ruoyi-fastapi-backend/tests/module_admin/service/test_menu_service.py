@@ -1,3 +1,29 @@
+"""
+自动化测试：menu service。
+
+公开接口（按定义顺序）:
+    test_check_route_config_unique_rejects_route_conflicts: Verify check route config unique rejects route conflicts.
+    test_check_route_config_unique_allows_same_path_under_different_parent_with_distinct_route_name: Verify check route
+        config unique allows same path under different parent with distinct route name.
+    test_check_route_config_unique_ignores_current_menu: Verify check route config unique ignores current menu.
+    test_add_menu_rejects_duplicate_route_config: Verify add menu rejects duplicate route config.
+    test_get_menus_by_path_or_route_name_is_case_insensitive_and_excludes_buttons: Verify get menus by path or route
+        name is case insensitive and excludes buttons.
+    test_parse_menu_sort_items_preserves_corresponding_order_values: Verify parse menu sort items preserves
+        corresponding order values.
+    test_parse_menu_sort_items_rejects_invalid_parameters: Verify parse menu sort items rejects invalid parameters.
+    test_update_menu_sort_updates_all_rows_in_one_transaction: Verify update menu sort updates all rows in one
+        transaction.
+    test_update_menu_sort_rolls_back_and_wraps_database_error: Verify update menu sort rolls back and wraps database
+        error.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -52,6 +78,16 @@ def _menu(
 async def test_check_route_config_unique_rejects_route_conflicts(
     page_object: MenuModel, existing_menu: SimpleNamespace
 ) -> None:
+    """
+    Verify check route config unique rejects route conflicts.
+
+    Args:
+        page_object (MenuModel): Page object 参数。
+        existing_menu (SimpleNamespace): Existing menu 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     with patch.object(
         MenuDao,
         'get_menus_by_path_or_route_name',
@@ -64,6 +100,12 @@ async def test_check_route_config_unique_rejects_route_conflicts(
 
 @pytest.mark.asyncio
 async def test_check_route_config_unique_allows_same_path_under_different_parent_with_distinct_route_name() -> None:
+    """
+    Verify check route config unique allows same path under different parent with distinct route name.
+
+    Returns:
+        None: 无返回值。
+    """
     page_object = MenuModel(menuId=2, parentId=2, path='system/user', routeName='SecondSystemUser')
     existing_menu = _menu(menu_id=1, parent_id=1, path='system/user', route_name='FirstSystemUser')
     with patch.object(
@@ -78,6 +120,12 @@ async def test_check_route_config_unique_allows_same_path_under_different_parent
 
 @pytest.mark.asyncio
 async def test_check_route_config_unique_ignores_current_menu() -> None:
+    """
+    Verify check route config unique ignores current menu.
+
+    Returns:
+        None: 无返回值。
+    """
     page_object = MenuModel(menuId=1, parentId=1, path='system/user', routeName='SystemUser')
     current_menu = _menu(menu_id=1, parent_id=1, path='system/user', route_name='SystemUser')
     with patch.object(
@@ -92,6 +140,12 @@ async def test_check_route_config_unique_ignores_current_menu() -> None:
 
 @pytest.mark.asyncio
 async def test_add_menu_rejects_duplicate_route_config() -> None:
+    """
+    Verify add menu rejects duplicate route config.
+
+    Returns:
+        None: 无返回值。
+    """
     page_object = MenuModel(menuName='用户管理', parentId=1, path='system/user', routeName='SystemUser', isFrame=1)
     with (
         patch.object(MenuService, 'check_menu_name_unique_services', new=AsyncMock(return_value=True)),
@@ -107,6 +161,12 @@ async def test_add_menu_rejects_duplicate_route_config() -> None:
 
 @pytest.mark.asyncio
 async def test_get_menus_by_path_or_route_name_is_case_insensitive_and_excludes_buttons() -> None:
+    """
+    Verify get menus by path or route name is case insensitive and excludes buttons.
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -152,6 +212,12 @@ async def test_get_menus_by_path_or_route_name_is_case_insensitive_and_excludes_
 
 
 def test_parse_menu_sort_items_preserves_corresponding_order_values() -> None:
+    """
+    Verify parse menu sort items preserves corresponding order values.
+
+    Returns:
+        None: 无返回值。
+    """
     result = MenuService.parse_menu_sort_items(MenuSortModel(menuIds='101, 102', orderNums='3, 1'))
 
     assert result == [
@@ -171,6 +237,16 @@ def test_parse_menu_sort_items_preserves_corresponding_order_values() -> None:
     ],
 )
 def test_parse_menu_sort_items_rejects_invalid_parameters(menu_ids: str, order_nums: str) -> None:
+    """
+    Verify parse menu sort items rejects invalid parameters.
+
+    Args:
+        menu_ids (str): menu 标识集合。
+        order_nums (str): Order nums 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ServiceException) as exc_info:
         MenuService.parse_menu_sort_items(MenuSortModel(menuIds=menu_ids, orderNums=order_nums))
 
@@ -179,6 +255,12 @@ def test_parse_menu_sort_items_rejects_invalid_parameters(menu_ids: str, order_n
 
 @pytest.mark.asyncio
 async def test_update_menu_sort_updates_all_rows_in_one_transaction() -> None:
+    """
+    Verify update menu sort updates all rows in one transaction.
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -208,6 +290,12 @@ async def test_update_menu_sort_updates_all_rows_in_one_transaction() -> None:
 
 @pytest.mark.asyncio
 async def test_update_menu_sort_rolls_back_and_wraps_database_error() -> None:
+    """
+    Verify update menu sort rolls back and wraps database error.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
 
     with (

@@ -1,3 +1,35 @@
+"""
+公共工具模块：server util。
+
+公开接口（按定义顺序）:
+    APIDocsUtil: API文档工具类
+        proxy_openapi_url: 代理OpenAPI文档URL
+        docs_url: 文档URL
+        proxy_docs_url: 代理文档URL
+        redoc_url: ReDoc文档URL
+        proxy_redoc_url: 代理ReDoc文档URL
+        proxy_oauth2_redirect_url: 代理OAuth2重定向URL
+        setup_docs_static_resources: 配置文档静态资源
+        custom_api_docs_router: 自定义API文档路由
+    StartupUtil: Application leader 租约工具类。
+        get_application_lock_owner_token: 获取当前进程稳定且跨进程唯一的Application锁owner token。
+        acquire_application_leader: 获取Application leader租约。
+        renew_application_leader: 仅在owner token匹配时原子续期Application leader租约。
+        release_application_leader: 仅在owner token匹配时原子释放Application leader租约。
+        start_application_leader_renewal: 启动Application leader租约续期任务。
+    WorkerIdUtil: Worker标识生成工具类
+        get_worker_id: 获取当前worker标识
+    IPUtil: IP工具类
+        get_local_ip: 获取本机Local IP
+        get_network_ips: 获取本机Network IP列表
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import ipaddress
 import os
@@ -16,9 +48,7 @@ from config.env import AppConfig
 
 
 class APIDocsUtil:
-    """
-    API文档工具类
-    """
+    """API文档工具类"""
 
     # API文档URLs
     _OPENAPI_URL = '/openapi.json'
@@ -41,6 +71,9 @@ class APIDocsUtil:
     def proxy_openapi_url(cls) -> str:
         """
         代理OpenAPI文档URL
+
+        Returns:
+            str: 处理结果。
         """
         return cls._PROXY_OPENAPI_URL if not AppConfig.app_disable_swagger and not AppConfig.app_disable_redoc else None
 
@@ -48,6 +81,9 @@ class APIDocsUtil:
     def docs_url(cls) -> str:
         """
         文档URL
+
+        Returns:
+            str: 处理结果。
         """
         return cls._DOCS_URL
 
@@ -55,6 +91,9 @@ class APIDocsUtil:
     def proxy_docs_url(cls) -> str:
         """
         代理文档URL
+
+        Returns:
+            str: 处理结果。
         """
         return cls._PROXY_DOCS_URL if not AppConfig.app_disable_swagger else None
 
@@ -62,6 +101,9 @@ class APIDocsUtil:
     def redoc_url(cls) -> str:
         """
         ReDoc文档URL
+
+        Returns:
+            str: 处理结果。
         """
         return cls._REDOC_URL
 
@@ -69,6 +111,9 @@ class APIDocsUtil:
     def proxy_redoc_url(cls) -> str:
         """
         代理ReDoc文档URL
+
+        Returns:
+            str: 处理结果。
         """
         return cls._PROXY_REDOC_URL if not AppConfig.app_disable_redoc else None
 
@@ -76,6 +121,9 @@ class APIDocsUtil:
     def proxy_oauth2_redirect_url(cls) -> str:
         """
         代理OAuth2重定向URL
+
+        Returns:
+            str: 处理结果。
         """
         return cls._PROXY_OAUTH2_REDIRECT_URL if not AppConfig.app_disable_swagger else None
 
@@ -91,15 +139,28 @@ class APIDocsUtil:
         """
         配置文档静态资源
 
-        :param redoc_js_url: 用于加载ReDoc JavaScript的URL
-        :param redoc_favicon_url: ReDoc要使用的favicon的URL
-        :param swagger_js_url: 用于加载Swagger UI JavaScript的URL
-        :param swagger_css_url: 用于加载Swagger UI CSS的URL
-        :param swagger_favicon_url: Swagger UI要使用的favicon的URL
-        :return:
+        Args:
+            redoc_js_url (str): 用于加载ReDoc JavaScript的URL
+            redoc_favicon_url (str): ReDoc要使用的favicon的URL
+            swagger_js_url (str): 用于加载Swagger UI JavaScript的URL
+            swagger_css_url (str): 用于加载Swagger UI CSS的URL
+            swagger_favicon_url (str): Swagger UI要使用的favicon的URL
+
+        Returns:
+            None:
         """
 
         def redoc_monkey_patch(*args, **kwargs) -> HTMLResponse:
+            """
+            Redoc monkey patch.
+
+            Args:
+                *args: 传入的位置参数。
+                **kwargs: 传入的关键字参数。
+
+            Returns:
+                HTMLResponse: 处理结果。
+            """
             return get_redoc_html(
                 *args,
                 **kwargs,
@@ -108,6 +169,16 @@ class APIDocsUtil:
             )
 
         def swagger_ui_monkey_patch(*args, **kwargs) -> HTMLResponse:
+            """
+            Swagger ui monkey patch.
+
+            Args:
+                *args: 传入的位置参数。
+                **kwargs: 传入的关键字参数。
+
+            Returns:
+                HTMLResponse: 处理结果。
+            """
             return get_swagger_ui_html(
                 *args,
                 **kwargs,
@@ -132,25 +203,64 @@ class APIDocsUtil:
         """
         自定义API文档路由
 
-        :param app: FastAPI对象
-        :param redoc_js_url: 用于加载ReDoc JavaScript的URL
-        :param redoc_favicon_url: ReDoc要使用的favicon的URL
-        :param swagger_js_url: 用于加载Swagger UI JavaScript的URL
-        :param swagger_css_url: 用于加载Swagger UI CSS的URL
-        :param swagger_favicon_url: Swagger UI要使用的favicon的URL
-        :return:
+        Args:
+            app (FastAPI): FastAPI对象
+            redoc_js_url (str): 用于加载ReDoc JavaScript的URL
+            redoc_favicon_url (str): ReDoc要使用的favicon的URL
+            swagger_js_url (str): 用于加载Swagger UI JavaScript的URL
+            swagger_css_url (str): 用于加载Swagger UI CSS的URL
+            swagger_favicon_url (str): Swagger UI要使用的favicon的URL
+
+        Returns:
+            None:
         """
 
         async def custom_openapi(request: Request) -> JSONResponse:
+            """
+            Custom openapi.
+
+            Args:
+                request (Request): 当前 HTTP 请求。
+
+            Returns:
+                JSONResponse: HTTP 响应。
+            """
             return await cls._custom_openapi(app)
 
         async def custom_redoc(request: Request) -> HTMLResponse:
+            """
+            Custom redoc.
+
+            Args:
+                request (Request): 当前 HTTP 请求。
+
+            Returns:
+                HTMLResponse: 处理结果。
+            """
             return await cls._custom_redoc(app, redoc_js_url, redoc_favicon_url)
 
         async def custom_swagger(request: Request) -> HTMLResponse:
+            """
+            Custom swagger.
+
+            Args:
+                request (Request): 当前 HTTP 请求。
+
+            Returns:
+                HTMLResponse: 处理结果。
+            """
             return await cls._custom_swagger(app, swagger_js_url, swagger_css_url, swagger_favicon_url)
 
         async def custom_swagger_ui_redirect(request: Request) -> HTMLResponse:
+            """
+            Custom swagger ui redirect.
+
+            Args:
+                request (Request): 当前 HTTP 请求。
+
+            Returns:
+                HTMLResponse: 处理结果。
+            """
             return await cls._custom_swagger_ui_redirect(app, swagger_favicon_url)
 
         # 注册路由
@@ -162,8 +272,11 @@ class APIDocsUtil:
         """
         自定义 OpenAPI 路由处理函数
 
-        :param app: FastAPI对象
-        :return: openapi的json响应
+        Args:
+            app (FastAPI): FastAPI对象
+
+        Returns:
+            JSONResponse: openapi的json响应
         """
         openapi_schema = get_openapi(
             title=app.title,
@@ -192,10 +305,13 @@ class APIDocsUtil:
         """
         自定义 ReDoc 路由处理函数
 
-        :param app: FastAPI对象
-        :param redoc_js_url: 用于加载ReDoc JavaScript的URL
-        :param redoc_favicon_url: ReDoc要使用的favicon的URL
-        :return: ReDoc HTML响应
+        Args:
+            app (FastAPI): FastAPI对象
+            redoc_js_url (str): 用于加载ReDoc JavaScript的URL
+            redoc_favicon_url (str): ReDoc要使用的favicon的URL
+
+        Returns:
+            HTMLResponse: ReDoc HTML响应
         """
         if not AppConfig.app_disable_redoc:
             return get_redoc_html(
@@ -221,11 +337,14 @@ class APIDocsUtil:
         """
         自定义 Swagger UI 路由处理函数
 
-        :param app: FastAPI对象
-        :param swagger_js_url: 用于加载Swagger UI JavaScript的URL
-        :param swagger_css_url: 用于加载Swagger UI CSS的URL
-        :param swagger_favicon_url: Swagger UI要使用的favicon的URL
-        :return: Swagger UI HTML响应
+        Args:
+            app (FastAPI): FastAPI对象
+            swagger_js_url (str): 用于加载Swagger UI JavaScript的URL
+            swagger_css_url (str): 用于加载Swagger UI CSS的URL
+            swagger_favicon_url (str): Swagger UI要使用的favicon的URL
+
+        Returns:
+            HTMLResponse: Swagger UI HTML响应
         """
         if not AppConfig.app_disable_swagger:
             return get_swagger_ui_html(
@@ -253,9 +372,12 @@ class APIDocsUtil:
         """
         自定义 Swagger UI OAuth2 重定向路由处理函数
 
-        :param app: FastAPI对象
-        :param swagger_favicon_url: Swagger UI要使用的favicon的URL
-        :return: Swagger UI OAuth2重定向HTML响应
+        Args:
+            app (FastAPI): FastAPI对象
+            swagger_favicon_url (str): Swagger UI要使用的favicon的URL
+
+        Returns:
+            HTMLResponse: Swagger UI OAuth2重定向HTML响应
         """
         if not AppConfig.app_disable_swagger:
             return get_swagger_ui_oauth2_redirect_html()
@@ -266,14 +388,21 @@ class APIDocsUtil:
         )
 
     @staticmethod
-    def _get_disabled_html_content(title: str, name: str, favicon_url: str) -> HTMLResponse:
+    def _get_disabled_html_content(
+        title: str,
+        name: str,
+        favicon_url: str,
+    ) -> HTMLResponse:
         """
         生成禁用文档的HTML内容
 
-        :param title: 页面标题
-        :param name: 文档名称
-        :param favicon_url: 图标地址
-        :return: 禁用文档HTML响应
+        Args:
+            title (str): 页面标题
+            name (str): 文档名称
+            favicon_url (str): 图标地址
+
+        Returns:
+            HTMLResponse: 禁用文档HTML响应
         """
         html = f"""
         <!DOCTYPE html>
@@ -306,16 +435,23 @@ class APIDocsUtil:
 
     @classmethod
     def _register_docs_routes(
-        cls, app: FastAPI, swagger_handler: Callable, redirect_handler: Callable, redoc_handler: Callable
+        cls,
+        app: FastAPI,
+        swagger_handler: Callable,
+        redirect_handler: Callable,
+        redoc_handler: Callable,
     ) -> None:
         """
         注册文档路由
 
-        :param app: FastAPI对象
-        :param swagger_handler: Swagger UI 路由处理函数
-        :param redirect_handler: Swagger UI OAuth2 重定向路由处理函数
-        :param redoc_handler: ReDoc 路由处理函数
-        :return:
+        Args:
+            app (FastAPI): FastAPI对象
+            swagger_handler (Callable): Swagger UI 路由处理函数
+            redirect_handler (Callable): Swagger UI OAuth2 重定向路由处理函数
+            redoc_handler (Callable): ReDoc 路由处理函数
+
+        Returns:
+            None:
         """
         swagger_urls: list[str] = (
             [cls._DOCS_URL] if not AppConfig.app_disable_swagger else [cls._DOCS_URL, cls._PROXY_DOCS_URL]
@@ -365,8 +501,11 @@ class StartupUtil:
         """
         获取当前进程稳定且跨进程唯一的Application锁owner token。
 
-        :param worker_id: 日志展示用worker标识
-        :return: Application锁owner token
+        Args:
+            worker_id (str): 日志展示用worker标识
+
+        Returns:
+            str: Application锁owner token
         """
         process_id = os.getpid()
         if cls._application_lock_owner_token is None or cls._application_lock_owner_pid != process_id:
@@ -384,11 +523,14 @@ class StartupUtil:
         """
         获取Application leader租约。
 
-        :param redis: Redis连接对象
-        :param lock_key: 分布式锁key
-        :param owner_token: 当前进程唯一owner token
-        :param lock_expire_seconds: 锁过期时间
-        :return: 是否持有Application leader租约
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+            lock_key (str): 分布式锁key
+            owner_token (str): 当前进程唯一owner token
+            lock_expire_seconds (int): 锁过期时间
+
+        Returns:
+            bool: 是否持有Application leader租约
         """
         acquired = await redis.set(lock_key, owner_token, nx=True, ex=lock_expire_seconds)
         if acquired:
@@ -407,11 +549,14 @@ class StartupUtil:
         """
         仅在owner token匹配时原子续期Application leader租约。
 
-        :param redis: Redis连接对象
-        :param lock_key: 分布式锁key
-        :param owner_token: 当前进程唯一owner token
-        :param lock_expire_seconds: 锁过期时间
-        :return: 是否续期成功
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+            lock_key (str): 分布式锁key
+            owner_token (str): 当前进程唯一owner token
+            lock_expire_seconds (int): 锁过期时间
+
+        Returns:
+            bool: 是否续期成功
         """
         renewed = await redis.eval(
             cls._RENEW_SCRIPT,
@@ -432,10 +577,13 @@ class StartupUtil:
         """
         仅在owner token匹配时原子释放Application leader租约。
 
-        :param redis: Redis连接对象
-        :param lock_key: 分布式锁key
-        :param owner_token: 当前进程唯一owner token
-        :return: 是否释放成功
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+            lock_key (str): 分布式锁key
+            owner_token (str): 当前进程唯一owner token
+
+        Returns:
+            bool: 是否释放成功
         """
         released = await redis.eval(
             cls._RELEASE_SCRIPT,
@@ -458,13 +606,16 @@ class StartupUtil:
         """
         启动Application leader租约续期任务。
 
-        :param redis: Redis连接对象
-        :param lock_key: 分布式锁key
-        :param owner_token: 当前进程唯一owner token
-        :param lock_expire_seconds: 锁过期时间
-        :param interval_seconds: 续期间隔时间
-        :param on_lock_lost: 失去锁时的回调
-        :return: 异步任务对象
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+            lock_key (str): 分布式锁key
+            owner_token (str): 当前进程唯一owner token
+            lock_expire_seconds (int): 锁过期时间
+            interval_seconds (int): 续期间隔时间
+            on_lock_lost (Callable[[], None] | None): 失去锁时的回调
+
+        Returns:
+            asyncio.Task: 异步任务对象
         """
 
         async def _loop() -> None:
@@ -494,9 +645,7 @@ class StartupUtil:
 
 
 class WorkerIdUtil:
-    """
-    Worker标识生成工具类
-    """
+    """Worker标识生成工具类"""
 
     _worker_id: str | None = None
 
@@ -505,8 +654,11 @@ class WorkerIdUtil:
         """
         获取当前worker标识
 
-        :param configured_worker_id: 配置的worker标识
-        :return: 当前worker标识
+        Args:
+            configured_worker_id (str | None): 配置的worker标识
+
+        Returns:
+            str: 当前worker标识
         """
         if cls._worker_id:
             return cls._worker_id
@@ -518,9 +670,7 @@ class WorkerIdUtil:
 
 
 class IPUtil:
-    """
-    IP工具类
-    """
+    """IP工具类"""
 
     _PREFERRED_DNS_HOSTS: tuple[str, str] = ('223.5.5.5', '8.8.8.8')
     _DNS_CONNECT_TIMEOUT = 1
@@ -529,6 +679,9 @@ class IPUtil:
     def get_local_ip(cls) -> str:
         """
         获取本机Local IP
+
+        Returns:
+            str: 查询或读取的结果。
         """
         try:
             for snics in psutil.net_if_addrs().values():
@@ -544,6 +697,9 @@ class IPUtil:
     def get_network_ips(cls) -> list[str]:
         """
         获取本机Network IP列表
+
+        Returns:
+            list[str]: 查询或读取的结果。
         """
         network_ips = []
         try:

@@ -1,3 +1,22 @@
+"""
+命令行工具模块：confirm。
+
+公开接口（按定义顺序）:
+    ActionConfirmScreen: 通用动作确认弹窗。
+        compose: 构建确认弹窗界面。
+        on_mount: 弹窗挂载后默认聚焦确认按钮。
+        action_cancel: 取消并关闭弹窗。
+        action_submit: 通过键盘确认执行当前动作。
+        on_cancel_pressed: 响应取消按钮。
+        on_submit_pressed: 响应确认按钮。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from textual import on
 from textual.app import ComposeResult
 from textual.binding import Binding
@@ -12,9 +31,10 @@ class ActionConfirmScreen(ModalScreen[bool]):
     """
     通用动作确认弹窗。
 
-    :param title: 弹窗标题
-    :param lines: 预览文本行
-    :param confirm_label: 确认按钮文本
+    Attributes:
+        title: 弹窗标题
+        lines: 预览文本行
+        confirm_label: 确认按钮文本
     """
 
     CSS = """
@@ -64,7 +84,12 @@ class ActionConfirmScreen(ModalScreen[bool]):
         Binding('enter', 'submit', TUI_COPY.build_confirm_binding_label('submit'), show=False),
     ]
 
-    def __init__(self, title: str, lines: list[str], confirm_label: str) -> None:
+    def __init__(
+        self,
+        title: str,
+        lines: list[str],
+        confirm_label: str,
+    ) -> None:
         super().__init__()
         self._dialog_title = title
         self._dialog_lines = lines
@@ -74,7 +99,8 @@ class ActionConfirmScreen(ModalScreen[bool]):
         """
         构建确认弹窗界面。
 
-        :return: Textual 组件结果
+        Returns:
+            ComposeResult: Textual 组件结果
         """
         with Vertical(id='action-confirm-dialog'):
             yield Static(self._dialog_title, id='action-confirm-title', markup=False)
@@ -88,7 +114,8 @@ class ActionConfirmScreen(ModalScreen[bool]):
         """
         弹窗挂载后默认聚焦确认按钮。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.call_after_refresh(self.query_one('#action-confirm-submit', Button).focus)
 
@@ -96,7 +123,8 @@ class ActionConfirmScreen(ModalScreen[bool]):
         """
         取消并关闭弹窗。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.dismiss(False)
 
@@ -104,7 +132,8 @@ class ActionConfirmScreen(ModalScreen[bool]):
         """
         通过键盘确认执行当前动作。
 
-        :return: None
+        Returns:
+            None: None
         """
         submit_button = self.query_one('#action-confirm-submit', Button)
         submit_button.press()
@@ -114,7 +143,8 @@ class ActionConfirmScreen(ModalScreen[bool]):
         """
         响应取消按钮。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.dismiss(False)
 
@@ -123,6 +153,7 @@ class ActionConfirmScreen(ModalScreen[bool]):
         """
         响应确认按钮。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.dismiss(True)

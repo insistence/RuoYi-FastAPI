@@ -1,3 +1,40 @@
+"""
+插件模块：validation。
+
+公开接口（按定义顺序）:
+    DependencyItemPayload: Python/npm 依赖检查项 payload。
+    PluginDependencyItemPayload: 插件间依赖检查项 payload。
+    ValidationIssuePayload: manifest 校验问题项 payload。
+    StructureItemPayload: 插件结构检查项 payload。
+    MenuConflictItemPayload: 菜单冲突检查项 payload。
+    PluginDependencyCheckPayload: 插件依赖检查 payload。
+    PluginCheckItemPayload: 插件检查单项 payload。
+    PluginCheckPayload: 插件检查聚合 payload。
+    PluginValidationPayloadBuilderProtocol: 插件校验 payload builder 协议。
+        build_dependency_item: 构建依赖检查项负载。
+        build_plugin_dependency_item: 构建插件间依赖检查项负载。
+        build_validation_issue: 构建统一校验问题项负载。
+        build_structure_item: 构建结构检查项负载。
+        build_menu_conflict_item: 构建菜单冲突检查项负载。
+    PluginCheckPrecheckProtocol: 插件检查单项所需的预检上下文协议。
+        check_payload: 获取插件检查命令通用负载片段。
+    PluginValidationPayloadMixin: 插件依赖、结构、manifest 和菜单冲突检查结果负载构建能力。
+        build_dependency_item: 构建依赖检查项负载。
+        build_plugin_dependency_item: 构建插件间依赖检查项负载。
+        build_validation_issue: 构建统一校验问题项负载。
+        build_structure_item: 构建结构检查项负载。
+        build_menu_conflict_item: 构建菜单冲突检查项负载。
+        build_dependency_check_payload: 构建插件依赖检查负载。
+        build_check_item: 构建插件检查单项负载。
+        build_check_payload: 构建插件检查聚合负载。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Mapping
 from typing import Protocol, TypeAlias
 
@@ -13,9 +50,7 @@ from .base import PluginPayloadModel
 
 
 class DependencyItemPayload(PluginPayloadModel):
-    """
-    Python/npm 依赖检查项 payload。
-    """
+    """Python/npm 依赖检查项 payload。"""
 
     kind: str
     requirement: str
@@ -32,9 +67,7 @@ class DependencyItemPayload(PluginPayloadModel):
 
 
 class PluginDependencyItemPayload(PluginPayloadModel):
-    """
-    插件间依赖检查项 payload。
-    """
+    """插件间依赖检查项 payload。"""
 
     plugin_id: str = Field(alias='pluginId')
     dependency_id: str = Field(alias='dependencyId')
@@ -47,9 +80,7 @@ class PluginDependencyItemPayload(PluginPayloadModel):
 
 
 class ValidationIssuePayload(PluginPayloadModel):
-    """
-    manifest 校验问题项 payload。
-    """
+    """manifest 校验问题项 payload。"""
 
     level: ValidationLevel
     category: str
@@ -61,9 +92,7 @@ class ValidationIssuePayload(PluginPayloadModel):
 
 
 class StructureItemPayload(PluginPayloadModel):
-    """
-    插件结构检查项 payload。
-    """
+    """插件结构检查项 payload。"""
 
     kind: str
     path: str
@@ -74,9 +103,7 @@ class StructureItemPayload(PluginPayloadModel):
 
 
 class MenuConflictItemPayload(PluginPayloadModel):
-    """
-    菜单冲突检查项 payload。
-    """
+    """菜单冲突检查项 payload。"""
 
     kind: str
     plugin_id: str = Field(alias='pluginId')
@@ -88,9 +115,7 @@ class MenuConflictItemPayload(PluginPayloadModel):
 
 
 class PluginDependencyCheckPayload(PluginPayloadModel):
-    """
-    插件依赖检查 payload。
-    """
+    """插件依赖检查 payload。"""
 
     ok: bool
     message: str
@@ -102,9 +127,7 @@ class PluginDependencyCheckPayload(PluginPayloadModel):
 
 
 class PluginCheckItemPayload(PluginPayloadModel):
-    """
-    插件检查单项 payload。
-    """
+    """插件检查单项 payload。"""
 
     plugin_id: str = Field(alias='pluginId')
     ok: bool
@@ -126,9 +149,7 @@ class PluginCheckItemPayload(PluginPayloadModel):
 
 
 class PluginCheckPayload(PluginPayloadModel):
-    """
-    插件检查聚合 payload。
-    """
+    """插件检查聚合 payload。"""
 
     ok: bool
     message: str
@@ -149,14 +170,18 @@ PluginCheckPayloadDict: TypeAlias = dict[str, object]
 
 
 class PluginValidationPayloadBuilderProtocol(Protocol):
-    """
-    插件校验 payload builder 协议。
-    """
+    """插件校验 payload builder 协议。"""
 
     @staticmethod
     def build_dependency_item(item: DependencyCheckItem) -> DependencyItemPayloadDict:
         """
         构建依赖检查项负载。
+
+        Args:
+            item (DependencyCheckItem): Item 参数。
+
+        Returns:
+            DependencyItemPayloadDict: 处理结果。
         """
         ...
 
@@ -164,6 +189,12 @@ class PluginValidationPayloadBuilderProtocol(Protocol):
     def build_plugin_dependency_item(item: PluginDependencyCheckItem) -> PluginDependencyItemPayloadDict:
         """
         构建插件间依赖检查项负载。
+
+        Args:
+            item (PluginDependencyCheckItem): Item 参数。
+
+        Returns:
+            PluginDependencyItemPayloadDict: 处理结果。
         """
         ...
 
@@ -171,6 +202,12 @@ class PluginValidationPayloadBuilderProtocol(Protocol):
     def build_validation_issue(item: PluginValidationIssue) -> ValidationIssuePayloadDict:
         """
         构建统一校验问题项负载。
+
+        Args:
+            item (PluginValidationIssue): Item 参数。
+
+        Returns:
+            ValidationIssuePayloadDict: 处理结果。
         """
         ...
 
@@ -178,6 +215,12 @@ class PluginValidationPayloadBuilderProtocol(Protocol):
     def build_structure_item(item: PluginStructureCheckItem) -> StructureItemPayloadDict:
         """
         构建结构检查项负载。
+
+        Args:
+            item (PluginStructureCheckItem): Item 参数。
+
+        Returns:
+            StructureItemPayloadDict: 处理结果。
         """
         ...
 
@@ -185,14 +228,18 @@ class PluginValidationPayloadBuilderProtocol(Protocol):
     def build_menu_conflict_item(item: PluginMenuConflictItem) -> MenuConflictItemPayloadDict:
         """
         构建菜单冲突检查项负载。
+
+        Args:
+            item (PluginMenuConflictItem): Item 参数。
+
+        Returns:
+            MenuConflictItemPayloadDict: 处理结果。
         """
         ...
 
 
 class PluginCheckPrecheckProtocol(Protocol):
-    """
-    插件检查单项所需的预检上下文协议。
-    """
+    """插件检查单项所需的预检上下文协议。"""
 
     ok: bool
 
@@ -200,22 +247,26 @@ class PluginCheckPrecheckProtocol(Protocol):
     def check_payload(self) -> Mapping[str, object]:
         """
         获取插件检查命令通用负载片段。
+
+        Returns:
+            Mapping[str, object]: 处理结果。
         """
         ...
 
 
 class PluginValidationPayloadMixin:
-    """
-    插件依赖、结构、manifest 和菜单冲突检查结果负载构建能力。
-    """
+    """插件依赖、结构、manifest 和菜单冲突检查结果负载构建能力。"""
 
     @staticmethod
     def build_dependency_item(item: DependencyCheckItem) -> DependencyItemPayloadDict:
         """
         构建依赖检查项负载。
 
-        :param item: 依赖检查项
-        :return: 依赖检查项负载
+        Args:
+            item (DependencyCheckItem): 依赖检查项
+
+        Returns:
+            DependencyItemPayloadDict: 依赖检查项负载
         """
         return DependencyItemPayload(
             kind=item.kind,
@@ -237,8 +288,11 @@ class PluginValidationPayloadMixin:
         """
         构建插件间依赖检查项负载。
 
-        :param item: 插件间依赖检查项
-        :return: 插件间依赖检查项负载
+        Args:
+            item (PluginDependencyCheckItem): 插件间依赖检查项
+
+        Returns:
+            PluginDependencyItemPayloadDict: 插件间依赖检查项负载
         """
         return PluginDependencyItemPayload(
             plugin_id=item.plugin_id,
@@ -256,8 +310,11 @@ class PluginValidationPayloadMixin:
         """
         构建统一校验问题项负载。
 
-        :param item: 统一校验问题项
-        :return: 统一校验问题项负载
+        Args:
+            item (PluginValidationIssue): 统一校验问题项
+
+        Returns:
+            ValidationIssuePayloadDict: 统一校验问题项负载
         """
         return ValidationIssuePayload(
             level=item.level,
@@ -274,8 +331,11 @@ class PluginValidationPayloadMixin:
         """
         构建结构检查项负载。
 
-        :param item: 结构检查项
-        :return: 结构检查项负载
+        Args:
+            item (PluginStructureCheckItem): 结构检查项
+
+        Returns:
+            StructureItemPayloadDict: 结构检查项负载
         """
         return StructureItemPayload(
             kind=item.kind,
@@ -291,8 +351,11 @@ class PluginValidationPayloadMixin:
         """
         构建菜单冲突检查项负载。
 
-        :param item: 菜单冲突检查项
-        :return: 菜单冲突检查项负载
+        Args:
+            item (PluginMenuConflictItem): 菜单冲突检查项
+
+        Returns:
+            MenuConflictItemPayloadDict: 菜单冲突检查项负载
         """
         return MenuConflictItemPayload(
             kind=item.kind,
@@ -313,9 +376,12 @@ class PluginValidationPayloadMixin:
         """
         构建插件依赖检查负载。
 
-        :param plugin_id: 插件ID
-        :param dependency_result: 依赖检查结果
-        :return: 插件依赖检查负载
+        Args:
+            plugin_id (str): 插件ID
+            dependency_result (DependencyCheckResult): 依赖检查结果
+
+        Returns:
+            PluginDependencyCheckPayloadDict: 插件依赖检查负载
         """
         return PluginDependencyCheckPayload(
             ok=dependency_result.ok,
@@ -332,9 +398,12 @@ class PluginValidationPayloadMixin:
         """
         构建插件检查单项负载。
 
-        :param plugin_id: 插件ID
-        :param precheck: 插件操作预检上下文
-        :return: 插件检查单项负载
+        Args:
+            plugin_id (str): 插件ID
+            precheck (PluginCheckPrecheckProtocol): 插件操作预检上下文
+
+        Returns:
+            PluginCheckItemPayloadDict: 插件检查单项负载
         """
         return PluginCheckItemPayload.model_validate(
             {
@@ -352,9 +421,12 @@ class PluginValidationPayloadMixin:
         """
         构建插件检查聚合负载。
 
-        :param checks: 插件检查单项负载列表
-        :param database_error: 数据库状态读取错误
-        :return: 插件检查聚合负载
+        Args:
+            checks (list[PluginCheckItemPayloadDict]): 插件检查单项负载列表
+            database_error (str | None): 数据库状态读取错误
+
+        Returns:
+            PluginCheckPayloadDict: 插件检查聚合负载
         """
         ok = all(check['ok'] for check in checks)
         return PluginCheckPayload(

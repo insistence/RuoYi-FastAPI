@@ -1,4 +1,35 @@
-from datetime import datetime, timedelta, timezone
+"""
+自动化测试：authorization service。
+
+公开接口（按定义顺序）:
+    oidc_enabled: 为服务测试开启安全的 OIDC 配置。
+    test_redirect_uri_must_match_case_path_and_query_exactly:
+        验证回调地址任一大小写、路径或查询差异都不能进入重定向错误路径。
+    test_scope_and_resource_policy_errors_are_redirectable_only_after_uri_validation: 验证 Scope 越权和 Resource
+        归属错误带已验证
+        Redirect。
+    test_plain_pkce_method_is_rejected_after_redirect_validation: 验证 43 位 challenge 也不能绕过 S256 方法校验。
+    test_unsupported_response_type_is_a_safe_redirect_error: 验证不支持的 response_type 只在 Redirect 已验证后重定向。
+    test_resource_scopes_cannot_cross_resource_ownership: 验证多个 Resource Scope 不能借一个 audience 混合授权。
+    test_resource_scope_without_resource_uses_only_unique_default_binding: 验证未传 resource 时只能采用唯一显式默认
+        Resource。
+    test_multiple_default_resources_fail_closed: 验证多个默认 Resource 时拒绝隐式 audience 选择。
+    test_prompt_none_preserves_context_and_requires_valid_grant: 验证 prompt=none 不扩大静默权限，必须由有效 Grant
+        才能跳过同意。
+    test_require_consent_flag_and_prompt_override_do_not_use_trusted_client_as_expansion: 验证
+        require_consent、trusted_client 和 prompt=consent 的三种组合。
+    test_unrequested_server_required_scope_does_not_block_consent: 验证未请求的服务端必需 Scope
+        不会混入本次授权的不可取消集合。
+    test_context_payload_excludes_state_and_nonce: 验证交互页面载荷不泄漏 state、nonce 和未定义参数。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from datetime import datetime, timedelta, timezone  # noqa: I001
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +47,7 @@ from module_identity.entity.do.oauth_resource_do import (
 from module_identity.entity.vo.protocol_vo import AuthorizeRequest
 from module_identity.service.authorization_service import AuthorizationService
 
+
 _CLIENT_PK = 7001
 _RESOURCE_PK = 7101
 _SECOND_RESOURCE_PK = 7102
@@ -24,7 +56,15 @@ _CHALLENGE = 'A' * 43
 
 
 def _request(**overrides: object) -> AuthorizeRequest:
-    """构造最小有效授权请求。"""
+    """
+    构造最小有效授权请求。
+
+    Args:
+        **overrides (object): Overrides 参数。
+
+    Returns:
+        AuthorizeRequest: 处理结果。
+    """
     values: dict[str, object] = {
         'response_type': 'code',
         'client_id': 'authorization-client',
@@ -40,7 +80,16 @@ def _request(**overrides: object) -> AuthorizeRequest:
 
 
 async def _seed_authorization_data(db: AsyncSession, *, second_resource_scope: bool = False) -> None:
-    """写入授权服务测试所需的 Client、URI、Scope 和 Resource。"""
+    """
+    写入授权服务测试所需的 Client、URI、Scope 和 Resource。
+
+    Args:
+        db (AsyncSession): 数据库会话。
+        second_resource_scope (bool): Second resource scope 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     client = SysOAuthClient(
         client_pk=_CLIENT_PK,
         client_id='authorization-client',
@@ -151,7 +200,15 @@ async def _seed_authorization_data(db: AsyncSession, *, second_resource_scope: b
 
 @pytest.fixture
 def oidc_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
-    """为服务测试开启安全的 OIDC 配置。"""
+    """
+    为服务测试开启安全的 OIDC 配置。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(OidcConfig, 'oidc_enabled', True)
     monkeypatch.setattr(OidcConfig, 'oidc_pkce_methods', 'S256')
     monkeypatch.setattr(OidcConfig, 'oidc_issuer', 'https://auth.example.com')
@@ -170,7 +227,16 @@ def oidc_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
 async def test_redirect_uri_must_match_case_path_and_query_exactly(
     data_session: AsyncSession, redirect_uri: str
 ) -> None:
-    """验证回调地址任一大小写、路径或查询差异都不能进入重定向错误路径。"""
+    """
+    验证回调地址任一大小写、路径或查询差异都不能进入重定向错误路径。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+        redirect_uri (str): Redirect uri 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_authorization_data(data_session)
     with pytest.raises(OAuthProtocolException) as raised:
         await AuthorizationService.validate_request(data_session, _request(redirect_uri=redirect_uri))
@@ -183,7 +249,15 @@ async def test_redirect_uri_must_match_case_path_and_query_exactly(
 async def test_scope_and_resource_policy_errors_are_redirectable_only_after_uri_validation(
     data_session: AsyncSession,
 ) -> None:
-    """验证 Scope 越权和 Resource 归属错误带已验证 Redirect。"""
+    """
+    验证 Scope 越权和 Resource 归属错误带已验证 Redirect。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_authorization_data(data_session)
     with pytest.raises(OAuthProtocolException) as scope_error:
         await AuthorizationService.validate_request(data_session, _request(scope='openid admin'))
@@ -202,7 +276,15 @@ async def test_scope_and_resource_policy_errors_are_redirectable_only_after_uri_
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('oidc_enabled')
 async def test_plain_pkce_method_is_rejected_after_redirect_validation(data_session: AsyncSession) -> None:
-    """验证 43 位 challenge 也不能绕过 S256 方法校验。"""
+    """
+    验证 43 位 challenge 也不能绕过 S256 方法校验。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_authorization_data(data_session)
     with pytest.raises(OAuthProtocolException) as raised:
         await AuthorizationService.validate_request(data_session, _request(code_challenge_method='plain'))
@@ -214,7 +296,15 @@ async def test_plain_pkce_method_is_rejected_after_redirect_validation(data_sess
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('oidc_enabled')
 async def test_unsupported_response_type_is_a_safe_redirect_error(data_session: AsyncSession) -> None:
-    """验证不支持的 response_type 只在 Redirect 已验证后重定向。"""
+    """
+    验证不支持的 response_type 只在 Redirect 已验证后重定向。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_authorization_data(data_session)
     with pytest.raises(OAuthProtocolException) as raised:
         await AuthorizationService.validate_request(data_session, _request(response_type='token'))
@@ -225,7 +315,15 @@ async def test_unsupported_response_type_is_a_safe_redirect_error(data_session: 
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('oidc_enabled')
 async def test_resource_scopes_cannot_cross_resource_ownership(data_session: AsyncSession) -> None:
-    """验证多个 Resource Scope 不能借一个 audience 混合授权。"""
+    """
+    验证多个 Resource Scope 不能借一个 audience 混合授权。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_authorization_data(data_session, second_resource_scope=True)
     with pytest.raises(OAuthProtocolException) as raised:
         await AuthorizationService.validate_request(
@@ -238,7 +336,15 @@ async def test_resource_scopes_cannot_cross_resource_ownership(data_session: Asy
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('oidc_enabled')
 async def test_resource_scope_without_resource_uses_only_unique_default_binding(data_session: AsyncSession) -> None:
-    """验证未传 resource 时只能采用唯一显式默认 Resource。"""
+    """
+    验证未传 resource 时只能采用唯一显式默认 Resource。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_authorization_data(data_session)
     with pytest.raises(OAuthProtocolException) as no_default:
         await AuthorizationService.validate_request(data_session, _request(scope='openid portal.read'))
@@ -255,7 +361,15 @@ async def test_resource_scope_without_resource_uses_only_unique_default_binding(
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('oidc_enabled')
 async def test_multiple_default_resources_fail_closed(data_session: AsyncSession) -> None:
-    """验证多个默认 Resource 时拒绝隐式 audience 选择。"""
+    """
+    验证多个默认 Resource 时拒绝隐式 audience 选择。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_authorization_data(data_session)
     second = SysOAuthResource(
         resource_pk=_SECOND_RESOURCE_PK,
@@ -285,7 +399,15 @@ async def test_multiple_default_resources_fail_closed(data_session: AsyncSession
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('oidc_enabled')
 async def test_prompt_none_preserves_context_and_requires_valid_grant(data_session: AsyncSession) -> None:
-    """验证 prompt=none 不扩大静默权限，必须由有效 Grant 才能跳过同意。"""
+    """
+    验证 prompt=none 不扩大静默权限，必须由有效 Grant 才能跳过同意。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_authorization_data(data_session)
     context = await AuthorizationService.validate_request(data_session, _request(prompt='none'))
     assert context.prompt == 'none'
@@ -320,7 +442,15 @@ async def test_prompt_none_preserves_context_and_requires_valid_grant(data_sessi
 async def test_require_consent_flag_and_prompt_override_do_not_use_trusted_client_as_expansion(
     data_session: AsyncSession,
 ) -> None:
-    """验证 require_consent、trusted_client 和 prompt=consent 的三种组合。"""
+    """
+    验证 require_consent、trusted_client 和 prompt=consent 的三种组合。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_authorization_data(data_session)
     client = await data_session.get(SysOAuthClient, _CLIENT_PK)
     assert client is not None
@@ -344,7 +474,15 @@ async def test_require_consent_flag_and_prompt_override_do_not_use_trusted_clien
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('oidc_enabled')
 async def test_unrequested_server_required_scope_does_not_block_consent(data_session: AsyncSession) -> None:
-    """验证未请求的服务端必需 Scope 不会混入本次授权的不可取消集合。"""
+    """
+    验证未请求的服务端必需 Scope 不会混入本次授权的不可取消集合。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_authorization_data(data_session)
     context = await AuthorizationService.validate_request(data_session, _request(scope='openid profile'))
     assert context.required_scopes == frozenset({'openid'})
@@ -354,7 +492,15 @@ async def test_unrequested_server_required_scope_does_not_block_consent(data_ses
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('oidc_enabled')
 async def test_context_payload_excludes_state_and_nonce(data_session: AsyncSession) -> None:
-    """验证交互页面载荷不泄漏 state、nonce 和未定义参数。"""
+    """
+    验证交互页面载荷不泄漏 state、nonce 和未定义参数。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_authorization_data(data_session)
     context = await AuthorizationService.validate_request(data_session, _request(login_hint='not-forwarded'))
     payload = context.to_interaction_payload('interaction-1')

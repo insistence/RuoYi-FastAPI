@@ -1,4 +1,101 @@
-from datetime import datetime, timedelta, timezone
+"""
+自动化测试：plugin state。
+
+公开接口（按定义顺序）:
+    test_plugin_table_rejects_invalid_state_domains: 校验数据库约束拒绝绕过服务层写入非法启停值和生命周期状态。
+    create_sqlite_sys_job_table: 创建适配 SQLite 的测试用 sys_job 表。
+    create_sqlite_sys_menu_table: 创建适配 SQLite 的测试用 sys_menu 表。
+    build_discovered_plugin: 构造测试用已发现插件对象。
+    build_discovered_plugin_with_menu: 构造带菜单权限声明的测试插件。
+    build_discovered_plugin_with_permission_buttons: 构造带页面菜单和顶层按钮权限声明的测试插件。
+    build_discovered_plugin_with_config: 构造带配置声明的测试插件。
+    build_discovered_plugin_with_job: 构造带定时任务声明的测试插件。
+    test_plugin_tables_are_registered_with_expected_names: 校验插件管理表使用预期表名注册。
+    test_plugin_job_model_builder_maps_manifest_to_job_model: 校验插件任务模型构建器能映射 manifest 任务声明。
+    test_build_plugin_model_uses_discovered_state_for_new_plugin: 校验新插件模型采用发现阶段状态。
+    test_plugin_runtime_environment_uses_explicit_backend_root: 校验插件运行环境服务使用明确后端目录。
+    test_build_plugin_model_keeps_database_enabled_value: 校验插件模型保留数据库中的启用值。
+    test_build_plugin_model_marks_pending_upgrade: 校验插件模型在版本变化时标记待升级。
+    test_build_plugin_model_keeps_installed_when_source_version_is_older:
+        校验源码版本低于已安装版本时插件管理状态不会误标记待升级。
+    test_build_plugin_model_keeps_error_status_and_last_error: 校验插件扫描合并时会保留数据库中的异常状态和最近错误。
+    test_upsert_discovered_plugin_persists_plugin: 校验发现插件的写入流程可以持久化插件状态。
+    test_mark_plugin_installed_updates_installed_version: 校验插件安装完成后会写入 installed_version 和最终状态。
+    test_install_plugin_with_disabled_menus_can_be_enabled_later:
+        校验默认停用插件安装时会写入停用菜单，后续启用插件可恢复菜单状态。
+    test_install_plugin_menu_services_generates_permission_buttons: 校验插件安装菜单时会为顶层权限声明生成按钮菜单。
+    test_mark_plugin_uninstalled_clears_installed_version: 校验插件卸载会清空 installed_version 并回到可安装状态。
+    test_mark_plugin_error_preserves_desired_state_and_isolates_resources: 校验标记异常会保留启用意图，同时依靠 error
+        状态隔离菜单和运行时。
+    test_recover_plugin_dependency_error_restores_lifecycle_state:
+        校验依赖恢复仅清除启动依赖错误，并按安装版本恢复插件状态。
+    test_recover_plugin_dependency_error_preserves_explicit_disable_intent:
+        校验用户在依赖异常后显式停用插件时，恢复不会擅自重新启用。
+    test_recover_plugin_dependency_error_preserves_unrelated_error: 校验启动恢复不会误清除 hook、migration
+        等其他插件错误。
+    test_enable_plugin_rejects_uninstalled_error_state: 校验安装失败插件不能通过启用操作伪装为已安装。
+    test_enable_plugin_rejects_error_state_without_repair_lifecycle:
+        校验异常插件不能靠启用开关伪装修复，必须重新安装或升级。
+    test_install_plugin_jobs_upserts_sys_job_idempotently: 校验单插件任务同步会幂等写入系统任务表。
+    test_plugin_job_sync_deletes_stale_owned_jobs_but_keeps_manual_jobs:
+        校验任务同步删除旧插件任务且不误删用户同名前缀任务。
+    test_plugin_job_sync_rejects_exact_name_collision_with_manual_job: 校验插件任务不会接管同名的用户手工任务。
+    test_disable_plugin_pauses_plugin_jobs: 校验停用插件时会暂停对应插件任务。
+    test_enable_plugin_restores_plugin_jobs: 校验启用插件时会恢复声明的插件任务。
+    test_get_plugin_page_list_filters_by_status: 校验插件分页列表支持按状态筛选。
+    test_get_plugin_page_list_includes_discovered_plugins_without_database_state:
+        校验插件分页列表会返回本地已发现但尚未写入数据库的插件。
+    test_get_plugin_page_list_includes_database_orphan_for_metadata_purge:
+        校验源码缺失的数据库孤儿记录仍可在管理列表中被发现和清理。
+    test_plugin_detail_returns_discovered_plugin_without_database_state:
+        校验插件详情会返回本地已发现但尚未写入数据库的插件。
+    test_upsert_plugin_menu_updates_existing_menu_key: 校验写入插件菜单时更新已有菜单自然键。
+    test_plugin_migration_history_can_be_persisted_and_read: 校验插件 migration 执行历史可以写入和读取。
+    test_plugin_migration_history_upserts_failed_record_to_success: 校验失败 migration 历史可被后续成功执行覆盖。
+    test_plugin_migration_history_can_be_listed_and_marked: 校验插件 migration 历史可以列表查询并人工标记状态。
+    test_check_installed_menu_conflict_reports_core_permission: 校验插件权限与核心菜单权限重复时会报告冲突。
+    test_plugin_default_config_can_be_installed_and_masked: 校验插件默认配置可以落库并对敏感值脱敏。
+    test_secret_plugin_config_is_encrypted_at_rest: 校验敏感插件配置加密落库且读取时可按需解密或脱敏。
+    test_plugin_config_sync_removes_items_deleted_from_manifest: 校验配置同步会删除 manifest 已移除的旧配置。
+    test_plugin_config_sync_reencrypts_value_when_secret_policy_changes: 校验配置项升级为敏感配置时会迁移已有明文值。
+    test_secret_plugin_config_rejects_plaintext_storage: 校验敏感插件配置读取时拒绝未加密存储值。
+    test_secret_plugin_config_encrypts_user_value_with_encrypted_prefix:
+        校验用户输入类似密文前缀的敏感值也会重新加密存储。
+    test_plugin_config_options_exposes_parse_error: 校验插件配置选项 JSON 损坏时返回可见解析错误。
+    test_get_plugin_config_services_reuses_bulk_config_lookup: 校验读取插件配置时不会逐项查询默认配置。
+    test_plugin_config_gateway_rejects_uninstalled_plugin_updates:
+        校验配置写入口不会为尚未安装的插件隐式创建持久化配置。
+    test_plugin_config_can_be_updated: 校验插件配置可以更新。
+    test_plugin_config_update_validates_enhanced_constraints: 校验插件配置更新会应用范围和正则约束。
+    test_build_plugin_purge_plan_counts_platform_metadata: 校验插件物理清理计划会统计平台拥有的插件元数据。
+    test_purge_plugin_metadata_by_id_deletes_orphan_platform_metadata: 校验源码缺失时可按插件 ID
+        删除平台拥有的孤儿元数据。
+    test_plugin_job_prefix_queries_treat_like_wildcards_as_literals: 校验插件任务前缀查询会把插件 ID 中的 LIKE
+        通配符当作普通字符。
+    test_add_plugin_operation_log_services_persists_batch_report: 校验插件批量操作审计日志可以落库。
+    test_plugin_operation_log_services_returns_page_and_detail: 校验插件批量操作审计日志分页和详情会解析 JSON 字段。
+    test_build_plugin_operation_log_model_supports_single_plugin_payload: 校验插件操作审计日志构建器支持单插件操作负载。
+    test_plugin_operation_log_detail_exposes_invalid_json_parse_error: 校验插件操作日志详情 JSON
+        损坏时返回可见解析错误。
+    test_plugin_operation_log_plugin_id_filter_matches_json_array_element: 校验操作日志按插件 ID 查询时不会命中 JSON
+        数组里的相似插件 ID。
+    test_plugin_operation_log_plugin_id_filter_treats_like_wildcards_as_literals: 校验操作日志插件 ID 过滤不会把 _ 和 %
+        当成 SQL LIKE
+        通配符。
+    test_plugin_operation_log_export_services_returns_filtered_rows:
+        校验插件操作审计日志导出服务会按查询条件返回可导出数据。
+    test_retain_plugin_operation_log_services_supports_dry_run_and_delete: 校验插件操作审计日志保留策略支持预览和删除。
+    test_retain_plugin_operation_log_services_accepts_zero_days: 校验插件操作审计日志保留策略支持 0
+        天，便于清理当前时间之前的全部日志。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from datetime import datetime, timedelta, timezone  # noqa: I001
 from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
@@ -39,6 +136,7 @@ from plugins.core.management.service.logs import PluginOperationLogBuilder
 from plugins.core.management.service.service import PluginService
 from plugins.core.manifest.schema import PluginManifest
 
+
 INITIAL_MENU_ID = 100
 UPDATED_MENU_ID = 101
 EXPECTED_MIGRATION_STATEMENT_COUNT = 2
@@ -51,7 +149,12 @@ EXPECTED_PERMISSION_BUTTON_MENU_COUNT = 5
 
 @pytest.mark.asyncio
 async def test_plugin_table_rejects_invalid_state_domains() -> None:
-    """校验数据库约束拒绝绕过服务层写入非法启停值和生命周期状态。"""
+    """
+    校验数据库约束拒绝绕过服务层写入非法启停值和生命周期状态。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -88,7 +191,15 @@ async def test_plugin_table_rejects_invalid_state_domains() -> None:
 
 
 async def create_sqlite_sys_job_table(connection: object) -> None:
-    """创建适配 SQLite 的测试用 sys_job 表。"""
+    """
+    创建适配 SQLite 的测试用 sys_job 表。
+
+    Args:
+        connection (object): 数据库连接。
+
+    Returns:
+        None: 无返回值。
+    """
     await connection.execute(
         text(
             """
@@ -119,7 +230,15 @@ async def create_sqlite_sys_job_table(connection: object) -> None:
 
 
 async def create_sqlite_sys_menu_table(connection: object) -> None:
-    """创建适配 SQLite 的测试用 sys_menu 表。"""
+    """
+    创建适配 SQLite 的测试用 sys_menu 表。
+
+    Args:
+        connection (object): 数据库连接。
+
+    Returns:
+        None: 无返回值。
+    """
     await connection.execute(
         text(
             """
@@ -150,8 +269,22 @@ async def create_sqlite_sys_menu_table(connection: object) -> None:
     )
 
 
-def build_discovered_plugin(tmp_path: Path, enabled: bool = True, version: str = '1.0.0') -> DiscoveredPlugin:
-    """构造测试用已发现插件对象。"""
+def build_discovered_plugin(
+    tmp_path: Path,
+    enabled: bool = True,
+    version: str = '1.0.0',
+) -> DiscoveredPlugin:
+    """
+    构造测试用已发现插件对象。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        enabled (bool): Enabled 参数。
+        version (str): Version 参数。
+
+    Returns:
+        DiscoveredPlugin: 处理结果。
+    """
     backend_path = tmp_path / 'plugins' / 'demo'
     manifest_path = backend_path / 'plugin.yaml'
     backend_path.mkdir(parents=True)
@@ -180,7 +313,16 @@ backend:
 
 
 def build_discovered_plugin_with_menu(tmp_path: Path, perms: str) -> DiscoveredPlugin:
-    """构造带菜单权限声明的测试插件。"""
+    """
+    构造带菜单权限声明的测试插件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        perms (str): Perms 参数。
+
+    Returns:
+        DiscoveredPlugin: 处理结果。
+    """
     backend_path = tmp_path / 'plugins' / 'demo'
     manifest_path = backend_path / 'plugin.yaml'
     backend_path.mkdir(parents=True, exist_ok=True)
@@ -209,7 +351,15 @@ def build_discovered_plugin_with_menu(tmp_path: Path, perms: str) -> DiscoveredP
 
 
 def build_discovered_plugin_with_permission_buttons(tmp_path: Path) -> DiscoveredPlugin:
-    """构造带页面菜单和顶层按钮权限声明的测试插件。"""
+    """
+    构造带页面菜单和顶层按钮权限声明的测试插件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        DiscoveredPlugin: 处理结果。
+    """
     backend_path = tmp_path / 'plugins' / 'demo'
     manifest_path = backend_path / 'plugin.yaml'
     backend_path.mkdir(parents=True, exist_ok=True)
@@ -246,7 +396,15 @@ def build_discovered_plugin_with_permission_buttons(tmp_path: Path) -> Discovere
 
 
 def build_discovered_plugin_with_config(tmp_path: Path) -> DiscoveredPlugin:
-    """构造带配置声明的测试插件。"""
+    """
+    构造带配置声明的测试插件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        DiscoveredPlugin: 处理结果。
+    """
     backend_path = tmp_path / 'plugins' / 'demo'
     manifest_path = backend_path / 'plugin.yaml'
     backend_path.mkdir(parents=True, exist_ok=True)
@@ -298,7 +456,15 @@ def build_discovered_plugin_with_config(tmp_path: Path) -> DiscoveredPlugin:
 
 
 def build_discovered_plugin_with_job(tmp_path: Path) -> DiscoveredPlugin:
-    """构造带定时任务声明的测试插件。"""
+    """
+    构造带定时任务声明的测试插件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        DiscoveredPlugin: 处理结果。
+    """
     backend_path = tmp_path / 'plugins' / 'demo'
     manifest_path = backend_path / 'plugin.yaml'
     backend_path.mkdir(parents=True, exist_ok=True)
@@ -328,7 +494,12 @@ def build_discovered_plugin_with_job(tmp_path: Path) -> DiscoveredPlugin:
 
 
 def test_plugin_tables_are_registered_with_expected_names() -> None:
-    """校验插件管理表使用预期表名注册。"""
+    """
+    校验插件管理表使用预期表名注册。
+
+    Returns:
+        None: 无返回值。
+    """
     assert SysPlugin.__tablename__ == 'sys_plugin'
     assert SysPluginMenu.__tablename__ == 'sys_plugin_menu'
     assert SysPluginMigration.__tablename__ == 'sys_plugin_migration'
@@ -349,7 +520,15 @@ def test_plugin_tables_are_registered_with_expected_names() -> None:
 
 
 def test_plugin_job_model_builder_maps_manifest_to_job_model(tmp_path: Path) -> None:
-    """校验插件任务模型构建器能映射 manifest 任务声明。"""
+    """
+    校验插件任务模型构建器能映射 manifest 任务声明。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     discovered_plugin = build_discovered_plugin_with_job(tmp_path)
     job_model = PluginJobModelBuilder.build('demo', discovered_plugin.manifest.backend.jobs[0])
 
@@ -363,7 +542,15 @@ def test_plugin_job_model_builder_maps_manifest_to_job_model(tmp_path: Path) -> 
 
 
 def test_build_plugin_model_uses_discovered_state_for_new_plugin(tmp_path: Path) -> None:
-    """校验新插件模型采用发现阶段状态。"""
+    """
+    校验新插件模型采用发现阶段状态。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     discovered_plugin = build_discovered_plugin(tmp_path, enabled=True)
     backend_root = tmp_path / 'plugins'
     frontend_root = tmp_path / 'frontend_plugins'
@@ -380,14 +567,30 @@ def test_build_plugin_model_uses_discovered_state_for_new_plugin(tmp_path: Path)
 
 
 def test_plugin_runtime_environment_uses_explicit_backend_root(tmp_path: Path) -> None:
-    """校验插件运行环境服务使用明确后端目录。"""
+    """
+    校验插件运行环境服务使用明确后端目录。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     environment = PluginRuntimeEnvironmentService(tmp_path)
 
     assert environment.get_backend_dir() == str(tmp_path)
 
 
 def test_build_plugin_model_keeps_database_enabled_value(tmp_path: Path) -> None:
-    """校验插件模型保留数据库中的启用值。"""
+    """
+    校验插件模型保留数据库中的启用值。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     discovered_plugin = build_discovered_plugin(tmp_path, enabled=True)
     existing_plugin = SimpleNamespace(enabled='1', installed_version='1.0.0')
 
@@ -398,7 +601,15 @@ def test_build_plugin_model_keeps_database_enabled_value(tmp_path: Path) -> None
 
 
 def test_build_plugin_model_marks_pending_upgrade(tmp_path: Path) -> None:
-    """校验插件模型在版本变化时标记待升级。"""
+    """
+    校验插件模型在版本变化时标记待升级。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     discovered_plugin = build_discovered_plugin(tmp_path, enabled=True)
     existing_plugin = SimpleNamespace(enabled='0', installed_version='0.9.0')
 
@@ -408,7 +619,15 @@ def test_build_plugin_model_marks_pending_upgrade(tmp_path: Path) -> None:
 
 
 def test_build_plugin_model_keeps_installed_when_source_version_is_older(tmp_path: Path) -> None:
-    """校验源码版本低于已安装版本时插件管理状态不会误标记待升级。"""
+    """
+    校验源码版本低于已安装版本时插件管理状态不会误标记待升级。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     discovered_plugin = build_discovered_plugin(tmp_path, enabled=True, version='1.2.0')
     existing_plugin = SimpleNamespace(enabled='0', installed_version='1.10.0')
 
@@ -418,7 +637,15 @@ def test_build_plugin_model_keeps_installed_when_source_version_is_older(tmp_pat
 
 
 def test_build_plugin_model_keeps_error_status_and_last_error(tmp_path: Path) -> None:
-    """校验插件扫描合并时会保留数据库中的异常状态和最近错误。"""
+    """
+    校验插件扫描合并时会保留数据库中的异常状态和最近错误。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     discovered_plugin = build_discovered_plugin(tmp_path, enabled=True)
     existing_plugin = SimpleNamespace(
         enabled='0',
@@ -435,7 +662,15 @@ def test_build_plugin_model_keeps_error_status_and_last_error(tmp_path: Path) ->
 
 @pytest.mark.asyncio
 async def test_upsert_discovered_plugin_persists_plugin(tmp_path: Path) -> None:
-    """校验发现插件的写入流程可以持久化插件状态。"""
+    """
+    校验发现插件的写入流程可以持久化插件状态。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -465,7 +700,15 @@ async def test_upsert_discovered_plugin_persists_plugin(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_mark_plugin_installed_updates_installed_version(tmp_path: Path) -> None:
-    """校验插件安装完成后会写入 installed_version 和最终状态。"""
+    """
+    校验插件安装完成后会写入 installed_version 和最终状态。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -498,7 +741,15 @@ async def test_mark_plugin_installed_updates_installed_version(tmp_path: Path) -
 
 @pytest.mark.asyncio
 async def test_install_plugin_with_disabled_menus_can_be_enabled_later(tmp_path: Path) -> None:
-    """校验默认停用插件安装时会写入停用菜单，后续启用插件可恢复菜单状态。"""
+    """
+    校验默认停用插件安装时会写入停用菜单，后续启用插件可恢复菜单状态。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -548,7 +799,15 @@ async def test_install_plugin_with_disabled_menus_can_be_enabled_later(tmp_path:
 
 @pytest.mark.asyncio
 async def test_install_plugin_menu_services_generates_permission_buttons(tmp_path: Path) -> None:
-    """校验插件安装菜单时会为顶层权限声明生成按钮菜单。"""
+    """
+    校验插件安装菜单时会为顶层权限声明生成按钮菜单。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -601,7 +860,15 @@ async def test_install_plugin_menu_services_generates_permission_buttons(tmp_pat
 
 @pytest.mark.asyncio
 async def test_mark_plugin_uninstalled_clears_installed_version(tmp_path: Path) -> None:
-    """校验插件卸载会清空 installed_version 并回到可安装状态。"""
+    """
+    校验插件卸载会清空 installed_version 并回到可安装状态。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -697,7 +964,15 @@ backend:
 
 @pytest.mark.asyncio
 async def test_mark_plugin_error_preserves_desired_state_and_isolates_resources(tmp_path: Path) -> None:
-    """校验标记异常会保留启用意图，同时依靠 error 状态隔离菜单和运行时。"""
+    """
+    校验标记异常会保留启用意图，同时依靠 error 状态隔离菜单和运行时。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -772,7 +1047,17 @@ async def test_recover_plugin_dependency_error_restores_lifecycle_state(
     installed: bool,
     expected_status: str,
 ) -> None:
-    """校验依赖恢复仅清除启动依赖错误，并按安装版本恢复插件状态。"""
+    """
+    校验依赖恢复仅清除启动依赖错误，并按安装版本恢复插件状态。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        installed (bool): Installed 参数。
+        expected_status (str): Expected status 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -818,7 +1103,15 @@ async def test_recover_plugin_dependency_error_restores_lifecycle_state(
 
 @pytest.mark.asyncio
 async def test_recover_plugin_dependency_error_preserves_explicit_disable_intent(tmp_path: Path) -> None:
-    """校验用户在依赖异常后显式停用插件时，恢复不会擅自重新启用。"""
+    """
+    校验用户在依赖异常后显式停用插件时，恢复不会擅自重新启用。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -862,7 +1155,15 @@ async def test_recover_plugin_dependency_error_preserves_explicit_disable_intent
 
 @pytest.mark.asyncio
 async def test_recover_plugin_dependency_error_preserves_unrelated_error(tmp_path: Path) -> None:
-    """校验启动恢复不会误清除 hook、migration 等其他插件错误。"""
+    """
+    校验启动恢复不会误清除 hook、migration 等其他插件错误。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -900,7 +1201,15 @@ async def test_recover_plugin_dependency_error_preserves_unrelated_error(tmp_pat
 
 @pytest.mark.asyncio
 async def test_enable_plugin_rejects_uninstalled_error_state(tmp_path: Path) -> None:
-    """校验安装失败插件不能通过启用操作伪装为已安装。"""
+    """
+    校验安装失败插件不能通过启用操作伪装为已安装。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -937,7 +1246,15 @@ async def test_enable_plugin_rejects_uninstalled_error_state(tmp_path: Path) -> 
 
 @pytest.mark.asyncio
 async def test_enable_plugin_rejects_error_state_without_repair_lifecycle(tmp_path: Path) -> None:
-    """校验异常插件不能靠启用开关伪装修复，必须重新安装或升级。"""
+    """
+    校验异常插件不能靠启用开关伪装修复，必须重新安装或升级。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -992,7 +1309,15 @@ async def test_enable_plugin_rejects_error_state_without_repair_lifecycle(tmp_pa
 
 @pytest.mark.asyncio
 async def test_install_plugin_jobs_upserts_sys_job_idempotently(tmp_path: Path) -> None:
-    """校验单插件任务同步会幂等写入系统任务表。"""
+    """
+    校验单插件任务同步会幂等写入系统任务表。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1017,7 +1342,15 @@ async def test_install_plugin_jobs_upserts_sys_job_idempotently(tmp_path: Path) 
 
 @pytest.mark.asyncio
 async def test_plugin_job_sync_deletes_stale_owned_jobs_but_keeps_manual_jobs(tmp_path: Path) -> None:
-    """校验任务同步删除旧插件任务且不误删用户同名前缀任务。"""
+    """
+    校验任务同步删除旧插件任务且不误删用户同名前缀任务。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1051,7 +1384,15 @@ async def test_plugin_job_sync_deletes_stale_owned_jobs_but_keeps_manual_jobs(tm
 
 @pytest.mark.asyncio
 async def test_plugin_job_sync_rejects_exact_name_collision_with_manual_job(tmp_path: Path) -> None:
-    """校验插件任务不会接管同名的用户手工任务。"""
+    """
+    校验插件任务不会接管同名的用户手工任务。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1079,7 +1420,15 @@ async def test_plugin_job_sync_rejects_exact_name_collision_with_manual_job(tmp_
 
 @pytest.mark.asyncio
 async def test_disable_plugin_pauses_plugin_jobs(tmp_path: Path) -> None:
-    """校验停用插件时会暂停对应插件任务。"""
+    """
+    校验停用插件时会暂停对应插件任务。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1111,7 +1460,15 @@ async def test_disable_plugin_pauses_plugin_jobs(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_enable_plugin_restores_plugin_jobs(tmp_path: Path) -> None:
-    """校验启用插件时会恢复声明的插件任务。"""
+    """
+    校验启用插件时会恢复声明的插件任务。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1150,7 +1507,15 @@ async def test_enable_plugin_restores_plugin_jobs(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_get_plugin_page_list_filters_by_status(tmp_path: Path) -> None:
-    """校验插件分页列表支持按状态筛选。"""
+    """
+    校验插件分页列表支持按状态筛选。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1183,7 +1548,15 @@ async def test_get_plugin_page_list_filters_by_status(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_get_plugin_page_list_includes_discovered_plugins_without_database_state(tmp_path: Path) -> None:
-    """校验插件分页列表会返回本地已发现但尚未写入数据库的插件。"""
+    """
+    校验插件分页列表会返回本地已发现但尚未写入数据库的插件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1222,7 +1595,15 @@ backend:
 
 @pytest.mark.asyncio
 async def test_get_plugin_page_list_includes_database_orphan_for_metadata_purge(tmp_path: Path) -> None:
-    """校验源码缺失的数据库孤儿记录仍可在管理列表中被发现和清理。"""
+    """
+    校验源码缺失的数据库孤儿记录仍可在管理列表中被发现和清理。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1271,7 +1652,15 @@ async def test_get_plugin_page_list_includes_database_orphan_for_metadata_purge(
 
 @pytest.mark.asyncio
 async def test_plugin_detail_returns_discovered_plugin_without_database_state(tmp_path: Path) -> None:
-    """校验插件详情会返回本地已发现但尚未写入数据库的插件。"""
+    """
+    校验插件详情会返回本地已发现但尚未写入数据库的插件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1310,7 +1699,15 @@ backend:
 
 @pytest.mark.asyncio
 async def test_upsert_plugin_menu_updates_existing_menu_key(tmp_path: Path) -> None:
-    """校验写入插件菜单时更新已有菜单自然键。"""
+    """
+    校验写入插件菜单时更新已有菜单自然键。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1333,7 +1730,15 @@ async def test_upsert_plugin_menu_updates_existing_menu_key(tmp_path: Path) -> N
 
 @pytest.mark.asyncio
 async def test_plugin_migration_history_can_be_persisted_and_read(tmp_path: Path) -> None:
-    """校验插件 migration 执行历史可以写入和读取。"""
+    """
+    校验插件 migration 执行历史可以写入和读取。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1371,7 +1776,12 @@ async def test_plugin_migration_history_can_be_persisted_and_read(tmp_path: Path
 
 @pytest.mark.asyncio
 async def test_plugin_migration_history_upserts_failed_record_to_success() -> None:
-    """校验失败 migration 历史可被后续成功执行覆盖。"""
+    """
+    校验失败 migration 历史可被后续成功执行覆盖。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     failed_statement_count = 1
@@ -1423,7 +1833,12 @@ async def test_plugin_migration_history_upserts_failed_record_to_success() -> No
 
 @pytest.mark.asyncio
 async def test_plugin_migration_history_can_be_listed_and_marked() -> None:
-    """校验插件 migration 历史可以列表查询并人工标记状态。"""
+    """
+    校验插件 migration 历史可以列表查询并人工标记状态。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1479,7 +1894,15 @@ async def test_plugin_migration_history_can_be_listed_and_marked() -> None:
 
 @pytest.mark.asyncio
 async def test_check_installed_menu_conflict_reports_core_permission(tmp_path: Path) -> None:
-    """校验插件权限与核心菜单权限重复时会报告冲突。"""
+    """
+    校验插件权限与核心菜单权限重复时会报告冲突。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1517,7 +1940,15 @@ async def test_check_installed_menu_conflict_reports_core_permission(tmp_path: P
 
 @pytest.mark.asyncio
 async def test_plugin_default_config_can_be_installed_and_masked(tmp_path: Path) -> None:
-    """校验插件默认配置可以落库并对敏感值脱敏。"""
+    """
+    校验插件默认配置可以落库并对敏感值脱敏。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1546,7 +1977,15 @@ async def test_plugin_default_config_can_be_installed_and_masked(tmp_path: Path)
 
 @pytest.mark.asyncio
 async def test_secret_plugin_config_is_encrypted_at_rest(tmp_path: Path) -> None:
-    """校验敏感插件配置加密落库且读取时可按需解密或脱敏。"""
+    """
+    校验敏感插件配置加密落库且读取时可按需解密或脱敏。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1584,7 +2023,15 @@ async def test_secret_plugin_config_is_encrypted_at_rest(tmp_path: Path) -> None
 
 @pytest.mark.asyncio
 async def test_plugin_config_sync_removes_items_deleted_from_manifest(tmp_path: Path) -> None:
-    """校验配置同步会删除 manifest 已移除的旧配置。"""
+    """
+    校验配置同步会删除 manifest 已移除的旧配置。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1608,7 +2055,15 @@ async def test_plugin_config_sync_removes_items_deleted_from_manifest(tmp_path: 
 
 @pytest.mark.asyncio
 async def test_plugin_config_sync_reencrypts_value_when_secret_policy_changes(tmp_path: Path) -> None:
-    """校验配置项升级为敏感配置时会迁移已有明文值。"""
+    """
+    校验配置项升级为敏感配置时会迁移已有明文值。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1644,7 +2099,12 @@ async def test_plugin_config_sync_reencrypts_value_when_secret_policy_changes(tm
 
 
 def test_secret_plugin_config_rejects_plaintext_storage() -> None:
-    """校验敏感插件配置读取时拒绝未加密存储值。"""
+    """
+    校验敏感插件配置读取时拒绝未加密存储值。
+
+    Returns:
+        None: 无返回值。
+    """
     config = SimpleNamespace(
         config_key='api_key',
         config_label='API Key',
@@ -1660,7 +2120,12 @@ def test_secret_plugin_config_rejects_plaintext_storage() -> None:
 
 
 def test_secret_plugin_config_encrypts_user_value_with_encrypted_prefix() -> None:
-    """校验用户输入类似密文前缀的敏感值也会重新加密存储。"""
+    """
+    校验用户输入类似密文前缀的敏感值也会重新加密存储。
+
+    Returns:
+        None: 无返回值。
+    """
     user_value = f'{PluginConfigManager.ENCRYPTED_PREFIX}not-a-token'
 
     stored_value = PluginConfigManager.serialize_config_value(user_value, secret=True)
@@ -1673,7 +2138,12 @@ def test_secret_plugin_config_encrypts_user_value_with_encrypted_prefix() -> Non
 
 
 def test_plugin_config_options_exposes_parse_error() -> None:
-    """校验插件配置选项 JSON 损坏时返回可见解析错误。"""
+    """
+    校验插件配置选项 JSON 损坏时返回可见解析错误。
+
+    Returns:
+        None: 无返回值。
+    """
     options = PluginConfigManager.deserialize_options('{broken')
 
     assert options == [{'parseError': '配置选项 JSON 解析失败'}]
@@ -1684,14 +2154,35 @@ async def test_get_plugin_config_services_reuses_bulk_config_lookup(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """校验读取插件配置时不会逐项查询默认配置。"""
+    """
+    校验读取插件配置时不会逐项查询默认配置。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all, tables=[SysPluginConfig.__table__])
 
     async def fail_get_config_by_key(*_args: object, **_kwargs: object) -> None:
-        """模拟读取插件配置失败。"""
+        """
+        模拟读取插件配置失败。
+
+        Args:
+            *_args (object): Args 参数。
+            **_kwargs (object): Kwargs 参数。
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            AssertionError: get_plugin_config_by_key should not be used for default config diff
+        """
         raise AssertionError('get_plugin_config_by_key should not be used for default config diff')
 
     try:
@@ -1710,7 +2201,15 @@ async def test_get_plugin_config_services_reuses_bulk_config_lookup(
 
 @pytest.mark.asyncio
 async def test_plugin_config_gateway_rejects_uninstalled_plugin_updates(tmp_path: Path) -> None:
-    """校验配置写入口不会为尚未安装的插件隐式创建持久化配置。"""
+    """
+    校验配置写入口不会为尚未安装的插件隐式创建持久化配置。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1724,7 +2223,12 @@ async def test_plugin_config_gateway_rejects_uninstalled_plugin_updates(tmp_path
 
         @staticmethod
         def get_async_session_local() -> object:
-            """获取测试数据库会话工厂。"""
+            """
+            获取测试数据库会话工厂。
+
+            Returns:
+                object: 查询或读取的结果。
+            """
             return session_maker
 
     try:
@@ -1762,7 +2266,15 @@ async def test_plugin_config_gateway_rejects_uninstalled_plugin_updates(tmp_path
 
 @pytest.mark.asyncio
 async def test_plugin_config_can_be_updated(tmp_path: Path) -> None:
-    """校验插件配置可以更新。"""
+    """
+    校验插件配置可以更新。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1785,7 +2297,15 @@ async def test_plugin_config_can_be_updated(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_plugin_config_update_validates_enhanced_constraints(tmp_path: Path) -> None:
-    """校验插件配置更新会应用范围和正则约束。"""
+    """
+    校验插件配置更新会应用范围和正则约束。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1812,7 +2332,15 @@ async def test_plugin_config_update_validates_enhanced_constraints(tmp_path: Pat
 
 @pytest.mark.asyncio
 async def test_build_plugin_purge_plan_counts_platform_metadata(tmp_path: Path) -> None:
-    """校验插件物理清理计划会统计平台拥有的插件元数据。"""
+    """
+    校验插件物理清理计划会统计平台拥有的插件元数据。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1880,7 +2408,15 @@ async def test_build_plugin_purge_plan_counts_platform_metadata(tmp_path: Path) 
 
 @pytest.mark.asyncio
 async def test_purge_plugin_metadata_by_id_deletes_orphan_platform_metadata(tmp_path: Path) -> None:
-    """校验源码缺失时可按插件 ID 删除平台拥有的孤儿元数据。"""
+    """
+    校验源码缺失时可按插件 ID 删除平台拥有的孤儿元数据。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -1955,7 +2491,12 @@ async def test_purge_plugin_metadata_by_id_deletes_orphan_platform_metadata(tmp_
 
 @pytest.mark.asyncio
 async def test_plugin_job_prefix_queries_treat_like_wildcards_as_literals() -> None:
-    """校验插件任务前缀查询会把插件 ID 中的 LIKE 通配符当作普通字符。"""
+    """
+    校验插件任务前缀查询会把插件 ID 中的 LIKE 通配符当作普通字符。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -2004,7 +2545,12 @@ async def test_plugin_job_prefix_queries_treat_like_wildcards_as_literals() -> N
 
 @pytest.mark.asyncio
 async def test_add_plugin_operation_log_services_persists_batch_report() -> None:
-    """校验插件批量操作审计日志可以落库。"""
+    """
+    校验插件批量操作审计日志可以落库。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -2044,7 +2590,12 @@ async def test_add_plugin_operation_log_services_persists_batch_report() -> None
 
 @pytest.mark.asyncio
 async def test_plugin_operation_log_services_returns_page_and_detail() -> None:
-    """校验插件批量操作审计日志分页和详情会解析 JSON 字段。"""
+    """
+    校验插件批量操作审计日志分页和详情会解析 JSON 字段。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -2091,7 +2642,12 @@ async def test_plugin_operation_log_services_returns_page_and_detail() -> None:
 
 
 def test_build_plugin_operation_log_model_supports_single_plugin_payload() -> None:
-    """校验插件操作审计日志构建器支持单插件操作负载。"""
+    """
+    校验插件操作审计日志构建器支持单插件操作负载。
+
+    Returns:
+        None: 无返回值。
+    """
     operation_log = PluginOperationLogBuilder.build_model(
         {
             'ok': True,
@@ -2110,7 +2666,12 @@ def test_build_plugin_operation_log_model_supports_single_plugin_payload() -> No
 
 
 def test_plugin_operation_log_detail_exposes_invalid_json_parse_error() -> None:
-    """校验插件操作日志详情 JSON 损坏时返回可见解析错误。"""
+    """
+    校验插件操作日志详情 JSON 损坏时返回可见解析错误。
+
+    Returns:
+        None: 无返回值。
+    """
     detail = PluginOperationLogBuilder.build_detail(
         {
             'operationId': 1,
@@ -2130,7 +2691,12 @@ def test_plugin_operation_log_detail_exposes_invalid_json_parse_error() -> None:
 
 @pytest.mark.asyncio
 async def test_plugin_operation_log_plugin_id_filter_matches_json_array_element() -> None:
-    """校验操作日志按插件 ID 查询时不会命中 JSON 数组里的相似插件 ID。"""
+    """
+    校验操作日志按插件 ID 查询时不会命中 JSON 数组里的相似插件 ID。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -2172,7 +2738,12 @@ async def test_plugin_operation_log_plugin_id_filter_matches_json_array_element(
 
 @pytest.mark.asyncio
 async def test_plugin_operation_log_plugin_id_filter_treats_like_wildcards_as_literals() -> None:
-    """校验操作日志插件 ID 过滤不会把 _ 和 % 当成 SQL LIKE 通配符。"""
+    """
+    校验操作日志插件 ID 过滤不会把 _ 和 % 当成 SQL LIKE 通配符。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -2221,7 +2792,12 @@ async def test_plugin_operation_log_plugin_id_filter_treats_like_wildcards_as_li
 
 @pytest.mark.asyncio
 async def test_plugin_operation_log_export_services_returns_filtered_rows() -> None:
-    """校验插件操作审计日志导出服务会按查询条件返回可导出数据。"""
+    """
+    校验插件操作审计日志导出服务会按查询条件返回可导出数据。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -2294,7 +2870,12 @@ async def test_plugin_operation_log_export_services_returns_filtered_rows() -> N
 
 @pytest.mark.asyncio
 async def test_retain_plugin_operation_log_services_supports_dry_run_and_delete() -> None:
-    """校验插件操作审计日志保留策略支持预览和删除。"""
+    """
+    校验插件操作审计日志保留策略支持预览和删除。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:
@@ -2349,7 +2930,12 @@ async def test_retain_plugin_operation_log_services_supports_dry_run_and_delete(
 
 @pytest.mark.asyncio
 async def test_retain_plugin_operation_log_services_accepts_zero_days() -> None:
-    """校验插件操作审计日志保留策略支持 0 天，便于清理当前时间之前的全部日志。"""
+    """
+    校验插件操作审计日志保留策略支持 0 天，便于清理当前时间之前的全部日志。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
     async with engine.begin() as connection:

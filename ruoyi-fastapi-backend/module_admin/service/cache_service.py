@@ -1,3 +1,23 @@
+"""
+系统管理模块：cache service。
+
+公开接口（按定义顺序）:
+    CacheService: 缓存监控模块服务层
+        get_cache_monitor_statistical_info_services: 获取缓存监控信息service
+        get_cache_monitor_cache_name_services: 获取缓存名称列表信息service
+        get_cache_monitor_cache_key_services: 获取缓存键名列表信息service
+        get_cache_monitor_cache_value_services: 获取缓存内容信息service
+        clear_cache_monitor_cache_name_services: 清除缓存名称对应所有键值service
+        clear_cache_monitor_cache_key_services: 清除缓存名称对应所有键值service
+        clear_cache_monitor_all_services: 清除所有缓存service
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from fastapi import Request
 
 from common.enums import RedisInitKeyConfig
@@ -7,17 +27,18 @@ from module_admin.entity.vo.cache_vo import CacheInfoModel, CacheMonitorModel
 
 
 class CacheService:
-    """
-    缓存监控模块服务层
-    """
+    """缓存监控模块服务层"""
 
     @classmethod
     async def get_cache_monitor_statistical_info_services(cls, request: Request) -> CacheMonitorModel:
         """
         获取缓存监控信息service
 
-        :param request: Request对象
-        :return: 缓存监控信息
+        Args:
+            request (Request): Request对象
+
+        Returns:
+            CacheMonitorModel: 缓存监控信息
         """
         info = await request.app.state.redis.info()
         db_size = await request.app.state.redis.dbsize()
@@ -34,7 +55,8 @@ class CacheService:
         """
         获取缓存名称列表信息service
 
-        :return: 缓存名称列表信息
+        Returns:
+            list[CacheInfoModel]: 缓存名称列表信息
         """
         name_list = [
             CacheInfoModel(
@@ -49,13 +71,20 @@ class CacheService:
         return name_list
 
     @classmethod
-    async def get_cache_monitor_cache_key_services(cls, request: Request, cache_name: str) -> list[str]:
+    async def get_cache_monitor_cache_key_services(
+        cls,
+        request: Request,
+        cache_name: str,
+    ) -> list[str]:
         """
         获取缓存键名列表信息service
 
-        :param request: Request对象
-        :param cache_name: 缓存名称
-        :return: 缓存键名列表信息
+        Args:
+            request (Request): Request对象
+            cache_name (str): 缓存名称
+
+        Returns:
+            list[str]: 缓存键名列表信息
         """
         cache_keys: list[str] = await request.app.state.redis.keys(f'{cache_name}*')
         cache_key_list = [key.split(':', 1)[1] for key in cache_keys if key.startswith(f'{cache_name}:')]
@@ -64,28 +93,41 @@ class CacheService:
 
     @classmethod
     async def get_cache_monitor_cache_value_services(
-        cls, request: Request, cache_name: str, cache_key: str
+        cls,
+        request: Request,
+        cache_name: str,
+        cache_key: str,
     ) -> CacheInfoModel:
         """
         获取缓存内容信息service
 
-        :param request: Request对象
-        :param cache_name: 缓存名称
-        :param cache_key: 缓存键名
-        :return: 缓存内容信息
+        Args:
+            request (Request): Request对象
+            cache_name (str): 缓存名称
+            cache_key (str): 缓存键名
+
+        Returns:
+            CacheInfoModel: 缓存内容信息
         """
         cache_value = await request.app.state.redis.get(f'{cache_name}:{cache_key}')
 
         return CacheInfoModel(cacheKey=cache_key, cacheName=cache_name, cacheValue=cache_value, remark='')
 
     @classmethod
-    async def clear_cache_monitor_cache_name_services(cls, request: Request, cache_name: str) -> CrudResponseModel:
+    async def clear_cache_monitor_cache_name_services(
+        cls,
+        request: Request,
+        cache_name: str,
+    ) -> CrudResponseModel:
         """
         清除缓存名称对应所有键值service
 
-        :param request: Request对象
-        :param cache_name: 缓存名称
-        :return: 操作缓存响应信息
+        Args:
+            request (Request): Request对象
+            cache_name (str): 缓存名称
+
+        Returns:
+            CrudResponseModel: 操作缓存响应信息
         """
         cache_keys = await request.app.state.redis.keys(f'{cache_name}*')
         if cache_keys:
@@ -94,13 +136,20 @@ class CacheService:
         return CrudResponseModel(is_success=True, message=f'{cache_name}对应键值清除成功')
 
     @classmethod
-    async def clear_cache_monitor_cache_key_services(cls, request: Request, cache_key: str) -> CrudResponseModel:
+    async def clear_cache_monitor_cache_key_services(
+        cls,
+        request: Request,
+        cache_key: str,
+    ) -> CrudResponseModel:
         """
         清除缓存名称对应所有键值service
 
-        :param request: Request对象
-        :param cache_key: 缓存键名
-        :return: 操作缓存响应信息
+        Args:
+            request (Request): Request对象
+            cache_key (str): 缓存键名
+
+        Returns:
+            CrudResponseModel: 操作缓存响应信息
         """
         cache_keys = await request.app.state.redis.keys(f'*{cache_key}')
         if cache_keys:
@@ -113,8 +162,11 @@ class CacheService:
         """
         清除所有缓存service
 
-        :param request: Request对象
-        :return: 操作缓存响应信息
+        Args:
+            request (Request): Request对象
+
+        Returns:
+            CrudResponseModel: 操作缓存响应信息
         """
         cache_keys = await request.app.state.redis.keys()
         if cache_keys:

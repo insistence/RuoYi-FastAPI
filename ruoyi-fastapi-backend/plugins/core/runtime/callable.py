@@ -1,3 +1,23 @@
+"""
+插件模块：callable。
+
+公开接口（按定义顺序）:
+    LoadedPluginCallable: 已加载的插件 callable。
+    PluginCallableLoader: 插件 callable 加载器。
+        load: 加载插件 callable。
+        resolve_module_name: 解析插件 callable 模块名。
+        import_module: 导入插件 callable 模块。
+        resolve_module_file: 解析当前插件 callable 模块文件。
+        load_module_from_file: 从文件加载插件 callable 模块。
+        resolve_backend_root: 解析后端工程根目录。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import importlib
 import importlib.util
 import sys
@@ -14,9 +34,10 @@ class LoadedPluginCallable:
     """
     已加载的插件 callable。
 
-    :param module_name: 完整 Python 模块名
-    :param callable_name: callable 名称
-    :param callable_object: callable 对象
+    Attributes:
+        module_name: 完整 Python 模块名
+        callable_name: callable 名称
+        callable_object: callable 对象
     """
 
     module_name: str
@@ -32,13 +53,21 @@ class PluginCallableLoader:
     本地文件加载和 Python import fallback。
     """
 
-    def __init__(self, discovered_plugin: DiscoveredPlugin, *, label: str) -> None:
+    def __init__(
+        self,
+        discovered_plugin: DiscoveredPlugin,
+        *,
+        label: str,
+    ) -> None:
         """
         初始化插件 callable 加载器。
 
-        :param discovered_plugin: 已发现插件对象
-        :param label: callable 类型标签，用于错误信息
-        :return: None
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            label (str): callable 类型标签，用于错误信息
+
+        Returns:
+            None: None
         """
         self.discovered_plugin = discovered_plugin
         self.label = label
@@ -47,8 +76,14 @@ class PluginCallableLoader:
         """
         加载插件 callable。
 
-        :param callable_path: manifest 中声明的 callable 路径，格式为 <module_path>:<callable_name>
-        :return: 已加载 callable
+        Args:
+            callable_path (str): manifest 中声明的 callable 路径，格式为 <module_path>:<callable_name>
+
+        Returns:
+            LoadedPluginCallable: 已加载 callable
+
+        Raises:
+            RuntimeError: 未满足当前函数显式校验的约束时抛出。
         """
         module_path, callable_name = callable_path.split(':', maxsplit=1)
         module_name = self.resolve_module_name(module_path)
@@ -67,8 +102,14 @@ class PluginCallableLoader:
         """
         解析插件 callable 模块名。
 
-        :param module_path: manifest 中声明的模块路径
-        :return: 完整 Python 模块名
+        Args:
+            module_path (str): manifest 中声明的模块路径
+
+        Returns:
+            str: 完整 Python 模块名
+
+        Raises:
+            RuntimeError: 未满足当前函数显式校验的约束时抛出。
         """
         plugin_module = self.discovered_plugin.manifest.backend.module
         if module_path == plugin_module or module_path.startswith(f'{plugin_module}.'):
@@ -82,8 +123,11 @@ class PluginCallableLoader:
         """
         导入插件 callable 模块。
 
-        :param module_name: 完整 Python 模块名
-        :return: Python 模块对象
+        Args:
+            module_name (str): 完整 Python 模块名
+
+        Returns:
+            ModuleType: Python 模块对象
         """
         module_file = self.resolve_module_file(module_name)
         if module_file:
@@ -104,8 +148,11 @@ class PluginCallableLoader:
         """
         解析当前插件 callable 模块文件。
 
-        :param module_name: 完整 Python 模块名
-        :return: 模块文件路径
+        Args:
+            module_name (str): 完整 Python 模块名
+
+        Returns:
+            Path | None: 模块文件路径
         """
         plugin_module = self.discovered_plugin.manifest.backend.module
         if module_name != plugin_module and not module_name.startswith(f'{plugin_module}.'):
@@ -124,9 +171,15 @@ class PluginCallableLoader:
         """
         从文件加载插件 callable 模块。
 
-        :param module_name: 完整 Python 模块名
-        :param module_file: 模块文件路径
-        :return: Python 模块对象
+        Args:
+            module_name (str): 完整 Python 模块名
+            module_file (Path): 模块文件路径
+
+        Returns:
+            ModuleType: Python 模块对象
+
+        Raises:
+            RuntimeError: 未满足当前函数显式校验的约束时抛出。
         """
         module_spec = importlib.util.spec_from_file_location(module_name, module_file)
         if module_spec is None or module_spec.loader is None:
@@ -141,6 +194,7 @@ class PluginCallableLoader:
         """
         解析后端工程根目录。
 
-        :return: 后端工程根目录
+        Returns:
+            Path: 后端工程根目录
         """
         return self.discovered_plugin.backend_path.resolve().parents[1]

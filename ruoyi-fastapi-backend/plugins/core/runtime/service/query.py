@@ -1,4 +1,28 @@
-from pathlib import Path
+"""
+插件模块：query。
+
+公开接口（按定义顺序）:
+    PluginQueryRuntimeOperations: 查询诊断所需的运行时协作能力。
+        get_plugin_config: 获取插件配置。
+    PluginQueryUseCase: 插件查询 use case。
+        list_plugins: 获取本地插件列表。
+        list_plugins_with_state: 获取合并数据库状态的本地插件列表。
+        get_plugin_info: 获取插件详情。
+        get_plugin_info_with_state: 获取包含数据库状态的插件详情。
+        check_plugin: 检查插件依赖状态。
+        check_plugin_async: 异步检查插件依赖状态。
+        check_plugin_dependencies: 检查插件依赖状态。
+        health_plugin: 执行插件健康检查。
+        diagnose_plugin: 生成插件诊断包。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from pathlib import Path  # noqa: I001
 from typing import Protocol, cast
 
 from plugins.core.capability import PluginRuntimeCapability
@@ -33,28 +57,33 @@ from .responses import (
     PluginHealthResponse,
 )
 
+
 AUDIT_LOG_OVERFETCH_MULTIPLIER = 3
 
 
 class PluginQueryRuntimeOperations(Protocol):
-    """
-    查询诊断所需的运行时协作能力。
-    """
+    """查询诊断所需的运行时协作能力。"""
 
-    async def get_plugin_config(self, plugin_id: str, *, reveal_secret: bool = False) -> PluginConfigStateResponse:
+    async def get_plugin_config(
+        self,
+        plugin_id: str,
+        *,
+        reveal_secret: bool = False,
+    ) -> PluginConfigStateResponse:
         """
         获取插件配置。
 
-        :param plugin_id: 插件ID
-        :param reveal_secret: 是否展示敏感配置原值
-        :return: 插件配置负载
+        Args:
+            plugin_id (str): 插件ID
+            reveal_secret (bool): 是否展示敏感配置原值
+
+        Returns:
+            PluginConfigStateResponse: 插件配置负载
         """
 
 
 class PluginQueryUseCase:
-    """
-    插件查询 use case。
-    """
+    """插件查询 use case。"""
 
     def __init__(
         self,
@@ -65,9 +94,13 @@ class PluginQueryUseCase:
         """
         初始化插件查询 use case。
 
-        :param dependencies: 插件运行时依赖容器
-        :param runtime_operations: 查询诊断所需的运行时协作能力
-        :param context: 插件运行时上下文服务
+        Args:
+            dependencies (PluginRuntimeDependencies): 插件运行时依赖容器
+            runtime_operations (PluginQueryRuntimeOperations): 查询诊断所需的运行时协作能力
+            context (PluginRuntimeContextService): 插件运行时上下文服务
+
+        Returns:
+            None: 无返回值。
         """
         self.dependencies = dependencies
         self.runtime_operations = runtime_operations
@@ -77,7 +110,8 @@ class PluginQueryUseCase:
         """
         构建本地插件注册表。
 
-        :return: 插件注册表
+        Returns:
+            PluginRegistry: 插件注册表
         """
         return self.context.build_registry()
 
@@ -85,8 +119,11 @@ class PluginQueryUseCase:
         """
         根据插件 ID 获取已发现插件。
 
-        :param plugin_id: 插件ID
-        :return: 已发现插件对象
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            DiscoveredPlugin | None: 已发现插件对象
         """
         return self.context.get_discovered_plugin(plugin_id)
 
@@ -94,8 +131,11 @@ class PluginQueryUseCase:
         """
         读取数据库插件状态。
 
-        :param plugin_id: 插件ID
-        :return: 数据库插件状态和错误信息
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            tuple[PluginStateRecord | None, str | None]: 数据库插件状态和错误信息
         """
         return await self.context.load_database_plugin_state(plugin_id)
 
@@ -103,7 +143,8 @@ class PluginQueryUseCase:
         """
         以同步方式读取数据库插件状态列表。
 
-        :return: 数据库插件状态列表
+        Returns:
+            list[PluginStateRecord]: 数据库插件状态列表
         """
         return self.context.load_database_plugin_states_sync()
 
@@ -111,7 +152,8 @@ class PluginQueryUseCase:
         """
         以同步方式读取数据库插件状态列表，并保留失败原因。
 
-        :return: 数据库插件状态列表和错误信息
+        Returns:
+            tuple[list[PluginStateRecord], str | None]: 数据库插件状态列表和错误信息
         """
         return self.context.load_database_plugin_states_sync_with_error()
 
@@ -119,7 +161,8 @@ class PluginQueryUseCase:
         """
         以异步方式读取数据库插件状态列表，并保留失败原因。
 
-        :return: 数据库插件状态列表和错误信息
+        Returns:
+            tuple[list[PluginStateRecord], str | None]: 数据库插件状态列表和错误信息
         """
         return await self.context.load_database_plugin_states_with_error()
 
@@ -127,8 +170,11 @@ class PluginQueryUseCase:
         """
         解析插件运行时操作能力。
 
-        :param discovered_plugin: 已发现插件
-        :return: 插件运行时能力
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+
+        Returns:
+            PluginRuntimeCapability: 插件运行时能力
         """
         return self.context.resolve_plugin_capability(discovered_plugin)
 
@@ -140,9 +186,12 @@ class PluginQueryUseCase:
         """
         为运行时响应负载附加插件操作能力。
 
-        :param payload: 运行时响应负载
-        :param discovered_plugin: 已发现插件
-        :return: 附加能力后的响应负载
+        Args:
+            payload (dict[str, object]): 运行时响应负载
+            discovered_plugin (DiscoveredPlugin | None): 已发现插件
+
+        Returns:
+            dict[str, object]: 附加能力后的响应负载
         """
         return cast('dict[str, object]', self.context.with_plugin_capability(payload, discovered_plugin))
 
@@ -150,7 +199,8 @@ class PluginQueryUseCase:
         """
         获取本地插件列表。
 
-        :return: 插件列表负载
+        Returns:
+            PluginCatalogListResponse: 插件列表负载
         """
         try:
             registry = self._build_registry()
@@ -166,7 +216,8 @@ class PluginQueryUseCase:
         """
         获取合并数据库状态的本地插件列表。
 
-        :return: 插件列表负载
+        Returns:
+            PluginCatalogListResponse: 插件列表负载
         """
         try:
             database_plugins, database_error = await self._load_database_plugin_states_with_error()
@@ -189,8 +240,11 @@ class PluginQueryUseCase:
         """
         获取插件详情。
 
-        :param plugin_id: 插件ID
-        :return: 插件详情负载
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            PluginCatalogInfoResponse: 插件详情负载
         """
         try:
             registry = self._build_registry()
@@ -213,8 +267,11 @@ class PluginQueryUseCase:
         """
         获取包含数据库状态的插件详情。
 
-        :param plugin_id: 插件ID
-        :return: 插件详情负载
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            PluginCatalogInfoResponse: 插件详情负载
         """
         try:
             registry = self._build_registry()
@@ -243,8 +300,11 @@ class PluginQueryUseCase:
         """
         检查插件依赖状态。
 
-        :param plugin_id: 插件ID，未传入时检查全部插件
-        :return: 插件检查负载
+        Args:
+            plugin_id (str | None): 插件ID，未传入时检查全部插件
+
+        Returns:
+            PluginCheckResponse: 插件检查负载
         """
         try:
             database_plugins, database_error = self._load_database_plugin_states_sync_with_error()
@@ -256,8 +316,11 @@ class PluginQueryUseCase:
         """
         异步检查插件依赖状态。
 
-        :param plugin_id: 插件ID，未传入时检查全部插件
-        :return: 插件检查负载
+        Args:
+            plugin_id (str | None): 插件ID，未传入时检查全部插件
+
+        Returns:
+            PluginCheckResponse: 插件检查负载
         """
         try:
             database_plugins, database_error = await self._load_database_plugin_states_with_error()
@@ -274,10 +337,13 @@ class PluginQueryUseCase:
         """
         构建插件检查负载。
 
-        :param plugin_id: 插件ID，未传入时检查全部插件
-        :param database_plugins: 数据库插件状态列表
-        :param database_error: 数据库读取错误
-        :return: 插件检查负载
+        Args:
+            plugin_id (str | None): 插件ID，未传入时检查全部插件
+            database_plugins (list[PluginStateRecord]): 数据库插件状态列表
+            database_error (str | None): 数据库读取错误
+
+        Returns:
+            PluginCheckResponse: 插件检查负载
         """
         try:
             backend_root = Path(self.dependencies.runtime_environment.get_backend_dir())
@@ -332,8 +398,11 @@ class PluginQueryUseCase:
         """
         检查插件依赖状态。
 
-        :param plugin_id: 插件ID
-        :return: 插件依赖检查负载
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            PluginDependencyCheckResponse: 插件依赖检查负载
         """
         try:
             discovered_plugin = self._get_discovered_plugin(plugin_id)
@@ -353,8 +422,11 @@ class PluginQueryUseCase:
         """
         执行插件健康检查。
 
-        :param plugin_id: 插件ID
-        :return: 插件健康检查负载
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            PluginHealthResponse: 插件健康检查负载
         """
         try:
             discovered_plugin = self._get_discovered_plugin(plugin_id)
@@ -372,8 +444,11 @@ class PluginQueryUseCase:
 
         诊断包只读聚合 manifest、依赖检查、结构检查、菜单冲突、配置脱敏快照和审计预留信息。
 
-        :param plugin_id: 插件ID
-        :return: 插件诊断包负载
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            PluginDiagnoseResponse: 插件诊断包负载
         """
         info_payload = cast('dict[str, object]', await self.get_plugin_info_with_state(plugin_id))
         if not info_payload.get('ok', False):
@@ -402,14 +477,20 @@ class PluginQueryUseCase:
         )
 
     async def _build_recent_audit_snapshot(
-        self, plugin_id: str, *, audit_limit: int = 5
+        self,
+        plugin_id: str,
+        *,
+        audit_limit: int = 5,
     ) -> PluginAuditSnapshotResponse:
         """
         构建最近审计记录快照。
 
-        :param plugin_id: 插件ID
-        :param audit_limit: 最近审计记录数量
-        :return: 最近审计记录快照
+        Args:
+            plugin_id (str): 插件ID
+            audit_limit (int): 最近审计记录数量
+
+        Returns:
+            PluginAuditSnapshotResponse: 最近审计记录快照
         """
         try:
             operation_logs = await self.dependencies.audit_gateway.list_plugin_operation_logs(

@@ -1,3 +1,18 @@
+"""
+自动化测试：cron util。
+
+公开接口（按定义顺序）:
+    test_preview_matches_persisted_trigger_across_dst: Verify preview matches persisted trigger across dst.
+    test_quartz_week_and_workday_semantics: Verify quartz week and workday semantics.
+    test_cron_trigger_uses_explicit_business_timezone: Verify cron trigger uses explicit business timezone.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import pickle
 from datetime import datetime, timezone
 
@@ -32,7 +47,22 @@ from utils.cron_util import CronUtil, MyCronTrigger
     ],
     ids=['before-gap', 'before-fold', 'on-gap', 'on-fold'],
 )
-def test_preview_matches_persisted_trigger_across_dst(expression: str, start: str, expected: list[str]) -> None:
+def test_preview_matches_persisted_trigger_across_dst(
+    expression: str,
+    start: str,
+    expected: list[str],
+) -> None:
+    """
+    Verify preview matches persisted trigger across dst.
+
+    Args:
+        expression (str): Expression 参数。
+        start (str): Start 参数。
+        expected (list[str]): 预期结果。
+
+    Returns:
+        None: 无返回值。
+    """
     start_time = datetime.fromisoformat(start)
     preview = CronUtil.next_run_times(expression, 'America/New_York', start_time, 3)
     trigger = pickle.loads(pickle.dumps(MyCronTrigger.from_crontab(expression, 'America/New_York')))
@@ -54,11 +84,27 @@ def test_preview_matches_persisted_trigger_across_dst(expression: str, start: st
     ],
 )
 def test_quartz_week_and_workday_semantics(expression: str, expected: list[str]) -> None:
+    """
+    Verify quartz week and workday semantics.
+
+    Args:
+        expression (str): Expression 参数。
+        expected (list[str]): 预期结果。
+
+    Returns:
+        None: 无返回值。
+    """
     times = CronUtil.next_run_times(expression, 'UTC', datetime(2026, 2, 1, tzinfo=timezone.utc), 2)
     assert [value.date().isoformat() for value in times] == expected
 
 
 def test_cron_trigger_uses_explicit_business_timezone() -> None:
+    """
+    Verify cron trigger uses explicit business timezone.
+
+    Returns:
+        None: 无返回值。
+    """
     trigger = MyCronTrigger.from_crontab('0 0 9 * * ?', 'Asia/Shanghai')
     fire_time = trigger.get_next_fire_time(None, datetime(2026, 1, 1, tzinfo=timezone.utc))
 

@@ -1,3 +1,47 @@
+"""
+插件模块：service。
+
+公开接口（按定义顺序）:
+    PluginService: 插件系统服务层。
+        get_plugin_list_services: 获取插件列表。
+        get_plugin_page_list_services: 获取插件分页列表。
+        plugin_detail_services: 获取插件详情。
+        upsert_discovered_plugin_services: 写入或更新已发现插件。
+        update_plugin_enabled_services: 更新插件启停状态。
+        mark_plugin_installed_services: 标记插件安装完成。
+        mark_plugin_uninstalled_services: 标记插件已卸载。
+        install_plugin_menu_services: 安装指定插件菜单并设置菜单启停状态。
+        install_plugin_default_config_services: 安装插件默认配置。
+        install_plugin_job_services: 将单个插件的任务资源同步到 manifest 期望状态。
+        get_plugin_config_services: 获取插件配置列表。
+        is_plugin_installed_services: 判断插件是否已经完成安装。
+        update_plugin_config_services: 更新插件配置。
+        add_plugin_operation_log_services: 记录插件批量操作审计日志。
+        get_plugin_operation_log_page_list_services: 获取插件批量操作审计日志分页列表。
+        get_plugin_operation_log_export_list_services: 获取插件批量操作审计日志导出列表。
+        export_plugin_operation_log_list_services: 导出插件批量操作审计日志。
+        retain_plugin_operation_log_services: 按保留策略清理插件批量操作审计日志。
+        plugin_operation_log_detail_services: 获取插件批量操作审计日志详情。
+        check_installed_menu_conflict_services: 检查目标插件与数据库已存在菜单的权限冲突。
+        mark_plugin_error_services: 标记插件错误。
+        recover_plugin_dependency_error_services: 在启动依赖重新满足后恢复插件状态。
+        build_plugin_purge_plan_services: 构建插件物理清理计划。
+        purge_plugin_services: 清理插件平台元数据。
+        build_plugin_purge_plan_by_id_services: 为源码已缺失的插件按 ID 构建平台元数据清理计划。
+        purge_plugin_metadata_by_id_services: 按插件 ID 清理平台拥有的孤儿元数据。
+        upsert_plugin_menu_services: 写入插件菜单关联。
+        get_plugin_migration_services: 获取插件 migration 执行历史。
+        get_plugin_migration_list_services: 获取插件 migration 执行历史列表。
+        add_plugin_migration_services: 新增插件 migration 执行历史。
+        mark_plugin_migration_status_services: 人工标记插件 migration 执行历史状态。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Mapping
 from datetime import timedelta
 from pathlib import Path
@@ -42,9 +86,7 @@ from utils.time_util import TimezoneUtil
 
 
 class PluginService:
-    """
-    插件系统服务层。
-    """
+    """插件系统服务层。"""
 
     ORPHAN_PLUGIN_REASON = '插件源码不存在，仅允许物理清理平台元数据'
 
@@ -53,8 +95,11 @@ class PluginService:
         """
         获取插件列表。
 
-        :param query_db: orm对象
-        :return: 插件信息列表
+        Args:
+            query_db (AsyncSession): orm对象
+
+        Returns:
+            list[PluginModel]: 插件信息列表
         """
         plugin_list = await PluginDao.get_plugin_list(query_db)
 
@@ -73,12 +118,15 @@ class PluginService:
         """
         获取插件分页列表。
 
-        :param query_db: orm对象
-        :param query_object: 插件分页查询对象
-        :param is_page: 是否开启分页
-        :param backend_root: 后端插件根目录
-        :param frontend_root: 前端插件根目录
-        :return: 插件分页列表或插件列表
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (PluginPageQueryModel): 插件分页查询对象
+            is_page (bool): 是否开启分页
+            backend_root (Path | None): 后端插件根目录
+            frontend_root (Path | None): 前端插件根目录
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 插件分页列表或插件列表
         """
         backend_root = backend_root or Path(PLUGIN_RUNTIME_ENVIRONMENT.get_backend_plugins_dir())
         frontend_root = frontend_root or Path(PLUGIN_RUNTIME_ENVIRONMENT.get_frontend_plugins_dir())
@@ -119,11 +167,14 @@ class PluginService:
         """
         获取插件详情。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param backend_root: 后端插件根目录
-        :param frontend_root: 前端插件根目录
-        :return: 插件信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            backend_root (Path | None): 后端插件根目录
+            frontend_root (Path | None): 前端插件根目录
+
+        Returns:
+            PluginModel | None: 插件信息对象
         """
         backend_root = backend_root or Path(PLUGIN_RUNTIME_ENVIRONMENT.get_backend_plugins_dir())
         frontend_root = frontend_root or Path(PLUGIN_RUNTIME_ENVIRONMENT.get_frontend_plugins_dir())
@@ -145,11 +196,14 @@ class PluginService:
         """
         写入或更新已发现插件。
 
-        :param query_db: orm对象
-        :param discovered_plugin: 已发现插件对象
-        :param backend_root: 后端插件根目录
-        :param frontend_root: 前端插件根目录
-        :return: 插件信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            backend_root (Path): 后端插件根目录
+            frontend_root (Path | None): 前端插件根目录
+
+        Returns:
+            PluginModel: 插件信息对象
         """
         manifest = discovered_plugin.manifest
         existing_plugin = await PluginDao.get_plugin_by_id(query_db, manifest.id)
@@ -173,11 +227,14 @@ class PluginService:
         """
         更新插件启停状态。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param enabled: 是否启用
-        :param discovered_plugin: 已发现插件对象，用于启用时恢复声明任务
-        :return: 操作响应
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            enabled (bool): 是否启用
+            discovered_plugin (DiscoveredPlugin | None): 已发现插件对象，用于启用时恢复声明任务
+
+        Returns:
+            CrudResponseModel: 操作响应
         """
         plugin = await PluginDao.get_plugin_by_id(query_db, plugin_id)
         if not plugin:
@@ -216,9 +273,12 @@ class PluginService:
         """
         标记插件安装完成。
 
-        :param query_db: orm对象
-        :param discovered_plugin: 已发现插件对象
-        :return: 插件信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+
+        Returns:
+            PluginModel: 插件信息对象
         """
         manifest = discovered_plugin.manifest
         plugin = await PluginDao.get_plugin_by_id(query_db, manifest.id)
@@ -251,15 +311,22 @@ class PluginService:
         )
 
     @classmethod
-    async def mark_plugin_uninstalled_services(cls, query_db: AsyncSession, plugin_id: str) -> CrudResponseModel:
+    async def mark_plugin_uninstalled_services(
+        cls,
+        query_db: AsyncSession,
+        plugin_id: str,
+    ) -> CrudResponseModel:
         """
         标记插件已卸载。
 
         卸载不同于停用：停用保留 installed_version，卸载清空安装版本，使本地插件回到可安装状态。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :return: 操作响应
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+
+        Returns:
+            CrudResponseModel: 操作响应
         """
         plugin = await PluginDao.get_plugin_by_id(query_db, plugin_id)
         if not plugin:
@@ -292,10 +359,13 @@ class PluginService:
         """
         安装指定插件菜单并设置菜单启停状态。
 
-        :param query_db: orm对象
-        :param discovered_plugin: 已发现插件对象
-        :param enabled: 插件菜单是否启用
-        :return: None
+        Args:
+            query_db (AsyncSession): orm对象
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            enabled (bool): 插件菜单是否启用
+
+        Returns:
+            None: None
         """
         menu_installer = PluginMenuInstaller(query_db)
         await menu_installer.install_manifest_menus(discovered_plugin.manifest)
@@ -310,9 +380,12 @@ class PluginService:
         """
         安装插件默认配置。
 
-        :param query_db: orm对象
-        :param discovered_plugin: 已发现插件对象
-        :return: 插件配置模型列表
+        Args:
+            query_db (AsyncSession): orm对象
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+
+        Returns:
+            list[PluginConfigModel]: 插件配置模型列表
         """
         installed_configs = []
         manifest = discovered_plugin.manifest
@@ -357,10 +430,13 @@ class PluginService:
         """
         将单个插件的任务资源同步到 manifest 期望状态。
 
-        :param query_db: orm对象
-        :param discovered_plugin: 已发现插件对象
-        :param enabled: 插件任务是否允许启用
-        :return: None
+        Args:
+            query_db (AsyncSession): orm对象
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            enabled (bool): 插件任务是否允许启用
+
+        Returns:
+            None: None
         """
         await PluginJobInstaller(query_db).install_plugin_jobs(discovered_plugin, enabled=enabled)
 
@@ -375,10 +451,13 @@ class PluginService:
         """
         获取插件配置列表。
 
-        :param query_db: orm对象
-        :param discovered_plugin: 已发现插件对象
-        :param reveal_secret: 是否展示敏感配置原值
-        :return: 插件配置值列表
+        Args:
+            query_db (AsyncSession): orm对象
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            reveal_secret (bool): 是否展示敏感配置原值
+
+        Returns:
+            list[PluginConfigValueModel]: 插件配置值列表
         """
         config_list = await PluginDao.get_plugin_config_list(query_db, discovered_plugin.manifest.id)
         config_map = {config.config_key: config for config in config_list}
@@ -393,13 +472,20 @@ class PluginService:
         ]
 
     @classmethod
-    async def is_plugin_installed_services(cls, query_db: AsyncSession, plugin_id: str) -> bool:
+    async def is_plugin_installed_services(
+        cls,
+        query_db: AsyncSession,
+        plugin_id: str,
+    ) -> bool:
         """
         判断插件是否已经完成安装。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :return: 是否已安装
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+
+        Returns:
+            bool: 是否已安装
         """
         plugin = await PluginDao.get_plugin_by_id(query_db, plugin_id)
         return bool(plugin and plugin.installed_version)
@@ -414,10 +500,16 @@ class PluginService:
         """
         更新插件配置。
 
-        :param query_db: orm对象
-        :param discovered_plugin: 已发现插件对象
-        :param update_model: 插件配置更新模型
-        :return: 更新后的插件配置值列表
+        Args:
+            query_db (AsyncSession): orm对象
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            update_model (PluginConfigUpdateModel): 插件配置更新模型
+
+        Returns:
+            list[PluginConfigValueModel]: 更新后的插件配置值列表
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         await cls.install_plugin_default_config_services(query_db, discovered_plugin)
         manifest_items = {item.key: item for item in discovered_plugin.manifest.config.items}
@@ -451,11 +543,14 @@ class PluginService:
         """
         记录插件批量操作审计日志。
 
-        :param query_db: orm对象
-        :param payload: 插件批量执行结果负载
-        :param dry_run: 是否预演
-        :param continue_on_error: 失败后是否继续执行后续插件
-        :return: 插件批量操作审计日志模型
+        Args:
+            query_db (AsyncSession): orm对象
+            payload (Mapping[str, object]): 插件批量执行结果负载
+            dry_run (bool): 是否预演
+            continue_on_error (bool): 失败后是否继续执行后续插件
+
+        Returns:
+            PluginOperationLogModel: 插件批量操作审计日志模型
         """
         operation_log = PluginOperationLogBuilder.build_model(
             payload,
@@ -476,10 +571,13 @@ class PluginService:
         """
         获取插件批量操作审计日志分页列表。
 
-        :param query_db: orm对象
-        :param query_object: 插件批量操作审计日志分页查询对象
-        :param is_page: 是否开启分页
-        :return: 插件批量操作审计日志分页列表或列表
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (PluginOperationLogPageQueryModel): 插件批量操作审计日志分页查询对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 插件批量操作审计日志分页列表或列表
         """
         page_result = await PluginDao.get_plugin_operation_log_page_list(query_db, query_object, is_page)
         if not isinstance(page_result, PageModel):
@@ -498,9 +596,12 @@ class PluginService:
         """
         获取插件批量操作审计日志导出列表。
 
-        :param query_db: orm对象
-        :param query_object: 插件批量操作审计日志导出查询对象
-        :return: 插件批量操作审计日志导出详情列表
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (PluginOperationLogExportQueryModel): 插件批量操作审计日志导出查询对象
+
+        Returns:
+            list[PluginOperationLogDetailModel]: 插件批量操作审计日志导出详情列表
         """
         operation_log_list = await PluginDao.get_plugin_operation_log_export_list(query_db, query_object)
 
@@ -515,9 +616,12 @@ class PluginService:
         """
         导出插件批量操作审计日志。
 
-        :param operation_log_list: 插件批量操作审计日志导出详情列表
-        :param operation_dict: 插件操作类型字典
-        :return: 插件批量操作审计日志 Excel 二进制数据
+        Args:
+            operation_log_list (list[PluginOperationLogDetailModel]): 插件批量操作审计日志导出详情列表
+            operation_dict (dict[str, str] | None): 插件操作类型字典
+
+        Returns:
+            bytes: 插件批量操作审计日志 Excel 二进制数据
         """
         export_list = [
             PluginOperationLogBuilder.build_export_row(operation_log, operation_dict)
@@ -546,9 +650,12 @@ class PluginService:
         """
         按保留策略清理插件批量操作审计日志。
 
-        :param query_db: orm对象
-        :param retention_model: 插件批量操作审计日志保留策略模型
-        :return: 插件批量操作审计日志保留策略执行结果
+        Args:
+            query_db (AsyncSession): orm对象
+            retention_model (PluginOperationLogRetentionModel): 插件批量操作审计日志保留策略模型
+
+        Returns:
+            PluginOperationLogRetentionResultModel: 插件批量操作审计日志保留策略执行结果
         """
         cutoff_time = TimezoneUtil.utc_now() - timedelta(days=retention_model.retention_days)
         matched_count = await PluginDao.count_plugin_operation_logs_before(query_db, cutoff_time)
@@ -573,9 +680,12 @@ class PluginService:
         """
         获取插件批量操作审计日志详情。
 
-        :param query_db: orm对象
-        :param operation_id: 操作日志ID
-        :return: 插件批量操作审计日志详情
+        Args:
+            query_db (AsyncSession): orm对象
+            operation_id (int): 操作日志ID
+
+        Returns:
+            PluginOperationLogDetailModel | None: 插件批量操作审计日志详情
         """
         operation_log = await PluginDao.get_plugin_operation_log_by_id(query_db, operation_id)
         if not operation_log:
@@ -592,9 +702,12 @@ class PluginService:
         """
         检查目标插件与数据库已存在菜单的权限冲突。
 
-        :param query_db: orm对象
-        :param discovered_plugin: 已发现插件对象
-        :return: 菜单冲突检查项列表
+        Args:
+            query_db (AsyncSession): orm对象
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+
+        Returns:
+            list[PluginMenuConflictItem]: 菜单冲突检查项列表
         """
         conflicts = []
         for menu in PluginMenuTree.flatten(discovered_plugin.manifest.frontend.menus):
@@ -625,15 +738,21 @@ class PluginService:
 
     @classmethod
     async def mark_plugin_error_services(
-        cls, query_db: AsyncSession, plugin_id: str, error_message: str
+        cls,
+        query_db: AsyncSession,
+        plugin_id: str,
+        error_message: str,
     ) -> CrudResponseModel:
         """
         标记插件错误。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param error_message: 错误信息
-        :return: 操作响应
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            error_message (str): 错误信息
+
+        Returns:
+            CrudResponseModel: 操作响应
         """
         plugin = await PluginDao.get_plugin_by_id(query_db, plugin_id)
         if not plugin:
@@ -666,9 +785,12 @@ class PluginService:
         重新推导，未安装插件回到 discovered，已安装插件回到 installed 或
         pending_upgrade；同时恢复启动前的启用意图并清除历史依赖错误。
 
-        :param query_db: orm对象
-        :param discovered_plugin: 已发现插件对象
-        :return: 操作响应
+        Args:
+            query_db (AsyncSession): orm对象
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+
+        Returns:
+            CrudResponseModel: 操作响应
         """
         plugin_id = discovered_plugin.manifest.id
         plugin = await PluginDao.get_plugin_by_id(query_db, plugin_id)
@@ -716,9 +838,12 @@ class PluginService:
         """
         构建插件物理清理计划。
 
-        :param query_db: orm对象
-        :param discovered_plugin: 已发现插件对象
-        :return: 插件物理清理计划
+        Args:
+            query_db (AsyncSession): orm对象
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+
+        Returns:
+            PluginPurgePlan: 插件物理清理计划
         """
         plugin_id = discovered_plugin.manifest.id
         menu_count = await PluginDao.count_plugin_menus(query_db, plugin_id)
@@ -746,9 +871,12 @@ class PluginService:
         该方法只清理由平台拥有的插件记录、菜单关联、配置、migration 历史和插件任务；
         插件业务数据需由运行时在调用本方法前通过 on_purge 钩子显式清理。
 
-        :param query_db: orm对象
-        :param discovered_plugin: 已发现插件对象
-        :return: 执行前构建的插件物理清理计划
+        Args:
+            query_db (AsyncSession): orm对象
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+
+        Returns:
+            PluginPurgePlan: 执行前构建的插件物理清理计划
         """
         plugin_id = discovered_plugin.manifest.id
         plan = await cls.build_plugin_purge_plan_services(query_db, discovered_plugin)
@@ -765,9 +893,12 @@ class PluginService:
         """
         为源码已缺失的插件按 ID 构建平台元数据清理计划。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :return: 插件物理清理计划
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+
+        Returns:
+            PluginPurgePlan: 插件物理清理计划
         """
         plugin = await PluginDao.get_plugin_by_id(query_db, plugin_id)
         menu_count = await PluginDao.count_plugin_menus(query_db, plugin_id)
@@ -793,9 +924,12 @@ class PluginService:
         """
         按插件 ID 清理平台拥有的孤儿元数据。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :return: 执行前构建的插件物理清理计划
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+
+        Returns:
+            PluginPurgePlan: 执行前构建的插件物理清理计划
         """
         plan = await cls.build_plugin_purge_plan_by_id_services(query_db, plugin_id)
         await cls._purge_plugin_metadata_by_id(query_db, plugin_id)
@@ -803,13 +937,20 @@ class PluginService:
         return plan
 
     @classmethod
-    async def _purge_plugin_metadata_by_id(cls, query_db: AsyncSession, plugin_id: str) -> None:
+    async def _purge_plugin_metadata_by_id(
+        cls,
+        query_db: AsyncSession,
+        plugin_id: str,
+    ) -> None:
         """
         删除平台能够按插件 ID 确认归属的元数据。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :return: None
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+
+        Returns:
+            None: None
         """
         plugin_menus = await PluginDao.get_plugin_menu_list(query_db, plugin_id)
         menu_ids = [plugin_menu.menu_id for plugin_menu in plugin_menus]
@@ -826,16 +967,23 @@ class PluginService:
 
     @classmethod
     async def upsert_plugin_menu_services(
-        cls, query_db: AsyncSession, plugin_id: str, menu_id: int, menu_key: str
+        cls,
+        query_db: AsyncSession,
+        plugin_id: str,
+        menu_id: int,
+        menu_key: str,
     ) -> PluginMenuModel:
         """
         写入插件菜单关联。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param menu_id: 菜单ID
-        :param menu_key: 插件内菜单自然键
-        :return: 插件菜单关联对象
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            menu_id (int): 菜单ID
+            menu_key (str): 插件内菜单自然键
+
+        Returns:
+            PluginMenuModel: 插件菜单关联对象
         """
         existing_plugin_menu = await PluginDao.get_plugin_menu_by_key(query_db, plugin_id, menu_key)
         plugin_menu_model = PluginMenuModel(pluginId=plugin_id, menuId=menu_id, menuKey=menu_key)
@@ -857,10 +1005,13 @@ class PluginService:
         """
         获取插件 migration 执行历史。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :return: 插件 migration 执行历史对象
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+
+        Returns:
+            PluginMigrationModel | None: 插件 migration 执行历史对象
         """
         plugin_migration = await PluginDao.get_plugin_migration_by_path(query_db, plugin_id, migration_path)
         if not plugin_migration:
@@ -878,10 +1029,13 @@ class PluginService:
         """
         获取插件 migration 执行历史列表。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param status: 执行状态
-        :return: 插件 migration 执行历史列表
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            status (str | None): 执行状态
+
+        Returns:
+            list[PluginMigrationModel]: 插件 migration 执行历史列表
         """
         plugin_migrations = await PluginDao.get_plugin_migration_list(query_db, plugin_id, status)
 
@@ -896,9 +1050,12 @@ class PluginService:
         """
         新增插件 migration 执行历史。
 
-        :param query_db: orm对象
-        :param plugin_migration: 插件 migration 执行历史对象
-        :return: 插件 migration 执行历史对象
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_migration (PluginMigrationModel): 插件 migration 执行历史对象
+
+        Returns:
+            PluginMigrationModel: 插件 migration 执行历史对象
         """
         await PluginDao.add_plugin_migration(query_db, plugin_migration)
 
@@ -916,12 +1073,15 @@ class PluginService:
         """
         人工标记插件 migration 执行历史状态。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param status: 执行状态
-        :param error_message: 失败错误信息
-        :return: 更新后的插件 migration 执行历史对象
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            status (str): 执行状态
+            error_message (str | None): 失败错误信息
+
+        Returns:
+            PluginMigrationModel | None: 更新后的插件 migration 执行历史对象
         """
         plugin_migration = await PluginDao.update_plugin_migration_status(
             query_db,
@@ -945,11 +1105,14 @@ class PluginService:
         """
         根据发现结果和数据库状态构建插件信息模型。
 
-        :param discovered_plugin: 已发现插件对象
-        :param backend_root: 后端插件根目录
-        :param frontend_root: 前端插件根目录
-        :param existing_plugin: 数据库中已有插件对象
-        :return: 插件信息模型
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            backend_root (Path): 后端插件根目录
+            frontend_root (Path | None): 前端插件根目录
+            existing_plugin (object | None): 数据库中已有插件对象
+
+        Returns:
+            PluginModel: 插件信息模型
         """
         manifest = discovered_plugin.manifest
         capability = PluginRuntimeCapabilityResolver(
@@ -1013,8 +1176,11 @@ class PluginService:
         孤儿记录只能执行平台元数据物理清理，其他生命周期操作均依赖缺失的
         manifest 和源码，因此通过 capability 明确阻断。
 
-        :param plugin: 数据库插件状态对象
-        :return: 孤儿插件信息模型
+        Args:
+            plugin (object): 数据库插件状态对象
+
+        Returns:
+            PluginModel: 孤儿插件信息模型
         """
         model = PluginModel(**CamelCaseUtil.transform_result(plugin))
         blocked_operations = sorted(STATE_CHANGE_OPERATIONS - {'purge'})
@@ -1047,11 +1213,14 @@ class PluginService:
         """
         解析插件状态。
 
-        :param version: 当前源码版本
-        :param installed_version: 已安装版本
-        :param enabled: 启停状态
-        :param current_status: 当前数据库状态
-        :return: 插件状态
+        Args:
+            version (str): 当前源码版本
+            installed_version (str | None): 已安装版本
+            enabled (str): 启停状态
+            current_status (str | None): 当前数据库状态
+
+        Returns:
+            PluginStatus: 插件状态
         """
         return PluginStateResolver.resolve(
             PluginStateSnapshot(
@@ -1070,12 +1239,25 @@ class PluginService:
         """
         根据插件管理页面查询条件过滤插件列表。
 
-        :param plugin_items: 插件列表项
-        :param query_object: 插件分页查询对象
-        :return: 过滤后的插件列表项
+        Args:
+            plugin_items (list[dict[str, Any]]): 插件列表项
+            query_object (PluginPageQueryModel): 插件分页查询对象
+
+        Returns:
+            list[dict[str, Any]]: 过滤后的插件列表项
         """
 
         def contains(value: object, keyword: str | None) -> bool:
+            """
+            Contains.
+
+            Args:
+                value (object): 待处理的值。
+                keyword (str | None): Keyword 参数。
+
+            Returns:
+                bool: 判断结果。
+            """
             return keyword is None or keyword in str(value or '')
 
         return [
@@ -1093,9 +1275,12 @@ class PluginService:
         """
         从本地插件目录获取指定插件发现结果。
 
-        :param backend_root: 后端插件根目录
-        :param plugin_id: 插件ID
-        :return: 已发现插件对象
+        Args:
+            backend_root (Path): 后端插件根目录
+            plugin_id (str): 插件ID
+
+        Returns:
+            DiscoveredPlugin | None: 已发现插件对象
         """
         for discovered_plugin in PluginScanner(backend_root).discover():
             if discovered_plugin.manifest.id == plugin_id:

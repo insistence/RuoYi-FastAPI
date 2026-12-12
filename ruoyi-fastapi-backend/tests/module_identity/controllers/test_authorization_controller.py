@@ -1,4 +1,29 @@
-import asyncio
+"""
+自动化测试：authorization controller。
+
+公开接口（按定义顺序）:
+    oidc_enabled: 配置控制器测试使用的安全 OIDC 参数。
+    test_authorize_creates_real_interaction_with_fragment_csrf: 有效请求真实执行校验和 Interaction 创建，CSRF 只进入
+        Fragment。
+    test_authorize_invalid_redirect_is_local_and_plain_pkce_is_redirectable: 未注册 Redirect 不得跳转；精确注册后 plain
+        PKCE
+        才允许协议错误回跳。
+    test_authorize_max_age_discards_stale_sso: 超过 max_age 的有效 SSO 只能重新进入登录交互。
+    test_authorize_ip_limit_is_atomic_and_hashes_ip: 授权固定窗口并发计数只使用 HMAC-IP Redis Key。
+    test_authorize_audit_events_are_structured_and_secret_free: 授权成功事件落库且不携带协议秘密。
+    test_authorize_prompt_none_without_sso_returns_login_required_without_interaction: prompt=none 没有新 SSO 时直接返回
+        login_required，不创建页面状态。
+    test_authorize_disabled_is_local_404: OIDC 关闭时授权入口返回本地 404。
+    test_complete_code_audit_failure_cleans_code_and_marker: Authorization 完成阶段审计失败时授权码与 marker 均被补偿。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 import time
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -21,6 +46,7 @@ from module_identity.service.interaction_service import InteractionService
 from tests.module_identity.services.test_authorization_service import _seed_authorization_data
 from tests.module_identity.support.redis_fakes import FakeRedis
 
+
 _REDIRECT_URI = 'https://portal.example/callback?tenant=one'
 _CHALLENGE = 'A' * 43
 _HTTP_OK = 200
@@ -36,13 +62,23 @@ class _QueryParams:
         self.values = values
 
     def multi_items(self) -> list[tuple[str, str]]:
+        """
+        Multi items.
+
+        Returns:
+            list[tuple[str, str]]: 处理结果。
+        """
         return self.values
 
 
 class _Request:
     """构造不携带 Legacy 会话的认证请求。"""
 
-    def __init__(self, values: list[tuple[str, str]], redis: FakeRedis | None = None) -> None:
+    def __init__(
+        self,
+        values: list[tuple[str, str]],
+        redis: FakeRedis | None = None,
+    ) -> None:
         self.method = 'GET'
         self.query_params = _QueryParams(values)
         self.cookies: dict[str, str] = {}
@@ -54,7 +90,23 @@ class _Request:
 class _RateRedis(FakeRedis):
     """仅实现授权端点固定窗口 Lua 等效语义的 FakeRedis。"""
 
-    async def eval(self, script: str, numkeys: int, *args: Any) -> Any:
+    async def eval(
+        self,
+        script: str,
+        numkeys: int,
+        *args: Any,
+    ) -> Any:
+        """
+        Eval.
+
+        Args:
+            script (str): 待执行的脚本。
+            numkeys (int): Numkeys 参数。
+            *args (Any): 传入的位置参数。
+
+        Returns:
+            Any: 处理结果。
+        """
         if script != infrastructure_service.OidcRateLimiter._SCRIPT:
             return await super().eval(script, numkeys, *args)
         async with self.lock:
@@ -66,7 +118,15 @@ class _RateRedis(FakeRedis):
 
 
 def _values(**overrides: str) -> list[tuple[str, str]]:
-    """构造有效授权 Query 参数。"""
+    """
+    构造有效授权 Query 参数。
+
+    Args:
+        **overrides (str): Overrides 参数。
+
+    Returns:
+        list[tuple[str, str]]: 处理结果。
+    """
     values = {
         'response_type': 'code',
         'client_id': 'authorization-client',
@@ -83,7 +143,15 @@ def _values(**overrides: str) -> list[tuple[str, str]]:
 
 @pytest.fixture
 def oidc_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
-    """配置控制器测试使用的安全 OIDC 参数。"""
+    """
+    配置控制器测试使用的安全 OIDC 参数。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(OidcConfig, 'oidc_enabled', True)
     monkeypatch.setattr(OidcConfig, 'oidc_issuer', 'https://auth.example.com')
     monkeypatch.setattr(OidcConfig, 'oidc_pkce_methods', 'S256')
@@ -95,7 +163,15 @@ def oidc_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('oidc_enabled')
 async def test_authorize_creates_real_interaction_with_fragment_csrf(data_session: Any) -> None:
-    """有效请求真实执行校验和 Interaction 创建，CSRF 只进入 Fragment。"""
+    """
+    有效请求真实执行校验和 Interaction 创建，CSRF 只进入 Fragment。
+
+    Args:
+        data_session (Any): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_authorization_data(data_session)
     response = await authorize(_Request(_values()), data_session)
     assert response.status_code == _HTTP_SEE_OTHER
@@ -109,7 +185,15 @@ async def test_authorize_creates_real_interaction_with_fragment_csrf(data_sessio
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('oidc_enabled')
 async def test_authorize_invalid_redirect_is_local_and_plain_pkce_is_redirectable(data_session: Any) -> None:
-    """未注册 Redirect 不得跳转；精确注册后 plain PKCE 才允许协议错误回跳。"""
+    """
+    未注册 Redirect 不得跳转；精确注册后 plain PKCE 才允许协议错误回跳。
+
+    Args:
+        data_session (Any): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_authorization_data(data_session)
     with pytest.raises(OAuthProtocolException) as local:
         await authorize(_Request(_values(redirect_uri='https://evil.example/callback')), data_session)
@@ -128,7 +212,16 @@ async def test_authorize_invalid_redirect_is_local_and_plain_pkce_is_redirectabl
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('oidc_enabled')
 async def test_authorize_max_age_discards_stale_sso(monkeypatch: pytest.MonkeyPatch, data_session: Any) -> None:
-    """超过 max_age 的有效 SSO 只能重新进入登录交互。"""
+    """
+    超过 max_age 的有效 SSO 只能重新进入登录交互。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        data_session (Any): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_authorization_data(data_session)
     stale = SimpleNamespace(
         sid='sid-stale',
@@ -139,6 +232,16 @@ async def test_authorize_max_age_discards_stale_sso(monkeypatch: pytest.MonkeyPa
     )
 
     async def load_stale(*args: object, **kwargs: object) -> Any:
+        """
+        Load stale.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            Any: 处理结果。
+        """
         return stale
 
     monkeypatch.setattr(AuthorizationService, '_load_sso_session', load_stale)
@@ -150,7 +253,15 @@ async def test_authorize_max_age_discards_stale_sso(monkeypatch: pytest.MonkeyPa
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('oidc_enabled')
 async def test_authorize_ip_limit_is_atomic_and_hashes_ip(monkeypatch: pytest.MonkeyPatch) -> None:
-    """授权固定窗口并发计数只使用 HMAC-IP Redis Key。"""
+    """
+    授权固定窗口并发计数只使用 HMAC-IP Redis Key。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = _RateRedis()
     request = _Request(_values(), redis)
     request.client = SimpleNamespace(host='198.51.100.10')
@@ -166,7 +277,15 @@ async def test_authorize_ip_limit_is_atomic_and_hashes_ip(monkeypatch: pytest.Mo
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('oidc_enabled')
 async def test_authorize_audit_events_are_structured_and_secret_free(data_session: Any) -> None:
-    """授权成功事件落库且不携带协议秘密。"""
+    """
+    授权成功事件落库且不携带协议秘密。
+
+    Args:
+        data_session (Any): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_authorization_data(data_session)
     await authorize(_Request(_values()), data_session)
     rows = (
@@ -190,7 +309,15 @@ async def test_authorize_audit_events_are_structured_and_secret_free(data_sessio
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('oidc_enabled')
 async def test_authorize_prompt_none_without_sso_returns_login_required_without_interaction(data_session: Any) -> None:
-    """prompt=none 没有新 SSO 时直接返回 login_required，不创建页面状态。"""
+    """
+    prompt=none 没有新 SSO 时直接返回 login_required，不创建页面状态。
+
+    Args:
+        data_session (Any): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_authorization_data(data_session)
     redis = FakeRedis()
     with pytest.raises(OAuthProtocolException) as raised:
@@ -202,7 +329,16 @@ async def test_authorize_prompt_none_without_sso_returns_login_required_without_
 
 @pytest.mark.asyncio
 async def test_authorize_disabled_is_local_404(data_session: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    """OIDC 关闭时授权入口返回本地 404。"""
+    """
+    OIDC 关闭时授权入口返回本地 404。
+
+    Args:
+        data_session (Any): 数据源会话。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(OidcConfig, 'oidc_enabled', False)
     response = await authorize(_Request(_values()), data_session)
     assert response.status_code == _HTTP_NOT_FOUND
@@ -212,7 +348,15 @@ async def test_authorize_disabled_is_local_404(data_session: Any, monkeypatch: p
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('oidc_enabled')
 async def test_complete_code_audit_failure_cleans_code_and_marker(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Authorization 完成阶段审计失败时授权码与 marker 均被补偿。"""
+    """
+    Authorization 完成阶段审计失败时授权码与 marker 均被补偿。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     interaction_id = 'authorization-completion-id'
     marker = OidcRedisKey.interaction(f'{interaction_id}-completion')
@@ -262,17 +406,48 @@ class _Db:
         self.rollbacks = 0
 
     async def commit(self) -> None:
+        """
+        Commit.
+
+        Returns:
+            None: 无返回值。
+        """
         self.commits += 1
 
     async def rollback(self) -> None:
+        """
+        Rollback.
+
+        Returns:
+            None: 无返回值。
+        """
         self.rollbacks += 1
 
 
 async def _async(value: object) -> Any:
-    """构造异步测试结果。"""
+    """
+    构造异步测试结果。
+
+    Args:
+        value (object): 待处理的值。
+
+    Returns:
+        Any: 处理结果。
+    """
     return value
 
 
 async def _raise_async(error: Exception) -> Any:
-    """构造异步异常结果。"""
+    """
+    构造异步异常结果。
+
+    Args:
+        error (Exception): Error 参数。
+
+    Returns:
+        Any: 处理结果。
+
+    Raises:
+        error: 未满足当前函数显式校验的约束时抛出。
+    """
     raise error

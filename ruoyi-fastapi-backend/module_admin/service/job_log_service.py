@@ -1,3 +1,21 @@
+"""
+系统管理模块：job log service。
+
+公开接口（按定义顺序）:
+    JobLogService: 定时任务日志管理模块服务层
+        get_job_log_list_services: 获取定时任务日志列表信息service
+        add_job_log_services: 新增定时任务日志信息service
+        delete_job_log_services: 删除定时任务日志信息service
+        clear_job_log_services: 清除定时任务日志信息service
+        export_job_log_list_services: 导出定时任务日志信息service
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 from typing import Any
 
@@ -13,34 +31,45 @@ from utils.excel_util import ExcelUtil
 
 
 class JobLogService:
-    """
-    定时任务日志管理模块服务层
-    """
+    """定时任务日志管理模块服务层"""
 
     @classmethod
     async def get_job_log_list_services(
-        cls, query_db: AsyncSession, query_object: JobLogPageQueryModel, is_page: bool = False
+        cls,
+        query_db: AsyncSession,
+        query_object: JobLogPageQueryModel,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         获取定时任务日志列表信息service
 
-        :param query_db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 定时任务日志列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (JobLogPageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 定时任务日志列表信息对象
         """
         job_log_list_result = await JobLogDao.get_job_log_list(query_db, query_object, is_page)
 
         return job_log_list_result
 
     @classmethod
-    def add_job_log_services(cls, query_db: Session, page_object: JobLogModel) -> CrudResponseModel:
+    def add_job_log_services(
+        cls,
+        query_db: Session,
+        page_object: JobLogModel,
+    ) -> CrudResponseModel:
         """
         新增定时任务日志信息service
 
-        :param query_db: orm对象
-        :param page_object: 新增定时任务日志对象
-        :return: 新增定时任务日志校验结果
+        Args:
+            query_db (Session): orm对象
+            page_object (JobLogModel): 新增定时任务日志对象
+
+        Returns:
+            CrudResponseModel: 新增定时任务日志校验结果
         """
         try:
             JobLogDao.add_job_log_dao(query_db, page_object)
@@ -53,13 +82,23 @@ class JobLogService:
         return CrudResponseModel(**result)
 
     @classmethod
-    async def delete_job_log_services(cls, query_db: AsyncSession, page_object: DeleteJobLogModel) -> CrudResponseModel:
+    async def delete_job_log_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: DeleteJobLogModel,
+    ) -> CrudResponseModel:
         """
         删除定时任务日志信息service
 
-        :param query_db: orm对象
-        :param page_object: 删除定时任务日志对象
-        :return: 删除定时任务日志校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeleteJobLogModel): 删除定时任务日志对象
+
+        Returns:
+            CrudResponseModel: 删除定时任务日志校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         if page_object.job_log_ids:
             job_log_id_list = page_object.job_log_ids.split(',')
@@ -80,8 +119,14 @@ class JobLogService:
         """
         清除定时任务日志信息service
 
-        :param query_db: orm对象
-        :return: 清除定时任务日志校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+
+        Returns:
+            CrudResponseModel: 清除定时任务日志校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         try:
             await JobLogDao.clear_job_log_dao(query_db)
@@ -98,9 +143,12 @@ class JobLogService:
         """
         导出定时任务日志信息service
 
-        :param request: Request对象
-        :param job_log_list: 定时任务日志信息列表
-        :return: 定时任务日志信息对应excel的二进制数据
+        Args:
+            request (Request): Request对象
+            job_log_list (list): 定时任务日志信息列表
+
+        Returns:
+            bytes: 定时任务日志信息对应excel的二进制数据
         """
         # 创建一个映射字典，将英文键映射到中文键
         mapping_dict = {

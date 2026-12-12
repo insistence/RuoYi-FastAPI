@@ -1,3 +1,24 @@
+"""
+命令行工具模块：controller。
+
+公开接口（按定义顺序）:
+    GenCommandController: 代码生成命令控制器。
+        import_table: 导入数据库表到代码生成业务表。
+        list_tables: 查看代码生成业务表列表。
+        list_db_tables: 查看数据库中可导入的物理表列表。
+        show_detail: 查看单个代码生成业务表详情。
+        create_table: 根据建表 SQL 创建表结构并导入代码生成业务表。
+        preview: 预览指定业务表的代码生成结果。
+        export: 导出代码生成结果。
+        sync_db: 同步指定业务表的数据库表结构。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from cli.core import (
     DEFAULT_CORE_SERVICES,
     CliContextFactory,
@@ -15,9 +36,10 @@ class GenCommandController:
     该控制器负责组织 `gen` 命令组的上下文准备、runtime 调用、
     payload 注入，以及基于输出格式选择 presenter 或直接返回 JSON。
 
-    :param context_factory: CLI 上下文工厂
-    :param execution_service: CLI 执行服务
-    :param presenter: 代码生成命令文本渲染器
+    Attributes:
+        context_factory: CLI 上下文工厂
+        execution_service: CLI 执行服务
+        presenter: 代码生成命令文本渲染器
     """
 
     def __init__(
@@ -31,11 +53,14 @@ class GenCommandController:
         """
         初始化代码生成命令控制器。
 
-        :param context_factory: CLI 上下文工厂
-        :param execution_service: CLI 执行服务
-        :param presenter: 代码生成命令文本渲染器
-        :param runtime_service: 代码生成运行时服务
-        :return: None
+        Args:
+            context_factory (CliContextFactory | None): CLI 上下文工厂
+            execution_service (CliExecutionService | None): CLI 执行服务
+            presenter (GenCommandPresenter | None): 代码生成命令文本渲染器
+            runtime_service (GenRuntimeService | None): 代码生成运行时服务
+
+        Returns:
+            None: None
         """
         self.context_factory = context_factory or DEFAULT_CORE_SERVICES.context_factory
         self.execution_service = execution_service or DEFAULT_CORE_SERVICES.execution_service
@@ -54,13 +79,16 @@ class GenCommandController:
         """
         导入数据库表到代码生成业务表。
 
-        :param table_names: 待导入表名列表
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否演练执行
-        :return: None
+        Args:
+            table_names (list[str]): 待导入表名列表
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            dry_run (bool): 是否演练执行
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -88,14 +116,17 @@ class GenCommandController:
         """
         查看代码生成业务表列表。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param table_name: 表名称过滤条件
-        :param table_comment: 表描述过滤条件
-        :param paged: 是否启用分页
-        :param page_num: 页码
-        :param page_size: 每页数量
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            table_name (str): 表名称过滤条件
+            table_comment (str): 表描述过滤条件
+            paged (bool): 是否启用分页
+            page_num (int): 页码
+            page_size (int): 每页数量
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.execution_service.run_async(
@@ -129,14 +160,17 @@ class GenCommandController:
         """
         查看数据库中可导入的物理表列表。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param table_name: 表名称过滤条件
-        :param table_comment: 表描述过滤条件
-        :param paged: 是否启用分页
-        :param page_num: 页码
-        :param page_size: 每页数量
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            table_name (str): 表名称过滤条件
+            table_comment (str): 表描述过滤条件
+            paged (bool): 是否启用分页
+            page_num (int): 页码
+            page_size (int): 每页数量
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.execution_service.run_async(
@@ -156,14 +190,22 @@ class GenCommandController:
             text_condition=lambda data: data.get('ok', False),
         )
 
-    def show_detail(self, table_id: int, env: str, output: str) -> None:
+    def show_detail(
+        self,
+        table_id: int,
+        env: str,
+        output: str,
+    ) -> None:
         """
         查看单个代码生成业务表详情。
 
-        :param table_id: 业务表 ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            table_id (int): 业务表 ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.execution_service.run_async(self.runtime_service.get_gen_table_detail(table_id))
@@ -189,14 +231,17 @@ class GenCommandController:
         """
         根据建表 SQL 创建表结构并导入代码生成业务表。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否演练执行
-        :param sql: 直接传入的 SQL 文本
-        :param sql_file: SQL 文件路径
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            dry_run (bool): 是否演练执行
+            sql (str): 直接传入的 SQL 文本
+            sql_file (str): SQL 文件路径
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -210,14 +255,22 @@ class GenCommandController:
         payload['env'] = ctx.env
         self.execution_service.complete_payload(ctx, payload)
 
-    def preview(self, table_id: int, env: str, output: str) -> None:
+    def preview(
+        self,
+        table_id: int,
+        env: str,
+        output: str,
+    ) -> None:
         """
         预览指定业务表的代码生成结果。
 
-        :param table_id: 业务表 ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            table_id (int): 业务表 ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.execution_service.run_async(self.runtime_service.preview_code(table_id))
@@ -244,15 +297,18 @@ class GenCommandController:
         """
         导出代码生成结果。
 
-        :param table_names: 业务表名称列表
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否演练执行
-        :param mode: 导出模式
-        :param output_file: zip 导出目标文件路径
-        :return: None
+        Args:
+            table_names (list[str]): 业务表名称列表
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            dry_run (bool): 是否演练执行
+            mode (str): 导出模式
+            output_file (str): zip 导出目标文件路径
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -284,12 +340,15 @@ class GenCommandController:
         """
         同步指定业务表的数据库表结构。
 
-        :param table_name: 业务表名称
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :return: None
+        Args:
+            table_name (str): 业务表名称
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,

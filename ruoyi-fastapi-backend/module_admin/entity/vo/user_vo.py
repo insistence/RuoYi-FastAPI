@@ -1,3 +1,49 @@
+"""
+系统管理模块：user vo。
+
+公开接口（按定义顺序）:
+    TokenData: token解析结果
+    UserModel: 用户表对应pydantic模型
+        validate_time_zone: 校验账号显示时区偏好
+        check_password: 校验密码约束。
+        check_admin: 校验管理员操作限制。
+        get_user_name: 获取用户账号。
+        get_nick_name: 获取用户昵称。
+        get_email: 获取用户邮箱。
+        get_phonenumber: 获取手机号码。
+        validate_fields: 校验当前模型中声明的字段约束。
+    UserRowModel: 用户列表行数据模型
+    UserRoleModel: 用户和角色关联表对应pydantic模型
+    UserPostModel: 用户与岗位关联表对应pydantic模型
+    UserInfoModel: User info 数据模型。
+    UpdateUserProfileModel: 修改用户个人资料模型
+    UserTimezoneModel: 当前用户的显示时区偏好模型
+        validate_time_zone: 校验并规范化时区偏好
+    CurrentUserModel: Current user 数据模型。
+    UserDetailModel: 获取用户详情信息响应模型
+    UserProfileModel: 获取个人信息响应模型
+    AvatarModel: 上传头像响应模型
+    UserQueryModel: 用户管理不分页查询模型
+    UserPageQueryModel: 用户管理分页查询模型
+    AddUserModel: 新增用户模型
+    EditUserModel: 编辑用户模型
+    ResetPasswordModel: 重置密码模型
+        check_new_password: 校验新密码约束。
+    ResetUserModel: 重置用户密码模型
+    DeleteUserModel: 删除用户模型
+    UserRoleQueryModel: 用户角色关联管理不分页查询模型
+    UserRolePageQueryModel: 用户角色关联管理分页查询模型
+    SelectedRoleModel: 是否选择角色模型
+    UserRoleResponseModel: 用户角色关联管理列表返回模型
+    CrudUserRoleModel: 新增、删除用户关联角色及角色关联用户模型
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import re
 from typing import Literal
 
@@ -15,17 +61,13 @@ from utils.time_util import TimezoneUtil
 
 
 class TokenData(BaseModel):
-    """
-    token解析结果
-    """
+    """token解析结果"""
 
     user_id: int | None = Field(default=None, description='用户ID')
 
 
 class UserModel(BaseModel):
-    """
-    用户表对应pydantic模型
-    """
+    """用户表对应pydantic模型"""
 
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
 
@@ -58,13 +100,25 @@ class UserModel(BaseModel):
         """
         校验账号显示时区偏好
 
-        :param value: auto或IANA时区名称
-        :return: 校验后的时区偏好
+        Args:
+            value (str): auto或IANA时区名称
+
+        Returns:
+            str: 校验后的时区偏好
         """
         return TimezoneUtil.validate_timezone_preference(value)
 
     @model_validator(mode='after')
     def check_password(self) -> 'UserModel':
+        """
+        校验密码约束。
+
+        Returns:
+            UserModel: 处理结果。
+
+        Raises:
+            ModelValidatorException: 未满足当前函数显式校验的约束时抛出。
+        """
         pattern = r"""^[^<>"'|\\]+$"""
         if self.password is None or re.match(pattern, self.password):
             return self
@@ -72,6 +126,12 @@ class UserModel(BaseModel):
 
     @model_validator(mode='after')
     def check_admin(self) -> 'UserModel':
+        """
+        校验管理员操作限制。
+
+        Returns:
+            UserModel: 处理结果。
+        """
         if self.user_id == 1:
             self.admin = True
         else:
@@ -82,23 +142,53 @@ class UserModel(BaseModel):
     @NotBlank(field_name='user_name', message='用户账号不能为空')
     @Size(field_name='user_name', min_length=0, max_length=30, message='用户账号长度不能超过30个字符')
     def get_user_name(self) -> str | None:
+        """
+        获取用户账号。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.user_name
 
     @Xss(field_name='nick_name', message='用户昵称不能包含脚本字符')
     @Size(field_name='nick_name', min_length=0, max_length=30, message='用户昵称长度不能超过30个字符')
     def get_nick_name(self) -> str | None:
+        """
+        获取用户昵称。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.nick_name
 
     @Network(field_name='email', field_type='EmailStr', message='邮箱格式不正确')
     @Size(field_name='email', min_length=0, max_length=50, message='邮箱长度不能超过50个字符')
     def get_email(self) -> str | None:
+        """
+        获取用户邮箱。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.email
 
     @Size(field_name='phonenumber', min_length=0, max_length=11, message='手机号码长度不能超过11个字符')
     def get_phonenumber(self) -> str | None:
+        """
+        获取手机号码。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.phonenumber
 
     def validate_fields(self) -> None:
+        """
+        校验当前模型中声明的字段约束。
+
+        Returns:
+            None: 无返回值。
+        """
         self.get_user_name()
         self.get_nick_name()
         self.get_email()
@@ -106,17 +196,13 @@ class UserModel(BaseModel):
 
 
 class UserRowModel(UserModel):
-    """
-    用户列表行数据模型
-    """
+    """用户列表行数据模型"""
 
     dept: DeptModel | None = Field(default=None, description='部门信息')
 
 
 class UserRoleModel(BaseModel):
-    """
-    用户和角色关联表对应pydantic模型
-    """
+    """用户和角色关联表对应pydantic模型"""
 
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
 
@@ -125,9 +211,7 @@ class UserRoleModel(BaseModel):
 
 
 class UserPostModel(BaseModel):
-    """
-    用户与岗位关联表对应pydantic模型
-    """
+    """用户与岗位关联表对应pydantic模型"""
 
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
 
@@ -136,6 +220,8 @@ class UserPostModel(BaseModel):
 
 
 class UserInfoModel(UserModel):
+    """User info 数据模型。"""
+
     post_ids: str | None | None = Field(default=None, description='岗位ID信息')
     role_ids: str | None | None = Field(default=None, description='角色ID信息')
     dept: DeptModel | None | None = Field(default=None, description='部门信息')
@@ -143,9 +229,7 @@ class UserInfoModel(UserModel):
 
 
 class UpdateUserProfileModel(BaseModel):
-    """
-    修改用户个人资料模型
-    """
+    """修改用户个人资料模型"""
 
     model_config = ConfigDict(alias_generator=to_camel, extra='forbid')
 
@@ -156,9 +240,7 @@ class UpdateUserProfileModel(BaseModel):
 
 
 class UserTimezoneModel(BaseModel):
-    """
-    当前用户的显示时区偏好模型
-    """
+    """当前用户的显示时区偏好模型"""
 
     model_config = ConfigDict(alias_generator=to_camel, extra='forbid')
 
@@ -170,13 +252,18 @@ class UserTimezoneModel(BaseModel):
         """
         校验并规范化时区偏好
 
-        :param value: auto或IANA时区名称
-        :return: 校验后的时区偏好
+        Args:
+            value (str): auto或IANA时区名称
+
+        Returns:
+            str: 校验后的时区偏好
         """
         return TimezoneUtil.validate_timezone_preference(value)
 
 
 class CurrentUserModel(BaseModel):
+    """Current user 数据模型。"""
+
     model_config = ConfigDict(alias_generator=to_camel)
 
     permissions: list = Field(description='权限信息')
@@ -189,9 +276,7 @@ class CurrentUserModel(BaseModel):
 
 
 class UserDetailModel(BaseModel):
-    """
-    获取用户详情信息响应模型
-    """
+    """获取用户详情信息响应模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -203,9 +288,7 @@ class UserDetailModel(BaseModel):
 
 
 class UserProfileModel(BaseModel):
-    """
-    获取个人信息响应模型
-    """
+    """获取个人信息响应模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -215,9 +298,7 @@ class UserProfileModel(BaseModel):
 
 
 class AvatarModel(BaseModel):
-    """
-    上传头像响应模型
-    """
+    """上传头像响应模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -225,27 +306,21 @@ class AvatarModel(BaseModel):
 
 
 class UserQueryModel(DateRangeQueryMixin, UserModel):
-    """
-    用户管理不分页查询模型
-    """
+    """用户管理不分页查询模型"""
 
     begin_time: str | None = Field(default=None, description='开始时间')
     end_time: str | None = Field(default=None, description='结束时间')
 
 
 class UserPageQueryModel(UserQueryModel):
-    """
-    用户管理分页查询模型
-    """
+    """用户管理分页查询模型"""
 
     page_num: int = Field(default=1, description='当前页码')
     page_size: int = Field(default=10, description='每页记录数')
 
 
 class AddUserModel(UserModel):
-    """
-    新增用户模型
-    """
+    """新增用户模型"""
 
     role_ids: list | None = Field(default=[], description='角色ID信息')
     post_ids: list | None = Field(default=[], description='岗位ID信息')
@@ -253,17 +328,13 @@ class AddUserModel(UserModel):
 
 
 class EditUserModel(AddUserModel):
-    """
-    编辑用户模型
-    """
+    """编辑用户模型"""
 
     role: list | None = Field(default=[], description='角色信息')
 
 
 class ResetPasswordModel(BaseModel):
-    """
-    重置密码模型
-    """
+    """重置密码模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -272,6 +343,15 @@ class ResetPasswordModel(BaseModel):
 
     @model_validator(mode='after')
     def check_new_password(self) -> 'ResetPasswordModel':
+        """
+        校验新密码约束。
+
+        Returns:
+            ResetPasswordModel: 处理结果。
+
+        Raises:
+            ModelValidatorException: 未满足当前函数显式校验的约束时抛出。
+        """
         pattern = r"""^[^<>"'|\\]+$"""
         if self.new_password is None or re.match(pattern, self.new_password):
             return self
@@ -279,9 +359,7 @@ class ResetPasswordModel(BaseModel):
 
 
 class ResetUserModel(UserModel):
-    """
-    重置用户密码模型
-    """
+    """重置用户密码模型"""
 
     old_password: str | None = Field(default=None, description='旧密码')
     sms_code: str | None = Field(default=None, description='验证码')
@@ -289,9 +367,7 @@ class ResetUserModel(UserModel):
 
 
 class DeleteUserModel(BaseModel):
-    """
-    删除用户模型
-    """
+    """删除用户模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -301,34 +377,26 @@ class DeleteUserModel(BaseModel):
 
 
 class UserRoleQueryModel(UserModel):
-    """
-    用户角色关联管理不分页查询模型
-    """
+    """用户角色关联管理不分页查询模型"""
 
     role_id: int | None = Field(default=None, description='角色ID')
 
 
 class UserRolePageQueryModel(UserRoleQueryModel):
-    """
-    用户角色关联管理分页查询模型
-    """
+    """用户角色关联管理分页查询模型"""
 
     page_num: int = Field(default=1, description='当前页码')
     page_size: int = Field(default=10, description='每页记录数')
 
 
 class SelectedRoleModel(RoleModel):
-    """
-    是否选择角色模型
-    """
+    """是否选择角色模型"""
 
     flag: bool | None = Field(default=False, description='选择标识')
 
 
 class UserRoleResponseModel(BaseModel):
-    """
-    用户角色关联管理列表返回模型
-    """
+    """用户角色关联管理列表返回模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -337,9 +405,7 @@ class UserRoleResponseModel(BaseModel):
 
 
 class CrudUserRoleModel(BaseModel):
-    """
-    新增、删除用户关联角色及角色关联用户模型
-    """
+    """新增、删除用户关联角色及角色关联用户模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 

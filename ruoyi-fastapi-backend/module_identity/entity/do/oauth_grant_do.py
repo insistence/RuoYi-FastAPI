@@ -1,3 +1,20 @@
+"""
+身份认证与授权模块：oauth grant do。
+
+公开接口（按定义顺序）:
+    SysOAuthAccessPolicy: 用户与 OAuth Client 的访问控制表
+    SysOAuthGrant: OAuth授权记录表
+    SysSsoSession: OIDC单点登录会话表
+    SysSsoSessionClient: SSO 会话与参与应用关联表
+    SysOAuthRefreshToken: OAuth刷新令牌表，仅保存令牌摘要
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import CHAR, JSON, BigInteger, Column, ForeignKey, Index, SmallInteger, String, UniqueConstraint
 
 from common.types import DbUtcDateTime
@@ -6,9 +23,7 @@ from utils.time_util import TimezoneUtil
 
 
 class SysOAuthAccessPolicy(Base):
-    """
-    用户与 OAuth Client 的访问控制表
-    """
+    """用户与 OAuth Client 的访问控制表"""
 
     __tablename__ = 'sys_oauth_access_policy'
     __table_args__ = ({'comment': 'OAuth 用户应用访问控制'},)
@@ -34,9 +49,7 @@ class SysOAuthAccessPolicy(Base):
 
 
 class SysOAuthGrant(Base):
-    """
-    OAuth授权记录表
-    """
+    """OAuth授权记录表"""
 
     __tablename__ = 'sys_oauth_grant'
     __table_args__ = (
@@ -74,9 +87,7 @@ class SysOAuthGrant(Base):
 
 
 class SysSsoSession(Base):
-    """
-    OIDC单点登录会话表
-    """
+    """OIDC单点登录会话表"""
 
     __tablename__ = 'sys_sso_session'
     __table_args__ = (
@@ -112,9 +123,7 @@ class SysSsoSession(Base):
 
 
 class SysSsoSessionClient(Base):
-    """
-    SSO 会话与参与应用关联表
-    """
+    """SSO 会话与参与应用关联表"""
 
     __tablename__ = 'sys_sso_session_client'
     __table_args__ = (Index('idx_sso_session_client_client', 'client_pk'), {'comment': 'SSO 会话参与应用'})
@@ -138,9 +147,7 @@ class SysSsoSessionClient(Base):
 
 
 class SysOAuthRefreshToken(Base):
-    """
-    OAuth刷新令牌表，仅保存令牌摘要
-    """
+    """OAuth刷新令牌表，仅保存令牌摘要"""
 
     __tablename__ = 'sys_oauth_refresh_token'
     __table_args__ = (

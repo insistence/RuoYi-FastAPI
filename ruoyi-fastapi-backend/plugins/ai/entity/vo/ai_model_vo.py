@@ -1,3 +1,20 @@
+"""
+插件模块：ai model vo。
+
+公开接口（按定义顺序）:
+    AiModelModel: AI模型表对应pydantic模型
+        get_model_code: 获取模型编码。
+        get_base_url: 获取Base URL。
+    AiModelPageQueryModel: AI模型管理分页查询模型
+    DeleteAiModelModel: 删除AI模型模型
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -8,9 +25,7 @@ from common.types import ApiUtcDateTime
 
 
 class AiModelModel(BaseModel):
-    """
-    AI模型表对应pydantic模型
-    """
+    """AI模型表对应pydantic模型"""
 
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
 
@@ -38,27 +53,35 @@ class AiModelModel(BaseModel):
     @NotBlank(field_name='model_code', message='模型编码不能为空')
     @Size(field_name='model_code', min_length=0, max_length=100, message='模型编码长度不能超过100个字符')
     def get_model_code(self) -> str | None:
+        """
+        获取模型编码。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.model_code
 
     @NotBlank(field_name='base_url', message='Base URL不能为空')
     @Size(field_name='base_url', min_length=0, max_length=255, message='Base URL长度不能超过255个字符')
     def get_base_url(self) -> str | None:
+        """
+        获取Base URL。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.base_url
 
 
 class AiModelPageQueryModel(AiModelModel):
-    """
-    AI模型管理分页查询模型
-    """
+    """AI模型管理分页查询模型"""
 
     page_num: int = Field(default=1, description='当前页码')
     page_size: int = Field(default=10, description='每页记录数')
 
 
 class DeleteAiModelModel(BaseModel):
-    """
-    删除AI模型模型
-    """
+    """删除AI模型模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 

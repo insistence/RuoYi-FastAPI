@@ -1,3 +1,19 @@
+"""
+插件模块：purge。
+
+公开接口（按定义顺序）:
+    PluginPurgeStatePayload: 插件物理清理状态 payload。
+    PluginPurgePayloadBuilder: 插件物理清理负载构建器。
+        build_dry_run_payload: 构建插件物理清理预演负载。
+        build_success_payload: 构建插件物理清理成功负载。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import TypeAlias
 
 from pydantic import Field
@@ -9,9 +25,7 @@ from .base import PluginPayloadModel
 
 
 class PluginPurgeStatePayload(PluginPayloadModel):
-    """
-    插件物理清理状态 payload。
-    """
+    """插件物理清理状态 payload。"""
 
     ok: bool
     message: str
@@ -39,9 +53,12 @@ class PluginPurgePayloadBuilder:
         """
         构建插件物理清理预演负载。
 
-        :param plugin_id: 插件ID
-        :param plan: 插件物理清理计划
-        :return: 插件物理清理预演负载
+        Args:
+            plugin_id (str): 插件ID
+            plan (PluginPurgePlan): 插件物理清理计划
+
+        Returns:
+            PluginPurgeStatePayloadDict: 插件物理清理预演负载
         """
         return PluginPurgePayloadBuilder._build_state_payload(
             plugin_id=plugin_id,
@@ -59,10 +76,13 @@ class PluginPurgePayloadBuilder:
         """
         构建插件物理清理成功负载。
 
-        :param plugin_id: 插件ID
-        :param plan: 插件物理清理计划
-        :param hook_result: 清理钩子执行结果
-        :return: 插件物理清理成功负载
+        Args:
+            plugin_id (str): 插件ID
+            plan (PluginPurgePlan): 插件物理清理计划
+            hook_result (object | None): 清理钩子执行结果
+
+        Returns:
+            PluginPurgeStatePayloadDict: 插件物理清理成功负载
         """
         return PluginPurgePayloadBuilder._build_state_payload(
             plugin_id=plugin_id,
@@ -84,12 +104,15 @@ class PluginPurgePayloadBuilder:
         """
         构建插件物理清理状态负载。
 
-        :param plugin_id: 插件ID
-        :param plan: 插件物理清理计划
-        :param dry_run: 是否预演
-        :param message: 响应消息
-        :param hook_result: 清理钩子执行结果
-        :return: 插件物理清理状态负载
+        Args:
+            plugin_id (str): 插件ID
+            plan (PluginPurgePlan): 插件物理清理计划
+            dry_run (bool): 是否预演
+            message (str): 响应消息
+            hook_result (object | None): 清理钩子执行结果
+
+        Returns:
+            PluginPurgeStatePayloadDict: 插件物理清理状态负载
         """
         payload: PluginPurgeStatePayloadDict = {
             'ok': True,

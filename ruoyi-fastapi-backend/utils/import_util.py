@@ -1,3 +1,19 @@
+"""
+公共工具模块：import util。
+
+公开接口（按定义顺序）:
+    ImportUtil: Import util 对象。
+        find_project_root: 查找项目根目录
+        is_valid_model: 验证是否为有效的SQLAlchemy模型类
+        find_models: 查找并过滤有效的模型类，避免重复和无效定义
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import importlib
 import inspect
 import os
@@ -12,12 +28,15 @@ from config.database import Base
 
 
 class ImportUtil:
+    """Import util 对象。"""
+
     @classmethod
     def find_project_root(cls) -> Path:
         """
         查找项目根目录
 
-        :return: 项目根目录路径
+        Returns:
+            Path: 项目根目录路径
         """
         current_dir = Path(__file__).resolve().parent
         while current_dir != current_dir.parent:
@@ -27,13 +46,20 @@ class ImportUtil:
         return Path(__file__).resolve().parent
 
     @classmethod
-    def is_valid_model(cls, obj: Any, base_class: Base) -> bool:
+    def is_valid_model(
+        cls,
+        obj: Any,
+        base_class: Base,
+    ) -> bool:
         """
         验证是否为有效的SQLAlchemy模型类
 
-        :param obj: 待验证的对象
-        :param base_class: SQLAlchemy的Base类
-        :return: 验证结果
+        Args:
+            obj (Any): 待验证的对象
+            base_class (Base): SQLAlchemy的Base类
+
+        Returns:
+            bool: 验证结果
         """
         # 必须继承自Base且不是Base本身
         if not (inspect.isclass(obj) and issubclass(obj, base_class) and obj is not base_class):
@@ -55,8 +81,11 @@ class ImportUtil:
         """
         查找并过滤有效的模型类，避免重复和无效定义
 
-        :param base_class: SQLAlchemy的Base类，用于验证模型类
-        :return: 有效模型类列表
+        Args:
+            base_class (Base): SQLAlchemy的Base类，用于验证模型类
+
+        Returns:
+            list[Base]: 有效模型类列表
         """
         models = []
         # 按类对象去重

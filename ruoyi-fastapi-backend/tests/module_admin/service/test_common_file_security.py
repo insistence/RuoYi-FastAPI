@@ -1,4 +1,66 @@
-import asyncio
+"""
+自动化测试：common file security。
+
+公开接口（按定义顺序）:
+    collect_stream: Collect stream.
+    collect_first_chunk_and_close: Collect first chunk and close.
+    make_upload: Make upload.
+    make_current_user: Make current user.
+    make_query_db: Make query db.
+    test_parse_byte_range_supports_standard_single_ranges: Verify parse byte range supports standard single ranges.
+    test_parse_byte_range_rejects_invalid_or_multiple_ranges: Verify parse byte range rejects invalid or multiple
+        ranges.
+    test_parse_byte_range_allows_empty_full_download_but_rejects_empty_partial_download: Verify parse byte range allows
+        empty full download but rejects empty partial download.
+    test_resolve_file_within_root_accepts_nested_relative_file: Verify resolve file within root accepts nested relative
+        file.
+    test_resolve_file_within_root_rejects_absolute_and_traversal_paths: Verify resolve file within root rejects absolute
+        and traversal paths.
+    test_resolve_file_within_root_rejects_symlink_escape: Verify resolve file within root rejects symlink escape.
+    test_download_rejects_absolute_path_without_scheduling_delete: Verify download rejects absolute path without
+        scheduling delete.
+    test_download_keeps_delete_compatibility_inside_download_root: Verify download keeps delete compatibility inside
+        download root.
+    test_resource_download_is_confined_to_upload_root: Verify resource download is confined to upload root.
+    test_resource_download_rejects_file_without_generated_filename: Verify resource download rejects file without
+        generated filename.
+    test_upload_uses_server_generated_filename_and_stays_in_upload_root: Verify upload uses server generated filename
+        and stays in upload root.
+    test_upload_accepts_html_as_download_only_file: Verify upload accepts html as download only file.
+    test_upload_enforces_total_size_and_removes_partial_file: Verify upload enforces total size and removes partial
+        file.
+    test_upload_rejects_unknown_access_type_before_writing: Verify upload rejects unknown access type before writing.
+    test_upload_removes_file_when_metadata_write_fails: Verify upload removes file when metadata write fails.
+    test_upload_retries_name_collision_without_deleting_existing_file: Verify upload retries name collision without
+        deleting existing file.
+    test_private_upload_is_physically_isolated_and_owner_can_download: Verify private upload is physically isolated and
+        owner can download.
+    test_private_download_rejects_other_user: Verify private download rejects other user.
+    test_file_manager_can_download_private_file_without_owner_match: Verify file manager can download private file
+        without owner match.
+    test_file_manager_download_rejects_file_outside_data_scope: Verify file manager download rejects file outside data
+        scope.
+    test_managed_download_allows_administrator_or_public_file: Verify managed download allows administrator or public
+        file.
+    test_private_download_rejects_expired_file: Verify private download rejects expired file.
+    test_managed_download_records_interrupted_stream: Verify managed download records interrupted stream.
+    test_managed_download_supports_range_and_records_partial_bytes: Verify managed download supports range and records
+        partial bytes.
+    test_managed_download_audits_unsatisfied_range_without_disclosing_before_permission: Verify managed download audits
+        unsatisfied range without disclosing before permission.
+    test_download_headers_force_attachment_and_disable_sniffing: Verify download headers force attachment and disable
+        sniffing.
+    test_static_files_force_only_html_to_download: Verify static files force only html to download.
+    test_cors_exposes_download_headers: Verify cors exposes download headers.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 import io
 import re
 from collections.abc import AsyncGenerator
@@ -22,6 +84,7 @@ from sub_applications.staticfiles import SecureStaticFiles
 from utils.file_util import FileUtil
 from utils.upload_util import FilePathUtil, UploadUtil
 
+
 RANGE_TEST_FILE_SIZE = 10
 RANGE_TEST_START = 3
 RANGE_TEST_END = 6
@@ -29,26 +92,75 @@ RANGE_TEST_LENGTH = RANGE_TEST_END - RANGE_TEST_START + 1
 
 
 async def collect_stream(stream: AsyncGenerator[bytes, None]) -> bytes:
+    """
+    Collect stream.
+
+    Args:
+        stream (AsyncGenerator[bytes, None]): Stream 参数。
+
+    Returns:
+        bytes: 处理结果。
+    """
     return b''.join([chunk async for chunk in stream])
 
 
 async def collect_first_chunk_and_close(stream: AsyncGenerator[bytes, None]) -> bytes:
+    """
+    Collect first chunk and close.
+
+    Args:
+        stream (AsyncGenerator[bytes, None]): Stream 参数。
+
+    Returns:
+        bytes: 处理结果。
+    """
     chunk = await anext(stream)
     await stream.aclose()
     return chunk
 
 
 def make_upload(filename: str, content: bytes) -> UploadFile:
+    """
+    Make upload.
+
+    Args:
+        filename (str): Filename 参数。
+        content (bytes): Content 参数。
+
+    Returns:
+        UploadFile: 处理结果。
+    """
     return UploadFile(file=io.BytesIO(content), filename=filename)
 
 
-def make_current_user(user_id: int = 10, admin: bool = False, dept_id: int = 100) -> SimpleNamespace:
+def make_current_user(
+    user_id: int = 10,
+    admin: bool = False,
+    dept_id: int = 100,
+) -> SimpleNamespace:
+    """
+    Make current user.
+
+    Args:
+        user_id (int): 用户唯一标识。
+        admin (bool): Admin 参数。
+        dept_id (int): 部门唯一标识。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(
         user=SimpleNamespace(user_id=user_id, user_name=f'user{user_id}', admin=admin, dept_id=dept_id)
     )
 
 
 def make_query_db() -> SimpleNamespace:
+    """
+    Make query db.
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
 
 
@@ -67,6 +179,16 @@ def test_parse_byte_range_supports_standard_single_ranges(
     range_header: str | None,
     expected: tuple[int, int, int, bool, int],
 ) -> None:
+    """
+    Verify parse byte range supports standard single ranges.
+
+    Args:
+        range_header (str | None): Range header 参数。
+        expected (tuple[int, int, int, bool, int]): 预期结果。
+
+    Returns:
+        None: 无返回值。
+    """
     byte_range = FileUtil.parse_byte_range(range_header, 10)
 
     assert (
@@ -90,6 +212,15 @@ def test_parse_byte_range_supports_standard_single_ranges(
     ],
 )
 def test_parse_byte_range_rejects_invalid_or_multiple_ranges(range_header: str) -> None:
+    """
+    Verify parse byte range rejects invalid or multiple ranges.
+
+    Args:
+        range_header (str): Range header 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(FileRangeNotSatisfiableException) as range_error:
         FileUtil.parse_byte_range(range_header, RANGE_TEST_FILE_SIZE)
 
@@ -97,6 +228,12 @@ def test_parse_byte_range_rejects_invalid_or_multiple_ranges(range_header: str) 
 
 
 def test_parse_byte_range_allows_empty_full_download_but_rejects_empty_partial_download() -> None:
+    """
+    Verify parse byte range allows empty full download but rejects empty partial download.
+
+    Returns:
+        None: 无返回值。
+    """
     byte_range = FileUtil.parse_byte_range(None, 0)
 
     assert byte_range.length == 0
@@ -106,6 +243,15 @@ def test_parse_byte_range_allows_empty_full_download_but_rejects_empty_partial_d
 
 
 def test_resolve_file_within_root_accepts_nested_relative_file(tmp_path: Path) -> None:
+    """
+    Verify resolve file within root accepts nested relative file.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     root = tmp_path / 'download'
     target = root / 'nested' / 'report.txt'
     target.parent.mkdir(parents=True)
@@ -129,6 +275,16 @@ def test_resolve_file_within_root_accepts_nested_relative_file(tmp_path: Path) -
     ],
 )
 def test_resolve_file_within_root_rejects_absolute_and_traversal_paths(tmp_path: Path, untrusted_path: str) -> None:
+    """
+    Verify resolve file within root rejects absolute and traversal paths.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        untrusted_path (str): Untrusted path 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     root = tmp_path / 'download'
     root.mkdir()
 
@@ -137,6 +293,15 @@ def test_resolve_file_within_root_rejects_absolute_and_traversal_paths(tmp_path:
 
 
 def test_resolve_file_within_root_rejects_symlink_escape(tmp_path: Path) -> None:
+    """
+    Verify resolve file within root rejects symlink escape.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     root = tmp_path / 'download'
     root.mkdir()
     outside = tmp_path / 'outside.txt'
@@ -152,6 +317,15 @@ def test_resolve_file_within_root_rejects_symlink_escape(tmp_path: Path) -> None
 
 
 def test_download_rejects_absolute_path_without_scheduling_delete(tmp_path: Path) -> None:
+    """
+    Verify download rejects absolute path without scheduling delete.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     download_root = tmp_path / 'download'
     download_root.mkdir()
     outside = tmp_path / 'outside.txt'
@@ -169,6 +343,15 @@ def test_download_rejects_absolute_path_without_scheduling_delete(tmp_path: Path
 
 
 def test_download_keeps_delete_compatibility_inside_download_root(tmp_path: Path) -> None:
+    """
+    Verify download keeps delete compatibility inside download root.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     download_root = tmp_path / 'download'
     download_root.mkdir()
     target = download_root / 'report.txt'
@@ -194,6 +377,15 @@ def test_download_keeps_delete_compatibility_inside_download_root(tmp_path: Path
 
 
 def test_resource_download_is_confined_to_upload_root(tmp_path: Path) -> None:
+    """
+    Verify resource download is confined to upload root.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     upload_root = tmp_path / 'profile'
     target = upload_root / 'upload' / '2026' / '07' / 'report_20260719120000A001.txt'
     target.parent.mkdir(parents=True)
@@ -219,6 +411,15 @@ def test_resource_download_is_confined_to_upload_root(tmp_path: Path) -> None:
 
 
 def test_resource_download_rejects_file_without_generated_filename(tmp_path: Path) -> None:
+    """
+    Verify resource download rejects file without generated filename.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     upload_root = tmp_path / 'profile'
     target = upload_root / 'upload' / '2026' / '07' / 'report.txt'
     target.parent.mkdir(parents=True)
@@ -232,6 +433,15 @@ def test_resource_download_rejects_file_without_generated_filename(tmp_path: Pat
 
 
 def test_upload_uses_server_generated_filename_and_stays_in_upload_root(tmp_path: Path) -> None:
+    """
+    Verify upload uses server generated filename and stays in upload root.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     upload_root = tmp_path / 'profile'
     upload = make_upload('../../attack:bad?.txt', b'safe-content')
     request = SimpleNamespace(base_url='https://example.test/prod-api/', headers={}, client=None)
@@ -270,6 +480,16 @@ def test_upload_uses_server_generated_filename_and_stays_in_upload_root(tmp_path
 
 @pytest.mark.parametrize('extension', ['html', 'htm'])
 def test_upload_accepts_html_as_download_only_file(tmp_path: Path, extension: str) -> None:
+    """
+    Verify upload accepts html as download only file.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        extension (str): Extension 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     file_content = b'<script>alert(1)</script>'
     upload = make_upload(f'attack.{extension}', file_content)
     request = SimpleNamespace(base_url='https://example.test/prod-api/', headers={}, client=None)
@@ -293,6 +513,15 @@ def test_upload_accepts_html_as_download_only_file(tmp_path: Path, extension: st
 
 
 def test_upload_enforces_total_size_and_removes_partial_file(tmp_path: Path) -> None:
+    """
+    Verify upload enforces total size and removes partial file.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     upload = make_upload('large.txt', b'12345')
     request = SimpleNamespace(base_url='https://example.test/prod-api/', headers={}, client=None)
     query_db = make_query_db()
@@ -309,6 +538,15 @@ def test_upload_enforces_total_size_and_removes_partial_file(tmp_path: Path) -> 
 
 
 def test_upload_rejects_unknown_access_type_before_writing(tmp_path: Path) -> None:
+    """
+    Verify upload rejects unknown access type before writing.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     upload = make_upload('report.txt', b'report-content')
     request = SimpleNamespace(base_url='https://example.test/prod-api/', headers={}, client=None)
 
@@ -322,6 +560,15 @@ def test_upload_rejects_unknown_access_type_before_writing(tmp_path: Path) -> No
 
 
 def test_upload_removes_file_when_metadata_write_fails(tmp_path: Path) -> None:
+    """
+    Verify upload removes file when metadata write fails.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     upload = make_upload('report.txt', b'report-content')
     request = SimpleNamespace(base_url='https://example.test/prod-api/', headers={}, client=None)
     query_db = make_query_db()
@@ -340,6 +587,15 @@ def test_upload_removes_file_when_metadata_write_fails(tmp_path: Path) -> None:
 
 
 def test_upload_retries_name_collision_without_deleting_existing_file(tmp_path: Path) -> None:
+    """
+    Verify upload retries name collision without deleting existing file.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     fixed_time = datetime(2026, 7, 19, 4, 0, 0, tzinfo=timezone.utc)
     existing_file = tmp_path / 'upload' / '2026' / '07' / '19' / 'report_20260719120000A001.txt'
     existing_file.parent.mkdir(parents=True)
@@ -364,6 +620,15 @@ def test_upload_retries_name_collision_without_deleting_existing_file(tmp_path: 
 
 
 def test_private_upload_is_physically_isolated_and_owner_can_download(tmp_path: Path) -> None:
+    """
+    Verify private upload is physically isolated and owner can download.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     public_root = tmp_path / 'public'
     private_root = tmp_path / 'private'
     upload = make_upload('contract.pdf', b'private-content')
@@ -398,6 +663,15 @@ def test_private_upload_is_physically_isolated_and_owner_can_download(tmp_path: 
 
 
 def test_private_download_rejects_other_user(tmp_path: Path) -> None:
+    """
+    Verify private download rejects other user.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     private_root = tmp_path / 'private'
     target = private_root / 'upload' / '2026' / '07' / 'contract_20260719120000A001.pdf'
     target.parent.mkdir(parents=True)
@@ -429,6 +703,15 @@ def test_private_download_rejects_other_user(tmp_path: Path) -> None:
 
 
 def test_file_manager_can_download_private_file_without_owner_match(tmp_path: Path) -> None:
+    """
+    Verify file manager can download private file without owner match.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     private_root = tmp_path / 'private'
     target = private_root / 'upload' / '2026' / '07' / 'contract_20260719120000A001.pdf'
     target.parent.mkdir(parents=True)
@@ -466,6 +749,12 @@ def test_file_manager_can_download_private_file_without_owner_match(tmp_path: Pa
 
 
 def test_file_manager_download_rejects_file_outside_data_scope() -> None:
+    """
+    Verify file manager download rejects file outside data scope.
+
+    Returns:
+        None: 无返回值。
+    """
     request = SimpleNamespace(base_url='https://example.test/prod-api/', headers={}, client=None)
     query_db = make_query_db()
     file_manager = make_current_user(user_id=20)
@@ -503,6 +792,17 @@ def test_managed_download_allows_administrator_or_public_file(
     access_type: str,
     current_user: SimpleNamespace,
 ) -> None:
+    """
+    Verify managed download allows administrator or public file.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        access_type (str): Access type 参数。
+        current_user (SimpleNamespace): 当前已认证用户。
+
+    Returns:
+        None: 无返回值。
+    """
     storage_root = tmp_path / access_type
     target = storage_root / 'upload' / '2026' / '07' / 'report_20260719120000A001.txt'
     target.parent.mkdir(parents=True)
@@ -536,6 +836,16 @@ def test_managed_download_allows_administrator_or_public_file(
 
 @pytest.mark.parametrize('admin', [False, True])
 def test_private_download_rejects_expired_file(tmp_path: Path, admin: bool) -> None:
+    """
+    Verify private download rejects expired file.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        admin (bool): Admin 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     private_root = tmp_path / 'private'
     file_info = SimpleNamespace(
         storage_type='local',
@@ -563,6 +873,15 @@ def test_private_download_rejects_expired_file(tmp_path: Path, admin: bool) -> N
 
 
 def test_managed_download_records_interrupted_stream(tmp_path: Path) -> None:
+    """
+    Verify managed download records interrupted stream.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     target = tmp_path / 'report.txt'
     target.write_bytes(b'partial-content')
     request = SimpleNamespace(base_url='https://example.test/prod-api/', headers={}, client=None)
@@ -579,6 +898,15 @@ def test_managed_download_records_interrupted_stream(tmp_path: Path) -> None:
 
 
 def test_managed_download_supports_range_and_records_partial_bytes(tmp_path: Path) -> None:
+    """
+    Verify managed download supports range and records partial bytes.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     storage_root = tmp_path / 'private'
     target = storage_root / 'upload' / '2026' / '07' / 'report_20260719120000A001.txt'
     target.parent.mkdir(parents=True)
@@ -625,6 +953,15 @@ def test_managed_download_supports_range_and_records_partial_bytes(tmp_path: Pat
 
 
 def test_managed_download_audits_unsatisfied_range_without_disclosing_before_permission(tmp_path: Path) -> None:
+    """
+    Verify managed download audits unsatisfied range without disclosing before permission.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     storage_root = tmp_path / 'private'
     target = storage_root / 'upload' / '2026' / '07' / 'report_20260719120000A001.txt'
     target.parent.mkdir(parents=True)
@@ -662,6 +999,12 @@ def test_managed_download_audits_unsatisfied_range_without_disclosing_before_per
 
 
 def test_download_headers_force_attachment_and_disable_sniffing() -> None:
+    """
+    Verify download headers force attachment and disable sniffing.
+
+    Returns:
+        None: 无返回值。
+    """
     byte_range = FileUtil.parse_byte_range('bytes=2-5', 10)
     headers = UploadUtil.build_download_headers('../../report.html', byte_range)
 
@@ -676,6 +1019,15 @@ def test_download_headers_force_attachment_and_disable_sniffing() -> None:
 
 
 def test_static_files_force_only_html_to_download(tmp_path: Path) -> None:
+    """
+    Verify static files force only html to download.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     html_file = tmp_path / 'legacy.html'
     html_file.write_text('<script>alert(1)</script>', encoding='utf-8')
     image_file = tmp_path / 'safe.png'
@@ -704,6 +1056,12 @@ def test_static_files_force_only_html_to_download(tmp_path: Path) -> None:
 
 
 def test_cors_exposes_download_headers() -> None:
+    """
+    Verify cors exposes download headers.
+
+    Returns:
+        None: 无返回值。
+    """
     app = FastAPI()
     add_cors_middleware(app)
 

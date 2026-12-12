@@ -1,3 +1,25 @@
+"""
+命令行工具模块：jobs。
+
+公开接口（按定义顺序）:
+    JobActionTemplateFactory: 任务页动作模板工厂。
+        build_run_once_parameters: 构建任务执行一次命令参数。
+        build_run_once_summary: 构建任务执行一次动作摘要。
+        build_toggle_parameters: 构建任务暂停或恢复命令参数。
+        build_toggle_summary: 构建任务暂停或恢复动作摘要。
+        build_toggle_action_id: 构建任务暂停或恢复动作标识。
+        build_toggle_label: 构建任务暂停或恢复动作标题。
+        create_run_once_template: 创建任务执行一次动作模板。
+        create_toggle_template: 创建任务暂停或恢复动作模板。
+        create_sync_template: 创建任务同步动作模板。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 
 from cli.tui.actions.builders import TuiActionTemplate, TuiActionTemplateSupport
@@ -13,18 +35,26 @@ class JobActionTemplateFactory:
     该对象负责生成任务浏览页相关动作模板，收口任务 ID 解析、
     暂停/恢复切换和摘要拼装逻辑。
 
-    :param support: 动作模板共享构建支持
+    Attributes:
+        support: 动作模板共享构建支持
     """
 
     support: TuiActionTemplateSupport
 
-    def build_run_once_parameters(self, record: BrowserRecordSnapshot | None, env: str) -> dict[str, object] | None:
+    def build_run_once_parameters(
+        self,
+        record: BrowserRecordSnapshot | None,
+        env: str,
+    ) -> dict[str, object] | None:
         """
         构建任务执行一次命令参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object] | None: 命令参数
         """
         del env
         job_id = self.support.extract_job_id(record)
@@ -32,13 +62,20 @@ class JobActionTemplateFactory:
             return None
         return {'job_id': int(job_id)}
 
-    def build_run_once_summary(self, record: BrowserRecordSnapshot | None, env: str) -> list[str]:
+    def build_run_once_summary(
+        self,
+        record: BrowserRecordSnapshot | None,
+        env: str,
+    ) -> list[str]:
         """
         构建任务执行一次动作摘要。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 预览摘要
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            list[str]: 预览摘要
         """
         del env
         if record is None:
@@ -53,13 +90,20 @@ class JobActionTemplateFactory:
             ),
         ]
 
-    def build_toggle_parameters(self, record: BrowserRecordSnapshot | None, env: str) -> dict[str, object] | None:
+    def build_toggle_parameters(
+        self,
+        record: BrowserRecordSnapshot | None,
+        env: str,
+    ) -> dict[str, object] | None:
         """
         构建任务暂停或恢复命令参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object] | None: 命令参数
         """
         del env
         if record is None:
@@ -69,13 +113,20 @@ class JobActionTemplateFactory:
             return None
         return {'job_id': int(job_id)}
 
-    def build_toggle_summary(self, record: BrowserRecordSnapshot | None, env: str) -> list[str]:
+    def build_toggle_summary(
+        self,
+        record: BrowserRecordSnapshot | None,
+        env: str,
+    ) -> list[str]:
         """
         构建任务暂停或恢复动作摘要。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 预览摘要
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            list[str]: 预览摘要
         """
         del env
         if record is None:
@@ -101,9 +152,12 @@ class JobActionTemplateFactory:
         """
         构建任务暂停或恢复动作标识。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 动作标识
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            str: 动作标识
         """
         del env
         if record is not None and record.status == 'warn':
@@ -115,9 +169,12 @@ class JobActionTemplateFactory:
         """
         构建任务暂停或恢复动作标题。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 动作标题
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            str: 动作标题
         """
         del env
         if record is not None and record.status == 'warn':
@@ -128,7 +185,8 @@ class JobActionTemplateFactory:
         """
         创建任务执行一次动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='job-run-once',
@@ -141,7 +199,8 @@ class JobActionTemplateFactory:
         """
         创建任务暂停或恢复动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='job-toggle',
@@ -156,7 +215,8 @@ class JobActionTemplateFactory:
         """
         创建任务同步动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='job-sync',

@@ -1,4 +1,34 @@
-from typing import Any, Literal
+"""
+插件模块：schemas。
+
+公开接口（按定义顺序）:
+    PluginModel: 插件信息表对应 pydantic 模型。
+    PluginQueryModel: 插件管理不分页查询模型。
+    PluginPageQueryModel: 插件管理分页查询模型。
+    PluginBatchActionModel: 插件批量执行请求体模型。
+    PluginOperationLogModel: 插件批量操作审计日志表对应 pydantic 模型。
+    PluginOperationLogQueryModel: 插件批量操作审计日志不分页查询模型。
+    PluginOperationLogPageQueryModel: 插件批量操作审计日志分页查询模型。
+    PluginOperationLogExportQueryModel: 插件批量操作审计日志导出查询模型。
+    PluginOperationLogDetailModel: 插件批量操作审计日志详情模型。
+    PluginOperationLogRetentionModel: 插件批量操作审计日志保留策略模型。
+    PluginOperationLogRetentionResultModel: 插件批量操作审计日志保留策略执行结果模型。
+    PluginMenuModel: 插件和菜单关联表对应 pydantic 模型。
+    PluginMigrationModel: 插件 migration 执行历史表对应 pydantic 模型。
+    PluginMigrationRecoveryModel: 插件 migration 人工恢复请求模型。
+    PluginConfigModel: 插件配置表对应 pydantic 模型。
+    PluginConfigValueModel: 插件配置值模型。
+    PluginConfigUpdateModel: 插件配置更新模型。
+    PluginConfigImportModel: 插件配置导入模型。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Any, Literal  # noqa: I001
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
@@ -7,6 +37,7 @@ from common.mixin import DateRangeQueryMixin
 from common.types import ApiUtcDateTime
 from plugins.core.state import PluginStatus
 from plugins.core.types import PluginConfigValue
+
 
 PluginEnabled = Literal['0', '1']
 

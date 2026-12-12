@@ -1,3 +1,23 @@
+"""
+插件模块：lifecycle lock。
+
+公开接口（按定义顺序）:
+    PluginLifecycleLockResult: 插件生命周期操作锁获取结果。
+    PluginLifecycleLockLost: 插件生命周期锁在操作期间丢失。
+    PluginLifecycleLock: 插件生命周期操作锁接口。
+        lock: 获取插件生命周期操作锁。
+    NoopPluginLifecycleLock: 空插件生命周期锁，用于测试和离线运行时。
+        lock: 返回已获取锁结果。
+    RedisPluginLifecycleLock: 基于 Redis 的插件生命周期操作分布式锁。
+        lock: 获取插件生命周期操作锁。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
@@ -16,56 +36,63 @@ from utils.log_util import logger
 
 @dataclass(frozen=True)
 class PluginLifecycleLockResult:
-    """
-    插件生命周期操作锁获取结果。
-    """
+    """插件生命周期操作锁获取结果。"""
 
     acquired: bool
     message: str = ''
 
 
 class PluginLifecycleLockLost(ServiceException):
-    """
-    插件生命周期锁在操作期间丢失。
-    """
+    """插件生命周期锁在操作期间丢失。"""
 
     def __str__(self) -> str:
         """
         返回可读错误消息。
 
-        :return: 错误消息
+        Returns:
+            str: 错误消息
         """
         return self.message or ''
 
 
 class PluginLifecycleLock(Protocol):
-    """
-    插件生命周期操作锁接口。
-    """
+    """插件生命周期操作锁接口。"""
 
-    def lock(self, plugin_id: str, operation: str) -> AsyncIterator[PluginLifecycleLockResult]:
+    def lock(
+        self,
+        plugin_id: str,
+        operation: str,
+    ) -> AsyncIterator[PluginLifecycleLockResult]:
         """
         获取插件生命周期操作锁。
 
-        :param plugin_id: 插件ID
-        :param operation: 操作类型
-        :return: 锁获取结果上下文
+        Args:
+            plugin_id (str): 插件ID
+            operation (str): 操作类型
+
+        Returns:
+            AsyncIterator[PluginLifecycleLockResult]: 锁获取结果上下文
         """
 
 
 class NoopPluginLifecycleLock:
-    """
-    空插件生命周期锁，用于测试和离线运行时。
-    """
+    """空插件生命周期锁，用于测试和离线运行时。"""
 
     @asynccontextmanager
-    async def lock(self, plugin_id: str, operation: str) -> AsyncIterator[PluginLifecycleLockResult]:
+    async def lock(
+        self,
+        plugin_id: str,
+        operation: str,
+    ) -> AsyncIterator[PluginLifecycleLockResult]:
         """
         返回已获取锁结果。
 
-        :param plugin_id: 插件ID
-        :param operation: 操作类型
-        :return: 锁获取结果上下文
+        Args:
+            plugin_id (str): 插件ID
+            operation (str): 操作类型
+
+        Returns:
+            AsyncIterator[PluginLifecycleLockResult]: 锁获取结果上下文
         """
         yield PluginLifecycleLockResult(acquired=True)
 
@@ -95,19 +122,32 @@ class RedisPluginLifecycleLock:
         """
         初始化 Redis 插件生命周期锁。
 
-        :param expire_seconds: 锁自动过期时间
-        :return: None
+        Args:
+            expire_seconds (int | None): 锁自动过期时间
+
+        Returns:
+            None: None
         """
         self.expire_seconds = expire_seconds or LockConstant.PLUGIN_LIFECYCLE_LOCK_EXPIRE_SECONDS
 
     @asynccontextmanager
-    async def lock(self, plugin_id: str, operation: str) -> AsyncIterator[PluginLifecycleLockResult]:
+    async def lock(
+        self,
+        plugin_id: str,
+        operation: str,
+    ) -> AsyncIterator[PluginLifecycleLockResult]:
         """
         获取插件生命周期操作锁。
 
-        :param plugin_id: 插件ID
-        :param operation: 操作类型
-        :return: 锁获取结果上下文
+        Args:
+            plugin_id (str): 插件ID
+            operation (str): 操作类型
+
+        Returns:
+            AsyncIterator[PluginLifecycleLockResult]: 锁获取结果上下文
+
+        Raises:
+            renewal_error: 未满足当前函数显式校验的约束时抛出。
         """
         redis: aioredis.Redis | None = None
         lock_key = self._build_lock_key()
@@ -165,11 +205,14 @@ class RedisPluginLifecycleLock:
         """
         启动生命周期锁续期任务。
 
-        :param redis: Redis 连接对象
-        :param lock_key: 锁 key
-        :param lock_value: 锁值
-        :param owner_task: 持锁执行生命周期操作的任务
-        :return: 续期任务
+        Args:
+            redis (aioredis.Redis): Redis 连接对象
+            lock_key (str): 锁 key
+            lock_value (str): 锁值
+            owner_task (asyncio.Task | None): 持锁执行生命周期操作的任务
+
+        Returns:
+            asyncio.Task: 续期任务
         """
         return asyncio.create_task(self._renew_lock_loop(redis, lock_key, lock_value, owner_task))
 
@@ -183,11 +226,17 @@ class RedisPluginLifecycleLock:
         """
         周期性续期生命周期锁。
 
-        :param redis: Redis 连接对象
-        :param lock_key: 锁 key
-        :param lock_value: 锁值
-        :param owner_task: 持锁执行生命周期操作的任务
-        :return: None
+        Args:
+            redis (aioredis.Redis): Redis 连接对象
+            lock_key (str): 锁 key
+            lock_value (str): 锁值
+            owner_task (asyncio.Task | None): 持锁执行生命周期操作的任务
+
+        Returns:
+            None: None
+
+        Raises:
+            PluginLifecycleLockLost: 未满足当前函数显式校验的约束时抛出。
         """
         interval_seconds = self._renew_interval_seconds()
         while True:
@@ -212,8 +261,11 @@ class RedisPluginLifecycleLock:
         """
         获取续期任务失败原因。
 
-        :param renewal_task: 续期任务
-        :return: 续期失败异常
+        Args:
+            renewal_task (asyncio.Task | None): 续期任务
+
+        Returns:
+            PluginLifecycleLockLost | None: 续期失败异常
         """
         if renewal_task is None or not renewal_task.done() or renewal_task.cancelled():
             return None
@@ -227,8 +279,11 @@ class RedisPluginLifecycleLock:
         """
         停止锁续期任务并返回续期失败原因。
 
-        :param renewal_task: 续期任务
-        :return: 续期失败异常
+        Args:
+            renewal_task (asyncio.Task): 续期任务
+
+        Returns:
+            PluginLifecycleLockLost | None: 续期失败异常
         """
         if not renewal_task.done():
             renewal_task.cancel()
@@ -244,7 +299,8 @@ class RedisPluginLifecycleLock:
         """
         计算锁续期间隔。
 
-        :return: 续期间隔秒数
+        Returns:
+            int: 续期间隔秒数
         """
         return max(1, self.expire_seconds // 3)
 
@@ -257,6 +313,7 @@ class RedisPluginLifecycleLock:
         操作在共享资源（菜单表、配置表、sys_job 表、插件状态）上产生竞态。如未来需要
         允许无依赖插件并行操作，可将 plugin_id 纳入 lock_key 并配合共享资源的细粒度锁。
 
-        :return: 锁 key
+        Returns:
+            str: 锁 key
         """
         return f'{LockConstant.PLUGIN_LIFECYCLE_LOCK_PREFIX}:global'

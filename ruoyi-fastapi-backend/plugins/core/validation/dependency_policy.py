@@ -1,4 +1,56 @@
-import base64
+"""
+插件模块：dependency policy。
+
+公开接口（按定义顺序）:
+    DependencyInstallPolicyConfig: 插件依赖安装策略配置。
+        from_environment: 从环境变量和 CLI 覆盖参数构建策略配置。
+        from_cli_environment: 为 CLI 依赖安装入口构建策略配置。
+        resolved_require_lockfile: 判断当前策略是否要求锁文件。
+        resolved_require_allowlist: 判断当前策略是否要求允许列表。
+    DependencyInstallPolicyItemDecision: 单条依赖安装计划的策略判定。
+        to_payload: 转换为响应 payload。
+    DependencyInstallPolicyDecision: 依赖安装策略判定结果。
+        to_payload: 转换为响应 payload。
+    DependencyLockEntry: 锁文件中的单条依赖。
+    DependencyLockfile: 插件依赖锁文件。
+        load: 加载锁文件。
+        get_entry: 获取安装计划项对应的锁定依赖。
+    DependencyVersionBound: 依赖版本范围边界。
+    DependencyVersionRange: 可保守比较的依赖版本范围。
+    DependencyAllowlist: 插件依赖允许列表。
+        load: 加载允许列表。
+        is_allowed: 判断依赖是否命中允许列表。
+    DependencyArtifactStore: 离线依赖制品仓库。
+        find_artifact: 查找锁定依赖对应的离线制品。
+        verify_artifact: 校验离线制品内容完整性。
+    DependencyInstallPolicyEvaluator: 插件依赖安装策略判定器。
+        evaluate: 判定依赖安装计划是否允许真实执行。
+    normalize_dependency_name: 归一化依赖名称。
+    extract_dependency_constraints: 从依赖声明中提取版本约束列表。
+    extract_dependency_required_version: 提取依赖声明中的原始版本约束文本。
+    parse_dependency_requirement_range: 解析依赖声明中的版本范围。
+    parse_version_range: 解析允许列表版本范围。
+    parse_constraints_as_range: 将约束列表解析为单一连续范围。
+    select_tighter_lower_bound: 选择更严格的下界。
+    select_tighter_upper_bound: 选择更严格的上界。
+    version_range_contains: 判断允许范围是否完整包含请求范围。
+    version_range_contains_version: 判断版本是否落入范围。
+    lower_bound_contains: 判断请求下界是否被允许下界覆盖。
+    upper_bound_contains: 判断请求上界是否被允许上界覆盖。
+    compare_dependency_versions: 比较依赖版本。
+    version_satisfies_range: 判断版本是否满足逗号分隔的版本范围。
+    normalize_sri_digest: 归一化 SRI base64 摘要。
+    append_unique: 追加唯一字符串。
+    list_unique: 保持顺序去重。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import base64  # noqa: I001
 import hashlib
 import os
 import re
@@ -19,6 +71,7 @@ from plugins.core.validation.dependencies import (
 from plugins.core.validation.python_requirements import PythonRequirementParser
 from plugins.core.validation.versioning import PluginVersionComparator, PluginVersionConstraintMatcher
 
+
 DependencyInstallPolicyMode = Literal['disabled', 'plan_only', 'explicit', 'locked', 'offline']
 
 PYTHON_PACKAGE_SEPARATOR_PATTERN = re.compile(r'[-_.]+')
@@ -29,9 +82,7 @@ SUPPORTED_NPM_INTEGRITY_ALGORITHMS = {'sha256', 'sha384', 'sha512'}
 
 @dataclass(frozen=True)
 class DependencyInstallPolicyConfig:
-    """
-    插件依赖安装策略配置。
-    """
+    """插件依赖安装策略配置。"""
 
     mode: DependencyInstallPolicyMode | None = None
     env: str = 'dev'
@@ -52,7 +103,8 @@ class DependencyInstallPolicyConfig:
         """
         归一化路径和默认模式。
 
-        :return: None
+        Returns:
+            None: None
         """
         object.__setattr__(self, 'env', (self.env or 'dev').strip() or 'dev')
         object.__setattr__(self, 'mode', self.mode or self._default_mode(self.env))
@@ -82,15 +134,18 @@ class DependencyInstallPolicyConfig:
         """
         从环境变量和 CLI 覆盖参数构建策略配置。
 
-        :param env: 当前运行环境
-        :param mode: 策略模式覆盖
-        :param allow_prod: 是否允许生产环境危险安装
-        :param allow_unlisted: 是否允许 dev 环境未命中 allowlist 的依赖仅告警
-        :param lockfile_path: 锁文件路径
-        :param allowlist_path: 依赖允许列表路径
-        :param offline_dir: 离线制品目录
-        :param require_lockfile: 是否要求锁文件
-        :return: 策略配置
+        Args:
+            env (str | None): 当前运行环境
+            mode (DependencyInstallPolicyMode | None): 策略模式覆盖
+            allow_prod (bool): 是否允许生产环境危险安装
+            allow_unlisted (bool): 是否允许 dev 环境未命中 allowlist 的依赖仅告警
+            lockfile_path (Path | str | None): 锁文件路径
+            allowlist_path (Path | str | None): 依赖允许列表路径
+            offline_dir (Path | str | None): 离线制品目录
+            require_lockfile (bool | None): 是否要求锁文件
+
+        Returns:
+            DependencyInstallPolicyConfig: 策略配置
         """
         settings = cls._load_environment_settings()
         resolved_env = env or os.getenv('APP_ENV', 'dev')
@@ -168,15 +223,18 @@ class DependencyInstallPolicyConfig:
         不继承全局环境中的 plan_only、生产安装开关和确认开关。允许列表、
         锁文件、离线制品、registry 和超时等供应链配置仍从环境读取。
 
-        :param env: 当前命令运行环境
-        :param mode: CLI 显式策略模式，默认使用 explicit
-        :param allow_prod: 是否显式允许生产环境安装
-        :param allow_unlisted: 是否允许未命中 allowlist 的依赖仅告警
-        :param lockfile_path: 锁文件路径
-        :param allowlist_path: 依赖允许列表路径
-        :param offline_dir: 离线制品目录
-        :param require_lockfile: 是否要求锁文件
-        :return: CLI 依赖安装策略配置
+        Args:
+            env (str): 当前命令运行环境
+            mode (DependencyInstallPolicyMode | None): CLI 显式策略模式，默认使用 explicit
+            allow_prod (bool): 是否显式允许生产环境安装
+            allow_unlisted (bool): 是否允许未命中 allowlist 的依赖仅告警
+            lockfile_path (Path | str | None): 锁文件路径
+            allowlist_path (Path | str | None): 依赖允许列表路径
+            offline_dir (Path | str | None): 离线制品目录
+            require_lockfile (bool | None): 是否要求锁文件
+
+        Returns:
+            DependencyInstallPolicyConfig: CLI 依赖安装策略配置
         """
         config = cls.from_environment(
             env=env,
@@ -200,8 +258,11 @@ class DependencyInstallPolicyConfig:
         """
         获取环境默认策略模式。
 
-        :param env: 当前运行环境
-        :return: 默认策略模式
+        Args:
+            env (str): 当前运行环境
+
+        Returns:
+            DependencyInstallPolicyMode: 默认策略模式
         """
         env_mode_map: dict[str, DependencyInstallPolicyMode] = {
             'dev': 'explicit',
@@ -216,7 +277,11 @@ class DependencyInstallPolicyConfig:
         """
         延迟加载统一配置入口中的插件依赖策略配置。
 
-        :return: 插件依赖策略配置对象，缺失时返回 None
+        Returns:
+            Any | None: 插件依赖策略配置对象，缺失时返回 None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         try:
             from config.env import get_config  # noqa: PLC0415
@@ -231,15 +296,23 @@ class DependencyInstallPolicyConfig:
             raise ValueError(f'非法插件依赖策略布尔配置：{exc}') from exc
 
     @staticmethod
-    def _read_value(settings: Any | None, attr: str, env_name: str, default: Any = None) -> Any:
+    def _read_value(
+        settings: Any | None,
+        attr: str,
+        env_name: str,
+        default: Any = None,
+    ) -> Any:
         """
         从统一配置入口读取配置值，缺失时回退到环境变量。
 
-        :param settings: 统一配置对象
-        :param attr: 配置对象属性名
-        :param env_name: 环境变量名称
-        :param default: 默认值
-        :return: 配置值
+        Args:
+            settings (Any | None): 统一配置对象
+            attr (str): 配置对象属性名
+            env_name (str): 环境变量名称
+            default (Any): 默认值
+
+        Returns:
+            Any: 配置值
         """
         if settings is not None and hasattr(settings, attr):
             value = getattr(settings, attr)
@@ -248,13 +321,21 @@ class DependencyInstallPolicyConfig:
         return os.getenv(env_name, default)
 
     @classmethod
-    def _read_policy_mode(cls, env: str, *, settings: Any | None = None) -> DependencyInstallPolicyMode:
+    def _read_policy_mode(
+        cls,
+        env: str,
+        *,
+        settings: Any | None = None,
+    ) -> DependencyInstallPolicyMode:
         """
         读取策略模式环境变量。
 
-        :param env: 当前运行环境
-        :param settings: 统一配置对象
-        :return: 策略模式
+        Args:
+            env (str): 当前运行环境
+            settings (Any | None): 统一配置对象
+
+        Returns:
+            DependencyInstallPolicyMode: 策略模式
         """
         value = str(
             cls._read_value(settings, 'plugin_dependency_policy_mode', 'PLUGIN_DEPENDENCY_POLICY_MODE', '')
@@ -277,9 +358,15 @@ class DependencyInstallPolicyConfig:
         """
         归一化策略模式。
 
-        :param value: 原始模式
-        :param default: 默认模式
-        :return: 策略模式
+        Args:
+            value (str): 原始模式
+            default (DependencyInstallPolicyMode): 默认模式
+
+        Returns:
+            DependencyInstallPolicyMode: 策略模式
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         normalized_value = value.strip()
         if normalized_value in {'disabled', 'plan_only', 'explicit', 'locked', 'offline'}:
@@ -293,9 +380,15 @@ class DependencyInstallPolicyConfig:
         """
         解析布尔配置，拒绝未知字符串。
 
-        :param value: 原始配置值
-        :param name: 配置名称
-        :return: 布尔值
+        Args:
+            value (object): 原始配置值
+            name (str): 配置名称
+
+        Returns:
+            bool: 布尔值
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         if isinstance(value, bool):
             return value
@@ -307,15 +400,25 @@ class DependencyInstallPolicyConfig:
         raise ValueError(f'非法插件依赖策略布尔配置：{name}={value}')
 
     @classmethod
-    def _read_bool(cls, name: str, *, default: bool, attr: str, settings: Any | None = None) -> bool:
+    def _read_bool(
+        cls,
+        name: str,
+        *,
+        default: bool,
+        attr: str,
+        settings: Any | None = None,
+    ) -> bool:
         """
         读取布尔环境变量。
 
-        :param name: 环境变量名称
-        :param attr: 配置对象属性名
-        :param settings: 统一配置对象
-        :param default: 默认值
-        :return: 布尔值
+        Args:
+            name (str): 环境变量名称
+            attr (str): 配置对象属性名
+            settings (Any | None): 统一配置对象
+            default (bool): 默认值
+
+        Returns:
+            bool: 布尔值
         """
         value = cls._read_value(settings, attr, name)
         if value is None or value == '':
@@ -323,14 +426,23 @@ class DependencyInstallPolicyConfig:
         return cls._parse_bool(value, name=name)
 
     @classmethod
-    def _read_optional_bool(cls, name: str, *, attr: str, settings: Any | None = None) -> bool | None:
+    def _read_optional_bool(
+        cls,
+        name: str,
+        *,
+        attr: str,
+        settings: Any | None = None,
+    ) -> bool | None:
         """
         读取可空布尔环境变量。
 
-        :param name: 环境变量名称
-        :param attr: 配置对象属性名
-        :param settings: 统一配置对象
-        :return: 布尔值或 None
+        Args:
+            name (str): 环境变量名称
+            attr (str): 配置对象属性名
+            settings (Any | None): 统一配置对象
+
+        Returns:
+            bool | None: 布尔值或 None
         """
         value = cls._read_value(settings, attr, name)
         if value is None or value == '':
@@ -338,15 +450,25 @@ class DependencyInstallPolicyConfig:
         return cls._parse_bool(value, name=name)
 
     @classmethod
-    def _read_int(cls, name: str, *, attr: str, settings: Any | None, default: int) -> int:
+    def _read_int(
+        cls,
+        name: str,
+        *,
+        attr: str,
+        settings: Any | None,
+        default: int,
+    ) -> int:
         """
         读取整数配置。
 
-        :param name: 环境变量名称
-        :param attr: 配置对象属性名
-        :param settings: 统一配置对象
-        :param default: 默认值
-        :return: 整数值
+        Args:
+            name (str): 环境变量名称
+            attr (str): 配置对象属性名
+            settings (Any | None): 统一配置对象
+            default (int): 默认值
+
+        Returns:
+            int: 整数值
         """
         value = cls._read_value(settings, attr, name, default)
         if value is None or value == '':
@@ -358,7 +480,8 @@ class DependencyInstallPolicyConfig:
         """
         判断当前策略是否要求锁文件。
 
-        :return: 是否要求锁文件
+        Returns:
+            bool: 是否要求锁文件
         """
         if self.require_lockfile is not None:
             return self.require_lockfile
@@ -369,7 +492,8 @@ class DependencyInstallPolicyConfig:
         """
         判断当前策略是否要求允许列表。
 
-        :return: 是否要求允许列表
+        Returns:
+            bool: 是否要求允许列表
         """
         if self.require_allowlist is not None:
             return self.require_allowlist
@@ -378,9 +502,7 @@ class DependencyInstallPolicyConfig:
 
 @dataclass(frozen=True)
 class DependencyInstallPolicyItemDecision:
-    """
-    单条依赖安装计划的策略判定。
-    """
+    """单条依赖安装计划的策略判定。"""
 
     kind: DependencyKind
     name: str
@@ -397,7 +519,8 @@ class DependencyInstallPolicyItemDecision:
         """
         转换为响应 payload。
 
-        :return: 策略判定 payload
+        Returns:
+            dict[str, object]: 策略判定 payload
         """
         payload: dict[str, object] = {
             'kind': self.kind,
@@ -419,9 +542,7 @@ class DependencyInstallPolicyItemDecision:
 
 @dataclass(frozen=True)
 class DependencyInstallPolicyDecision:
-    """
-    依赖安装策略判定结果。
-    """
+    """依赖安装策略判定结果。"""
 
     allowed: bool
     mode: DependencyInstallPolicyMode
@@ -435,7 +556,8 @@ class DependencyInstallPolicyDecision:
         """
         转换为响应 payload。
 
-        :return: 策略判定 payload
+        Returns:
+            dict[str, object]: 策略判定 payload
         """
         return {
             'allowed': self.allowed,
@@ -449,9 +571,7 @@ class DependencyInstallPolicyDecision:
 
 @dataclass(frozen=True)
 class DependencyLockEntry:
-    """
-    锁文件中的单条依赖。
-    """
+    """锁文件中的单条依赖。"""
 
     kind: DependencyKind
     name: str
@@ -463,9 +583,7 @@ class DependencyLockEntry:
 
 @dataclass(frozen=True)
 class DependencyLockfile:
-    """
-    插件依赖锁文件。
-    """
+    """插件依赖锁文件。"""
 
     path: Path
     entries: dict[tuple[DependencyKind, str], DependencyLockEntry]
@@ -475,8 +593,11 @@ class DependencyLockfile:
         """
         加载锁文件。
 
-        :param path: 锁文件路径
-        :return: 锁文件对象，缺失时返回 None
+        Args:
+            path (Path | str | None): 锁文件路径
+
+        Returns:
+            DependencyLockfile | None: 锁文件对象，缺失时返回 None
         """
         if path is None:
             return None
@@ -508,17 +629,18 @@ class DependencyLockfile:
         """
         获取安装计划项对应的锁定依赖。
 
-        :param item: 安装计划项
-        :return: 锁文件项
+        Args:
+            item (DependencyInstallPlanItem): 安装计划项
+
+        Returns:
+            DependencyLockEntry | None: 锁文件项
         """
         return self.entries.get((item.kind, normalize_dependency_name(item.kind, item.name)))
 
 
 @dataclass(frozen=True)
 class DependencyVersionBound:
-    """
-    依赖版本范围边界。
-    """
+    """依赖版本范围边界。"""
 
     version: str
     inclusive: bool
@@ -526,9 +648,7 @@ class DependencyVersionBound:
 
 @dataclass(frozen=True)
 class DependencyVersionRange:
-    """
-    可保守比较的依赖版本范围。
-    """
+    """可保守比较的依赖版本范围。"""
 
     lower: DependencyVersionBound | None = None
     upper: DependencyVersionBound | None = None
@@ -537,9 +657,7 @@ class DependencyVersionRange:
 
 @dataclass(frozen=True)
 class DependencyAllowlist:
-    """
-    插件依赖允许列表。
-    """
+    """插件依赖允许列表。"""
 
     entries: dict[DependencyKind, dict[str, dict[str, Any]]]
 
@@ -548,8 +666,11 @@ class DependencyAllowlist:
         """
         加载允许列表。
 
-        :param path: 允许列表路径
-        :return: 允许列表
+        Args:
+            path (Path | str | None): 允许列表路径
+
+        Returns:
+            DependencyAllowlist: 允许列表
         """
         if path is None or not Path(path).is_file():
             return cls(entries={'python': {}, 'npm': {}, 'npmDev': {}})
@@ -569,8 +690,11 @@ class DependencyAllowlist:
         """
         判断依赖是否命中允许列表。
 
-        :param item: 安装计划项
-        :return: 是否允许
+        Args:
+            item (DependencyInstallPlanItem): 安装计划项
+
+        Returns:
+            bool: 是否允许
         """
         entry = self.entries.get(item.kind, {}).get(normalize_dependency_name(item.kind, item.name))
         if entry is None:
@@ -601,16 +725,17 @@ class DependencyAllowlist:
 
 
 class DependencyArtifactStore:
-    """
-    离线依赖制品仓库。
-    """
+    """离线依赖制品仓库。"""
 
     def __init__(self, offline_dir: Path | str | None) -> None:
         """
         初始化离线制品仓库。
 
-        :param offline_dir: 离线制品根目录
-        :return: None
+        Args:
+            offline_dir (Path | str | None): 离线制品根目录
+
+        Returns:
+            None: None
         """
         self.offline_dir = Path(offline_dir) if offline_dir is not None else None
 
@@ -618,8 +743,11 @@ class DependencyArtifactStore:
         """
         查找锁定依赖对应的离线制品。
 
-        :param entry: 锁文件项
-        :return: 制品路径
+        Args:
+            entry (DependencyLockEntry): 锁文件项
+
+        Returns:
+            Path | None: 制品路径
         """
         if self.offline_dir is None or not entry.resolved_version:
             return None
@@ -627,13 +755,20 @@ class DependencyArtifactStore:
             return self._find_python_artifact(entry)
         return self._find_npm_artifact(entry)
 
-    def verify_artifact(self, entry: DependencyLockEntry, artifact_path: Path) -> str | None:
+    def verify_artifact(
+        self,
+        entry: DependencyLockEntry,
+        artifact_path: Path,
+    ) -> str | None:
         """
         校验离线制品内容完整性。
 
-        :param entry: 锁文件项
-        :param artifact_path: 制品路径
-        :return: 不匹配原因，匹配时返回 None
+        Args:
+            entry (DependencyLockEntry): 锁文件项
+            artifact_path (Path): 制品路径
+
+        Returns:
+            str | None: 不匹配原因，匹配时返回 None
         """
         if entry.kind == 'python':
             return self._verify_python_artifact(entry, artifact_path)
@@ -643,8 +778,11 @@ class DependencyArtifactStore:
         """
         查找 Python 离线制品。
 
-        :param entry: 锁文件项
-        :return: 制品路径
+        Args:
+            entry (DependencyLockEntry): 锁文件项
+
+        Returns:
+            Path | None: 制品路径
         """
         artifact_dir = self.offline_dir / 'python' if self.offline_dir else None
         if artifact_dir is None or not artifact_dir.is_dir() or not entry.resolved_version:
@@ -663,8 +801,11 @@ class DependencyArtifactStore:
         """
         查找 npm 离线制品。
 
-        :param entry: 锁文件项
-        :return: 制品路径
+        Args:
+            entry (DependencyLockEntry): 锁文件项
+
+        Returns:
+            Path | None: 制品路径
         """
         artifact_dir = self.offline_dir / 'npm' if self.offline_dir else None
         if artifact_dir is None or not artifact_dir.is_dir() or not entry.resolved_version:
@@ -678,9 +819,12 @@ class DependencyArtifactStore:
         """
         校验 Python 离线制品 sha256。
 
-        :param entry: 锁文件项
-        :param artifact_path: 制品路径
-        :return: 不匹配原因，匹配时返回 None
+        Args:
+            entry (DependencyLockEntry): 锁文件项
+            artifact_path (Path): 制品路径
+
+        Returns:
+            str | None: 不匹配原因，匹配时返回 None
         """
         expected_hashes = [
             hash_value.split(':', maxsplit=1)[1].strip().lower()
@@ -699,9 +843,12 @@ class DependencyArtifactStore:
         """
         校验 npm 离线制品 integrity。
 
-        :param entry: 锁文件项
-        :param artifact_path: 制品路径
-        :return: 不匹配原因，匹配时返回 None
+        Args:
+            entry (DependencyLockEntry): 锁文件项
+            artifact_path (Path): 制品路径
+
+        Returns:
+            str | None: 不匹配原因，匹配时返回 None
         """
         if not entry.integrity:
             return f'锁文件缺少可校验 npm integrity：{entry.kind} {entry.name}'
@@ -724,28 +871,35 @@ class DependencyArtifactStore:
 
 
 class DependencyInstallPolicyEvaluator:
-    """
-    插件依赖安装策略判定器。
-    """
+    """插件依赖安装策略判定器。"""
 
     def __init__(self, config: DependencyInstallPolicyConfig | None = None) -> None:
         """
         初始化策略判定器。
 
-        :param config: 策略配置
-        :return: None
+        Args:
+            config (DependencyInstallPolicyConfig | None): 策略配置
+
+        Returns:
+            None: None
         """
         self.config = config or DependencyInstallPolicyConfig.from_environment()
 
     def evaluate(
-        self, install_plan: DependencyInstallPlan, *, confirmed: bool = False
+        self,
+        install_plan: DependencyInstallPlan,
+        *,
+        confirmed: bool = False,
     ) -> DependencyInstallPolicyDecision:
         """
         判定依赖安装计划是否允许真实执行。
 
-        :param install_plan: 依赖安装计划
-        :param confirmed: 是否已显式确认
-        :return: 策略判定结果
+        Args:
+            install_plan (DependencyInstallPlan): 依赖安装计划
+            confirmed (bool): 是否已显式确认
+
+        Returns:
+            DependencyInstallPolicyDecision: 策略判定结果
         """
         if not install_plan.has_actions:
             return DependencyInstallPolicyDecision(
@@ -805,8 +959,11 @@ class DependencyInstallPolicyEvaluator:
         """
         构建全局阻断原因和前置要求。
 
-        :param confirmed: 是否已显式确认
-        :return: 阻断原因和前置要求
+        Args:
+            confirmed (bool): 是否已显式确认
+
+        Returns:
+            tuple[list[str], list[str]]: 阻断原因和前置要求
         """
         reasons: list[str] = []
         requirements: list[str] = []
@@ -835,12 +992,15 @@ class DependencyInstallPolicyEvaluator:
         """
         判定单条安装计划并生成可能改写后的计划项。
 
-        :param item: 安装计划项
-        :param allowlist: 允许列表
-        :param lockfile: 锁文件
-        :param artifact_store: 离线制品仓库
-        :param global_blocked: 是否存在全局阻断
-        :return: 单项判定和安装计划项
+        Args:
+            item (DependencyInstallPlanItem): 安装计划项
+            allowlist (DependencyAllowlist): 允许列表
+            lockfile (DependencyLockfile | None): 锁文件
+            artifact_store (DependencyArtifactStore): 离线制品仓库
+            global_blocked (bool): 是否存在全局阻断
+
+        Returns:
+            tuple[DependencyInstallPolicyItemDecision, DependencyInstallPlanItem]: 单项判定和安装计划项
         """
         reasons: list[str] = []
         warnings: list[str] = []
@@ -900,11 +1060,14 @@ class DependencyInstallPolicyEvaluator:
         """
         评估允许列表。
 
-        :param item: 安装计划项
-        :param allowlist: 允许列表
-        :param reasons: 阻断原因
-        :param warnings: 告警列表
-        :return: None
+        Args:
+            item (DependencyInstallPlanItem): 安装计划项
+            allowlist (DependencyAllowlist): 允许列表
+            reasons (list[str]): 阻断原因
+            warnings (list[str]): 告警列表
+
+        Returns:
+            None: None
         """
         if allowlist.is_allowed(item):
             return
@@ -924,10 +1087,13 @@ class DependencyInstallPolicyEvaluator:
         """
         评估锁文件。
 
-        :param item: 安装计划项
-        :param lockfile: 锁文件
-        :param reasons: 阻断原因
-        :return: 锁文件项
+        Args:
+            item (DependencyInstallPlanItem): 安装计划项
+            lockfile (DependencyLockfile | None): 锁文件
+            reasons (list[str]): 阻断原因
+
+        Returns:
+            DependencyLockEntry | None: 锁文件项
         """
         if not self.config.resolved_require_lockfile:
             return None
@@ -960,9 +1126,12 @@ class DependencyInstallPolicyEvaluator:
         """
         判断锁文件 resolvedVersion 是否满足插件依赖声明。
 
-        :param item: 安装计划项
-        :param lock_entry: 锁文件项
-        :return: 是否满足
+        Args:
+            item (DependencyInstallPlanItem): 安装计划项
+            lock_entry (DependencyLockEntry): 锁文件项
+
+        Returns:
+            bool: 是否满足
         """
         if not lock_entry.resolved_version:
             return False
@@ -985,9 +1154,12 @@ class DependencyInstallPolicyEvaluator:
         """
         构建锁文件额外安装项阻断原因。
 
-        :param lockfile: 锁文件
-        :param install_plan: 安装计划
-        :return: 阻断原因
+        Args:
+            lockfile (DependencyLockfile | None): 锁文件
+            install_plan (DependencyInstallPlan): 安装计划
+
+        Returns:
+            list[str]: 阻断原因
         """
         if lockfile is None:
             return []
@@ -1010,9 +1182,12 @@ class DependencyInstallPolicyEvaluator:
         """
         构建锁定版本安装计划项。
 
-        :param item: 原始安装计划项
-        :param lock_entry: 锁文件项
-        :return: 改写后的安装计划项
+        Args:
+            item (DependencyInstallPlanItem): 原始安装计划项
+            lock_entry (DependencyLockEntry): 锁文件项
+
+        Returns:
+            DependencyInstallPlanItem: 改写后的安装计划项
         """
         if item.kind == 'python':
             command = [item.command[0], '-m', 'pip', 'install']
@@ -1038,10 +1213,13 @@ class DependencyInstallPolicyEvaluator:
         """
         构建离线安装计划项。
 
-        :param item: 原始安装计划项
-        :param lock_entry: 锁文件项
-        :param artifact_path: 本地制品路径
-        :return: 改写后的安装计划项
+        Args:
+            item (DependencyInstallPlanItem): 原始安装计划项
+            lock_entry (DependencyLockEntry): 锁文件项
+            artifact_path (Path): 本地制品路径
+
+        Returns:
+            DependencyInstallPlanItem: 改写后的安装计划项
         """
         if item.kind == 'python':
             command = [
@@ -1067,9 +1245,12 @@ def normalize_dependency_name(kind: DependencyKind, name: str) -> str:
     """
     归一化依赖名称。
 
-    :param kind: 依赖类型
-    :param name: 依赖名称
-    :return: 归一化名称
+    Args:
+        kind (DependencyKind): 依赖类型
+        name (str): 依赖名称
+
+    Returns:
+        str: 归一化名称
     """
     normalized_name = name.strip()
     if kind == 'python':
@@ -1081,8 +1262,11 @@ def extract_dependency_constraints(requirement: str) -> list[str]:
     """
     从依赖声明中提取版本约束列表。
 
-    :param requirement: 依赖声明或版本范围
-    :return: 版本约束列表
+    Args:
+        requirement (str): 依赖声明或版本范围
+
+    Returns:
+        list[str]: 版本约束列表
     """
     normalized_requirement = requirement.strip()
     if not normalized_requirement:
@@ -1096,8 +1280,11 @@ def extract_dependency_required_version(requirement: str) -> str | None:
     """
     提取依赖声明中的原始版本约束文本。
 
-    :param requirement: 依赖声明
-    :return: 原始版本约束文本
+    Args:
+        requirement (str): 依赖声明
+
+    Returns:
+        str | None: 原始版本约束文本
     """
     constraints = extract_dependency_constraints(requirement)
     return ','.join(constraints) if constraints else None
@@ -1107,8 +1294,11 @@ def parse_dependency_requirement_range(requirement: str) -> DependencyVersionRan
     """
     解析依赖声明中的版本范围。
 
-    :param requirement: 依赖声明
-    :return: 可比较的版本范围
+    Args:
+        requirement (str): 依赖声明
+
+    Returns:
+        DependencyVersionRange | None: 可比较的版本范围
     """
     constraints = extract_dependency_constraints(requirement)
     return parse_constraints_as_range(constraints)
@@ -1118,8 +1308,11 @@ def parse_version_range(version_range: str) -> DependencyVersionRange | None:
     """
     解析允许列表版本范围。
 
-    :param version_range: 版本范围
-    :return: 可比较的版本范围
+    Args:
+        version_range (str): 版本范围
+
+    Returns:
+        DependencyVersionRange | None: 可比较的版本范围
     """
     return parse_constraints_as_range(extract_dependency_constraints(version_range))
 
@@ -1128,8 +1321,11 @@ def parse_constraints_as_range(constraints: list[str]) -> DependencyVersionRange
     """
     将约束列表解析为单一连续范围。
 
-    :param constraints: 版本约束列表
-    :return: 可比较的版本范围
+    Args:
+        constraints (list[str]): 版本约束列表
+
+    Returns:
+        DependencyVersionRange | None: 可比较的版本范围
     """
     if not constraints:
         return None
@@ -1176,9 +1372,12 @@ def select_tighter_lower_bound(
     """
     选择更严格的下界。
 
-    :param current: 当前下界
-    :param candidate: 候选下界
-    :return: 更严格下界
+    Args:
+        current (DependencyVersionBound | None): 当前下界
+        candidate (DependencyVersionBound): 候选下界
+
+    Returns:
+        DependencyVersionBound | None: 更严格下界
     """
     if current is None:
         return candidate
@@ -1199,9 +1398,12 @@ def select_tighter_upper_bound(
     """
     选择更严格的上界。
 
-    :param current: 当前上界
-    :param candidate: 候选上界
-    :return: 更严格上界
+    Args:
+        current (DependencyVersionBound | None): 当前上界
+        candidate (DependencyVersionBound): 候选上界
+
+    Returns:
+        DependencyVersionBound | None: 更严格上界
     """
     if current is None:
         return candidate
@@ -1219,9 +1421,12 @@ def version_range_contains(allowed_range: DependencyVersionRange, requested_rang
     """
     判断允许范围是否完整包含请求范围。
 
-    :param allowed_range: 允许列表范围
-    :param requested_range: 依赖声明范围
-    :return: 是否包含
+    Args:
+        allowed_range (DependencyVersionRange): 允许列表范围
+        requested_range (DependencyVersionRange): 依赖声明范围
+
+    Returns:
+        bool: 是否包含
     """
     if requested_range.exact:
         return version_range_contains_version(allowed_range, requested_range.exact)
@@ -1237,9 +1442,12 @@ def version_range_contains_version(version_range: DependencyVersionRange, versio
     """
     判断版本是否落入范围。
 
-    :param version_range: 版本范围
-    :param version: 版本
-    :return: 是否落入范围
+    Args:
+        version_range (DependencyVersionRange): 版本范围
+        version (str): 版本
+
+    Returns:
+        bool: 是否落入范围
     """
     if version_range.exact:
         return PluginVersionComparator.equals(version, version_range.exact)
@@ -1265,9 +1473,12 @@ def lower_bound_contains(
     """
     判断请求下界是否被允许下界覆盖。
 
-    :param allowed_lower: 允许范围下界
-    :param requested_lower: 请求范围下界
-    :return: 是否覆盖
+    Args:
+        allowed_lower (DependencyVersionBound | None): 允许范围下界
+        requested_lower (DependencyVersionBound | None): 请求范围下界
+
+    Returns:
+        bool: 是否覆盖
     """
     if allowed_lower is None:
         return True
@@ -1290,9 +1501,12 @@ def upper_bound_contains(
     """
     判断请求上界是否被允许上界覆盖。
 
-    :param allowed_upper: 允许范围上界
-    :param requested_upper: 请求范围上界
-    :return: 是否覆盖
+    Args:
+        allowed_upper (DependencyVersionBound | None): 允许范围上界
+        requested_upper (DependencyVersionBound | None): 请求范围上界
+
+    Returns:
+        bool: 是否覆盖
     """
     if allowed_upper is None:
         return True
@@ -1312,9 +1526,12 @@ def compare_dependency_versions(left: str, right: str) -> int | None:
     """
     比较依赖版本。
 
-    :param left: 左侧版本
-    :param right: 右侧版本
-    :return: 比较结果
+    Args:
+        left (str): 左侧版本
+        right (str): 右侧版本
+
+    Returns:
+        int | None: 比较结果
     """
     return PluginVersionComparator.compare(left, right)
 
@@ -1323,9 +1540,12 @@ def version_satisfies_range(version: str, version_range: str) -> bool:
     """
     判断版本是否满足逗号分隔的版本范围。
 
-    :param version: 版本
-    :param version_range: 版本范围
-    :return: 是否满足
+    Args:
+        version (str): 版本
+        version_range (str): 版本范围
+
+    Returns:
+        bool: 是否满足
     """
     constraints = [constraint.strip() for constraint in version_range.split(',') if constraint.strip()]
     if not constraints:
@@ -1345,8 +1565,11 @@ def normalize_sri_digest(digest: str) -> str:
     """
     归一化 SRI base64 摘要。
 
-    :param digest: 摘要
-    :return: 去除填充后的摘要
+    Args:
+        digest (str): 摘要
+
+    Returns:
+        str: 去除填充后的摘要
     """
     return digest.strip().rstrip('=')
 
@@ -1355,9 +1578,12 @@ def append_unique(items: list[str], item: str) -> None:
     """
     追加唯一字符串。
 
-    :param items: 字符串列表
-    :param item: 待追加字符串
-    :return: None
+    Args:
+        items (list[str]): 字符串列表
+        item (str): 待追加字符串
+
+    Returns:
+        None: None
     """
     if item not in items:
         items.append(item)
@@ -1367,8 +1593,11 @@ def list_unique(items: list[str]) -> list[str]:
     """
     保持顺序去重。
 
-    :param items: 字符串列表
-    :return: 去重结果
+    Args:
+        items (list[str]): 字符串列表
+
+    Returns:
+        list[str]: 去重结果
     """
     result: list[str] = []
     for item in items:

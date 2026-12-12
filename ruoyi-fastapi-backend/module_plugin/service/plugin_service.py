@@ -1,4 +1,21 @@
-from typing import cast
+"""
+插件管理模块：plugin service。
+
+公开接口（按定义顺序）:
+    PluginOperationService: 插件管理操作服务。
+        diagnose_plugin_with_audit_services: 生成包含最近审计记录的插件诊断包。
+        get_plugin_operation_dict_services: 获取插件管理页面使用的操作类型字典映射。
+    get_plugin_runtime_service: 获取 Web 侧插件运行时服务单例。
+    get_plugin_operation_service: 获取 Web 侧插件操作服务单例。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import cast  # noqa: I001
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,6 +32,7 @@ from plugins.core.runtime.service.lifecycle_lock import RedisPluginLifecycleLock
 from plugins.core.runtime.service.responses import PluginDiagnoseResponse
 from plugins.core.runtime.support import PluginAuditPayloadBuilder, PluginAuditSnapshotPayloadDict
 
+
 AUDIT_LOG_OVERFETCH_MULTIPLIER = 3
 
 
@@ -29,8 +47,11 @@ class PluginOperationService:
         """
         初始化插件管理操作服务。
 
-        :param runtime_service: 插件运行时服务
-        :return: None
+        Args:
+            runtime_service (PluginRuntimeService | None): 插件运行时服务
+
+        Returns:
+            None: None
         """
         self.runtime_service = runtime_service or get_plugin_runtime_service()
 
@@ -44,10 +65,13 @@ class PluginOperationService:
         """
         生成包含最近审计记录的插件诊断包。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param audit_limit: 最近审计记录数量
-        :return: 插件诊断包负载
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            audit_limit (int): 最近审计记录数量
+
+        Returns:
+            PluginDiagnoseResponse: 插件诊断包负载
         """
         payload = cast('dict[str, object]', await self.runtime_service.diagnose_plugin(plugin_id))
         payload['audit'] = await self._build_recent_audit_snapshot(query_db, plugin_id, audit_limit=audit_limit)
@@ -59,8 +83,11 @@ class PluginOperationService:
         """
         获取插件管理页面使用的操作类型字典映射。
 
-        :param query_db: orm对象
-        :return: 插件操作类型字典映射
+        Args:
+            query_db (AsyncSession): orm对象
+
+        Returns:
+            dict[str, str]: 插件操作类型字典映射
         """
         dict_data_list = await DictDataDao.query_dict_data_list(query_db, 'plugin_operation_type')
 
@@ -81,10 +108,13 @@ class PluginOperationService:
         """
         构建插件最近审计记录快照。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param audit_limit: 最近审计记录数量
-        :return: 最近审计记录快照
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            audit_limit (int): 最近审计记录数量
+
+        Returns:
+            PluginAuditSnapshotPayloadDict: 最近审计记录快照
         """
         operation_logs = await PluginService.get_plugin_operation_log_export_list_services(
             query_db,
@@ -109,7 +139,8 @@ def get_plugin_runtime_service() -> PluginRuntimeService:
     """
     获取 Web 侧插件运行时服务单例。
 
-    :return: 插件运行时服务
+    Returns:
+        PluginRuntimeService: 插件运行时服务
     """
     runtime_service = _PLUGIN_RUNTIME_SERVICE_CACHE.get('default')
     if runtime_service is None:
@@ -138,7 +169,8 @@ def get_plugin_operation_service() -> PluginOperationService:
     """
     获取 Web 侧插件操作服务单例。
 
-    :return: 插件操作服务
+    Returns:
+        PluginOperationService: 插件操作服务
     """
     operation_service = _PLUGIN_OPERATION_SERVICE_CACHE.get('default')
     if operation_service is None:

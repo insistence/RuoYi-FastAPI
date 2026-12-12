@@ -1,4 +1,22 @@
-import json
+"""
+插件模块：manifest。
+
+公开接口（按定义顺序）:
+    PluginManifestCheckResult: 插件 manifest 非阻断检查结果。
+        ok: 判断 manifest 检查是否存在阻断错误。
+        error_issues: 获取 error 级问题项。
+        warning_issues: 获取 warning 级问题项。
+    PluginManifestChecker: 插件 manifest 非阻断检查器。
+        check: 检查插件 manifest 提示类问题。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 import platform
 import re
 import subprocess
@@ -15,6 +33,7 @@ from plugins.core.validation.python_requirements import PythonRequirementParser
 from plugins.core.validation.result import PluginValidationIssue
 from plugins.core.validation.versioning import PluginVersionConstraintMatcher
 
+
 COMPATIBILITY_CONSTRAINT_PATTERN = re.compile(r'^\s*([<>=!~^]{1,2})?\s*([A-Za-z0-9_.+\-!*]+)\s*$')
 UNRESOLVED_NODE_VERSION = object()
 
@@ -24,8 +43,9 @@ class PluginManifestCheckResult:
     """
     插件 manifest 非阻断检查结果。
 
-    :param plugin_id: 插件 ID
-    :param issues: manifest 检查问题项列表
+    Attributes:
+        plugin_id: 插件 ID
+        issues: manifest 检查问题项列表
     """
 
     plugin_id: str
@@ -36,7 +56,8 @@ class PluginManifestCheckResult:
         """
         判断 manifest 检查是否存在阻断错误。
 
-        :return: 是否不存在 error 级问题
+        Returns:
+            bool: 是否不存在 error 级问题
         """
         return not self.error_issues
 
@@ -45,7 +66,8 @@ class PluginManifestCheckResult:
         """
         获取 error 级问题项。
 
-        :return: error 级问题项列表
+        Returns:
+            list[PluginValidationIssue]: error 级问题项列表
         """
         return [issue for issue in self.issues if issue.level == 'error']
 
@@ -54,7 +76,8 @@ class PluginManifestCheckResult:
         """
         获取 warning 级问题项。
 
-        :return: warning 级问题项列表
+        Returns:
+            list[PluginValidationIssue]: warning 级问题项列表
         """
         return [issue for issue in self.issues if issue.level == 'warning']
 
@@ -79,11 +102,14 @@ class PluginManifestChecker:
         """
         初始化插件 manifest 非阻断检查器。
 
-        :param backend_root: 后端项目根目录
-        :param frontend_root: 前端项目根目录
-        :param python_version: 当前 Python 版本
-        :param node_version: 当前 Node.js 版本
-        :return: None
+        Args:
+            backend_root (Path | None): 后端项目根目录
+            frontend_root (Path | None): 前端项目根目录
+            python_version (str | None): 当前 Python 版本
+            node_version (str | None): 当前 Node.js 版本
+
+        Returns:
+            None: None
         """
         self.backend_root = backend_root or Path(__file__).resolve().parents[3]
         self.frontend_root = frontend_root or Path(
@@ -96,8 +122,11 @@ class PluginManifestChecker:
         """
         检查插件 manifest 提示类问题。
 
-        :param manifest: 插件 manifest
-        :return: manifest 检查结果
+        Args:
+            manifest (PluginManifest): 插件 manifest
+
+        Returns:
+            PluginManifestCheckResult: manifest 检查结果
         """
         issues = []
         issues.extend(self._check_secret_config_defaults(manifest))
@@ -122,8 +151,11 @@ class PluginManifestChecker:
         """
         检查敏感配置默认值声明。
 
-        :param manifest: 插件 manifest
-        :return: 敏感配置默认值问题项列表
+        Args:
+            manifest (PluginManifest): 插件 manifest
+
+        Returns:
+            list[PluginValidationIssue]: 敏感配置默认值问题项列表
         """
         issues = []
         for config_item in manifest.config.items:
@@ -148,8 +180,11 @@ class PluginManifestChecker:
         """
         检查敏感配置类型和 secret 标记是否一致。
 
-        :param manifest: 插件 manifest
-        :return: 敏感配置类型一致性问题项列表
+        Args:
+            manifest (PluginManifest): 插件 manifest
+
+        Returns:
+            list[PluginValidationIssue]: 敏感配置类型一致性问题项列表
         """
         issues = []
         for config_item in manifest.config.items:
@@ -184,8 +219,11 @@ class PluginManifestChecker:
         """
         检查未声明版本约束的依赖。
 
-        :param manifest: 插件 manifest
-        :return: 未声明版本约束问题项列表
+        Args:
+            manifest (PluginManifest): 插件 manifest
+
+        Returns:
+            list[PluginValidationIssue]: 未声明版本约束问题项列表
         """
         issues = []
         for dependency_kind, requirements in (
@@ -237,8 +275,11 @@ class PluginManifestChecker:
         """
         检查资源声明是否缺少物理清理钩子。
 
-        :param manifest: 插件 manifest
-        :return: 资源清理提示问题项列表
+        Args:
+            manifest (PluginManifest): 插件 manifest
+
+        Returns:
+            list[PluginValidationIssue]: 资源清理提示问题项列表
         """
         resources = manifest.resources
         resource_count = len(resources.static) + len(resources.uploads) + len(resources.temp)
@@ -262,8 +303,11 @@ class PluginManifestChecker:
         """
         检查必填配置是否缺少默认值。
 
-        :param manifest: 插件 manifest
-        :return: 必填配置默认值提示问题项列表
+        Args:
+            manifest (PluginManifest): 插件 manifest
+
+        Returns:
+            list[PluginValidationIssue]: 必填配置默认值提示问题项列表
         """
         issues = []
         for config_item in manifest.config.items:
@@ -288,8 +332,11 @@ class PluginManifestChecker:
         """
         检查配置项声明了当前类型不会生效的增强约束。
 
-        :param manifest: 插件 manifest
-        :return: 无效配置增强约束问题项列表
+        Args:
+            manifest (PluginManifest): 插件 manifest
+
+        Returns:
+            list[PluginValidationIssue]: 无效配置增强约束问题项列表
         """
         issues = []
         for config_item in manifest.config.items:
@@ -339,8 +386,11 @@ class PluginManifestChecker:
         """
         检查权限标识是否使用插件 ID 前缀。
 
-        :param manifest: 插件 manifest
-        :return: 权限前缀提示问题项列表
+        Args:
+            manifest (PluginManifest): 插件 manifest
+
+        Returns:
+            list[PluginValidationIssue]: 权限前缀提示问题项列表
         """
         expected_prefix = f'{manifest.id}:'
         permission_set = set(manifest.permission_codes) | PluginMenuTree.collect_permissions(manifest.frontend.menus)
@@ -365,8 +415,11 @@ class PluginManifestChecker:
         """
         检查前端菜单是否完全缺少权限声明。
 
-        :param manifest: 插件 manifest
-        :return: 前端菜单权限提示问题项列表
+        Args:
+            manifest (PluginManifest): 插件 manifest
+
+        Returns:
+            list[PluginValidationIssue]: 前端菜单权限提示问题项列表
         """
         if not manifest.frontend.menus:
             return []
@@ -382,7 +435,9 @@ class PluginManifestChecker:
                 kind='frontend_menus_without_permissions',
                 path='frontend.menus',
                 message='插件声明了前端菜单，但没有声明任何权限标识',
-                suggestion='建议至少为页面菜单声明 perms 并在顶层 permissions 中同步声明，便于角色授权和菜单可见性统一管理',
+                suggestion=(
+                    '建议至少为页面菜单声明 perms 并在顶层 permissions 中同步声明，便于角色授权和菜单可见性统一管理'
+                ),
                 ok=True,
             )
         ]
@@ -392,8 +447,11 @@ class PluginManifestChecker:
         """
         检查按钮菜单是否声明权限标识。
 
-        :param manifest: 插件 manifest
-        :return: 按钮菜单权限提示问题项列表
+        Args:
+            manifest (PluginManifest): 插件 manifest
+
+        Returns:
+            list[PluginValidationIssue]: 按钮菜单权限提示问题项列表
         """
         issues = []
         for menu in PluginMenuTree.flatten(manifest.frontend.menus):
@@ -406,7 +464,10 @@ class PluginManifestChecker:
                     kind='button_menu_without_permission',
                     path=f'frontend.menus.{menu.path}.perms',
                     message=f'按钮菜单 {menu.name} 未声明权限标识',
-                    suggestion='建议为按钮菜单声明 perms，并在顶层 permissions 中同步声明，便于前端权限指令和后端权限校验统一控制',
+                    suggestion=(
+                        '建议为按钮菜单声明 perms，并在顶层 permissions '
+                        '中同步声明，便于前端权限指令和后端权限校验统一控制'
+                    ),
                     ok=True,
                 )
             )
@@ -418,8 +479,11 @@ class PluginManifestChecker:
         """
         检查按钮菜单结构是否混入路由菜单语义。
 
-        :param manifest: 插件 manifest
-        :return: 按钮菜单结构提示问题项列表
+        Args:
+            manifest (PluginManifest): 插件 manifest
+
+        Returns:
+            list[PluginValidationIssue]: 按钮菜单结构提示问题项列表
         """
         issues = []
         for menu in PluginMenuTree.flatten(manifest.frontend.menus):
@@ -457,8 +521,11 @@ class PluginManifestChecker:
         """
         检查自动权限按钮是否存在可挂载的页面或目录菜单。
 
-        :param manifest: 插件 manifest
-        :return: 自动权限按钮父菜单提示问题项列表
+        Args:
+            manifest (PluginManifest): 插件 manifest
+
+        Returns:
+            list[PluginValidationIssue]: 自动权限按钮父菜单提示问题项列表
         """
         menu_permissions = PluginMenuTree.collect_permissions(manifest.frontend.menus)
         auto_button_permissions = sorted(set(manifest.permission_codes) - menu_permissions)
@@ -486,8 +553,11 @@ class PluginManifestChecker:
         """
         检查 migration 和 seed 声明顺序是否稳定。
 
-        :param manifest: 插件 manifest
-        :return: 生命周期脚本顺序提示问题项列表
+        Args:
+            manifest (PluginManifest): 插件 manifest
+
+        Returns:
+            list[PluginValidationIssue]: 生命周期脚本顺序提示问题项列表
         """
         issues = []
         for field_name, script_paths in (
@@ -504,7 +574,9 @@ class PluginManifestChecker:
                     kind='script_order_unsorted',
                     path=f'backend.{field_name}',
                     message=f'backend.{field_name} 未按文件名顺序声明',
-                    suggestion='插件 migration 和 seed 会按 manifest 列表顺序执行；建议按文件名升序声明，降低执行顺序出错风险',
+                    suggestion=(
+                        '插件 migration 和 seed 会按 manifest 列表顺序执行；建议按文件名升序声明，降低执行顺序出错风险'
+                    ),
                     ok=True,
                 )
             )
@@ -516,8 +588,11 @@ class PluginManifestChecker:
         """
         检查默认启用任务是否缺少健康检查声明。
 
-        :param manifest: 插件 manifest
-        :return: 定时任务健康检查提示问题项列表
+        Args:
+            manifest (PluginManifest): 插件 manifest
+
+        Returns:
+            list[PluginValidationIssue]: 定时任务健康检查提示问题项列表
         """
         enabled_jobs = [job for job in manifest.backend.jobs if job.enabled]
         if not enabled_jobs or manifest.backend.health.checker:
@@ -540,8 +615,11 @@ class PluginManifestChecker:
         """
         检查启动和关闭钩子是否成对声明。
 
-        :param manifest: 插件 manifest
-        :return: 生命周期钩子配对提示问题项列表
+        Args:
+            manifest (PluginManifest): 插件 manifest
+
+        Returns:
+            list[PluginValidationIssue]: 生命周期钩子配对提示问题项列表
         """
         hooks = manifest.backend.hooks
         if bool(hooks.on_startup) == bool(hooks.on_shutdown):
@@ -565,8 +643,11 @@ class PluginManifestChecker:
         """
         检查插件平台兼容性声明。
 
-        :param manifest: 插件 manifest
-        :return: 平台兼容性问题项列表
+        Args:
+            manifest (PluginManifest): 插件 manifest
+
+        Returns:
+            list[PluginValidationIssue]: 平台兼容性问题项列表
         """
         compatibility = manifest.compatibility
         checks = [
@@ -630,7 +711,8 @@ class PluginManifestChecker:
         """
         读取后端项目版本。
 
-        :return: 后端项目版本，读取失败时返回 None
+        Returns:
+            str | None: 后端项目版本，读取失败时返回 None
         """
         return self._read_pyproject_version(self.backend_root / 'pyproject.toml')
 
@@ -638,7 +720,8 @@ class PluginManifestChecker:
         """
         读取前端项目版本。
 
-        :return: 前端项目版本，读取失败时返回 None
+        Returns:
+            str | None: 前端项目版本，读取失败时返回 None
         """
         package_json = self.frontend_root / 'package.json'
         try:
@@ -654,8 +737,11 @@ class PluginManifestChecker:
         """
         读取 pyproject.toml 中的项目版本。
 
-        :param pyproject_path: pyproject.toml 路径
-        :return: 项目版本，读取失败时返回 None
+        Args:
+            pyproject_path (Path): pyproject.toml 路径
+
+        Returns:
+            str | None: 项目版本，读取失败时返回 None
         """
         try:
             for line in pyproject_path.read_text(encoding='utf-8').splitlines():
@@ -671,7 +757,8 @@ class PluginManifestChecker:
         """
         解析当前 Node.js 版本。
 
-        :return: Node.js 版本，读取失败时返回 None
+        Returns:
+            str | None: Node.js 版本，读取失败时返回 None
         """
         if self.node_version is not None:
             return self.node_version
@@ -702,9 +789,12 @@ class PluginManifestChecker:
         """
         判断当前版本是否满足兼容性约束。
 
-        :param current_version: 当前版本
-        :param constraint: 兼容性约束
-        :return: 是否满足
+        Args:
+            current_version (str): 当前版本
+            constraint (str): 兼容性约束
+
+        Returns:
+            bool: 是否满足
         """
         matched_constraint = COMPATIBILITY_CONSTRAINT_PATTERN.match(constraint)
         if not matched_constraint:

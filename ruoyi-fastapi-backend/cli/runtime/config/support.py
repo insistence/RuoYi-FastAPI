@@ -1,3 +1,23 @@
+"""
+命令行工具模块：support。
+
+公开接口（按定义顺序）:
+    ConfigDomainSupport: 参数配置领域支持对象。
+        sanitize_config_mapping: 对配置字典进行脱敏处理。
+        serialize_config_model: 将配置模型序列化为 CLI 输出字典。
+        serialize_cache_payload: 将缓存中的配置值序列化为 CLI 输出字典。
+        build_missing_config_result: 构建配置不存在的统一结果。
+        build_config_query: 构建配置列表查询对象。
+        build_target_config_model: 基于当前状态构建目标配置模型。
+        build_list_filters: 构建配置列表过滤条件。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any, Literal
 
 from cli.exit_codes import RUNTIME_ERROR
@@ -14,7 +34,8 @@ class ConfigDomainSupport:
     该对象负责操作者解析、配置脱敏、序列化、查询模型构建与缺失结果构建，
     避免主运行时服务继续承载大量领域规则。
 
-    :param infrastructure_gateway: 参数配置基础设施网关
+    Attributes:
+        infrastructure_gateway: 参数配置基础设施网关
     """
 
     def __init__(
@@ -25,9 +46,12 @@ class ConfigDomainSupport:
         """
         初始化参数配置领域支持对象。
 
-        :param infrastructure_gateway: 参数配置基础设施网关
-        :param operator_service: 运行时操作者解析服务
-        :return: None
+        Args:
+            infrastructure_gateway (ConfigInfrastructureGateway): 参数配置基础设施网关
+            operator_service (RuntimeOperatorService): 运行时操作者解析服务
+
+        Returns:
+            None: None
         """
         self.infrastructure_gateway = infrastructure_gateway
         self.operator_service = operator_service
@@ -36,8 +60,11 @@ class ConfigDomainSupport:
         """
         对配置字典进行脱敏处理。
 
-        :param config_mapping: 原始配置字典
-        :return: 脱敏后的配置字典
+        Args:
+            config_mapping (dict[str, Any]): 原始配置字典
+
+        Returns:
+            dict[str, Any]: 脱敏后的配置字典
         """
         return self.infrastructure_gateway.get_log_sanitizer().sanitize_data(config_mapping)
 
@@ -45,20 +72,30 @@ class ConfigDomainSupport:
         """
         将配置模型序列化为 CLI 输出字典。
 
-        :param config_model: 配置模型对象
-        :return: 序列化后的配置字典
+        Args:
+            config_model (Any | None): 配置模型对象
+
+        Returns:
+            dict[str, Any] | None: 序列化后的配置字典
         """
         if config_model is None or config_model.config_id is None:
             return None
         return self.sanitize_config_mapping(config_model.model_dump(by_alias=True, exclude_none=True))
 
-    def serialize_cache_payload(self, config_key: str, config_value: str | None) -> dict[str, Any] | None:
+    def serialize_cache_payload(
+        self,
+        config_key: str,
+        config_value: str | None,
+    ) -> dict[str, Any] | None:
         """
         将缓存中的配置值序列化为 CLI 输出字典。
 
-        :param config_key: 参数键名
-        :param config_value: 参数键值
-        :return: 序列化后的缓存配置字典
+        Args:
+            config_key (str): 参数键名
+            config_value (str | None): 参数键值
+
+        Returns:
+            dict[str, Any] | None: 序列化后的缓存配置字典
         """
         if config_value is None:
             return None
@@ -72,9 +109,12 @@ class ConfigDomainSupport:
         """
         构建配置不存在的统一结果。
 
-        :param config_key: 参数键名
-        :param source: 读取来源
-        :return: 配置不存在的结果字典
+        Args:
+            config_key (str): 参数键名
+            source (Literal['db', 'cache', 'both']): 读取来源
+
+        Returns:
+            dict[str, Any]: 配置不存在的结果字典
         """
         message = f'参数缓存不存在：{config_key}' if source == 'cache' else f'参数配置不存在：{config_key}'
         return {'ok': False, 'message': message, 'source': source, 'exit_code': RUNTIME_ERROR}
@@ -92,14 +132,17 @@ class ConfigDomainSupport:
         """
         构建配置列表查询对象。
 
-        :param config_name: 参数名称过滤条件
-        :param config_key: 参数键名过滤条件
-        :param config_type: 参数类型过滤条件
-        :param begin_date: 开始日期
-        :param end_date: 结束日期
-        :param page_num: 页码
-        :param page_size: 每页数量
-        :return: 配置分页查询模型
+        Args:
+            config_name (str): 参数名称过滤条件
+            config_key (str): 参数键名过滤条件
+            config_type (Literal['Y', 'N'] | None): 参数类型过滤条件
+            begin_date (str): 开始日期
+            end_date (str): 结束日期
+            page_num (int): 页码
+            page_size (int): 每页数量
+
+        Returns:
+            Any: 配置分页查询模型
         """
         config_vo_module = self.infrastructure_gateway.get_config_vo_module()
         return config_vo_module.ConfigPageQueryModel(
@@ -124,13 +167,16 @@ class ConfigDomainSupport:
         """
         基于当前状态构建目标配置模型。
 
-        :param config_key: 参数键名
-        :param config_value: 参数键值
-        :param config_name: 参数名称
-        :param config_type: 参数类型
-        :param remark: 参数备注
-        :param existing_config: 已存在的配置模型
-        :return: 目标配置模型
+        Args:
+            config_key (str): 参数键名
+            config_value (str): 参数键值
+            config_name (str | None): 参数名称
+            config_type (Literal['Y', 'N'] | None): 参数类型
+            remark (str | None): 参数备注
+            existing_config (Any | None): 已存在的配置模型
+
+        Returns:
+            Any: 目标配置模型
         """
         operator = self.operator_service.resolve_operator()
         current_time = TimezoneUtil.utc_now()
@@ -169,15 +215,18 @@ class ConfigDomainSupport:
         """
         构建配置列表过滤条件。
 
-        :param config_name: 参数名称
-        :param config_key: 参数键名
-        :param config_type: 参数类型
-        :param begin_date: 开始日期
-        :param end_date: 结束日期
-        :param paged: 是否分页
-        :param page_num: 页码
-        :param page_size: 每页数量
-        :return: 过滤条件字典
+        Args:
+            config_name (str): 参数名称
+            config_key (str): 参数键名
+            config_type (Literal['Y', 'N'] | None): 参数类型
+            begin_date (str): 开始日期
+            end_date (str): 结束日期
+            paged (bool): 是否分页
+            page_num (int): 页码
+            page_size (int): 每页数量
+
+        Returns:
+            dict[str, Any]: 过滤条件字典
         """
         return {
             'configName': config_name,

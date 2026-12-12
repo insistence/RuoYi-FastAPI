@@ -1,3 +1,20 @@
+"""
+插件模块：config。
+
+公开接口（按定义顺序）:
+    PluginConfigUseCase: 插件配置 use case。
+        get_plugin_config: 获取插件配置。
+        export_plugin_config: 导出插件配置快照。
+        set_plugin_config: 更新插件配置。
+        import_plugin_config: 导入插件配置。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import cast
 
 from plugins.core.discovery.scanner import DiscoveredPlugin
@@ -14,16 +31,22 @@ from .responses import PluginConfigExportResponse, PluginConfigImportResponse, P
 
 
 class PluginConfigUseCase:
-    """
-    插件配置 use case。
-    """
+    """插件配置 use case。"""
 
-    def __init__(self, dependencies: PluginRuntimeDependencies, context: PluginRuntimeContextService) -> None:
+    def __init__(
+        self,
+        dependencies: PluginRuntimeDependencies,
+        context: PluginRuntimeContextService,
+    ) -> None:
         """
         初始化插件配置 use case。
 
-        :param dependencies: 插件运行时依赖容器
-        :param context: 插件运行时上下文服务
+        Args:
+            dependencies (PluginRuntimeDependencies): 插件运行时依赖容器
+            context (PluginRuntimeContextService): 插件运行时上下文服务
+
+        Returns:
+            None: 无返回值。
         """
         self.dependencies = dependencies
         self.context = context
@@ -32,18 +55,29 @@ class PluginConfigUseCase:
         """
         根据插件 ID 获取已发现插件。
 
-        :param plugin_id: 插件ID
-        :return: 已发现插件对象
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            DiscoveredPlugin | None: 已发现插件对象
         """
         return self.context.get_discovered_plugin(plugin_id)
 
-    async def get_plugin_config(self, plugin_id: str, *, reveal_secret: bool = False) -> PluginConfigStateResponse:
+    async def get_plugin_config(
+        self,
+        plugin_id: str,
+        *,
+        reveal_secret: bool = False,
+    ) -> PluginConfigStateResponse:
         """
         获取插件配置。
 
-        :param plugin_id: 插件ID
-        :param reveal_secret: 是否展示敏感配置原值
-        :return: 插件配置负载
+        Args:
+            plugin_id (str): 插件ID
+            reveal_secret (bool): 是否展示敏感配置原值
+
+        Returns:
+            PluginConfigStateResponse: 插件配置负载
         """
         try:
             discovered_plugin = self._get_discovered_plugin(plugin_id)
@@ -59,13 +93,21 @@ class PluginConfigUseCase:
         except Exception as exc:
             return PluginRuntimePayloadBuilder.build_exception_payload('读取插件配置失败', exc)
 
-    async def export_plugin_config(self, plugin_id: str, *, reveal_secret: bool = False) -> PluginConfigExportResponse:
+    async def export_plugin_config(
+        self,
+        plugin_id: str,
+        *,
+        reveal_secret: bool = False,
+    ) -> PluginConfigExportResponse:
         """
         导出插件配置快照。
 
-        :param plugin_id: 插件ID
-        :param reveal_secret: 是否导出敏感配置明文
-        :return: 插件配置导出负载
+        Args:
+            plugin_id (str): 插件ID
+            reveal_secret (bool): 是否导出敏感配置明文
+
+        Returns:
+            PluginConfigExportResponse: 插件配置导出负载
         """
         payload = cast('dict[str, object]', await self.get_plugin_config(plugin_id, reveal_secret=reveal_secret))
         if not payload.get('ok', False):
@@ -89,11 +131,14 @@ class PluginConfigUseCase:
         """
         更新插件配置。
 
-        :param plugin_id: 插件ID
-        :param values: 配置键值
-        :param audit_operation: 审计操作类型
-        :param success_message: 操作成功提示
-        :return: 插件配置更新负载
+        Args:
+            plugin_id (str): 插件ID
+            values (dict[str, PluginConfigValue]): 配置键值
+            audit_operation (str): 审计操作类型
+            success_message (str): 操作成功提示
+
+        Returns:
+            PluginConfigStateResponse: 插件配置更新负载
         """
         try:
             discovered_plugin = self._get_discovered_plugin(plugin_id)
@@ -117,14 +162,19 @@ class PluginConfigUseCase:
             return PluginRuntimePayloadBuilder.build_exception_payload('更新插件配置失败', exc)
 
     async def import_plugin_config(
-        self, plugin_id: str, values: dict[str, PluginConfigValue]
+        self,
+        plugin_id: str,
+        values: dict[str, PluginConfigValue],
     ) -> PluginConfigImportResponse:
         """
         导入插件配置。
 
-        :param plugin_id: 插件ID
-        :param values: 待导入配置键值
-        :return: 插件配置导入负载
+        Args:
+            plugin_id (str): 插件ID
+            values (dict[str, PluginConfigValue]): 待导入配置键值
+
+        Returns:
+            PluginConfigImportResponse: 插件配置导入负载
         """
         payload = cast(
             'dict[str, object]',

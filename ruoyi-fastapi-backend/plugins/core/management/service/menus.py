@@ -1,4 +1,19 @@
-from sqlalchemy.ext.asyncio import AsyncSession
+"""
+插件模块：menus。
+
+公开接口（按定义顺序）:
+    PluginMenuInstaller: 插件管理模块菜单安装器。
+        install_manifest_menus: 安装插件清单中的菜单。
+        set_plugin_menu_status: 更新插件菜单状态。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from sqlalchemy.ext.asyncio import AsyncSession  # noqa: I001
 
 from module_admin.entity.do.menu_do import SysMenu
 from module_admin.entity.vo.menu_vo import MenuModel
@@ -7,6 +22,7 @@ from plugins.core.management.entity.vo.schemas import PluginMenuModel
 from plugins.core.manifest.menu_key import InstalledPluginMenu, PluginMenuKeyBuilder
 from plugins.core.manifest.schema import PluginManifest, PluginMenuManifest, PluginPermissionManifest
 from utils.log_util import logger
+
 
 ROOT_MENU_ID = 0
 AUTO_BUTTON_ORDER_START = 1000
@@ -35,8 +51,11 @@ class PluginMenuInstaller:
         """
         初始化插件菜单安装器。
 
-        :param query_db: orm对象
-        :return: None
+        Args:
+            query_db (AsyncSession): orm对象
+
+        Returns:
+            None: None
         """
         self.query_db = query_db
 
@@ -44,8 +63,11 @@ class PluginMenuInstaller:
         """
         安装插件清单中的菜单。
 
-        :param manifest: 插件清单
-        :return: 已安装插件菜单快照列表
+        Args:
+            manifest (PluginManifest): 插件清单
+
+        Returns:
+            list[InstalledPluginMenu]: 已安装插件菜单快照列表
         """
         installed_menus = []
         seen_menu_keys = set()
@@ -70,13 +92,20 @@ class PluginMenuInstaller:
 
         return installed_menus
 
-    async def set_plugin_menu_status(self, plugin_id: str, status: str) -> None:
+    async def set_plugin_menu_status(
+        self,
+        plugin_id: str,
+        status: str,
+    ) -> None:
         """
         更新插件菜单状态。
 
-        :param plugin_id: 插件ID
-        :param status: 菜单状态（0正常 1停用）
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            status (str): 菜单状态（0正常 1停用）
+
+        Returns:
+            None: None
         """
         plugin_menus = await PluginDao.get_plugin_menu_list(self.query_db, plugin_id)
         menu_ids = [plugin_menu.menu_id for plugin_menu in plugin_menus]
@@ -93,12 +122,18 @@ class PluginMenuInstaller:
         """
         递归安装插件菜单树。
 
-        :param plugin_id: 插件ID
-        :param menu: 插件菜单声明
-        :param parent_id: 父菜单ID
-        :param parent_key: 父级菜单自然键
-        :param seen_menu_keys: 当前插件已处理自然键集合
-        :return: 已安装插件菜单快照列表
+        Args:
+            plugin_id (str): 插件ID
+            menu (PluginMenuManifest): 插件菜单声明
+            parent_id (int): 父菜单ID
+            parent_key (str): 父级菜单自然键
+            seen_menu_keys (set[str]): 当前插件已处理自然键集合
+
+        Returns:
+            list[InstalledPluginMenu]: 已安装插件菜单快照列表
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         menu_key = PluginMenuKeyBuilder.build(menu, parent_key)
         if menu_key in seen_menu_keys:
@@ -131,10 +166,13 @@ class PluginMenuInstaller:
         """
         为未显式声明为菜单的权限生成按钮菜单。
 
-        :param manifest: 插件清单
-        :param installed_menus: 已安装菜单快照列表
-        :param seen_menu_keys: 当前插件已处理自然键集合
-        :return: 自动生成的按钮菜单快照列表
+        Args:
+            manifest (PluginManifest): 插件清单
+            installed_menus (list[InstalledPluginMenu]): 已安装菜单快照列表
+            seen_menu_keys (set[str]): 当前插件已处理自然键集合
+
+        Returns:
+            list[InstalledPluginMenu]: 自动生成的按钮菜单快照列表
         """
         declared_menu_permissions = {installed_menu.manifest_menu.perms for installed_menu in installed_menus}
         missing_permissions = [
@@ -172,9 +210,12 @@ class PluginMenuInstaller:
         """
         查找权限按钮应挂载的页面菜单。
 
-        :param permission: 权限标识
-        :param installed_menus: 已安装菜单快照列表
-        :return: 父级菜单快照
+        Args:
+            permission (str): 权限标识
+            installed_menus (list[InstalledPluginMenu]): 已安装菜单快照列表
+
+        Returns:
+            InstalledPluginMenu | None: 父级菜单快照
         """
         candidate_menus = [
             installed_menu for installed_menu in installed_menus if installed_menu.manifest_menu.type != 'F'
@@ -195,8 +236,11 @@ class PluginMenuInstaller:
         """
         提取权限前缀。
 
-        :param permission: 权限标识
-        :return: 权限前缀
+        Args:
+            permission (str): 权限标识
+
+        Returns:
+            str: 权限前缀
         """
         parts = permission.split(':', maxsplit=PERMISSION_PREFIX_PART_COUNT)
         return (
@@ -208,9 +252,12 @@ class PluginMenuInstaller:
         """
         构建权限按钮菜单声明。
 
-        :param permission: 权限声明
-        :param order_index: 自动按钮排序序号
-        :return: 按钮菜单声明
+        Args:
+            permission (PluginPermissionManifest): 权限声明
+            order_index (int): 自动按钮排序序号
+
+        Returns:
+            PluginMenuManifest: 按钮菜单声明
         """
         action = permission.code.rsplit(':', maxsplit=1)[-1]
         return PluginMenuManifest(
@@ -233,11 +280,14 @@ class PluginMenuInstaller:
         """
         写入或更新单个插件菜单。
 
-        :param plugin_id: 插件ID
-        :param menu: 插件菜单声明
-        :param menu_key: 插件菜单自然键
-        :param parent_id: 父菜单ID
-        :return: 系统菜单对象
+        Args:
+            plugin_id (str): 插件ID
+            menu (PluginMenuManifest): 插件菜单声明
+            menu_key (str): 插件菜单自然键
+            parent_id (int): 父菜单ID
+
+        Returns:
+            SysMenu: 系统菜单对象
         """
         sys_menu = await self._find_existing_menu(plugin_id, menu_key)
         menu_model = self._build_menu_model(
@@ -268,23 +318,34 @@ class PluginMenuInstaller:
         """
         查找已有系统菜单。
 
-        :param plugin_id: 插件ID
-        :param menu_key: 插件菜单自然键
-        :return: 系统菜单对象
+        Args:
+            plugin_id (str): 插件ID
+            menu_key (str): 插件菜单自然键
+
+        Returns:
+            SysMenu | None: 系统菜单对象
         """
         plugin_menu = await PluginDao.get_plugin_menu_by_key(self.query_db, plugin_id, menu_key)
         if plugin_menu:
             return await PluginDao.get_sys_menu_by_id(self.query_db, plugin_menu.menu_id)
         return None
 
-    async def _upsert_plugin_menu(self, plugin_id: str, menu_id: int, menu_key: str) -> None:
+    async def _upsert_plugin_menu(
+        self,
+        plugin_id: str,
+        menu_id: int,
+        menu_key: str,
+    ) -> None:
         """
         写入或更新插件菜单关联。
 
-        :param plugin_id: 插件ID
-        :param menu_id: 菜单ID
-        :param menu_key: 插件菜单自然键
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            menu_id (int): 菜单ID
+            menu_key (str): 插件菜单自然键
+
+        Returns:
+            None: None
         """
         plugin_menu_model = PluginMenuModel(pluginId=plugin_id, menuId=menu_id, menuKey=menu_key)
         existing_plugin_menu = await PluginDao.get_plugin_menu_by_key(self.query_db, plugin_id, menu_key)
@@ -297,13 +358,20 @@ class PluginMenuInstaller:
             else:
                 await PluginDao.add_plugin_menu(self.query_db, plugin_menu_model)
 
-    async def _remove_stale_menus(self, plugin_id: str, desired_menu_keys: set[str]) -> None:
+    async def _remove_stale_menus(
+        self,
+        plugin_id: str,
+        desired_menu_keys: set[str],
+    ) -> None:
         """
         删除已不在当前 manifest 中的插件菜单及角色授权。
 
-        :param plugin_id: 插件ID
-        :param desired_menu_keys: manifest 当前菜单自然键集合
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            desired_menu_keys (set[str]): manifest 当前菜单自然键集合
+
+        Returns:
+            None: None
         """
         plugin_menus = await PluginDao.get_plugin_menu_list(self.query_db, plugin_id)
         stale_menu_ids = [
@@ -323,12 +391,15 @@ class PluginMenuInstaller:
         """
         构建系统菜单模型。
 
-        :param plugin_id: 插件ID
-        :param menu: 插件菜单声明
-        :param parent_id: 父菜单ID
-        :param menu_id: 菜单ID
-        :param existing_remark: 已有菜单备注
-        :return: 系统菜单模型
+        Args:
+            plugin_id (str): 插件ID
+            menu (PluginMenuManifest): 插件菜单声明
+            parent_id (int): 父菜单ID
+            menu_id (int | None): 菜单ID
+            existing_remark (str | None): 已有菜单备注
+
+        Returns:
+            MenuModel: 系统菜单模型
         """
         menu_remark = PluginMenuInstaller._build_remark(plugin_id, existing_remark)
         return MenuModel(
@@ -355,9 +426,12 @@ class PluginMenuInstaller:
         """
         构建插件菜单备注。
 
-        :param plugin_id: 插件ID
-        :param existing_remark: 已有菜单备注
-        :return: 菜单备注
+        Args:
+            plugin_id (str): 插件ID
+            existing_remark (str | None): 已有菜单备注
+
+        Returns:
+            str: 菜单备注
         """
         plugin_remark = f'plugin:{plugin_id}'
         if not existing_remark:

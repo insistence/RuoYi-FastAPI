@@ -1,4 +1,20 @@
-import asyncio
+"""
+数据库迁移模块：env。
+
+公开接口（按定义顺序）:
+    run_migrations_offline: Run migrations in 'offline' mode.
+    do_run_migrations: 使用给定数据库连接执行迁移。
+    run_async_migrations: In this scenario we need to create an Engine
+    run_migrations_online: Run migrations in 'online' mode.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 import os
 from collections.abc import Iterable, MutableMapping
 from logging.config import fileConfig
@@ -12,6 +28,7 @@ from sqlalchemy.engine import Connection
 from config.database import Base, DataSourceRegistry, build_async_sqlalchemy_database_url
 from config.env import DataBaseConfig
 from utils.import_util import ImportUtil
+
 
 # 判断vesrions目录是否存在，如果不存在则创建
 alembic_veresions_path = 'alembic/versions'
@@ -40,7 +57,8 @@ def _default_source_url() -> str:
     """
     构建默认数据源的Alembic数据库连接URL
 
-    :return: Alembic数据库连接URL
+    Returns:
+        str: Alembic数据库连接URL
     """
     database_url = build_async_sqlalchemy_database_url(DataBaseConfig.default_source)
     return database_url.render_as_string(hide_password=False).replace('%', '%%')
@@ -53,7 +71,8 @@ alembic_config.set_main_option('sqlalchemy.url', ASYNC_SQLALCHEMY_DATABASE_URL)
 
 
 def run_migrations_offline() -> None:
-    """Run migrations in 'offline' mode.
+    """
+    Run migrations in 'offline' mode.
 
     This configures the context with just a URL
     and not an Engine, though an Engine is acceptable
@@ -63,6 +82,8 @@ def run_migrations_offline() -> None:
     Calls to context.execute() here emit the given string to the
     script output.
 
+    Returns:
+        None: 无返回值。
     """
     url = alembic_config.get_main_option('sqlalchemy.url')
     context.configure(
@@ -77,11 +98,34 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection: Connection) -> None:
+    """
+    使用给定数据库连接执行迁移。
+
+    Args:
+        connection (Connection): 数据库连接。
+
+    Returns:
+        None: 无返回值。
+    """
+
     def include_name(
         name: str | None,
         type_: Literal['schema', 'table', 'column', 'index', 'unique_constraint', 'foreign_key_constraint'],
         parent_names: MutableMapping[Literal['schema_name', 'table_name', 'schema_qualified_table_name'], str | None],
     ) -> bool:
+        """
+        判断数据库对象是否纳入迁移比较。
+
+        Args:
+            name (str | None): Name 参数。
+            type_ (Literal['schema', 'table', 'column', 'index', 'unique_constraint', 'foreign_key_constraint']): Type
+                参数。
+            parent_names (MutableMapping[Literal['schema_name', 'table_name', 'schema_qualified_table_name'], str |
+                None]): 数据库对象的上级名称信息。
+
+        Returns:
+            bool: 判断结果。
+        """
         if type_ == 'table':
             return name in target_metadata.tables
         return True
@@ -91,6 +135,17 @@ def do_run_migrations(connection: Connection) -> None:
         revision: str | Iterable[str | None] | Iterable[str],
         directives: list[MigrationScript],
     ) -> None:
+        """
+        检测迁移操作并跳过没有实际变更的版本。
+
+        Args:
+            context (MigrationContext): 迁移运行上下文。
+            revision (str | Iterable[str | None] | Iterable[str]): 迁移版本标识。
+            directives (list[MigrationScript]): 待生成的迁移操作列表。
+
+        Returns:
+            None: 无返回值。
+        """
         script = directives[0]
 
         # 检查所有操作集是否为空
@@ -118,9 +173,12 @@ def do_run_migrations(connection: Connection) -> None:
 
 
 async def run_async_migrations() -> None:
-    """In this scenario we need to create an Engine
+    """
+    In this scenario we need to create an Engine
     and associate a connection with the context.
 
+    Returns:
+        None: 无返回值。
     """
 
     connectable = DataSourceRegistry.get_async_engine(DataBaseConfig.db_default_source)
@@ -132,7 +190,12 @@ async def run_async_migrations() -> None:
 
 
 def run_migrations_online() -> None:
-    """Run migrations in 'online' mode."""
+    """
+    Run migrations in 'online' mode.
+
+    Returns:
+        None: 无返回值。
+    """
 
     asyncio.run(run_async_migrations())
 

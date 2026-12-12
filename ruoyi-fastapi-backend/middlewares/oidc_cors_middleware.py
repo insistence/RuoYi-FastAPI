@@ -1,3 +1,17 @@
+"""
+中间件模块：oidc cors middleware。
+
+公开接口（按定义顺序）:
+    OidcCorsMiddleware: 为 OIDC 协议和认证交互接口提供独立的 CORS 边界。
+    add_oidc_cors_middleware: 添加 OIDC 专用 CORS 中间件。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI
@@ -10,9 +24,7 @@ from module_identity.service.runtime_service import OidcRuntimeService
 
 
 class OidcCorsMiddleware:
-    """
-    为 OIDC 协议和认证交互接口提供独立的 CORS 边界。
-    """
+    """为 OIDC 协议和认证交互接口提供独立的 CORS 边界。"""
 
     _OIDC_PREFIXES = ('/oauth2/', '/.well-known/')
     _INTERACTION_PREFIX = '/auth/interaction/'
@@ -31,8 +43,11 @@ class OidcCorsMiddleware:
         """
         判断请求路径是否属于 OIDC 协议端点。
 
-        :param path: 请求路径
-        :return: 是否为 OIDC 协议路径
+        Args:
+            path (str): 请求路径
+
+        Returns:
+            bool: 是否为 OIDC 协议路径
         """
         normalized = path.rstrip('/') or '/'
         return normalized.startswith(cls._OIDC_PREFIXES)
@@ -42,8 +57,11 @@ class OidcCorsMiddleware:
         """
         判断请求路径是否属于认证交互接口。
 
-        :param path: 请求路径
-        :return: 是否为认证交互路径
+        Args:
+            path (str): 请求路径
+
+        Returns:
+            bool: 是否为认证交互路径
         """
         normalized = path.rstrip('/') or '/'
         return normalized.startswith(cls._INTERACTION_PREFIX) or normalized == '/oauth2/logout/confirm'
@@ -53,7 +71,8 @@ class OidcCorsMiddleware:
         """
         从 OIDC issuer 配置中提取无路径的同源 Origin。
 
-        :return: 合法的 HTTP(S) Origin，配置无效时返回 ``None``
+        Returns:
+            str | None: 合法的 HTTP(S) Origin，配置无效时返回 ``None``
         """
         try:
             parsed = urlsplit(str(OidcConfig.oidc_issuer))
@@ -68,8 +87,11 @@ class OidcCorsMiddleware:
         """
         判断请求路径是否为禁止跨域的授权端点。
 
-        :param path: 请求路径
-        :return: 是否为授权端点路径
+        Args:
+            path (str): 请求路径
+
+        Returns:
+            bool: 是否为授权端点路径
         """
         normalized = path.rstrip('/') or '/'
         return normalized in cls._NO_CORS_PATHS
@@ -79,20 +101,30 @@ class OidcCorsMiddleware:
         """
         判断请求路径是否为公开的 OIDC 元数据端点。
 
-        :param path: 请求路径
-        :return: 是否为公开元数据路径
+        Args:
+            path (str): 请求路径
+
+        Returns:
+            bool: 是否为公开元数据路径
         """
         normalized = path.rstrip('/') or '/'
         return normalized in cls._PUBLIC_METADATA_PATHS
 
     @classmethod
-    def _allowed_origin(cls, origin: str | None, scope: Scope | None = None) -> bool:
+    def _allowed_origin(
+        cls,
+        origin: str | None,
+        scope: Scope | None = None,
+    ) -> bool:
         """
         校验 Origin 是否存在于静态或运行时注册的跨域白名单中。
 
-        :param origin: 请求携带的 Origin
-        :param scope: 当前 ASGI 请求作用域，用于读取运行时注册白名单
-        :return: Origin 是否被允许
+        Args:
+            origin (str | None): 请求携带的 Origin
+            scope (Scope | None): 当前 ASGI 请求作用域，用于读取运行时注册白名单
+
+        Returns:
+            bool: Origin 是否被允许
         """
         if not origin:
             return False
@@ -113,8 +145,11 @@ class OidcCorsMiddleware:
         """
         移除响应中的 CORS 头并清理 ``Vary: Origin`` 标记。
 
-        :param headers: ASGI 响应头列表
-        :return: 移除 CORS 相关头后的响应头列表
+        Args:
+            headers (list[tuple[bytes, bytes]]): ASGI 响应头列表
+
+        Returns:
+            list[tuple[bytes, bytes]]: 移除 CORS 相关头后的响应头列表
         """
         cleaned: list[tuple[bytes, bytes]] = []
         for name, value in headers:
@@ -131,13 +166,20 @@ class OidcCorsMiddleware:
         return cleaned
 
     @classmethod
-    def _with_allowed_cors(cls, headers: list[tuple[bytes, bytes]], origin: str) -> list[tuple[bytes, bytes]]:
+    def _with_allowed_cors(
+        cls,
+        headers: list[tuple[bytes, bytes]],
+        origin: str,
+    ) -> list[tuple[bytes, bytes]]:
         """
         为响应追加指定 Origin 的 CORS 头。
 
-        :param headers: 原始 ASGI 响应头列表
-        :param origin: 已校验通过的请求 Origin
-        :return: 清理旧 CORS 头并追加新 CORS 头后的列表
+        Args:
+            headers (list[tuple[bytes, bytes]]): 原始 ASGI 响应头列表
+            origin (str): 已校验通过的请求 Origin
+
+        Returns:
+            list[tuple[bytes, bytes]]: 清理旧 CORS 头并追加新 CORS 头后的列表
         """
         clean = cls._without_cors(headers)
         clean.extend(
@@ -151,14 +193,22 @@ class OidcCorsMiddleware:
         )
         return clean
 
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+    async def __call__(
+        self,
+        scope: Scope,
+        receive: Receive,
+        send: Send,
+    ) -> None:
         """
         按 OIDC 端点类型校验 Origin 并处理 CORS 响应。
 
-        :param scope: 当前 ASGI 请求作用域
-        :param receive: 接收 ASGI 消息的可调用对象
-        :param send: 发送 ASGI 消息的可调用对象
-        :return: None
+        Args:
+            scope (Scope): 当前 ASGI 请求作用域
+            receive (Receive): 接收 ASGI 消息的可调用对象
+            send (Send): 发送 ASGI 消息的可调用对象
+
+        Returns:
+            None: None
         """
         # 注册层已经按 OIDC_ENABLED 控制是否挂载；这里保留运行时保护，
         # 避免测试或动态配置场景下开关关闭后仍处理协议请求。
@@ -224,8 +274,11 @@ class OidcCorsMiddleware:
             """
             在下游响应开始消息中应用 OIDC CORS 策略。
 
-            :param message: 下游 ASGI 消息
-            :return: None
+            Args:
+                message (Message): 下游 ASGI 消息
+
+            Returns:
+                None: None
             """
             if message.get('type') != 'http.response.start':
                 await send(message)
@@ -244,6 +297,10 @@ def add_oidc_cors_middleware(app: FastAPI) -> None:
     """
     添加 OIDC 专用 CORS 中间件。
 
-    :param app: FastAPI 对象
+    Args:
+        app (FastAPI): FastAPI 对象
+
+    Returns:
+        None: 无返回值。
     """
     app.add_middleware(OidcCorsMiddleware)

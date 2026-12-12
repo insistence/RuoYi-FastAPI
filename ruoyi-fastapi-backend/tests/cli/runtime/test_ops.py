@@ -1,3 +1,20 @@
+"""
+自动化测试：ops。
+
+公开接口（按定义顺序）:
+    test_operations_dependency_inspector_reports_missing_required: 校验运维依赖检查器会报告缺失的必需依赖。
+    test_operations_server_info_support_resolves_non_loopback_ip:
+        校验服务器信息支持对象会在主机名解析失败时回退到网卡地址。
+    test_operations_runtime_service_sync_jobs_closes_resources_on_success: 校验运维运行时在同步调度成功后会关闭调度器和
+        Redis 资源。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import socket
 from types import SimpleNamespace
 
@@ -12,8 +29,11 @@ def test_operations_dependency_inspector_reports_missing_required(monkeypatch: p
     """
     校验运维依赖检查器会报告缺失的必需依赖。
 
-    :param monkeypatch: pytest monkeypatch 工具
-    :return: None
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest monkeypatch 工具
+
+    Returns:
+        None: None
     """
     inspector = OperationsDependencyInspector()
     monkeypatch.setattr(
@@ -33,21 +53,23 @@ def test_operations_server_info_support_resolves_non_loopback_ip(monkeypatch: py
     """
     校验服务器信息支持对象会在主机名解析失败时回退到网卡地址。
 
-    :param monkeypatch: pytest monkeypatch 工具
-    :return: None
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest monkeypatch 工具
+
+    Returns:
+        None: None
     """
 
     class FakePsutil:
-        """
-        模拟 psutil 模块。
-        """
+        """模拟 psutil 模块。"""
 
         @staticmethod
         def net_if_addrs() -> dict[str, list[SimpleNamespace]]:
             """
             返回模拟网卡地址。
 
-            :return: 模拟网卡地址映射
+            Returns:
+                dict[str, list[SimpleNamespace]]: 模拟网卡地址映射
             """
             return {
                 'en0': [
@@ -79,44 +101,43 @@ async def test_operations_runtime_service_sync_jobs_closes_resources_on_success(
     """
     校验运维运行时在同步调度成功后会关闭调度器和 Redis 资源。
 
-    :return: None
+    Returns:
+        None: None
     """
     close_events: list[str] = []
 
     class FakeRedis:
-        """
-        模拟 Redis 客户端。
-        """
+        """模拟 Redis 客户端。"""
 
         @staticmethod
         async def close() -> None:
             """
             记录关闭事件。
 
-            :return: None
+            Returns:
+                None: None
             """
             close_events.append('redis')
 
     class FakeRedisUtil:
-        """
-        模拟 Redis 工具。
-        """
+        """模拟 Redis 工具。"""
 
         @staticmethod
         async def create_redis_pool(*, log_enabled: bool = False) -> FakeRedis:
             """
             返回模拟 Redis 客户端。
 
-            :param log_enabled: 是否启用日志
-            :return: 模拟 Redis 客户端
+            Args:
+                log_enabled (bool): 是否启用日志
+
+            Returns:
+                FakeRedis: 模拟 Redis 客户端
             """
             del log_enabled
             return FakeRedis()
 
     class FakeSchedulerManager:
-        """
-        模拟调度器管理类。
-        """
+        """模拟调度器管理类。"""
 
         _is_leader = True
 
@@ -125,8 +146,11 @@ async def test_operations_runtime_service_sync_jobs_closes_resources_on_success(
             """
             初始化调度器。
 
-            :param redis: Redis 客户端
-            :return: None
+            Args:
+                redis (FakeRedis): Redis 客户端
+
+            Returns:
+                None: None
             """
             assert isinstance(redis, FakeRedis)
 
@@ -135,7 +159,8 @@ async def test_operations_runtime_service_sync_jobs_closes_resources_on_success(
             """
             发送调度同步请求。
 
-            :return: None
+            Returns:
+                None: None
             """
 
         @staticmethod
@@ -143,7 +168,8 @@ async def test_operations_runtime_service_sync_jobs_closes_resources_on_success(
             """
             记录调度器关闭事件。
 
-            :return: None
+            Returns:
+                None: None
             """
             close_events.append('scheduler')
 

@@ -1,4 +1,23 @@
-from typing import Annotated
+"""
+插件模块：ai chat controller。
+
+公开接口（按定义顺序）:
+    send_chat_message: 发送对话消息。
+    get_user_chat_config: 获取用户对话配置。
+    save_user_chat_config: 保存用户对话配置。
+    get_chat_session_list: 获取会话列表。
+    delete_chat_session: 删除会话。
+    get_chat_session_detail: 获取会话消息详情。
+    cancel_chat_run: 取消对话。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated  # noqa: I001
 
 from fastapi import Body, Path, Request, Response
 from fastapi.responses import StreamingResponse
@@ -29,12 +48,14 @@ from plugins.ai.service.ai_model_service import AiModelService
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
+
 ai_chat_controller = APIRouterPro(
     prefix='/ai/chat',
     order_num=19,
     tags=['AI管理-AI对话'],
     dependencies=[PreAuthDependency(), UserInterfaceAuthDependency('ai:chat:list')],
 )
+
 
 @ai_chat_controller.post(
     '/send',
@@ -58,6 +79,19 @@ async def send_chat_message(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(AiModels)],
 ) -> StreamingResponse:
+    """
+    发送对话消息。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        chat_req (AiChatRequestModel): Chat req 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(AiModels)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        StreamingResponse: HTTP 响应。
+    """
     user_id = current_user.user.user_id if current_user and current_user.user else 1
     if not current_user.user.admin:
         await AiModelService.check_ai_model_data_scope_services(query_db, chat_req.model_id, data_scope_sql)
@@ -79,6 +113,17 @@ async def get_user_chat_config(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    获取用户对话配置。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     user_id = current_user.user.user_id
     ai_chat_config_detail_result = await AiChatService.ai_chat_config_detail_services(query_db, user_id)
     logger.info(f'获取user_id为{user_id}的对话配置成功')
@@ -100,6 +145,18 @@ async def save_user_chat_config(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    保存用户对话配置。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        ai_chat_config (AiChatConfigModel): Ai chat config 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     user_id = current_user.user.user_id if current_user and current_user.user else 1
     save_ai_chat_config_result = await AiChatService.save_ai_chat_config_services(query_db, user_id, ai_chat_config)
     logger.info(save_ai_chat_config_result.message)
@@ -117,6 +174,16 @@ async def get_chat_session_list(
     request: Request,
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    获取会话列表。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await AiChatService.get_chat_session_list_services(current_user.user.user_id)
     logger.info('获取成功')
 
@@ -136,6 +203,18 @@ async def delete_chat_session(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    删除会话。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        session_id (Annotated[str, Path(description='会话ID')]): session 标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     delete_chat_session_result = await AiChatService.delete_chat_session_services(
         session_id,
         current_user.user.user_id,
@@ -156,6 +235,17 @@ async def get_chat_session_detail(
     session_id: Annotated[str, Path(description='会话ID')],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    获取会话消息详情。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        session_id (Annotated[str, Path(description='会话ID')]): session 标识。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     chat_session_detail_result = await AiChatService.get_chat_session_detail_services(
         session_id,
         current_user.user.user_id,
@@ -177,6 +267,17 @@ async def cancel_chat_run(
     run_id: Annotated[str, Body(embed=True, description='运行ID', alias='runId')],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    取消对话。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        run_id (Annotated[str, Body(embed=True, description='运行ID', alias='runId')]): run 标识。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     cancel_result = await AiChatService.cancel_run_services(run_id, current_user.user.user_id)
     logger.info(cancel_result.message)
 

@@ -1,3 +1,21 @@
+"""
+自动化测试：oauth resource controller。
+
+公开接口（按定义顺序）:
+    test_resource_and_scope_router_paths_methods_permissions_and_pre_auth: Resource 与 Scope
+        路由必须完整覆盖规范并隔离权限前缀。
+    test_resource_batch_failure_rolls_back_without_partial_commit: Resource 批量停用任一项失败时整体回滚。
+    test_scope_batch_rejects_empty_duplicate_and_invalid_encoding: Scope 批量路径拒绝空项、重复项和未解析的百分号编码。
+    test_resource_scope_lists_use_real_total_and_actor_failure_is_mapped: Resource/Scope 列表使用真实全量计数，缺少
+        actor 时不逃逸异常。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from types import SimpleNamespace
 
 import pytest
@@ -29,33 +47,79 @@ class _FakeSession:
         self.rollbacks = 0
 
     async def commit(self) -> None:
+        """
+        Commit.
+
+        Returns:
+            None: 无返回值。
+        """
         self.commits += 1
 
     async def rollback(self) -> None:
+        """
+        Rollback.
+
+        Returns:
+            None: 无返回值。
+        """
         self.rollbacks += 1
 
 
 @pytest.fixture(autouse=True)
 def _request_context(monkeypatch: pytest.MonkeyPatch) -> None:
-    """为日志装饰器提供当前用户上下文。"""
+    """
+    为日志装饰器提供当前用户上下文。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(RequestContext, 'get_current_user', staticmethod(_user))
 
     async def enqueue_operation_log(*args: object, **kwargs: object) -> None:
-        return None
+        """
+        Enqueue operation log.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            None: 无返回值。
+        """
+        return None  # noqa: RET501
 
     monkeypatch.setattr(LogQueueService, 'enqueue_operation_log', enqueue_operation_log)
 
 
 def _user() -> SimpleNamespace:
-    """构造最小当前用户对象。"""
+    """
+    构造最小当前用户对象。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(user=SimpleNamespace(user_name='admin', dept=SimpleNamespace(dept_name='测试部门')))
 
 
 def _request() -> Request:
-    """构造管理写请求。"""
+    """
+    构造管理写请求。
+
+    Returns:
+        Request: 处理结果。
+    """
     app = SimpleNamespace(state=SimpleNamespace())
 
     async def receive() -> dict[str, object]:
+        """
+        Receive.
+
+        Returns:
+            dict[str, object]: 处理结果。
+        """
         return {'type': 'http.request', 'body': b'', 'more_body': False}
 
     return Request(
@@ -72,13 +136,30 @@ def _request() -> Request:
 
 
 def _route_map(router: object) -> dict[tuple[str, str], APIRoute]:
-    """构造路由路径和方法索引。"""
+    """
+    构造路由路径和方法索引。
+
+    Args:
+        router (object): Router 参数。
+
+    Returns:
+        dict[tuple[str, str], APIRoute]: 处理结果。
+    """
     routes = [route for route in router.routes if isinstance(route, APIRoute)]
     return {(route.path, method): route for route in routes for method in route.methods}
 
 
 def _assert_routes(router: object, expected: dict[tuple[str, str], str]) -> None:
-    """断言路由路径、方法和权限依赖。"""
+    """
+    断言路由路径、方法和权限依赖。
+
+    Args:
+        router (object): Router 参数。
+        expected (dict[tuple[str, str], str]): 预期结果。
+
+    Returns:
+        None: 无返回值。
+    """
     routes = _route_map(router)
     assert set(routes) == set(expected)
     for key, permission in expected.items():
@@ -89,7 +170,12 @@ def _assert_routes(router: object, expected: dict[tuple[str, str], str]) -> None
 
 
 def test_resource_and_scope_router_paths_methods_permissions_and_pre_auth() -> None:
-    """Resource 与 Scope 路由必须完整覆盖规范并隔离权限前缀。"""
+    """
+    Resource 与 Scope 路由必须完整覆盖规范并隔离权限前缀。
+
+    Returns:
+        None: 无返回值。
+    """
     _assert_routes(
         oauth_resource_controller,
         {
@@ -116,11 +202,32 @@ def test_resource_and_scope_router_paths_methods_permissions_and_pre_auth() -> N
 
 @pytest.mark.asyncio
 async def test_resource_batch_failure_rolls_back_without_partial_commit(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Resource 批量停用任一项失败时整体回滚。"""
+    """
+    Resource 批量停用任一项失败时整体回滚。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     session = _FakeSession()
     calls: list[str] = []
 
     async def fake_disable(*args: object, **kwargs: object) -> object:
+        """
+        Fake disable.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            object: 处理结果。
+
+        Raises:
+            OAuthClientManagementError: resource not found
+        """
         resource_id = args[1]
         calls.append(resource_id)
         if resource_id == 'resource-bad':
@@ -138,7 +245,12 @@ async def test_resource_batch_failure_rolls_back_without_partial_commit(monkeypa
 
 @pytest.mark.asyncio
 async def test_scope_batch_rejects_empty_duplicate_and_invalid_encoding() -> None:
-    """Scope 批量路径拒绝空项、重复项和未解析的百分号编码。"""
+    """
+    Scope 批量路径拒绝空项、重复项和未解析的百分号编码。
+
+    Returns:
+        None: 无返回值。
+    """
     session = _FakeSession()
     user = _user()
     for value in ('scope-a,,scope-b', 'scope-a,scope-a', 'scope-a%2Fb'):
@@ -152,13 +264,41 @@ async def test_scope_batch_rejects_empty_duplicate_and_invalid_encoding() -> Non
 async def test_resource_scope_lists_use_real_total_and_actor_failure_is_mapped(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Resource/Scope 列表使用真实全量计数，缺少 actor 时不逃逸异常。"""
+    """
+    Resource/Scope 列表使用真实全量计数，缺少 actor 时不逃逸异常。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     session = _FakeSession()
 
     async def fake_rows(*args: object, **kwargs: object) -> list[str]:
+        """
+        Fake rows.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            list[str]: 处理结果。
+        """
         return ['row-1', 'row-2']
 
     async def fake_count(*args: object, **kwargs: object) -> int:
+        """
+        Fake count.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            int: 处理结果。
+        """
         return 37
 
     monkeypatch.setattr(OAuthResourceManagementService, 'list_resources', fake_rows)

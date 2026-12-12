@@ -1,3 +1,26 @@
+"""
+插件模块：enable。
+
+公开接口（按定义顺序）:
+    PluginEnableDependencyPayload: 插件启停依赖检查 payload。
+    PluginEnableStatePayload: 插件启停状态 payload。
+    PluginEnableUpdateFailurePayload: 插件启停写入失败 payload。
+    PluginSafeUninstallPayload: 插件安全卸载 payload。
+    PluginEnablePayloadBuilder: 插件启停负载构建器。
+        build_dependency_payload: 构建插件启用依赖检查负载。
+        build_dependency_blocker_payload: 构建插件启用依赖阻断负载。
+        build_dry_run_payload: 构建插件启停预演负载。
+        build_update_failure_payload: 构建插件启停写入失败负载。
+        build_success_payload: 构建插件启停成功负载。
+        build_uninstall_payload: 构建插件安全卸载负载。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Mapping
 from typing import TypeAlias
 
@@ -10,9 +33,7 @@ from .base import PluginPayloadModel
 
 
 class PluginEnableDependencyPayload(PluginPayloadModel):
-    """
-    插件启停依赖检查 payload。
-    """
+    """插件启停依赖检查 payload。"""
 
     plugin_dependency_ok: bool = Field(alias='pluginDependencyOk')
     plugin_dependency_errors: list[dict[str, object]] = Field(alias='pluginDependencyErrors')
@@ -20,9 +41,7 @@ class PluginEnableDependencyPayload(PluginPayloadModel):
 
 
 class PluginEnableStatePayload(PluginPayloadModel):
-    """
-    插件启停状态 payload。
-    """
+    """插件启停状态 payload。"""
 
     ok: bool
     message: object
@@ -37,9 +56,7 @@ class PluginEnableStatePayload(PluginPayloadModel):
 
 
 class PluginEnableUpdateFailurePayload(PluginPayloadModel):
-    """
-    插件启停写入失败 payload。
-    """
+    """插件启停写入失败 payload。"""
 
     ok: bool
     message: str
@@ -50,9 +67,7 @@ class PluginEnableUpdateFailurePayload(PluginPayloadModel):
 
 
 class PluginSafeUninstallPayload(PluginPayloadModel):
-    """
-    插件安全卸载 payload。
-    """
+    """插件安全卸载 payload。"""
 
     ok: object | None = None
     message: object | None = None
@@ -102,8 +117,11 @@ class PluginEnablePayloadBuilder:
         """
         构建插件启用依赖检查负载。
 
-        :param plugin_dependency_result: 插件间依赖检查结果
-        :return: 插件启用依赖检查负载
+        Args:
+            plugin_dependency_result (PluginDependencyCheckResult): 插件间依赖检查结果
+
+        Returns:
+            PluginEnableDependencyPayloadDict: 插件启用依赖检查负载
         """
         return PluginEnableDependencyPayload(
             plugin_dependency_ok=plugin_dependency_result.ok,
@@ -128,12 +146,15 @@ class PluginEnablePayloadBuilder:
         """
         构建插件启用依赖阻断负载。
 
-        :param plugin_id: 插件ID
-        :param operation: 操作类型
-        :param enabled: 是否启用
-        :param dependency_payload: 插件依赖检查负载
-        :param message: 自定义阻断提示
-        :return: 插件启用依赖阻断负载
+        Args:
+            plugin_id (str): 插件ID
+            operation (str): 操作类型
+            enabled (bool): 是否启用
+            dependency_payload (Mapping[str, object]): 插件依赖检查负载
+            message (str | None): 自定义阻断提示
+
+        Returns:
+            PluginEnableStatePayloadDict: 插件启用依赖阻断负载
         """
         plugin_dependency_ok = bool(dependency_payload.get('pluginDependencyOk', True))
         resolved_message = message or (
@@ -165,11 +186,14 @@ class PluginEnablePayloadBuilder:
         """
         构建插件启停预演负载。
 
-        :param plugin_id: 插件ID
-        :param operation: 操作类型
-        :param enabled: 是否启用
-        :param dependency_payload: 插件依赖检查负载
-        :return: 插件启停预演负载
+        Args:
+            plugin_id (str): 插件ID
+            operation (str): 操作类型
+            enabled (bool): 是否启用
+            dependency_payload (Mapping[str, object]): 插件依赖检查负载
+
+        Returns:
+            PluginEnableStatePayloadDict: 插件启停预演负载
         """
         return PluginEnablePayloadBuilder._build_state_payload(
             plugin_id=plugin_id,
@@ -192,11 +216,14 @@ class PluginEnablePayloadBuilder:
         """
         构建插件启停写入失败负载。
 
-        :param plugin_id: 插件ID
-        :param operation: 操作类型
-        :param enabled: 是否启用
-        :param message: 失败提示
-        :return: 插件启停写入失败负载
+        Args:
+            plugin_id (str): 插件ID
+            operation (str): 操作类型
+            enabled (bool): 是否启用
+            message (str): 失败提示
+
+        Returns:
+            PluginEnableUpdateFailurePayloadDict: 插件启停写入失败负载
         """
         return PluginEnableUpdateFailurePayload(
             ok=False,
@@ -219,12 +246,15 @@ class PluginEnablePayloadBuilder:
         """
         构建插件启停成功负载。
 
-        :param plugin_id: 插件ID
-        :param operation: 操作类型
-        :param enabled: 是否启用
-        :param message: 成功提示
-        :param dependency_payload: 插件依赖检查负载
-        :return: 插件启停成功负载
+        Args:
+            plugin_id (str): 插件ID
+            operation (str): 操作类型
+            enabled (bool): 是否启用
+            message (str): 成功提示
+            dependency_payload (Mapping[str, object]): 插件依赖检查负载
+
+        Returns:
+            PluginEnableStatePayloadDict: 插件启停成功负载
         """
         return PluginEnablePayloadBuilder._build_state_payload(
             plugin_id=plugin_id,
@@ -241,9 +271,12 @@ class PluginEnablePayloadBuilder:
         """
         构建插件安全卸载负载。
 
-        :param result: 插件停用结果负载
-        :param dry_run: 是否预演
-        :return: 插件安全卸载负载
+        Args:
+            result (Mapping[str, object]): 插件停用结果负载
+            dry_run (bool): 是否预演
+
+        Returns:
+            PluginSafeUninstallPayloadDict: 插件安全卸载负载
         """
         uninstall_payload = dict(result)
         uninstall_payload.update(
@@ -271,14 +304,17 @@ class PluginEnablePayloadBuilder:
         """
         构建插件启停状态负载。
 
-        :param plugin_id: 插件ID
-        :param operation: 操作类型
-        :param enabled: 是否启用
-        :param dry_run: 是否预演
-        :param ok: 操作是否成功
-        :param message: 响应消息
-        :param dependency_payload: 插件依赖检查负载
-        :return: 插件启停状态负载
+        Args:
+            plugin_id (str): 插件ID
+            operation (str): 操作类型
+            enabled (bool): 是否启用
+            dry_run (bool): 是否预演
+            ok (bool): 操作是否成功
+            message (str): 响应消息
+            dependency_payload (Mapping[str, object]): 插件依赖检查负载
+
+        Returns:
+            PluginEnableStatePayloadDict: 插件启停状态负载
         """
         plugin_dependency_ok = bool(dependency_payload.get('pluginDependencyOk', True))
         return PluginEnableStatePayload.model_validate(

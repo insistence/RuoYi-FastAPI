@@ -1,3 +1,34 @@
+"""
+系统管理模块：log service。
+
+公开接口（按定义顺序）:
+    OperationLogService: 操作日志管理模块服务层
+        get_operation_log_list_services: 获取操作日志列表信息service
+        add_operation_log_services: 新增操作日志service
+        delete_operation_log_services: 删除操作日志信息service
+        clear_operation_log_services: 清除操作日志信息service
+        export_operation_log_list_services: 导出操作日志信息service
+    LoginLogService: 登录日志管理模块服务层
+        get_login_log_list_services: 获取登录日志列表信息service
+        add_login_log_services: 新增登录日志service
+        delete_login_log_services: 删除操作日志信息service
+        clear_login_log_services: 清除操作日志信息service
+        unlock_user_services: 清除用户的登录锁定状态。
+        export_login_log_list_services: 导出登录日志信息service
+    LogQueueService: 日志队列服务
+        enqueue_login_log: 登录日志入队
+        enqueue_operation_log: 操作日志入队
+        enqueue_file_access_log: 文件访问审计日志入队
+    LogAggregatorService: 日志聚合消费服务
+        consume_stream: 消费日志队列
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import hashlib
 import json
@@ -32,34 +63,48 @@ from utils.log_util import LogSanitizer, logger
 
 
 class OperationLogService:
-    """
-    操作日志管理模块服务层
-    """
+    """操作日志管理模块服务层"""
 
     @classmethod
     async def get_operation_log_list_services(
-        cls, query_db: AsyncSession, query_object: OperLogPageQueryModel, is_page: bool = False
+        cls,
+        query_db: AsyncSession,
+        query_object: OperLogPageQueryModel,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         获取操作日志列表信息service
 
-        :param query_db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 操作日志列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (OperLogPageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 操作日志列表信息对象
         """
         operation_log_list_result = await OperationLogDao.get_operation_log_list(query_db, query_object, is_page)
 
         return operation_log_list_result
 
     @classmethod
-    async def add_operation_log_services(cls, query_db: AsyncSession, page_object: OperLogModel) -> CrudResponseModel:
+    async def add_operation_log_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: OperLogModel,
+    ) -> CrudResponseModel:
         """
         新增操作日志service
 
-        :param query_db: orm对象
-        :param page_object: 新增操作日志对象
-        :return: 新增操作日志校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (OperLogModel): 新增操作日志对象
+
+        Returns:
+            CrudResponseModel: 新增操作日志校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         try:
             await OperationLogDao.add_operation_log_dao(query_db, page_object)
@@ -71,14 +116,23 @@ class OperationLogService:
 
     @classmethod
     async def delete_operation_log_services(
-        cls, query_db: AsyncSession, page_object: DeleteOperLogModel
+        cls,
+        query_db: AsyncSession,
+        page_object: DeleteOperLogModel,
     ) -> CrudResponseModel:
         """
         删除操作日志信息service
 
-        :param query_db: orm对象
-        :param page_object: 删除操作日志对象
-        :return: 删除操作日志校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeleteOperLogModel): 删除操作日志对象
+
+        Returns:
+            CrudResponseModel: 删除操作日志校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if page_object.oper_ids:
             oper_id_list = page_object.oper_ids.split(',')
@@ -98,8 +152,14 @@ class OperationLogService:
         """
         清除操作日志信息service
 
-        :param query_db: orm对象
-        :return: 清除操作日志校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+
+        Returns:
+            CrudResponseModel: 清除操作日志校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         try:
             await OperationLogDao.clear_operation_log_dao(query_db)
@@ -110,13 +170,20 @@ class OperationLogService:
             raise e
 
     @classmethod
-    async def export_operation_log_list_services(cls, request: Request, operation_log_list: list) -> bytes:
+    async def export_operation_log_list_services(
+        cls,
+        request: Request,
+        operation_log_list: list,
+    ) -> bytes:
         """
         导出操作日志信息service
 
-        :param request: Request对象
-        :param operation_log_list: 操作日志信息列表
-        :return: 操作日志信息对应excel的二进制数据
+        Args:
+            request (Request): Request对象
+            operation_log_list (list): 操作日志信息列表
+
+        Returns:
+            bytes: 操作日志信息对应excel的二进制数据
         """
         # 创建一个映射字典，将英文键映射到中文键
         mapping_dict = {
@@ -159,34 +226,48 @@ class OperationLogService:
 
 
 class LoginLogService:
-    """
-    登录日志管理模块服务层
-    """
+    """登录日志管理模块服务层"""
 
     @classmethod
     async def get_login_log_list_services(
-        cls, query_db: AsyncSession, query_object: LoginLogPageQueryModel, is_page: bool = False
+        cls,
+        query_db: AsyncSession,
+        query_object: LoginLogPageQueryModel,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         获取登录日志列表信息service
 
-        :param query_db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 登录日志列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (LoginLogPageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 登录日志列表信息对象
         """
         operation_log_list_result = await LoginLogDao.get_login_log_list(query_db, query_object, is_page)
 
         return operation_log_list_result
 
     @classmethod
-    async def add_login_log_services(cls, query_db: AsyncSession, page_object: LogininforModel) -> CrudResponseModel:
+    async def add_login_log_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: LogininforModel,
+    ) -> CrudResponseModel:
         """
         新增登录日志service
 
-        :param query_db: orm对象
-        :param page_object: 新增登录日志对象
-        :return: 新增登录日志校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (LogininforModel): 新增登录日志对象
+
+        Returns:
+            CrudResponseModel: 新增登录日志校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         try:
             await LoginLogDao.add_login_log_dao(query_db, page_object)
@@ -198,14 +279,23 @@ class LoginLogService:
 
     @classmethod
     async def delete_login_log_services(
-        cls, query_db: AsyncSession, page_object: DeleteLoginLogModel
+        cls,
+        query_db: AsyncSession,
+        page_object: DeleteLoginLogModel,
     ) -> CrudResponseModel:
         """
         删除操作日志信息service
 
-        :param query_db: orm对象
-        :param page_object: 删除操作日志对象
-        :return: 删除操作日志校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeleteLoginLogModel): 删除操作日志对象
+
+        Returns:
+            CrudResponseModel: 删除操作日志校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if page_object.info_ids:
             info_id_list = page_object.info_ids.split(',')
@@ -225,8 +315,14 @@ class LoginLogService:
         """
         清除操作日志信息service
 
-        :param query_db: orm对象
-        :return: 清除操作日志校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+
+        Returns:
+            CrudResponseModel: 清除操作日志校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         try:
             await LoginLogDao.clear_login_log_dao(query_db)
@@ -237,7 +333,24 @@ class LoginLogService:
             raise e
 
     @classmethod
-    async def unlock_user_services(cls, request: Request, unlock_user: UnlockUser) -> CrudResponseModel:
+    async def unlock_user_services(
+        cls,
+        request: Request,
+        unlock_user: UnlockUser,
+    ) -> CrudResponseModel:
+        """
+        清除用户的登录锁定状态。
+
+        Args:
+            request (Request): 当前 HTTP 请求。
+            unlock_user (UnlockUser): Unlock user 参数。
+
+        Returns:
+            CrudResponseModel: 处理结果。
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+        """
         locked_user = await request.app.state.redis.get(f'account_lock:{unlock_user.user_name}')
         if locked_user:
             await request.app.state.redis.delete(f'account_lock:{unlock_user.user_name}')
@@ -249,8 +362,11 @@ class LoginLogService:
         """
         导出登录日志信息service
 
-        :param login_log_list: 登录日志信息列表
-        :return: 登录日志信息对应excel的二进制数据
+        Args:
+            login_log_list (list): 登录日志信息列表
+
+        Returns:
+            bytes: 登录日志信息对应excel的二进制数据
         """
         # 创建一个映射字典，将英文键映射到中文键
         mapping_dict = {
@@ -276,19 +392,25 @@ class LoginLogService:
 
 
 class LogQueueService:
-    """
-    日志队列服务
-    """
+    """日志队列服务"""
 
     @classmethod
-    def _build_event_id(cls, request_id: str, log_type: str, source: str) -> str:
+    def _build_event_id(
+        cls,
+        request_id: str,
+        log_type: str,
+        source: str,
+    ) -> str:
         """
         生成日志事件唯一标识
 
-        :param request_id: 请求唯一标识
-        :param log_type: 日志类型
-        :param source: 日志来源
-        :return: 事件唯一标识
+        Args:
+            request_id (str): 请求唯一标识
+            log_type (str): 日志类型
+            source (str): 日志来源
+
+        Returns:
+            str: 事件唯一标识
         """
         if not request_id:
             return uuid.uuid4().hex
@@ -296,15 +418,24 @@ class LogQueueService:
         return hashlib.md5(base.encode('utf-8')).hexdigest()
 
     @classmethod
-    async def _xadd_event(cls, redis: aioredis.Redis, event_type: str, payload: dict, source: str) -> None:
+    async def _xadd_event(
+        cls,
+        redis: aioredis.Redis,
+        event_type: str,
+        payload: dict,
+        source: str,
+    ) -> None:
         """
         写入日志事件到Redis Streams
 
-        :param redis: Redis连接对象
-        :param event_type: 事件类型
-        :param payload: 事件负载
-        :param source: 日志来源
-        :return: None
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+            event_type (str): 事件类型
+            payload (dict): 事件负载
+            source (str): 日志来源
+
+        Returns:
+            None: None
         """
         request_id = TraceCtx.get_request_id()
         trace_id = TraceCtx.get_trace_id()
@@ -325,57 +456,82 @@ class LogQueueService:
         )
 
     @classmethod
-    async def enqueue_login_log(cls, request: Request, login_log: LogininforModel, source: str) -> None:
+    async def enqueue_login_log(
+        cls,
+        request: Request,
+        login_log: LogininforModel,
+        source: str,
+    ) -> None:
         """
         登录日志入队
 
-        :param request: Request对象
-        :param login_log: 登录日志模型
-        :param source: 日志来源
-        :return: None
+        Args:
+            request (Request): Request对象
+            login_log (LogininforModel): 登录日志模型
+            source (str): 日志来源
+
+        Returns:
+            None: None
         """
         payload = LogSanitizer.sanitize_data(login_log.model_dump(mode='json', by_alias=True, exclude_none=True))
         await cls._xadd_event(request.app.state.redis, 'login', payload, source)
 
     @classmethod
-    async def enqueue_operation_log(cls, request: Request, operation_log: OperLogModel, source: str) -> None:
+    async def enqueue_operation_log(
+        cls,
+        request: Request,
+        operation_log: OperLogModel,
+        source: str,
+    ) -> None:
         """
         操作日志入队
 
-        :param request: Request对象
-        :param operation_log: 操作日志模型
-        :param source: 日志来源
-        :return: None
+        Args:
+            request (Request): Request对象
+            operation_log (OperLogModel): 操作日志模型
+            source (str): 日志来源
+
+        Returns:
+            None: None
         """
         payload = LogSanitizer.sanitize_data(operation_log.model_dump(mode='json', by_alias=True, exclude_none=True))
         await cls._xadd_event(request.app.state.redis, 'operation', payload, source)
 
     @classmethod
-    async def enqueue_file_access_log(cls, request: Request, file_access_log: FileAccessLogModel, source: str) -> None:
+    async def enqueue_file_access_log(
+        cls,
+        request: Request,
+        file_access_log: FileAccessLogModel,
+        source: str,
+    ) -> None:
         """
         文件访问审计日志入队
 
-        :param request: Request对象
-        :param file_access_log: 文件访问审计日志模型
-        :param source: 日志来源
-        :return: None
+        Args:
+            request (Request): Request对象
+            file_access_log (FileAccessLogModel): 文件访问审计日志模型
+            source (str): 日志来源
+
+        Returns:
+            None: None
         """
         payload = LogSanitizer.sanitize_data(file_access_log.model_dump(mode='json', by_alias=True, exclude_none=True))
         await cls._xadd_event(request.app.state.redis, 'file_access', payload, source)
 
 
 class LogAggregatorService:
-    """
-    日志聚合消费服务
-    """
+    """日志聚合消费服务"""
 
     @classmethod
     async def _ensure_group(cls, redis: aioredis.Redis) -> None:
         """
         初始化消费组
 
-        :param redis: Redis连接对象
-        :return: None
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+
+        Returns:
+            None: None
         """
         try:
             await redis.xgroup_create(
@@ -389,13 +545,20 @@ class LogAggregatorService:
                 raise
 
     @classmethod
-    async def _acquire_dedup(cls, redis: aioredis.Redis, event_id: str) -> bool:
+    async def _acquire_dedup(
+        cls,
+        redis: aioredis.Redis,
+        event_id: str,
+    ) -> bool:
         """
         获取去重锁
 
-        :param redis: Redis连接对象
-        :param event_id: 事件唯一标识
-        :return: 是否获取成功
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+            event_id (str): 事件唯一标识
+
+        Returns:
+            bool: 是否获取成功
         """
         if not event_id:
             return False
@@ -403,26 +566,40 @@ class LogAggregatorService:
         return await redis.set(key, '1', nx=True, ex=LogConfig.log_stream_dedup_ttl)
 
     @classmethod
-    async def _release_dedup(cls, redis: aioredis.Redis, event_id: str) -> None:
+    async def _release_dedup(
+        cls,
+        redis: aioredis.Redis,
+        event_id: str,
+    ) -> None:
         """
         释放去重锁
 
-        :param redis: Redis连接对象
-        :param event_id: 事件唯一标识
-        :return: None
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+            event_id (str): 事件唯一标识
+
+        Returns:
+            None: None
         """
         if not event_id:
             return
         await redis.delete(f'{LogConfig.log_stream_dedup_prefix}:{event_id}')
 
     @classmethod
-    async def _claim_pending(cls, redis: aioredis.Redis, consumer_name: str) -> None:
+    async def _claim_pending(
+        cls,
+        redis: aioredis.Redis,
+        consumer_name: str,
+    ) -> None:
         """
         认领并处理超时未确认的消息
 
-        :param redis: Redis连接对象
-        :param consumer_name: 消费者名称
-        :return: None
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+            consumer_name (str): 消费者名称
+
+        Returns:
+            None: None
         """
         if LogConfig.log_stream_claim_idle_ms <= 0:
             return
@@ -450,8 +627,11 @@ class LogAggregatorService:
         """
         消费日志队列
 
-        :param redis: Redis连接对象
-        :return: None
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+
+        Returns:
+            None: None
         """
         await cls._ensure_group(redis)
         consumer_name = f'{LogConfig.log_stream_consumer_prefix}-{os.getpid()}-{uuid.uuid4().hex[:6]}'
@@ -480,14 +660,22 @@ class LogAggregatorService:
                 await asyncio.sleep(1)
 
     @classmethod
-    async def _process_messages(cls, redis: aioredis.Redis, stream_name: str, messages: list[tuple[str, dict]]) -> None:
+    async def _process_messages(
+        cls,
+        redis: aioredis.Redis,
+        stream_name: str,
+        messages: list[tuple[str, dict]],
+    ) -> None:
         """
         处理消息并落库
 
-        :param redis: Redis连接对象
-        :param stream_name: Stream名称
-        :param messages: 消息列表
-        :return: None
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+            stream_name (str): Stream名称
+            messages (list[tuple[str, dict]]): 消息列表
+
+        Returns:
+            None: None
         """
         if not messages:
             return

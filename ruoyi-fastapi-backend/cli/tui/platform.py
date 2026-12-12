@@ -1,3 +1,17 @@
+"""
+命令行工具模块：platform。
+
+公开接口（按定义顺序）:
+    TuiPlatformPolicy: TUI 平台渲染策略。
+        detect: 根据平台与显式环境变量构建渲染策略。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import os
 import sys
 from dataclasses import dataclass
@@ -16,7 +30,12 @@ class TuiPlatformPolicy:
 
     @classmethod
     def detect(cls) -> 'TuiPlatformPolicy':
-        """根据平台与显式环境变量构建渲染策略。"""
+        """
+        根据平台与显式环境变量构建渲染策略。
+
+        Returns:
+            TuiPlatformPolicy: 处理结果。
+        """
         override = os.environ.get('RUOYI_TUI_REDUCED_MOTION', '').strip().lower()
         if override in {'1', 'true', 'yes', 'on'}:
             return cls(reduced_motion=True)

@@ -1,3 +1,22 @@
+"""
+自动化测试：factory。
+
+公开接口（按定义顺序）:
+    write_manifest: 写入测试插件清单。
+    build_runtime: 构建测试用插件运行时服务。
+    build_gateway_overrides: 构建测试用插件运行时窄端口覆盖项。
+    build_fake_lifecycle_precheck: 构建测试用插件生命周期预检上下文。
+    build_runtime_with_gateway: 构建带测试运行时适配器的插件运行时服务。
+    create_controller_dir: 创建测试插件 controller 目录。
+    create_frontend_view: 创建测试插件前端视图文件。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -15,13 +34,31 @@ from .gateway import FakePluginRuntimeGateway
 
 
 def write_manifest(plugin_dir: Path, content: str) -> None:
-    """写入测试插件清单。"""
+    """
+    写入测试插件清单。
+
+    Args:
+        plugin_dir (Path): Plugin dir 参数。
+        content (str): Content 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_dir.mkdir(parents=True)
     (plugin_dir / 'plugin.yaml').write_text(content, encoding='utf-8')
 
 
 def build_runtime(backend_root: Path, frontend_root: Path | None = None) -> PluginRuntimeService:
-    """构建测试用插件运行时服务。"""
+    """
+    构建测试用插件运行时服务。
+
+    Args:
+        backend_root (Path): Backend root 参数。
+        frontend_root (Path | None): Frontend root 参数。
+
+    Returns:
+        PluginRuntimeService: 处理结果。
+    """
     return PluginRuntimeService(
         runtime_environment=FakeRuntimeEnvironment(backend_root, frontend_root),
         dependency_checker=PluginDependencyChecker(
@@ -32,7 +69,15 @@ def build_runtime(backend_root: Path, frontend_root: Path | None = None) -> Plug
 
 
 def build_gateway_overrides(gateway: object) -> PluginRuntimeGatewayOverrides:
-    """构建测试用插件运行时窄端口覆盖项。"""
+    """
+    构建测试用插件运行时窄端口覆盖项。
+
+    Args:
+        gateway (object): Gateway 参数。
+
+    Returns:
+        PluginRuntimeGatewayOverrides: 处理结果。
+    """
     return PluginRuntimeGatewayOverrides(
         config_gateway=gateway,
         audit_gateway=gateway,
@@ -46,7 +91,15 @@ def build_gateway_overrides(gateway: object) -> PluginRuntimeGatewayOverrides:
 
 
 def build_fake_lifecycle_precheck(ok: bool = True) -> SimpleNamespace:
-    """构建测试用插件生命周期预检上下文。"""
+    """
+    构建测试用插件生命周期预检上下文。
+
+    Args:
+        ok (bool): Ok 参数。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(
         ok=ok,
         manifest_result=SimpleNamespace(ok=ok),
@@ -64,7 +117,17 @@ def build_runtime_with_gateway(
     gateway: FakePluginRuntimeGateway,
     frontend_root: Path | None = None,
 ) -> PluginRuntimeService:
-    """构建带测试运行时适配器的插件运行时服务。"""
+    """
+    构建带测试运行时适配器的插件运行时服务。
+
+    Args:
+        backend_root (Path): Backend root 参数。
+        gateway (FakePluginRuntimeGateway): Gateway 参数。
+        frontend_root (Path | None): Frontend root 参数。
+
+    Returns:
+        PluginRuntimeService: 处理结果。
+    """
     return PluginRuntimeService(
         runtime_environment=FakeRuntimeEnvironment(backend_root, frontend_root),
         dependency_checker=PluginDependencyChecker(
@@ -78,7 +141,15 @@ def build_runtime_with_gateway(
 
 
 def create_controller_dir(plugin_root: Path) -> None:
-    """创建测试插件 controller 目录。"""
+    """
+    创建测试插件 controller 目录。
+
+    Args:
+        plugin_root (Path): Plugin root 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     (plugin_root / 'controller').mkdir(parents=True)
 
 
@@ -88,7 +159,18 @@ def create_frontend_view(
     view_path: str = 'index.vue',
     frontend_root: Path | None = None,
 ) -> None:
-    """创建测试插件前端视图文件。"""
+    """
+    创建测试插件前端视图文件。
+
+    Args:
+        backend_root (Path): Backend root 参数。
+        plugin_id (str): 插件唯一标识。
+        view_path (str): View path 参数。
+        frontend_root (Path | None): Frontend root 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     resolved_frontend_root = frontend_root or Path(
         PluginRuntimeEnvironmentService(backend_root=backend_root).get_frontend_dir()
     )

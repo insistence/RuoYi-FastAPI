@@ -1,4 +1,19 @@
-import hashlib
+"""
+身份认证与授权模块：authorization controller。
+
+公开接口（按定义顺序）:
+    authorize: OAuth 授权接口。
+    logout: 退出认证中心接口。
+    confirm_logout: 确认退出认证中心接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import hashlib  # noqa: I001
 from base64 import b64encode
 from collections.abc import Iterable
 from html import escape
@@ -25,24 +40,35 @@ from module_identity.service.session_service import LogoutService, LogoutService
 from utils.client_ip_util import ClientIPUtil
 from utils.oidc_util import OidcUtil
 
+
 authorization_controller = APIRouterPro(
     tags=['认证中心协议'], order_num=4, dependencies=[Depends(require_oidc_protocol_ready)]
 )
 _NO_STORE = {'Cache-Control': 'no-store', 'Pragma': 'no-cache'}
 _AUTHORIZE_RATE_LIMIT = 30
 _AUTHORIZE_RATE_WINDOW_SECONDS = 60
-_LOGOUT_STYLE = """
-:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;color:#1f2937;background:#f3f4f6}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}
-main{width:100%;max-width:480px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:36px}
-.brand{font-size:14px;color:#4b5563;margin:0 0 24px}h1{font-size:26px;line-height:1.4;margin:0 0 16px}
-p{font-size:16px;line-height:1.75;margin:0 0 28px;color:#4b5563}form{display:flex;gap:12px;flex-wrap:wrap}
-button{flex:1;min-height:44px;padding:10px 16px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;
-color:#1f2937;font:inherit;font-size:15px;cursor:pointer}button:hover{background:#f3f4f6}
-button:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
-button[value=confirm]{background:#b91c1c;border-color:#b91c1c;color:#fff}button[value=confirm]:hover{background:#991b1b}
-@media(max-width:400px){body{padding:16px}main{padding:24px}form{flex-direction:column}}
-"""
+_LOGOUT_STYLE = (
+    '\n'
+    ':root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft '
+    'YaHei",sans-serif;color:#1f2937;background:#f3f4f6}\n'
+    '*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:cente'
+    'r;padding:24px}\n'
+    'main{width:100%;max-width:480px;background:#fff;border:1px solid '
+    '#e5e7eb;border-radius:12px;padding:36px}\n'
+    '.brand{font-size:14px;color:#4b5563;margin:0 0 '
+    '24px}h1{font-size:26px;line-height:1.4;margin:0 0 16px}\n'
+    'p{font-size:16px;line-height:1.75;margin:0 0 '
+    '28px;color:#4b5563}form{display:flex;gap:12px;flex-wrap:wrap}\n'
+    'button{flex:1;min-height:44px;padding:10px 16px;border:1px solid '
+    '#cbd5e1;border-radius:6px;background:#fff;\n'
+    'color:#1f2937;font:inherit;font-size:15px;cursor:pointer}button:hover{background:#f3f'
+    '4f6}\n'
+    'button:focus-visible{outline:3px solid #2563eb;outline-offset:3px}\n'
+    'button[value=confirm]{background:#b91c1c;border-color:#b91c1c;color:#fff}button[value'
+    '=confirm]:hover{background:#991b1b}\n'
+    '@media(max-width:400px){body{padding:16px}main{padding:24px}form{flex-direction:colum'
+    'n}}\n'
+)
 _LOGOUT_STYLE_HASH = b64encode(hashlib.sha256(_LOGOUT_STYLE.encode()).digest()).decode()
 _LOGOUT_QUERY_LIMITS = {'id_token_hint': 8192, 'post_logout_redirect_uri': 1000, 'state': 2048}
 _LOGOUT_QUERY_FIELDS = frozenset(_LOGOUT_QUERY_LIMITS)
@@ -52,9 +78,14 @@ def _read_authorization_query(request: Request) -> dict[str, str]:
     """
     读取并拒绝重复授权 Query 参数
 
-    :param request: 当前 HTTP 请求
-    :return: 唯一 Query 参数映射
-    :raises OAuthProtocolException: Query 参数重复时抛出
+    Args:
+        request (Request): 当前 HTTP 请求
+
+    Returns:
+        dict[str, str]: 唯一 Query 参数映射
+
+    Raises:
+        OAuthProtocolException: Query 参数重复时抛出
     """
 
     values: dict[str, str] = {}
@@ -70,9 +101,14 @@ def _authorization_redis(request: Request) -> Redis:
     """
     读取应用生命周期创建的 Redis 客户端
 
-    :param request: 当前 HTTP 请求
-    :return: Redis 客户端
-    :raises OAuthProtocolException: Redis 客户端不可用时抛出
+    Args:
+        request (Request): 当前 HTTP 请求
+
+    Returns:
+        Redis: Redis 客户端
+
+    Raises:
+        OAuthProtocolException: Redis 客户端不可用时抛出
     """
 
     redis = getattr(request.app.state, 'redis', None)
@@ -85,10 +121,15 @@ async def _enforce_authorization_rate_limit(request: Request, redis: Redis) -> N
     """
     按 HMAC-IP 固定窗口执行授权请求限流
 
-    :param request: 当前 HTTP 请求
-    :param redis: Redis 客户端
-    :return: 无返回值
-    :raises OAuthProtocolException: 客户端地址缺失、请求超限或限流服务不可用时抛出
+    Args:
+        request (Request): 当前 HTTP 请求
+        redis (Redis): Redis 客户端
+
+    Returns:
+        None: 无返回值
+
+    Raises:
+        OAuthProtocolException: 客户端地址缺失、请求超限或限流服务不可用时抛出
     """
     # 使用 HMAC-IP 固定窗口限流，Redirect 校验前不执行外跳
     ip_address = ClientIPUtil.get_client_ip(request)
@@ -114,9 +155,12 @@ async def _record_authorization_failure_audit(db: AsyncSession, **fields: Any) -
     """
     尝试记录授权失败审计，审计异常不影响原协议错误
 
-    :param db: 异步数据库会话
-    :param fields: 审计字段
-    :return: 无返回值
+    Args:
+        db (AsyncSession): 异步数据库会话
+        fields: 审计字段
+
+    Returns:
+        None: 无返回值
     """
 
     try:
@@ -131,20 +175,29 @@ def _oidc_not_found_response() -> Response:
     """
     构造 OIDC 关闭时的本地 404 响应
 
-    :return: OIDC 未启用时的本地 404 响应
+    Returns:
+        Response: OIDC 未启用时的本地 404 响应
     """
 
     return JSONResponse(content={'error': 'not_found'}, status_code=404, headers=_NO_STORE)
 
 
-def _logout_page(title: str, body: str, *, redirect_origin: str | None = None) -> HTMLResponse:
+def _logout_page(
+    title: str,
+    body: str,
+    *,
+    redirect_origin: str | None = None,
+) -> HTMLResponse:
     """
     构造仅包含服务端固定内容的退出页面
 
-    :param title: 页面标题
-    :param body: 服务端生成的页面正文
-    :param redirect_origin: 已校验的客户端回调源地址
-    :return: 带有内容安全策略的退出页面响应
+    Args:
+        title (str): 页面标题
+        body (str): 服务端生成的页面正文
+        redirect_origin (str | None): 已校验的客户端回调源地址
+
+    Returns:
+        HTMLResponse: 带有内容安全策略的退出页面响应
     """
 
     form_sources = "'self'" + (f' {redirect_origin}' if redirect_origin else '')
@@ -174,9 +227,12 @@ def _confirmation_response(token: str, redirect_origin: str | None = None) -> HT
     """
     构造绑定一次性凭据的退出确认页面
 
-    :param token: 一次性退出确认凭据
-    :param redirect_origin: 已校验的客户端回调源地址
-    :return: 退出确认页面响应
+    Args:
+        token (str): 一次性退出确认凭据
+        redirect_origin (str | None): 已校验的客户端回调源地址
+
+    Returns:
+        HTMLResponse: 退出确认页面响应
     """
 
     return _logout_page(
@@ -198,8 +254,11 @@ def _local_response(_request: Request) -> HTMLResponse:
     """
     构造不回显退出参数的同源完成页
 
-    :param _request: 当前 HTTP 请求
-    :return: 同源退出完成页
+    Args:
+        _request (Request): 当前 HTTP 请求
+
+    Returns:
+        HTMLResponse: 同源退出完成页
     """
 
     return _logout_page('已退出', '<p>此次登录已结束，可以关闭此页面。</p>')
@@ -209,8 +268,11 @@ async def _logout_parameters(request: Request) -> dict[str, str] | None:
     """
     读取并校验 GET Query 或 POST Form 退出参数
 
-    :param request: 当前 HTTP 请求
-    :return: 通过校验的退出参数，校验失败时返回 None
+    Args:
+        request (Request): 当前 HTTP 请求
+
+    Returns:
+        dict[str, str] | None: 通过校验的退出参数，校验失败时返回 None
     """
 
     if request.method == 'POST':
@@ -231,8 +293,11 @@ def _valid_logout_parameters(values: Iterable[tuple[str, str]]) -> bool:
     """
     校验退出参数的字段白名单和长度
 
-    :param values: 待校验的退出参数
-    :return: 参数是否全部通过校验
+    Args:
+        values (Iterable[tuple[str, str]]): 待校验的退出参数
+
+    Returns:
+        bool: 参数是否全部通过校验
     """
 
     return all(key in _LOGOUT_QUERY_FIELDS and len(value) <= _LOGOUT_QUERY_LIMITS[key] for key, value in values)
@@ -249,6 +314,19 @@ async def authorize(
     request: Request,
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    OAuth 授权接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+
+    Raises:
+        OAuthProtocolException: invalid_request
+    """
     if not OidcConfig.oidc_enabled:
         return _oidc_not_found_response()
     if request.method == 'POST':
@@ -291,6 +369,16 @@ async def logout(
     request: Request,
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    退出认证中心接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not OidcConfig.oidc_enabled:
         return _oidc_not_found_response()
     parameters = await _logout_parameters(request)
@@ -338,6 +426,16 @@ async def confirm_logout(
     request: Request,
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    确认退出认证中心接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not OidcConfig.oidc_enabled:
         return _oidc_not_found_response()
     issuer = urlsplit(OidcConfig.oidc_issuer)

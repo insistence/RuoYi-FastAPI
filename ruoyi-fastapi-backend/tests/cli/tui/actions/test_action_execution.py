@@ -1,4 +1,31 @@
-import asyncio
+"""
+自动化测试：action execution。
+
+公开接口（按定义顺序）:
+    build_record: 构建动作解析测试使用的浏览记录。
+    test_capabilities_registry_only_exposes_in_process_actions: Verify capabilities registry only exposes in process
+        actions.
+    test_action_registry_builds_runtime_parameters_without_cli_arguments: Verify action registry builds runtime
+        parameters without cli arguments.
+    test_action_registry_prunes_external_wizard_slots: Verify action registry prunes external wizard slots.
+    test_action_templates_build_typed_parameters: Verify action templates build typed parameters.
+    test_action_execution_service_calls_runtime_directly: Verify action execution service calls runtime directly.
+    test_action_execution_service_dispatches_selected_job_id: Verify action execution service dispatches selected job
+        id.
+    test_action_execution_service_rejects_unknown_action_without_fallback: Verify action execution service rejects
+        unknown action without fallback.
+    test_action_execution_service_times_out_and_cancels: Verify action execution service times out and cancels.
+    test_action_result_lines_surface_common_payload_fields: Verify action result lines surface common payload fields.
+    test_action_hints_match_reduced_action_surface: Verify action hints match reduced action surface.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 import importlib
 import sys
 from pathlib import Path
@@ -6,6 +33,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from pytest import MonkeyPatch
+
 
 BACKEND_DIR = Path(__file__).resolve().parents[4]
 
@@ -21,8 +49,23 @@ action_execution_module = importlib.import_module('cli.tui.actions.execution')
 adapters_module = importlib.import_module('cli.tui.adapters')
 
 
-def build_record(key: str, title: str, *, status: str = 'ok') -> object:
-    """构建动作解析测试使用的浏览记录。"""
+def build_record(
+    key: str,
+    title: str,
+    *,
+    status: str = 'ok',
+) -> object:
+    """
+    构建动作解析测试使用的浏览记录。
+
+    Args:
+        key (str): 目标键名。
+        title (str): Title 参数。
+        status (str): 目标状态。
+
+    Returns:
+        object: 处理结果。
+    """
     return adapters_module.BrowserRecordSnapshot(
         key=key,
         title=title,
@@ -34,6 +77,12 @@ def build_record(key: str, title: str, *, status: str = 'ok') -> object:
 
 
 def test_capabilities_registry_only_exposes_in_process_actions() -> None:
+    """
+    Verify capabilities registry only exposes in process actions.
+
+    Returns:
+        None: 无返回值。
+    """
     cache_capabilities = capabilities_module.TUI_CAPABILITY_REGISTRY.get_browser_capabilities('cache')
     gen_capabilities = capabilities_module.TUI_CAPABILITY_REGISTRY.get_browser_capabilities('gen')
     app_capabilities = capabilities_module.TUI_CAPABILITY_REGISTRY.get_detail_capabilities('app')
@@ -58,6 +107,12 @@ def test_capabilities_registry_only_exposes_in_process_actions() -> None:
 
 
 def test_action_registry_builds_runtime_parameters_without_cli_arguments() -> None:
+    """
+    Verify action registry builds runtime parameters without cli arguments.
+
+    Returns:
+        None: 无返回值。
+    """
     job_record = build_record('job:101', '同步任务', status='warn')
     cache_record = build_record('cache:sys_config', 'sys_config')
     gen_record = build_record('gen:201', 'sys_user')
@@ -89,6 +144,12 @@ def test_action_registry_builds_runtime_parameters_without_cli_arguments() -> No
 
 
 def test_action_registry_prunes_external_wizard_slots() -> None:
+    """
+    Verify action registry prunes external wizard slots.
+
+    Returns:
+        None: 无返回值。
+    """
     gen_record = build_record('gen:201', 'sys_user')
 
     assert (
@@ -107,6 +168,12 @@ def test_action_registry_prunes_external_wizard_slots() -> None:
 
 
 def test_action_templates_build_typed_parameters() -> None:
+    """
+    Verify action templates build typed parameters.
+
+    Returns:
+        None: 无返回值。
+    """
     job_record = build_record('job:88', '通知任务')
     gen_record = build_record('gen:301', 'sys_notice')
 
@@ -127,6 +194,12 @@ def test_action_templates_build_typed_parameters() -> None:
 
 @pytest.mark.asyncio
 async def test_action_execution_service_calls_runtime_directly() -> None:
+    """
+    Verify action execution service calls runtime directly.
+
+    Returns:
+        None: 无返回值。
+    """
     service = action_execution_module.TuiActionExecutionService()
     service.config_runtime.sync_config_cache = AsyncMock(
         return_value={'ok': True, 'message': '参数缓存刷新成功', 'count': 3}
@@ -153,6 +226,12 @@ async def test_action_execution_service_calls_runtime_directly() -> None:
 
 @pytest.mark.asyncio
 async def test_action_execution_service_dispatches_selected_job_id() -> None:
+    """
+    Verify action execution service dispatches selected job id.
+
+    Returns:
+        None: 无返回值。
+    """
     service = action_execution_module.TuiActionExecutionService()
     service.job_runtime.run_job_once = AsyncMock(return_value={'ok': True, 'message': '任务执行完成', 'jobId': 42})
     spec = actions_module.TuiActionSpec(
@@ -171,6 +250,12 @@ async def test_action_execution_service_dispatches_selected_job_id() -> None:
 
 @pytest.mark.asyncio
 async def test_action_execution_service_rejects_unknown_action_without_fallback() -> None:
+    """
+    Verify action execution service rejects unknown action without fallback.
+
+    Returns:
+        None: 无返回值。
+    """
     service = action_execution_module.TuiActionExecutionService()
     service.operations_runtime.sync_jobs = AsyncMock(return_value={'ok': True})
     spec = actions_module.TuiActionSpec(
@@ -193,10 +278,25 @@ async def test_action_execution_service_rejects_unknown_action_without_fallback(
 async def test_action_execution_service_times_out_and_cancels(
     monkeypatch: MonkeyPatch,
 ) -> None:
+    """
+    Verify action execution service times out and cancels.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     service = action_execution_module.TuiActionExecutionService()
     cancelled = asyncio.Event()
 
     async def slow_sync() -> dict[str, object]:
+        """
+        Slow sync.
+
+        Returns:
+            dict[str, object]: 处理结果。
+        """
         try:
             await asyncio.sleep(10)
         finally:
@@ -222,6 +322,12 @@ async def test_action_execution_service_times_out_and_cancels(
 
 
 def test_action_result_lines_surface_common_payload_fields() -> None:
+    """
+    Verify action result lines surface common payload fields.
+
+    Returns:
+        None: 无返回值。
+    """
     spec = actions_module.TuiActionSpec(
         action_id='job-run-once',
         label='执行一次任务',
@@ -250,6 +356,12 @@ def test_action_result_lines_surface_common_payload_fields() -> None:
 
 
 def test_action_hints_match_reduced_action_surface() -> None:
+    """
+    Verify action hints match reduced action surface.
+
+    Returns:
+        None: 无返回值。
+    """
     browser_hint = actions_module.TUI_ACTION_PRESENTATION_SERVICE.build_browser_action_hint('gen')
     detail_hint = actions_module.TUI_ACTION_PRESENTATION_SERVICE.build_detail_action_hint('app')
 

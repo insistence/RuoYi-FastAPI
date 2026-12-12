@@ -1,3 +1,17 @@
+"""
+系统管理模块：captcha service。
+
+公开接口（按定义顺序）:
+    CaptchaService: 验证码模块服务层
+        create_captcha_image_service: 创建验证码图像及校验信息。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import base64
 import io
 import random
@@ -7,12 +21,16 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 class CaptchaService:
-    """
-    验证码模块服务层
-    """
+    """验证码模块服务层"""
 
     @classmethod
     async def create_captcha_image_service(cls) -> list[str, int]:
+        """
+        创建验证码图像及校验信息。
+
+        Returns:
+            list[str, int]: 处理结果。
+        """
         # 创建空白图像
         image = Image.new('RGB', (160, 60), color='#EAEAEA')
 

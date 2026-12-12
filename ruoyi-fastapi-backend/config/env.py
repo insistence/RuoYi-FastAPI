@@ -1,3 +1,49 @@
+"""
+应用配置模块：env。
+
+公开接口（按定义顺序）:
+    AppSettings: 应用配置
+        validate_app_timezone: 校验应用业务时区是否为有效的IANA时区名称。
+    JwtSettings: Jwt配置
+        generate_empty_secret_key: Jwt密钥未配置时生成随机值。
+    DataSourceSettings: 单个数据源配置
+        sqlglot_parse_dialect: 获取SQLGlot解析方言
+    DataBaseSettings: 数据库集合配置
+        parse_sources_json: 解析显式传入的数据源JSON字符串
+        validate_sources: 校验数据源集合和默认数据源配置
+        get_source: 获取指定数据源配置
+        default_source: 获取默认数据源配置
+    RedisSettings: Redis配置
+    LogSettings: 日志与队列配置
+    TransportCryptoSettings: 传输层加解密配置
+    OidcSettings: OIDC/OAuth2 认证中心配置
+        pkce_method_list: 返回规范化后的 PKCE 方法集合。
+        cors_origin_list: 返回规范化后的、用于精确匹配的注册 Origin。
+        validate_oidc_configuration: 执行 OIDC 启动级安全校验。
+    PluginDependencyPolicySettings: 插件依赖安装策略配置
+    GenSettings: 代码生成配置
+    UploadSettings: 上传配置
+    CachePathConfig: 缓存目录配置
+    GetConfig: 获取配置
+        get_app_config: 获取应用配置
+        get_jwt_config: 获取Jwt配置
+        get_database_config: 获取数据库配置
+        get_redis_config: 获取Redis配置
+        get_log_config: 获取日志配置
+        get_transport_crypto_config: 获取传输层加解密配置
+        get_oidc_config: 获取统一认证中心配置。
+        get_plugin_dependency_policy_config: 获取插件依赖安装策略配置
+        get_gen_config: 获取代码生成配置
+        get_upload_config: 获取上传配置
+        parse_cli_args: 解析命令行参数并加载对应环境配置。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import argparse
 import configparser
 import json
@@ -17,9 +63,7 @@ from utils.time_util import TimezoneUtil
 
 
 class AppSettings(BaseSettings):
-    """
-    应用配置
-    """
+    """应用配置"""
 
     app_env: str = 'dev'
     app_name: str = 'RuoYi-FasAPI'
@@ -46,8 +90,14 @@ class AppSettings(BaseSettings):
         """
         校验应用业务时区是否为有效的IANA时区名称。
 
-        :param value: IANA时区名称
-        :return: 去除首尾空格后的IANA时区名称
+        Args:
+            value (str): IANA时区名称
+
+        Returns:
+            str: 去除首尾空格后的IANA时区名称
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         try:
             return TimezoneUtil.validate_timezone_name(value)
@@ -56,9 +106,7 @@ class AppSettings(BaseSettings):
 
 
 class JwtSettings(BaseSettings):
-    """
-    Jwt配置
-    """
+    """Jwt配置"""
 
     jwt_secret_key: str = Field(default_factory=lambda: secrets.token_hex(32))
     jwt_algorithm: str = 'HS256'
@@ -71,8 +119,11 @@ class JwtSettings(BaseSettings):
         """
         Jwt密钥未配置时生成随机值。
 
-        :param value: 环境变量中的Jwt密钥
-        :return: 已配置的Jwt密钥或随机生成的密钥
+        Args:
+            value (object): 环境变量中的Jwt密钥
+
+        Returns:
+            object: 已配置的Jwt密钥或随机生成的密钥
         """
         if value is None or (isinstance(value, str) and not value.strip()):
             return secrets.token_hex(32)
@@ -80,9 +131,7 @@ class JwtSettings(BaseSettings):
 
 
 class DataSourceSettings(BaseModel):
-    """
-    单个数据源配置
-    """
+    """单个数据源配置"""
 
     model_config = ConfigDict(hide_input_in_errors=True)
 
@@ -107,7 +156,8 @@ class DataSourceSettings(BaseModel):
         """
         获取SQLGlot解析方言
 
-        :return: SQLGlot解析方言
+        Returns:
+            str: SQLGlot解析方言
         """
         if self.db_type == 'postgresql':
             return 'postgres'
@@ -118,9 +168,7 @@ DATA_SOURCE_NAME_PATTERN = re.compile(r'^[a-z][a-z0-9_-]{0,63}$')
 
 
 class DataBaseSettings(BaseSettings):
-    """
-    数据库集合配置
-    """
+    """数据库集合配置"""
 
     model_config = SettingsConfigDict(hide_input_in_errors=True)
 
@@ -133,8 +181,14 @@ class DataBaseSettings(BaseSettings):
         """
         解析显式传入的数据源JSON字符串
 
-        :param value: 数据源配置原始值
-        :return: 解析后的数据源配置
+        Args:
+            value (object): 数据源配置原始值
+
+        Returns:
+            object: 解析后的数据源配置
+
+        Raises:
+            ValueError: DB_SOURCES JSON 格式错误
         """
         if not isinstance(value, str):
             return value
@@ -148,7 +202,11 @@ class DataBaseSettings(BaseSettings):
         """
         校验数据源集合和默认数据源配置
 
-        :return: 数据库集合配置
+        Returns:
+            DataBaseSettings: 数据库集合配置
+
+        Raises:
+            ValueError: DB_SOURCES 不能为空
         """
         if not self.db_sources:
             raise ValueError('DB_SOURCES 不能为空')
@@ -163,8 +221,14 @@ class DataBaseSettings(BaseSettings):
         """
         获取指定数据源配置
 
-        :param name: 数据源名称
-        :return: 数据源配置
+        Args:
+            name (str | None): 数据源名称
+
+        Returns:
+            DataSourceSettings: 数据源配置
+
+        Raises:
+            DataSourceNotFoundException: 未满足当前函数显式校验的约束时抛出。
         """
         source_name = name or self.db_default_source
         try:
@@ -177,15 +241,14 @@ class DataBaseSettings(BaseSettings):
         """
         获取默认数据源配置
 
-        :return: 默认数据源配置
+        Returns:
+            DataSourceSettings: 默认数据源配置
         """
         return self.get_source()
 
 
 class RedisSettings(BaseSettings):
-    """
-    Redis配置
-    """
+    """Redis配置"""
 
     redis_host: str = '127.0.0.1'
     redis_port: int = 6379
@@ -195,9 +258,7 @@ class RedisSettings(BaseSettings):
 
 
 class LogSettings(BaseSettings):
-    """
-    日志与队列配置
-    """
+    """日志与队列配置"""
 
     log_mask_enabled: bool = True
     log_mask_placeholder: str = '******'
@@ -234,9 +295,7 @@ class LogSettings(BaseSettings):
 
 
 class TransportCryptoSettings(BaseSettings):
-    """
-    传输层加解密配置
-    """
+    """传输层加解密配置"""
 
     transport_crypto_enabled: bool = True
     transport_crypto_mode: Literal['off', 'optional', 'required'] = 'optional'
@@ -314,15 +373,25 @@ class OidcSettings(BaseSettings):
     OIDC_PEPPER_MIN_BYTES: ClassVar[int] = 32
 
     @staticmethod
-    def _normalise_url(value: str, field_name: str, *, allow_empty: bool = False) -> str:
+    def _normalise_url(
+        value: str,
+        field_name: str,
+        *,
+        allow_empty: bool = False,
+    ) -> str:
         """
         规范化并校验认证中心地址。
 
-        :param value: 待校验的 URL 文本
-        :param field_name: 配置字段名称
-        :param allow_empty: 是否允许空值
-        :return: 去除尾部斜杠且不含 query/fragment 的 URL
-        :raises ValueError: URL 不是绝对 HTTP(S) 地址或含有不安全部分
+        Args:
+            value (str): 待校验的 URL 文本
+            field_name (str): 配置字段名称
+            allow_empty (bool): 是否允许空值
+
+        Returns:
+            str: 去除尾部斜杠且不含 query/fragment 的 URL
+
+        Raises:
+            ValueError: URL 不是绝对 HTTP(S) 地址或含有不安全部分
         """
         value = value.strip().strip('\'"')
         if not value:
@@ -344,8 +413,11 @@ class OidcSettings(BaseSettings):
         """
         判断 URL 是否属于仅开发环境允许的本机 HTTP 地址。
 
-        :param url: 已解析的 URL
-        :return: 是否为 localhost、127.0.0.1 或 ::1 的 HTTP 地址
+        Args:
+            url (str): 已解析的 URL
+
+        Returns:
+            bool: 是否为 localhost、127.0.0.1 或 ::1 的 HTTP 地址
         """
         parsed = urlsplit(url)
         host = (parsed.hostname or '').lower()
@@ -356,7 +428,8 @@ class OidcSettings(BaseSettings):
         """
         返回规范化后的 PKCE 方法集合。
 
-        :return: 以逗号分隔配置解析出的 PKCE 方法
+        Returns:
+            tuple[str, ...]: 以逗号分隔配置解析出的 PKCE 方法
         """
         return tuple(item.strip() for item in self.oidc_pkce_methods.split(',') if item.strip())
 
@@ -365,7 +438,8 @@ class OidcSettings(BaseSettings):
         """
         返回规范化后的、用于精确匹配的注册 Origin。
 
-        :return: 去除空项和尾部斜杠后的 Origin 集合
+        Returns:
+            tuple[str, ...]: 去除空项和尾部斜杠后的 Origin 集合
         """
         return tuple(item.strip().rstrip('/') for item in self.oidc_cors_allowed_origins.split(',') if item.strip())
 
@@ -373,8 +447,14 @@ class OidcSettings(BaseSettings):
         """
         校验 issuer、公开基址及环境协议要求。
 
-        :param app_env: 当前应用环境
-        :raises ValueError: issuer 不安全、含路径前缀或公开地址不一致
+        Args:
+            app_env (str): 当前应用环境
+
+        Raises:
+            ValueError: issuer 不安全、含路径前缀或公开地址不一致
+
+        Returns:
+            None: 无返回值。
         """
         if self.oidc_issuer != self.oidc_public_base_url:
             raise ValueError('OIDC_PUBLIC_BASE_URL 必须与 OIDC_ISSUER 一致')
@@ -392,7 +472,11 @@ class OidcSettings(BaseSettings):
         """
         校验 PKCE 和各类协议 TTL。
 
-        :raises ValueError: 协议选项不符合统一认证安全边界
+        Raises:
+            ValueError: 协议选项不符合统一认证安全边界
+
+        Returns:
+            None: 无返回值。
         """
         if not self.oidc_require_pkce:
             raise ValueError('OIDC_REQUIRE_PKCE 启用认证中心时必须为 true')
@@ -409,7 +493,11 @@ class OidcSettings(BaseSettings):
         """
         校验 OIDC Pepper、签名密钥定位信息和 Legacy 隔离开关。
 
-        :raises ValueError: Pepper、密钥或隔离策略不符合要求
+        Raises:
+            ValueError: Pepper、密钥或隔离策略不符合要求
+
+        Returns:
+            None: 无返回值。
         """
         if not self.oidc_legacy_auth_isolation_enabled:
             raise ValueError('OIDC_LEGACY_AUTH_ISOLATION_ENABLED 启用认证中心时必须为 true')
@@ -438,7 +526,11 @@ class OidcSettings(BaseSettings):
         """
         校验认证中心 SSO Cookie 的固定安全属性。
 
-        :raises ValueError: Cookie 名称、Secure、SameSite 或 Domain 不符合要求
+        Raises:
+            ValueError: Cookie 名称、Secure、SameSite 或 Domain 不符合要求
+
+        Returns:
+            None: 无返回值。
         """
         if not self.oidc_sso_cookie_name.startswith('__Host-'):
             raise ValueError('OIDC_SSO_COOKIE_NAME 必须使用 __Host- 前缀')
@@ -453,7 +545,11 @@ class OidcSettings(BaseSettings):
         """
         校验认证交互 URL 与 issuer 的同源约束。
 
-        :raises ValueError: 交互地址不是 HTTPS 同源地址
+        Raises:
+            ValueError: 交互地址不是 HTTPS 同源地址
+
+        Returns:
+            None: 无返回值。
         """
         issuer = urlsplit(self.oidc_issuer)
         for field_name, value in (
@@ -471,8 +567,14 @@ class OidcSettings(BaseSettings):
         """
         校验显式 CORS Origin 配置。
 
-        :param app_env: 当前应用环境
-        :raises ValueError: Origin 含 userinfo、path、query、fragment 或协议不安全
+        Args:
+            app_env (str): 当前应用环境
+
+        Raises:
+            ValueError: Origin 含 userinfo、path、query、fragment 或协议不安全
+
+        Returns:
+            None: 无返回值。
         """
         for origin in self.cors_origin_list:
             parsed = urlsplit(origin)
@@ -494,7 +596,8 @@ class OidcSettings(BaseSettings):
         """
         执行 OIDC 启动级安全校验。
 
-        :return: 已完成规范化和安全校验的配置对象
+        Returns:
+            OidcSettings: 已完成规范化和安全校验的配置对象
         """
         self.oidc_issuer = self._normalise_url(self.oidc_issuer, 'OIDC_ISSUER', allow_empty=not self.oidc_enabled)
         self.oidc_public_base_url = self._normalise_url(
@@ -516,9 +619,7 @@ class OidcSettings(BaseSettings):
 
 
 class PluginDependencyPolicySettings(BaseSettings):
-    """
-    插件依赖安装策略配置
-    """
+    """插件依赖安装策略配置"""
 
     plugin_dependency_policy_mode: str = 'dev=explicit,test=plan_only,stage=locked,prod=plan_only'
     plugin_dependency_allow_prod_install: bool = False
@@ -534,9 +635,7 @@ class PluginDependencyPolicySettings(BaseSettings):
 
 
 class GenSettings:
-    """
-    代码生成配置
-    """
+    """代码生成配置"""
 
     author = 'insistence'
     package_name = 'module_admin.system'
@@ -552,9 +651,7 @@ class GenSettings:
 
 
 class UploadSettings:
-    """
-    上传配置
-    """
+    """上传配置"""
 
     UPLOAD_PREFIX = '/profile'
     UPLOAD_PATH = 'vf_admin/upload_path'
@@ -608,18 +705,14 @@ class UploadSettings:
 
 
 class CachePathConfig:
-    """
-    缓存目录配置
-    """
+    """缓存目录配置"""
 
     PATH = os.path.join(os.path.abspath(os.getcwd()), 'caches')
     PATHSTR = 'caches'
 
 
 class GetConfig:
-    """
-    获取配置
-    """
+    """获取配置"""
 
     def __init__(self) -> None:
         self.run_env = self.parse_cli_args()
@@ -627,6 +720,9 @@ class GetConfig:
     def get_app_config(self) -> AppSettings:
         """
         获取应用配置
+
+        Returns:
+            AppSettings: 查询或读取的结果。
         """
         # 实例化应用配置模型
         return AppSettings()
@@ -634,6 +730,9 @@ class GetConfig:
     def get_jwt_config(self) -> JwtSettings:
         """
         获取Jwt配置
+
+        Returns:
+            JwtSettings: 查询或读取的结果。
         """
         # 实例化Jwt配置模型
         return JwtSettings()
@@ -641,6 +740,9 @@ class GetConfig:
     def get_database_config(self) -> DataBaseSettings:
         """
         获取数据库配置
+
+        Returns:
+            DataBaseSettings: 查询或读取的结果。
         """
         # 实例化数据库配置模型
         return DataBaseSettings()
@@ -648,6 +750,9 @@ class GetConfig:
     def get_redis_config(self) -> RedisSettings:
         """
         获取Redis配置
+
+        Returns:
+            RedisSettings: 查询或读取的结果。
         """
         # 实例化Redis配置模型
         return RedisSettings()
@@ -655,12 +760,18 @@ class GetConfig:
     def get_log_config(self) -> LogSettings:
         """
         获取日志配置
+
+        Returns:
+            LogSettings: 查询或读取的结果。
         """
         return LogSettings()
 
     def get_transport_crypto_config(self) -> TransportCryptoSettings:
         """
         获取传输层加解密配置
+
+        Returns:
+            TransportCryptoSettings: 查询或读取的结果。
         """
         return TransportCryptoSettings()
 
@@ -669,18 +780,27 @@ class GetConfig:
         获取统一认证中心配置。
 
         OIDC 配置由模型自身执行启动级校验；关闭时不会校验密钥和 Pepper。
+
+        Returns:
+            OidcSettings: 查询或读取的结果。
         """
         return OidcSettings()
 
     def get_plugin_dependency_policy_config(self) -> PluginDependencyPolicySettings:
         """
         获取插件依赖安装策略配置
+
+        Returns:
+            PluginDependencyPolicySettings: 查询或读取的结果。
         """
         return PluginDependencyPolicySettings()
 
     def get_gen_config(self) -> GenSettings:
         """
         获取代码生成配置
+
+        Returns:
+            GenSettings: 查询或读取的结果。
         """
         # 实例化代码生成配置
         return GenSettings()
@@ -688,6 +808,9 @@ class GetConfig:
     def get_upload_config(self) -> UploadSettings:
         """
         获取上传配置
+
+        Returns:
+            UploadSettings: 查询或读取的结果。
         """
         # 实例上传配置
         return UploadSettings()
@@ -700,7 +823,8 @@ class GetConfig:
         ``run_env`` 用于选择 ``.env.*`` 配置文件，实际应用环境以配置
         文件中的 ``APP_ENV`` 为准。
 
-        :return: 当前加载的运行环境配置名称
+        Returns:
+            str: 当前加载的运行环境配置名称
         """
         run_env = os.environ.get('APP_ENV', '')
         # 检查是否在alembic环境中运行，如果是则跳过参数解析

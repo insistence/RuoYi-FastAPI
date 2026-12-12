@@ -1,3 +1,20 @@
+"""
+命令行工具模块：presentation。
+
+公开接口（按定义顺序）:
+    TuiActionPresentationService: TUI 动作展示服务。
+        build_browser_action_hint: 构建浏览页动作提示文本。
+        build_detail_action_hint: 构建详情页动作提示文本。
+        build_browser_action_lines: 构建当前页面可执行动作列表。
+        build_action_result_message: 构建动作执行结果通知文本。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 
 from cli.tui.actions.models import TuiActionResult
@@ -25,8 +42,11 @@ class TuiActionPresentationService:
         """
         构建浏览页动作提示文本。
 
-        :param view_key: 当前页面视图标识
-        :return: 动作提示文本
+        Args:
+            view_key (str): 当前页面视图标识
+
+        Returns:
+            str: 动作提示文本
         """
         capability_labels = [
             f'[{capability.key}] {capability.hint_label}'
@@ -45,8 +65,11 @@ class TuiActionPresentationService:
         """
         构建详情页动作提示文本。
 
-        :param view_key: 当前页面视图标识
-        :return: 动作提示文本
+        Args:
+            view_key (str): 当前页面视图标识
+
+        Returns:
+            str: 动作提示文本
         """
         capability_labels = [
             f'[{capability.key}] {capability.hint_label}'
@@ -71,10 +94,13 @@ class TuiActionPresentationService:
         """
         构建当前页面可执行动作列表。
 
-        :param view_key: 当前页面视图标识
-        :param record: 当前选中记录
-        :param env: 当前运行环境
-        :return: 动作文本行
+        Args:
+            view_key (str): 当前页面视图标识
+            record (BrowserRecordSnapshot | None): 当前选中记录
+            env (str): 当前运行环境
+
+        Returns:
+            list[str]: 动作文本行
         """
         lines: list[str] = []
         for capability in self.capability_registry.get_browser_capabilities(view_key):
@@ -95,8 +121,11 @@ class TuiActionPresentationService:
         """
         构建动作执行结果通知文本。
 
-        :param result: 动作执行结果
-        :return: 通知文本
+        Args:
+            result (TuiActionResult): 动作执行结果
+
+        Returns:
+            str: 通知文本
         """
         outcome = (
             TUI_COPY.build_action_result_field_label('success')

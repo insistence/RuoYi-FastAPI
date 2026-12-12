@@ -1,4 +1,23 @@
-from dataclasses import dataclass, replace
+"""
+命令行工具模块：service。
+
+公开接口（按定义顺序）:
+    CliPluginRuntimeDependencies: CLI 插件运行时依赖容器。
+    CliPluginRuntimeService: 插件 CLI 运行时服务。
+        core_runtime: 延迟获取插件核心运行时服务。
+        lock_plugin_dependencies: 生成插件依赖锁文件模板。
+        generate_plugin_dependency_allowlist_example: 生成插件依赖允许列表示例。
+        test_plugin: 执行插件测试样例。
+        create_plugin: 创建插件开发模板。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from dataclasses import dataclass, replace  # noqa: I001
 from pathlib import Path
 from typing import Any
 
@@ -16,14 +35,13 @@ from .support import (
     PluginTestPlanBuilder,
 )
 
+
 PYTEST_COMMAND_TIMEOUT_SECONDS = 120
 
 
 @dataclass(frozen=True)
 class CliPluginRuntimeDependencies:
-    """
-    CLI 插件运行时依赖容器。
-    """
+    """CLI 插件运行时依赖容器。"""
 
     runtime_environment: object | None = None
     dependency_checker: object | None = None
@@ -57,16 +75,19 @@ class CliPluginRuntimeService:
         """
         初始化插件 CLI 运行时服务。
 
-        :param success_code: CLI 成功退出码
-        :param runtime_error_code: CLI 运行失败退出码
-        :param runtime_environment: 插件运行时环境服务
-        :param dependency_checker: 插件依赖检查器
-        :param management_gateway: 插件管理运行时适配器
-        :param model_gateway: 插件管理模型工厂网关
-        :param command_gateway: 插件命令执行网关
-        :param lifecycle_lock: 插件生命周期操作锁
-        :param plugin_gateway: 插件 CLI 运行时网关
-        :return: None
+        Args:
+            success_code (int): CLI 成功退出码
+            runtime_error_code (int): CLI 运行失败退出码
+            runtime_environment (object | None): 插件运行时环境服务
+            dependency_checker (object | None): 插件依赖检查器
+            management_gateway (object | None): 插件管理运行时适配器
+            model_gateway (object | None): 插件管理模型工厂网关
+            command_gateway (object | None): 插件命令执行网关
+            lifecycle_lock (object | None): 插件生命周期操作锁
+            plugin_gateway (PluginRuntimeGateway | None): 插件 CLI 运行时网关
+
+        Returns:
+            None: None
         """
         self.success_code = success_code
         self.runtime_error_code = runtime_error_code
@@ -86,7 +107,8 @@ class CliPluginRuntimeService:
         """
         延迟获取插件核心运行时服务。
 
-        :return: 插件核心运行时服务
+        Returns:
+            Any: 插件核心运行时服务
         """
         if self._core_runtime is None:
             runtime_service_class = self.plugin_gateway.get_core_runtime_service_class()
@@ -106,7 +128,8 @@ class CliPluginRuntimeService:
         """
         解析插件核心运行时环境服务。
 
-        :return: 插件核心运行时环境服务
+        Returns:
+            object: 插件核心运行时环境服务
         """
         if self.dependencies.runtime_environment is not None:
             return self.dependencies.runtime_environment
@@ -118,7 +141,8 @@ class CliPluginRuntimeService:
         """
         解析插件管理运行时适配器。
 
-        :return: 插件管理运行时适配器
+        Returns:
+            object: 插件管理运行时适配器
         """
         management_gateway = self.plugin_gateway.get_management_runtime_gateway()
         self.dependencies = replace(
@@ -133,7 +157,8 @@ class CliPluginRuntimeService:
         """
         解析插件管理运行时适配器。
 
-        :return: 插件管理运行时适配器
+        Returns:
+            object: 插件管理运行时适配器
         """
         if self.dependencies.management_gateway is None:
             self._load_management_gateway()
@@ -144,9 +169,12 @@ class CliPluginRuntimeService:
         """
         构建插件核心运行时窄端口覆盖项。
 
-        :param gateway_overrides_class: 插件核心运行时窄端口覆盖项类
-        :param management_gateway: 插件管理运行时适配器
-        :return: 插件核心运行时窄端口覆盖项
+        Args:
+            gateway_overrides_class (object): 插件核心运行时窄端口覆盖项类
+            management_gateway (object): 插件管理运行时适配器
+
+        Returns:
+            object: 插件核心运行时窄端口覆盖项
         """
         return gateway_overrides_class(
             config_gateway=management_gateway,
@@ -163,7 +191,8 @@ class CliPluginRuntimeService:
         """
         解析插件核心运行时模型工厂网关。
 
-        :return: 插件核心运行时模型工厂网关
+        Returns:
+            object: 插件核心运行时模型工厂网关
         """
         if self.dependencies.model_gateway is None:
             self._resolve_management_gateway()
@@ -173,7 +202,8 @@ class CliPluginRuntimeService:
         """
         解析插件核心运行时命令执行网关。
 
-        :return: 插件核心运行时命令执行网关
+        Returns:
+            object: 插件核心运行时命令执行网关
         """
         if self.dependencies.command_gateway is None:
             self._resolve_management_gateway()
@@ -183,7 +213,8 @@ class CliPluginRuntimeService:
         """
         解析插件核心生命周期操作锁。
 
-        :return: 插件核心生命周期操作锁
+        Returns:
+            object: 插件核心生命周期操作锁
         """
         if self.dependencies.lifecycle_lock is not None:
             return self.dependencies.lifecycle_lock
@@ -191,13 +222,20 @@ class CliPluginRuntimeService:
         self.dependencies = replace(self.dependencies, lifecycle_lock=lifecycle_lock)
         return lifecycle_lock
 
-    def _build_exception_payload(self, message: str, exc: Exception) -> dict[str, object]:
+    def _build_exception_payload(
+        self,
+        message: str,
+        exc: Exception,
+    ) -> dict[str, object]:
         """
         构建 CLI 插件运行时异常负载。
 
-        :param message: 异常场景提示
-        :param exc: 异常对象
-        :return: 异常负载
+        Args:
+            message (str): 异常场景提示
+            exc (Exception): 异常对象
+
+        Returns:
+            dict[str, object]: 异常负载
         """
         return CliPluginRuntimeExceptionPayload(
             self.plugin_gateway.build_exception_payload(message, exc),
@@ -216,12 +254,15 @@ class CliPluginRuntimeService:
         """
         生成插件依赖锁文件模板。
 
-        :param plugin_id: 插件ID
-        :param output_path: 输出锁文件路径
-        :param offline_dir: 离线制品根目录
-        :param dry_run: 是否仅预演
-        :param overwrite: 是否覆盖已有文件
-        :return: 插件依赖锁文件模板负载
+        Args:
+            plugin_id (str): 插件ID
+            output_path (str): 输出锁文件路径
+            offline_dir (str): 离线制品根目录
+            dry_run (bool): 是否仅预演
+            overwrite (bool): 是否覆盖已有文件
+
+        Returns:
+            dict[str, object]: 插件依赖锁文件模板负载
         """
         try:
             runtime_environment = self._resolve_runtime_environment()
@@ -264,8 +305,11 @@ class CliPluginRuntimeService:
         """
         根据插件ID发现本地插件。
 
-        :param plugin_id: 插件ID
-        :return: 已发现插件
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            Any | None: 已发现插件
         """
         from plugins.core.discovery.scanner import PluginScanner  # noqa: PLC0415
 
@@ -280,14 +324,21 @@ class CliPluginRuntimeService:
         )
 
     @staticmethod
-    def _resolve_lockfile_output_path(backend_root: Path, plugin_path: Path, output_path: str) -> Path:
+    def _resolve_lockfile_output_path(
+        backend_root: Path,
+        plugin_path: Path,
+        output_path: str,
+    ) -> Path:
         """
         解析锁文件输出路径。
 
-        :param backend_root: 后端项目根目录
-        :param plugin_path: 插件目录
-        :param output_path: 用户指定输出路径
-        :return: 输出路径
+        Args:
+            backend_root (Path): 后端项目根目录
+            plugin_path (Path): 插件目录
+            output_path (str): 用户指定输出路径
+
+        Returns:
+            Path: 输出路径
         """
         if not output_path:
             return plugin_path / 'plugin.lock.yaml'
@@ -303,10 +354,13 @@ class CliPluginRuntimeService:
         """
         生成插件依赖允许列表示例。
 
-        :param output_path: 输出允许列表路径
-        :param dry_run: 是否仅预演
-        :param overwrite: 是否覆盖已有文件
-        :return: 允许列表示例负载
+        Args:
+            output_path (str): 输出允许列表路径
+            dry_run (bool): 是否仅预演
+            overwrite (bool): 是否覆盖已有文件
+
+        Returns:
+            dict[str, object]: 允许列表示例负载
         """
         try:
             runtime_environment = self._resolve_runtime_environment()
@@ -337,9 +391,12 @@ class CliPluginRuntimeService:
         """
         解析允许列表示例输出路径。
 
-        :param backend_root: 后端项目根目录
-        :param output_path: 用户指定输出路径
-        :return: 输出路径
+        Args:
+            backend_root (Path): 后端项目根目录
+            output_path (str): 用户指定输出路径
+
+        Returns:
+            Path: 输出路径
         """
         if not output_path:
             return backend_root / 'config' / 'plugin_dependency_allowlist.yaml'
@@ -350,9 +407,15 @@ class CliPluginRuntimeService:
         """
         解析 CLI 输出路径，并限制在后端项目目录内。
 
-        :param backend_root: 后端项目根目录
-        :param output_path: 用户指定输出路径
-        :return: 规范化后的输出路径
+        Args:
+            backend_root (Path): 后端项目根目录
+            output_path (str): 用户指定输出路径
+
+        Returns:
+            Path: 规范化后的输出路径
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         raw_output_path = Path(output_path)
         resolved_backend_root = backend_root.resolve(strict=False)
@@ -377,12 +440,15 @@ class CliPluginRuntimeService:
         """
         执行插件测试样例。
 
-        :param plugin_id: 插件ID
-        :param keyword: pytest `-k` 过滤表达式
-        :param maxfail: 最大失败数，0 表示不限制
-        :param quiet: 是否启用简洁输出
-        :param frontend_build: 是否执行前端构建验收
-        :return: 插件测试执行结果负载
+        Args:
+            plugin_id (str): 插件ID
+            keyword (str): pytest `-k` 过滤表达式
+            maxfail (int): 最大失败数，0 表示不限制
+            quiet (bool): 是否启用简洁输出
+            frontend_build (bool): 是否执行前端构建验收
+
+        Returns:
+            dict[str, object]: 插件测试执行结果负载
         """
         try:
             runtime_environment = self._resolve_runtime_environment()
@@ -454,18 +520,21 @@ class CliPluginRuntimeService:
         """
         创建插件开发模板。
 
-        :param plugin_id: 插件ID
-        :param template: 插件模板名称
-        :param backend: 是否创建后端插件模板
-        :param frontend: 是否创建前端插件模板
-        :param migration: 是否创建 migration 示例
-        :param seed: 是否创建 seed 示例
-        :param job: 是否创建定时任务示例
-        :param config: 是否创建配置项示例
-        :param test: 是否创建测试样例
-        :param frontend_version: 前端 Vue 版本，支持 auto、vue2、vue3
-        :param dry_run: 是否仅预演
-        :return: 插件创建结果负载
+        Args:
+            plugin_id (str): 插件ID
+            template (str): 插件模板名称
+            backend (bool): 是否创建后端插件模板
+            frontend (bool): 是否创建前端插件模板
+            migration (bool): 是否创建 migration 示例
+            seed (bool): 是否创建 seed 示例
+            job (bool): 是否创建定时任务示例
+            config (bool): 是否创建配置项示例
+            test (bool): 是否创建测试样例
+            frontend_version (str): 前端 Vue 版本，支持 auto、vue2、vue3
+            dry_run (bool): 是否仅预演
+
+        Returns:
+            dict[str, object]: 插件创建结果负载
         """
         try:
             runtime_environment = self._resolve_runtime_environment()

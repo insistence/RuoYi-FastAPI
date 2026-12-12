@@ -1,3 +1,27 @@
+"""
+自动化测试：cache db crypto snapshots。
+
+公开接口（按定义顺序）:
+    test_collect_cache_page_snapshot_builds_cache_browser_records: Verify collect cache page snapshot builds cache
+        browser records.
+    test_cache_browser_adapter_collect_snapshot_exposes_search_context: Verify cache browser adapter collect snapshot
+        exposes search context.
+    test_collect_database_page_snapshot_builds_check_heads_and_history_sections: Verify collect database page snapshot
+        builds check heads and history sections.
+    test_collect_database_page_snapshot_surfaces_failed_heads: Verify collect database page snapshot surfaces failed
+        heads.
+    test_collect_database_page_snapshot_applies_query_filter: Verify collect database page snapshot applies query
+        filter.
+    test_collect_crypto_page_snapshot_builds_validate_and_public_key_sections: Verify collect crypto page snapshot
+        builds validate and public key sections.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Callable
 from types import ModuleType, SimpleNamespace
 
@@ -11,9 +35,30 @@ async def test_collect_cache_page_snapshot_builds_cache_browser_records(
     cache_adapter: ModuleType,
     install_query_service: Callable[[ModuleType, Callable[..., object]], object],
 ) -> None:
+    """
+    Verify collect cache page snapshot builds cache browser records.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        cache_adapter (ModuleType): Cache adapter 参数。
+        install_query_service (Callable[[ModuleType, Callable[..., object]], object]): Install query service 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     calls: list[tuple[str, ...]] = []
 
     def fake_run_nested_cli_command(*arguments: str, parse_json: bool = False) -> SimpleNamespace:
+        """
+        Fake run nested cli command.
+
+        Args:
+            parse_json (bool): JSON 解析测试工具。
+            *arguments (str): Arguments 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         del parse_json
         calls.append(arguments)
         if arguments[0:2] == ('cache', 'stats'):
@@ -65,9 +110,9 @@ async def test_collect_cache_page_snapshot_builds_cache_browser_records(
     snapshot = await cache_adapter.CACHE_BROWSER_ADAPTER.collect_snapshot('dev')
 
     assert snapshot.title == '缓存'
-    assert (
-        snapshot.subtitle
-        == '聚焦：Redis 键数 / 连接数 / 缓存名前缀 | 缓存基线正常，当前已加载 1 个缓存名，Redis 键数 128，连接数 12，可继续查看键列表、键值样本和 TTL'
+    assert snapshot.subtitle == (
+        '聚焦：Redis 键数 / 连接数 / 缓存名前缀 | 缓存基线正常，当前已加载 1 个缓存名，Redis 键数 128，连接数 '
+        '12，可继续查看键列表、键值样本和 TTL'
     )
     assert len(snapshot.records) == 1
     assert snapshot.records[0].title == 'sys_config'
@@ -99,7 +144,29 @@ async def test_cache_browser_adapter_collect_snapshot_exposes_search_context(
     cache_adapter: ModuleType,
     install_query_service: Callable[[ModuleType, Callable[..., object]], object],
 ) -> None:
+    """
+    Verify cache browser adapter collect snapshot exposes search context.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        cache_adapter (ModuleType): Cache adapter 参数。
+        install_query_service (Callable[[ModuleType, Callable[..., object]], object]): Install query service 参数。
+
+    Returns:
+        None: 无返回值。
+    """
+
     def fake_run_nested_cli_command(*arguments: str, parse_json: bool = False) -> SimpleNamespace:
+        """
+        Fake run nested cli command.
+
+        Args:
+            parse_json (bool): JSON 解析测试工具。
+            *arguments (str): Arguments 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         del parse_json
         if arguments[0:2] == ('cache', 'stats'):
             return SimpleNamespace(
@@ -135,7 +202,29 @@ async def test_collect_database_page_snapshot_builds_check_heads_and_history_sec
     database_adapter: ModuleType,
     install_query_service: Callable[[ModuleType, Callable[..., object]], object],
 ) -> None:
+    """
+    Verify collect database page snapshot builds check heads and history sections.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        database_adapter (ModuleType): Database adapter 参数。
+        install_query_service (Callable[[ModuleType, Callable[..., object]], object]): Install query service 参数。
+
+    Returns:
+        None: 无返回值。
+    """
+
     def fake_run_nested_cli_command(*arguments: str, parse_json: bool = False) -> SimpleNamespace:
+        """
+        Fake run nested cli command.
+
+        Args:
+            parse_json (bool): JSON 解析测试工具。
+            *arguments (str): Arguments 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         del parse_json
         if arguments[0:2] == ('db', 'current'):
             return SimpleNamespace(payload={'ok': True, 'currentRevision': '202604300001'})
@@ -205,9 +294,9 @@ async def test_collect_database_page_snapshot_builds_check_heads_and_history_sec
     snapshot = await database_adapter.DATABASE_DETAIL_ADAPTER.collect_snapshot('dev')
 
     assert snapshot.title == '数据库'
-    assert (
-        snapshot.subtitle
-        == '聚焦：迁移版本 / 连接状态 / Heads | 数据库基线正常，当前 revision 202604300001，可继续查看连接、heads 和历史版本'
+    assert snapshot.subtitle == (
+        '聚焦：迁移版本 / 连接状态 / Heads | 数据库基线正常，当前 revision 202604300001，可继续查看连接、heads '
+        '和历史版本'
     )
     assert [section.title for section in snapshot.sections] == [
         '总览判断',
@@ -239,7 +328,29 @@ async def test_collect_database_page_snapshot_surfaces_failed_heads(
     database_adapter: ModuleType,
     install_query_service: Callable[[ModuleType, Callable[..., object]], object],
 ) -> None:
+    """
+    Verify collect database page snapshot surfaces failed heads.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        database_adapter (ModuleType): Database adapter 参数。
+        install_query_service (Callable[[ModuleType, Callable[..., object]], object]): Install query service 参数。
+
+    Returns:
+        None: 无返回值。
+    """
+
     def fake_run_nested_cli_command(*arguments: str, parse_json: bool = False) -> SimpleNamespace:
+        """
+        Fake run nested cli command.
+
+        Args:
+            parse_json (bool): JSON 解析测试工具。
+            *arguments (str): Arguments 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         del parse_json
         if arguments[0:2] == ('db', 'current'):
             return SimpleNamespace(payload={'ok': True, 'currentRevision': '202604300001'})
@@ -280,7 +391,29 @@ async def test_collect_database_page_snapshot_applies_query_filter(
     database_adapter: ModuleType,
     install_query_service: Callable[[ModuleType, Callable[..., object]], object],
 ) -> None:
+    """
+    Verify collect database page snapshot applies query filter.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        database_adapter (ModuleType): Database adapter 参数。
+        install_query_service (Callable[[ModuleType, Callable[..., object]], object]): Install query service 参数。
+
+    Returns:
+        None: 无返回值。
+    """
+
     def fake_run_nested_cli_command(*arguments: str, parse_json: bool = False) -> SimpleNamespace:
+        """
+        Fake run nested cli command.
+
+        Args:
+            parse_json (bool): JSON 解析测试工具。
+            *arguments (str): Arguments 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         del parse_json
         if arguments[0:2] == ('db', 'current'):
             return SimpleNamespace(payload={'ok': True, 'currentRevision': '202604300001'})
@@ -313,7 +446,29 @@ async def test_collect_crypto_page_snapshot_builds_validate_and_public_key_secti
     crypto_adapter: ModuleType,
     install_query_service: Callable[[ModuleType, Callable[..., object]], object],
 ) -> None:
+    """
+    Verify collect crypto page snapshot builds validate and public key sections.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        crypto_adapter (ModuleType): Crypto adapter 参数。
+        install_query_service (Callable[[ModuleType, Callable[..., object]], object]): Install query service 参数。
+
+    Returns:
+        None: 无返回值。
+    """
+
     def fake_run_nested_cli_command(*arguments: str, parse_json: bool = False) -> SimpleNamespace:
+        """
+        Fake run nested cli command.
+
+        Args:
+            parse_json (bool): JSON 解析测试工具。
+            *arguments (str): Arguments 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         del parse_json
         if arguments[0:2] == ('crypto', 'validate'):
             return SimpleNamespace(
@@ -342,9 +497,9 @@ async def test_collect_crypto_page_snapshot_builds_validate_and_public_key_secti
     snapshot = await crypto_adapter.CRYPTO_DETAIL_ADAPTER.collect_snapshot('dev')
 
     assert snapshot.title == '传输加密'
-    assert (
-        snapshot.subtitle
-        == '聚焦：运行校验 / 公钥身份 / 兼容版本 | 当前 KID default，兼容版本 2 个，可继续查看公钥身份、兼容版本与轮换预演入口'
+    assert snapshot.subtitle == (
+        '聚焦：运行校验 / 公钥身份 / 兼容版本 | 当前 KID default，兼容版本 2 '
+        '个，可继续查看公钥身份、兼容版本与轮换预演入口'
     )
     assert [section.title for section in snapshot.sections] == [
         '总览判断',

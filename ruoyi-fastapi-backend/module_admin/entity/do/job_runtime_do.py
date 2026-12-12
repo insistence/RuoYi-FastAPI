@@ -1,3 +1,17 @@
+"""
+系统管理模块：job runtime do。
+
+公开接口（按定义顺序）:
+    SysJobSync: 任务配置版本和应用状态，删除任务后保留删除同步记录
+    SysJobExecution: 手动执行请求及定时执行记录，运行记录同时承担跨进程并发占用
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import JSON, BigInteger, Boolean, Column, Index, String, Text
 
 from common.mixin import AuditTimeMixin
@@ -6,9 +20,7 @@ from config.database import Base
 
 
 class SysJobSync(AuditTimeMixin, Base):
-    """
-    任务配置版本和应用状态，删除任务后保留删除同步记录
-    """
+    """任务配置版本和应用状态，删除任务后保留删除同步记录"""
 
     __tablename__ = 'sys_job_sync'
     __table_args__ = (
@@ -29,9 +41,7 @@ class SysJobSync(AuditTimeMixin, Base):
 
 
 class SysJobExecution(AuditTimeMixin, Base):
-    """
-    手动执行请求及定时执行记录，运行记录同时承担跨进程并发占用
-    """
+    """手动执行请求及定时执行记录，运行记录同时承担跨进程并发占用"""
 
     __tablename__ = 'sys_job_execution'
     __table_args__ = (

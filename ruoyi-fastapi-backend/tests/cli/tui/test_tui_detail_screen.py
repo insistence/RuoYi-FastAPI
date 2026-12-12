@@ -1,3 +1,29 @@
+"""
+自动化测试：tui detail screen。
+
+公开接口（按定义顺序）:
+    test_detail_screen_updates_section_detail_view: Verify detail screen updates section detail view.
+    test_detail_screen_search_submit_remembers_and_refreshes: Verify detail screen search submit remembers and
+        refreshes.
+    test_detail_screen_clear_search_remembers_empty_and_refreshes: Verify detail screen clear search remembers empty and
+        refreshes.
+    test_detail_screen_executes_database_preview_in_process: Verify detail screen executes database preview in process.
+    test_detail_screen_executes_crypto_action_without_suspend: Verify detail screen executes crypto action without
+        suspend.
+    test_detail_screen_support_builds_summary_actions_and_fallbacks: Verify detail screen support builds summary actions
+        and fallbacks.
+    test_detail_screen_focus_service_moves_and_scrolls_between_focus_targets: Verify detail screen focus service moves
+        and scrolls between focus targets.
+    test_detail_screen_unmount_cancels_action_task: Verify detail screen unmount cancels action task.
+    test_detail_screen_scrolls_in_small_viewport: Verify detail screen scrolls in small viewport.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from types import SimpleNamespace
 from typing import Any
@@ -7,6 +33,15 @@ from pytest import MonkeyPatch
 
 
 def test_detail_screen_updates_section_detail_view(tui_modules: SimpleNamespace) -> None:
+    """
+    Verify detail screen updates section detail view.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     snapshot = tui_modules.cli_tui_app.DetailPageSnapshot(
         title='Jobs',
         subtitle='subtitle',
@@ -26,7 +61,23 @@ def test_detail_screen_updates_section_detail_view(tui_modules: SimpleNamespace)
     recorded_sections: list[object] = []
 
     class FakeSectionDetailView:
-        def show_section(self, section: object, query: str = '') -> None:
+        """Fake section detail view 对象。"""
+
+        def show_section(
+            self,
+            section: object,
+            query: str = '',
+        ) -> None:
+            """
+            Show section.
+
+            Args:
+                section (object): Section 参数。
+                query (str): 查询参数。
+
+            Returns:
+                None: 无返回值。
+            """
             del query
             recorded_sections.append(section)
 
@@ -43,6 +94,16 @@ def test_detail_screen_search_submit_remembers_and_refreshes(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify detail screen search submit remembers and refreshes.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     snapshot = tui_modules.cli_tui_app.DetailPageSnapshot(
         title='数据库',
         subtitle='subtitle',
@@ -81,6 +142,16 @@ def test_detail_screen_clear_search_remembers_empty_and_refreshes(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify detail screen clear search remembers empty and refreshes.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     snapshot = tui_modules.cli_tui_app.DetailPageSnapshot(
         title='数据库',
         subtitle='subtitle',
@@ -120,6 +191,16 @@ async def test_detail_screen_executes_database_preview_in_process(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify detail screen executes database preview in process.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     snapshot = tui_modules.cli_tui_app.DetailPageSnapshot(
         title='数据库',
         subtitle='subtitle',
@@ -142,7 +223,13 @@ async def test_detail_screen_executes_database_preview_in_process(
     assert action is not None
 
     def refresh_current_view() -> None:
-        pass
+        """
+        Refresh current view.
+
+        Returns:
+            None: 无返回值。
+        """
+        pass  # noqa: PIE790
 
     fake_app = SimpleNamespace(
         action_refresh_current_view=refresh_current_view,
@@ -175,6 +262,16 @@ async def test_detail_screen_executes_crypto_action_without_suspend(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify detail screen executes crypto action without suspend.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     snapshot = tui_modules.cli_tui_app.DetailPageSnapshot(
         title='传输加密',
         subtitle='subtitle',
@@ -199,6 +296,8 @@ async def test_detail_screen_executes_crypto_action_without_suspend(
     execute_calls: list[tuple[object, str]] = []
 
     class DummySuspend:
+        """Dummy suspend 对象。"""
+
         def __enter__(self) -> None:
             suspend_calls.append('enter')
 
@@ -212,10 +311,22 @@ async def test_detail_screen_executes_crypto_action_without_suspend(
             suspend_calls.append('exit')
 
     def build_suspend() -> DummySuspend:
+        """
+        Build suspend.
+
+        Returns:
+            DummySuspend: 处理结果。
+        """
         return DummySuspend()
 
     def refresh_current_view() -> None:
-        pass
+        """
+        Refresh current view.
+
+        Returns:
+            None: 无返回值。
+        """
+        pass  # noqa: PIE790
 
     fake_app = SimpleNamespace(
         suspend=build_suspend,
@@ -251,6 +362,15 @@ async def test_detail_screen_executes_crypto_action_without_suspend(
 def test_detail_screen_support_builds_summary_actions_and_fallbacks(
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify detail screen support builds summary actions and fallbacks.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     support = tui_modules.cli_tui_detail.DetailScreenSupport()
     snapshot = tui_modules.cli_tui_app.DetailPageSnapshot(
         title='数据库',
@@ -282,6 +402,15 @@ def test_detail_screen_support_builds_summary_actions_and_fallbacks(
 def test_detail_screen_focus_service_moves_and_scrolls_between_focus_targets(
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify detail screen focus service moves and scrolls between focus targets.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     focus_service = tui_modules.cli_tui_detail.DetailScreenFocusService()
     focused: list[str] = []
     sidebar = SimpleNamespace(focus=lambda: focused.append('sidebar'))
@@ -310,6 +439,15 @@ def test_detail_screen_focus_service_moves_and_scrolls_between_focus_targets(
 
 
 def test_detail_screen_unmount_cancels_action_task(tui_modules: SimpleNamespace) -> None:
+    """
+    Verify detail screen unmount cancels action task.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     snapshot = tui_modules.cli_tui_app.DetailPageSnapshot(
         title='数据库',
         subtitle='subtitle',
@@ -326,10 +464,24 @@ def test_detail_screen_unmount_cancels_action_task(tui_modules: SimpleNamespace)
     cancelled: list[str] = []
 
     class DummyTask:
+        """Dummy task 对象。"""
+
         def done(self) -> bool:
+            """
+            Done.
+
+            Returns:
+                bool: 判断结果。
+            """
             return False
 
         def cancel(self) -> None:
+            """
+            Cancel.
+
+            Returns:
+                None: 无返回值。
+            """
             cancelled.append('action')
 
     screen._action_task = DummyTask()  # type: ignore[assignment]
@@ -341,6 +493,15 @@ def test_detail_screen_unmount_cancels_action_task(tui_modules: SimpleNamespace)
 
 @pytest.mark.asyncio
 async def test_detail_screen_scrolls_in_small_viewport(tui_modules: SimpleNamespace) -> None:
+    """
+    Verify detail screen scrolls in small viewport.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     thin_scrollbar_size = 1
     app = tui_modules.cli_tui_app.RuoyiTuiApp('dev')
     app.action_show_dashboard = lambda: None  # type: ignore[method-assign]

@@ -1,3 +1,24 @@
+"""
+命令行工具模块：aggregators。
+
+公开接口（按定义顺序）:
+    ProdCheckPayloadSupport: `wizard prod-check` 结果提取支持对象。
+        extract_runtime_payload: 提取运行环境结果中的 runtime 片段。
+        extract_doctor_payload: 提取应用检查结果片段。
+        extract_config_payload: 提取配置快照结果中的 config 片段。
+    ProdCheckStatusEvaluator: `wizard prod-check` 状态评估器。
+        is_ok: 计算生产巡检聚合结果是否成功。
+        build_message: 构建生产巡检统一结果消息。
+    ProdCheckAggregator: `wizard prod-check` 聚合器。
+        build_payload: 构建生产巡检聚合结果。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 from typing import Any
 
@@ -16,8 +37,11 @@ class ProdCheckPayloadSupport:
         """
         提取运行环境结果中的 runtime 片段。
 
-        :param runtime_payload: 运行环境结果
-        :return: runtime 片段
+        Args:
+            runtime_payload (dict[str, Any] | None): 运行环境结果
+
+        Returns:
+            dict[str, Any] | None: runtime 片段
         """
         return runtime_payload.get('runtime') if isinstance(runtime_payload, dict) else None
 
@@ -26,8 +50,11 @@ class ProdCheckPayloadSupport:
         """
         提取应用检查结果片段。
 
-        :param doctor_payload: 应用检查结果
-        :return: doctor 片段
+        Args:
+            doctor_payload (dict[str, Any] | None): 应用检查结果
+
+        Returns:
+            dict[str, Any] | None: doctor 片段
         """
         return doctor_payload if isinstance(doctor_payload, dict) else None
 
@@ -36,8 +63,11 @@ class ProdCheckPayloadSupport:
         """
         提取配置快照结果中的 config 片段。
 
-        :param config_payload: 配置快照结果
-        :return: config 片段
+        Args:
+            config_payload (dict[str, Any] | None): 配置快照结果
+
+        Returns:
+            dict[str, Any] | None: config 片段
         """
         return config_payload.get('config') if isinstance(config_payload, dict) else None
 
@@ -59,10 +89,13 @@ class ProdCheckStatusEvaluator:
         """
         计算生产巡检聚合结果是否成功。
 
-        :param runtime_payload: 运行环境结果
-        :param doctor_payload: 应用检查结果
-        :param config_payload: 配置快照结果
-        :return: 是否成功
+        Args:
+            runtime_payload (dict[str, Any] | None): 运行环境结果
+            doctor_payload (dict[str, Any] | None): 应用检查结果
+            config_payload (dict[str, Any] | None): 配置快照结果
+
+        Returns:
+            bool: 是否成功
         """
         return (
             bool(runtime_payload and runtime_payload.get('ok', False))
@@ -75,7 +108,8 @@ class ProdCheckStatusEvaluator:
         """
         构建生产巡检统一结果消息。
 
-        :return: 结果消息
+        Returns:
+            str: 结果消息
         """
         return '生产巡检完成'
 
@@ -88,8 +122,9 @@ class ProdCheckAggregator:
     该对象负责聚合运行环境、应用检查和配置快照结果，
     让 flow 本体只保留交互编排职责。
 
-    :param payload_support: 结果提取支持对象
-    :param status_evaluator: 状态评估器
+    Attributes:
+        payload_support: 结果提取支持对象
+        status_evaluator: 状态评估器
     """
 
     payload_support: ProdCheckPayloadSupport = ProdCheckPayloadSupport()
@@ -106,11 +141,14 @@ class ProdCheckAggregator:
         """
         构建生产巡检聚合结果。
 
-        :param env: 当前运行环境
-        :param runtime_payload: 运行环境结果
-        :param doctor_payload: 应用检查结果
-        :param config_payload: 配置快照结果
-        :return: 聚合结果负载
+        Args:
+            env (str): 当前运行环境
+            runtime_payload (dict[str, Any] | None): 运行环境结果
+            doctor_payload (dict[str, Any] | None): 应用检查结果
+            config_payload (dict[str, Any] | None): 配置快照结果
+
+        Returns:
+            dict[str, Any]: 聚合结果负载
         """
         return {
             'ok': self.status_evaluator.is_ok(runtime_payload, doctor_payload, config_payload),

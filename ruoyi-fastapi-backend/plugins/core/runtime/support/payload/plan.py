@@ -1,4 +1,44 @@
-from subprocess import CompletedProcess
+"""
+插件模块：plan。
+
+公开接口（按定义顺序）:
+    SupportsOk: 支持 ok 属性的检查结果协议。
+    PluginPlanBlockerPayload: 插件批量操作计划阻塞项 payload。
+    PluginPlanItemPayload: 插件批量操作计划项 payload。
+    PluginPlanPayload: 插件批量操作拓扑计划 payload。
+    PluginPlanResponsePayload: 插件批量操作计划响应 payload。
+    DependencyInstallPlanItemPayload: 依赖安装计划项 payload。
+    DependencyInstallResultPayload: 依赖安装执行结果 payload。
+    CommandResultPayload: 系统命令执行结果 payload。
+    PurgePlanItemPayload: 插件物理清理计划项 payload。
+    PurgePlanPayload: 插件物理清理计划 payload。
+    ActionPayload: 插件操作动作项 payload。
+    VersionStatePayload: 插件升级版本状态 payload。
+    UpgradeDryRunPayload: 插件升级 dry-run payload。
+    PluginPlanPayloadMixin: 插件依赖拓扑、执行动作和物理清理计划负载构建能力。
+        build_plugin_plan_blocker: 构建插件批量操作计划阻塞项负载。
+        build_plugin_plan_item: 构建插件批量操作计划项负载。
+        build_plugin_plan: 构建插件批量操作拓扑计划负载。
+        build_plan_payload: 构建插件批量操作计划响应负载。
+        build_dependency_install_plan_item: 构建依赖安装计划项负载。
+        build_dependency_install_result: 构建依赖安装执行结果负载。
+        build_command_result: 构建通用系统命令执行结果负载。
+        build_purge_plan_item: 构建插件物理清理计划项负载。
+        build_purge_plan: 构建插件物理清理计划负载。
+        build_install_actions: 构建插件安装动作计划。
+        build_upgrade_actions: 构建插件升级动作计划。
+        build_upgrade_version_state: 构建插件升级版本状态。
+        build_upgrade_dry_run_payload: 构建插件升级 dry-run 负载。
+        build_enabled_actions: 构建插件启停动作计划。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from subprocess import CompletedProcess  # noqa: I001
 from typing import TYPE_CHECKING, Protocol, TypeAlias, cast
 
 from pydantic import Field
@@ -17,22 +57,19 @@ from plugins.core.validation.versioning import PluginVersionComparator
 
 from .base import PluginPayloadModel
 
+
 if TYPE_CHECKING:
     from plugins.core.validation.structure import PluginStructureCheckResult
 
 
 class SupportsOk(Protocol):
-    """
-    支持 ok 属性的检查结果协议。
-    """
+    """支持 ok 属性的检查结果协议。"""
 
     ok: bool
 
 
 class PluginPlanBlockerPayload(PluginPayloadModel):
-    """
-    插件批量操作计划阻塞项 payload。
-    """
+    """插件批量操作计划阻塞项 payload。"""
 
     plugin_id: str = Field(alias='pluginId')
     dependency_id: str = Field(alias='dependencyId')
@@ -41,9 +78,7 @@ class PluginPlanBlockerPayload(PluginPayloadModel):
 
 
 class PluginPlanItemPayload(PluginPayloadModel):
-    """
-    插件批量操作计划项 payload。
-    """
+    """插件批量操作计划项 payload。"""
 
     plugin_id: str = Field(alias='pluginId')
     name: str
@@ -60,9 +95,7 @@ class PluginPlanItemPayload(PluginPayloadModel):
 
 
 class PluginPlanPayload(PluginPayloadModel):
-    """
-    插件批量操作拓扑计划 payload。
-    """
+    """插件批量操作拓扑计划 payload。"""
 
     operation: str
     ok: bool
@@ -74,9 +107,7 @@ class PluginPlanPayload(PluginPayloadModel):
 
 
 class PluginPlanResponsePayload(PluginPayloadModel):
-    """
-    插件批量操作计划响应 payload。
-    """
+    """插件批量操作计划响应 payload。"""
 
     ok: bool
     message: str
@@ -87,9 +118,7 @@ class PluginPlanResponsePayload(PluginPayloadModel):
 
 
 class DependencyInstallPlanItemPayload(PluginPayloadModel):
-    """
-    依赖安装计划项 payload。
-    """
+    """依赖安装计划项 payload。"""
 
     kind: str
     requirement: str
@@ -102,9 +131,7 @@ class DependencyInstallPlanItemPayload(PluginPayloadModel):
 
 
 class DependencyInstallResultPayload(PluginPayloadModel):
-    """
-    依赖安装执行结果 payload。
-    """
+    """依赖安装执行结果 payload。"""
 
     kind: str
     requirement: str
@@ -118,9 +145,7 @@ class DependencyInstallResultPayload(PluginPayloadModel):
 
 
 class CommandResultPayload(PluginPayloadModel):
-    """
-    系统命令执行结果 payload。
-    """
+    """系统命令执行结果 payload。"""
 
     return_code: int = Field(alias='returnCode')
     stdout: str
@@ -128,9 +153,7 @@ class CommandResultPayload(PluginPayloadModel):
 
 
 class PurgePlanItemPayload(PluginPayloadModel):
-    """
-    插件物理清理计划项 payload。
-    """
+    """插件物理清理计划项 payload。"""
 
     name: str
     label: str
@@ -141,9 +164,7 @@ class PurgePlanItemPayload(PluginPayloadModel):
 
 
 class PurgePlanPayload(PluginPayloadModel):
-    """
-    插件物理清理计划 payload。
-    """
+    """插件物理清理计划 payload。"""
 
     plugin_id: str = Field(alias='pluginId')
     removes_source: bool = Field(alias='removesSource')
@@ -153,9 +174,7 @@ class PurgePlanPayload(PluginPayloadModel):
 
 
 class ActionPayload(PluginPayloadModel):
-    """
-    插件操作动作项 payload。
-    """
+    """插件操作动作项 payload。"""
 
     name: str | None = None
     label: str | None = None
@@ -168,9 +187,7 @@ class ActionPayload(PluginPayloadModel):
 
 
 class VersionStatePayload(PluginPayloadModel):
-    """
-    插件升级版本状态 payload。
-    """
+    """插件升级版本状态 payload。"""
 
     installed: bool
     installed_version: str | None = Field(alias='installedVersion')
@@ -182,9 +199,7 @@ UpgradeDryRunPayloadContext: TypeAlias = dict[str, object]
 
 
 class UpgradeDryRunPayload(PluginPayloadModel):
-    """
-    插件升级 dry-run payload。
-    """
+    """插件升级 dry-run payload。"""
 
     ok: bool
     message: str
@@ -216,17 +231,18 @@ UpgradeDryRunPayloadDict: TypeAlias = dict[str, object]
 
 
 class PluginPlanPayloadMixin:
-    """
-    插件依赖拓扑、执行动作和物理清理计划负载构建能力。
-    """
+    """插件依赖拓扑、执行动作和物理清理计划负载构建能力。"""
 
     @staticmethod
     def build_plugin_plan_blocker(item: PluginDependencyPlanBlocker) -> PluginPlanBlockerPayload:
         """
         构建插件批量操作计划阻塞项负载。
 
-        :param item: 插件批量操作计划阻塞项
-        :return: 插件批量操作计划阻塞项负载
+        Args:
+            item (PluginDependencyPlanBlocker): 插件批量操作计划阻塞项
+
+        Returns:
+            PluginPlanBlockerPayload: 插件批量操作计划阻塞项负载
         """
         return PluginPlanBlockerPayload(
             plugin_id=item.plugin_id,
@@ -240,8 +256,11 @@ class PluginPlanPayloadMixin:
         """
         构建插件批量操作计划项负载。
 
-        :param item: 插件批量操作计划项
-        :return: 插件批量操作计划项负载
+        Args:
+            item (PluginDependencyPlanItem): 插件批量操作计划项
+
+        Returns:
+            PluginPlanItemPayload: 插件批量操作计划项负载
         """
         return PluginPlanItemPayload(
             plugin_id=item.plugin_id,
@@ -263,8 +282,11 @@ class PluginPlanPayloadMixin:
         """
         构建插件批量操作拓扑计划负载。
 
-        :param plan: 插件批量操作拓扑计划
-        :return: 插件批量操作拓扑计划负载
+        Args:
+            plan (PluginDependencyPlan): 插件批量操作拓扑计划
+
+        Returns:
+            PluginPlanPayloadDict: 插件批量操作拓扑计划负载
         """
         return PluginPlanPayload(
             operation=plan.operation,
@@ -285,9 +307,12 @@ class PluginPlanPayloadMixin:
         """
         构建插件批量操作计划响应负载。
 
-        :param plan: 插件批量操作拓扑计划
-        :param database_error: 数据库状态读取错误
-        :return: 插件批量操作计划响应负载
+        Args:
+            plan (PluginDependencyPlan): 插件批量操作拓扑计划
+            database_error (str | None): 数据库状态读取错误
+
+        Returns:
+            PluginPlanResponsePayload: 插件批量操作计划响应负载
         """
         return PluginPlanResponsePayload(
             ok=plan.ok,
@@ -303,8 +328,11 @@ class PluginPlanPayloadMixin:
         """
         构建依赖安装计划项负载。
 
-        :param item: 依赖安装计划项
-        :return: 依赖安装计划项负载
+        Args:
+            item (DependencyInstallPlanItem): 依赖安装计划项
+
+        Returns:
+            DependencyInstallPlanItemPayload: 依赖安装计划项负载
         """
         return DependencyInstallPlanItemPayload(
             kind=item.kind,
@@ -325,9 +353,12 @@ class PluginPlanPayloadMixin:
         """
         构建依赖安装执行结果负载。
 
-        :param item: 依赖安装计划项
-        :param completed: 命令执行结果
-        :return: 依赖安装执行结果
+        Args:
+            item (DependencyInstallPlanItem): 依赖安装计划项
+            completed (CompletedProcess[str]): 命令执行结果
+
+        Returns:
+            DependencyInstallResultPayload: 依赖安装执行结果
         """
         return DependencyInstallResultPayload(
             kind=item.kind,
@@ -346,8 +377,11 @@ class PluginPlanPayloadMixin:
         """
         构建通用系统命令执行结果负载。
 
-        :param completed: 命令执行结果
-        :return: 系统命令执行结果负载
+        Args:
+            completed (CompletedProcess[str]): 命令执行结果
+
+        Returns:
+            CommandResultPayload: 系统命令执行结果负载
         """
         return CommandResultPayload(
             return_code=completed.returncode,
@@ -360,8 +394,11 @@ class PluginPlanPayloadMixin:
         """
         构建插件物理清理计划项负载。
 
-        :param item: 插件物理清理计划项
-        :return: 插件物理清理计划项负载
+        Args:
+            item (PluginPurgePlanItem): 插件物理清理计划项
+
+        Returns:
+            PurgePlanItemPayload: 插件物理清理计划项负载
         """
         return PurgePlanItemPayload(
             name=item.name,
@@ -377,8 +414,11 @@ class PluginPlanPayloadMixin:
         """
         构建插件物理清理计划负载。
 
-        :param plan: 插件物理清理计划
-        :return: 插件物理清理计划负载
+        Args:
+            plan (PluginPurgePlan): 插件物理清理计划
+
+        Returns:
+            PurgePlanPayload: 插件物理清理计划负载
         """
         return PurgePlanPayload(
             plugin_id=plan.plugin_id,
@@ -400,12 +440,15 @@ class PluginPlanPayloadMixin:
         """
         构建插件安装动作计划。
 
-        :param discovered_plugin: 已发现插件
-        :param dependency_ok: 依赖检查是否通过
-        :param plugin_dependency_ok: 插件间依赖检查是否通过
-        :param structure_ok: 结构检查是否通过
-        :param menu_conflict_ok: 菜单冲突检查是否通过
-        :return: 安装动作计划
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+            dependency_ok (bool): 依赖检查是否通过
+            plugin_dependency_ok (bool): 插件间依赖检查是否通过
+            structure_ok (bool): 结构检查是否通过
+            menu_conflict_ok (bool): 菜单冲突检查是否通过
+
+        Returns:
+            list[ActionPayload]: 安装动作计划
         """
         manifest = discovered_plugin.manifest
         return [
@@ -469,12 +512,15 @@ class PluginPlanPayloadMixin:
         """
         构建插件升级动作计划。
 
-        :param discovered_plugin: 已发现插件
-        :param dependency_ok: 依赖检查是否通过
-        :param plugin_dependency_ok: 插件间依赖检查是否通过
-        :param structure_ok: 结构检查是否通过
-        :param menu_conflict_ok: 菜单冲突检查是否通过
-        :return: 升级动作计划
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+            dependency_ok (bool): 依赖检查是否通过
+            plugin_dependency_ok (bool): 插件间依赖检查是否通过
+            structure_ok (bool): 结构检查是否通过
+            menu_conflict_ok (bool): 菜单冲突检查是否通过
+
+        Returns:
+            list[ActionPayload]: 升级动作计划
         """
         manifest = discovered_plugin.manifest
         return [
@@ -536,9 +582,12 @@ class PluginPlanPayloadMixin:
         """
         构建插件升级版本状态。
 
-        :param discovered_plugin: 已发现插件
-        :param database_plugin: 数据库插件状态
-        :return: 升级版本状态
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+            database_plugin (object | None): 数据库插件状态
+
+        Returns:
+            VersionStatePayload: 升级版本状态
         """
         installed_version = getattr(database_plugin, 'installed_version', None)
         current_version = discovered_plugin.manifest.version
@@ -559,10 +608,13 @@ class PluginPlanPayloadMixin:
         """
         构建插件升级 dry-run 负载。
 
-        :param plugin_id: 插件ID
-        :param payload_context: dry-run 负载上下文
-        :param database_error: 数据库状态读取错误
-        :return: 插件升级 dry-run 负载
+        Args:
+            plugin_id (str): 插件ID
+            payload_context (UpgradeDryRunPayloadContext): dry-run 负载上下文
+            database_error (str | None): 数据库状态读取错误
+
+        Returns:
+            UpgradeDryRunPayloadDict: 插件升级 dry-run 负载
         """
         version_state = payload_context['versionState']
         dependency_result = cast('DependencyCheckResult', payload_context['dependencyResult'])
@@ -601,9 +653,12 @@ class PluginPlanPayloadMixin:
         """
         构建插件启停动作计划。
 
-        :param enabled: 是否启用
-        :param plugin_dependency_ok: 插件间依赖检查是否通过
-        :return: 插件启停动作计划
+        Args:
+            enabled (bool): 是否启用
+            plugin_dependency_ok (bool): 插件间依赖检查是否通过
+
+        Returns:
+            list[ActionPayload]: 插件启停动作计划
         """
         actions = [
             {

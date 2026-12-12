@@ -1,3 +1,32 @@
+"""
+插件模块：batch report。
+
+公开接口（按定义顺序）:
+    BatchOperationResult: 批量单项运行时结果 payload。
+    BatchSummary: 批量执行汇总 payload。
+    PluginBatchItemReport: 插件批量执行单项报告。
+    BatchFailedItem: 批量失败项 payload。
+    PluginBatchRunPayload: 插件批量执行响应 payload。
+    PluginBatchReportBuilder: 插件批量执行报告构建器。
+        run_item: 执行单个插件批量操作并构建报告。
+        build_item_report: 构建单个插件批量操作报告。
+        build_summary: 构建插件批量执行汇总。
+        resolve_executable_plugin_ids: 从批量计划负载中解析实际执行插件 ID。
+        build_plan_blocked_payload: 构建插件批量计划阻断负载。
+        build_dry_run_payload: 构建插件批量执行预演负载。
+        build_failed_payload: 构建插件批量执行失败项负载。
+        build_execution_payload: 构建插件批量执行结果负载。
+        build_batch_message: 构建批量执行结果消息。
+        dump_item_report: 转换单项报告为插件运行时负载。
+        build_failure_suggestion: 构建插件批量执行失败建议。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from time import perf_counter
@@ -10,9 +39,7 @@ from plugins.core.validation.plugin_deps import PluginBatchOperation
 
 
 class BatchOperationResult(PluginPayloadModel):
-    """
-    批量单项运行时结果 payload。
-    """
+    """批量单项运行时结果 payload。"""
 
     ok: bool | None = None
     message: str | None = None
@@ -23,9 +50,7 @@ class BatchOperationResult(PluginPayloadModel):
 
 
 class BatchSummary(PluginPayloadModel):
-    """
-    批量执行汇总 payload。
-    """
+    """批量执行汇总 payload。"""
 
     total: int
     succeeded: int
@@ -38,13 +63,14 @@ class PluginBatchItemReport:
     """
     插件批量执行单项报告。
 
-    :param plugin_id: 插件ID
-    :param operation: 批量操作类型
-    :param ok: 是否执行成功
-    :param status: 执行状态
-    :param message: 执行消息
-    :param duration_ms: 耗时毫秒数
-    :param suggestion: 失败建议
+    Attributes:
+        plugin_id: 插件ID
+        operation: 批量操作类型
+        ok: 是否执行成功
+        status: 执行状态
+        message: 执行消息
+        duration_ms: 耗时毫秒数
+        suggestion: 失败建议
     """
 
     plugin_id: str
@@ -57,9 +83,7 @@ class PluginBatchItemReport:
 
 
 class BatchFailedItem(PluginPayloadModel):
-    """
-    批量失败项 payload。
-    """
+    """批量失败项 payload。"""
 
     plugin_id: str = Field(alias='pluginId')
     operation: str | None = None
@@ -72,9 +96,7 @@ class BatchFailedItem(PluginPayloadModel):
 
 
 class PluginBatchRunPayload(PluginPayloadModel):
-    """
-    插件批量执行响应 payload。
-    """
+    """插件批量执行响应 payload。"""
 
     ok: bool | None = None
     message: str
@@ -114,10 +136,13 @@ class PluginBatchReportBuilder:
         """
         执行单个插件批量操作并构建报告。
 
-        :param operation: 批量操作类型
-        :param plugin_id: 插件ID
-        :param runner: 异步执行函数
-        :return: 单项报告和原始执行结果
+        Args:
+            operation (PluginBatchOperation): 批量操作类型
+            plugin_id (str): 插件ID
+            runner (BatchItemRunner): 异步执行函数
+
+        Returns:
+            tuple[PluginBatchItemReport, BatchOperationResultPayload]: 单项报告和原始执行结果
         """
         started_at = perf_counter()
         result = await runner(operation, plugin_id)
@@ -137,11 +162,14 @@ class PluginBatchReportBuilder:
         """
         构建单个插件批量操作报告。
 
-        :param operation: 批量操作类型
-        :param plugin_id: 插件ID
-        :param result: 原始执行结果
-        :param duration_ms: 耗时毫秒数
-        :return: 单项报告
+        Args:
+            operation (PluginBatchOperation): 批量操作类型
+            plugin_id (str): 插件ID
+            result (BatchOperationResultPayload): 原始执行结果
+            duration_ms (int): 耗时毫秒数
+
+        Returns:
+            PluginBatchItemReport: 单项报告
         """
         ok = bool(result.get('ok', False))
 
@@ -160,9 +188,12 @@ class PluginBatchReportBuilder:
         """
         构建插件批量执行汇总。
 
-        :param reports: 单项报告列表
-        :param total: 计划执行总数
-        :return: 汇总负载
+        Args:
+            reports (list[PluginBatchItemReport]): 单项报告列表
+            total (int): 计划执行总数
+
+        Returns:
+            BatchSummaryPayload: 汇总负载
         """
         failed = len([report for report in reports if not report.ok])
         succeeded = len([report for report in reports if report.ok])
@@ -182,8 +213,11 @@ class PluginBatchReportBuilder:
         计划会展示目标插件的依赖闭包，但执行阶段只执行用户显式请求的插件，避免依赖插件状态影响
         用户本次选择的插件安装或升级。
 
-        :param plan_payload: 插件批量计划负载
-        :return: 实际执行插件 ID 列表
+        Args:
+            plan_payload (BatchPlanPayload): 插件批量计划负载
+
+        Returns:
+            list[str]: 实际执行插件 ID 列表
         """
         plan = plan_payload.get('plan', {})
         if not isinstance(plan, Mapping):
@@ -209,10 +243,13 @@ class PluginBatchReportBuilder:
         """
         构建插件批量计划阻断负载。
 
-        :param plan_payload: 插件批量计划负载
-        :param dry_run: 是否预演
-        :param continue_on_error: 失败后是否继续执行后续插件
-        :return: 插件批量计划阻断负载
+        Args:
+            plan_payload (BatchPlanPayload): 插件批量计划负载
+            dry_run (bool): 是否预演
+            continue_on_error (bool): 失败后是否继续执行后续插件
+
+        Returns:
+            dict[str, object]: 插件批量计划阻断负载
         """
         total = cls._count_planned_items(plan_payload)
         return PluginBatchRunPayload.model_validate(
@@ -237,9 +274,12 @@ class PluginBatchReportBuilder:
         """
         构建插件批量执行预演负载。
 
-        :param plan_payload: 插件批量计划负载
-        :param continue_on_error: 失败后是否继续执行后续插件
-        :return: 插件批量执行预演负载
+        Args:
+            plan_payload (BatchPlanPayload): 插件批量计划负载
+            continue_on_error (bool): 失败后是否继续执行后续插件
+
+        Returns:
+            dict[str, object]: 插件批量执行预演负载
         """
         total = cls._count_planned_items(plan_payload)
         return PluginBatchRunPayload.model_validate(
@@ -263,9 +303,12 @@ class PluginBatchReportBuilder:
         """
         构建插件批量执行失败项负载。
 
-        :param report: 单项报告
-        :param result: 单项原始执行结果
-        :return: 失败项负载
+        Args:
+            report (PluginBatchItemReport): 单项报告
+            result (BatchOperationResultPayload): 单项原始执行结果
+
+        Returns:
+            BatchFailedPayload: 失败项负载
         """
         return BatchFailedItem.model_validate({**cls.dump_item_report(report), 'result': result}).to_payload(
             exclude_none=True
@@ -283,11 +326,14 @@ class PluginBatchReportBuilder:
         """
         构建插件批量执行结果负载。
 
-        :param plan_payload: 插件批量计划负载
-        :param reports: 单项执行报告列表
-        :param failed: 首个失败项负载
-        :param continue_on_error: 失败后是否继续执行后续插件
-        :return: 插件批量执行结果负载
+        Args:
+            plan_payload (BatchPlanPayload): 插件批量计划负载
+            reports (list[PluginBatchItemReport]): 单项执行报告列表
+            failed (BatchFailedPayload | None): 首个失败项负载
+            continue_on_error (bool): 失败后是否继续执行后续插件
+
+        Returns:
+            dict[str, object]: 插件批量执行结果负载
         """
         ok = failed is None
         return PluginBatchRunPayload.model_validate(
@@ -308,9 +354,12 @@ class PluginBatchReportBuilder:
         """
         构建批量执行结果消息。
 
-        :param ok: 批量执行是否全部成功
-        :param continue_on_error: 失败后是否继续执行后续插件
-        :return: 批量执行结果消息
+        Args:
+            ok (bool): 批量执行是否全部成功
+            continue_on_error (bool): 失败后是否继续执行后续插件
+
+        Returns:
+            str: 批量执行结果消息
         """
         if ok:
             return '插件批量操作完成'
@@ -324,8 +373,11 @@ class PluginBatchReportBuilder:
         """
         转换单项报告为插件运行时负载。
 
-        :param report: 单项报告
-        :return: 单项报告负载
+        Args:
+            report (PluginBatchItemReport): 单项报告
+
+        Returns:
+            BatchItemReportPayload: 单项报告负载
         """
         return {
             'pluginId': report.plugin_id,
@@ -346,10 +398,13 @@ class PluginBatchReportBuilder:
         """
         构建插件批量执行失败建议。
 
-        :param operation: 批量操作类型
-        :param plugin_id: 插件ID
-        :param result: 原始执行结果
-        :return: 失败建议
+        Args:
+            operation (PluginBatchOperation): 批量操作类型
+            plugin_id (str): 插件ID
+            result (BatchOperationResultPayload): 原始执行结果
+
+        Returns:
+            str: 失败建议
         """
         if result.get('pluginDependencyErrors'):
             return f'先执行 ruoyi plugin plan {operation} {plugin_id} 查看插件依赖阻塞项'
@@ -367,8 +422,11 @@ class PluginBatchReportBuilder:
         """
         统计插件批量计划项数量。
 
-        :param plan_payload: 插件批量计划负载
-        :return: 计划项数量
+        Args:
+            plan_payload (BatchPlanPayload): 插件批量计划负载
+
+        Returns:
+            int: 计划项数量
         """
         plan = plan_payload.get('plan', {})
         if not isinstance(plan, Mapping):

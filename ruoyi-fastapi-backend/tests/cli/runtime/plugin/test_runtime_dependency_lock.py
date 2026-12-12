@@ -1,4 +1,29 @@
-import base64
+"""
+自动化测试：runtime dependency lock。
+
+公开接口（按定义顺序）:
+    write_demo_dependency_manifest: 为 demo 插件补充外部依赖声明。
+    test_plugin_runtime_lock_dependencies_dry_run_returns_lockfile_template: 校验插件依赖锁文件 dry-run
+        只返回锁文件模板，不写文件。
+    test_plugin_runtime_lock_dependencies_writes_default_lockfile: 校验插件依赖锁文件命令默认写入插件目录下的
+        plugin.lock.yaml。
+    test_plugin_runtime_lock_dependencies_rejects_existing_file_without_overwrite: 校验已有锁文件时必须显式 overwrite。
+    test_plugin_runtime_lock_dependencies_rejects_output_path_escape: 校验插件依赖锁文件输出路径不能逃逸后端项目根目录。
+    test_plugin_runtime_lock_dependencies_fills_lockfile_from_offline_artifacts:
+        校验锁文件模板可以从本地离线制品反填版本和完整性校验值。
+    test_plugin_runtime_lock_dependencies_filters_offline_artifacts_by_requirement:
+        校验多个离线制品中只有一个满足版本声明时可以自动匹配。
+    test_plugin_runtime_lock_dependencies_warns_when_offline_artifact_missing:
+        校验本地离线制品缺失时保留锁文件占位并返回 warning。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import base64  # noqa: I001
 import hashlib
 from pathlib import Path
 
@@ -6,11 +31,20 @@ import yaml
 
 from .conftest import build_runtime
 
+
 EXPECTED_LOCK_ENTRY_COUNT = 2
 
 
 def write_demo_dependency_manifest(backend_root: Path) -> None:
-    """为 demo 插件补充外部依赖声明。"""
+    """
+    为 demo 插件补充外部依赖声明。
+
+    Args:
+        backend_root (Path): Backend root 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     manifest_path = backend_root / 'plugins' / 'demo' / 'plugin.yaml'
     manifest = yaml.safe_load(manifest_path.read_text(encoding='utf-8'))
     manifest['dependencies'] = {
@@ -23,7 +57,15 @@ def write_demo_dependency_manifest(backend_root: Path) -> None:
 
 
 def test_plugin_runtime_lock_dependencies_dry_run_returns_lockfile_template(tmp_path: Path) -> None:
-    """校验插件依赖锁文件 dry-run 只返回锁文件模板，不写文件。"""
+    """
+    校验插件依赖锁文件 dry-run 只返回锁文件模板，不写文件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     runtime = build_runtime(backend_root)
     runtime.create_plugin('demo', frontend=True, dry_run=False)
@@ -52,7 +94,15 @@ def test_plugin_runtime_lock_dependencies_dry_run_returns_lockfile_template(tmp_
 
 
 def test_plugin_runtime_lock_dependencies_writes_default_lockfile(tmp_path: Path) -> None:
-    """校验插件依赖锁文件命令默认写入插件目录下的 plugin.lock.yaml。"""
+    """
+    校验插件依赖锁文件命令默认写入插件目录下的 plugin.lock.yaml。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     runtime = build_runtime(backend_root)
     runtime.create_plugin('demo', frontend=True, dry_run=False)
@@ -69,7 +119,15 @@ def test_plugin_runtime_lock_dependencies_writes_default_lockfile(tmp_path: Path
 
 
 def test_plugin_runtime_lock_dependencies_rejects_existing_file_without_overwrite(tmp_path: Path) -> None:
-    """校验已有锁文件时必须显式 overwrite。"""
+    """
+    校验已有锁文件时必须显式 overwrite。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     runtime = build_runtime(backend_root)
     runtime.create_plugin('demo', frontend=True, dry_run=False)
@@ -87,7 +145,15 @@ def test_plugin_runtime_lock_dependencies_rejects_existing_file_without_overwrit
 
 
 def test_plugin_runtime_lock_dependencies_rejects_output_path_escape(tmp_path: Path) -> None:
-    """校验插件依赖锁文件输出路径不能逃逸后端项目根目录。"""
+    """
+    校验插件依赖锁文件输出路径不能逃逸后端项目根目录。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     runtime = build_runtime(backend_root)
     runtime.create_plugin('demo', frontend=True, dry_run=False)
@@ -102,7 +168,15 @@ def test_plugin_runtime_lock_dependencies_rejects_output_path_escape(tmp_path: P
 
 
 def test_plugin_runtime_lock_dependencies_fills_lockfile_from_offline_artifacts(tmp_path: Path) -> None:
-    """校验锁文件模板可以从本地离线制品反填版本和完整性校验值。"""
+    """
+    校验锁文件模板可以从本地离线制品反填版本和完整性校验值。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     runtime = build_runtime(backend_root)
     runtime.create_plugin('demo', frontend=True, dry_run=False)
@@ -129,7 +203,15 @@ def test_plugin_runtime_lock_dependencies_fills_lockfile_from_offline_artifacts(
 
 
 def test_plugin_runtime_lock_dependencies_filters_offline_artifacts_by_requirement(tmp_path: Path) -> None:
-    """校验多个离线制品中只有一个满足版本声明时可以自动匹配。"""
+    """
+    校验多个离线制品中只有一个满足版本声明时可以自动匹配。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     runtime = build_runtime(backend_root)
     runtime.create_plugin('demo', frontend=True, dry_run=False)
@@ -156,7 +238,15 @@ def test_plugin_runtime_lock_dependencies_filters_offline_artifacts_by_requireme
 
 
 def test_plugin_runtime_lock_dependencies_warns_when_offline_artifact_missing(tmp_path: Path) -> None:
-    """校验本地离线制品缺失时保留锁文件占位并返回 warning。"""
+    """
+    校验本地离线制品缺失时保留锁文件占位并返回 warning。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     runtime = build_runtime(backend_root)
     runtime.create_plugin('demo', frontend=True, dry_run=False)

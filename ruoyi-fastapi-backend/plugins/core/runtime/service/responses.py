@@ -1,3 +1,19 @@
+"""
+插件模块：responses。
+
+公开接口（按定义顺序）:
+    PluginCatalogListResponsePayload: 插件列表响应 payload。
+    PluginCatalogInfoResponsePayload: 插件详情响应 payload。
+    PluginBatchRunResponsePayload: 插件批量执行响应 payload。
+    PluginRuntimeBlockedPayload: 插件运行模式阻断响应 payload。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import TypeAlias
 
 from pydantic import Field
@@ -34,9 +50,7 @@ from plugins.core.runtime.support.payload.base import PluginPayloadModel
 
 
 class PluginCatalogListResponsePayload(PluginPayloadModel):
-    """
-    插件列表响应 payload。
-    """
+    """插件列表响应 payload。"""
 
     ok: bool
     count: int
@@ -46,18 +60,14 @@ class PluginCatalogListResponsePayload(PluginPayloadModel):
 
 
 class PluginCatalogInfoResponsePayload(PluginPayloadModel):
-    """
-    插件详情响应 payload。
-    """
+    """插件详情响应 payload。"""
 
     ok: bool
     plugin: dict[str, object]
 
 
 class PluginBatchRunResponsePayload(PluginPayloadModel):
-    """
-    插件批量执行响应 payload。
-    """
+    """插件批量执行响应 payload。"""
 
     ok: bool | None = None
     message: str | None = None
@@ -70,9 +80,7 @@ class PluginBatchRunResponsePayload(PluginPayloadModel):
 
 
 class PluginRuntimeBlockedPayload(PluginPayloadModel):
-    """
-    插件运行模式阻断响应 payload。
-    """
+    """插件运行模式阻断响应 payload。"""
 
     ok: bool
     status: str

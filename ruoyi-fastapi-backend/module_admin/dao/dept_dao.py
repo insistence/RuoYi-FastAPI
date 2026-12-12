@@ -1,3 +1,32 @@
+"""
+系统管理模块：dept dao。
+
+公开接口（按定义顺序）:
+    DeptDao: 部门管理模块数据库操作层
+        get_dept_by_id: 根据部门id获取在用部门信息
+        get_dept_detail_by_id: 根据部门id获取部门详细信息
+        get_dept_detail_by_info: 根据部门参数获取部门信息
+        get_dept_info_for_edit_option: 获取部门编辑对应的在用部门列表信息
+        get_children_dept_dao: 根据部门id查询当前部门的子部门列表信息
+        get_dept_list_for_tree: 获取所有在用部门列表信息
+        get_dept_list: 根据查询参数获取部门列表信息
+        add_dept_dao: 新增部门数据库操作
+        edit_dept_dao: 编辑部门数据库操作
+        update_dept_children_dao: 更新子部门信息
+        update_dept_sort_dao: 批量更新部门显示顺序
+        update_dept_status_normal_dao: 批量更新部门状态为正常
+        delete_dept_dao: 删除部门数据库操作
+        count_normal_children_dept_dao: 根据部门id查询查询所有子部门（正常状态）的数量
+        count_children_dept_dao: 根据部门id查询查询所有子部门（所有状态）的数量
+        count_dept_user_dao: 根据部门id查询查询部门下的用户数量
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Sequence
 
 from sqlalchemy import ColumnElement, bindparam, func, select, update
@@ -10,31 +39,43 @@ from module_admin.entity.vo.dept_vo import DeptModel
 
 
 class DeptDao:
-    """
-    部门管理模块数据库操作层
-    """
+    """部门管理模块数据库操作层"""
 
     @classmethod
-    async def get_dept_by_id(cls, db: AsyncSession, dept_id: int) -> SysDept | None:
+    async def get_dept_by_id(
+        cls,
+        db: AsyncSession,
+        dept_id: int,
+    ) -> SysDept | None:
         """
         根据部门id获取在用部门信息
 
-        :param db: orm对象
-        :param dept_id: 部门id
-        :return: 在用部门信息对象
+        Args:
+            db (AsyncSession): orm对象
+            dept_id (int): 部门id
+
+        Returns:
+            SysDept | None: 在用部门信息对象
         """
         dept_info = (await db.execute(select(SysDept).where(SysDept.dept_id == dept_id))).scalars().first()
 
         return dept_info
 
     @classmethod
-    async def get_dept_detail_by_id(cls, db: AsyncSession, dept_id: int) -> SysDept | None:
+    async def get_dept_detail_by_id(
+        cls,
+        db: AsyncSession,
+        dept_id: int,
+    ) -> SysDept | None:
         """
         根据部门id获取部门详细信息
 
-        :param db: orm对象
-        :param dept_id: 部门id
-        :return: 部门信息对象
+        Args:
+            db (AsyncSession): orm对象
+            dept_id (int): 部门id
+
+        Returns:
+            SysDept | None: 部门信息对象
         """
         dept_info = (
             (await db.execute(select(SysDept).where(SysDept.dept_id == dept_id, SysDept.del_flag == '0')))
@@ -45,13 +86,20 @@ class DeptDao:
         return dept_info
 
     @classmethod
-    async def get_dept_detail_by_info(cls, db: AsyncSession, dept: DeptModel) -> SysDept | None:
+    async def get_dept_detail_by_info(
+        cls,
+        db: AsyncSession,
+        dept: DeptModel,
+    ) -> SysDept | None:
         """
         根据部门参数获取部门信息
 
-        :param db: orm对象
-        :param dept: 部门参数对象
-        :return: 部门信息对象
+        Args:
+            db (AsyncSession): orm对象
+            dept (DeptModel): 部门参数对象
+
+        Returns:
+            SysDept | None: 部门信息对象
         """
         dept_info = (
             (
@@ -71,15 +119,21 @@ class DeptDao:
 
     @classmethod
     async def get_dept_info_for_edit_option(
-        cls, db: AsyncSession, dept_info: DeptModel, data_scope_sql: ColumnElement
+        cls,
+        db: AsyncSession,
+        dept_info: DeptModel,
+        data_scope_sql: ColumnElement,
     ) -> Sequence[SysDept]:
         """
         获取部门编辑对应的在用部门列表信息
 
-        :param db: orm对象
-        :param dept_info: 部门对象
-        :param data_scope_sql: 数据权限对应的查询sql语句
-        :return: 部门列表信息
+        Args:
+            db (AsyncSession): orm对象
+            dept_info (DeptModel): 部门对象
+            data_scope_sql (ColumnElement): 数据权限对应的查询sql语句
+
+        Returns:
+            Sequence[SysDept]: 部门列表信息
         """
         dept_result = (
             (
@@ -105,13 +159,20 @@ class DeptDao:
         return dept_result
 
     @classmethod
-    async def get_children_dept_dao(cls, db: AsyncSession, dept_id: int) -> Sequence[SysDept]:
+    async def get_children_dept_dao(
+        cls,
+        db: AsyncSession,
+        dept_id: int,
+    ) -> Sequence[SysDept]:
         """
         根据部门id查询当前部门的子部门列表信息
 
-        :param db: orm对象
-        :param dept_id: 部门id
-        :return: 子部门信息列表
+        Args:
+            db (AsyncSession): orm对象
+            dept_id (int): 部门id
+
+        Returns:
+            Sequence[SysDept]: 子部门信息列表
         """
         dept_result = (
             (await db.execute(select(SysDept).where(func.find_in_set(dept_id, SysDept.ancestors)))).scalars().all()
@@ -121,15 +182,21 @@ class DeptDao:
 
     @classmethod
     async def get_dept_list_for_tree(
-        cls, db: AsyncSession, dept_info: DeptModel, data_scope_sql: ColumnElement
+        cls,
+        db: AsyncSession,
+        dept_info: DeptModel,
+        data_scope_sql: ColumnElement,
     ) -> Sequence[SysDept]:
         """
         获取所有在用部门列表信息
 
-        :param db: orm对象
-        :param dept_info: 部门对象
-        :param data_scope_sql: 数据权限对应的查询sql语句
-        :return: 在用部门列表信息
+        Args:
+            db (AsyncSession): orm对象
+            dept_info (DeptModel): 部门对象
+            data_scope_sql (ColumnElement): 数据权限对应的查询sql语句
+
+        Returns:
+            Sequence[SysDept]: 在用部门列表信息
         """
         dept_result = (
             (
@@ -153,15 +220,21 @@ class DeptDao:
 
     @classmethod
     async def get_dept_list(
-        cls, db: AsyncSession, page_object: DeptModel, data_scope_sql: ColumnElement
+        cls,
+        db: AsyncSession,
+        page_object: DeptModel,
+        data_scope_sql: ColumnElement,
     ) -> Sequence[SysDept]:
         """
         根据查询参数获取部门列表信息
 
-        :param db: orm对象
-        :param page_object: 不分页查询参数对象
-        :param data_scope_sql: 数据权限对应的查询sql语句
-        :return: 部门列表信息对象
+        Args:
+            db (AsyncSession): orm对象
+            page_object (DeptModel): 不分页查询参数对象
+            data_scope_sql (ColumnElement): 数据权限对应的查询sql语句
+
+        Returns:
+            Sequence[SysDept]: 部门列表信息对象
         """
         dept_result = (
             (
@@ -185,13 +258,20 @@ class DeptDao:
         return dept_result
 
     @classmethod
-    async def add_dept_dao(cls, db: AsyncSession, dept: DeptModel) -> SysDept:
+    async def add_dept_dao(
+        cls,
+        db: AsyncSession,
+        dept: DeptModel,
+    ) -> SysDept:
         """
         新增部门数据库操作
 
-        :param db: orm对象
-        :param dept: 部门对象
-        :return: 新增校验结果
+        Args:
+            db (AsyncSession): orm对象
+            dept (DeptModel): 部门对象
+
+        Returns:
+            SysDept: 新增校验结果
         """
         db_dept = SysDept(**dept.model_dump(exclude={'create_time', 'update_time'}))
         db.add(db_dept)
@@ -200,13 +280,20 @@ class DeptDao:
         return db_dept
 
     @classmethod
-    async def edit_dept_dao(cls, db: AsyncSession, dept: dict) -> None:
+    async def edit_dept_dao(
+        cls,
+        db: AsyncSession,
+        dept: dict,
+    ) -> None:
         """
         编辑部门数据库操作
 
-        :param db: orm对象
-        :param dept: 需要更新的部门字典
-        :return: 编辑校验结果
+        Args:
+            db (AsyncSession): orm对象
+            dept (dict): 需要更新的部门字典
+
+        Returns:
+            None: 编辑校验结果
         """
         await db.execute(
             update(SysDept),
@@ -214,13 +301,20 @@ class DeptDao:
         )
 
     @classmethod
-    async def update_dept_children_dao(cls, db: AsyncSession, update_dept: list) -> None:
+    async def update_dept_children_dao(
+        cls,
+        db: AsyncSession,
+        update_dept: list,
+    ) -> None:
         """
         更新子部门信息
 
-        :param db: orm对象
-        :param update_dept: 需要更新的部门列表
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            update_dept (list): 需要更新的部门列表
+
+        Returns:
+            None:
         """
         await db.execute(
             update(SysDept)
@@ -236,13 +330,20 @@ class DeptDao:
         )
 
     @classmethod
-    async def update_dept_sort_dao(cls, db: AsyncSession, dept_sort_list: list[dict[str, int]]) -> None:
+    async def update_dept_sort_dao(
+        cls,
+        db: AsyncSession,
+        dept_sort_list: list[dict[str, int]],
+    ) -> None:
         """
         批量更新部门显示顺序
 
-        :param db: orm对象
-        :param dept_sort_list: 部门id与显示顺序列表
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            dept_sort_list (list[dict[str, int]]): 部门id与显示顺序列表
+
+        Returns:
+            None:
         """
         await db.execute(
             update(SysDept.__table__)
@@ -252,37 +353,58 @@ class DeptDao:
         )
 
     @classmethod
-    async def update_dept_status_normal_dao(cls, db: AsyncSession, dept_id_list: list) -> None:
+    async def update_dept_status_normal_dao(
+        cls,
+        db: AsyncSession,
+        dept_id_list: list,
+    ) -> None:
         """
         批量更新部门状态为正常
 
-        :param db: orm对象
-        :param dept_id_list: 部门id列表
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            dept_id_list (list): 部门id列表
+
+        Returns:
+            None:
         """
         await db.execute(update(SysDept).where(SysDept.dept_id.in_(dept_id_list)).values(status='0'))
 
     @classmethod
-    async def delete_dept_dao(cls, db: AsyncSession, dept: DeptModel) -> None:
+    async def delete_dept_dao(
+        cls,
+        db: AsyncSession,
+        dept: DeptModel,
+    ) -> None:
         """
         删除部门数据库操作
 
-        :param db: orm对象
-        :param dept: 部门对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            dept (DeptModel): 部门对象
+
+        Returns:
+            None:
         """
         await db.execute(
             update(SysDept).where(SysDept.dept_id == dept.dept_id).values(del_flag='2', update_by=dept.update_by)
         )
 
     @classmethod
-    async def count_normal_children_dept_dao(cls, db: AsyncSession, dept_id: int) -> int | None:
+    async def count_normal_children_dept_dao(
+        cls,
+        db: AsyncSession,
+        dept_id: int,
+    ) -> int | None:
         """
         根据部门id查询查询所有子部门（正常状态）的数量
 
-        :param db: orm对象
-        :param dept_id: 部门id
-        :return: 所有子部门（正常状态）的数量
+        Args:
+            db (AsyncSession): orm对象
+            dept_id (int): 部门id
+
+        Returns:
+            int | None: 所有子部门（正常状态）的数量
         """
         normal_children_dept_count = (
             await db.execute(
@@ -295,13 +417,20 @@ class DeptDao:
         return normal_children_dept_count
 
     @classmethod
-    async def count_children_dept_dao(cls, db: AsyncSession, dept_id: int) -> int | None:
+    async def count_children_dept_dao(
+        cls,
+        db: AsyncSession,
+        dept_id: int,
+    ) -> int | None:
         """
         根据部门id查询查询所有子部门（所有状态）的数量
 
-        :param db: orm对象
-        :param dept_id: 部门id
-        :return: 所有子部门（所有状态）的数量
+        Args:
+            db (AsyncSession): orm对象
+            dept_id (int): 部门id
+
+        Returns:
+            int | None: 所有子部门（所有状态）的数量
         """
         children_dept_count = (
             await db.execute(
@@ -315,13 +444,20 @@ class DeptDao:
         return children_dept_count
 
     @classmethod
-    async def count_dept_user_dao(cls, db: AsyncSession, dept_id: int) -> int | None:
+    async def count_dept_user_dao(
+        cls,
+        db: AsyncSession,
+        dept_id: int,
+    ) -> int | None:
         """
         根据部门id查询查询部门下的用户数量
 
-        :param db: orm对象
-        :param dept_id: 部门id
-        :return: 部门下的用户数量
+        Args:
+            db (AsyncSession): orm对象
+            dept_id (int): 部门id
+
+        Returns:
+            int | None: 部门下的用户数量
         """
         dept_user_count = (
             await db.execute(

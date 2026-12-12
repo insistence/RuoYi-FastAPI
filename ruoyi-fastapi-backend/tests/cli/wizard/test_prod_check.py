@@ -1,3 +1,17 @@
+"""
+自动化测试：prod check。
+
+公开接口（按定义顺序）:
+    test_prod_check_wizard_aggregates_nested_cli_payloads: Verify prod check wizard aggregates nested cli payloads.
+    test_prod_check_wizard_accepts_default_context_values: Verify prod check wizard accepts default context values.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from types import ModuleType, SimpleNamespace
 
 from pytest import MonkeyPatch
@@ -7,6 +21,16 @@ def test_prod_check_wizard_aggregates_nested_cli_payloads(
     monkeypatch: MonkeyPatch,
     prod_check_flow: ModuleType,
 ) -> None:
+    """
+    Verify prod check wizard aggregates nested cli payloads.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        prod_check_flow (ModuleType): Prod check flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     captured: dict[str, object] = {}
     answers = iter(['prod', True, True])
     monkeypatch.setattr(
@@ -24,6 +48,16 @@ def test_prod_check_wizard_aggregates_nested_cli_payloads(
     )
 
     def fake_run_nested_cli_command(*arguments: str, parse_json: bool = False) -> SimpleNamespace:
+        """
+        Fake run nested cli command.
+
+        Args:
+            parse_json (bool): JSON 解析测试工具。
+            *arguments (str): Arguments 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         del parse_json
         if arguments[0:2] == ('app', 'env'):
             return SimpleNamespace(
@@ -77,6 +111,16 @@ def test_prod_check_wizard_accepts_default_context_values(
     monkeypatch: MonkeyPatch,
     prod_check_flow: ModuleType,
 ) -> None:
+    """
+    Verify prod check wizard accepts default context values.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        prod_check_flow (ModuleType): Prod check flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     captured_defaults: dict[str, object] = {}
     confirm_answers = iter([True, False])
     monkeypatch.setattr(

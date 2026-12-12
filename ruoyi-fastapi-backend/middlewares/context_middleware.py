@@ -1,3 +1,18 @@
+"""
+中间件模块：context middleware。
+
+公开接口（按定义顺序）:
+    ContextCleanupMiddleware: 上下文清理中间件
+        dispatch: 在每个请求处理完成后清理上下文信息
+    add_context_cleanup_middleware: 添加上下文清理中间件
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from fastapi import FastAPI, Request
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import JSONResponse, Response
@@ -7,13 +22,22 @@ from utils.time_util import TimezoneUtil
 
 
 class ContextCleanupMiddleware(BaseHTTPMiddleware):
-    """
-    上下文清理中间件
-    """
+    """上下文清理中间件"""
 
-    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+    async def dispatch(
+        self,
+        request: Request,
+        call_next: RequestResponseEndpoint,
+    ) -> Response:
         """
         在每个请求处理完成后清理上下文信息
+
+        Args:
+            request (Request): 当前 HTTP 请求。
+            call_next (RequestResponseEndpoint): Call next 参数。
+
+        Returns:
+            Response: HTTP 响应。
         """
         timezone_name = request.headers.get('X-Timezone')
         try:
@@ -36,6 +60,10 @@ def add_context_cleanup_middleware(app: FastAPI) -> None:
     """
     添加上下文清理中间件
 
-    :param app: FastAPI对象
+    Args:
+        app (FastAPI): FastAPI对象
+
+    Returns:
+        None: 无返回值。
     """
     app.add_middleware(ContextCleanupMiddleware)

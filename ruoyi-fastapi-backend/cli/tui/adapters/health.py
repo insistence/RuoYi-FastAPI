@@ -1,4 +1,48 @@
-import asyncio
+"""
+命令行工具模块：health。
+
+公开接口（按定义顺序）:
+    DashboardPanelSnapshot: TUI 首页单个面板快照。
+    DashboardMetricSnapshot: TUI 首页单个指标卡快照。
+    DashboardSnapshot: TUI 首页聚合快照。
+    DashboardSourcePayloads: TUI 首页聚合数据源快照。
+    DashboardSnapshotCollector: TUI 首页聚合数据采集器。
+        collect: 采集首页聚合所需的多路原始结果。
+    DashboardFormattingSupport: 首页仪表盘格式化支持对象。
+        truncate_dashboard_line: 截断首页面板单行文本，并保留结构化前缀。
+        resolve_status_priority: 解析状态优先级，值越小越需要优先关注。
+        render_bool_flag: 将布尔语义值标准化为文本。
+        render_signal_bar: 将通过数量渲染为 ASCII 信号条。
+        extract_payload_message: 提取结果负载中的摘要消息。
+        build_failure_lines: 构建首页面板统一失败态摘要。
+        build_empty_lines: 构建首页面板统一空态摘要。
+    DashboardPanelCompressor: 首页面板压缩器。
+        compact_panel_lines: 将首页面板正文压缩为统一长度的摘要卡内容。
+        compact_panels: 将首页所有面板压缩为统一密度的摘要卡。
+    DashboardPanelBuilder: 首页面板构建器。
+        build_app_env_panel: 构建应用环境总览面板。
+        build_health_panel: 构建健康检查面板。
+        build_recommended_entry_panel: 构建首页建议入口面板。
+        build_inspection_conclusion_panel: 构建首页巡检结论面板。
+        build_database_panel: 构建数据库状态面板。
+        build_cache_panel: 构建缓存状态面板。
+        build_dependency_panel: 构建首页依赖版本摘要面板。
+        build_server_info_panel: 构建首页服务器概况面板。
+        build_risk_heatmap_panel: 构建首页风险热区面板。
+        build_panels: 构建首页全部原始面板。
+    DashboardMetricBuilder: 首页指标卡构建器。
+        build_metrics: 构建首页驾驶舱指标卡。
+    DashboardAdapter: TUI 首页巡检聚合适配器。
+        collect_snapshot: 采集 TUI 首页只读巡检快照。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -7,6 +51,7 @@ from cli.tui.diagnostics import TUI_DIAGNOSTIC_SERVICE
 from cli.tui.keymaps import TUI_KEYMAP_REGISTRY
 from cli.tui.queries import TUI_RUNTIME_QUERIES, TuiRuntimeQueryService
 from cli.utils import SHELL_TEXT_FORMATTER
+
 
 DEPENDENCY_CHECK_TOTAL = 3
 DASHBOARD_PANEL_MAX_LINES = 8
@@ -19,9 +64,10 @@ class DashboardPanelSnapshot:
     """
     TUI 首页单个面板快照。
 
-    :param title: 面板标题
-    :param status: 面板状态
-    :param lines: 面板正文文本行
+    Attributes:
+        title: 面板标题
+        status: 面板状态
+        lines: 面板正文文本行
     """
 
     title: str
@@ -34,10 +80,11 @@ class DashboardMetricSnapshot:
     """
     TUI 首页单个指标卡快照。
 
-    :param title: 指标标题
-    :param value: 指标主值
-    :param status: 指标状态
-    :param hint: 指标补充说明
+    Attributes:
+        title: 指标标题
+        value: 指标主值
+        status: 指标状态
+        hint: 指标补充说明
     """
 
     title: str
@@ -51,8 +98,9 @@ class DashboardSnapshot:
     """
     TUI 首页聚合快照。
 
-    :param env: 当前运行环境
-    :param panels: 面板列表
+    Attributes:
+        env: 当前运行环境
+        panels: 面板列表
     """
 
     env: str
@@ -65,13 +113,14 @@ class DashboardSourcePayloads:
     """
     TUI 首页聚合数据源快照。
 
-    :param app_env_payload: 应用环境结果
-    :param app_routes_payload: 应用路由结果
-    :param doctor_payload: 应用检查结果
-    :param database_payload: 数据库版本结果
-    :param cache_payload: 缓存统计结果
-    :param deps_payload: 依赖检查结果
-    :param server_payload: 服务器摘要结果
+    Attributes:
+        app_env_payload: 应用环境结果
+        app_routes_payload: 应用路由结果
+        doctor_payload: 应用检查结果
+        database_payload: 数据库版本结果
+        cache_payload: 缓存统计结果
+        deps_payload: 依赖检查结果
+        server_payload: 服务器摘要结果
     """
 
     app_env_payload: dict[str, Any] | None
@@ -98,8 +147,11 @@ class DashboardSnapshotCollector:
         """
         采集首页聚合所需的多路原始结果。
 
-        :param env: 当前运行环境
-        :return: 首页聚合数据源快照
+        Args:
+            env (str): 当前运行环境
+
+        Returns:
+            DashboardSourcePayloads: 首页聚合数据源快照
         """
         (
             app_env_payload,
@@ -153,8 +205,11 @@ class DashboardFormattingSupport:
         """
         截断首页面板单行文本，并保留结构化前缀。
 
-        :param line: 原始文本行
-        :return: 截断后的文本行
+        Args:
+            line (str): 原始文本行
+
+        Returns:
+            str: 截断后的文本行
         """
         stripped = str(line).strip()
         if not stripped:
@@ -170,8 +225,11 @@ class DashboardFormattingSupport:
         """
         解析状态优先级，值越小越需要优先关注。
 
-        :param status: 状态文本
-        :return: 优先级
+        Args:
+            status (str): 状态文本
+
+        Returns:
+            int: 优先级
         """
         return {
             'fail': 0,
@@ -185,8 +243,11 @@ class DashboardFormattingSupport:
         """
         将布尔语义值标准化为文本。
 
-        :param value: 原始值
-        :return: 规范化后的文本
+        Args:
+            value (object): 原始值
+
+        Returns:
+            str: 规范化后的文本
         """
         return '是' if bool(value) else '否'
 
@@ -202,12 +263,15 @@ class DashboardFormattingSupport:
         """
         将通过数量渲染为 ASCII 信号条。
 
-        :param passed: 已通过数量
-        :param total: 总数量
-        :param width: 信号条宽度
-        :param on: 点亮字符
-        :param off: 熄灭字符
-        :return: ASCII 信号条
+        Args:
+            passed (int): 已通过数量
+            total (int): 总数量
+            width (int): 信号条宽度
+            on (str): 点亮字符
+            off (str): 熄灭字符
+
+        Returns:
+            str: ASCII 信号条
         """
         if total <= 0:
             return f'[{off * width}]'
@@ -220,8 +284,11 @@ class DashboardFormattingSupport:
         """
         提取结果负载中的摘要消息。
 
-        :param payload: 标准结果负载
-        :return: 摘要文本
+        Args:
+            payload (dict[str, Any] | None): 标准结果负载
+
+        Returns:
+            str: 摘要文本
         """
         if not isinstance(payload, dict):
             return '-'
@@ -242,11 +309,14 @@ class DashboardFormattingSupport:
         """
         构建首页面板统一失败态摘要。
 
-        :param payload: 标准结果负载
-        :param summary_label: 主字段名称
-        :param summary_value: 主字段值
-        :param suggestion: 建议操作
-        :return: 面板正文
+        Args:
+            payload (dict[str, Any] | None): 标准结果负载
+            summary_label (str): 主字段名称
+            summary_value (str): 主字段值
+            suggestion (str): 建议操作
+
+        Returns:
+            list[str]: 面板正文
         """
         return [
             '## 当前状态',
@@ -270,11 +340,14 @@ class DashboardFormattingSupport:
         """
         构建首页面板统一空态摘要。
 
-        :param summary_label: 主字段名称
-        :param summary_value: 主字段值
-        :param detail: 空态说明
-        :param suggestion: 建议操作
-        :return: 面板正文
+        Args:
+            summary_label (str): 主字段名称
+            summary_value (str): 主字段值
+            detail (str): 空态说明
+            suggestion (str): 建议操作
+
+        Returns:
+            list[str]: 面板正文
         """
         return [
             '## 当前状态',
@@ -294,15 +367,19 @@ class DashboardPanelCompressor:
 
     该对象负责将原始多行面板压缩为适合首页展示的统一密度摘要卡。
 
-    :param formatting: 首页仪表盘格式化支持对象
+    Attributes:
+        formatting: 首页仪表盘格式化支持对象
     """
 
     def __init__(self, formatting: DashboardFormattingSupport) -> None:
         """
         初始化首页面板压缩器。
 
-        :param formatting: 首页仪表盘格式化支持对象
-        :return: None
+        Args:
+            formatting (DashboardFormattingSupport): 首页仪表盘格式化支持对象
+
+        Returns:
+            None: None
         """
         self.formatting = formatting
 
@@ -310,8 +387,11 @@ class DashboardPanelCompressor:
         """
         将首页面板正文压缩为统一长度的摘要卡内容。
 
-        :param lines: 原始正文文本行
-        :return: 压缩后的摘要行列表
+        Args:
+            lines (list[str]): 原始正文文本行
+
+        Returns:
+            list[str]: 压缩后的摘要行列表
         """
         compact_lines: list[str] = []
         for raw_line in lines:
@@ -340,8 +420,11 @@ class DashboardPanelCompressor:
         """
         将首页所有面板压缩为统一密度的摘要卡。
 
-        :param panels: 原始面板列表
-        :return: 压缩后的面板列表
+        Args:
+            panels (list[DashboardPanelSnapshot]): 原始面板列表
+
+        Returns:
+            list[DashboardPanelSnapshot]: 压缩后的面板列表
         """
         return [
             DashboardPanelSnapshot(
@@ -360,15 +443,19 @@ class DashboardPanelBuilder:
     该对象负责根据各个 CLI 结果负载构建首页展示面板，并统一风险热区与
     建议入口逻辑。
 
-    :param formatting: 首页仪表盘格式化支持对象
+    Attributes:
+        formatting: 首页仪表盘格式化支持对象
     """
 
     def __init__(self, formatting: DashboardFormattingSupport) -> None:
         """
         初始化首页面板构建器。
 
-        :param formatting: 首页仪表盘格式化支持对象
-        :return: None
+        Args:
+            formatting (DashboardFormattingSupport): 首页仪表盘格式化支持对象
+
+        Returns:
+            None: None
         """
         self.formatting = formatting
 
@@ -381,10 +468,13 @@ class DashboardPanelBuilder:
         """
         构建应用环境总览面板。
 
-        :param env: 当前运行环境
-        :param env_payload: `app env` JSON 负载
-        :param routes_payload: `app routes` JSON 负载
-        :return: 面板快照
+        Args:
+            env (str): 当前运行环境
+            env_payload (dict[str, Any] | None): `app env` JSON 负载
+            routes_payload (dict[str, Any] | None): `app routes` JSON 负载
+
+        Returns:
+            DashboardPanelSnapshot: 面板快照
         """
         runtime = env_payload.get('runtime') if isinstance(env_payload, dict) else None
         route_count = routes_payload.get('count', 0) if isinstance(routes_payload, dict) else 0
@@ -420,8 +510,11 @@ class DashboardPanelBuilder:
         """
         构建健康检查面板。
 
-        :param payload: `app doctor` JSON 负载
-        :return: 面板快照
+        Args:
+            payload (dict[str, Any] | None): `app doctor` JSON 负载
+
+        Returns:
+            DashboardPanelSnapshot: 面板快照
         """
         if not isinstance(payload, dict):
             return DashboardPanelSnapshot(
@@ -464,10 +557,13 @@ class DashboardPanelBuilder:
         """
         构建首页建议入口面板。
 
-        :param doctor_payload: 健康检查负载
-        :param database_payload: 数据库状态负载
-        :param cache_payload: 缓存状态负载
-        :return: 面板快照
+        Args:
+            doctor_payload (dict[str, Any] | None): 健康检查负载
+            database_payload (dict[str, Any] | None): 数据库状态负载
+            cache_payload (dict[str, Any] | None): 缓存状态负载
+
+        Returns:
+            DashboardPanelSnapshot: 面板快照
         """
         database_ok = (
             bool(doctor_payload.get('database', {}).get('ok', False)) if isinstance(doctor_payload, dict) else False
@@ -527,11 +623,26 @@ class DashboardPanelBuilder:
             status = 'ok'
             lines = [
                 '## 首选入口',
-                f'[{TUI_KEYMAP_REGISTRY.get_navigation_shortcut("jobs").upper()}] 任务 · {TUI_DIAGNOSTIC_SERVICE.build_jobs_focus_hint()}',
+                (
+                    '['
+                    f'{TUI_KEYMAP_REGISTRY.get_navigation_shortcut("jobs").upper()}'
+                    '] 任务 · '
+                    f'{TUI_DIAGNOSTIC_SERVICE.build_jobs_focus_hint()}'
+                ),
                 '## 次级入口',
-                f'[{TUI_KEYMAP_REGISTRY.get_navigation_shortcut("configs").upper()}] 参数配置 · {TUI_DIAGNOSTIC_SERVICE.build_configs_focus_hint()}',
+                (
+                    '['
+                    f'{TUI_KEYMAP_REGISTRY.get_navigation_shortcut("configs").upper()}'
+                    '] 参数配置 · '
+                    f'{TUI_DIAGNOSTIC_SERVICE.build_configs_focus_hint()}'
+                ),
                 '## 扩展入口',
-                f'[{TUI_KEYMAP_REGISTRY.get_navigation_shortcut("gen").upper()}] 代码生成 · {TUI_DIAGNOSTIC_SERVICE.build_gen_focus_hint()}',
+                (
+                    '['
+                    f'{TUI_KEYMAP_REGISTRY.get_navigation_shortcut("gen").upper()}'
+                    '] 代码生成 · '
+                    f'{TUI_DIAGNOSTIC_SERVICE.build_gen_focus_hint()}'
+                ),
                 f'[{TUI_KEYMAP_REGISTRY.get_navigation_shortcut("app").upper()}] 应用 · 配置摘要 / 路由状态',
             ]
 
@@ -550,10 +661,13 @@ class DashboardPanelBuilder:
         """
         构建首页巡检结论面板。
 
-        :param doctor_payload: 健康检查负载
-        :param database_payload: 数据库状态负载
-        :param cache_payload: 缓存状态负载
-        :return: 面板快照
+        Args:
+            doctor_payload (dict[str, Any] | None): 健康检查负载
+            database_payload (dict[str, Any] | None): 数据库状态负载
+            cache_payload (dict[str, Any] | None): 缓存状态负载
+
+        Returns:
+            DashboardPanelSnapshot: 面板快照
         """
         database_ok = (
             bool(doctor_payload.get('database', {}).get('ok', False)) if isinstance(doctor_payload, dict) else False
@@ -602,8 +716,11 @@ class DashboardPanelBuilder:
         """
         构建数据库状态面板。
 
-        :param payload: `db current` JSON 负载
-        :return: 面板快照
+        Args:
+            payload (dict[str, Any] | None): `db current` JSON 负载
+
+        Returns:
+            DashboardPanelSnapshot: 面板快照
         """
         current_revision = payload.get('currentRevision', '-') if isinstance(payload, dict) else '-'
         if not isinstance(payload, dict) or not payload.get('ok', False):
@@ -633,8 +750,11 @@ class DashboardPanelBuilder:
         """
         构建缓存状态面板。
 
-        :param payload: `cache stats` JSON 负载
-        :return: 面板快照
+        Args:
+            payload (dict[str, Any] | None): `cache stats` JSON 负载
+
+        Returns:
+            DashboardPanelSnapshot: 面板快照
         """
         if not isinstance(payload, dict):
             return DashboardPanelSnapshot(
@@ -667,8 +787,11 @@ class DashboardPanelBuilder:
         """
         构建首页依赖版本摘要面板。
 
-        :param payload: `ops deps` JSON 负载
-        :return: 面板快照
+        Args:
+            payload (dict[str, Any] | None): `ops deps` JSON 负载
+
+        Returns:
+            DashboardPanelSnapshot: 面板快照
         """
         if not isinstance(payload, dict):
             return DashboardPanelSnapshot(
@@ -706,8 +829,11 @@ class DashboardPanelBuilder:
         """
         构建首页服务器概况面板。
 
-        :param payload: `ops server-info` JSON 负载
-        :return: 面板快照
+        Args:
+            payload (dict[str, Any] | None): `ops server-info` JSON 负载
+
+        Returns:
+            DashboardPanelSnapshot: 面板快照
         """
         server = payload.get('server') if isinstance(payload, dict) else None
         if not isinstance(server, dict):
@@ -742,8 +868,11 @@ class DashboardPanelBuilder:
         """
         构建首页风险热区面板。
 
-        :param panels: 当前已构建的面板列表
-        :return: 风险热区面板
+        Args:
+            panels (list[DashboardPanelSnapshot]): 当前已构建的面板列表
+
+        Returns:
+            DashboardPanelSnapshot: 风险热区面板
         """
         sorted_panels = sorted(
             panels, key=lambda item: (self.formatting.resolve_status_priority(item.status), item.title)
@@ -802,15 +931,18 @@ class DashboardPanelBuilder:
         """
         构建首页全部原始面板。
 
-        :param env: 当前运行环境
-        :param app_env_payload: 应用环境负载
-        :param app_routes_payload: 应用路由负载
-        :param doctor_payload: 健康检查负载
-        :param database_payload: 数据库状态负载
-        :param cache_payload: 缓存状态负载
-        :param deps_payload: 运维依赖负载
-        :param server_payload: 服务器摘要负载
-        :return: 原始面板列表
+        Args:
+            env (str): 当前运行环境
+            app_env_payload (dict[str, Any] | None): 应用环境负载
+            app_routes_payload (dict[str, Any] | None): 应用路由负载
+            doctor_payload (dict[str, Any] | None): 健康检查负载
+            database_payload (dict[str, Any] | None): 数据库状态负载
+            cache_payload (dict[str, Any] | None): 缓存状态负载
+            deps_payload (dict[str, Any] | None): 运维依赖负载
+            server_payload (dict[str, Any] | None): 服务器摘要负载
+
+        Returns:
+            list[DashboardPanelSnapshot]: 原始面板列表
         """
         panels = [
             self.build_app_env_panel(env, app_env_payload, app_routes_payload),
@@ -832,15 +964,19 @@ class DashboardMetricBuilder:
 
     该对象负责根据健康检查、数据库和缓存状态构建首页驾驶舱指标卡。
 
-    :param formatting: 首页仪表盘格式化支持对象
+    Attributes:
+        formatting: 首页仪表盘格式化支持对象
     """
 
     def __init__(self, formatting: DashboardFormattingSupport) -> None:
         """
         初始化首页指标卡构建器。
 
-        :param formatting: 首页仪表盘格式化支持对象
-        :return: None
+        Args:
+            formatting (DashboardFormattingSupport): 首页仪表盘格式化支持对象
+
+        Returns:
+            None: None
         """
         self.formatting = formatting
 
@@ -853,10 +989,13 @@ class DashboardMetricBuilder:
         """
         构建首页驾驶舱指标卡。
 
-        :param doctor_payload: 健康检查负载
-        :param database_payload: 数据库状态负载
-        :param cache_payload: 缓存状态负载
-        :return: 指标卡列表
+        Args:
+            doctor_payload (dict[str, Any] | None): 健康检查负载
+            database_payload (dict[str, Any] | None): 数据库状态负载
+            cache_payload (dict[str, Any] | None): 缓存状态负载
+
+        Returns:
+            list[DashboardMetricSnapshot]: 指标卡列表
         """
         database = doctor_payload.get('database') if isinstance(doctor_payload, dict) else None
         redis = doctor_payload.get('redis') if isinstance(doctor_payload, dict) else None
@@ -933,12 +1072,15 @@ class DashboardAdapter:
         """
         初始化首页巡检聚合适配器。
 
-        :param formatting: 首页仪表盘格式化支持对象
-        :param panel_builder: 首页面板构建器
-        :param metric_builder: 首页指标卡构建器
-        :param panel_compressor: 首页面板压缩器
-        :param snapshot_collector: 首页聚合数据采集器
-        :return: None
+        Args:
+            formatting (DashboardFormattingSupport | None): 首页仪表盘格式化支持对象
+            panel_builder (DashboardPanelBuilder | None): 首页面板构建器
+            metric_builder (DashboardMetricBuilder | None): 首页指标卡构建器
+            panel_compressor (DashboardPanelCompressor | None): 首页面板压缩器
+            snapshot_collector (DashboardSnapshotCollector | None): 首页聚合数据采集器
+
+        Returns:
+            None: None
         """
         self.formatting = formatting or DashboardFormattingSupport()
         self.panel_builder = panel_builder or DashboardPanelBuilder(self.formatting)
@@ -950,8 +1092,11 @@ class DashboardAdapter:
         """
         采集 TUI 首页只读巡检快照。
 
-        :param env: 当前运行环境
-        :return: 首页聚合快照
+        Args:
+            env (str): 当前运行环境
+
+        Returns:
+            DashboardSnapshot: 首页聚合快照
         """
         source_payloads = await self.snapshot_collector.collect(env)
         panels = self.panel_builder.build_panels(

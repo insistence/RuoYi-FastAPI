@@ -1,3 +1,29 @@
+"""
+自动化测试：scheduler fields。
+
+公开接口（按定义顺序）:
+    test_job_fields_reject_ambiguous_or_invalid_configuration: Verify job fields reject ambiguous or invalid
+        configuration.
+    test_real_scheduler_applies_misfire_window_and_backlog_policy: Verify real scheduler applies misfire window and
+        backlog policy.
+    test_json_parameters_and_unlimited_delay_survive_database_roundtrip: Verify json parameters and unlimited delay
+        survive database roundtrip.
+    test_group_changes_preserve_storage_and_schedule_progress: Verify group changes preserve storage and schedule
+        progress.
+    test_id_is_unique_and_name_is_unique_within_business_group: Verify id is unique and name is unique within business
+        group.
+    test_actual_schedule_is_observed_from_leader_and_separate_from_preview: Verify actual schedule is observed from
+        leader and separate from preview.
+    test_log_ids_keep_history_queryable_after_rename_and_delete: Verify log ids keep history queryable after rename and
+        delete.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import pickle
 from datetime import timedelta
@@ -40,6 +66,15 @@ from utils.time_util import TimezoneUtil
     ],
 )
 def test_job_fields_reject_ambiguous_or_invalid_configuration(change: dict) -> None:
+    """
+    Verify job fields reject ambiguous or invalid configuration.
+
+    Args:
+        change (dict): Change 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValidationError):
         JobModel(**change)
 
@@ -61,6 +96,19 @@ async def test_real_scheduler_applies_misfire_window_and_backlog_policy(
     expected_calls: int,
     expected_events: int,
 ) -> None:
+    """
+    Verify real scheduler applies misfire window and backlog policy.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        grace (int | None): Grace 参数。
+        coalesce (bool): Coalesce 参数。
+        expected_calls (int): Expected calls 参数。
+        expected_events (int): Expected events 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await runtime.save(
         job_info(cronExpression='0 0 0 * * ?', timeZone='UTC', misfireGraceTime=grace, coalesce=coalesce)
     )
@@ -75,6 +123,15 @@ async def test_real_scheduler_applies_misfire_window_and_backlog_policy(
     complete = asyncio.Event()
 
     def collect(event: object) -> None:
+        """
+        Collect.
+
+        Args:
+            event (object): Event 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         events.append(event)
         if len(events) == expected_events:
             complete.set()
@@ -90,6 +147,15 @@ async def test_real_scheduler_applies_misfire_window_and_backlog_policy(
 
 @pytest.mark.asyncio
 async def test_json_parameters_and_unlimited_delay_survive_database_roundtrip(runtime: Runtime) -> None:
+    """
+    Verify json parameters and unlimited delay survive database roundtrip.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+
+    Returns:
+        None: 无返回值。
+    """
     value = {'text': 'x' * 600, 'flags': [True, None, 3.25], 'name': 'tenant,a'}
     saved = await runtime.save(job_info(jobArgs=[value], misfireGraceTime=None))
     async with runtime.sessions() as db:
@@ -105,6 +171,16 @@ async def test_json_parameters_and_unlimited_delay_survive_database_roundtrip(ru
 
 @pytest.mark.asyncio
 async def test_group_changes_preserve_storage_and_schedule_progress(runtime: Runtime, tmp_path: Path) -> None:
+    """
+    Verify group changes preserve storage and schedule progress.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     runtime.scheduler.add_jobstore(SQLAlchemyJobStore(url=f'sqlite:///{tmp_path / "jobstore.db"}'), 'sqlalchemy')
     await runtime.save(job_info(jobGroup='报表', jobStore='sqlalchemy'))
     await SchedulerManager._sync_jobs_from_database()
@@ -127,6 +203,15 @@ async def test_group_changes_preserve_storage_and_schedule_progress(runtime: Run
 
 @pytest.mark.asyncio
 async def test_id_is_unique_and_name_is_unique_within_business_group(runtime: Runtime) -> None:
+    """
+    Verify id is unique and name is unique within business group.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+
+    Returns:
+        None: 无返回值。
+    """
     await runtime.save()
     assert list(SysJob.__table__.primary_key.columns.keys()) == ['job_id']
     async with runtime.sessions() as db:
@@ -154,6 +239,16 @@ async def test_actual_schedule_is_observed_from_leader_and_separate_from_preview
     runtime: Runtime,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """
+    Verify actual schedule is observed from leader and separate from preview.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     await runtime.save()
     await SchedulerManager._sync_jobs_from_database()
     actual = TimezoneUtil.utc_now() + timedelta(minutes=2)
@@ -186,6 +281,16 @@ async def test_log_ids_keep_history_queryable_after_rename_and_delete(
     runtime: Runtime,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """
+    Verify log ids keep history queryable after rename and delete.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     metadata = MetaData()
     logs = SysJobLog.__table__.to_metadata(metadata)
     logs.c.job_log_id.type = Integer()
@@ -194,6 +299,15 @@ async def test_log_ids_keep_history_queryable_after_rename_and_delete(
     logged = asyncio.Event()
 
     def record(log: object) -> None:
+        """
+        Record.
+
+        Args:
+            log (object): Log 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         recorded.append(log)
         logged.set()
 

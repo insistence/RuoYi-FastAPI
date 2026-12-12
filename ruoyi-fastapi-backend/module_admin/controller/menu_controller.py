@@ -1,4 +1,24 @@
-from typing import Annotated
+"""
+系统管理模块：menu controller。
+
+公开接口（按定义顺序）:
+    get_system_menu_tree: 获取菜单树接口。
+    get_system_role_menu_tree: 获取角色菜单树接口。
+    get_system_menu_list: 获取菜单列表接口。
+    add_system_menu: 新增菜单接口。
+    edit_system_menu: 编辑菜单接口。
+    update_system_menu_sort: 保存菜单排序接口。
+    delete_system_menu: 删除菜单接口。
+    query_detail_system_menu: 获取菜单详情接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated  # noqa: I001
 
 from fastapi import Path, Query, Request, Response
 from pydantic_validation_decorator import ValidateFields
@@ -20,6 +40,7 @@ from module_admin.service.menu_service import MenuService
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
+
 menu_controller = APIRouterPro(
     prefix='/system/menu', order_num=5, tags=['系统管理-菜单管理'], dependencies=[PreAuthDependency()]
 )
@@ -37,6 +58,17 @@ async def get_system_menu_tree(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    获取菜单树接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     menu_query_result = await MenuService.get_menu_tree_services(query_db, current_user)
     logger.info('获取成功')
 
@@ -56,6 +88,18 @@ async def get_system_role_menu_tree(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    获取角色菜单树接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        role_id (Annotated[int, Path(description='角色ID')]): 角色唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     role_menu_query_result = await MenuService.get_role_menu_tree_services(query_db, role_id, current_user)
     logger.info('获取成功')
 
@@ -76,6 +120,18 @@ async def get_system_menu_list(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    获取菜单列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        menu_query (Annotated[MenuQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     menu_query_result = await MenuService.get_menu_list_services(query_db, menu_query, current_user)
     logger.info('获取成功')
 
@@ -98,6 +154,18 @@ async def add_system_menu(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    新增菜单接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        add_menu (MenuModel): Add menu 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     add_menu.create_by = current_user.user.user_name
     add_menu.update_by = current_user.user.user_name
     add_menu_result = await MenuService.add_menu_services(query_db, add_menu)
@@ -122,6 +190,18 @@ async def edit_system_menu(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    编辑菜单接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        edit_menu (MenuModel): Edit menu 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     edit_menu.update_by = current_user.user.user_name
     edit_menu_result = await MenuService.edit_menu_services(query_db, edit_menu)
     logger.info(edit_menu_result.message)
@@ -143,6 +223,17 @@ async def update_system_menu_sort(
     menu_sort: MenuSortModel,
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    保存菜单排序接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        menu_sort (MenuSortModel): Menu sort 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     update_sort_result = await MenuService.update_menu_sort_services(query_db, menu_sort)
     logger.info(update_sort_result.message)
 
@@ -163,6 +254,17 @@ async def delete_system_menu(
     menu_ids: Annotated[str, Path(description='需要删除的菜单ID')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    删除菜单接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        menu_ids (Annotated[str, Path(description='需要删除的菜单ID')]): menu 标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     delete_menu = DeleteMenuModel(menuIds=menu_ids)
     delete_menu_result = await MenuService.delete_menu_services(query_db, delete_menu)
     logger.info(delete_menu_result.message)
@@ -183,6 +285,17 @@ async def query_detail_system_menu(
     menu_id: Annotated[int, Path(description='菜单ID')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取菜单详情接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        menu_id (Annotated[int, Path(description='菜单ID')]): menu 标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     menu_detail_result = await MenuService.menu_detail_services(query_db, menu_id)
     logger.info(f'获取menu_id为{menu_id}的信息成功')
 

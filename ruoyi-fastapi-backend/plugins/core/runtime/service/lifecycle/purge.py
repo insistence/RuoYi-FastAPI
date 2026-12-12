@@ -1,3 +1,18 @@
+"""
+插件模块：purge。
+
+公开接口（按定义顺序）:
+    PluginPurgeLifecycleContext: 插件物理清理声明式生命周期上下文。
+    PluginPurgeUseCase: 插件物理清理 use case。
+        purge_plugin: 物理清理插件平台元数据并按需记录审计日志。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
@@ -25,9 +40,7 @@ from .runner import PluginLifecycleStep, PluginLifecycleStepFailed, PluginLifecy
 
 @dataclass(slots=True)
 class PluginPurgeLifecycleContext:
-    """
-    插件物理清理声明式生命周期上下文。
-    """
+    """插件物理清理声明式生命周期上下文。"""
 
     plugin_id: str
     dry_run: bool
@@ -45,9 +58,7 @@ class PluginPurgeLifecycleContext:
 
 
 class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
-    """
-    插件物理清理 use case。
-    """
+    """插件物理清理 use case。"""
 
     def __init__(
         self,
@@ -58,9 +69,13 @@ class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
         """
         初始化插件物理清理 use case。
 
-        :param dependencies: 插件运行时依赖容器
-        :param runtime_operations: 生命周期工作流所需的运行时协作能力
-        :param context: 插件运行时上下文服务
+        Args:
+            dependencies (PluginRuntimeDependencies): 插件运行时依赖容器
+            runtime_operations (PluginLifecycleRuntimeOperations): 生命周期工作流所需的运行时协作能力
+            context (PluginRuntimeContextService): 插件运行时上下文服务
+
+        Returns:
+            None: 无返回值。
         """
         self.dependencies = dependencies
         self.runtime_operations = runtime_operations
@@ -74,9 +89,12 @@ class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
         """
         构建已启用依赖方检查负载。
 
-        :param plugin_id: 被物理清理的插件ID
-        :param discovered_plugins: 已发现插件列表
-        :return: 依赖方检查负载
+        Args:
+            plugin_id (str): 被物理清理的插件ID
+            discovered_plugins (list[DiscoveredPlugin]): 已发现插件列表
+
+        Returns:
+            dict[str, object]: 依赖方检查负载
         """
         dependent_result = await self.context.check_enabled_plugin_dependents(plugin_id, discovered_plugins)
         return cast('dict[str, object]', PluginEnablePayloadBuilder.build_dependency_payload(dependent_result))
@@ -92,11 +110,14 @@ class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
         """
         物理清理插件平台元数据并按需记录审计日志。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :param record_operation_log: 是否记录插件操作审计日志
-        :param operated_by: 操作者用户名，非预演时写入审计日志
-        :return: 插件物理清理结果负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+            record_operation_log (bool): 是否记录插件操作审计日志
+            operated_by (str | None): 操作者用户名，非预演时写入审计日志
+
+        Returns:
+            PluginLifecycleResponse: 插件物理清理结果负载
         """
         payload = await self._purge_plugin(plugin_id, dry_run=dry_run)
         payload_view = cast('dict[str, object]', payload)
@@ -112,16 +133,24 @@ class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
 
         return payload
 
-    async def _purge_plugin(self, plugin_id: str, *, dry_run: bool = False) -> PluginLifecycleResponse:
+    async def _purge_plugin(
+        self,
+        plugin_id: str,
+        *,
+        dry_run: bool = False,
+    ) -> PluginLifecycleResponse:
         """
         物理清理插件平台元数据。
 
         purge 与 uninstall 语义隔离：uninstall 只停用插件，purge 会删除平台拥有的插件状态、
         菜单关联、配置、migration 历史和插件任务。业务数据只能通过插件显式声明的 on_purge 钩子清理。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :return: 插件物理清理结果负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+
+        Returns:
+            PluginLifecycleResponse: 插件物理清理结果负载
         """
         context = PluginPurgeLifecycleContext(plugin_id=plugin_id, dry_run=dry_run)
         try:
@@ -166,9 +195,12 @@ class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
         源码缺失意味着无法执行 onPurge，也无法推断插件业务表和文件资源；
         因此该路径只处理插件状态、菜单、配置、migration 历史和平台托管任务。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :return: 插件物理清理结果负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+
+        Returns:
+            PluginLifecycleResponse: 插件物理清理结果负载
         """
         backend_root = Path(self.dependencies.runtime_environment.get_backend_dir())
         discovered_plugins = self._discover_plugins(backend_root)
@@ -221,7 +253,8 @@ class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
         """
         构建插件物理清理声明式生命周期步骤。
 
-        :return: 插件物理清理步骤列表
+        Returns:
+            list[PluginLifecycleStep[PluginPurgeLifecycleContext]]: 插件物理清理步骤列表
         """
         return [
             PluginLifecycleStep('discover_plugin', self._purge_step_discover_plugin),
@@ -242,8 +275,11 @@ class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
         """
         发现物理清理目标插件。
 
-        :param context: 插件物理清理上下文
-        :return: 阻断 payload 或 None
+        Args:
+            context (PluginPurgeLifecycleContext): 插件物理清理上下文
+
+        Returns:
+            PluginLifecycleResponse | None: 阻断 payload 或 None
         """
         context.discovered_plugin = self._get_discovered_plugin(context.plugin_id)
         if not context.discovered_plugin:
@@ -266,8 +302,11 @@ class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
         """
         发现本地插件列表。
 
-        :param context: 插件物理清理上下文
-        :return: None
+        Args:
+            context (PluginPurgeLifecycleContext): 插件物理清理上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.backend_root = context.discovered_plugin.backend_path.parent.parent
         context.discovered_plugins = self._discover_plugins(context.backend_root)
@@ -281,8 +320,11 @@ class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
         """
         构建物理清理预检。
 
-        :param context: 插件物理清理上下文
-        :return: None
+        Args:
+            context (PluginPurgeLifecycleContext): 插件物理清理上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.precheck = await self._build_precheck_context(
             cast('Path', context.backend_root),
@@ -304,8 +346,11 @@ class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
         """
         检查物理清理目标的已启用依赖方。
 
-        :param context: 插件物理清理上下文
-        :return: None
+        Args:
+            context (PluginPurgeLifecycleContext): 插件物理清理上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.dependency_payload = await self._build_enabled_dependents_payload(
             context.plugin_id,
@@ -321,8 +366,11 @@ class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
         """
         构建物理清理计划。
 
-        :param context: 插件物理清理上下文
-        :return: None
+        Args:
+            context (PluginPurgeLifecycleContext): 插件物理清理上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.session_context = self.dependencies.lifecycle_uow_gateway.open_lifecycle_unit_of_work()
         context.lifecycle_uow = await context.session_context.__aenter__()
@@ -340,8 +388,11 @@ class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
         """
         检查物理清理 dry-run 和依赖阻断。
 
-        :param context: 插件物理清理上下文
-        :return: dry-run 或阻断 payload
+        Args:
+            context (PluginPurgeLifecycleContext): 插件物理清理上下文
+
+        Returns:
+            PluginLifecycleResponse | None: dry-run 或阻断 payload
         """
         if context.dry_run:
             payload = PluginLifecyclePayloadBuilder.build_operation_dry_run_payload(
@@ -378,8 +429,11 @@ class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
         """
         执行物理清理钩子。
 
-        :param context: 插件物理清理上下文
-        :return: None
+        Args:
+            context (PluginPurgeLifecycleContext): 插件物理清理上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         context.hook_result = await PluginHookRunner(context.discovered_plugin).run(
             'on_purge',
@@ -395,8 +449,11 @@ class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
         """
         清理插件平台元数据。
 
-        :param context: 插件物理清理上下文
-        :return: None
+        Args:
+            context (PluginPurgeLifecycleContext): 插件物理清理上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         await context.lifecycle_uow.purge_plugin_metadata(context.discovered_plugin)
 
@@ -409,8 +466,11 @@ class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
         """
         提交物理清理事务。
 
-        :param context: 插件物理清理上下文
-        :return: None
+        Args:
+            context (PluginPurgeLifecycleContext): 插件物理清理上下文
+
+        Returns:
+            PluginLifecycleResponse | None: None
         """
         await context.lifecycle_uow.commit()
         await self._close_purge_session(context)
@@ -421,7 +481,10 @@ class PluginPurgeUseCase(PluginLifecycleUseCaseSupport):
         """
         关闭物理清理数据库会话。
 
-        :param context: 插件物理清理上下文
-        :return: None
+        Args:
+            context (PluginPurgeLifecycleContext): 插件物理清理上下文
+
+        Returns:
+            None: None
         """
         await self._close_lifecycle_session(context)

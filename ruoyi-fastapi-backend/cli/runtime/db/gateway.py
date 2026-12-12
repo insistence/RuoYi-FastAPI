@@ -1,3 +1,21 @@
+"""
+命令行工具模块：gateway。
+
+公开接口（按定义顺序）:
+    DatabaseInfrastructureGateway: 数据库基础设施网关。
+        get_async_db_engine_factory: 获取异步数据库引擎工厂函数。
+        get_sync_db_engine_factory: 获取同步数据库引擎工厂函数。
+        get_sqlalchemy_text: 获取 SQLAlchemy `text` 构造函数。
+        get_alembic_config_class: 获取 Alembic 配置类。
+        get_alembic_script_directory_class: 获取 Alembic 脚本目录类。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from importlib import import_module
 from typing import Any
 
@@ -15,7 +33,8 @@ class DatabaseInfrastructureGateway:
         """
         获取异步数据库引擎工厂函数。
 
-        :return: 异步数据库引擎工厂函数
+        Returns:
+            Any: 异步数据库引擎工厂函数
         """
         return import_module('config.database').create_async_db_engine
 
@@ -24,7 +43,8 @@ class DatabaseInfrastructureGateway:
         """
         获取同步数据库引擎工厂函数。
 
-        :return: 同步数据库引擎工厂函数
+        Returns:
+            Any: 同步数据库引擎工厂函数
         """
         return import_module('config.database').create_sync_db_engine
 
@@ -33,7 +53,8 @@ class DatabaseInfrastructureGateway:
         """
         获取 SQLAlchemy `text` 构造函数。
 
-        :return: SQLAlchemy `text` 函数
+        Returns:
+            Any: SQLAlchemy `text` 函数
         """
         return import_module('sqlalchemy').text
 
@@ -42,7 +63,8 @@ class DatabaseInfrastructureGateway:
         """
         获取 Alembic 配置类。
 
-        :return: Alembic 配置类
+        Returns:
+            Any: Alembic 配置类
         """
         return import_module('alembic.config').Config
 
@@ -51,6 +73,7 @@ class DatabaseInfrastructureGateway:
         """
         获取 Alembic 脚本目录类。
 
-        :return: Alembic 脚本目录类
+        Returns:
+            Any: Alembic 脚本目录类
         """
         return import_module('alembic.script').ScriptDirectory

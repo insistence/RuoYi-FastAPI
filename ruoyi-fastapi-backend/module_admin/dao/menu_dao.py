@@ -1,3 +1,27 @@
+"""
+系统管理模块：menu dao。
+
+公开接口（按定义顺序）:
+    MenuDao: 菜单管理模块数据库操作层
+        get_menu_detail_by_id: 根据菜单id获取菜单详细信息
+        get_menu_detail_by_info: 根据菜单参数获取菜单信息
+        get_menus_by_path_or_route_name: 根据路由地址或路由名称获取目录和菜单列表
+        get_menu_list_for_tree: 根据角色信息获取所有在用菜单列表信息
+        get_menu_list: 根据查询参数获取菜单列表信息
+        add_menu_dao: 新增菜单数据库操作
+        edit_menu_dao: 编辑菜单数据库操作
+        update_menu_sort_dao: 批量更新菜单显示顺序
+        delete_menu_dao: 删除菜单数据库操作
+        has_child_by_menu_id_dao: 根据菜单id查询菜单关联子菜单的数量
+        check_menu_exist_role_dao: 根据菜单id查询菜单关联角色数量
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Sequence
 
 from sqlalchemy import and_, bindparam, delete, func, or_, select, update
@@ -11,31 +35,43 @@ from module_admin.entity.vo.menu_vo import MenuModel, MenuQueryModel
 
 
 class MenuDao:
-    """
-    菜单管理模块数据库操作层
-    """
+    """菜单管理模块数据库操作层"""
 
     @classmethod
-    async def get_menu_detail_by_id(cls, db: AsyncSession, menu_id: int) -> SysMenu | None:
+    async def get_menu_detail_by_id(
+        cls,
+        db: AsyncSession,
+        menu_id: int,
+    ) -> SysMenu | None:
         """
         根据菜单id获取菜单详细信息
 
-        :param db: orm对象
-        :param menu_id: 菜单id
-        :return: 菜单信息对象
+        Args:
+            db (AsyncSession): orm对象
+            menu_id (int): 菜单id
+
+        Returns:
+            SysMenu | None: 菜单信息对象
         """
         menu_info = (await db.execute(select(SysMenu).where(SysMenu.menu_id == menu_id))).scalars().first()
 
         return menu_info
 
     @classmethod
-    async def get_menu_detail_by_info(cls, db: AsyncSession, menu: MenuModel) -> SysMenu | None:
+    async def get_menu_detail_by_info(
+        cls,
+        db: AsyncSession,
+        menu: MenuModel,
+    ) -> SysMenu | None:
         """
         根据菜单参数获取菜单信息
 
-        :param db: orm对象
-        :param menu: 菜单参数对象
-        :return: 菜单信息对象
+        Args:
+            db (AsyncSession): orm对象
+            menu (MenuModel): 菜单参数对象
+
+        Returns:
+            SysMenu | None: 菜单信息对象
         """
         menu_info = (
             (
@@ -54,14 +90,22 @@ class MenuDao:
         return menu_info
 
     @classmethod
-    async def get_menus_by_path_or_route_name(cls, db: AsyncSession, path: str, route_name: str) -> Sequence[SysMenu]:
+    async def get_menus_by_path_or_route_name(
+        cls,
+        db: AsyncSession,
+        path: str,
+        route_name: str,
+    ) -> Sequence[SysMenu]:
         """
         根据路由地址或路由名称获取目录和菜单列表
 
-        :param db: orm对象
-        :param path: 路由地址
-        :param route_name: 路由名称
-        :return: 匹配的目录和菜单列表
+        Args:
+            db (AsyncSession): orm对象
+            path (str): 路由地址
+            route_name (str): 路由名称
+
+        Returns:
+            Sequence[SysMenu]: 匹配的目录和菜单列表
         """
         route_values = {path.lower(), route_name.lower()}
         menu_list = (
@@ -83,14 +127,22 @@ class MenuDao:
         return menu_list
 
     @classmethod
-    async def get_menu_list_for_tree(cls, db: AsyncSession, user_id: int, role: list) -> Sequence[SysMenu]:
+    async def get_menu_list_for_tree(
+        cls,
+        db: AsyncSession,
+        user_id: int,
+        role: list,
+    ) -> Sequence[SysMenu]:
         """
         根据角色信息获取所有在用菜单列表信息
 
-        :param db: orm对象
-        :param user_id: 用户id
-        :param role: 用户角色列表信息
-        :return: 菜单列表信息
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int): 用户id
+            role (list): 用户角色列表信息
+
+        Returns:
+            Sequence[SysMenu]: 菜单列表信息
         """
         role_id_list = [item.role_id for item in role]
         if 1 in role_id_list:
@@ -128,16 +180,23 @@ class MenuDao:
 
     @classmethod
     async def get_menu_list(
-        cls, db: AsyncSession, page_object: MenuQueryModel, user_id: int, role: list
+        cls,
+        db: AsyncSession,
+        page_object: MenuQueryModel,
+        user_id: int,
+        role: list,
     ) -> Sequence[SysMenu]:
         """
         根据查询参数获取菜单列表信息
 
-        :param db: orm对象
-        :param page_object: 不分页查询参数对象
-        :param user_id: 用户id
-        :param role: 用户角色列表
-        :return: 菜单列表信息对象
+        Args:
+            db (AsyncSession): orm对象
+            page_object (MenuQueryModel): 不分页查询参数对象
+            user_id (int): 用户id
+            role (list): 用户角色列表
+
+        Returns:
+            Sequence[SysMenu]: 菜单列表信息对象
         """
         role_id_list = [item.role_id for item in role]
         if 1 in role_id_list:
@@ -191,13 +250,20 @@ class MenuDao:
         return menu_query_all
 
     @classmethod
-    async def add_menu_dao(cls, db: AsyncSession, menu: MenuModel) -> SysMenu:
+    async def add_menu_dao(
+        cls,
+        db: AsyncSession,
+        menu: MenuModel,
+    ) -> SysMenu:
         """
         新增菜单数据库操作
 
-        :param db: orm对象
-        :param menu: 菜单对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            menu (MenuModel): 菜单对象
+
+        Returns:
+            SysMenu:
         """
         db_menu = SysMenu(**menu.model_dump(exclude={'create_time', 'update_time'}))
         db.add(db_menu)
@@ -206,13 +272,20 @@ class MenuDao:
         return db_menu
 
     @classmethod
-    async def edit_menu_dao(cls, db: AsyncSession, menu: dict) -> None:
+    async def edit_menu_dao(
+        cls,
+        db: AsyncSession,
+        menu: dict,
+    ) -> None:
         """
         编辑菜单数据库操作
 
-        :param db: orm对象
-        :param menu: 需要更新的菜单字典
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            menu (dict): 需要更新的菜单字典
+
+        Returns:
+            None:
         """
         await db.execute(
             update(SysMenu),
@@ -220,13 +293,20 @@ class MenuDao:
         )
 
     @classmethod
-    async def update_menu_sort_dao(cls, db: AsyncSession, menu_sort_list: list[dict[str, int]]) -> None:
+    async def update_menu_sort_dao(
+        cls,
+        db: AsyncSession,
+        menu_sort_list: list[dict[str, int]],
+    ) -> None:
         """
         批量更新菜单显示顺序
 
-        :param db: orm对象
-        :param menu_sort_list: 菜单ID与显示顺序列表
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            menu_sort_list (list[dict[str, int]]): 菜单ID与显示顺序列表
+
+        Returns:
+            None:
         """
         await db.execute(
             update(SysMenu.__table__)
@@ -236,24 +316,38 @@ class MenuDao:
         )
 
     @classmethod
-    async def delete_menu_dao(cls, db: AsyncSession, menu: MenuModel) -> None:
+    async def delete_menu_dao(
+        cls,
+        db: AsyncSession,
+        menu: MenuModel,
+    ) -> None:
         """
         删除菜单数据库操作
 
-        :param db: orm对象
-        :param menu: 菜单对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            menu (MenuModel): 菜单对象
+
+        Returns:
+            None:
         """
         await db.execute(delete(SysMenu).where(SysMenu.menu_id.in_([menu.menu_id])))
 
     @classmethod
-    async def has_child_by_menu_id_dao(cls, db: AsyncSession, menu_id: int) -> int | None:
+    async def has_child_by_menu_id_dao(
+        cls,
+        db: AsyncSession,
+        menu_id: int,
+    ) -> int | None:
         """
         根据菜单id查询菜单关联子菜单的数量
 
-        :param db: orm对象
-        :param menu_id: 菜单id
-        :return: 菜单关联子菜单的数量
+        Args:
+            db (AsyncSession): orm对象
+            menu_id (int): 菜单id
+
+        Returns:
+            int | None: 菜单关联子菜单的数量
         """
         menu_count = (
             await db.execute(select(func.count('*')).select_from(SysMenu).where(SysMenu.parent_id == menu_id))
@@ -262,13 +356,20 @@ class MenuDao:
         return menu_count
 
     @classmethod
-    async def check_menu_exist_role_dao(cls, db: AsyncSession, menu_id: int) -> int | None:
+    async def check_menu_exist_role_dao(
+        cls,
+        db: AsyncSession,
+        menu_id: int,
+    ) -> int | None:
         """
         根据菜单id查询菜单关联角色数量
 
-        :param db: orm对象
-        :param menu_id: 菜单id
-        :return: 菜单关联角色数量
+        Args:
+            db (AsyncSession): orm对象
+            menu_id (int): 菜单id
+
+        Returns:
+            int | None: 菜单关联角色数量
         """
         role_count = (
             await db.execute(select(func.count('*')).select_from(SysRoleMenu).where(SysRoleMenu.menu_id == menu_id))

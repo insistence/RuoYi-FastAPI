@@ -1,4 +1,35 @@
-from datetime import datetime, timedelta, timezone
+"""
+自动化测试：oauth management service。
+
+公开接口（按定义顺序）:
+    management_session: 创建只包含 OAuth 管理表的真实 SQLite 异步会话。
+    test_after_commit_failure_does_not_rollback_committed_management_change:
+        提交后的运行时回调失败不得回滚已提交的管理事务。
+    test_create_detail_bindings_secret_and_cors_snapshot: 创建应原子写入绑定，创建不自动发放
+        Secret，轮换时只返回一次明文。
+    test_update_replaces_bindings_and_increments_policy: 更新策略应锁定 Client、替换旧绑定并单调增加 policy_version。
+    test_status_soft_disable_and_secret_revoke_are_safe: 状态变更、跨 Client 撤销和重复撤销都不泄漏 Secret。
+    test_client_ttl_limits_and_scope_default_are_fail_closed: Client TTL 受平台上限约束，允许 Scope 不会被误标为默认
+        Scope。
+    test_client_count_matches_filter_and_ignores_pagination: Client 分页的 total
+        必须是过滤后的全量数量，而不是当前页数量。
+    test_secret_rotation_bounds_old_active_secret: 轮换应将旧 Active Secret 置为 retiring 并设置明确退役窗口。
+    test_secret_rotation_respects_original_expiry_and_rejects_a_gap:
+        轮换不延长原过期时间，远期过期会被截断，排期断档则原子拒绝。
+    test_uri_add_and_soft_remove_increment_policy: URI 增删应锁定 Client、递增版本且保留停用历史行。
+    test_public_client_has_no_secret_and_uri_policy_is_fail_closed: Public Client 禁止轮换密钥，危险 URI
+        和错误绑定均在服务边界拒绝。
+    test_create_failure_can_be_rolled_back_by_caller: 公共写入口提交事务，调用方后续回滚不会撤销已提交变更。
+    test_role_allowlist_is_persisted_and_changes_client_policy: 仅发布白名单中的角色，修改白名单后旧策略授权失效。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from datetime import datetime, timedelta, timezone  # noqa: I001
 
 import pytest
 import pytest_asyncio
@@ -34,12 +65,18 @@ from module_identity.service.oauth_management_service import (
     OAuthManagementBaseService,
 )
 
+
 _EXPECTED_PAGE_TOTAL = 3
 
 
 @pytest_asyncio.fixture
 async def management_session() -> AsyncSession:
-    """创建只包含 OAuth 管理表的真实 SQLite 异步会话。"""
+    """
+    创建只包含 OAuth 管理表的真实 SQLite 异步会话。
+
+    Yields:
+        AsyncSession: 处理结果。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     tables = [
         SysOAuthClient.__table__,
@@ -63,7 +100,15 @@ async def management_session() -> AsyncSession:
 
 
 async def _seed_definitions(session: AsyncSession) -> None:
-    """写入用于绑定校验的启用 Resource 和 Scope。"""
+    """
+    写入用于绑定校验的启用 Resource 和 Scope。
+
+    Args:
+        session (AsyncSession): Session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     resource = SysOAuthResource(
         resource_id='resource-a',
         resource_name='Resource A',
@@ -104,7 +149,15 @@ async def _seed_definitions(session: AsyncSession) -> None:
 
 
 def _confidential_payload(**changes: object) -> ClientCreateModel:
-    """构造一个需要授权码、PKCE 和回调地址的机密 Client。"""
+    """
+    构造一个需要授权码、PKCE 和回调地址的机密 Client。
+
+    Args:
+        **changes (object): Changes 参数。
+
+    Returns:
+        ClientCreateModel: 处理结果。
+    """
     values: dict[str, object] = {
         'client_name': '管理测试 Client',
         'client_type': 'confidential',
@@ -125,24 +178,58 @@ def _confidential_payload(**changes: object) -> ClientCreateModel:
 
 @pytest.mark.asyncio
 async def test_after_commit_failure_does_not_rollback_committed_management_change() -> None:
-    """提交后的运行时回调失败不得回滚已提交的管理事务。"""
+    """
+    提交后的运行时回调失败不得回滚已提交的管理事务。
+
+    Returns:
+        None: 无返回值。
+    """
 
     class _Db:
+        """Db test helper."""
+
         commits = 0
         rollbacks = 0
 
         async def commit(self) -> None:
+            """
+            Commit.
+
+            Returns:
+                None: 无返回值。
+            """
             self.commits += 1
 
         async def rollback(self) -> None:
+            """
+            Rollback.
+
+            Returns:
+                None: 无返回值。
+            """
             self.rollbacks += 1
 
     db = _Db()
 
     async def operation() -> str:
+        """
+        Operation.
+
+        Returns:
+            str: 处理结果。
+        """
         return 'done'
 
     async def after_commit() -> None:
+        """
+        After commit.
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            RuntimeError: runtime refresh failed
+        """
         raise RuntimeError('runtime refresh failed')
 
     with pytest.raises(RuntimeError, match='runtime refresh failed'):
@@ -153,7 +240,15 @@ async def test_after_commit_failure_does_not_rollback_committed_management_chang
 
 @pytest.mark.asyncio
 async def test_create_detail_bindings_secret_and_cors_snapshot(management_session: AsyncSession) -> None:
-    """创建应原子写入绑定，创建不自动发放 Secret，轮换时只返回一次明文。"""
+    """
+    创建应原子写入绑定，创建不自动发放 Secret，轮换时只返回一次明文。
+
+    Args:
+        management_session (AsyncSession): Management session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_definitions(management_session)
     now = datetime(2026, 1, 1, tzinfo=timezone.utc)
     detail = await OAuthClientManagementService.create_client(
@@ -178,7 +273,15 @@ async def test_create_detail_bindings_secret_and_cors_snapshot(management_sessio
 
 @pytest.mark.asyncio
 async def test_update_replaces_bindings_and_increments_policy(management_session: AsyncSession) -> None:
-    """更新策略应锁定 Client、替换旧绑定并单调增加 policy_version。"""
+    """
+    更新策略应锁定 Client、替换旧绑定并单调增加 policy_version。
+
+    Args:
+        management_session (AsyncSession): Management session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_definitions(management_session)
     detail = await OAuthClientManagementService.create_client(management_session, _confidential_payload(), actor='a')
     update_values = _confidential_payload(
@@ -201,7 +304,15 @@ async def test_update_replaces_bindings_and_increments_policy(management_session
 
 @pytest.mark.asyncio
 async def test_status_soft_disable_and_secret_revoke_are_safe(management_session: AsyncSession) -> None:
-    """状态变更、跨 Client 撤销和重复撤销都不泄漏 Secret。"""
+    """
+    状态变更、跨 Client 撤销和重复撤销都不泄漏 Secret。
+
+    Args:
+        management_session (AsyncSession): Management session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_definitions(management_session)
     first = await OAuthClientManagementService.create_client(management_session, _confidential_payload(), actor='a')
     second = await OAuthClientManagementService.create_client(
@@ -287,7 +398,16 @@ async def test_status_soft_disable_and_secret_revoke_are_safe(management_session
 async def test_client_ttl_limits_and_scope_default_are_fail_closed(
     management_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Client TTL 受平台上限约束，允许 Scope 不会被误标为默认 Scope。"""
+    """
+    Client TTL 受平台上限约束，允许 Scope 不会被误标为默认 Scope。
+
+    Args:
+        management_session (AsyncSession): Management session 参数。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_definitions(management_session)
     monkeypatch.setattr(OidcConfig, 'oidc_max_access_token_ttl_seconds', 60)
     monkeypatch.setattr(OidcConfig, 'oidc_access_token_ttl_seconds', 30)
@@ -328,7 +448,15 @@ async def test_client_ttl_limits_and_scope_default_are_fail_closed(
 
 @pytest.mark.asyncio
 async def test_client_count_matches_filter_and_ignores_pagination(management_session: AsyncSession) -> None:
-    """Client 分页的 total 必须是过滤后的全量数量，而不是当前页数量。"""
+    """
+    Client 分页的 total 必须是过滤后的全量数量，而不是当前页数量。
+
+    Args:
+        management_session (AsyncSession): Management session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_definitions(management_session)
     for index in range(3):
         await OAuthClientManagementService.create_client(
@@ -345,7 +473,15 @@ async def test_client_count_matches_filter_and_ignores_pagination(management_ses
 
 @pytest.mark.asyncio
 async def test_secret_rotation_bounds_old_active_secret(management_session: AsyncSession) -> None:
-    """轮换应将旧 Active Secret 置为 retiring 并设置明确退役窗口。"""
+    """
+    轮换应将旧 Active Secret 置为 retiring 并设置明确退役窗口。
+
+    Args:
+        management_session (AsyncSession): Management session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_definitions(management_session)
     detail = await OAuthClientManagementService.create_client(
         management_session, _confidential_payload(), actor='admin'
@@ -380,7 +516,15 @@ async def test_secret_rotation_bounds_old_active_secret(management_session: Asyn
 async def test_secret_rotation_respects_original_expiry_and_rejects_a_gap(
     management_session: AsyncSession,
 ) -> None:
-    """轮换不延长原过期时间，远期过期会被截断，排期断档则原子拒绝。"""
+    """
+    轮换不延长原过期时间，远期过期会被截断，排期断档则原子拒绝。
+
+    Args:
+        management_session (AsyncSession): Management session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_definitions(management_session)
     now = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
@@ -459,7 +603,15 @@ async def test_secret_rotation_respects_original_expiry_and_rejects_a_gap(
 
 @pytest.mark.asyncio
 async def test_uri_add_and_soft_remove_increment_policy(management_session: AsyncSession) -> None:
-    """URI 增删应锁定 Client、递增版本且保留停用历史行。"""
+    """
+    URI 增删应锁定 Client、递增版本且保留停用历史行。
+
+    Args:
+        management_session (AsyncSession): Management session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_definitions(management_session)
     detail = await OAuthClientManagementService.create_client(management_session, _confidential_payload(), actor='a')
     uri_id = await OAuthClientManagementService.add_uri(
@@ -481,7 +633,15 @@ async def test_uri_add_and_soft_remove_increment_policy(management_session: Asyn
 
 @pytest.mark.asyncio
 async def test_public_client_has_no_secret_and_uri_policy_is_fail_closed(management_session: AsyncSession) -> None:
-    """Public Client 禁止轮换密钥，危险 URI 和错误绑定均在服务边界拒绝。"""
+    """
+    Public Client 禁止轮换密钥，危险 URI 和错误绑定均在服务边界拒绝。
+
+    Args:
+        management_session (AsyncSession): Management session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     public = ClientCreateModel.model_validate(
         {
             'client_name': '公共 Client',
@@ -513,7 +673,15 @@ async def test_public_client_has_no_secret_and_uri_policy_is_fail_closed(managem
 
 @pytest.mark.asyncio
 async def test_create_failure_can_be_rolled_back_by_caller(management_session: AsyncSession) -> None:
-    """公共写入口提交事务，调用方后续回滚不会撤销已提交变更。"""
+    """
+    公共写入口提交事务，调用方后续回滚不会撤销已提交变更。
+
+    Args:
+        management_session (AsyncSession): Management session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_definitions(management_session)
     await OAuthClientManagementService.create_client(management_session, _confidential_payload(), actor='admin')
     await management_session.rollback()
@@ -523,7 +691,15 @@ async def test_create_failure_can_be_rolled_back_by_caller(management_session: A
 
 @pytest.mark.asyncio
 async def test_role_allowlist_is_persisted_and_changes_client_policy(management_session: AsyncSession) -> None:
-    """仅发布白名单中的角色，修改白名单后旧策略授权失效。"""
+    """
+    仅发布白名单中的角色，修改白名单后旧策略授权失效。
+
+    Args:
+        management_session (AsyncSession): Management session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _seed_definitions(management_session)
     management_session.add(
         SysOAuthScope(

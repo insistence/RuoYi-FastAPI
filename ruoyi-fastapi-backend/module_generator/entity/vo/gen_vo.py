@@ -1,3 +1,44 @@
+"""
+代码生成模块：gen vo。
+
+公开接口（按定义顺序）:
+    GenTableBaseModel: 代码生成业务表对应pydantic模型
+        get_table_name: 获取表名称。
+        get_table_comment: 获取表描述。
+        get_class_name: 获取实体类名称。
+        get_package_name: 获取生成包路径。
+        get_module_name: 获取生成模块名。
+        get_business_name: 获取生成业务名。
+        get_function_name: 获取生成功能名。
+        get_function_author: 获取生成功能作者。
+        validate_fields: 校验当前模型中声明的字段约束。
+    GenTableRowModel: 代码生成业务表行数据模型
+    GenTableDbRowModel: 代码生成业务表数据库行数据模型
+    GenDataSourceModel: 代码生成数据源选项模型
+    GenTableModel: 代码生成业务表模型
+        check_some_is: 校验模型中的条件组合。
+    EditGenTableModel: 修改代码生成业务表模型
+    GenTableParamsModel: 代码生成业务表参数模型
+    GenTableQueryModel: 代码生成业务表不分页查询模型
+    GenTablePageQueryModel: 代码生成业务表分页查询模型
+    GenTableDetailModel: 代码生成业务表详情模型
+    DeleteGenTableModel: 删除代码生成业务表模型
+    GenTableColumnBaseModel: 代码生成业务表字段对应pydantic模型
+        get_python_field: 获取PYTHON字段名。
+        validate_fields: 校验当前模型中声明的字段约束。
+    GenTableColumnModel: 代码生成业务表字段模型
+        check_some_is: 校验模型中的条件组合。
+    GenTableColumnQueryModel: 代码生成业务表字段不分页查询模型
+    GenTableColumnPageQueryModel: 代码生成业务表字段分页查询模型
+    DeleteGenTableColumnModel: 删除代码生成业务表字段模型
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -11,9 +52,7 @@ from utils.string_util import StringUtil
 
 
 class GenTableBaseModel(BaseModel):
-    """
-    代码生成业务表对应pydantic模型
-    """
+    """代码生成业务表对应pydantic模型"""
 
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
 
@@ -43,37 +82,91 @@ class GenTableBaseModel(BaseModel):
 
     @NotBlank(field_name='table_name', message='表名称不能为空')
     def get_table_name(self) -> str | None:
+        """
+        获取表名称。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.table_name
 
     @NotBlank(field_name='table_comment', message='表描述不能为空')
     def get_table_comment(self) -> str | None:
+        """
+        获取表描述。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.table_comment
 
     @NotBlank(field_name='class_name', message='实体类名称不能为空')
     def get_class_name(self) -> str | None:
+        """
+        获取实体类名称。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.class_name
 
     @NotBlank(field_name='package_name', message='生成包路径不能为空')
     def get_package_name(self) -> str | None:
+        """
+        获取生成包路径。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.package_name
 
     @NotBlank(field_name='module_name', message='生成模块名不能为空')
     def get_module_name(self) -> str | None:
+        """
+        获取生成模块名。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.module_name
 
     @NotBlank(field_name='business_name', message='生成业务名不能为空')
     def get_business_name(self) -> str | None:
+        """
+        获取生成业务名。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.business_name
 
     @NotBlank(field_name='function_name', message='生成功能名不能为空')
     def get_function_name(self) -> str | None:
+        """
+        获取生成功能名。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.function_name
 
     @NotBlank(field_name='function_author', message='生成功能作者不能为空')
     def get_function_author(self) -> str | None:
+        """
+        获取生成功能作者。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.function_author
 
     def validate_fields(self) -> None:
+        """
+        校验当前模型中声明的字段约束。
+
+        Returns:
+            None: 无返回值。
+        """
         self.get_table_name()
         self.get_table_comment()
         self.get_class_name()
@@ -85,17 +178,13 @@ class GenTableBaseModel(BaseModel):
 
 
 class GenTableRowModel(GenTableBaseModel):
-    """
-    代码生成业务表行数据模型
-    """
+    """代码生成业务表行数据模型"""
 
     columns: list['GenTableColumnBaseModel'] | None = Field(default=None, description='表列信息')
 
 
 class GenTableDbRowModel(BaseModel):
-    """
-    代码生成业务表数据库行数据模型
-    """
+    """代码生成业务表数据库行数据模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -106,9 +195,7 @@ class GenTableDbRowModel(BaseModel):
 
 
 class GenDataSourceModel(BaseModel):
-    """
-    代码生成数据源选项模型
-    """
+    """代码生成数据源选项模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -118,9 +205,7 @@ class GenDataSourceModel(BaseModel):
 
 
 class GenTableModel(GenTableBaseModel):
-    """
-    代码生成业务表模型
-    """
+    """代码生成业务表模型"""
 
     pk_column: Optional['GenTableColumnModel'] = Field(default=None, description='主键信息')
     sub_table: Optional['GenTableModel'] = Field(default=None, description='子表信息')
@@ -137,6 +222,12 @@ class GenTableModel(GenTableBaseModel):
 
     @model_validator(mode='after')
     def check_some_is(self) -> 'GenTableModel':
+        """
+        校验模型中的条件组合。
+
+        Returns:
+            GenTableModel: 处理结果。
+        """
         self.sub = bool(self.tpl_category and self.tpl_category == GenConstant.TPL_SUB)
         self.tree = bool(self.tpl_category and self.tpl_category == GenConstant.TPL_TREE)
         self.crud = bool(self.tpl_category and self.tpl_category == GenConstant.TPL_CRUD)
@@ -144,17 +235,13 @@ class GenTableModel(GenTableBaseModel):
 
 
 class EditGenTableModel(GenTableModel):
-    """
-    修改代码生成业务表模型
-    """
+    """修改代码生成业务表模型"""
 
     params: Optional['GenTableParamsModel'] = Field(default=None, description='业务表参数')
 
 
 class GenTableParamsModel(BaseModel):
-    """
-    代码生成业务表参数模型
-    """
+    """代码生成业务表参数模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -166,27 +253,21 @@ class GenTableParamsModel(BaseModel):
 
 
 class GenTableQueryModel(DateRangeQueryMixin, GenTableBaseModel):
-    """
-    代码生成业务表不分页查询模型
-    """
+    """代码生成业务表不分页查询模型"""
 
     begin_time: str | None = Field(default=None, description='开始时间')
     end_time: str | None = Field(default=None, description='结束时间')
 
 
 class GenTablePageQueryModel(GenTableQueryModel):
-    """
-    代码生成业务表分页查询模型
-    """
+    """代码生成业务表分页查询模型"""
 
     page_num: int = Field(default=1, description='当前页码')
     page_size: int = Field(default=10, description='每页记录数')
 
 
 class GenTableDetailModel(BaseModel):
-    """
-    代码生成业务表详情模型
-    """
+    """代码生成业务表详情模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -196,9 +277,7 @@ class GenTableDetailModel(BaseModel):
 
 
 class DeleteGenTableModel(BaseModel):
-    """
-    删除代码生成业务表模型
-    """
+    """删除代码生成业务表模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -206,9 +285,7 @@ class DeleteGenTableModel(BaseModel):
 
 
 class GenTableColumnBaseModel(BaseModel):
-    """
-    代码生成业务表字段对应pydantic模型
-    """
+    """代码生成业务表字段对应pydantic模型"""
 
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
 
@@ -240,16 +317,26 @@ class GenTableColumnBaseModel(BaseModel):
 
     @NotBlank(field_name='python_field', message='Python属性不能为空')
     def get_python_field(self) -> str | None:
+        """
+        获取PYTHON字段名。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.python_field
 
     def validate_fields(self) -> None:
+        """
+        校验当前模型中声明的字段约束。
+
+        Returns:
+            None: 无返回值。
+        """
         self.get_python_field()
 
 
 class GenTableColumnModel(GenTableColumnBaseModel):
-    """
-    代码生成业务表字段模型
-    """
+    """代码生成业务表字段模型"""
 
     cap_python_field: str | None = Field(default=None, description='字段大写形式')
     pk: bool | None = Field(default=None, description='是否主键')
@@ -267,6 +354,12 @@ class GenTableColumnModel(GenTableColumnBaseModel):
 
     @model_validator(mode='after')
     def check_some_is(self) -> 'GenTableModel':
+        """
+        校验模型中的条件组合。
+
+        Returns:
+            GenTableModel: 处理结果。
+        """
         self.cap_python_field = self.python_field[0].upper() + self.python_field[1:] if self.python_field else None
         self.pk = self.is_pk and self.is_pk == '1'
         self.increment = bool(self.is_increment and self.is_increment == '1')
@@ -286,27 +379,21 @@ class GenTableColumnModel(GenTableColumnBaseModel):
 
 
 class GenTableColumnQueryModel(DateRangeQueryMixin, GenTableColumnBaseModel):
-    """
-    代码生成业务表字段不分页查询模型
-    """
+    """代码生成业务表字段不分页查询模型"""
 
     begin_time: str | None = Field(default=None, description='开始时间')
     end_time: str | None = Field(default=None, description='结束时间')
 
 
 class GenTableColumnPageQueryModel(GenTableColumnQueryModel):
-    """
-    代码生成业务表字段分页查询模型
-    """
+    """代码生成业务表字段分页查询模型"""
 
     page_num: int = Field(default=1, description='当前页码')
     page_size: int = Field(default=10, description='每页记录数')
 
 
 class DeleteGenTableColumnModel(BaseModel):
-    """
-    删除代码生成业务表字段模型
-    """
+    """删除代码生成业务表字段模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 

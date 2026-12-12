@@ -1,3 +1,19 @@
+"""
+公共组件模块：interface auth。
+
+公开接口（按定义顺序）:
+    CheckUserInterfaceAuth: 校验当前用户是否具有相应的接口权限
+    CheckRoleInterfaceAuth: 根据角色校验当前用户是否具有相应的接口权限
+    UserInterfaceAuthDependency: 根据权限标识校验当前用户接口权限依赖
+    RoleInterfaceAuthDependency: 根据角色校验当前用户接口权限依赖
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from fastapi import Depends, Request, params
 
 from common.context import RequestContext
@@ -6,16 +22,23 @@ from utils.dependency_util import DependencyUtil
 
 
 class CheckUserInterfaceAuth:
-    """
-    校验当前用户是否具有相应的接口权限
-    """
+    """校验当前用户是否具有相应的接口权限"""
 
-    def __init__(self, perm: str | list, is_strict: bool = False) -> None:
+    def __init__(
+        self,
+        perm: str | list,
+        is_strict: bool = False,
+    ) -> None:
         """
         校验当前用户是否具有相应的接口权限
 
-        :param perm: 权限标识
-        :param is_strict: 当传入的权限标识是list类型时，是否开启严格模式，开启表示会校验列表中的每一个权限标识，所有的校验结果都需要为True才会通过
+        Args:
+            perm (str | list): 权限标识
+            is_strict (bool): 当传入的权限标识是list类型时，是否开启严格模式，开启表示会校验列表中的每一个权限标识，所有
+                的校验结果都需要为True才会通过
+
+        Returns:
+            None: 无返回值。
         """
         self.perm = perm
         self.is_strict = is_strict
@@ -40,16 +63,23 @@ class CheckUserInterfaceAuth:
 
 
 class CheckRoleInterfaceAuth:
-    """
-    根据角色校验当前用户是否具有相应的接口权限
-    """
+    """根据角色校验当前用户是否具有相应的接口权限"""
 
-    def __init__(self, role_key: str | list, is_strict: bool = False) -> None:
+    def __init__(
+        self,
+        role_key: str | list,
+        is_strict: bool = False,
+    ) -> None:
         """
         根据角色校验当前用户是否具有相应的接口权限
 
-        :param role_key: 角色标识
-        :param is_strict: 当传入的角色标识是list类型时，是否开启严格模式，开启表示会校验列表中的每一个角色标识，所有的校验结果都需要为True才会通过
+        Args:
+            role_key (str | list): 角色标识
+            is_strict (bool): 当传入的角色标识是list类型时，是否开启严格模式，开启表示会校验列表中的每一个角色标识，所有
+                的校验结果都需要为True才会通过
+
+        Returns:
+            None: 无返回值。
         """
         self.role_key = role_key
         self.is_strict = is_strict
@@ -76,9 +106,13 @@ def UserInterfaceAuthDependency(perm: str | list, is_strict: bool = False) -> pa
     """
     根据权限标识校验当前用户接口权限依赖
 
-    :param perm: 权限标识
-    :param is_strict: 当传入的权限标识是list类型时，是否开启严格模式，开启表示会校验列表中的每一个权限标识，所有的校验结果都需要为True才会通过
-    :return: 根据权限标识校验当前用户接口权限依赖
+    Args:
+        perm (str | list): 权限标识
+        is_strict (bool): 当传入的权限标识是list类型时，是否开启严格模式，开启表示会校验列表中的每一个权限标识，所有的校
+            验结果都需要为True才会通过
+
+    Returns:
+        params.Depends: 根据权限标识校验当前用户接口权限依赖
     """
     return Depends(CheckUserInterfaceAuth(perm, is_strict))
 
@@ -87,8 +121,12 @@ def RoleInterfaceAuthDependency(role_key: str | list, is_strict: bool = False) -
     """
     根据角色校验当前用户接口权限依赖
 
-    :param role_key: 角色标识
-    :param is_strict: 当传入的角色标识是list类型时，是否开启严格模式，开启表示会校验列表中的每一个角色标识，所有的校验结果都需要为True才会通过
-    :return: 根据角色校验当前用户接口权限依赖
+    Args:
+        role_key (str | list): 角色标识
+        is_strict (bool): 当传入的角色标识是list类型时，是否开启严格模式，开启表示会校验列表中的每一个角色标识，所有的校
+            验结果都需要为True才会通过
+
+    Returns:
+        params.Depends: 根据角色校验当前用户接口权限依赖
     """
     return Depends(CheckRoleInterfaceAuth(role_key, is_strict))

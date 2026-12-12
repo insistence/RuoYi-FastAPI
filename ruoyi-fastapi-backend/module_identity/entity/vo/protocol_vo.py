@@ -1,3 +1,34 @@
+"""
+身份认证与授权模块：protocol vo。
+
+公开接口（按定义顺序）:
+    ProtocolModel: 标准协议模型基类
+    AuthorizeRequest: Authorization Endpoint 请求参数
+        validate_code_challenge: 校验未填充的 base64url SHA-256 challenge
+        validate_prompt: 只接受规范支持的 prompt 值，且 none 不能和其他值混用
+        validate_oidc_nonce: 校验 OIDC 授权请求必须绑定 nonce
+    TokenRequest: Token Endpoint 表单参数
+        check_grant_fields: 拒绝与 grant type 不相符的凭据，避免跨流程混用
+    TokenResponse: Token Endpoint 成功响应
+    ErrorResponse: OAuth/OIDC 标准错误响应
+        as_dict: 返回可直接作为标准 JSON 响应的非空字段
+    Jwk: 公开 RSA JWK
+    JwksResponse: JWKS 响应
+    DiscoveryResponse: OIDC Discovery 响应
+    OAuthServerMetadata: RFC 8414 OAuth Authorization Server Metadata 子集
+    UserInfoResponse: UserInfo 基础响应
+    RevocationRequest: Token Revocation 请求
+    IntrospectionRequest: Token Introspection 请求
+    IntrospectionResponse: Token Introspection 响应
+    LogoutRequest: RP-Initiated Logout 请求
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, field_validator, model_validator
@@ -42,8 +73,14 @@ class AuthorizeRequest(ProtocolModel):
         """
         校验未填充的 base64url SHA-256 challenge
 
-        :param value: 客户端提交的 code_challenge
-        :return: 已校验 challenge
+        Args:
+            value (str): 客户端提交的 code_challenge
+
+        Returns:
+            str: 已校验 challenge
+
+        Raises:
+            ValueError: code_challenge 必须为不带填充的 Base64URL 编码 SHA-256 摘要
         """
 
         if not OidcUtil.is_s256_challenge(value):
@@ -56,8 +93,11 @@ class AuthorizeRequest(ProtocolModel):
         """
         只接受规范支持的 prompt 值，且 none 不能和其他值混用
 
-        :param value: 空格分隔的 prompt 列表
-        :return: 规范化后的 prompt 或 None
+        Args:
+            value (str | None): 空格分隔的 prompt 列表
+
+        Returns:
+            str | None: 规范化后的 prompt 或 None
         """
 
         return OidcUtil.normalize_prompt(value)
@@ -67,7 +107,11 @@ class AuthorizeRequest(ProtocolModel):
         """
         校验 OIDC 授权请求必须绑定 nonce
 
-        :return: 当前已校验请求
+        Returns:
+            AuthorizeRequest: 当前已校验请求
+
+        Raises:
+            ValueError: 申请 openid 权限时必须提供 nonce
         """
 
         if 'openid' in self.scope.split() and not self.nonce:
@@ -96,7 +140,11 @@ class TokenRequest(ProtocolModel):
         """
         拒绝与 grant type 不相符的凭据，避免跨流程混用
 
-        :return: 当前已校验请求
+        Returns:
+            TokenRequest: 当前已校验请求
+
+        Raises:
+            ValueError: 授权码兑换必须提供 code、redirect_uri 和 code_verifier
         """
 
         if self.grant_type == 'authorization_code':
@@ -146,7 +194,8 @@ class ErrorResponse(ProtocolModel):
         """
         返回可直接作为标准 JSON 响应的非空字段
 
-        :return: 排除 None 字段的标准错误字典
+        Returns:
+            dict[str, str]: 排除 None 字段的标准错误字典
         """
 
         return self.model_dump(exclude_none=True)

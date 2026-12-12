@@ -1,4 +1,38 @@
-import random
+"""
+系统管理模块：login service。
+
+公开接口（按定义顺序）:
+    CustomOAuth2PasswordRequestForm: 自定义OAuth2PasswordRequestForm类，增加验证码及会话编号参数
+    LoginService: 登录模块服务层
+        authenticate_user: 根据用户名密码校验用户登录
+        unlock_screen_services: 校验当前登录用户的密码并解锁屏幕
+        create_access_token: 根据登录信息创建当前用户token
+        get_current_user: 根据token获取当前用户信息
+        get_sys_account_chrtype: 获取用户密码字符范围配置
+        get_current_user_routers: 根据用户id获取当前用户路由信息
+        register_user_services: 用户注册services
+        get_sms_code_services: 获取短信验证码service
+        forget_user_services: 用户忘记密码services
+        logout_services: 退出登录services
+    RouterUtil: 路由处理工具类
+        get_router_name: 获取路由名称
+        get_route_name: 获取路由名称，如没有配置路由名称则取路由地址
+        get_router_path: 获取路由地址
+        get_component: 获取组件信息
+        is_menu_frame: 判断是否为菜单内部跳转
+        is_inner_link: 判断是否为内链组件
+        is_parent_view: 判断是否为parent_view组件
+        is_http: 判断是否为http(s)://开头
+        inner_link_replace_each: 内链域名特殊字符替换
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import random  # noqa: I001
 import uuid
 from datetime import datetime, timedelta
 from typing import Any
@@ -34,13 +68,12 @@ from utils.message_util import message_service
 from utils.pwd_util import PwdUtil
 from utils.time_util import TimezoneUtil
 
+
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl='login')
 
 
 class CustomOAuth2PasswordRequestForm(OAuth2PasswordRequestForm):
-    """
-    自定义OAuth2PasswordRequestForm类，增加验证码及会话编号参数
-    """
+    """自定义OAuth2PasswordRequestForm类，增加验证码及会话编号参数"""
 
     def __init__(
         self,
@@ -68,21 +101,28 @@ class CustomOAuth2PasswordRequestForm(OAuth2PasswordRequestForm):
 
 
 class LoginService:
-    """
-    登录模块服务层
-    """
+    """登录模块服务层"""
 
     @classmethod
     async def authenticate_user(
-        cls, request: Request, query_db: AsyncSession, login_user: UserLogin
+        cls,
+        request: Request,
+        query_db: AsyncSession,
+        login_user: UserLogin,
     ) -> Row[tuple[SysUser, SysDept]]:
         """
         根据用户名密码校验用户登录
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param login_user: 登录用户对象
-        :return: 校验结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+            login_user (UserLogin): 登录用户对象
+
+        Returns:
+            Row[tuple[SysUser, SysDept]]: 校验结果
+
+        Raises:
+            LoginException: 未满足当前函数显式校验的约束时抛出。
         """
         referer = request.headers.get('referer')
         request_from_docs = bool(referer and referer.endswith(('docs', 'redoc')))
@@ -100,15 +140,24 @@ class LoginService:
 
     @classmethod
     async def unlock_screen_services(
-        cls, query_db: AsyncSession, current_user: CurrentUserModel, password: str | None
+        cls,
+        query_db: AsyncSession,
+        current_user: CurrentUserModel,
+        password: str | None,
     ) -> bool:
         """
         校验当前登录用户的密码并解锁屏幕
 
-        :param query_db: orm对象
-        :param current_user: 当前登录用户
-        :param password: 用户密码
-        :return: 解锁结果
+        Args:
+            query_db (AsyncSession): orm对象
+            current_user (CurrentUserModel): 当前登录用户
+            password (str | None): 用户密码
+
+        Returns:
+            bool: 解锁结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if not password:
             raise ServiceException(message='密码不能为空')
@@ -121,13 +170,20 @@ class LoginService:
         return True
 
     @classmethod
-    async def create_access_token(cls, data: dict, expires_delta: timedelta | None = None) -> str:
+    async def create_access_token(
+        cls,
+        data: dict,
+        expires_delta: timedelta | None = None,
+    ) -> str:
         """
         根据登录信息创建当前用户token
 
-        :param data: 登录信息
-        :param expires_delta: token有效期
-        :return: token
+        Args:
+            data (dict): 登录信息
+            expires_delta (timedelta | None): token有效期
+
+        Returns:
+            str: token
         """
         to_encode = data.copy()
         expire = (
@@ -146,11 +202,18 @@ class LoginService:
         """
         根据token获取当前用户信息
 
-        :param request: Request对象
-        :param token: 用户token
-        :param query_db: orm对象
-        :return: 当前用户信息对象
         :raise: 令牌异常AuthException
+
+        Args:
+            request (Request): Request对象
+            token (str): 用户token
+            query_db (AsyncSession): orm对象
+
+        Returns:
+            CurrentUserModel: 当前用户信息对象
+
+        Raises:
+            AuthException: 未满足当前函数显式校验的约束时抛出。
         """
         # if token[:6] != 'Bearer':
         #     logger.warning("用户token不合法")
@@ -235,21 +298,31 @@ class LoginService:
         """
         获取用户密码字符范围配置
 
-        :param request: Request对象
-        :return: 密码字符范围配置
+        Args:
+            request (Request): Request对象
+
+        Returns:
+            str: 密码字符范围配置
         """
         pwd_chrtype = await request.app.state.redis.get(f'{RedisInitKeyConfig.SYS_CONFIG.key}:sys.account.chrtype')
 
         return pwd_chrtype or '0'
 
     @classmethod
-    async def __init_password_is_modify(cls, request: Request, pwd_update_date: datetime) -> bool:
+    async def __init_password_is_modify(
+        cls,
+        request: Request,
+        pwd_update_date: datetime,
+    ) -> bool:
         """
         判断当前用户是否初始密码登录
 
-        :param request: Request对象
-        :param pwd_update_date: 密码最后更新时间
-        :return: 是否初始密码登录
+        Args:
+            request (Request): Request对象
+            pwd_update_date (datetime): 密码最后更新时间
+
+        Returns:
+            bool: 是否初始密码登录
         """
         init_password_is_modify = await request.app.state.redis.get(
             f'{RedisInitKeyConfig.SYS_CONFIG.key}:sys.account.initPasswordModify'
@@ -257,13 +330,20 @@ class LoginService:
         return init_password_is_modify == '1' and pwd_update_date is None
 
     @classmethod
-    async def __password_is_expired(cls, request: Request, pwd_update_date: datetime) -> bool:
+    async def __password_is_expired(
+        cls,
+        request: Request,
+        pwd_update_date: datetime,
+    ) -> bool:
         """
         判断当前用户密码是否过期
 
-        :param request: Request对象
-        :param pwd_update_date: 密码最后更新时间
-        :return: 密码是否过期
+        Args:
+            request (Request): Request对象
+            pwd_update_date (datetime): 密码最后更新时间
+
+        Returns:
+            bool: 密码是否过期
         """
         password_validate_days = await request.app.state.redis.get(
             f'{RedisInitKeyConfig.SYS_CONFIG.key}:sys.account.passwordValidateDays'
@@ -277,13 +357,20 @@ class LoginService:
         return False
 
     @classmethod
-    async def get_current_user_routers(cls, user_id: int, query_db: AsyncSession) -> list[dict[str, Any]]:
+    async def get_current_user_routers(
+        cls,
+        user_id: int,
+        query_db: AsyncSession,
+    ) -> list[dict[str, Any]]:
         """
         根据用户id获取当前用户路由信息
 
-        :param user_id: 用户id
-        :param query_db: orm对象
-        :return: 当前用户路由信息对象
+        Args:
+            user_id (int): 用户id
+            query_db (AsyncSession): orm对象
+
+        Returns:
+            list[dict[str, Any]]: 当前用户路由信息对象
         """
         query_user = await UserDao.get_user_by_id(query_db, user_id=user_id)
         user_router_menu = sorted(
@@ -299,13 +386,20 @@ class LoginService:
         return [router.model_dump(exclude_unset=True, by_alias=True) for router in user_router]
 
     @classmethod
-    def __generate_menus(cls, pid: int, permission_list: list[SysMenu]) -> list[MenuTreeModel]:
+    def __generate_menus(
+        cls,
+        pid: int,
+        permission_list: list[SysMenu],
+    ) -> list[MenuTreeModel]:
         """
         工具方法：根据菜单信息生成菜单信息树形嵌套数据
 
-        :param pid: 菜单id
-        :param permission_list: 菜单列表信息
-        :return: 菜单信息树形嵌套数据
+        Args:
+            pid (int): 菜单id
+            permission_list (list[SysMenu]): 菜单列表信息
+
+        Returns:
+            list[MenuTreeModel]: 菜单信息树形嵌套数据
         """
         menu_list: list[MenuTreeModel] = []
         for permission in permission_list:
@@ -323,8 +417,11 @@ class LoginService:
         """
         工具方法：根据菜单树信息生成路由信息树形嵌套数据
 
-        :param permission_list: 菜单树列表信息
-        :return: 路由信息树形嵌套数据
+        Args:
+            permission_list (list[MenuTreeModel]): 菜单树列表信息
+
+        Returns:
+            list[RouterModel]: 路由信息树形嵌套数据
         """
         router_list: list[RouterModel] = []
         for permission in permission_list:
@@ -387,15 +484,24 @@ class LoginService:
 
     @classmethod
     async def register_user_services(
-        cls, request: Request, query_db: AsyncSession, user_register: UserRegister
+        cls,
+        request: Request,
+        query_db: AsyncSession,
+        user_register: UserRegister,
     ) -> CrudResponseModel:
         """
         用户注册services
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param user_register: 注册用户对象
-        :return: 注册结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+            user_register (UserRegister): 注册用户对象
+
+        Returns:
+            CrudResponseModel: 注册结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         register_enabled = (
             await request.app.state.redis.get(f'{RedisInitKeyConfig.SYS_CONFIG.key}:sys.account.registerUser') == 'true'
@@ -429,14 +535,22 @@ class LoginService:
         raise ServiceException(message='两次输入的密码不一致')
 
     @classmethod
-    async def get_sms_code_services(cls, request: Request, query_db: AsyncSession, user: ResetUserModel) -> SmsCode:
+    async def get_sms_code_services(
+        cls,
+        request: Request,
+        query_db: AsyncSession,
+        user: ResetUserModel,
+    ) -> SmsCode:
         """
         获取短信验证码service
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param user: 用户对象
-        :return: 短信验证码对象
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+            user (ResetUserModel): 用户对象
+
+        Returns:
+            SmsCode: 短信验证码对象
         """
         redis_sms_result = await request.app.state.redis.get(f'{RedisInitKeyConfig.SMS_CODE.key}:{user.session_id}')
         if redis_sms_result:
@@ -457,15 +571,21 @@ class LoginService:
 
     @classmethod
     async def forget_user_services(
-        cls, request: Request, query_db: AsyncSession, forget_user: ResetUserModel
+        cls,
+        request: Request,
+        query_db: AsyncSession,
+        forget_user: ResetUserModel,
     ) -> CrudResponseModel:
         """
         用户忘记密码services
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param forget_user: 重置用户对象
-        :return: 重置结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+            forget_user (ResetUserModel): 重置用户对象
+
+        Returns:
+            CrudResponseModel: 重置结果
         """
         redis_sms_result = await request.app.state.redis.get(
             f'{RedisInitKeyConfig.SMS_CODE.key}:{forget_user.session_id}'
@@ -487,13 +607,20 @@ class LoginService:
         return CrudResponseModel(**result)
 
     @classmethod
-    async def logout_services(cls, request: Request, token_id: str) -> bool:
+    async def logout_services(
+        cls,
+        request: Request,
+        token_id: str,
+    ) -> bool:
         """
         退出登录services
 
-        :param request: Request对象
-        :param token_id: 令牌编号
-        :return: 退出登录结果
+        Args:
+            request (Request): Request对象
+            token_id (str): 令牌编号
+
+        Returns:
+            bool: 退出登录结果
         """
         await request.app.state.redis.delete(f'{RedisInitKeyConfig.ACCESS_TOKEN.key}:{token_id}')
         # await request.app.state.redis.delete(f'{current_user.user.user_id}_access_token')
@@ -503,17 +630,18 @@ class LoginService:
 
 
 class RouterUtil:
-    """
-    路由处理工具类
-    """
+    """路由处理工具类"""
 
     @classmethod
     def get_router_name(cls, menu: MenuTreeModel) -> str:
         """
         获取路由名称
 
-        :param menu: 菜单数对象
-        :return: 路由名称
+        Args:
+            menu (MenuTreeModel): 菜单数对象
+
+        Returns:
+            str: 路由名称
         """
         # 非外链并且是一级目录（类型为目录）
         if cls.is_menu_frame(menu):
@@ -522,13 +650,20 @@ class RouterUtil:
         return cls.get_route_name(menu.route_name, menu.path)
 
     @classmethod
-    def get_route_name(cls, name: str, path: str) -> str:
+    def get_route_name(
+        cls,
+        name: str,
+        path: str,
+    ) -> str:
         """
         获取路由名称，如没有配置路由名称则取路由地址
 
-        :param name: 路由名称
-        :param path: 路由地址
-        :return: 路由名称（驼峰格式）
+        Args:
+            name (str): 路由名称
+            path (str): 路由地址
+
+        Returns:
+            str: 路由名称（驼峰格式）
         """
         router_name = name if name else path
         return router_name.capitalize()
@@ -538,8 +673,11 @@ class RouterUtil:
         """
         获取路由地址
 
-        :param menu: 菜单数对象
-        :return: 路由地址
+        Args:
+            menu (MenuTreeModel): 菜单数对象
+
+        Returns:
+            str | None: 路由地址
         """
         # 内链打开外网方式
         router_path = menu.path
@@ -562,8 +700,11 @@ class RouterUtil:
         """
         获取组件信息
 
-        :param menu: 菜单数对象
-        :return: 组件信息
+        Args:
+            menu (MenuTreeModel): 菜单数对象
+
+        Returns:
+            str: 组件信息
         """
         component = MenuConstant.LAYOUT
         if menu.component and not cls.is_menu_frame(menu):
@@ -583,8 +724,11 @@ class RouterUtil:
         """
         判断是否为菜单内部跳转
 
-        :param menu: 菜单数对象
-        :return: 是否为菜单内部跳转
+        Args:
+            menu (MenuTreeModel): 菜单数对象
+
+        Returns:
+            bool: 是否为菜单内部跳转
         """
         return (
             menu.parent_id == MenuConstant.ROOT_ID
@@ -597,8 +741,11 @@ class RouterUtil:
         """
         判断是否为内链组件
 
-        :param menu: 菜单数对象
-        :return: 是否为内链组件
+        Args:
+            menu (MenuTreeModel): 菜单数对象
+
+        Returns:
+            bool: 是否为内链组件
         """
         return menu.is_frame == MenuConstant.NO_FRAME and cls.is_http(menu.path)
 
@@ -607,8 +754,11 @@ class RouterUtil:
         """
         判断是否为parent_view组件
 
-        :param menu: 菜单数对象
-        :return: 是否为parent_view组件
+        Args:
+            menu (MenuTreeModel): 菜单数对象
+
+        Returns:
+            bool: 是否为parent_view组件
         """
         return menu.parent_id != MenuConstant.ROOT_ID and menu.menu_type == MenuConstant.TYPE_DIR
 
@@ -617,8 +767,11 @@ class RouterUtil:
         """
         判断是否为http(s)://开头
 
-        :param link: 链接
-        :return: 是否为http(s)://开头
+        Args:
+            link (str): 链接
+
+        Returns:
+            bool: 是否为http(s)://开头
         """
         return link.startswith((CommonConstant.HTTP, CommonConstant.HTTPS))
 
@@ -627,8 +780,11 @@ class RouterUtil:
         """
         内链域名特殊字符替换
 
-        :param path: 内链域名
-        :return: 替换后的内链域名
+        Args:
+            path (str): 内链域名
+
+        Returns:
+            str: 替换后的内链域名
         """
         old_values = [CommonConstant.HTTP, CommonConstant.HTTPS, CommonConstant.WWW, '.', ':']
         new_values = ['', '', '', '/', '/']

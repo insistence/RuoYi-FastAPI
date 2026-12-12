@@ -1,3 +1,16 @@
+"""
+身份认证与授权模块：oidc key do。
+
+公开接口（按定义顺序）:
+    SysOidcSigningKey: OIDC签名密钥表
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import JSON, BigInteger, CheckConstraint, Column, Index, Integer, String, Text, UniqueConstraint
 
 from common.types import DbUtcDateTime
@@ -6,9 +19,7 @@ from utils.time_util import TimezoneUtil
 
 
 class SysOidcSigningKey(Base):
-    """
-    OIDC签名密钥表
-    """
+    """OIDC签名密钥表"""
 
     __tablename__ = 'sys_oidc_signing_key'
     __table_args__ = (

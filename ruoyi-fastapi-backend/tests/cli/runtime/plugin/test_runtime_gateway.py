@@ -1,4 +1,23 @@
-from pathlib import Path
+"""
+自动化测试：runtime gateway。
+
+公开接口（按定义顺序）:
+    test_plugin_runtime_core_runtime_initializes_without_getattr_recursion: 校验 CLI 插件运行时延迟初始化 core runtime
+        时不会触发
+        __getattr__ 递归。
+    test_plugin_runtime_exposes_only_cli_workflow_surface: 校验 CLI 运行时只暴露命令工作流所需接口。
+    test_plugin_runtime_uses_core_environment_by_default: 校验 CLI 插件运行时默认使用 core 插件运行时环境。
+    test_plugin_runtime_dependencies_are_exposed_through_container: 校验 CLI 插件运行时通过集中依赖容器暴露运行时依赖。
+    test_plugin_runtime_passes_lifecycle_lock_to_core_runtime: 校验 CLI 创建核心插件运行时时会显式注入生命周期锁。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from pathlib import Path  # noqa: I001
 
 from cli.runtime.plugin.service import CliPluginRuntimeService
 from plugins.core.validation.dependencies import PluginDependencyChecker
@@ -8,6 +27,7 @@ from tests.cli.runtime.plugin.conftest import (
     build_runtime,
     build_runtime_with_gateway,
 )
+
 
 SHARED_CORE_RUNTIME_METHODS = (
     'list_plugins',
@@ -37,7 +57,15 @@ SHARED_CORE_RUNTIME_METHODS = (
 
 
 def test_plugin_runtime_core_runtime_initializes_without_getattr_recursion(tmp_path: Path) -> None:
-    """校验 CLI 插件运行时延迟初始化 core runtime 时不会触发 __getattr__ 递归。"""
+    """
+    校验 CLI 插件运行时延迟初始化 core runtime 时不会触发 __getattr__ 递归。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     backend_root.mkdir()
 
@@ -49,7 +77,15 @@ def test_plugin_runtime_core_runtime_initializes_without_getattr_recursion(tmp_p
 
 
 def test_plugin_runtime_exposes_only_cli_workflow_surface(tmp_path: Path) -> None:
-    """校验 CLI 运行时只暴露命令工作流所需接口。"""
+    """
+    校验 CLI 运行时只暴露命令工作流所需接口。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     backend_root.mkdir()
     runtime = build_runtime(backend_root)
@@ -70,7 +106,12 @@ def test_plugin_runtime_exposes_only_cli_workflow_surface(tmp_path: Path) -> Non
 
 
 def test_plugin_runtime_uses_core_environment_by_default() -> None:
-    """校验 CLI 插件运行时默认使用 core 插件运行时环境。"""
+    """
+    校验 CLI 插件运行时默认使用 core 插件运行时环境。
+
+    Returns:
+        None: 无返回值。
+    """
     runtime = CliPluginRuntimeService()
 
     core_runtime = runtime.core_runtime
@@ -80,7 +121,15 @@ def test_plugin_runtime_uses_core_environment_by_default() -> None:
 
 
 def test_plugin_runtime_dependencies_are_exposed_through_container(tmp_path: Path) -> None:
-    """校验 CLI 插件运行时通过集中依赖容器暴露运行时依赖。"""
+    """
+    校验 CLI 插件运行时通过集中依赖容器暴露运行时依赖。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     backend_root.mkdir()
     runtime_gateway = FakePluginRuntimeGateway()
@@ -93,7 +142,15 @@ def test_plugin_runtime_dependencies_are_exposed_through_container(tmp_path: Pat
 
 
 def test_plugin_runtime_passes_lifecycle_lock_to_core_runtime(tmp_path: Path) -> None:
-    """校验 CLI 创建核心插件运行时时会显式注入生命周期锁。"""
+    """
+    校验 CLI 创建核心插件运行时时会显式注入生命周期锁。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     backend_root.mkdir()
     lifecycle_lock = object()

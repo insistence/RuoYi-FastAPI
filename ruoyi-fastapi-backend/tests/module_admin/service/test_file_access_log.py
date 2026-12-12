@@ -1,4 +1,27 @@
-import asyncio
+"""
+自动化测试：file access log。
+
+公开接口（按定义顺序）:
+    AsyncSessionContext: 测试用异步数据库会话上下文。
+    make_database_registry: 构造使用测试会话的数据库注册表。
+    make_file_access_log: Make file access log.
+    test_file_access_log_operation_detail_uses_unbounded_text_type: Verify file access log operation detail uses
+        unbounded text type.
+    test_file_access_log_is_enqueued_to_redis_stream: Verify file access log is enqueued to redis stream.
+    test_file_access_log_event_is_persisted_and_acknowledged: Verify file access log event is persisted and
+        acknowledged.
+    test_file_audit_batch_events_use_independent_deduplication_keys: Verify file audit batch events use independent
+        deduplication keys.
+    test_file_audit_operation_detail_is_not_truncated: Verify file audit operation detail is not truncated.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 import json
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -12,6 +35,7 @@ from module_admin.entity.do.file_do import SysFileAccessLog
 from module_admin.entity.vo.file_vo import FileAccessLogModel
 from module_admin.service.file_access_service import FileAuditService
 from module_admin.service.log_service import LogAggregatorService, LogQueueService
+
 
 FILE_SIZE = 12
 BATCH_FILE_COUNT = 2
@@ -27,16 +51,35 @@ class AsyncSessionContext:
     async def __aenter__(self) -> SimpleNamespace:
         return self.session
 
-    async def __aexit__(self, exc_type: type | None, exc_value: BaseException | None, traceback: object) -> None:
+    async def __aexit__(
+        self,
+        exc_type: type | None,
+        exc_value: BaseException | None,
+        traceback: object,
+    ) -> None:
         return None
 
 
 def make_database_registry(session: SimpleNamespace) -> SimpleNamespace:
-    """构造使用测试会话的数据库注册表。"""
+    """
+    构造使用测试会话的数据库注册表。
+
+    Args:
+        session (SimpleNamespace): Session 参数。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(session=lambda: AsyncSessionContext(session))
 
 
 def make_file_access_log() -> FileAccessLogModel:
+    """
+    Make file access log.
+
+    Returns:
+        FileAccessLogModel: 处理结果。
+    """
     return FileAccessLogModel(
         fileId='file-id',
         action='download',
@@ -54,6 +97,12 @@ def make_file_access_log() -> FileAccessLogModel:
 
 
 def test_file_access_log_operation_detail_uses_unbounded_text_type() -> None:
+    """
+    Verify file access log operation detail uses unbounded text type.
+
+    Returns:
+        None: 无返回值。
+    """
     operation_detail_column = SysFileAccessLog.__table__.c.operation_detail
 
     assert isinstance(operation_detail_column.type, Text)
@@ -61,6 +110,12 @@ def test_file_access_log_operation_detail_uses_unbounded_text_type() -> None:
 
 
 def test_file_access_log_is_enqueued_to_redis_stream() -> None:
+    """
+    Verify file access log is enqueued to redis stream.
+
+    Returns:
+        None: 无返回值。
+    """
     redis = SimpleNamespace(xadd=AsyncMock())
     request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(redis=redis)))
 
@@ -84,6 +139,12 @@ def test_file_access_log_is_enqueued_to_redis_stream() -> None:
 
 
 def test_file_access_log_event_is_persisted_and_acknowledged() -> None:
+    """
+    Verify file access log event is persisted and acknowledged.
+
+    Returns:
+        None: 无返回值。
+    """
     session = SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
     redis = SimpleNamespace(set=AsyncMock(return_value=True), xack=AsyncMock(), delete=AsyncMock())
     file_access_log = make_file_access_log()
@@ -119,6 +180,12 @@ def test_file_access_log_event_is_persisted_and_acknowledged() -> None:
 
 
 def test_file_audit_batch_events_use_independent_deduplication_keys() -> None:
+    """
+    Verify file audit batch events use independent deduplication keys.
+
+    Returns:
+        None: 无返回值。
+    """
     redis = SimpleNamespace(xadd=AsyncMock())
     request = SimpleNamespace(
         app=SimpleNamespace(state=SimpleNamespace(redis=redis)),
@@ -128,6 +195,12 @@ def test_file_audit_batch_events_use_independent_deduplication_keys() -> None:
     current_user = SimpleNamespace(user=SimpleNamespace(user_id=10, user_name='user10'))
 
     async def enqueue_batch() -> None:
+        """
+        Enqueue batch.
+
+        Returns:
+            None: 无返回值。
+        """
         await FileAuditService.enqueue_file_audit(
             request,
             current_user,
@@ -162,6 +235,12 @@ def test_file_audit_batch_events_use_independent_deduplication_keys() -> None:
 
 
 def test_file_audit_operation_detail_is_not_truncated() -> None:
+    """
+    Verify file audit operation detail is not truncated.
+
+    Returns:
+        None: 无返回值。
+    """
     reason = 'a' * LONG_OPERATION_DETAIL_LENGTH
     serialized_detail = FileAuditService._serialize_operation_detail({'reason': reason})
 

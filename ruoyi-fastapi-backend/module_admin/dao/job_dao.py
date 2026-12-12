@@ -1,3 +1,24 @@
+"""
+系统管理模块：job dao。
+
+公开接口（按定义顺序）:
+    JobDao: 定时任务管理模块数据库操作层
+        get_job_detail_by_id: 根据定时任务id获取定时任务详细信息
+        get_job_detail_by_info: 根据定时任务参数获取定时任务信息
+        get_job_list: 根据查询参数获取定时任务列表信息
+        get_job_list_for_scheduler: 获取定时任务列表信息
+        get_all_job_list_for_scheduler: 获取全部定时任务列表信息
+        add_job_dao: 新增定时任务数据库操作
+        edit_job_dao: 编辑定时任务数据库操作
+        delete_job_dao: 删除定时任务数据库操作
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Sequence
 from typing import Any
 
@@ -11,31 +32,43 @@ from utils.page_util import PageUtil
 
 
 class JobDao:
-    """
-    定时任务管理模块数据库操作层
-    """
+    """定时任务管理模块数据库操作层"""
 
     @classmethod
-    async def get_job_detail_by_id(cls, db: AsyncSession, job_id: int) -> SysJob | None:
+    async def get_job_detail_by_id(
+        cls,
+        db: AsyncSession,
+        job_id: int,
+    ) -> SysJob | None:
         """
         根据定时任务id获取定时任务详细信息
 
-        :param db: orm对象
-        :param job_id: 定时任务id
-        :return: 定时任务信息对象
+        Args:
+            db (AsyncSession): orm对象
+            job_id (int): 定时任务id
+
+        Returns:
+            SysJob | None: 定时任务信息对象
         """
         job_info = (await db.execute(select(SysJob).where(SysJob.job_id == job_id))).scalars().first()
 
         return job_info
 
     @classmethod
-    async def get_job_detail_by_info(cls, db: AsyncSession, job: JobModel) -> SysJob | None:
+    async def get_job_detail_by_info(
+        cls,
+        db: AsyncSession,
+        job: JobModel,
+    ) -> SysJob | None:
         """
         根据定时任务参数获取定时任务信息
 
-        :param db: orm对象
-        :param job: 定时任务参数对象
-        :return: 定时任务信息对象
+        Args:
+            db (AsyncSession): orm对象
+            job (JobModel): 定时任务参数对象
+
+        Returns:
+            SysJob | None: 定时任务信息对象
         """
         job_info = (
             (
@@ -54,15 +87,21 @@ class JobDao:
 
     @classmethod
     async def get_job_list(
-        cls, db: AsyncSession, query_object: JobPageQueryModel, is_page: bool = False
+        cls,
+        db: AsyncSession,
+        query_object: JobPageQueryModel,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         根据查询参数获取定时任务列表信息
 
-        :param db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 定时任务列表信息对象
+        Args:
+            db (AsyncSession): orm对象
+            query_object (JobPageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 定时任务列表信息对象
         """
         query = (
             select(SysJob)
@@ -84,8 +123,11 @@ class JobDao:
         """
         获取定时任务列表信息
 
-        :param db: orm对象
-        :return: 定时任务列表信息对象
+        Args:
+            db (AsyncSession): orm对象
+
+        Returns:
+            Sequence[SysJob]: 定时任务列表信息对象
         """
         job_list = (await db.execute(select(SysJob).where(SysJob.status == '0'))).scalars().all()
 
@@ -96,21 +138,31 @@ class JobDao:
         """
         获取全部定时任务列表信息
 
-        :param db: orm对象
-        :return: 定时任务列表信息对象
+        Args:
+            db (AsyncSession): orm对象
+
+        Returns:
+            Sequence[SysJob]: 定时任务列表信息对象
         """
         job_list = (await db.execute(select(SysJob))).scalars().all()
 
         return job_list
 
     @classmethod
-    async def add_job_dao(cls, db: AsyncSession, job: JobModel) -> SysJob:
+    async def add_job_dao(
+        cls,
+        db: AsyncSession,
+        job: JobModel,
+    ) -> SysJob:
         """
         新增定时任务数据库操作
 
-        :param db: orm对象
-        :param job: 定时任务对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            job (JobModel): 定时任务对象
+
+        Returns:
+            SysJob:
         """
         db_job = SysJob(
             **job.model_dump(
@@ -134,14 +186,22 @@ class JobDao:
         return db_job
 
     @classmethod
-    async def edit_job_dao(cls, db: AsyncSession, job: dict, old_job: JobModel) -> None:
+    async def edit_job_dao(
+        cls,
+        db: AsyncSession,
+        job: dict,
+        old_job: JobModel,
+    ) -> None:
         """
         编辑定时任务数据库操作
 
-        :param db: orm对象
-        :param job: 需要更新的定时任务字典
-        :param old_job: 原定时任务对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            job (dict): 需要更新的定时任务字典
+            old_job (JobModel): 原定时任务对象
+
+        Returns:
+            None:
         """
         await db.execute(
             update(SysJob)
@@ -152,12 +212,19 @@ class JobDao:
         )
 
     @classmethod
-    async def delete_job_dao(cls, db: AsyncSession, job: JobModel) -> None:
+    async def delete_job_dao(
+        cls,
+        db: AsyncSession,
+        job: JobModel,
+    ) -> None:
         """
         删除定时任务数据库操作
 
-        :param db: orm对象
-        :param job: 定时任务对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            job (JobModel): 定时任务对象
+
+        Returns:
+            None:
         """
         await db.execute(delete(SysJob).where(SysJob.job_id.in_([job.job_id])))

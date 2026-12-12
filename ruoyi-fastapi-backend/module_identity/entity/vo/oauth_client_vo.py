@@ -1,4 +1,28 @@
-from typing import Any, Literal
+"""
+身份认证与授权模块：oauth client vo。
+
+公开接口（按定义顺序）:
+    ClientModel: OAuth Client 管理模型基类
+    ClientCreateModel: 创建 OAuth Client 请求
+        default_non_code_response_types: 为不含 authorization_code 的 Client 默认空 response_types
+        validate_auth_policy: 校验 Client Authentication、Grant、PKCE 与 URI 注册策略
+    ClientUpdateModel: 更新 OAuth Client 的管理请求
+    ClientViewModel: OAuth Client 安全字段脱敏后的详情模型
+    ClientSecretResponseModel: Client Secret 一次性展示响应
+    SecretRotationModel: Client Secret 轮换的时间策略
+    ClientUriModel: 单个注册 URI 的管理模型
+        validate_uri: 校验并规范化单个注册 URI
+    ClientPageQueryModel: Client 分页查询参数
+    ClientStatusModel: Client 启停状态变更请求
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Any, Literal  # noqa: I001
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
@@ -6,21 +30,18 @@ from pydantic.alias_generators import to_camel
 from common.types import ApiUtcDateTime
 from utils.oidc_util import OidcUtil
 
+
 _MAX_ROLE_KEY_LENGTH = 100
 
 
 class ClientModel(BaseModel):
-    """
-    OAuth Client 管理模型基类
-    """
+    """OAuth Client 管理模型基类"""
 
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, from_attributes=True, extra='forbid')
 
 
 class ClientCreateModel(ClientModel):
-    """
-    创建 OAuth Client 请求
-    """
+    """创建 OAuth Client 请求"""
 
     client_name: str = Field(min_length=1, max_length=100, description='客户端名称')
     client_type: Literal['public', 'confidential'] = Field(
@@ -58,8 +79,11 @@ class ClientCreateModel(ClientModel):
         """
         为不含 authorization_code 的 Client 默认空 response_types
 
-        :param value: 管理端提交的原始字段映射
-        :return: 应用默认值后的原始字段映射
+        Args:
+            value (Any): 管理端提交的原始字段映射
+
+        Returns:
+            Any: 应用默认值后的原始字段映射
         """
 
         if isinstance(value, dict) and 'response_types' not in value and 'responseTypes' not in value:
@@ -75,8 +99,11 @@ class ClientCreateModel(ClientModel):
         """
         校验 Client Authentication、Grant、PKCE 与 URI 注册策略
 
-        :return: 当前已校验 Client 创建模型
-        :raises ValueError: 策略、Grant 或注册 URI 不符合规范
+        Returns:
+            ClientCreateModel: 当前已校验 Client 创建模型
+
+        Raises:
+            ValueError: 策略、Grant 或注册 URI 不符合规范
         """
 
         if len(set(self.allowed_role_keys)) != len(self.allowed_role_keys) or any(
@@ -158,9 +185,7 @@ class ClientSecretResponseModel(ClientModel):
 
 
 class SecretRotationModel(ClientModel):
-    """
-    Client Secret 轮换的时间策略
-    """
+    """Client Secret 轮换的时间策略"""
 
     not_before: ApiUtcDateTime | None = Field(default=None, description='密钥生效时间')
     expires_at: ApiUtcDateTime | None = Field(default=None, description='过期时间')
@@ -186,7 +211,8 @@ class ClientUriModel(ClientModel):
         """
         校验并规范化单个注册 URI
 
-        :return: 当前已校验 URI 模型
+        Returns:
+            ClientUriModel: 当前已校验 URI 模型
         """
 
         self.uri = OidcUtil.validate_registered_uri(self.uri_type, self.uri)

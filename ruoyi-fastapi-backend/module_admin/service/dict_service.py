@@ -1,3 +1,35 @@
+"""
+系统管理模块：dict service。
+
+公开接口（按定义顺序）:
+    DictTypeService: 字典类型管理模块服务层
+        get_dict_type_list_services: 获取字典类型列表信息service
+        check_dict_type_unique_services: 校验字典类型称是否唯一service
+        add_dict_type_services: 新增字典类型信息service
+        edit_dict_type_services: 编辑字典类型信息service
+        delete_dict_type_services: 删除字典类型信息service
+        dict_type_detail_services: 获取字典类型详细信息service
+        export_dict_type_list_services: 导出字典类型信息service
+        refresh_sys_dict_services: 刷新字典缓存信息service
+    DictDataService: 字典数据管理模块服务层
+        get_dict_data_list_services: 获取字典数据列表信息service
+        query_dict_data_list_services: 获取字典数据列表信息service
+        init_cache_sys_dict_services: 应用初始化：获取所有字典类型对应的字典数据信息并缓存service
+        query_dict_data_list_from_cache_services: 从缓存获取字典数据列表信息service
+        check_dict_data_unique_services: 校验字典数据是否唯一service
+        add_dict_data_services: 新增字典数据信息service
+        edit_dict_data_services: 编辑字典数据信息service
+        delete_dict_data_services: 删除字典数据信息service
+        dict_data_detail_services: 获取字典数据详细信息service
+        export_dict_data_list_services: 导出字典数据信息service
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 from collections.abc import Sequence
 from typing import Any
@@ -25,34 +57,45 @@ from utils.excel_util import ExcelUtil
 
 
 class DictTypeService:
-    """
-    字典类型管理模块服务层
-    """
+    """字典类型管理模块服务层"""
 
     @classmethod
     async def get_dict_type_list_services(
-        cls, query_db: AsyncSession, query_object: DictTypePageQueryModel, is_page: bool = False
+        cls,
+        query_db: AsyncSession,
+        query_object: DictTypePageQueryModel,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         获取字典类型列表信息service
 
-        :param query_db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 字典类型列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (DictTypePageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 字典类型列表信息对象
         """
         dict_type_list_result = await DictTypeDao.get_dict_type_list(query_db, query_object, is_page)
 
         return dict_type_list_result
 
     @classmethod
-    async def check_dict_type_unique_services(cls, query_db: AsyncSession, page_object: DictTypeModel) -> bool:
+    async def check_dict_type_unique_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: DictTypeModel,
+    ) -> bool:
         """
         校验字典类型称是否唯一service
 
-        :param query_db: orm对象
-        :param page_object: 字典类型对象
-        :return: 校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DictTypeModel): 字典类型对象
+
+        Returns:
+            bool: 校验结果
         """
         dict_id = -1 if page_object.dict_id is None else page_object.dict_id
         dict_type = await DictTypeDao.get_dict_type_detail_by_info(
@@ -64,15 +107,25 @@ class DictTypeService:
 
     @classmethod
     async def add_dict_type_services(
-        cls, request: Request, query_db: AsyncSession, page_object: DictTypeModel
+        cls,
+        request: Request,
+        query_db: AsyncSession,
+        page_object: DictTypeModel,
     ) -> CrudResponseModel:
         """
         新增字典类型信息service
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param page_object: 新增岗位对象
-        :return: 新增字典类型校验结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+            page_object (DictTypeModel): 新增岗位对象
+
+        Returns:
+            CrudResponseModel: 新增字典类型校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         if not await cls.check_dict_type_unique_services(query_db, page_object):
             raise ServiceException(message=f'新增字典{page_object.dict_name}失败，字典类型已存在')
@@ -89,15 +142,25 @@ class DictTypeService:
 
     @classmethod
     async def edit_dict_type_services(
-        cls, request: Request, query_db: AsyncSession, page_object: DictTypeModel
+        cls,
+        request: Request,
+        query_db: AsyncSession,
+        page_object: DictTypeModel,
     ) -> CrudResponseModel:
         """
         编辑字典类型信息service
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param page_object: 编辑字典类型对象
-        :return: 编辑字典类型校验结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+            page_object (DictTypeModel): 编辑字典类型对象
+
+        Returns:
+            CrudResponseModel: 编辑字典类型校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         edit_dict_type = page_object.model_dump(exclude_unset=True, exclude={'create_time', 'update_time'})
         dict_type_info = await cls.dict_type_detail_services(query_db, page_object.dict_id)
@@ -133,15 +196,25 @@ class DictTypeService:
 
     @classmethod
     async def delete_dict_type_services(
-        cls, request: Request, query_db: AsyncSession, page_object: DeleteDictTypeModel
+        cls,
+        request: Request,
+        query_db: AsyncSession,
+        page_object: DeleteDictTypeModel,
     ) -> CrudResponseModel:
         """
         删除字典类型信息service
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param page_object: 删除字典类型对象
-        :return: 删除字典类型校验结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+            page_object (DeleteDictTypeModel): 删除字典类型对象
+
+        Returns:
+            CrudResponseModel: 删除字典类型校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if page_object.dict_ids:
             dict_id_list = page_object.dict_ids.split(',')
@@ -164,13 +237,20 @@ class DictTypeService:
             raise ServiceException(message='传入字典类型id为空')
 
     @classmethod
-    async def dict_type_detail_services(cls, query_db: AsyncSession, dict_id: int) -> DictTypeModel:
+    async def dict_type_detail_services(
+        cls,
+        query_db: AsyncSession,
+        dict_id: int,
+    ) -> DictTypeModel:
         """
         获取字典类型详细信息service
 
-        :param query_db: orm对象
-        :param dict_id: 字典类型id
-        :return: 字典类型id对应的信息
+        Args:
+            query_db (AsyncSession): orm对象
+            dict_id (int): 字典类型id
+
+        Returns:
+            DictTypeModel: 字典类型id对应的信息
         """
         dict_type = await DictTypeDao.get_dict_type_detail_by_id(query_db, dict_id=dict_id)
         result = DictTypeModel(**CamelCaseUtil.transform_result(dict_type)) if dict_type else DictTypeModel()
@@ -182,8 +262,11 @@ class DictTypeService:
         """
         导出字典类型信息service
 
-        :param dict_type_list: 字典信息列表
-        :return: 字典信息对应excel的二进制数据
+        Args:
+            dict_type_list (list): 字典信息列表
+
+        Returns:
+            bytes: 字典信息对应excel的二进制数据
         """
         # 创建一个映射字典，将英文键映射到中文键
         mapping_dict = {
@@ -208,13 +291,20 @@ class DictTypeService:
         return binary_data
 
     @classmethod
-    async def refresh_sys_dict_services(cls, request: Request, query_db: AsyncSession) -> CrudResponseModel:
+    async def refresh_sys_dict_services(
+        cls,
+        request: Request,
+        query_db: AsyncSession,
+    ) -> CrudResponseModel:
         """
         刷新字典缓存信息service
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :return: 刷新字典缓存校验结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+
+        Returns:
+            CrudResponseModel: 刷新字典缓存校验结果
         """
         await DictDataService.init_cache_sys_dict_services(query_db, request.app.state.redis)
         result = {'is_success': True, 'message': '刷新成功'}
@@ -223,47 +313,65 @@ class DictTypeService:
 
 
 class DictDataService:
-    """
-    字典数据管理模块服务层
-    """
+    """字典数据管理模块服务层"""
 
     @classmethod
     async def get_dict_data_list_services(
-        cls, query_db: AsyncSession, query_object: DictDataPageQueryModel, is_page: bool = False
+        cls,
+        query_db: AsyncSession,
+        query_object: DictDataPageQueryModel,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         获取字典数据列表信息service
 
-        :param query_db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 字典数据列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (DictDataPageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 字典数据列表信息对象
         """
         dict_data_list_result = await DictDataDao.get_dict_data_list(query_db, query_object, is_page)
 
         return dict_data_list_result
 
     @classmethod
-    async def query_dict_data_list_services(cls, query_db: AsyncSession, dict_type: str) -> Sequence[SysDictData]:
+    async def query_dict_data_list_services(
+        cls,
+        query_db: AsyncSession,
+        dict_type: str,
+    ) -> Sequence[SysDictData]:
         """
         获取字典数据列表信息service
 
-        :param query_db: orm对象
-        :param dict_type: 字典类型
-        :return: 字典数据列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            dict_type (str): 字典类型
+
+        Returns:
+            Sequence[SysDictData]: 字典数据列表信息对象
         """
         dict_data_list_result = await DictDataDao.query_dict_data_list(query_db, dict_type)
 
         return dict_data_list_result
 
     @classmethod
-    async def init_cache_sys_dict_services(cls, query_db: AsyncSession, redis: aioredis.Redis) -> None:
+    async def init_cache_sys_dict_services(
+        cls,
+        query_db: AsyncSession,
+        redis: aioredis.Redis,
+    ) -> None:
         """
         应用初始化：获取所有字典类型对应的字典数据信息并缓存service
 
-        :param query_db: orm对象
-        :param redis: redis对象
-        :return:
+        Args:
+            query_db (AsyncSession): orm对象
+            redis (aioredis.Redis): redis对象
+
+        Returns:
+            None:
         """
         # 获取以sys_dict:开头的键列表
         keys = await redis.keys(f'{RedisInitKeyConfig.SYS_DICT.key}:*')
@@ -282,14 +390,19 @@ class DictDataService:
 
     @classmethod
     async def query_dict_data_list_from_cache_services(
-        cls, redis: aioredis.Redis, dict_type: str
+        cls,
+        redis: aioredis.Redis,
+        dict_type: str,
     ) -> list[dict[str, Any]]:
         """
         从缓存获取字典数据列表信息service
 
-        :param redis: redis对象
-        :param dict_type: 字典类型
-        :return: 字典数据列表信息对象
+        Args:
+            redis (aioredis.Redis): redis对象
+            dict_type (str): 字典类型
+
+        Returns:
+            list[dict[str, Any]]: 字典数据列表信息对象
         """
         result = []
         dict_data_list_result = await redis.get(f'{RedisInitKeyConfig.SYS_DICT.key}:{dict_type}')
@@ -299,13 +412,20 @@ class DictDataService:
         return CamelCaseUtil.transform_result(result)
 
     @classmethod
-    async def check_dict_data_unique_services(cls, query_db: AsyncSession, page_object: DictDataModel) -> bool:
+    async def check_dict_data_unique_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: DictDataModel,
+    ) -> bool:
         """
         校验字典数据是否唯一service
 
-        :param query_db: orm对象
-        :param page_object: 字典数据对象
-        :return: 校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DictDataModel): 字典数据对象
+
+        Returns:
+            bool: 校验结果
         """
         dict_code = -1 if page_object.dict_code is None else page_object.dict_code
         dict_data = await DictDataDao.get_dict_data_detail_by_info(query_db, page_object)
@@ -315,15 +435,25 @@ class DictDataService:
 
     @classmethod
     async def add_dict_data_services(
-        cls, request: Request, query_db: AsyncSession, page_object: DictDataModel
+        cls,
+        request: Request,
+        query_db: AsyncSession,
+        page_object: DictDataModel,
     ) -> CrudResponseModel:
         """
         新增字典数据信息service
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param page_object: 新增岗位对象
-        :return: 新增字典数据校验结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+            page_object (DictDataModel): 新增岗位对象
+
+        Returns:
+            CrudResponseModel: 新增字典数据校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         if not await cls.check_dict_data_unique_services(query_db, page_object):
             raise ServiceException(
@@ -344,15 +474,25 @@ class DictDataService:
 
     @classmethod
     async def edit_dict_data_services(
-        cls, request: Request, query_db: AsyncSession, page_object: DictDataModel
+        cls,
+        request: Request,
+        query_db: AsyncSession,
+        page_object: DictDataModel,
     ) -> CrudResponseModel:
         """
         编辑字典数据信息service
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param page_object: 编辑字典数据对象
-        :return: 编辑字典数据校验结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+            page_object (DictDataModel): 编辑字典数据对象
+
+        Returns:
+            CrudResponseModel: 编辑字典数据校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         edit_data_type = page_object.model_dump(exclude_unset=True, exclude={'create_time', 'update_time'})
         dict_data_info = await cls.dict_data_detail_services(query_db, page_object.dict_code)
@@ -378,15 +518,25 @@ class DictDataService:
 
     @classmethod
     async def delete_dict_data_services(
-        cls, request: Request, query_db: AsyncSession, page_object: DeleteDictDataModel
+        cls,
+        request: Request,
+        query_db: AsyncSession,
+        page_object: DeleteDictDataModel,
     ) -> CrudResponseModel:
         """
         删除字典数据信息service
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param page_object: 删除字典数据对象
-        :return: 删除字典数据校验结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+            page_object (DeleteDictDataModel): 删除字典数据对象
+
+        Returns:
+            CrudResponseModel: 删除字典数据校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if page_object.dict_codes:
             dict_code_list = page_object.dict_codes.split(',')
@@ -411,13 +561,20 @@ class DictDataService:
             raise ServiceException(message='传入字典数据id为空')
 
     @classmethod
-    async def dict_data_detail_services(cls, query_db: AsyncSession, dict_code: int) -> DictDataModel:
+    async def dict_data_detail_services(
+        cls,
+        query_db: AsyncSession,
+        dict_code: int,
+    ) -> DictDataModel:
         """
         获取字典数据详细信息service
 
-        :param query_db: orm对象
-        :param dict_code: 字典数据id
-        :return: 字典数据id对应的信息
+        Args:
+            query_db (AsyncSession): orm对象
+            dict_code (int): 字典数据id
+
+        Returns:
+            DictDataModel: 字典数据id对应的信息
         """
         dict_data = await DictDataDao.get_dict_data_detail_by_id(query_db, dict_code=dict_code)
         result = DictDataModel(**CamelCaseUtil.transform_result(dict_data)) if dict_data else DictDataModel()
@@ -429,8 +586,11 @@ class DictDataService:
         """
         导出字典数据信息service
 
-        :param dict_data_list: 字典数据信息列表
-        :return: 字典数据信息对应excel的二进制数据
+        Args:
+            dict_data_list (list): 字典数据信息列表
+
+        Returns:
+            bytes: 字典数据信息对应excel的二进制数据
         """
         # 创建一个映射字典，将英文键映射到中文键
         mapping_dict = {

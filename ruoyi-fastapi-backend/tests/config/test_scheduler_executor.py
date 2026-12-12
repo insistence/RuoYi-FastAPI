@@ -1,4 +1,29 @@
-import asyncio
+"""
+自动化测试：scheduler executor。
+
+公开接口（按定义顺序）:
+    test_runner_keeps_scheduled_time_and_monotonic_duration_on_clock_rollback: Verify runner keeps scheduled time and
+        monotonic duration on clock rollback.
+    test_failure_and_misfire_have_distinct_execution_metadata: Verify failure and misfire have distinct execution
+        metadata.
+    test_executors_preserve_return_value_and_log_deleted_one_shot: Verify executors preserve return value and log
+        deleted one shot.
+    test_thread_queue_wait_does_not_become_execution_start: Verify thread queue wait does not become execution start.
+    test_scheduler_emits_one_standard_max_instances_event_and_preserves_rejected_logs: Verify scheduler emits one
+        standard max instances event and preserves rejected logs.
+    test_max_instances_event_does_not_invent_execution_times: Verify max instances event does not invent execution
+        times.
+    test_rejection_log_failure_preserves_max_instances_error: Verify rejection log failure preserves max instances
+        error.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 import math
 import pickle
 import threading
@@ -25,11 +50,18 @@ from config.scheduler.manager import SchedulerManager
 from config.scheduler.triggers import TaskDateTrigger
 from utils.time_util import TimezoneUtil
 
+
 EXPECTED_DURATION_MS = 250
 EXPECTED_RETURN_VALUE = 8
 
 
 def test_runner_keeps_scheduled_time_and_monotonic_duration_on_clock_rollback() -> None:
+    """
+    Verify runner keeps scheduled time and monotonic duration on clock rollback.
+
+    Returns:
+        None: 无返回值。
+    """
     scheduler = BackgroundScheduler()
     scheduler.start(paused=True)
     try:
@@ -58,6 +90,12 @@ def test_runner_keeps_scheduled_time_and_monotonic_duration_on_clock_rollback() 
 
 
 def test_failure_and_misfire_have_distinct_execution_metadata() -> None:
+    """
+    Verify failure and misfire have distinct execution metadata.
+
+    Returns:
+        None: 无返回值。
+    """
     scheduler = BackgroundScheduler()
     scheduler.start(paused=True)
     try:
@@ -78,12 +116,30 @@ def test_failure_and_misfire_have_distinct_execution_metadata() -> None:
 @pytest.mark.asyncio
 @pytest.mark.parametrize('kind', ['thread', 'async', 'process'])
 async def test_executors_preserve_return_value_and_log_deleted_one_shot(kind: str) -> None:
+    """
+    Verify executors preserve return value and log deleted one shot.
+
+    Args:
+        kind (str): Kind 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     loop = asyncio.get_running_loop()
     completed = loop.create_future()
     executor = TimedProcessPoolExecutor(1) if kind == 'process' else TimedAsyncIOExecutor()
     scheduler = AsyncIOScheduler(executors={'default': executor})
 
     def receive(event: TimedJobExecutionEvent) -> None:
+        """
+        Receive.
+
+        Args:
+            event (TimedJobExecutionEvent): Event 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         if isinstance(event, TimedJobExecutionEvent):
             loop.call_soon_threadsafe(completed.set_result, event)
 
@@ -134,6 +190,12 @@ async def test_executors_preserve_return_value_and_log_deleted_one_shot(kind: st
 
 @pytest.mark.asyncio
 async def test_thread_queue_wait_does_not_become_execution_start() -> None:
+    """
+    Verify thread queue wait does not become execution start.
+
+    Returns:
+        None: 无返回值。
+    """
     loop = asyncio.get_running_loop()
     pool = ThreadPoolExecutor(1)
     release = threading.Event()
@@ -143,6 +205,15 @@ async def test_thread_queue_wait_does_not_become_execution_start() -> None:
     scheduler = AsyncIOScheduler(executors={'default': TimedAsyncIOExecutor()})
 
     def receive(event: object) -> None:
+        """
+        Receive.
+
+        Args:
+            event (object): Event 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         if isinstance(event, TimedJobExecutionEvent):
             completed.set_result(event)
         elif event.code == EVENT_JOB_SUBMITTED:
@@ -153,7 +224,22 @@ async def test_thread_queue_wait_does_not_become_execution_start() -> None:
     scheduler.add_job(pow, args=[2, 3])
     original_run_in_executor = loop.run_in_executor
 
-    def use_single_worker(executor: object, function: object, *args) -> asyncio.Future:
+    def use_single_worker(
+        executor: object,
+        function: object,
+        *args,
+    ) -> asyncio.Future:
+        """
+        Use single worker.
+
+        Args:
+            executor (object): Executor 参数。
+            function (object): Function 参数。
+            *args: 传入的位置参数。
+
+        Returns:
+            asyncio.Future: 处理结果。
+        """
         return original_run_in_executor(pool, function, *args)
 
     try:
@@ -179,6 +265,16 @@ async def test_thread_queue_wait_does_not_become_execution_start() -> None:
 async def test_scheduler_emits_one_standard_max_instances_event_and_preserves_rejected_logs(
     kind: str, one_shot: bool
 ) -> None:
+    """
+    Verify scheduler emits one standard max instances event and preserves rejected logs.
+
+    Args:
+        kind (str): Kind 参数。
+        one_shot (bool): One shot 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     executor = (
         TimedProcessPoolExecutor(1, on_rejected=SchedulerManager.scheduler_event_listener)
         if kind == 'process'
@@ -189,6 +285,15 @@ async def test_scheduler_emits_one_standard_max_instances_event_and_preserves_re
     rejected = asyncio.Event()
 
     def receive(event: JobSubmissionEvent) -> None:
+        """
+        Receive.
+
+        Args:
+            event (JobSubmissionEvent): Event 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         events.append(event)
         rejected.set()
 
@@ -240,6 +345,12 @@ async def test_scheduler_emits_one_standard_max_instances_event_and_preserves_re
 
 @pytest.mark.asyncio
 async def test_max_instances_event_does_not_invent_execution_times() -> None:
+    """
+    Verify max instances event does not invent execution times.
+
+    Returns:
+        None: 无返回值。
+    """
     rejected = []
     executor = TimedAsyncIOExecutor(on_rejected=rejected.append)
     scheduler = AsyncIOScheduler(executors={'default': executor})
@@ -261,6 +372,12 @@ async def test_max_instances_event_does_not_invent_execution_times() -> None:
 
 @pytest.mark.asyncio
 async def test_rejection_log_failure_preserves_max_instances_error() -> None:
+    """
+    Verify rejection log failure preserves max instances error.
+
+    Returns:
+        None: 无返回值。
+    """
     on_rejected = Mock(side_effect=RuntimeError('log unavailable'))
     executor = TimedAsyncIOExecutor(on_rejected=on_rejected)
     scheduler = AsyncIOScheduler(executors={'default': executor})

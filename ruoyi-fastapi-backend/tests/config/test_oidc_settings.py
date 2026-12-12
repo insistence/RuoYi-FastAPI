@@ -1,3 +1,22 @@
+"""
+自动化测试：oidc settings。
+
+公开接口（按定义顺序）:
+    test_oidc_disabled_does_not_require_runtime_secrets: Verify oidc disabled does not require runtime secrets.
+    test_oidc_enabled_accepts_secure_defaults: Verify oidc enabled accepts secure defaults.
+    test_oidc_enabled_rejects_unsafe_configuration: Verify oidc enabled rejects unsafe configuration.
+    test_oidc_cors_origin_rejects_userinfo_and_non_local_http: Verify oidc cors origin rejects userinfo and non local
+        http.
+    test_oidc_pepper_cannot_reuse_signing_key_encryption_key: Verify oidc pepper cannot reuse signing key encryption
+        key.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import pytest
 from pydantic import ValidationError
 
@@ -20,12 +39,24 @@ def _enabled_values() -> dict[str, object]:
 
 
 def test_oidc_disabled_does_not_require_runtime_secrets() -> None:
+    """
+    Verify oidc disabled does not require runtime secrets.
+
+    Returns:
+        None: 无返回值。
+    """
     settings = OidcSettings(_env_file=None, oidc_enabled=False, oidc_issuer='', oidc_public_base_url='')
 
     assert settings.oidc_enabled is False
 
 
 def test_oidc_enabled_accepts_secure_defaults() -> None:
+    """
+    Verify oidc enabled accepts secure defaults.
+
+    Returns:
+        None: 无返回值。
+    """
     settings = OidcSettings(**_enabled_values())
 
     assert settings.oidc_require_pkce is True
@@ -45,11 +76,29 @@ def test_oidc_enabled_accepts_secure_defaults() -> None:
     ],
 )
 def test_oidc_enabled_rejects_unsafe_configuration(overrides: dict[str, object]) -> None:
+    """
+    Verify oidc enabled rejects unsafe configuration.
+
+    Args:
+        overrides (dict[str, object]): Overrides 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValidationError):
         OidcSettings(**(_enabled_values() | overrides))
 
 
 def test_oidc_cors_origin_rejects_userinfo_and_non_local_http(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify oidc cors origin rejects userinfo and non local http.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValidationError):
         OidcSettings(**(_enabled_values() | {'oidc_cors_allowed_origins': 'https://user:pass@client.example'}))
 
@@ -65,6 +114,12 @@ def test_oidc_cors_origin_rejects_userinfo_and_non_local_http(monkeypatch: pytes
 
 
 def test_oidc_pepper_cannot_reuse_signing_key_encryption_key() -> None:
+    """
+    Verify oidc pepper cannot reuse signing key encryption key.
+
+    Returns:
+        None: 无返回值。
+    """
     values = _enabled_values()
     values['oidc_signing_key_encryption_key'] = values['oidc_token_hash_pepper']
 

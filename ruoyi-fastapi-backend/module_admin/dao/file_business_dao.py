@@ -1,3 +1,37 @@
+"""
+系统管理模块：file business dao。
+
+公开接口（按定义顺序）:
+    FileReferenceDao: 文件业务引用数据操作层
+        get_file_reference_list: 获取文件业务引用列表
+        get_file_reference_list_for_update: 锁定文件业务引用列表
+        delete_file_references: 删除文件的全部业务引用
+        get_file_reference_count_map: 获取文件业务引用数量映射
+        replace_business_file_references: 替换业务对象的文件引用
+    FileRetentionPolicyDao: 文件业务保留策略数据操作层
+        get_file_retention_policy_list: 获取文件业务保留策略列表
+        get_file_retention_policy_by_business_type: 根据业务类型获取文件业务保留策略
+        add_file_retention_policy: 新增文件业务保留策略
+        edit_file_retention_policy: 修改文件业务保留策略
+        delete_file_retention_policy: 删除文件业务保留策略
+    FileRetentionNoticeDao: 文件保留期限提醒数据操作层
+        get_missing_notice_candidates: 获取尚未生成当前到期提醒的文件
+        add_file_retention_notices: 批量新增文件保留期限提醒
+        invalidate_expiring_notices: 将已经到期文件的即将到期提醒标记为失效
+        invalidate_changed_expire_time_notices: 将与文件当前到期时间不一致的未读提醒标记为失效
+        get_file_retention_notice_list: 获取文件保留期限提醒列表
+        get_file_retention_notice_context_for_update: 锁定数据权限范围内的有效提醒和文件
+        get_notice_ids_in_data_scope_for_update: 锁定数据权限范围内的有效提醒
+        mark_file_retention_notices_read: 标记文件保留期限提醒为已读
+        invalidate_file_retention_notices: 将文件当前有效的保留期限提醒标记为失效
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from datetime import datetime
 from typing import Any, Literal
 
@@ -19,18 +53,23 @@ from utils.time_util import TimezoneUtil
 
 
 class FileReferenceDao:
-    """
-    文件业务引用数据操作层
-    """
+    """文件业务引用数据操作层"""
 
     @classmethod
-    async def get_file_reference_list(cls, db: AsyncSession, file_id: str) -> list[SysFileReference]:
+    async def get_file_reference_list(
+        cls,
+        db: AsyncSession,
+        file_id: str,
+    ) -> list[SysFileReference]:
         """
         获取文件业务引用列表
 
-        :param db: orm对象
-        :param file_id: 文件ID
-        :return: 文件业务引用列表
+        Args:
+            db (AsyncSession): orm对象
+            file_id (str): 文件ID
+
+        Returns:
+            list[SysFileReference]: 文件业务引用列表
         """
         return list(
             (
@@ -49,13 +88,20 @@ class FileReferenceDao:
         )
 
     @classmethod
-    async def get_file_reference_list_for_update(cls, db: AsyncSession, file_id: str) -> list[SysFileReference]:
+    async def get_file_reference_list_for_update(
+        cls,
+        db: AsyncSession,
+        file_id: str,
+    ) -> list[SysFileReference]:
         """
         锁定文件业务引用列表
 
-        :param db: orm对象
-        :param file_id: 文件ID
-        :return: 文件业务引用列表
+        Args:
+            db (AsyncSession): orm对象
+            file_id (str): 文件ID
+
+        Returns:
+            list[SysFileReference]: 文件业务引用列表
         """
         return list(
             (
@@ -71,24 +117,38 @@ class FileReferenceDao:
         )
 
     @classmethod
-    async def delete_file_references(cls, db: AsyncSession, file_id: str) -> None:
+    async def delete_file_references(
+        cls,
+        db: AsyncSession,
+        file_id: str,
+    ) -> None:
         """
         删除文件的全部业务引用
 
-        :param db: orm对象
-        :param file_id: 文件ID
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            file_id (str): 文件ID
+
+        Returns:
+            None: None
         """
         await db.execute(delete(SysFileReference).where(SysFileReference.file_id == file_id))
 
     @classmethod
-    async def get_file_reference_count_map(cls, db: AsyncSession, file_ids: list[str]) -> dict[str, int]:
+    async def get_file_reference_count_map(
+        cls,
+        db: AsyncSession,
+        file_ids: list[str],
+    ) -> dict[str, int]:
         """
         获取文件业务引用数量映射
 
-        :param db: orm对象
-        :param file_ids: 文件ID列表
-        :return: 文件ID和业务引用数量映射
+        Args:
+            db (AsyncSession): orm对象
+            file_ids (list[str]): 文件ID列表
+
+        Returns:
+            dict[str, int]: 文件ID和业务引用数量映射
         """
         if not file_ids:
             return {}
@@ -119,11 +179,14 @@ class FileReferenceDao:
         """
         替换业务对象的文件引用
 
-        :param db: orm对象
-        :param business_type: 业务类型
-        :param business_id: 业务ID
-        :param file_reference_list: 文件业务引用列表
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            business_type (str): 业务类型
+            business_id (str): 业务ID
+            file_reference_list (list[SysFileReference]): 文件业务引用列表
+
+        Returns:
+            None: None
         """
         old_reference_list = list(
             (
@@ -180,7 +243,16 @@ class FileReferenceDao:
         old_reference_list: list[SysFileReference],
         new_reference_list: list[SysFileReference],
     ) -> None:
-        """保留同一业务引用已经延长的更晚到期时间。"""
+        """
+        保留同一业务引用已经延长的更晚到期时间。
+
+        Args:
+            old_reference_list (list[SysFileReference]): Old reference list 参数。
+            new_reference_list (list[SysFileReference]): New reference list 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         old_reference_map = {reference.file_id: reference for reference in old_reference_list}
         for reference in new_reference_list:
             old_reference = old_reference_map.get(reference.file_id)
@@ -199,7 +271,17 @@ class FileReferenceDao:
         file_ids: list[str],
         file_info_map: dict[str, SysFileInfo],
     ) -> None:
-        """根据业务引用重新计算文件过期时间。"""
+        """
+        根据业务引用重新计算文件过期时间。
+
+        Args:
+            db (AsyncSession): 数据库会话。
+            file_ids (list[str]): 文件标识集合。
+            file_info_map (dict[str, SysFileInfo]): File info map 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         if not file_ids:
             return
         rows = (
@@ -232,17 +314,18 @@ class FileReferenceDao:
 
 
 class FileRetentionPolicyDao:
-    """
-    文件业务保留策略数据操作层
-    """
+    """文件业务保留策略数据操作层"""
 
     @classmethod
     async def get_file_retention_policy_list(cls, db: AsyncSession) -> list[SysFileRetentionPolicy]:
         """
         获取文件业务保留策略列表
 
-        :param db: orm对象
-        :return: 文件业务保留策略列表
+        Args:
+            db (AsyncSession): orm对象
+
+        Returns:
+            list[SysFileRetentionPolicy]: 文件业务保留策略列表
         """
         return list(
             (await db.execute(select(SysFileRetentionPolicy).order_by(SysFileRetentionPolicy.business_type)))
@@ -260,10 +343,13 @@ class FileRetentionPolicyDao:
         """
         根据业务类型获取文件业务保留策略
 
-        :param db: orm对象
-        :param business_type: 业务类型
-        :param enabled_only: 是否只查询启用策略
-        :return: 文件业务保留策略
+        Args:
+            db (AsyncSession): orm对象
+            business_type (str): 业务类型
+            enabled_only (bool): 是否只查询启用策略
+
+        Returns:
+            SysFileRetentionPolicy | None: 文件业务保留策略
         """
         return (
             (
@@ -287,9 +373,12 @@ class FileRetentionPolicyDao:
         """
         新增文件业务保留策略
 
-        :param db: orm对象
-        :param policy: 文件业务保留策略
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            policy (SysFileRetentionPolicy): 文件业务保留策略
+
+        Returns:
+            None: None
         """
         db.add(policy)
         await db.flush()
@@ -304,10 +393,13 @@ class FileRetentionPolicyDao:
         """
         修改文件业务保留策略
 
-        :param db: orm对象
-        :param business_type: 业务类型
-        :param policy: 文件业务保留策略
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            business_type (str): 业务类型
+            policy (dict): 文件业务保留策略
+
+        Returns:
+            None: None
         """
         await db.execute(
             update(SysFileRetentionPolicy)
@@ -316,21 +408,26 @@ class FileRetentionPolicyDao:
         )
 
     @classmethod
-    async def delete_file_retention_policy(cls, db: AsyncSession, business_type: str) -> None:
+    async def delete_file_retention_policy(
+        cls,
+        db: AsyncSession,
+        business_type: str,
+    ) -> None:
         """
         删除文件业务保留策略
 
-        :param db: orm对象
-        :param business_type: 业务类型
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            business_type (str): 业务类型
+
+        Returns:
+            None: None
         """
         await db.execute(delete(SysFileRetentionPolicy).where(SysFileRetentionPolicy.business_type == business_type))
 
 
 class FileRetentionNoticeDao:
-    """
-    文件保留期限提醒数据操作层
-    """
+    """文件保留期限提醒数据操作层"""
 
     @classmethod
     async def get_missing_notice_candidates(
@@ -345,13 +442,16 @@ class FileRetentionNoticeDao:
         """
         获取尚未生成当前到期提醒的文件
 
-        :param db: orm对象
-        :param notice_type: 提醒类型
-        :param current_time: 当前时间
-        :param reminder_deadline: 提醒截止时间
-        :param batch_size: 单批处理数量
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :return: 文件信息数据库对象列表
+        Args:
+            db (AsyncSession): orm对象
+            notice_type (Literal['expiring', 'expired']): 提醒类型
+            current_time (datetime): 当前时间
+            reminder_deadline (datetime): 提醒截止时间
+            batch_size (int): 单批处理数量
+            file_data_scope_sql (ColumnElement | bool): 文件数据权限对应的查询sql语句
+
+        Returns:
+            list[SysFileInfo]: 文件信息数据库对象列表
         """
         expire_condition = (
             SysFileInfo.expire_time <= current_time
@@ -400,22 +500,32 @@ class FileRetentionNoticeDao:
         """
         批量新增文件保留期限提醒
 
-        :param db: orm对象
-        :param notice_list: 提醒对象列表
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            notice_list (list[SysFileRetentionNotice]): 提醒对象列表
+
+        Returns:
+            None: None
         """
         if notice_list:
             db.add_all(notice_list)
             await db.flush()
 
     @classmethod
-    async def invalidate_expiring_notices(cls, db: AsyncSession, file_ids: list[str]) -> None:
+    async def invalidate_expiring_notices(
+        cls,
+        db: AsyncSession,
+        file_ids: list[str],
+    ) -> None:
         """
         将已经到期文件的即将到期提醒标记为失效
 
-        :param db: orm对象
-        :param file_ids: 文件ID列表
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            file_ids (list[str]): 文件ID列表
+
+        Returns:
+            None: None
         """
         if not file_ids:
             return
@@ -439,10 +549,13 @@ class FileRetentionNoticeDao:
         """
         将与文件当前到期时间不一致的未读提醒标记为失效
 
-        :param db: orm对象
-        :param file_id: 文件ID
-        :param expire_time: 文件当前到期时间
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            file_id (str): 文件ID
+            expire_time (datetime | None): 文件当前到期时间
+
+        Returns:
+            None: None
         """
         expire_condition = (
             True
@@ -473,11 +586,14 @@ class FileRetentionNoticeDao:
         """
         获取文件保留期限提醒列表
 
-        :param db: orm对象
-        :param query_object: 查询参数
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :param is_page: 是否开启分页
-        :return: 文件保留期限提醒列表
+        Args:
+            db (AsyncSession): orm对象
+            query_object (FileRetentionNoticePageQueryModel): 查询参数
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 文件保留期限提醒列表
         """
         current_time = TimezoneUtil.utc_now()
         reference_count = (
@@ -543,10 +659,13 @@ class FileRetentionNoticeDao:
         """
         锁定数据权限范围内的有效提醒和文件
 
-        :param db: orm对象
-        :param notice_id: 提醒ID
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :return: 提醒和文件数据库对象
+        Args:
+            db (AsyncSession): orm对象
+            notice_id (int): 提醒ID
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+
+        Returns:
+            tuple[SysFileRetentionNotice, SysFileInfo] | None: 提醒和文件数据库对象
         """
         row = (
             await db.execute(
@@ -576,10 +695,13 @@ class FileRetentionNoticeDao:
         """
         锁定数据权限范围内的有效提醒
 
-        :param db: orm对象
-        :param notice_ids: 提醒ID列表
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :return: 提醒ID列表
+        Args:
+            db (AsyncSession): orm对象
+            notice_ids (list[int]): 提醒ID列表
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+
+        Returns:
+            list[int]: 提醒ID列表
         """
         return list(
             (
@@ -614,11 +736,14 @@ class FileRetentionNoticeDao:
         """
         标记文件保留期限提醒为已读
 
-        :param db: orm对象
-        :param notice_ids: 提醒ID列表
-        :param read_by: 读取者
-        :param read_time: 读取时间
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            notice_ids (list[int]): 提醒ID列表
+            read_by (str): 读取者
+            read_time (datetime): 读取时间
+
+        Returns:
+            None: None
         """
         await db.execute(
             update(SysFileRetentionNotice)
@@ -630,13 +755,20 @@ class FileRetentionNoticeDao:
         )
 
     @classmethod
-    async def invalidate_file_retention_notices(cls, db: AsyncSession, file_id: str) -> None:
+    async def invalidate_file_retention_notices(
+        cls,
+        db: AsyncSession,
+        file_id: str,
+    ) -> None:
         """
         将文件当前有效的保留期限提醒标记为失效
 
-        :param db: orm对象
-        :param file_id: 文件ID
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            file_id (str): 文件ID
+
+        Returns:
+            None: None
         """
         await db.execute(
             update(SysFileRetentionNotice)

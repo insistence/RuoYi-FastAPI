@@ -1,4 +1,45 @@
-import json
+"""
+身份认证与授权模块：authorization service。
+
+公开接口（按定义顺序）:
+    ClientSnapshot: 授权流程使用的 Client 只读标量快照
+    ScopeSnapshot: 授权流程使用的 Scope 只读标量快照
+    ResourceSnapshot: 授权流程使用的 Resource 只读标量快照
+    AuthorizationContext: 已完成协议校验的不可变授权上下文
+        requires_consent: 判断当前请求是否存在尚未预授权的用户 Scope
+        resources: 返回授权上下文中的 Resource audience
+        to_internal_payload: 构建仅供服务端 Redis Interaction 使用的完整绑定载荷
+        to_interaction_payload: 构建交互页面可见的非敏感载荷
+    AuthorizationResult: 授权流程完成后交给 HTTP Controller 的纯领域结果
+    AuthorizationService: 授权模块服务层
+        process_authorization_request: 执行授权请求业务流程并在服务层完成数据库事务
+        verified_redirect: 返回已注册的精确 Redirect URI
+        verified_redirect_for_client: 按内部 Client 主键确认已注册的 Redirect URI
+        valid_grant: 读取用户对 Client 的有效 Grant
+        has_disabled_resource: 判断请求 Resource 是否为该 Client 已绑定的停用资源
+        active_session: 读取当前有效 SSO Session
+        validate_request: 校验授权请求并构建不可变授权上下文
+        load_scope_models: 加载 Client Scope 绑定对应的 Scope 定义
+        consent_is_satisfied: 判断有效 Grant 是否覆盖当前授权请求
+    AuthorizationCodeReuseError: 表示一个已成功消费的 Authorization Code 被再次提交
+    AuthorizationCodeService: 授权码模块服务层
+        issue: 签发短期 Authorization Code 并以 NX 写入 Redis
+        consume: 使用 Redis Lua 原子校验并消费 Authorization Code
+        consumed_payload: 读取已消费授权码的短期绑定载荷
+        invalidate: 精确删除一个已签发但未安全完成交付的授权码
+    InteractionCompletionService: 交互完成模块服务层
+        complete: 完成服务端校验并跳转至已注册的 Client Redirect URI
+        active_session: 读取活动会话
+    InteractionCompletionResult: 完成交互后的重定向目标；Controller 负责构造 HTTP 跳转
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -39,15 +80,14 @@ from module_identity.service.session_service import SsoSessionError, SsoSessionS
 from utils.oidc_util import OidcUtil
 from utils.time_util import TimezoneUtil
 
+
 _S256_CHALLENGE = re.compile(r'^[A-Za-z0-9_-]{43}$')
 _MAX_STATE_LENGTH = 1024
 
 
 @dataclass(frozen=True, slots=True)
 class ClientSnapshot:
-    """
-    授权流程使用的 Client 只读标量快照
-    """
+    """授权流程使用的 Client 只读标量快照"""
 
     client_pk: int
     client_id: str
@@ -62,8 +102,11 @@ class ClientSnapshot:
         """
         拒绝可变容器，确保冻结快照不会被原地修改
 
-        :return: None
-        :raises TypeError: Grant 或 Response 类型不是不可变元组时抛出
+        Returns:
+            None: None
+
+        Raises:
+            TypeError: Grant 或 Response 类型不是不可变元组时抛出
         """
 
         if not isinstance(self.grant_types, tuple) or not isinstance(self.response_types, tuple):
@@ -72,9 +115,7 @@ class ClientSnapshot:
 
 @dataclass(frozen=True, slots=True)
 class ScopeSnapshot:
-    """
-    授权流程使用的 Scope 只读标量快照
-    """
+    """授权流程使用的 Scope 只读标量快照"""
 
     scope_pk: int
     scope_code: str
@@ -85,9 +126,7 @@ class ScopeSnapshot:
 
 @dataclass(frozen=True, slots=True)
 class ResourceSnapshot:
-    """
-    授权流程使用的 Resource 只读标量快照
-    """
+    """授权流程使用的 Resource 只读标量快照"""
 
     resource_pk: int
     audience: str
@@ -120,7 +159,8 @@ class AuthorizationContext:
         """
         判断当前请求是否存在尚未预授权的用户 Scope
 
-        :return: 需要显示同意页时为 True
+        Returns:
+            bool: 需要显示同意页时为 True
         """
 
         consentable = set(self.scopes) - set(self.required_scopes)
@@ -135,7 +175,8 @@ class AuthorizationContext:
         """
         返回授权上下文中的 Resource audience
 
-        :return: 最多一个 audience 的元组
+        Returns:
+            tuple[str, ...]: 最多一个 audience 的元组
         """
 
         return (self.resource.audience,) if self.resource is not None else ()
@@ -144,8 +185,11 @@ class AuthorizationContext:
         """
         构建仅供服务端 Redis Interaction 使用的完整绑定载荷
 
-        :param interaction_id: 服务端生成的 Interaction ID
-        :return: 包含后续签码所需绑定字段且不含 ORM 对象的内部载荷
+        Args:
+            interaction_id (str): 服务端生成的 Interaction ID
+
+        Returns:
+            dict[str, Any]: 包含后续签码所需绑定字段且不含 ORM 对象的内部载荷
         """
 
         return {
@@ -169,8 +213,11 @@ class AuthorizationContext:
         """
         构建交互页面可见的非敏感载荷
 
-        :param interaction_id: 服务端生成的 Interaction ID
-        :return: 不包含 state、nonce 和 PKCE challenge 的页面载荷
+        Args:
+            interaction_id (str): 服务端生成的 Interaction ID
+
+        Returns:
+            dict[str, Any]: 不包含 state、nonce 和 PKCE challenge 的页面载荷
         """
 
         return {
@@ -185,9 +232,7 @@ class AuthorizationContext:
 
 @dataclass(frozen=True, slots=True)
 class AuthorizationResult:
-    """
-    授权流程完成后交给 HTTP Controller 的纯领域结果
-    """
+    """授权流程完成后交给 HTTP Controller 的纯领域结果"""
 
     location: str
     status_code: int = 303
@@ -202,14 +247,23 @@ class AuthorizationService:
     """
 
     @classmethod
-    async def _parse_request(cls, db: AsyncSession, raw: dict[str, str]) -> tuple[AuthorizeRequest, str]:
+    async def _parse_request(
+        cls,
+        db: AsyncSession,
+        raw: dict[str, str],
+    ) -> tuple[AuthorizeRequest, str]:
         """
         先验证 Client 和完整 Redirect，再解析其余协议字段
 
-        :param db: 异步数据库会话
-        :param raw: 已拒绝重复键的 Query 参数
-        :return: 解析后的授权请求及已验证 Redirect URI
-        :raises OAuthProtocolException: Client、Redirect 或协议字段无效
+        Args:
+            db (AsyncSession): 异步数据库会话
+            raw (dict[str, str]): 已拒绝重复键的 Query 参数
+
+        Returns:
+            tuple[AuthorizeRequest, str]: 解析后的授权请求及已验证 Redirect URI
+
+        Raises:
+            OAuthProtocolException: Client、Redirect 或协议字段无效
         """
 
         client_id = raw.get('client_id')
@@ -248,12 +302,17 @@ class AuthorizationService:
         """
         执行授权请求业务流程并在服务层完成数据库事务
 
-        :param db: 异步数据库会话，由本方法提交或回滚
-        :param redis: 认证中心 Redis 客户端
-        :param raw: Controller 已解析且去重的 Query 参数
-        :param sso_cookie: Controller 提取的 SSO Cookie 原文
-        :return: 交互页面或 Client 回调的 URL 结果
-        :raises OAuthProtocolException: 协议错误，必要时携带已验证 Redirect
+        Args:
+            db (AsyncSession): 异步数据库会话，由本方法提交或回滚
+            redis (Any): 认证中心 Redis 客户端
+            raw (dict[str, str]): Controller 已解析且去重的 Query 参数
+            sso_cookie (str | None): Controller 提取的 SSO Cookie 原文
+
+        Returns:
+            AuthorizationResult: 交互页面或 Client 回调的 URL 结果
+
+        Raises:
+            OAuthProtocolException: 协议错误，必要时携带已验证 Redirect
         """
 
         request, verified_redirect = await cls._parse_request(db, raw)
@@ -335,11 +394,14 @@ class AuthorizationService:
 
         仅接受认证中心 SSO Cookie，拒绝 Legacy Token 作为登录态
 
-        :param db: 异步数据库会话
-        :param redis: Redis 客户端
-        :param cookie: SSO Cookie 值
-        :param coordinator: 提交后副作用协调器
-        :return: SSO Session 或 None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Any): Redis 客户端
+            cookie (str | None): SSO Cookie 值
+            coordinator (AfterCommitCoordinator): 提交后副作用协调器
+
+        Returns:
+            SysSsoSession | None: SSO Session 或 None
         """
 
         if cookie is None:
@@ -357,14 +419,26 @@ class AuthorizationService:
             return None
 
     @classmethod
-    async def _complete_authorization(cls, db: AsyncSession, redis: Any, interaction_id: str) -> AuthorizationResult:
+    async def _complete_authorization(
+        cls,
+        db: AsyncSession,
+        redis: Any,
+        interaction_id: str,
+    ) -> AuthorizationResult:
         """
         消费已完成 Interaction 并生成一次性授权码回调结果
 
-        :param db: 异步数据库会话
-        :param redis: Redis 客户端
-        :param interaction_id: 交互流程标识
-        :return: 授权码重定向结果
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Any): Redis 客户端
+            interaction_id (str): 交互流程标识
+
+        Returns:
+            AuthorizationResult: 授权码重定向结果
+
+        Raises:
+            OidcInteractionException: 未满足当前函数显式校验的约束时抛出。
+            OAuthProtocolException: server_error
         """
 
         record = await InteractionService.get_record(redis, interaction_id)
@@ -427,14 +501,25 @@ class AuthorizationService:
             raise OAuthProtocolException('server_error', 'Authorization code could not be completed', 500) from exc
 
     @classmethod
-    async def _completion_grant(cls, db: AsyncSession, record: dict[str, Any], session: SysSsoSession) -> SysOAuthGrant:
+    async def _completion_grant(
+        cls,
+        db: AsyncSession,
+        record: dict[str, Any],
+        session: SysSsoSession,
+    ) -> SysOAuthGrant:
         """
         重新检查访问策略并为免确认流程补齐授权记录
 
-        :param db: 异步数据库会话
-        :param record: 已完成的交互记录
-        :param session: 当前有效 SSO Session
-        :return: 本次授权码绑定的有效 Grant
+        Args:
+            db (AsyncSession): 异步数据库会话
+            record (dict[str, Any]): 已完成的交互记录
+            session (SysSsoSession): 当前有效 SSO Session
+
+        Returns:
+            SysOAuthGrant: 本次授权码绑定的有效 Grant
+
+        Raises:
+            OAuthProtocolException: access_denied
         """
 
         client_pk = record['clientPk']
@@ -492,9 +577,12 @@ class AuthorizationService:
         """
         以 Interaction 剩余 TTL 保留一次终态完成权
 
-        :param redis: Redis 客户端
-        :param interaction_id: 交互流程标识
-        :return: 完成标记 Key 或 None
+        Args:
+            redis (Any): Redis 客户端
+            interaction_id (str): 交互流程标识
+
+        Returns:
+            str | None: 完成标记 Key 或 None
         """
 
         ttl = await redis.ttl(OidcRedisKey.interaction(interaction_id))
@@ -510,9 +598,12 @@ class AuthorizationService:
         """
         尽力删除授权完成 marker
 
-        :param redis: Redis 客户端
-        :param marker: 完成标记 Key
-        :return: None
+        Args:
+            redis (Any): Redis 客户端
+            marker (str): 完成标记 Key
+
+        Returns:
+            None: None
         """
 
         try:
@@ -525,9 +616,12 @@ class AuthorizationService:
         """
         判断 SSO Session 是否超过授权请求的 max_age
 
-        :param auth_time: 认证时间
-        :param max_age: 最大认证时效
-        :return: 是否需要重新认证
+        Args:
+            auth_time (datetime | None): 认证时间
+            max_age (int): 最大认证时效
+
+        Returns:
+            bool: 是否需要重新认证
         """
 
         if auth_time is None:
@@ -537,14 +631,24 @@ class AuthorizationService:
         return (TimezoneUtil.utc_now() - current).total_seconds() > max_age
 
     @staticmethod
-    def _success_url(redirect_uri: str, code: str, state: str | None) -> str:
+    def _success_url(
+        redirect_uri: str,
+        code: str,
+        state: str | None,
+    ) -> str:
         """
         构建已验证 Client Redirect 的授权码回调地址
 
-        :param redirect_uri: 已验证的重定向 URI
-        :param code: Authorization Code
-        :param state: 协议 state 值
-        :return: 授权码回调 URL
+        Args:
+            redirect_uri (str): 已验证的重定向 URI
+            code (str): Authorization Code
+            state (str | None): 协议 state 值
+
+        Returns:
+            str: 授权码回调 URL
+
+        Raises:
+            OAuthProtocolException: server_error
         """
 
         parsed = urlsplit(redirect_uri)
@@ -560,15 +664,20 @@ class AuthorizationService:
 
     @staticmethod
     def _with_verified_redirect(
-        exc: OidcInteractionException, redirect_uri: str, state: str | None
+        exc: OidcInteractionException,
+        redirect_uri: str,
+        state: str | None,
     ) -> OAuthProtocolException:
         """
         把 Interaction 错误绑定到已验证 Redirect
 
-        :param exc: 协议异常
-        :param redirect_uri: 待核验的请求重定向 URI
-        :param state: 协议 state 值
-        :return: 绑定重定向的协议异常
+        Args:
+            exc (OidcInteractionException): 协议异常
+            redirect_uri (str): 待核验的请求重定向 URI
+            state (str | None): 协议 state 值
+
+        Returns:
+            OAuthProtocolException: 绑定重定向的协议异常
         """
 
         return OAuthProtocolException(
@@ -582,14 +691,24 @@ class AuthorizationService:
         )
 
     @staticmethod
-    async def _record_failure_audit(db: AsyncSession, event_type: str, **fields: Any) -> None:
+    async def _record_failure_audit(
+        db: AsyncSession,
+        event_type: str,
+        **fields: Any,
+    ) -> None:
         """
         尝试记录授权失败审计，审计异常不改变原协议错误响应
 
-        :param db: 异步数据库会话
-        :param event_type: 审计事件类型
-        :param fields: 失败审计字段映射
-        :return: None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            event_type (str): 审计事件类型
+            fields: 失败审计字段映射
+
+        Returns:
+            None: None
+
+        Raises:
+            OAuthProtocolException: server_error
         """
 
         try:
@@ -598,14 +717,24 @@ class AuthorizationService:
             raise OAuthProtocolException('server_error', 'Authorization audit service is unavailable', 503) from exc
 
     @staticmethod
-    async def verified_redirect(db: AsyncSession, client_id: str, redirect_uri: str) -> str:
+    async def verified_redirect(
+        db: AsyncSession,
+        client_id: str,
+        redirect_uri: str,
+    ) -> str:
         """
         返回已注册的精确 Redirect URI
 
-        :param db: 异步数据库会话
-        :param client_id: OAuth Client 标识
-        :param redirect_uri: 已验证的重定向 URI
-        :return: 已注册的精确重定向 URI
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client_id (str): OAuth Client 标识
+            redirect_uri (str): 已验证的重定向 URI
+
+        Returns:
+            str: 已注册的精确重定向 URI
+
+        Raises:
+            OAuthProtocolException: unauthorized_client
         """
 
         client = await OAuthClientDao.get_by_client_id(db, client_id, active_only=True)
@@ -617,14 +746,21 @@ class AuthorizationService:
         return registered.uri
 
     @staticmethod
-    async def verified_redirect_for_client(db: AsyncSession, client_pk: int, redirect_uri: str) -> str | None:
+    async def verified_redirect_for_client(
+        db: AsyncSession,
+        client_pk: int,
+        redirect_uri: str,
+    ) -> str | None:
         """
         按内部 Client 主键确认已注册的 Redirect URI
 
-        :param db: 异步数据库会话
-        :param client_pk: OAuth Client 主键
-        :param redirect_uri: 已验证的重定向 URI
-        :return: 匹配的重定向 URI 或 None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client_pk (int): OAuth Client 主键
+            redirect_uri (str): 已验证的重定向 URI
+
+        Returns:
+            str | None: 匹配的重定向 URI 或 None
         """
 
         registered = await OAuthClientDao.find_exact_uri(db, client_pk, 'redirect', redirect_uri)
@@ -632,14 +768,21 @@ class AuthorizationService:
         return registered.uri if registered is not None else None
 
     @staticmethod
-    async def valid_grant(db: AsyncSession, user_id: int, client_pk: int) -> SysOAuthGrant | None:
+    async def valid_grant(
+        db: AsyncSession,
+        user_id: int,
+        client_pk: int,
+    ) -> SysOAuthGrant | None:
         """
         读取用户对 Client 的有效 Grant
 
-        :param db: 异步数据库会话
-        :param user_id: 本地用户 ID
-        :param client_pk: OAuth Client 主键
-        :return: 有效 Grant 或 None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            user_id (int): 本地用户 ID
+            client_pk (int): OAuth Client 主键
+
+        Returns:
+            SysOAuthGrant | None: 有效 Grant 或 None
         """
 
         return await OAuthGrantDao.get_valid_for_user_client(db, user_id, client_pk)
@@ -649,9 +792,12 @@ class AuthorizationService:
         """
         判断请求 Resource 是否为该 Client 已绑定的停用资源
 
-        :param db: 异步数据库会话
-        :param request: 当前 HTTP 请求
-        :return: 是否存在禁用 Resource
+        Args:
+            db (AsyncSession): 异步数据库会话
+            request (AuthorizeRequest): 当前 HTTP 请求
+
+        Returns:
+            bool: 是否存在禁用 Resource
         """
 
         return bool(request.resource) and await OAuthClientDao.has_disabled_bound_resource(
@@ -659,14 +805,21 @@ class AuthorizationService:
         )
 
     @staticmethod
-    async def active_session(db: AsyncSession, sid: str, now: datetime | None = None) -> SysSsoSession | None:
+    async def active_session(
+        db: AsyncSession,
+        sid: str,
+        now: datetime | None = None,
+    ) -> SysSsoSession | None:
         """
         读取当前有效 SSO Session
 
-        :param db: 异步数据库会话
-        :param sid: SSO Session 标识
-        :param now: 当前时间
-        :return: 活动 SSO Session 或 None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            sid (str): SSO Session 标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            SysSsoSession | None: 活动 SSO Session 或 None
         """
 
         return await SsoSessionDao.get_active(
@@ -674,14 +827,23 @@ class AuthorizationService:
         )
 
     @classmethod
-    async def validate_request(cls, db: AsyncSession, request: AuthorizeRequest) -> AuthorizationContext:  # noqa: PLR0912, PLR0915
+    async def validate_request(  # noqa: PLR0912, PLR0915
+        cls,
+        db: AsyncSession,
+        request: AuthorizeRequest,
+    ) -> AuthorizationContext:
         """
         校验授权请求并构建不可变授权上下文
 
-        :param db: 异步数据库会话
-        :param request: 已完成基础字段校验的 Authorization 请求
-        :return: 可交给 Interaction 和 Authorization Code 服务的上下文
-        :raises OAuthProtocolException: 请求不符合 OAuth/OIDC 协议时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            request (AuthorizeRequest): 已完成基础字段校验的 Authorization 请求
+
+        Returns:
+            AuthorizationContext: 可交给 Interaction 和 Authorization Code 服务的上下文
+
+        Raises:
+            OAuthProtocolException: 请求不符合 OAuth/OIDC 协议时抛出
         """
 
         if not OidcConfig.oidc_enabled:
@@ -830,9 +992,12 @@ class AuthorizationService:
         """
         加载 Client Scope 绑定对应的有效 Scope 定义
 
-        :param db: 异步数据库会话
-        :param bindings: Client-Scope 绑定集合
-        :return: Scope 定义列表
+        Args:
+            db (AsyncSession): 异步数据库会话
+            bindings (list[SysOAuthClientScope] | tuple[SysOAuthClientScope, ...]): Client-Scope 绑定集合
+
+        Returns:
+            list[SysOAuthScope]: Scope 定义列表
         """
 
         scope_ids = {binding.scope_pk for binding in bindings}
@@ -849,9 +1014,12 @@ class AuthorizationService:
         """
         加载 Client Scope 绑定对应的 Scope 定义
 
-        :param db: 异步数据库会话
-        :param bindings: Client-Scope 绑定集合
-        :return: Scope 定义列表
+        Args:
+            db (AsyncSession): 异步数据库会话
+            bindings (list[SysOAuthClientScope] | tuple[SysOAuthClientScope, ...]): Client-Scope 绑定集合
+
+        Returns:
+            list[SysOAuthScope]: Scope 定义列表
         """
 
         return await AuthorizationService._load_scope_models(db, bindings)
@@ -868,13 +1036,20 @@ class AuthorizationService:
         """
         解析并校验最多一个 Resource audience
 
-        :param requested_resource: 请求中的 Resource audience
-        :param resources: Client 已注册的 Resource 集合
-        :param resource_bindings: Client 与 Resource 的显式绑定集合
-        :param requested_scopes: 已确认属于 Client 的 Scope 定义
-        :param redirect_uri: 已精确验证的 Redirect URI
-        :param state: 原样绑定的客户端 state
-        :return: 选中的 Resource，或无 Resource 时返回 None
+        Args:
+            requested_resource (str | None): 请求中的 Resource audience
+            resources (list[SysOAuthResource] | tuple[SysOAuthResource, ...]): Client 已注册的 Resource 集合
+            resource_bindings (list[SysOAuthClientResource] | tuple[SysOAuthClientResource, ...]): Client 与 Resource
+                的显式绑定集合
+            requested_scopes (list[SysOAuthScope]): 已确认属于 Client 的 Scope 定义
+            redirect_uri (str): 已精确验证的 Redirect URI
+            state (str | None): 原样绑定的客户端 state
+
+        Returns:
+            SysOAuthResource | None: 选中的 Resource，或无 Resource 时返回 None
+
+        Raises:
+            AuthorizationService._redirect_error: invalid_target
         """
 
         resource_scopes = [scope for scope in requested_scopes if scope.scope_type == 'resource']
@@ -896,15 +1071,23 @@ class AuthorizationService:
         return defaults[0]
 
     @staticmethod
-    def _redirect_error(error: str, description: str, redirect_uri: str, state: str | None) -> OAuthProtocolException:
+    def _redirect_error(
+        error: str,
+        description: str,
+        redirect_uri: str,
+        state: str | None,
+    ) -> OAuthProtocolException:
         """
         创建已完成 Redirect 校验后的安全协议异常
 
-        :param error: OAuth 标准错误码
-        :param description: 不泄漏内部数据的错误描述
-        :param redirect_uri: 已注册的完整 Redirect URI
-        :param state: 客户端原样 state
-        :return: 标记为可安全重定向的协议异常
+        Args:
+            error (str): OAuth 标准错误码
+            description (str): 不泄漏内部数据的错误描述
+            redirect_uri (str): 已注册的完整 Redirect URI
+            state (str | None): 客户端原样 state
+
+        Returns:
+            OAuthProtocolException: 标记为可安全重定向的协议异常
         """
 
         return OAuthProtocolException(
@@ -922,9 +1105,12 @@ class AuthorizationService:
         """
         判断有效 Grant 是否覆盖当前授权请求
 
-        :param context: 已验证授权上下文
-        :param grant: 当前用户和 Client 的 Grant
-        :return: Grant 有效且覆盖全部非预授权 Scope/Resource 时为 True
+        Args:
+            context (AuthorizationContext): 已验证授权上下文
+            grant (SysOAuthGrant | None): 当前用户和 Client 的 Grant
+
+        Returns:
+            bool: Grant 有效且覆盖全部非预授权 Scope/Resource 时为 True
         """
 
         if not context.requires_consent:
@@ -949,15 +1135,14 @@ class AuthorizationService:
 
 
 class AuthorizationCodeReuseError(OAuthProtocolException):
-    """
-    表示一个已成功消费的 Authorization Code 被再次提交
-    """
+    """表示一个已成功消费的 Authorization Code 被再次提交"""
 
     def __init__(self) -> None:
         """
         初始化对象状态
 
-        :return: None
+        Returns:
+            None: None
         """
 
         super().__init__('invalid_grant', 'Authorization code is invalid or expired', 400)
@@ -1029,13 +1214,18 @@ return value
         """
         签发短期 Authorization Code 并以 NX 写入 Redis
 
-        :param redis: 异步 Redis 客户端
-        :param payload: 已由服务端构建的白名单标量载荷
-        :param ttl_seconds: 可选 Code TTL，省略时使用配置
-        :param pepper: 独立 OIDC Token Hash Pepper
-        :return: 仅返回一次的 Authorization Code 明文
-        :raises ValueError: 载荷或 Pepper 不符合安全约束
-        :raises OAuthProtocolException: Redis 写入失败时抛出
+        Args:
+            redis (Redis): 异步 Redis 客户端
+            payload (Mapping[str, Any]): 已由服务端构建的白名单标量载荷
+            ttl_seconds (int | None): 可选 Code TTL，省略时使用配置
+            pepper (str | None): 独立 OIDC Token Hash Pepper
+
+        Returns:
+            str: 仅返回一次的 Authorization Code 明文
+
+        Raises:
+            ValueError: 载荷或 Pepper 不符合安全约束
+            OAuthProtocolException: Redis 写入失败时抛出
         """
 
         record = cls._validate_payload(payload)
@@ -1064,11 +1254,16 @@ return value
         """
         使用 Redis Lua 原子校验并消费 Authorization Code
 
-        :param redis: 异步 Redis 客户端
-        :param code: 客户端提交的 Authorization Code 明文
-        :param pepper: 独立 OIDC Token Hash Pepper
-        :return: 去除内部 codeHash/version 后的服务端载荷
-        :raises OAuthProtocolException: Code 格式、Secret、状态或 TTL 无效时抛出统一错误
+        Args:
+            redis (Redis): 异步 Redis 客户端
+            code (str): 客户端提交的 Authorization Code 明文
+            pepper (str | None): 独立 OIDC Token Hash Pepper
+
+        Returns:
+            dict[str, Any]: 去除内部 codeHash/version 后的服务端载荷
+
+        Raises:
+            OAuthProtocolException: Code 格式、Secret、状态或 TTL 无效时抛出统一错误
         """
 
         try:
@@ -1117,10 +1312,13 @@ return value
         """
         读取已消费授权码的短期绑定载荷
 
-        :param redis: Authorization Code Redis 客户端
-        :param code: 客户端提交的 Authorization Code 明文
-        :param pepper: 独立 OIDC Token Hash Pepper
-        :return: 与授权码摘要匹配的绑定载荷，不存在或摘要不匹配时返回 None
+        Args:
+            redis (Redis): Authorization Code Redis 客户端
+            code (str): 客户端提交的 Authorization Code 明文
+            pepper (str | None): 独立 OIDC Token Hash Pepper
+
+        Returns:
+            dict[str, Any] | None: 与授权码摘要匹配的绑定载荷，不存在或摘要不匹配时返回 None
         """
 
         try:
@@ -1147,13 +1345,20 @@ return value
             return None
 
     @classmethod
-    async def invalidate(cls, redis: Redis, code: str) -> None:
+    async def invalidate(
+        cls,
+        redis: Redis,
+        code: str,
+    ) -> None:
         """
         精确删除一个已签发但未安全完成交付的授权码
 
-        :param redis: Authorization Code Redis 客户端
-        :param code: 仅用于解析 code_id，不会写入 Redis
-        :return: None
+        Args:
+            redis (Redis): Authorization Code Redis 客户端
+            code (str): 仅用于解析 code_id，不会写入 Redis
+
+        Returns:
+            None: None
         """
 
         try:
@@ -1168,9 +1373,14 @@ return value
         """
         校验 Authorization Code 的服务端白名单标量载荷
 
-        :param payload: 待校验映射
-        :return: 可稳定 JSON 序列化的复制载荷
-        :raises ValueError: 存在未知、缺失或类型不安全字段时抛出
+        Args:
+            payload (Mapping[str, Any]): 待校验映射
+
+        Returns:
+            dict[str, Any]: 可稳定 JSON 序列化的复制载荷
+
+        Raises:
+            ValueError: 存在未知、缺失或类型不安全字段时抛出
         """
 
         if not isinstance(payload, Mapping):
@@ -1226,19 +1436,28 @@ return value
 
 
 class InteractionCompletionService:
-    """
-    交互完成模块服务层
-    """
+    """交互完成模块服务层"""
 
     @staticmethod
-    async def complete(redis: Redis, interaction_id: str, db: AsyncSession) -> 'InteractionCompletionResult':
+    async def complete(
+        redis: Redis,
+        interaction_id: str,
+        db: AsyncSession,
+    ) -> 'InteractionCompletionResult':
         """
         完成服务端校验并跳转至已注册的 Client Redirect URI
 
-        :param redis: 交互 Redis
-        :param interaction_id: Interaction 标识
-        :param db: 异步数据库会话
-        :return: 外部 Client 重定向响应
+        Args:
+            redis (Redis): 交互 Redis
+            interaction_id (str): Interaction 标识
+            db (AsyncSession): 异步数据库会话
+
+        Returns:
+            InteractionCompletionResult: 外部 Client 重定向响应
+
+        Raises:
+            OidcInteractionException: 未满足当前函数显式校验的约束时抛出。
+            OAuthProtocolException: server_error
         """
 
         record = await InteractionService.get_record(redis, interaction_id)
@@ -1274,9 +1493,12 @@ class InteractionCompletionService:
         """
         读取活动会话
 
-        :param db: 异步数据库会话
-        :param record: 交互记录
-        :return: 活动 SSO Session 或 None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            record (dict[str, Any]): 交互记录
+
+        Returns:
+            SysSsoSession | None: 活动 SSO Session 或 None
         """
 
         sid = record.get('authenticatedSid')
@@ -1295,17 +1517,27 @@ class InteractionCompletionService:
 
     @staticmethod
     async def _issue_code(
-        db: AsyncSession, redis: Any, record: dict[str, Any], redirect_uri: str, marker: str
+        db: AsyncSession,
+        redis: Any,
+        record: dict[str, Any],
+        redirect_uri: str,
+        marker: str,
     ) -> 'InteractionCompletionResult':
         """
         签发授权码
 
-        :param db: 异步数据库会话
-        :param redis: Redis 客户端
-        :param record: 交互记录
-        :param redirect_uri: 已验证的重定向 URI
-        :param marker: 完成标记 Key
-        :return: 授权码
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Any): Redis 客户端
+            record (dict[str, Any]): 交互记录
+            redirect_uri (str): 已验证的重定向 URI
+            marker (str): 完成标记 Key
+
+        Returns:
+            InteractionCompletionResult: 授权码
+
+        Raises:
+            OAuthProtocolException: server_error
         """
 
         try:
@@ -1372,11 +1604,14 @@ class InteractionCompletionService:
         """
         构建重定向响应
 
-        :param redirect_uri: 已验证的重定向 URI
-        :param record: 交互记录
-        :param code: 授权码或验证码
-        :param error: 协议错误码
-        :return: 重定向结果
+        Args:
+            redirect_uri (str): 已验证的重定向 URI
+            record (dict[str, Any]): 交互记录
+            code (str | None): 授权码或验证码
+            error (str | None): 协议错误码
+
+        Returns:
+            InteractionCompletionResult: 重定向结果
         """
 
         query = []
@@ -1395,8 +1630,6 @@ class InteractionCompletionService:
 
 @dataclass(frozen=True)
 class InteractionCompletionResult:
-    """
-    完成交互后的重定向目标；Controller 负责构造 HTTP 跳转
-    """
+    """完成交互后的重定向目标；Controller 负责构造 HTTP 跳转"""
 
     location: str

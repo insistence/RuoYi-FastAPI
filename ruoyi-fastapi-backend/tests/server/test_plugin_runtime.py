@@ -1,3 +1,37 @@
+"""
+自动化测试：plugin runtime。
+
+公开接口（按定义顺序）:
+    test_server_reuses_plugin_application_runtime_getter: 校验 server 入口不直接装配插件管理适配器。
+    test_create_app_registers_builtin_routes_and_binds_plugin_runtime: 校验 create_app
+        保持内置路由注册，并绑定插件应用运行时。
+    test_initialize_application_runtime_delegates_plugin_steps: 校验应用启动流程保留原系统初始化，并只委托插件专属步骤。
+    test_non_leader_plugin_writer_still_runs_global_plugin_sync:
+        校验Application非leader仍可成为插件writer并输出插件全局写入阶段。
+    test_lifespan_only_application_leader_outputs_banner_and_addresses: 校验仅Application
+        leader输出横幅、成功摘要和访问地址。
+    test_lifespan_non_leader_runs_local_initialization_without_display_logs:
+        校验非leader执行本地初始化，但不输出leader专属展示日志。
+    test_lifespan_non_leader_initialization_error_propagates_and_still_cleans_up:
+        校验非leader初始化异常不被门禁吞掉，并继续执行finally清理。
+    test_lifespan_skips_database_initialization_when_redis_creation_fails:
+        校验Redis前置初始化失败时不创建数据库资源，并执行幂等清理。
+    test_lifespan_database_initialization_failure_releases_redis_and_database_resources:
+        校验Redis和租约创建后数据库初始化失败仍走统一关闭流程。
+    test_shutdown_application_runtime_preserves_cleanup_order:
+        校验插件关闭先执行，随后按Scheduler、Redis、数据库顺序释放资源。
+    test_shutdown_application_runtime_releases_resources_when_plugin_hook_fails:
+        校验插件关闭钩子失败时仍执行基础设施清理。
+    test_stop_background_tasks_closes_redis_and_database_when_scheduler_close_fails:
+        校验Scheduler释放异常不会跳过Redis和数据库清理。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Awaitable, Callable
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, call, patch
@@ -19,12 +53,22 @@ from server import (
 
 
 def test_server_reuses_plugin_application_runtime_getter() -> None:
-    """校验 server 入口不直接装配插件管理适配器。"""
+    """
+    校验 server 入口不直接装配插件管理适配器。
+
+    Returns:
+        None: 无返回值。
+    """
     assert get_plugin_application_runtime is get_runtime_plugin_application_runtime
 
 
 def test_create_app_registers_builtin_routes_and_binds_plugin_runtime() -> None:
-    """校验 create_app 保持内置路由注册，并绑定插件应用运行时。"""
+    """
+    校验 create_app 保持内置路由注册，并绑定插件应用运行时。
+
+    Returns:
+        None: 无返回值。
+    """
     fake_plugin_runtime = MagicMock()
 
     with (
@@ -44,7 +88,12 @@ def test_create_app_registers_builtin_routes_and_binds_plugin_runtime() -> None:
 
 @pytest.mark.asyncio
 async def test_initialize_application_runtime_delegates_plugin_steps() -> None:
-    """校验应用启动流程保留原系统初始化，并只委托插件专属步骤。"""
+    """
+    校验应用启动流程保留原系统初始化，并只委托插件专属步骤。
+
+    Returns:
+        None: 无返回值。
+    """
     fake_app = MagicMock()
     fake_plugin_runtime = MagicMock()
     fake_plugin_runtime.startup = AsyncMock()
@@ -88,7 +137,12 @@ async def test_initialize_application_runtime_delegates_plugin_steps() -> None:
 
 @pytest.mark.asyncio
 async def test_non_leader_plugin_writer_still_runs_global_plugin_sync() -> None:
-    """校验Application非leader仍可成为插件writer并输出插件全局写入阶段。"""
+    """
+    校验Application非leader仍可成为插件writer并输出插件全局写入阶段。
+
+    Returns:
+        None: 无返回值。
+    """
     fake_app = MagicMock()
     fake_plugin_runtime = MagicMock()
 
@@ -97,7 +151,16 @@ async def test_non_leader_plugin_writer_still_runs_global_plugin_sync() -> None:
         *,
         create_tables: Callable[[], Awaitable[None]],
     ) -> None:
-        """模拟当前非leader worker获得插件生命周期锁。"""
+        """
+        模拟当前非leader worker获得插件生命周期锁。
+
+        Args:
+            _app (object): App 参数。
+            create_tables (Callable[[], Awaitable[None]]): Create tables 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         await create_tables()
 
     fake_plugin_runtime.startup = AsyncMock(side_effect=run_as_plugin_writer)
@@ -131,7 +194,12 @@ async def test_non_leader_plugin_writer_still_runs_global_plugin_sync() -> None:
 
 @pytest.mark.asyncio
 async def test_lifespan_only_application_leader_outputs_banner_and_addresses() -> None:
-    """校验仅Application leader输出横幅、成功摘要和访问地址。"""
+    """
+    校验仅Application leader输出横幅、成功摘要和访问地址。
+
+    Returns:
+        None: 无返回值。
+    """
     app = SimpleNamespace(state=SimpleNamespace())
     redis = MagicMock()
     fake_logger = MagicMock()
@@ -174,7 +242,12 @@ async def test_lifespan_only_application_leader_outputs_banner_and_addresses() -
 
 @pytest.mark.asyncio
 async def test_lifespan_non_leader_runs_local_initialization_without_display_logs() -> None:
-    """校验非leader执行本地初始化，但不输出leader专属展示日志。"""
+    """
+    校验非leader执行本地初始化，但不输出leader专属展示日志。
+
+    Returns:
+        None: 无返回值。
+    """
     app = SimpleNamespace(state=SimpleNamespace())
     redis = MagicMock()
     fake_logger = MagicMock()
@@ -207,7 +280,12 @@ async def test_lifespan_non_leader_runs_local_initialization_without_display_log
 
 @pytest.mark.asyncio
 async def test_lifespan_non_leader_initialization_error_propagates_and_still_cleans_up() -> None:
-    """校验非leader初始化异常不被门禁吞掉，并继续执行finally清理。"""
+    """
+    校验非leader初始化异常不被门禁吞掉，并继续执行finally清理。
+
+    Returns:
+        None: 无返回值。
+    """
     app = SimpleNamespace(state=SimpleNamespace())
     fake_logger = MagicMock()
     fake_logger.complete = AsyncMock()
@@ -236,7 +314,12 @@ async def test_lifespan_non_leader_initialization_error_propagates_and_still_cle
 
 @pytest.mark.asyncio
 async def test_lifespan_skips_database_initialization_when_redis_creation_fails() -> None:
-    """校验Redis前置初始化失败时不创建数据库资源，并执行幂等清理。"""
+    """
+    校验Redis前置初始化失败时不创建数据库资源，并执行幂等清理。
+
+    Returns:
+        None: 无返回值。
+    """
     app = SimpleNamespace(state=SimpleNamespace())
     database_registry = MagicMock()
     database_registry.initialize = AsyncMock()
@@ -263,7 +346,12 @@ async def test_lifespan_skips_database_initialization_when_redis_creation_fails(
 
 @pytest.mark.asyncio
 async def test_lifespan_database_initialization_failure_releases_redis_and_database_resources() -> None:
-    """校验Redis和租约创建后数据库初始化失败仍走统一关闭流程。"""
+    """
+    校验Redis和租约创建后数据库初始化失败仍走统一关闭流程。
+
+    Returns:
+        None: 无返回值。
+    """
     app = SimpleNamespace(state=SimpleNamespace())
     redis = MagicMock()
     database_registry = MagicMock()
@@ -286,7 +374,12 @@ async def test_lifespan_database_initialization_failure_releases_redis_and_datab
 
 @pytest.mark.asyncio
 async def test_shutdown_application_runtime_preserves_cleanup_order() -> None:
-    """校验插件关闭先执行，随后按Scheduler、Redis、数据库顺序释放资源。"""
+    """
+    校验插件关闭先执行，随后按Scheduler、Redis、数据库顺序释放资源。
+
+    Returns:
+        None: 无返回值。
+    """
     events: list[str] = []
     app = SimpleNamespace(
         state=SimpleNamespace(
@@ -297,18 +390,54 @@ async def test_shutdown_application_runtime_preserves_cleanup_order() -> None:
     plugin_runtime = MagicMock()
 
     async def record_plugin_shutdown(_app: object) -> None:
+        """
+        Record plugin shutdown.
+
+        Args:
+            _app (object): App 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         events.append('plugin')
 
     async def record_scheduler_shutdown() -> None:
+        """
+        Record scheduler shutdown.
+
+        Returns:
+            None: 无返回值。
+        """
         events.append('scheduler')
 
     async def record_redis_shutdown(_app: object) -> None:
+        """
+        Record redis shutdown.
+
+        Args:
+            _app (object): App 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         events.append('redis')
 
     async def record_database_shutdown() -> None:
+        """
+        Record database shutdown.
+
+        Returns:
+            None: 无返回值。
+        """
         events.append('database')
 
     async def record_log_complete() -> None:
+        """
+        Record log complete.
+
+        Returns:
+            None: 无返回值。
+        """
         events.append('logs')
 
     plugin_runtime.shutdown = AsyncMock(side_effect=record_plugin_shutdown)
@@ -332,7 +461,12 @@ async def test_shutdown_application_runtime_preserves_cleanup_order() -> None:
 
 @pytest.mark.asyncio
 async def test_shutdown_application_runtime_releases_resources_when_plugin_hook_fails() -> None:
-    """校验插件关闭钩子失败时仍执行基础设施清理。"""
+    """
+    校验插件关闭钩子失败时仍执行基础设施清理。
+
+    Returns:
+        None: 无返回值。
+    """
     app = SimpleNamespace(state=SimpleNamespace(plugin_application_runtime_started=True))
     plugin_runtime = MagicMock()
     plugin_runtime.shutdown = AsyncMock(side_effect=RuntimeError('shutdown hook failed'))
@@ -351,7 +485,12 @@ async def test_shutdown_application_runtime_releases_resources_when_plugin_hook_
 
 @pytest.mark.asyncio
 async def test_stop_background_tasks_closes_redis_and_database_when_scheduler_close_fails() -> None:
-    """校验Scheduler释放异常不会跳过Redis和数据库清理。"""
+    """
+    校验Scheduler释放异常不会跳过Redis和数据库清理。
+
+    Returns:
+        None: 无返回值。
+    """
     app = SimpleNamespace(state=SimpleNamespace(redis=object()))
 
     with (

@@ -1,4 +1,26 @@
-import hashlib
+"""
+公共组件模块：cache annotation。
+
+公开接口（按定义顺序）:
+    ApiCacheManager: 接口缓存键与命名空间管理工具类
+        clear_namespace: 清理指定命名空间下的接口缓存
+        clear_all: 清理所有接口缓存
+        clear_namespaces: 批量清理多个命名空间下的接口缓存
+        clear_namespace_prefix: 按命名空间前缀清理接口缓存
+        clear_namespace_prefixes: 批量按命名空间前缀清理接口缓存
+        build_namespace_pattern: 生成命名空间扫描表达式
+        build_namespace_prefix_pattern: 生成命名空间前缀扫描表达式
+    ApiCache: 接口缓存装饰器，仅用于幂等且返回JSON的接口
+    ApiCacheEvict: 接口缓存失效装饰器，用于在写操作成功后统一清理相关缓存
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import hashlib  # noqa: I001
 import json
 from collections.abc import Awaitable, Callable, Sequence
 from functools import wraps
@@ -19,23 +41,29 @@ from utils.api_response_header_util import ApiResponseHeaderUtil
 from utils.log_util import logger
 from utils.time_util import TimezoneUtil
 
+
 P = ParamSpec('P')
 R = TypeVar('R')
 
 
 class ApiCacheManager:
-    """
-    接口缓存键与命名空间管理工具类
-    """
+    """接口缓存键与命名空间管理工具类"""
 
     @classmethod
-    async def clear_namespace(cls, redis: aioredis.Redis, namespace: str) -> int:
+    async def clear_namespace(
+        cls,
+        redis: aioredis.Redis,
+        namespace: str,
+    ) -> int:
         """
         清理指定命名空间下的接口缓存
 
-        :param redis: Redis连接对象
-        :param namespace: 缓存命名空间
-        :return: 删除的缓存数量
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+            namespace (str): 缓存命名空间
+
+        Returns:
+            int: 删除的缓存数量
         """
         return await cls._clear_by_pattern(redis, cls.build_namespace_pattern(namespace))
 
@@ -44,19 +72,29 @@ class ApiCacheManager:
         """
         清理所有接口缓存
 
-        :param redis: Redis连接对象
-        :return: 删除的缓存数量
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+
+        Returns:
+            int: 删除的缓存数量
         """
         return await cls._clear_by_pattern(redis, cls.build_namespace_pattern('*'))
 
     @classmethod
-    async def clear_namespaces(cls, redis: aioredis.Redis, namespaces: list[str] | tuple[str, ...] | set[str]) -> int:
+    async def clear_namespaces(
+        cls,
+        redis: aioredis.Redis,
+        namespaces: list[str] | tuple[str, ...] | set[str],
+    ) -> int:
         """
         批量清理多个命名空间下的接口缓存
 
-        :param redis: Redis连接对象
-        :param namespaces: 需要清理的缓存命名空间列表
-        :return: 删除的缓存数量
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+            namespaces (list[str] | tuple[str, ...] | set[str]): 需要清理的缓存命名空间列表
+
+        Returns:
+            int: 删除的缓存数量
         """
         deleted_count = 0
         for namespace in set(namespaces):
@@ -65,13 +103,20 @@ class ApiCacheManager:
         return deleted_count
 
     @classmethod
-    async def clear_namespace_prefix(cls, redis: aioredis.Redis, namespace_prefix: str) -> int:
+    async def clear_namespace_prefix(
+        cls,
+        redis: aioredis.Redis,
+        namespace_prefix: str,
+    ) -> int:
         """
         按命名空间前缀清理接口缓存
 
-        :param redis: Redis连接对象
-        :param namespace_prefix: 缓存命名空间前缀
-        :return: 删除的缓存数量
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+            namespace_prefix (str): 缓存命名空间前缀
+
+        Returns:
+            int: 删除的缓存数量
         """
         return await cls._clear_by_pattern(redis, cls.build_namespace_prefix_pattern(namespace_prefix))
 
@@ -84,9 +129,12 @@ class ApiCacheManager:
         """
         批量按命名空间前缀清理接口缓存
 
-        :param redis: Redis连接对象
-        :param namespace_prefixes: 需要清理的缓存命名空间前缀列表
-        :return: 删除的缓存数量
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+            namespace_prefixes (list[str] | tuple[str, ...] | set[str]): 需要清理的缓存命名空间前缀列表
+
+        Returns:
+            int: 删除的缓存数量
         """
         deleted_count = 0
         for namespace_prefix in set(namespace_prefixes):
@@ -99,8 +147,11 @@ class ApiCacheManager:
         """
         生成命名空间扫描表达式
 
-        :param namespace: 缓存命名空间
-        :return: 缓存键扫描匹配模式
+        Args:
+            namespace (str): 缓存命名空间
+
+        Returns:
+            str: 缓存键扫描匹配模式
         """
         return f'{RedisInitKeyConfig.API_CACHE.key}:{namespace}:*'
 
@@ -109,19 +160,29 @@ class ApiCacheManager:
         """
         生成命名空间前缀扫描表达式
 
-        :param namespace_prefix: 缓存命名空间前缀
-        :return: 缓存键扫描匹配模式
+        Args:
+            namespace_prefix (str): 缓存命名空间前缀
+
+        Returns:
+            str: 缓存键扫描匹配模式
         """
         return f'{RedisInitKeyConfig.API_CACHE.key}:{namespace_prefix}*'
 
     @classmethod
-    async def _clear_by_pattern(cls, redis: aioredis.Redis, pattern: str) -> int:
+    async def _clear_by_pattern(
+        cls,
+        redis: aioredis.Redis,
+        pattern: str,
+    ) -> int:
         """
         根据扫描表达式清理匹配的接口缓存
 
-        :param redis: Redis连接对象
-        :param pattern: 缓存键扫描匹配模式
-        :return: 删除的缓存数量
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+            pattern (str): 缓存键扫描匹配模式
+
+        Returns:
+            int: 删除的缓存数量
         """
         cache_keys = [key async for key in redis.scan_iter(match=pattern)]
         if not cache_keys:
@@ -131,16 +192,17 @@ class ApiCacheManager:
 
 
 class _ApiCacheSupport:
-    """
-    接口缓存装饰器共用工具基类
-    """
+    """接口缓存装饰器共用工具基类"""
 
     def _load_json_content(self, response_body: str) -> Any | None:
         """
         解析JSON响应体内容
 
-        :param response_body: JSON字符串响应体
-        :return: 解析后的Python对象，解析失败时返回None
+        Args:
+            response_body (str): JSON字符串响应体
+
+        Returns:
+            Any | None: 解析后的Python对象，解析失败时返回None
         """
         try:
             return json.loads(response_body)
@@ -151,8 +213,11 @@ class _ApiCacheSupport:
         """
         提取响应中的JSON内容
 
-        :param result: 原始接口返回结果
-        :return: 解析后的JSON内容，无法提取时返回None
+        Args:
+            result (Any): 原始接口返回结果
+
+        Returns:
+            Any | None: 解析后的JSON内容，无法提取时返回None
         """
         if result is None or isinstance(result, StreamingResponse):
             return None
@@ -165,13 +230,20 @@ class _ApiCacheSupport:
 
         return jsonable_encoder(result)
 
-    def _match_response_codes(self, response_content: Any, response_codes: set[int]) -> bool:
+    def _match_response_codes(
+        self,
+        response_content: Any,
+        response_codes: set[int],
+    ) -> bool:
         """
         判断响应内容中的业务响应码是否匹配
 
-        :param response_content: JSON响应内容
-        :param response_codes: 允许的业务响应码集合
-        :return: 是否匹配
+        Args:
+            response_content (Any): JSON响应内容
+            response_codes (set[int]): 允许的业务响应码集合
+
+        Returns:
+            bool: 是否匹配
         """
         if not isinstance(response_content, dict):
             return True
@@ -182,13 +254,20 @@ class _ApiCacheSupport:
 
         return response_code in response_codes
 
-    def _get_matched_response_content(self, result: Any, response_codes: set[int]) -> Any | None:
+    def _get_matched_response_content(
+        self,
+        result: Any,
+        response_codes: set[int],
+    ) -> Any | None:
         """
         提取并校验满足业务响应码要求的JSON响应内容
 
-        :param result: 原始接口返回结果
-        :param response_codes: 允许的业务响应码集合
-        :return: 匹配成功的JSON响应内容，不匹配时返回None
+        Args:
+            result (Any): 原始接口返回结果
+            response_codes (set[int]): 允许的业务响应码集合
+
+        Returns:
+            Any | None: 匹配成功的JSON响应内容，不匹配时返回None
         """
         response_content = self._extract_json_response_content(result)
         if response_content is None or not self._match_response_codes(response_content, response_codes):
@@ -198,9 +277,7 @@ class _ApiCacheSupport:
 
 
 class ApiCache(_ApiCacheSupport):
-    """
-    接口缓存装饰器，仅用于幂等且返回JSON的接口
-    """
+    """接口缓存装饰器，仅用于幂等且返回JSON的接口"""
 
     def __init__(
         self,
@@ -213,11 +290,15 @@ class ApiCache(_ApiCacheSupport):
         """
         初始化接口缓存装饰器
 
-        :param namespace: 缓存命名空间，用于区分不同接口类型
-        :param expire_seconds: 缓存过期时间，单位秒
-        :param vary_by_user: 是否按当前登录用户隔离缓存
-        :param methods: 允许启用缓存的HttpMethod枚举列表，为None时默认仅缓存GET请求
-        :param cache_response_codes: 允许缓存的业务响应码，为None时默认仅缓存成功响应
+        Args:
+            namespace (str): 缓存命名空间，用于区分不同接口类型
+            expire_seconds (int): 缓存过期时间，单位秒
+            vary_by_user (bool): 是否按当前登录用户隔离缓存
+            methods (Sequence[HttpMethod] | None): 允许启用缓存的HttpMethod枚举列表，为None时默认仅缓存GET请求
+            cache_response_codes (set[int] | None): 允许缓存的业务响应码，为None时默认仅缓存成功响应
+
+        Returns:
+            None: 无返回值。
         """
         self.namespace = namespace
         self.expire_seconds = expire_seconds
@@ -231,12 +312,25 @@ class ApiCache(_ApiCacheSupport):
         """
         为目标异步接口函数增加接口缓存能力
 
-        :param func: 需要被缓存的异步接口函数
-        :return: 包装后的异步接口函数
+        Args:
+            func (Callable[P, Awaitable[R]]): 需要被缓存的异步接口函数
+
+        Returns:
+            Callable[P, Awaitable[R]]: 包装后的异步接口函数
         """
 
         @wraps(func)
         async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            """
+            执行装饰器包装后的调用。
+
+            Args:
+                *args (P.args): 传入的位置参数。
+                **kwargs (P.kwargs): 传入的关键字参数。
+
+            Returns:
+                R: 处理结果。
+            """
             request, redis = ApiAnnotationUtil.resolve_request_redis(
                 func, '当前应用未初始化Redis连接，跳过接口缓存', *args, **kwargs
             )
@@ -262,8 +356,11 @@ class ApiCache(_ApiCacheSupport):
         """
         判断当前请求方法是否允许启用接口缓存
 
-        :param request: 当前请求对象
-        :return: 是否允许缓存
+        Args:
+            request (Request): 当前请求对象
+
+        Returns:
+            bool: 是否允许缓存
         """
         return request.method.upper() in self.methods
 
@@ -271,8 +368,11 @@ class ApiCache(_ApiCacheSupport):
         """
         根据当前请求生成稳定缓存键
 
-        :param request: 当前请求对象
-        :return: 接口缓存键
+        Args:
+            request (Request): 当前请求对象
+
+        Returns:
+            str: 接口缓存键
         """
         request_body = await request.body()
         user_scope = self._get_user_scope(request) if self.vary_by_user else ''
@@ -303,8 +403,11 @@ class ApiCache(_ApiCacheSupport):
 
         优先使用当前登录用户ID，未登录时回退到Authorization摘要。
 
-        :param request: 当前请求对象
-        :return: 用户隔离字符串
+        Args:
+            request (Request): 当前请求对象
+
+        Returns:
+            str: 用户隔离字符串
         """
         try:
             current_user = RequestContext.get_current_user()
@@ -317,8 +420,11 @@ class ApiCache(_ApiCacheSupport):
         """
         将响应对象序列化为可存入缓存的字符串
 
-        :param result: 原始接口返回结果
-        :return: 序列化后的缓存内容，不可缓存时返回None
+        Args:
+            result (Any): 原始接口返回结果
+
+        Returns:
+            str | None: 序列化后的缓存内容，不可缓存时返回None
         """
         response_payload = self._extract_response_payload(result)
         if response_payload is None:
@@ -330,8 +436,11 @@ class ApiCache(_ApiCacheSupport):
         """
         提取可缓存的响应载荷
 
-        :param result: 原始接口返回结果
-        :return: 可缓存的响应载荷，不可缓存时返回None
+        Args:
+            result (Any): 原始接口返回结果
+
+        Returns:
+            dict[str, Any] | None: 可缓存的响应载荷，不可缓存时返回None
         """
         if isinstance(result, StreamingResponse):
             return None
@@ -370,8 +479,11 @@ class ApiCache(_ApiCacheSupport):
         """
         根据缓存内容重建JSON响应对象
 
-        :param cached_response: 缓存中读取到的响应字符串
-        :return: 重建后的JSON响应对象
+        Args:
+            cached_response (str): 缓存中读取到的响应字符串
+
+        Returns:
+            JSONResponse: 重建后的JSON响应对象
         """
         cached_payload = json.loads(cached_response)
         cached_content = self._refresh_response_time(cached_payload['content'])
@@ -385,14 +497,22 @@ class ApiCache(_ApiCacheSupport):
 
         return response
 
-    async def _cache_response(self, redis: aioredis.Redis, cache_key: str, result: Any) -> None:
+    async def _cache_response(
+        self,
+        redis: aioredis.Redis,
+        cache_key: str,
+        result: Any,
+    ) -> None:
         """
         将接口响应写入接口缓存
 
-        :param redis: Redis连接对象
-        :param cache_key: 接口缓存键
-        :param result: 原始接口返回结果
-        :return: None
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+            cache_key (str): 接口缓存键
+            result (Any): 原始接口返回结果
+
+        Returns:
+            None: None
         """
         serialized_response = self._serialize_response(result)
         if serialized_response is None:
@@ -405,8 +525,11 @@ class ApiCache(_ApiCacheSupport):
         """
         过滤不适合直接回放的响应头
 
-        :param headers: 原始响应头
-        :return: 过滤后的响应头
+        Args:
+            headers (dict[str, str]): 原始响应头
+
+        Returns:
+            dict[str, str]: 过滤后的响应头
         """
         excluded_headers = {'content-length', 'content-type', 'set-cookie'}
         return {key: value for key, value in headers.items() if key.lower() not in excluded_headers}
@@ -415,8 +538,11 @@ class ApiCache(_ApiCacheSupport):
         """
         刷新项目统一响应体中的time字段
 
-        :param response_content: JSON响应内容
-        :return: 刷新time后的响应内容
+        Args:
+            response_content (Any): JSON响应内容
+
+        Returns:
+            Any: 刷新time后的响应内容
         """
         if not isinstance(response_content, dict):
             return response_content
@@ -430,9 +556,7 @@ class ApiCache(_ApiCacheSupport):
 
 
 class ApiCacheEvict(_ApiCacheSupport):
-    """
-    接口缓存失效装饰器，用于在写操作成功后统一清理相关缓存
-    """
+    """接口缓存失效装饰器，用于在写操作成功后统一清理相关缓存"""
 
     def __init__(
         self,
@@ -443,9 +567,16 @@ class ApiCacheEvict(_ApiCacheSupport):
         """
         初始化接口缓存失效装饰器
 
-        :param namespaces: 需要失效的缓存命名空间列表
-        :param namespace_prefixes: 需要失效的缓存命名空间前缀列表
-        :param evict_response_codes: 允许触发失效的业务响应码，默认为仅成功响应触发
+        Args:
+            namespaces (Sequence[str] | None): 需要失效的缓存命名空间列表
+            namespace_prefixes (Sequence[str] | None): 需要失效的缓存命名空间前缀列表
+            evict_response_codes (set[int] | None): 允许触发失效的业务响应码，默认为仅成功响应触发
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            ValueError: ApiCacheEvict至少需要指定namespaces或namespace_prefixes
         """
         self.namespaces = tuple(dict.fromkeys(namespaces or ()))
         self.namespace_prefixes = tuple(dict.fromkeys(namespace_prefixes or ()))
@@ -460,12 +591,25 @@ class ApiCacheEvict(_ApiCacheSupport):
         """
         为目标异步接口函数增加缓存失效能力
 
-        :param func: 需要在成功后触发缓存失效的异步接口函数
-        :return: 包装后的异步接口函数
+        Args:
+            func (Callable[P, Awaitable[R]]): 需要在成功后触发缓存失效的异步接口函数
+
+        Returns:
+            Callable[P, Awaitable[R]]: 包装后的异步接口函数
         """
 
         @wraps(func)
         async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            """
+            执行装饰器包装后的调用。
+
+            Args:
+                *args (P.args): 传入的位置参数。
+                **kwargs (P.kwargs): 传入的关键字参数。
+
+            Returns:
+                R: 处理结果。
+            """
             result = await func(*args, **kwargs)
             _, redis = ApiAnnotationUtil.resolve_request_redis(
                 func, '当前应用未初始化Redis连接，跳过接口缓存失效', *args, **kwargs
@@ -484,8 +628,11 @@ class ApiCacheEvict(_ApiCacheSupport):
         """
         根据配置统一执行接口缓存失效
 
-        :param redis: Redis连接对象
-        :return: None
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+
+        Returns:
+            None: None
         """
         if self.namespaces:
             await ApiCacheManager.clear_namespaces(redis, self.namespaces)
@@ -497,7 +644,10 @@ class ApiCacheEvict(_ApiCacheSupport):
         """
         判断当前响应是否应触发缓存失效
 
-        :param result: 原始接口返回结果
-        :return: 是否触发缓存失效
+        Args:
+            result (Any): 原始接口返回结果
+
+        Returns:
+            bool: 是否触发缓存失效
         """
         return self._get_matched_response_content(result, self.evict_response_codes) is not None

@@ -1,3 +1,19 @@
+"""
+自动化测试：oauth audit controller。
+
+公开接口（按定义顺序）:
+    test_audit_routes_use_list_and_export_permissions: 审计路由必须具备 PreAuth 和精确权限。
+    test_audit_export_uses_form_content_type: 导出接口必须接受前端 proxy.download 发送的表单，而非 JSON body。
+    test_audit_list_uses_real_total_and_safe_projection: 审计列表返回服务层真实总数且不含 detail。
+    test_audit_export_runs_rate_limit_and_operation_log: HTTP 审计导出经过完整装饰器链，保留文件响应并记录操作日志。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from datetime import datetime, timezone
 from http import HTTPStatus
 from types import SimpleNamespace
@@ -27,11 +43,22 @@ class _Session:
         self.rollbacks = 0
 
     async def rollback(self) -> None:
+        """
+        Rollback.
+
+        Returns:
+            None: 无返回值。
+        """
         self.rollbacks += 1
 
 
 def test_audit_routes_use_list_and_export_permissions() -> None:
-    """审计路由必须具备 PreAuth 和精确权限。"""
+    """
+    审计路由必须具备 PreAuth 和精确权限。
+
+    Returns:
+        None: 无返回值。
+    """
     routes = {
         (route.path, method): route
         for route in oauth_audit_controller.routes
@@ -49,7 +76,12 @@ def test_audit_routes_use_list_and_export_permissions() -> None:
 
 
 def test_audit_export_uses_form_content_type() -> None:
-    """导出接口必须接受前端 proxy.download 发送的表单，而非 JSON body。"""
+    """
+    导出接口必须接受前端 proxy.download 发送的表单，而非 JSON body。
+
+    Returns:
+        None: 无返回值。
+    """
     app = FastAPI()
     app.include_router(oauth_audit_controller)
     content = app.openapi()['paths']['/monitor/oauth/audit/export']['post']['requestBody']['content']
@@ -59,7 +91,15 @@ def test_audit_export_uses_form_content_type() -> None:
 
 @pytest.mark.asyncio
 async def test_audit_list_uses_real_total_and_safe_projection(monkeypatch: pytest.MonkeyPatch) -> None:
-    """审计列表返回服务层真实总数且不含 detail。"""
+    """
+    审计列表返回服务层真实总数且不含 detail。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     rows = [
         SimpleNamespace(
             event_id=1,
@@ -92,9 +132,29 @@ async def test_audit_list_uses_real_total_and_safe_projection(monkeypatch: pytes
     ]
 
     async def list_page(*args: object, **kwargs: object) -> list[object]:
+        """
+        List page.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            list[object]: 处理结果。
+        """
         return rows
 
     async def count(*args: object, **kwargs: object) -> int:
+        """
+        Count.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            int: 处理结果。
+        """
         return 37
 
     monkeypatch.setattr(OAuthAuditDao, 'list_admin_page', list_page)
@@ -107,7 +167,15 @@ async def test_audit_list_uses_real_total_and_safe_projection(monkeypatch: pytes
 
 @pytest.mark.asyncio
 async def test_audit_export_runs_rate_limit_and_operation_log(monkeypatch: pytest.MonkeyPatch) -> None:
-    """HTTP 审计导出经过完整装饰器链，保留文件响应并记录操作日志。"""
+    """
+    HTTP 审计导出经过完整装饰器链，保留文件响应并记录操作日志。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     query = AuditPageQueryModel()
     db = _Session()

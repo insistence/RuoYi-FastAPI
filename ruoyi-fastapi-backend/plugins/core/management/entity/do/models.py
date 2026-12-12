@@ -1,3 +1,20 @@
+"""
+插件模块：models。
+
+公开接口（按定义顺序）:
+    SysPlugin: 插件信息表。
+    SysPluginMenu: 插件和菜单关联表。
+    SysPluginMigration: 插件 migration 执行历史表。
+    SysPluginConfig: 插件配置表。
+    SysPluginOperationLog: 插件批量操作审计日志表。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import CHAR, BigInteger, CheckConstraint, Column, Integer, String, Text, UniqueConstraint
 
 from common.mixin import AuditTimeMixin, CreateTimeMixin

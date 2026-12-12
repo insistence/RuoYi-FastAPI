@@ -1,3 +1,17 @@
+"""
+插件模块：dependency container。
+
+公开接口（按定义顺序）:
+    PluginRuntimeGatewayOverrides: 插件运行时窄端口覆盖项。
+    PluginRuntimeDependencies: 插件运行时基础依赖集合。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 
 from plugins.core.environment import PluginRuntimeEnvironmentService
@@ -37,9 +51,7 @@ class PluginRuntimeGatewayOverrides:
 
 @dataclass
 class PluginRuntimeDependencies:
-    """
-    插件运行时基础依赖集合。
-    """
+    """插件运行时基础依赖集合。"""
 
     runtime_environment: PluginRuntimeEnvironmentService
     dependency_checker: PluginDependencyChecker

@@ -1,3 +1,28 @@
+"""
+自动化测试：oidc cors middleware。
+
+公开接口（按定义顺序）:
+    test_authorize_disallows_cors_but_discovery_remains_public: Verify authorize disallows cors but discovery remains
+        public.
+    test_token_preflight_requires_explicit_origin: Verify token preflight requires explicit origin.
+    test_token_form_post_from_disallowed_origin_is_rejected_before_downstream: Verify token form post from disallowed
+        origin is rejected before downstream.
+    test_allowed_response_preserves_non_origin_vary_tokens: Verify allowed response preserves non origin vary tokens.
+    test_existing_business_cors_remains_unchanged: Verify existing business cors remains unchanged.
+    test_runtime_registered_origin_is_exact_and_does_not_allow_similar_hosts: 协议层注册缓存可扩展白名单，但相近
+        Host、路径和尾点仍拒绝。
+    test_interaction_api_requires_exact_issuer_origin: 交互登录、改密和完成接口不继承全局宽松 CORS。
+    test_interaction_preflight_rejects_cross_origin: 交互接口的预检不能被内层宽松 CORS 伪造成功。
+    test_oidc_cors_is_bypassed_when_provider_is_disabled: 关闭认证中心时 OIDC 路径不得被专用 CORS 中间件拦截。
+    test_global_registration_follows_oidc_switch: 全局中间件注册应与 OIDC_ENABLED 开关保持一致。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from unittest.mock import AsyncMock
 
 import pytest
@@ -22,14 +47,32 @@ def _client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
 
     @app.get('/.well-known/openid-configuration')
     async def discovery() -> dict[str, str]:
+        """
+        Discovery.
+
+        Returns:
+            dict[str, str]: 处理结果。
+        """
         return {'issuer': 'https://auth.example.com'}
 
     @app.get('/oauth2/authorize')
     async def authorize() -> dict[str, bool]:
+        """
+        Authorize.
+
+        Returns:
+            dict[str, bool]: 处理结果。
+        """
         return {'ok': True}
 
     @app.post('/oauth2/token')
     async def token() -> Response:
+        """
+        Token.
+
+        Returns:
+            Response: HTTP 响应。
+        """
         return Response(
             content='{"access_token":"token"}',
             media_type='application/json',
@@ -38,6 +81,12 @@ def _client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
 
     @app.get('/business')
     async def business() -> dict[str, bool]:
+        """
+        Business.
+
+        Returns:
+            dict[str, bool]: 处理结果。
+        """
         return {'ok': True}
 
     app.add_middleware(
@@ -52,6 +101,15 @@ def _client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
 
 
 def test_authorize_disallows_cors_but_discovery_remains_public(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify authorize disallows cors but discovery remains public.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     client = _client(monkeypatch)
     origin = {'Origin': 'https://external.example'}
 
@@ -65,6 +123,15 @@ def test_authorize_disallows_cors_but_discovery_remains_public(monkeypatch: pyte
 
 
 def test_token_preflight_requires_explicit_origin(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify token preflight requires explicit origin.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     client = _client(monkeypatch)
     allowed = client.options(
         '/oauth2/token',
@@ -91,6 +158,15 @@ def test_token_preflight_requires_explicit_origin(monkeypatch: pytest.MonkeyPatc
 def test_token_form_post_from_disallowed_origin_is_rejected_before_downstream(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """
+    Verify token form post from disallowed origin is rejected before downstream.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     response = _client(monkeypatch).post(
         '/oauth2/token',
         data={'grant_type': 'authorization_code', 'code': 'opaque-code'},
@@ -102,6 +178,15 @@ def test_token_form_post_from_disallowed_origin_is_rejected_before_downstream(
 
 
 def test_allowed_response_preserves_non_origin_vary_tokens(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify allowed response preserves non origin vary tokens.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     client = _client(monkeypatch)
 
     response = client.post('/oauth2/token', headers={'Origin': 'https://allowed.example'})
@@ -113,6 +198,15 @@ def test_allowed_response_preserves_non_origin_vary_tokens(monkeypatch: pytest.M
 
 
 def test_existing_business_cors_remains_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify existing business cors remains unchanged.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     response = _client(monkeypatch).get('/business', headers={'Origin': 'https://current-web.example'})
 
     assert response.status_code == status.HTTP_200_OK
@@ -126,7 +220,15 @@ def test_existing_business_cors_remains_unchanged(monkeypatch: pytest.MonkeyPatc
 def test_runtime_registered_origin_is_exact_and_does_not_allow_similar_hosts(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """协议层注册缓存可扩展白名单，但相近 Host、路径和尾点仍拒绝。"""
+    """
+    协议层注册缓存可扩展白名单，但相近 Host、路径和尾点仍拒绝。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(OidcConfig, 'oidc_enabled', True)
     monkeypatch.setattr(OidcConfig, 'oidc_cors_allowed_origins', '')
     app = FastAPI()
@@ -134,6 +236,12 @@ def test_runtime_registered_origin_is_exact_and_does_not_allow_similar_hosts(
 
     @app.post('/oauth2/token')
     async def token() -> Response:
+        """
+        Token.
+
+        Returns:
+            Response: HTTP 响应。
+        """
         return Response('{}', media_type='application/json')
 
     app.add_middleware(OidcCorsMiddleware)
@@ -149,17 +257,37 @@ def test_runtime_registered_origin_is_exact_and_does_not_allow_similar_hosts(
 
 
 def test_interaction_api_requires_exact_issuer_origin(monkeypatch: pytest.MonkeyPatch) -> None:
-    """交互登录、改密和完成接口不继承全局宽松 CORS。"""
+    """
+    交互登录、改密和完成接口不继承全局宽松 CORS。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(OidcConfig, 'oidc_enabled', True)
     monkeypatch.setattr(OidcConfig, 'oidc_issuer', 'https://auth.example.com/oidc')
     app = FastAPI()
 
     @app.post('/auth/interaction/i-1/login')
     async def login() -> Response:
+        """
+        Login.
+
+        Returns:
+            Response: HTTP 响应。
+        """
         return Response('{}', media_type='application/json')
 
     @app.get('/auth/interaction/i-1/complete')
     async def complete() -> Response:
+        """
+        Complete.
+
+        Returns:
+            Response: HTTP 响应。
+        """
         return Response('{}', media_type='application/json')
 
     app.add_middleware(
@@ -186,13 +314,27 @@ def test_interaction_api_requires_exact_issuer_origin(monkeypatch: pytest.Monkey
 
 
 def test_interaction_preflight_rejects_cross_origin(monkeypatch: pytest.MonkeyPatch) -> None:
-    """交互接口的预检不能被内层宽松 CORS 伪造成功。"""
+    """
+    交互接口的预检不能被内层宽松 CORS 伪造成功。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(OidcConfig, 'oidc_enabled', True)
     monkeypatch.setattr(OidcConfig, 'oidc_issuer', 'https://auth.example.com')
     app = FastAPI()
 
     @app.post('/auth/interaction/i-1/change-password')
     async def change_password() -> Response:
+        """
+        Change password.
+
+        Returns:
+            Response: HTTP 响应。
+        """
         return Response('{}')
 
     app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_credentials=True, allow_methods=['*'])
@@ -206,12 +348,26 @@ def test_interaction_preflight_rejects_cross_origin(monkeypatch: pytest.MonkeyPa
 
 
 def test_oidc_cors_is_bypassed_when_provider_is_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
-    """关闭认证中心时 OIDC 路径不得被专用 CORS 中间件拦截。"""
+    """
+    关闭认证中心时 OIDC 路径不得被专用 CORS 中间件拦截。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(OidcConfig, 'oidc_enabled', False)
     app = FastAPI()
 
     @app.post('/oauth2/token')
     async def token() -> Response:
+        """
+        Token.
+
+        Returns:
+            Response: HTTP 响应。
+        """
         return Response('{}', media_type='application/json')
 
     app.add_middleware(OidcCorsMiddleware)
@@ -222,7 +378,16 @@ def test_oidc_cors_is_bypassed_when_provider_is_disabled(monkeypatch: pytest.Mon
 
 @pytest.mark.parametrize('enabled', [False, True])
 def test_global_registration_follows_oidc_switch(monkeypatch: pytest.MonkeyPatch, enabled: bool) -> None:
-    """全局中间件注册应与 OIDC_ENABLED 开关保持一致。"""
+    """
+    全局中间件注册应与 OIDC_ENABLED 开关保持一致。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        enabled (bool): Enabled 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(AppConfig, 'app_demo_mode', False)
     monkeypatch.setattr(OidcConfig, 'oidc_enabled', enabled)
 

@@ -1,3 +1,19 @@
+"""
+命令行工具模块：exporter。
+
+公开接口（按定义顺序）:
+    PluginCommandFileAdapter: 插件命令文件导入导出适配器。
+        write_markdown_file: 写入 Markdown 文本文件。
+        write_json_file: 写入 JSON 文件。
+        read_config_import_file: 读取插件配置导入 JSON 文件。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 from pathlib import Path
 from typing import Any
@@ -24,11 +40,14 @@ class PluginCommandFileAdapter:
         """
         写入 Markdown 文本文件。
 
-        :param payload: 原始命令负载
-        :param output_file: 输出文件路径
-        :param content_key: Markdown 内容字段名
-        :param failure_message: 写入失败提示前缀
-        :return: 附加导出结果后的命令负载
+        Args:
+            payload (dict[str, Any]): 原始命令负载
+            output_file (str): 输出文件路径
+            content_key (str): Markdown 内容字段名
+            failure_message (str): 写入失败提示前缀
+
+        Returns:
+            dict[str, Any]: 附加导出结果后的命令负载
         """
         return cls._write_text_file(
             payload,
@@ -48,10 +67,13 @@ class PluginCommandFileAdapter:
         """
         写入 JSON 文件。
 
-        :param payload: 原始命令负载
-        :param output_file: 输出文件路径
-        :param failure_message: 写入失败提示前缀
-        :return: 附加导出结果后的命令负载
+        Args:
+            payload (dict[str, Any]): 原始命令负载
+            output_file (str): 输出文件路径
+            failure_message (str): 写入失败提示前缀
+
+        Returns:
+            dict[str, Any]: 附加导出结果后的命令负载
         """
         content = json.dumps(payload, ensure_ascii=False, indent=2, default=str)
         return cls._write_text_file(payload, output_file, content=content, failure_message=failure_message)
@@ -61,8 +83,11 @@ class PluginCommandFileAdapter:
         """
         读取插件配置导入 JSON 文件。
 
-        :param input_file: 配置导入 JSON 文件路径
-        :return: 配置导入负载
+        Args:
+            input_file (str): 配置导入 JSON 文件路径
+
+        Returns:
+            dict[str, Any]: 配置导入负载
         """
         if not input_file.strip():
             return {'ok': False, 'message': '导入配置必须指定 --input-file', 'values': {}}
@@ -92,11 +117,14 @@ class PluginCommandFileAdapter:
         """
         写入文本文件并补充导出状态。
 
-        :param payload: 原始命令负载
-        :param output_file: 输出文件路径
-        :param content: 文件内容
-        :param failure_message: 写入失败提示前缀
-        :return: 附加导出结果后的命令负载
+        Args:
+            payload (dict[str, Any]): 原始命令负载
+            output_file (str): 输出文件路径
+            content (str): 文件内容
+            failure_message (str): 写入失败提示前缀
+
+        Returns:
+            dict[str, Any]: 附加导出结果后的命令负载
         """
         export_payload = dict(payload)
         output_path = Path(output_file).expanduser().resolve()

@@ -1,4 +1,28 @@
-import asyncio
+"""
+自动化测试：file lifecycle retention execution。
+
+公开接口（按定义顺序）:
+    make_query_db: Make query db.
+    make_current_user: Make current user.
+    make_file_info: Make file info.
+    test_purge_file_removes_recycle_content_and_metadata: Verify purge file removes recycle content and metadata.
+    test_purge_file_rejects_business_reference: Verify purge file rejects business reference.
+    test_retention_scan_creates_expiring_and_expired_notices: Verify retention scan creates expiring and expired
+        notices.
+    test_mark_retention_notice_read_checks_data_scope: Verify mark retention notice read checks data scope.
+    test_retention_policy_rejects_public_business_file: Verify retention policy rejects public business file.
+    test_extend_file_retention_updates_terminal_references: Verify extend file retention updates terminal references.
+    test_dispose_expired_file_releases_expired_references: Verify dispose expired file releases expired references.
+    test_dispose_expired_file_rejects_active_reference: Verify dispose expired file rejects active reference.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -26,15 +50,28 @@ from module_admin.service.file_service import FileLifecycleService, FileRetentio
 from utils.file_util import FileUtil
 from utils.time_util import TimezoneUtil
 
+
 FILE_ID = '11111111-1111-4111-8111-111111111111'
 PURGE_COMMIT_COUNT = 2
 
 
 def make_query_db() -> SimpleNamespace:
+    """
+    Make query db.
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
 
 
 def make_current_user() -> SimpleNamespace:
+    """
+    Make current user.
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(user=SimpleNamespace(user_id=1, user_name='admin', admin=True))
 
 
@@ -42,6 +79,16 @@ def make_file_info(
     access_type: str = 'private',
     expire_time: datetime | None = None,
 ) -> SimpleNamespace:
+    """
+    Make file info.
+
+    Args:
+        access_type (str): Access type 参数。
+        expire_time (datetime | None): Expire time 参数。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(
         file_id=FILE_ID,
         original_name='private.txt',
@@ -58,6 +105,15 @@ def make_file_info(
 
 
 def test_purge_file_removes_recycle_content_and_metadata(tmp_path: Path) -> None:
+    """
+    Verify purge file removes recycle content and metadata.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     public_root = tmp_path / 'public'
     trash_root = tmp_path / 'trash'
     trash_file = trash_root / FILE_ID / 'private.txt'
@@ -101,6 +157,15 @@ def test_purge_file_removes_recycle_content_and_metadata(tmp_path: Path) -> None
 
 
 def test_purge_file_rejects_business_reference(tmp_path: Path) -> None:
+    """
+    Verify purge file rejects business reference.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     file_info = make_file_info()
     query_db = make_query_db()
 
@@ -133,6 +198,12 @@ def test_purge_file_rejects_business_reference(tmp_path: Path) -> None:
 
 
 def test_retention_scan_creates_expiring_and_expired_notices() -> None:
+    """
+    Verify retention scan creates expiring and expired notices.
+
+    Returns:
+        None: 无返回值。
+    """
     current_time = datetime.now(timezone.utc)
     expired_file = make_file_info(expire_time=current_time - timedelta(days=1))
     expiring_file = SimpleNamespace(
@@ -182,6 +253,12 @@ def test_retention_scan_creates_expiring_and_expired_notices() -> None:
 
 
 def test_mark_retention_notice_read_checks_data_scope() -> None:
+    """
+    Verify mark retention notice read checks data scope.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     query_object = FileRetentionNoticePageQueryModel()
 
@@ -227,6 +304,12 @@ def test_mark_retention_notice_read_checks_data_scope() -> None:
 
 
 def test_retention_policy_rejects_public_business_file() -> None:
+    """
+    Verify retention policy rejects public business file.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     public_file = make_file_info(access_type='public')
 
@@ -264,6 +347,12 @@ def test_retention_policy_rejects_public_business_file() -> None:
 
 
 def test_extend_file_retention_updates_terminal_references() -> None:
+    """
+    Verify extend file retention updates terminal references.
+
+    Returns:
+        None: 无返回值。
+    """
     current_time = datetime.now(timezone.utc)
     previous_expire_time = current_time + timedelta(days=1)
     new_expire_time = current_time + timedelta(days=31)
@@ -313,6 +402,12 @@ def test_extend_file_retention_updates_terminal_references() -> None:
 
 
 def test_dispose_expired_file_releases_expired_references() -> None:
+    """
+    Verify dispose expired file releases expired references.
+
+    Returns:
+        None: 无返回值。
+    """
     current_time = datetime.now(timezone.utc)
     expire_time = current_time - timedelta(days=1)
     file_info = make_file_info(expire_time=expire_time)
@@ -361,6 +456,12 @@ def test_dispose_expired_file_releases_expired_references() -> None:
 
 
 def test_dispose_expired_file_rejects_active_reference() -> None:
+    """
+    Verify dispose expired file rejects active reference.
+
+    Returns:
+        None: 无返回值。
+    """
     expire_time = datetime.now(timezone.utc) - timedelta(days=1)
     file_info = make_file_info(expire_time=expire_time)
     reference = SimpleNamespace(

@@ -1,3 +1,17 @@
+"""
+公共组件模块：data scope。
+
+公开接口（按定义顺序）:
+    GetDataScope: 获取当前用户数据权限对应的查询sql语句
+    DataScopeDependency: 当前用户数据权限依赖
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from fastapi import Depends, Request, params
 from sqlalchemy import ColumnElement, func, or_, select
 
@@ -9,9 +23,7 @@ from utils.dependency_util import DependencyUtil
 
 
 class GetDataScope:
-    """
-    获取当前用户数据权限对应的查询sql语句
-    """
+    """获取当前用户数据权限对应的查询sql语句"""
 
     DATA_SCOPE_ALL = '1'
     DATA_SCOPE_CUSTOM = '2'
@@ -28,9 +40,13 @@ class GetDataScope:
         """
         获取当前用户数据权限对应的查询sql语句
 
-        :param query_alias: 所要查询表对应的sqlalchemy模型类，不可为空
-        :param user_alias: 用户id字段别名，默认为'user_id'
-        :param dept_alias: 部门id字段别名，默认为'dept_id'
+        Args:
+            query_alias (Base): 所要查询表对应的sqlalchemy模型类，不可为空
+            user_alias (str | None): 用户id字段别名，默认为'user_id'
+            dept_alias (str | None): 部门id字段别名，默认为'dept_id'
+
+        Returns:
+            None: 无返回值。
         """
         self.query_alias = query_alias
         self.user_alias = user_alias
@@ -104,9 +120,12 @@ def DataScopeDependency(  # noqa: N802
     """
     当前用户数据权限依赖
 
-    :param query_alias: 所要查询表对应的sqlalchemy模型类，不可为空
-    :param user_alias: 用户id字段别名，默认为'user_id'
-    :param dept_alias: 部门id字段别名，默认为'dept_id'
-    :return: 当前用户数据权限依赖
+    Args:
+        query_alias (Base): 所要查询表对应的sqlalchemy模型类，不可为空
+        user_alias (str | None): 用户id字段别名，默认为'user_id'
+        dept_alias (str | None): 部门id字段别名，默认为'dept_id'
+
+    Returns:
+        params.Depends: 当前用户数据权限依赖
     """
     return Depends(GetDataScope(query_alias, user_alias, dept_alias))

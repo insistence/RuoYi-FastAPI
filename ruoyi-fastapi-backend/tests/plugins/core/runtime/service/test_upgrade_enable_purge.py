@@ -1,3 +1,73 @@
+"""
+自动化测试：upgrade enable purge。
+
+公开接口（按定义顺序）:
+    MigrationOnlyGateway: 仅提供插件 migration 历史能力的测试网关。
+        list_plugin_migrations: 查询测试 migration 历史。
+        get_plugin_migration: 获取测试 migration 历史。
+        mark_plugin_migration_status: 标记测试 migration 历史状态。
+        get_plugin_service: 禁止 migration 链路回退到管理服务胖接口。
+    test_plugin_runtime_lists_plugin_migration_history: 校验运行时可以查询插件 migration 历史。
+    test_plugin_runtime_migration_uses_migration_history_port: 校验 migration 查询和人工标记只依赖 migration
+        历史窄端口。
+    test_plugin_runtime_marks_plugin_migration_success_and_records_audit: 校验运行时可以人工标记 migration
+        成功并记录审计日志。
+    test_plugin_runtime_marks_plugin_migration_failed: 校验运行时可以人工标记 migration 失败以允许后续重试。
+    test_plugin_runtime_rejects_invalid_plugin_migration_manual_transition: 校验人工恢复不能把已成功 migration
+        标记为失败以触发重跑。
+    test_plugin_runtime_install_plugin_runs_install_hook: 校验插件安装会执行 manifest 声明的 on_install 钩子。
+    test_plugin_runtime_install_plugin_reports_failed_lifecycle_step: 校验插件安装执行失败时返回失败生命周期步骤。
+    test_plugin_runtime_upgrade_plugin_dry_run_reports_version_state: 校验插件升级 dry-run 会返回版本状态和动作计划。
+    test_plugin_runtime_upgrade_dry_run_reports_changed_recorded_migration: 校验插件升级 dry-run 会提前报告已执行
+        migration 内容变更。
+    test_plugin_runtime_upgrade_plugin_rejects_manifest_errors: 校验插件升级会被 manifest error 阻断。
+    test_plugin_runtime_upgrade_plugin_rejects_uninstalled_plugin: 校验未安装插件执行升级会被拒绝。
+    test_plugin_runtime_upgrade_plugin_skips_latest_version: 校验已是最新版本时升级命令不会写数据库。
+    test_plugin_runtime_upgrade_plugin_skips_older_source_version: 校验源码版本低于已安装版本时升级命令不会写数据库。
+    test_plugin_runtime_upgrade_plugin_persists_upgrade: 校验插件升级会执行幂等写入、seed、on_upgrade 钩子并提交事务。
+    test_plugin_runtime_upgrade_plugin_reports_failed_lifecycle_step: 校验插件升级执行失败时返回失败生命周期步骤。
+    test_plugin_runtime_upgrade_plugin_uses_injected_dependencies: 校验插件升级使用构造期注入的集中依赖对象。
+    test_plugin_runtime_set_plugin_enabled_dry_run_returns_actions: 校验插件启停 dry-run 返回动作计划。
+    test_plugin_runtime_set_plugin_enabled_persists_state: 校验插件启停会调用插件服务并提交事务。
+    test_plugin_runtime_set_plugin_enabled_uses_lifecycle_state_gateway_without_fat_service:
+        校验插件启用通过生命周期状态窄端口写入，不回退到
+        fat state gateway。
+    test_plugin_runtime_set_plugin_enabled_reports_failed_lifecycle_step: 校验插件启用执行失败时返回失败生命周期步骤。
+    test_plugin_runtime_disable_blocks_enabled_dependents: 校验停用被启用插件依赖的插件时会阻断写库。
+    test_plugin_runtime_disable_dry_run_reports_enabled_dependents: 校验停用预演会暴露被依赖方检查结果但不失败。
+    test_plugin_runtime_set_plugin_enabled_uses_injected_dependencies: 校验插件启用使用构造期注入的集中依赖对象。
+    test_plugin_runtime_check_reports_plugin_dependency_errors: 校验插件检查会报告插件间依赖错误。
+    test_plugin_runtime_install_blocks_unsatisfied_plugin_dependency: 校验插件安装会阻止未满足的插件间依赖。
+    test_plugin_runtime_enable_blocks_unsatisfied_plugin_dependency: 校验插件启用会阻止未满足的插件间依赖。
+    test_plugin_runtime_disable_reports_failed_lifecycle_step: 校验插件停用执行失败时返回失败生命周期步骤。
+    test_plugin_runtime_uninstall_plugin_dry_run_returns_safe_payload: 校验插件安全卸载 dry-run 返回安全卸载语义。
+    test_plugin_runtime_uninstall_plugin_dry_run_includes_precheck_when_source_exists: 校验插件安全卸载 dry-run
+        在源码存在时返回统一预检负载。
+    test_plugin_runtime_uninstall_plugin_blocks_enabled_dependents: 校验卸载被启用插件依赖的插件时会阻断写库。
+    test_plugin_runtime_uninstall_plugin_marks_plugin_uninstalled: 校验插件安全卸载会标记卸载并提交事务。
+    test_plugin_runtime_uninstall_plugin_reports_failed_lifecycle_step: 校验插件卸载执行失败时返回失败生命周期步骤。
+    test_plugin_runtime_purge_plugin_dry_run_returns_plan: 校验插件物理清理 dry-run 返回清理计划且不提交事务。
+    test_plugin_runtime_purge_plugin_blocks_enabled_dependents: 校验物理清理被启用插件依赖的插件时会阻断写库。
+    test_plugin_runtime_purge_dry_run_reports_enabled_dependents: 校验物理清理 dry-run
+        会暴露被依赖方检查结果但不执行清理。
+    test_plugin_runtime_purge_plugin_runs_hook_and_cleans_metadata: 校验插件物理清理会执行 on_purge
+        钩子、清理平台元数据并提交事务。
+    test_plugin_runtime_purge_orphan_metadata_without_source: 校验插件源码缺失后仍可按 ID 清理平台孤儿元数据。
+    test_plugin_runtime_purge_orphan_metadata_dry_run: 校验孤儿元数据清理支持不写库的 dry-run。
+    test_plugin_runtime_purge_orphan_metadata_blocks_enabled_dependents: 校验孤儿元数据仍被已启用插件依赖时禁止清理。
+    test_plugin_runtime_purge_plugin_uses_lifecycle_uow_without_fat_service: 校验插件物理清理通过生命周期 UoW
+        完成，不回退到 fat state
+        gateway。
+    test_plugin_runtime_purge_plugin_reports_failed_lifecycle_step: 校验插件物理清理执行失败时返回失败生命周期步骤。
+    test_plugin_runtime_purge_plugin_uses_injected_dependencies: 校验插件物理清理使用构造期注入的集中依赖网关。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from pathlib import Path
 from types import SimpleNamespace
@@ -19,12 +89,15 @@ from tests.plugins.core.runtime.fakes import (
 
 
 class MigrationOnlyGateway:
-    """
-    仅提供插件 migration 历史能力的测试网关。
-    """
+    """仅提供插件 migration 历史能力的测试网关。"""
 
     def __init__(self) -> None:
-        """初始化测试 migration 历史网关。"""
+        """
+        初始化测试 migration 历史网关。
+
+        Returns:
+            None: 无返回值。
+        """
         self.records = [
             SimpleNamespace(
                 plugin_id='demo',
@@ -58,8 +131,21 @@ class MigrationOnlyGateway:
         self.list_calls: list[tuple[str, str | None]] = []
         self.mark_calls: list[tuple[str, str, str, str | None]] = []
 
-    async def list_plugin_migrations(self, plugin_id: str, status: str | None = None) -> list[object]:
-        """查询测试 migration 历史。"""
+    async def list_plugin_migrations(
+        self,
+        plugin_id: str,
+        status: str | None = None,
+    ) -> list[object]:
+        """
+        查询测试 migration 历史。
+
+        Args:
+            plugin_id (str): 插件唯一标识。
+            status (str | None): 目标状态。
+
+        Returns:
+            list[object]: 处理结果。
+        """
         self.list_calls.append((plugin_id, status))
         return [
             record
@@ -67,8 +153,21 @@ class MigrationOnlyGateway:
             if record.plugin_id == plugin_id and (status is None or record.status == status)
         ]
 
-    async def get_plugin_migration(self, plugin_id: str, migration_path: str) -> object | None:
-        """获取测试 migration 历史。"""
+    async def get_plugin_migration(
+        self,
+        plugin_id: str,
+        migration_path: str,
+    ) -> object | None:
+        """
+        获取测试 migration 历史。
+
+        Args:
+            plugin_id (str): 插件唯一标识。
+            migration_path (str): Migration path 参数。
+
+        Returns:
+            object | None: 查询或读取的结果。
+        """
         for record in reversed(self.records):
             if record.plugin_id == plugin_id and record.migration_path == migration_path:
                 return record
@@ -81,7 +180,18 @@ class MigrationOnlyGateway:
         status: str,
         error_message: str | None = None,
     ) -> object | None:
-        """标记测试 migration 历史状态。"""
+        """
+        标记测试 migration 历史状态。
+
+        Args:
+            plugin_id (str): 插件唯一标识。
+            migration_path (str): Migration path 参数。
+            status (str): 目标状态。
+            error_message (str | None): Error message 参数。
+
+        Returns:
+            object | None: 处理结果。
+        """
         self.mark_calls.append((plugin_id, migration_path, status, error_message))
         record = await self.get_plugin_migration(plugin_id, migration_path)
         if record:
@@ -90,12 +200,28 @@ class MigrationOnlyGateway:
         return record
 
     def get_plugin_service(self) -> object:
-        """禁止 migration 链路回退到管理服务胖接口。"""
+        """
+        禁止 migration 链路回退到管理服务胖接口。
+
+        Returns:
+            object: 查询或读取的结果。
+
+        Raises:
+            AssertionError: migration 历史不应依赖 PluginManagementServiceProtocol
+        """
         raise AssertionError('migration 历史不应依赖 PluginManagementServiceProtocol')
 
 
 def test_plugin_runtime_lists_plugin_migration_history(tmp_path: Path) -> None:
-    """校验运行时可以查询插件 migration 历史。"""
+    """
+    校验运行时可以查询插件 migration 历史。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     gateway = FakePluginRuntimeGateway()
     FakePluginService.migration_records = [
@@ -114,7 +240,15 @@ def test_plugin_runtime_lists_plugin_migration_history(tmp_path: Path) -> None:
 
 
 def test_plugin_runtime_migration_uses_migration_history_port(tmp_path: Path) -> None:
-    """校验 migration 查询和人工标记只依赖 migration 历史窄端口。"""
+    """
+    校验 migration 查询和人工标记只依赖 migration 历史窄端口。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     gateway = MigrationOnlyGateway()
     runtime = PluginRuntimeService(
         runtime_environment=FakeRuntimeEnvironment(tmp_path / 'backend'),
@@ -144,7 +278,15 @@ def test_plugin_runtime_migration_uses_migration_history_port(tmp_path: Path) ->
 
 
 def test_plugin_runtime_marks_plugin_migration_success_and_records_audit(tmp_path: Path) -> None:
-    """校验运行时可以人工标记 migration 成功并记录审计日志。"""
+    """
+    校验运行时可以人工标记 migration 成功并记录审计日志。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     gateway = FakePluginRuntimeGateway()
     migration = gateway.build_migration_record(
@@ -174,7 +316,15 @@ def test_plugin_runtime_marks_plugin_migration_success_and_records_audit(tmp_pat
 
 
 def test_plugin_runtime_marks_plugin_migration_failed(tmp_path: Path) -> None:
-    """校验运行时可以人工标记 migration 失败以允许后续重试。"""
+    """
+    校验运行时可以人工标记 migration 失败以允许后续重试。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     gateway = FakePluginRuntimeGateway()
     migration = gateway.build_migration_record('demo', 'migrations/001.sql', 'checksum-1', '1.0.0', 1, 'running')
@@ -195,7 +345,15 @@ def test_plugin_runtime_marks_plugin_migration_failed(tmp_path: Path) -> None:
 
 
 def test_plugin_runtime_rejects_invalid_plugin_migration_manual_transition(tmp_path: Path) -> None:
-    """校验人工恢复不能把已成功 migration 标记为失败以触发重跑。"""
+    """
+    校验人工恢复不能把已成功 migration 标记为失败以触发重跑。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     gateway = FakePluginRuntimeGateway()
     migration = gateway.build_migration_record('demo', 'migrations/001.sql', 'checksum-1', '1.0.0', 1, 'success')
@@ -218,7 +376,15 @@ def test_plugin_runtime_rejects_invalid_plugin_migration_manual_transition(tmp_p
 
 
 def test_plugin_runtime_install_plugin_runs_install_hook(tmp_path: Path) -> None:
-    """校验插件安装会执行 manifest 声明的 on_install 钩子。"""
+    """
+    校验插件安装会执行 manifest 声明的 on_install 钩子。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -248,7 +414,15 @@ backend:
 
 
 def test_plugin_runtime_install_plugin_reports_failed_lifecycle_step(tmp_path: Path) -> None:
-    """校验插件安装执行失败时返回失败生命周期步骤。"""
+    """
+    校验插件安装执行失败时返回失败生命周期步骤。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -280,7 +454,15 @@ backend:
 
 
 def test_plugin_runtime_upgrade_plugin_dry_run_reports_version_state(tmp_path: Path) -> None:
-    """校验插件升级 dry-run 会返回版本状态和动作计划。"""
+    """
+    校验插件升级 dry-run 会返回版本状态和动作计划。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -326,7 +508,15 @@ config:
 
 
 def test_plugin_runtime_upgrade_dry_run_reports_changed_recorded_migration(tmp_path: Path) -> None:
-    """校验插件升级 dry-run 会提前报告已执行 migration 内容变更。"""
+    """
+    校验插件升级 dry-run 会提前报告已执行 migration 内容变更。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -367,7 +557,15 @@ backend:
 
 
 def test_plugin_runtime_upgrade_plugin_rejects_manifest_errors(tmp_path: Path) -> None:
-    """校验插件升级会被 manifest error 阻断。"""
+    """
+    校验插件升级会被 manifest error 阻断。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -404,7 +602,15 @@ compatibility:
 
 
 def test_plugin_runtime_upgrade_plugin_rejects_uninstalled_plugin(tmp_path: Path) -> None:
-    """校验未安装插件执行升级会被拒绝。"""
+    """
+    校验未安装插件执行升级会被拒绝。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -430,7 +636,15 @@ backend:
 
 
 def test_plugin_runtime_upgrade_plugin_skips_latest_version(tmp_path: Path) -> None:
-    """校验已是最新版本时升级命令不会写数据库。"""
+    """
+    校验已是最新版本时升级命令不会写数据库。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -462,7 +676,15 @@ backend:
 
 
 def test_plugin_runtime_upgrade_plugin_skips_older_source_version(tmp_path: Path) -> None:
-    """校验源码版本低于已安装版本时升级命令不会写数据库。"""
+    """
+    校验源码版本低于已安装版本时升级命令不会写数据库。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -495,7 +717,15 @@ backend:
 
 
 def test_plugin_runtime_upgrade_plugin_persists_upgrade(tmp_path: Path) -> None:
-    """校验插件升级会执行幂等写入、seed、on_upgrade 钩子并提交事务。"""
+    """
+    校验插件升级会执行幂等写入、seed、on_upgrade 钩子并提交事务。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -556,7 +786,15 @@ backend:
 
 
 def test_plugin_runtime_upgrade_plugin_reports_failed_lifecycle_step(tmp_path: Path) -> None:
-    """校验插件升级执行失败时返回失败生命周期步骤。"""
+    """
+    校验插件升级执行失败时返回失败生命周期步骤。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -605,7 +843,15 @@ backend:
 
 
 def test_plugin_runtime_upgrade_plugin_uses_injected_dependencies(tmp_path: Path) -> None:
-    """校验插件升级使用构造期注入的集中依赖对象。"""
+    """
+    校验插件升级使用构造期注入的集中依赖对象。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -648,7 +894,15 @@ backend:
 
 
 def test_plugin_runtime_set_plugin_enabled_dry_run_returns_actions(tmp_path: Path) -> None:
-    """校验插件启停 dry-run 返回动作计划。"""
+    """
+    校验插件启停 dry-run 返回动作计划。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -683,7 +937,15 @@ dependencies:
 
 
 def test_plugin_runtime_set_plugin_enabled_persists_state(tmp_path: Path) -> None:
-    """校验插件启停会调用插件服务并提交事务。"""
+    """
+    校验插件启停会调用插件服务并提交事务。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -719,7 +981,15 @@ dependencies:
 def test_plugin_runtime_set_plugin_enabled_uses_lifecycle_state_gateway_without_fat_service(
     tmp_path: Path,
 ) -> None:
-    """校验插件启用通过生命周期状态窄端口写入，不回退到 fat state gateway。"""
+    """
+    校验插件启用通过生命周期状态窄端口写入，不回退到 fat state gateway。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -740,21 +1010,40 @@ dependencies:
     create_controller_dir(plugin_root)
 
     class NoFatLifecycleStateGateway(FakePluginRuntimeGateway):
-        """
-        禁止启用流程读取 fat state gateway 的测试适配器。
-        """
+        """禁止启用流程读取 fat state gateway 的测试适配器。"""
 
         def __init__(self) -> None:
-            """初始化测试生命周期状态网关。"""
+            """
+            初始化测试生命周期状态网关。
+
+            Returns:
+                None: 无返回值。
+            """
             super().__init__()
             self.enabled_state_calls: list[tuple[str, bool, object | None]] = []
 
         def get_async_session_local(self) -> object:
-            """禁止通过 state gateway 打开数据库会话。"""
+            """
+            禁止通过 state gateway 打开数据库会话。
+
+            Returns:
+                object: 查询或读取的结果。
+
+            Raises:
+                AssertionError: 启用流程不应通过 state gateway 打开数据库会话
+            """
             raise AssertionError('启用流程不应通过 state gateway 打开数据库会话')
 
         def get_plugin_service(self) -> object:
-            """禁止通过 state gateway 获取管理服务。"""
+            """
+            禁止通过 state gateway 获取管理服务。
+
+            Returns:
+                object: 查询或读取的结果。
+
+            Raises:
+                AssertionError: 启用流程不应通过 state gateway 获取管理服务
+            """
             raise AssertionError('启用流程不应通过 state gateway 获取管理服务')
 
         async def set_plugin_enabled_state(
@@ -763,7 +1052,17 @@ dependencies:
             enabled: bool,
             discovered_plugin: object | None = None,
         ) -> object:
-            """通过窄端口更新插件启停状态。"""
+            """
+            通过窄端口更新插件启停状态。
+
+            Args:
+                plugin_id (str): 插件唯一标识。
+                enabled (bool): Enabled 参数。
+                discovered_plugin (object | None): Discovered plugin 参数。
+
+            Returns:
+                object: 处理结果。
+            """
             self.enabled_state_calls.append((plugin_id, enabled, discovered_plugin))
             async with self.session_local() as session:
                 response = await FakePluginService.update_plugin_enabled_services(
@@ -789,7 +1088,15 @@ dependencies:
 
 
 def test_plugin_runtime_set_plugin_enabled_reports_failed_lifecycle_step(tmp_path: Path) -> None:
-    """校验插件启用执行失败时返回失败生命周期步骤。"""
+    """
+    校验插件启用执行失败时返回失败生命周期步骤。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -811,7 +1118,21 @@ backend:
         enabled: bool,
         discovered_plugin: object | None = None,
     ) -> object:
-        """模拟启用插件失败。"""
+        """
+        模拟启用插件失败。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_id (str): 插件唯一标识。
+            enabled (bool): Enabled 参数。
+            discovered_plugin (object | None): Discovered plugin 参数。
+
+        Returns:
+            object: 处理结果。
+
+        Raises:
+            RuntimeError: enable update failed
+        """
         raise RuntimeError('enable update failed')
 
     original_update_enabled = FakePluginService.update_plugin_enabled_services
@@ -831,7 +1152,15 @@ backend:
 
 
 def test_plugin_runtime_disable_blocks_enabled_dependents(tmp_path: Path) -> None:
-    """校验停用被启用插件依赖的插件时会阻断写库。"""
+    """
+    校验停用被启用插件依赖的插件时会阻断写库。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     base_root = backend_root / 'plugins' / 'base'
     app_root = backend_root / 'plugins' / 'app'
@@ -886,7 +1215,15 @@ dependencies:
 
 
 def test_plugin_runtime_disable_dry_run_reports_enabled_dependents(tmp_path: Path) -> None:
-    """校验停用预演会暴露被依赖方检查结果但不失败。"""
+    """
+    校验停用预演会暴露被依赖方检查结果但不失败。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     base_root = backend_root / 'plugins' / 'base'
     app_root = backend_root / 'plugins' / 'app'
@@ -942,7 +1279,15 @@ dependencies:
 
 
 def test_plugin_runtime_set_plugin_enabled_uses_injected_dependencies(tmp_path: Path) -> None:
-    """校验插件启用使用构造期注入的集中依赖对象。"""
+    """
+    校验插件启用使用构造期注入的集中依赖对象。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -975,7 +1320,15 @@ dependencies:
 
 
 def test_plugin_runtime_check_reports_plugin_dependency_errors(tmp_path: Path) -> None:
-    """校验插件检查会报告插件间依赖错误。"""
+    """
+    校验插件检查会报告插件间依赖错误。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -1005,7 +1358,15 @@ dependencies:
 
 
 def test_plugin_runtime_install_blocks_unsatisfied_plugin_dependency(tmp_path: Path) -> None:
-    """校验插件安装会阻止未满足的插件间依赖。"""
+    """
+    校验插件安装会阻止未满足的插件间依赖。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -1038,7 +1399,15 @@ dependencies:
 
 
 def test_plugin_runtime_enable_blocks_unsatisfied_plugin_dependency(tmp_path: Path) -> None:
-    """校验插件启用会阻止未满足的插件间依赖。"""
+    """
+    校验插件启用会阻止未满足的插件间依赖。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -1071,7 +1440,15 @@ dependencies:
 
 
 def test_plugin_runtime_disable_reports_failed_lifecycle_step(tmp_path: Path) -> None:
-    """校验插件停用执行失败时返回失败生命周期步骤。"""
+    """
+    校验插件停用执行失败时返回失败生命周期步骤。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -1093,7 +1470,21 @@ backend:
         enabled: bool,
         discovered_plugin: object | None = None,
     ) -> object:
-        """模拟禁用插件失败。"""
+        """
+        模拟禁用插件失败。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_id (str): 插件唯一标识。
+            enabled (bool): Enabled 参数。
+            discovered_plugin (object | None): Discovered plugin 参数。
+
+        Returns:
+            object: 处理结果。
+
+        Raises:
+            RuntimeError: disable update failed
+        """
         raise RuntimeError('disable update failed')
 
     original_update_enabled = FakePluginService.update_plugin_enabled_services
@@ -1114,7 +1505,15 @@ backend:
 
 
 def test_plugin_runtime_uninstall_plugin_dry_run_returns_safe_payload(tmp_path: Path) -> None:
-    """校验插件安全卸载 dry-run 返回安全卸载语义。"""
+    """
+    校验插件安全卸载 dry-run 返回安全卸载语义。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     backend_root.mkdir()
 
@@ -1129,7 +1528,15 @@ def test_plugin_runtime_uninstall_plugin_dry_run_returns_safe_payload(tmp_path: 
 
 
 def test_plugin_runtime_uninstall_plugin_dry_run_includes_precheck_when_source_exists(tmp_path: Path) -> None:
-    """校验插件安全卸载 dry-run 在源码存在时返回统一预检负载。"""
+    """
+    校验插件安全卸载 dry-run 在源码存在时返回统一预检负载。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -1159,7 +1566,15 @@ dependencies:
 
 
 def test_plugin_runtime_uninstall_plugin_blocks_enabled_dependents(tmp_path: Path) -> None:
-    """校验卸载被启用插件依赖的插件时会阻断写库。"""
+    """
+    校验卸载被启用插件依赖的插件时会阻断写库。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     base_root = backend_root / 'plugins' / 'base'
     app_root = backend_root / 'plugins' / 'app'
@@ -1214,7 +1629,15 @@ dependencies:
 
 
 def test_plugin_runtime_uninstall_plugin_marks_plugin_uninstalled(tmp_path: Path) -> None:
-    """校验插件安全卸载会标记卸载并提交事务。"""
+    """
+    校验插件安全卸载会标记卸载并提交事务。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     backend_root.mkdir()
     gateway = FakePluginRuntimeGateway()
@@ -1231,13 +1654,33 @@ def test_plugin_runtime_uninstall_plugin_marks_plugin_uninstalled(tmp_path: Path
 
 
 def test_plugin_runtime_uninstall_plugin_reports_failed_lifecycle_step(tmp_path: Path) -> None:
-    """校验插件卸载执行失败时返回失败生命周期步骤。"""
+    """
+    校验插件卸载执行失败时返回失败生命周期步骤。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     backend_root.mkdir()
     gateway = FakePluginRuntimeGateway()
 
     async def raise_uninstall_failure(query_db: object, plugin_id: str) -> object:
-        """模拟卸载插件失败。"""
+        """
+        模拟卸载插件失败。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_id (str): 插件唯一标识。
+
+        Returns:
+            object: 处理结果。
+
+        Raises:
+            RuntimeError: uninstall update failed
+        """
         raise RuntimeError('uninstall update failed')
 
     original_mark_uninstalled = FakePluginService.mark_plugin_uninstalled_services
@@ -1256,7 +1699,15 @@ def test_plugin_runtime_uninstall_plugin_reports_failed_lifecycle_step(tmp_path:
 
 
 def test_plugin_runtime_purge_plugin_dry_run_returns_plan(tmp_path: Path) -> None:
-    """校验插件物理清理 dry-run 返回清理计划且不提交事务。"""
+    """
+    校验插件物理清理 dry-run 返回清理计划且不提交事务。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -1319,7 +1770,15 @@ resources:
 
 
 def test_plugin_runtime_purge_plugin_blocks_enabled_dependents(tmp_path: Path) -> None:
-    """校验物理清理被启用插件依赖的插件时会阻断写库。"""
+    """
+    校验物理清理被启用插件依赖的插件时会阻断写库。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     base_root = backend_root / 'plugins' / 'base'
     app_root = backend_root / 'plugins' / 'app'
@@ -1365,7 +1824,15 @@ dependencies:
 
 
 def test_plugin_runtime_purge_dry_run_reports_enabled_dependents(tmp_path: Path) -> None:
-    """校验物理清理 dry-run 会暴露被依赖方检查结果但不执行清理。"""
+    """
+    校验物理清理 dry-run 会暴露被依赖方检查结果但不执行清理。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     base_root = backend_root / 'plugins' / 'base'
     app_root = backend_root / 'plugins' / 'app'
@@ -1412,7 +1879,15 @@ dependencies:
 
 
 def test_plugin_runtime_purge_plugin_runs_hook_and_cleans_metadata(tmp_path: Path) -> None:
-    """校验插件物理清理会执行 on_purge 钩子、清理平台元数据并提交事务。"""
+    """
+    校验插件物理清理会执行 on_purge 钩子、清理平台元数据并提交事务。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -1446,7 +1921,15 @@ backend:
 
 
 def test_plugin_runtime_purge_orphan_metadata_without_source(tmp_path: Path) -> None:
-    """校验插件源码缺失后仍可按 ID 清理平台孤儿元数据。"""
+    """
+    校验插件源码缺失后仍可按 ID 清理平台孤儿元数据。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     gateway = FakePluginRuntimeGateway()
 
@@ -1464,7 +1947,15 @@ def test_plugin_runtime_purge_orphan_metadata_without_source(tmp_path: Path) -> 
 
 
 def test_plugin_runtime_purge_orphan_metadata_dry_run(tmp_path: Path) -> None:
-    """校验孤儿元数据清理支持不写库的 dry-run。"""
+    """
+    校验孤儿元数据清理支持不写库的 dry-run。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     gateway = FakePluginRuntimeGateway()
 
@@ -1485,7 +1976,15 @@ def test_plugin_runtime_purge_orphan_metadata_dry_run(tmp_path: Path) -> None:
 
 
 def test_plugin_runtime_purge_orphan_metadata_blocks_enabled_dependents(tmp_path: Path) -> None:
-    """校验孤儿元数据仍被已启用插件依赖时禁止清理。"""
+    """
+    校验孤儿元数据仍被已启用插件依赖时禁止清理。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     app_root = backend_root / 'plugins' / 'app'
     write_manifest(
@@ -1518,7 +2017,15 @@ dependencies:
 
 
 def test_plugin_runtime_purge_plugin_uses_lifecycle_uow_without_fat_service(tmp_path: Path) -> None:
-    """校验插件物理清理通过生命周期 UoW 完成，不回退到 fat state gateway。"""
+    """
+    校验插件物理清理通过生命周期 UoW 完成，不回退到 fat state gateway。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -1539,16 +2046,30 @@ backend:
     )
 
     class NoFatPurgeGateway(FakePluginRuntimeGateway):
-        """
-        禁止物理清理流程读取 fat state gateway 的测试适配器。
-        """
+        """禁止物理清理流程读取 fat state gateway 的测试适配器。"""
 
         def get_async_session_local(self) -> object:
-            """禁止通过 state gateway 打开数据库会话。"""
+            """
+            禁止通过 state gateway 打开数据库会话。
+
+            Returns:
+                object: 查询或读取的结果。
+
+            Raises:
+                AssertionError: 物理清理流程不应通过 state gateway 打开数据库会话
+            """
             raise AssertionError('物理清理流程不应通过 state gateway 打开数据库会话')
 
         def get_plugin_service(self) -> object:
-            """禁止通过 state gateway 获取管理服务。"""
+            """
+            禁止通过 state gateway 获取管理服务。
+
+            Returns:
+                object: 查询或读取的结果。
+
+            Raises:
+                AssertionError: 物理清理流程不应通过 state gateway 获取管理服务
+            """
             raise AssertionError('物理清理流程不应通过 state gateway 获取管理服务')
 
     gateway = NoFatPurgeGateway()
@@ -1565,7 +2086,15 @@ backend:
 
 
 def test_plugin_runtime_purge_plugin_reports_failed_lifecycle_step(tmp_path: Path) -> None:
-    """校验插件物理清理执行失败时返回失败生命周期步骤。"""
+    """
+    校验插件物理清理执行失败时返回失败生命周期步骤。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -1597,7 +2126,15 @@ backend:
 
 
 def test_plugin_runtime_purge_plugin_uses_injected_dependencies(tmp_path: Path) -> None:
-    """校验插件物理清理使用构造期注入的集中依赖网关。"""
+    """
+    校验插件物理清理使用构造期注入的集中依赖网关。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(

@@ -1,4 +1,24 @@
-import json
+"""
+插件模块：ai chat service。
+
+公开接口（按定义顺序）:
+    AiChatService: AI对话服务层
+        chat_services: 流式对话
+        ai_chat_config_detail_services: 获取用户配置
+        save_ai_chat_config_services: 保存用户配置
+        get_chat_session_list_services: 获取用户会话列表
+        delete_chat_session_services: 删除会话
+        get_chat_session_detail_services: 获取会话消息详情
+        cancel_run_services: 取消运行
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 import os
 import uuid
 from collections.abc import AsyncGenerator, AsyncIterator
@@ -34,6 +54,7 @@ from plugins.ai.utils.ai_util import AiUtil
 from utils.common_util import CamelCaseUtil
 from utils.crypto_util import CryptoUtil
 
+
 if TYPE_CHECKING:
     from agno.models.message import Message
     from agno.run.team import TeamRunOutput
@@ -41,30 +62,42 @@ if TYPE_CHECKING:
 
 
 class AiChatService:
-    """
-    AI对话服务层
-    """
+    """AI对话服务层"""
 
     @classmethod
-    def _resolve_temperature(cls, user_config: AiChatConfigModel, model_config: AiModelModel) -> float:
+    def _resolve_temperature(
+        cls,
+        user_config: AiChatConfigModel,
+        model_config: AiModelModel,
+    ) -> float:
         """
         解析温度配置，优先级为 用户配置 > 模型配置
 
-        :param user_config: 用户配置对象
-        :param model_config: 模型配置对象
-        :return: 解析后的温度值
+        Args:
+            user_config (AiChatConfigModel): 用户配置对象
+            model_config (AiModelModel): 模型配置对象
+
+        Returns:
+            float: 解析后的温度值
         """
         temperature = user_config.temperature or model_config.temperature
         return temperature
 
     @classmethod
-    def _resolve_is_reasoning(cls, chat_req: AiChatRequestModel, model_config: AiModelModel) -> bool:
+    def _resolve_is_reasoning(
+        cls,
+        chat_req: AiChatRequestModel,
+        model_config: AiModelModel,
+    ) -> bool:
         """
         解析深度思考开关，结合请求参数与模型配置确定最终是否开启
 
-        :param chat_req: 对话请求对象
-        :param model_config: 模型配置对象
-        :return: 是否开启深度思考
+        Args:
+            chat_req (AiChatRequestModel): 对话请求对象
+            model_config (AiModelModel): 模型配置对象
+
+        Returns:
+            bool: 是否开启深度思考
         """
         if model_config.support_reasoning != 'Y':
             return False
@@ -75,8 +108,11 @@ class AiChatService:
         """
         解析历史消息配置，确定是否附带历史以及轮数
 
-        :param user_config: 用户配置对象
-        :return: (是否附带历史, 历史轮数)
+        Args:
+            user_config (AiChatConfigModel): 用户配置对象
+
+        Returns:
+            tuple[bool, int]: (是否附带历史, 历史轮数)
         """
         add_history = user_config.add_history_to_context == '0'
         num_history = user_config.num_history_runs or 3
@@ -97,14 +133,17 @@ class AiChatService:
         """
         构建对话Agent对象
 
-        :param model_config: 模型配置对象
-        :param temperature: 对话温度
-        :param system_prompt: 系统提示词
-        :param user_id: 用户ID
-        :param session_id: 会话ID
-        :param add_history: 是否附带历史消息
-        :param num_history: 历史消息轮数
-        :return: Agent对象
+        Args:
+            model_config (AiModelModel): 模型配置对象
+            temperature (float): 对话温度
+            system_prompt (str | None): 系统提示词
+            user_id (int): 用户ID
+            session_id (str): 会话ID
+            add_history (bool): 是否附带历史消息
+            num_history (int): 历史消息轮数
+
+        Returns:
+            Agent: Agent对象
         """
         real_api_key = CryptoUtil.decrypt(model_config.api_key)
 
@@ -139,9 +178,12 @@ class AiChatService:
         """
         构造Agent运行参数
 
-        :param chat_req: 对话请求对象
-        :param user_config: 用户配置对象
-        :return: 运行参数字典
+        Args:
+            chat_req (AiChatRequestModel): 对话请求对象
+            user_config (AiChatConfigModel): 用户配置对象
+
+        Returns:
+            dict[str, Any]: 运行参数字典
         """
         run_kwargs: dict[str, Any] = {'stream': True, 'stream_events': True}
         if not chat_req.images or user_config.vision_enabled != '0':
@@ -160,8 +202,11 @@ class AiChatService:
         """
         解析并校验上传目录内的图片路径。
 
-        :param image_path: 前端图片路径
-        :return: 绝对图片路径
+        Args:
+            image_path (str | None): 前端图片路径
+
+        Returns:
+            str | None: 绝对图片路径
         """
         if not image_path or not image_path.startswith(UploadConfig.UPLOAD_PREFIX):
             return None
@@ -184,8 +229,11 @@ class AiChatService:
         """
         将Agno Image对象列表转换为前端可访问的上传路径列表
 
-        :param images: Image对象列表
-        :return: 上传路径列表
+        Args:
+            images (list[Image] | None): Image对象列表
+
+        Returns:
+            list[str] | None: 上传路径列表
         """
         if not images:
             return None
@@ -228,12 +276,15 @@ class AiChatService:
         """
         将Agent输出流式转换为前端SSE消息
 
-        :param agent: Agent实例
-        :param chat_req: 对话请求对象
-        :param run_kwargs: 运行参数字典
-        :param is_reasoning: 是否输出推理内容
-        :param session_id: 会话ID
-        :return: SSE消息生成器
+        Args:
+            agent (Agent): Agent实例
+            chat_req (AiChatRequestModel): 对话请求对象
+            run_kwargs (dict[str, Any]): 运行参数字典
+            is_reasoning (bool): 是否输出推理内容
+            session_id (str): 会话ID
+
+        Returns:
+            AsyncGenerator[str, None]: SSE消息生成器
         """
         full_response = ''
         full_reasoning = ''
@@ -274,15 +325,24 @@ class AiChatService:
 
     @classmethod
     async def chat_services(
-        cls, query_db: AsyncSession, chat_req: AiChatRequestModel, user_id: int
+        cls,
+        query_db: AsyncSession,
+        chat_req: AiChatRequestModel,
+        user_id: int,
     ) -> AsyncGenerator[str, None]:
         """
         流式对话
 
-        :param query_db: orm对象
-        :param chat_req: 对话请求对象
-        :param user_id: 用户ID
-        :return: 对话响应流
+        Args:
+            query_db (AsyncSession): orm对象
+            chat_req (AiChatRequestModel): 对话请求对象
+            user_id (int): 用户ID
+
+        Returns:
+            AsyncGenerator[str, None]: 对话响应流
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         ai_model = await AiModelDao.get_ai_model_detail_by_id(query_db, chat_req.model_id)
         if ai_model is None:
@@ -324,13 +384,20 @@ class AiChatService:
             yield chunk
 
     @classmethod
-    async def ai_chat_config_detail_services(cls, query_db: AsyncSession, user_id: int) -> AiChatConfigModel:
+    async def ai_chat_config_detail_services(
+        cls,
+        query_db: AsyncSession,
+        user_id: int,
+    ) -> AiChatConfigModel:
         """
         获取用户配置
 
-        :param query_db: orm对象
-        :param user_id: 用户ID
-        :return: 配置模型
+        Args:
+            query_db (AsyncSession): orm对象
+            user_id (int): 用户ID
+
+        Returns:
+            AiChatConfigModel: 配置模型
         """
         chat_config = await AiChatConfigDao.get_chat_config_detail_by_user_id(query_db, user_id)
         result = (
@@ -341,15 +408,24 @@ class AiChatService:
 
     @classmethod
     async def save_ai_chat_config_services(
-        cls, query_db: AsyncSession, user_id: int, page_object: AiChatConfigModel
+        cls,
+        query_db: AsyncSession,
+        user_id: int,
+        page_object: AiChatConfigModel,
     ) -> CrudResponseModel:
         """
         保存用户配置
 
-        :param query_db: orm对象
-        :param user_id: 用户ID
-        :param page_object: AI对话配置对象
-        :return: 更新后的配置模型
+        Args:
+            query_db (AsyncSession): orm对象
+            user_id (int): 用户ID
+            page_object (AiChatConfigModel): AI对话配置对象
+
+        Returns:
+            CrudResponseModel: 更新后的配置模型
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         chat_config = await AiChatConfigDao.get_chat_config_detail_by_user_id(query_db, user_id)
         if page_object.user_id is None:
@@ -379,8 +455,11 @@ class AiChatService:
         """
         获取用户会话列表
 
-        :param user_id: 用户ID
-        :return: 用户会话列表
+        Args:
+            user_id (int): 用户ID
+
+        Returns:
+            list[AiChatSessionBaseModel]: 用户会话列表
         """
         # 获取Agno会话列表
         storage = AiUtil.get_storage_engine()
@@ -410,14 +489,25 @@ class AiChatService:
         return result
 
     @classmethod
-    async def _get_owned_session(cls, storage: Any, session_id: str, user_id: int) -> Session:
+    async def _get_owned_session(
+        cls,
+        storage: Any,
+        session_id: str,
+        user_id: int,
+    ) -> Session:
         """
         获取并校验当前用户拥有的会话。
 
-        :param storage: Agno 存储引擎
-        :param session_id: 会话ID
-        :param user_id: 用户ID
-        :return: 会话对象
+        Args:
+            storage (Any): Agno 存储引擎
+            session_id (str): 会话ID
+            user_id (int): 用户ID
+
+        Returns:
+            Session: 会话对象
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         session: Session | None = await storage.get_session(session_id=session_id, session_type=SessionType.AGENT)
         if not session:
@@ -428,13 +518,23 @@ class AiChatService:
         return session
 
     @classmethod
-    async def delete_chat_session_services(cls, session_id: str, user_id: int) -> CrudResponseModel:
+    async def delete_chat_session_services(
+        cls,
+        session_id: str,
+        user_id: int,
+    ) -> CrudResponseModel:
         """
         删除会话
 
-        :param session_id: 会话ID
-        :param user_id: 用户ID
-        :return: 删除结果
+        Args:
+            session_id (str): 会话ID
+            user_id (int): 用户ID
+
+        Returns:
+            CrudResponseModel: 删除结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         storage = AiUtil.get_storage_engine()
         await cls._get_owned_session(storage, session_id, user_id)
@@ -444,13 +544,20 @@ class AiChatService:
         return CrudResponseModel(is_success=True, message='删除成功')
 
     @classmethod
-    async def get_chat_session_detail_services(cls, session_id: str, user_id: int) -> AiChatSessionModel:
+    async def get_chat_session_detail_services(
+        cls,
+        session_id: str,
+        user_id: int,
+    ) -> AiChatSessionModel:
         """
         获取会话消息详情
 
-        :param session_id: 会话ID
-        :param user_id: 用户ID
-        :return: 会话消息详情
+        Args:
+            session_id (str): 会话ID
+            user_id (int): 用户ID
+
+        Returns:
+            AiChatSessionModel: 会话消息详情
         """
         storage = AiUtil.get_storage_engine()
         session = await cls._get_owned_session(storage, session_id, user_id)
@@ -513,13 +620,23 @@ class AiChatService:
         return session_detail
 
     @classmethod
-    async def cancel_run_services(cls, run_id: str, user_id: int) -> CrudResponseModel:
+    async def cancel_run_services(
+        cls,
+        run_id: str,
+        user_id: int,
+    ) -> CrudResponseModel:
         """
         取消运行
 
-        :param run_id: 运行ID
-        :param user_id: 用户ID
-        :return: 取消结果
+        Args:
+            run_id (str): 运行ID
+            user_id (int): 用户ID
+
+        Returns:
+            CrudResponseModel: 取消结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if not await cls._user_owns_run(run_id, user_id):
             raise ServiceException(message='无权取消该运行')
@@ -529,13 +646,20 @@ class AiChatService:
         return CrudResponseModel(is_success=True, message='取消成功')
 
     @classmethod
-    async def _user_owns_run(cls, run_id: str, user_id: int) -> bool:
+    async def _user_owns_run(
+        cls,
+        run_id: str,
+        user_id: int,
+    ) -> bool:
         """
         校验运行记录是否属于当前用户。
 
-        :param run_id: 运行ID
-        :param user_id: 用户ID
-        :return: 是否属于当前用户
+        Args:
+            run_id (str): 运行ID
+            user_id (int): 用户ID
+
+        Returns:
+            bool: 是否属于当前用户
         """
         storage = AiUtil.get_storage_engine()
         sessions: list[Session] = await storage.get_sessions(

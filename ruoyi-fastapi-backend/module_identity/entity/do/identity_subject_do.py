@@ -1,3 +1,16 @@
+"""
+身份认证与授权模块：identity subject do。
+
+公开接口（按定义顺序）:
+    SysIdentitySubject: 统一认证主体关联表
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import BigInteger, Column, ForeignKey, Index, Integer, String, UniqueConstraint
 
 from common.types import DbUtcDateTime
@@ -6,9 +19,7 @@ from utils.time_util import TimezoneUtil
 
 
 class SysIdentitySubject(Base):
-    """
-    统一认证主体关联表
-    """
+    """统一认证主体关联表"""
 
     __tablename__ = 'sys_identity_subject'
     __table_args__ = (

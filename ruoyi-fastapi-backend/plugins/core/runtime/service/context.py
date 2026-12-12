@@ -1,4 +1,35 @@
-import asyncio
+"""
+插件模块：context。
+
+公开接口（按定义顺序）:
+    PluginRuntimeContextService: 插件应用运行时上下文服务。
+        build_registry: 构建本地插件注册表。
+        get_discovered_plugin: 根据插件 ID 获取已发现插件。
+        get_discovered_plugin_from_list: 从已发现插件列表中查找指定插件。
+        load_database_plugin_state: 读取数据库插件状态。
+        load_database_plugin_states_with_error: 读取数据库插件状态列表，并保留失败原因。
+        load_database_plugin_states: 读取数据库插件状态列表。
+        load_database_plugin_states_sync_with_error: 以同步方式读取数据库插件状态列表，并保留失败原因。
+        load_database_plugin_states_sync: 以同步方式读取数据库插件状态列表。
+        has_plugin_dependencies: 判断当前本地插件是否声明了插件间依赖。
+        resolve_plugin_capability: 解析插件运行时操作能力。
+        with_plugin_capability: 为运行时响应负载附加插件操作能力。
+        build_operation_blocked_payload: 构建运行模式阻断负载。
+        check_inter_plugin_dependencies: 检查插件间依赖。
+        check_enabled_plugin_dependents: 检查指定插件是否仍被已启用插件依赖。
+        build_precheck_context: 构建插件操作预检上下文。
+        discover_plugins: 发现本地插件。
+        discover_plugins_with_errors: 发现本地插件并返回错误明细。
+        get_discovery_errors: 获取本地插件扫描错误明细。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 from pathlib import Path
 from time import monotonic
 
@@ -30,6 +61,7 @@ from .dependency_container import PluginRuntimeDependencies
 from .migration_store import PluginMigrationHistoryGatewayStore
 from .responses import PluginRuntimeBlockedPayload, PluginRuntimeBlockedPayloadDict
 
+
 PLUGIN_DISCOVERY_CACHE_TTL_SECONDS = 2.0
 DATABASE_PLUGIN_STATE_SYNC_LOOP_ERROR = '当前事件循环内不能同步读取数据库插件状态，已返回空列表'
 
@@ -46,7 +78,11 @@ class PluginRuntimeContextService:
         """
         初始化插件运行时上下文服务。
 
-        :param dependencies: 插件运行时依赖容器
+        Args:
+            dependencies (PluginRuntimeDependencies): 插件运行时依赖容器
+
+        Returns:
+            None: 无返回值。
         """
         self.dependencies = dependencies
         self._discovered_plugins_cache: dict[Path, tuple[float, list[DiscoveredPlugin]]] = {}
@@ -56,7 +92,8 @@ class PluginRuntimeContextService:
         """
         构建本地插件注册表。
 
-        :return: 插件注册表
+        Returns:
+            PluginRegistry: 插件注册表
         """
         backend_root = Path(self.dependencies.runtime_environment.get_backend_dir())
         return PluginRegistry.build(self.discover_plugins(backend_root))
@@ -65,8 +102,11 @@ class PluginRuntimeContextService:
         """
         根据插件 ID 获取已发现插件。
 
-        :param plugin_id: 插件ID
-        :return: 已发现插件对象
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            DiscoveredPlugin | None: 已发现插件对象
         """
         backend_root = Path(self.dependencies.runtime_environment.get_backend_dir())
         return self.get_discovered_plugin_from_list(self.discover_plugins(backend_root), plugin_id)
@@ -79,9 +119,12 @@ class PluginRuntimeContextService:
         """
         从已发现插件列表中查找指定插件。
 
-        :param discovered_plugins: 已发现插件列表
-        :param plugin_id: 插件ID
-        :return: 已发现插件对象
+        Args:
+            discovered_plugins (list[DiscoveredPlugin]): 已发现插件列表
+            plugin_id (str): 插件ID
+
+        Returns:
+            DiscoveredPlugin | None: 已发现插件对象
         """
         for discovered_plugin in discovered_plugins:
             if discovered_plugin.manifest.id == plugin_id:
@@ -93,8 +136,11 @@ class PluginRuntimeContextService:
         """
         读取数据库插件状态。
 
-        :param plugin_id: 插件ID
-        :return: 数据库插件状态和错误信息
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            tuple[PluginStateRecord | None, str | None]: 数据库插件状态和错误信息
         """
         try:
             return await self.dependencies.state_query_gateway.get_plugin_state(plugin_id), None
@@ -106,7 +152,8 @@ class PluginRuntimeContextService:
         """
         读取数据库插件状态列表，并保留失败原因。
 
-        :return: 数据库插件状态列表和错误信息
+        Returns:
+            tuple[list[PluginStateRecord], str | None]: 数据库插件状态列表和错误信息
         """
         try:
             return await self.dependencies.state_query_gateway.list_plugin_states(), None
@@ -118,7 +165,8 @@ class PluginRuntimeContextService:
         """
         读取数据库插件状态列表。
 
-        :return: 数据库插件状态列表
+        Returns:
+            list[PluginStateRecord]: 数据库插件状态列表
         """
         database_plugins, _database_error = await self.load_database_plugin_states_with_error()
         return database_plugins
@@ -127,7 +175,8 @@ class PluginRuntimeContextService:
         """
         以同步方式读取数据库插件状态列表，并保留失败原因。
 
-        :return: 数据库插件状态列表和错误信息
+        Returns:
+            tuple[list[PluginStateRecord], str | None]: 数据库插件状态列表和错误信息
         """
         if not self.has_plugin_dependencies():
             return [], None
@@ -142,7 +191,8 @@ class PluginRuntimeContextService:
         """
         以同步方式读取数据库插件状态列表。
 
-        :return: 数据库插件状态列表
+        Returns:
+            list[PluginStateRecord]: 数据库插件状态列表
         """
         database_plugins, _database_error = self.load_database_plugin_states_sync_with_error()
         return database_plugins
@@ -151,7 +201,8 @@ class PluginRuntimeContextService:
         """
         判断当前本地插件是否声明了插件间依赖。
 
-        :return: 是否存在插件间依赖声明
+        Returns:
+            bool: 是否存在插件间依赖声明
         """
         backend_root = Path(self.dependencies.runtime_environment.get_backend_dir())
         return any(plugin.manifest.dependencies.plugins for plugin in self.discover_plugins(backend_root))
@@ -160,8 +211,11 @@ class PluginRuntimeContextService:
         """
         解析插件运行时操作能力。
 
-        :param discovered_plugin: 已发现插件
-        :return: 插件运行时能力
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+
+        Returns:
+            PluginRuntimeCapability: 插件运行时能力
         """
         return PluginRuntimeCapabilityResolver(
             frontend_mode=self.dependencies.runtime_environment.get_frontend_mode(),
@@ -176,9 +230,12 @@ class PluginRuntimeContextService:
         """
         为运行时响应负载附加插件操作能力。
 
-        :param payload: 运行时响应负载
-        :param discovered_plugin: 已发现插件
-        :return: 附加能力后的响应负载
+        Args:
+            payload (dict[str, object]): 运行时响应负载
+            discovered_plugin (DiscoveredPlugin | None): 已发现插件
+
+        Returns:
+            dict[str, object]: 附加能力后的响应负载
         """
         if discovered_plugin:
             payload['capability'] = self.resolve_plugin_capability(discovered_plugin).to_payload()
@@ -194,10 +251,13 @@ class PluginRuntimeContextService:
         """
         构建运行模式阻断负载。
 
-        :param discovered_plugin: 已发现插件
-        :param operation: 操作类型
-        :param dry_run: 是否预演
-        :return: 阻断负载，不阻断时返回 None
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+            operation (str): 操作类型
+            dry_run (bool | None): 是否预演
+
+        Returns:
+            PluginRuntimeBlockedPayloadDict | None: 阻断负载，不阻断时返回 None
         """
         capability = self.resolve_plugin_capability(discovered_plugin)
         if capability.allows(operation):
@@ -222,9 +282,12 @@ class PluginRuntimeContextService:
         """
         检查插件间依赖。
 
-        :param discovered_plugin: 当前已发现插件
-        :param discovered_plugins: 全量已发现插件列表
-        :return: 插件间依赖检查结果
+        Args:
+            discovered_plugin (DiscoveredPlugin): 当前已发现插件
+            discovered_plugins (list[DiscoveredPlugin]): 全量已发现插件列表
+
+        Returns:
+            PluginDependencyCheckResult: 插件间依赖检查结果
         """
         if not discovered_plugin.manifest.dependencies.plugins:
             return PluginDependencyCheckResult(plugin_id=discovered_plugin.manifest.id, items=[])
@@ -241,9 +304,12 @@ class PluginRuntimeContextService:
         """
         检查指定插件是否仍被已启用插件依赖。
 
-        :param plugin_id: 被停用或卸载的插件ID
-        :param discovered_plugins: 全量已发现插件列表
-        :return: 被依赖方检查结果
+        Args:
+            plugin_id (str): 被停用或卸载的插件ID
+            discovered_plugins (list[DiscoveredPlugin]): 全量已发现插件列表
+
+        Returns:
+            PluginDependencyCheckResult: 被依赖方检查结果
         """
         has_direct_dependents = any(
             dependency.id == plugin_id
@@ -265,10 +331,13 @@ class PluginRuntimeContextService:
         """
         构建插件操作预检上下文。
 
-        :param backend_root: 后端项目根目录
-        :param discovered_plugin: 当前插件
-        :param discovered_plugins: 已发现插件列表
-        :return: 插件操作预检上下文
+        Args:
+            backend_root (Path): 后端项目根目录
+            discovered_plugin (DiscoveredPlugin): 当前插件
+            discovered_plugins (list[DiscoveredPlugin]): 已发现插件列表
+
+        Returns:
+            PluginPrecheckContext: 插件操作预检上下文
         """
         frontend_root = Path(self.dependencies.runtime_environment.get_frontend_dir())
         frontend_plugins_root = Path(self.dependencies.runtime_environment.get_frontend_plugins_dir())
@@ -297,9 +366,12 @@ class PluginRuntimeContextService:
         """
         检查 migration 历史和 seed 执行计划，并合并到 manifest 预检结果。
 
-        :param discovered_plugin: 当前插件
-        :param manifest_result: 原始 manifest 检查结果
-        :return: 合并生命周期脚本预检后的 manifest 检查结果
+        Args:
+            discovered_plugin (DiscoveredPlugin): 当前插件
+            manifest_result (PluginManifestCheckResult): 原始 manifest 检查结果
+
+        Returns:
+            PluginManifestCheckResult: 合并生命周期脚本预检后的 manifest 检查结果
         """
         if not discovered_plugin.manifest.backend.migrations and not discovered_plugin.manifest.backend.seeds:
             return manifest_result
@@ -329,8 +401,11 @@ class PluginRuntimeContextService:
         """
         构建生命周期脚本预检异常问题。
 
-        :param exc: 原始异常
-        :return: 统一校验问题
+        Args:
+            exc (Exception): 原始异常
+
+        Returns:
+            PluginValidationIssue: 统一校验问题
         """
         return PluginValidationIssue(
             level='error',
@@ -348,8 +423,11 @@ class PluginRuntimeContextService:
         使用容错扫描，单个损坏插件不会影响其他插件。损坏插件的错误明细可通过
         :meth:`get_discovery_errors` 获取。
 
-        :param backend_root: 后端项目根目录
-        :return: 已发现插件列表
+        Args:
+            backend_root (Path): 后端项目根目录
+
+        Returns:
+            list[DiscoveredPlugin]: 已发现插件列表
         """
         return self.discover_plugins_with_errors(backend_root).plugins
 
@@ -357,8 +435,11 @@ class PluginRuntimeContextService:
         """
         发现本地插件并返回错误明细。
 
-        :param backend_root: 后端项目根目录
-        :return: 插件发现结果
+        Args:
+            backend_root (Path): 后端项目根目录
+
+        Returns:
+            PluginDiscoveryResult: 插件发现结果
         """
         resolved_backend_root = backend_root.resolve()
         cached_entry = self._discovered_plugins_cache.get(resolved_backend_root)
@@ -379,8 +460,11 @@ class PluginRuntimeContextService:
         """
         获取本地插件扫描错误明细。
 
-        :param backend_root: 后端项目根目录
-        :return: 扫描错误明细列表
+        Args:
+            backend_root (Path): 后端项目根目录
+
+        Returns:
+            list[PluginDiscoveryError]: 扫描错误明细列表
         """
         self.discover_plugins_with_errors(backend_root)
         return list(self._discovery_errors_cache.get(backend_root.resolve(), []))

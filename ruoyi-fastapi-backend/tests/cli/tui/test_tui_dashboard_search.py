@@ -1,9 +1,41 @@
+"""
+自动化测试：tui dashboard search。
+
+公开接口（按定义顺序）:
+    test_build_filter_bar_text_includes_search_context: Verify build filter bar text includes search context.
+    test_tui_search_service_builds_filter_context_and_section_filtering: Verify tui search service builds filter context
+        and section filtering.
+    test_tui_search_service_skips_provider_when_query_is_empty: Verify tui search service skips provider when query is
+        empty.
+    test_search_highlight_helper_wraps_matches: Verify search highlight helper wraps matches.
+    test_dashboard_screen_support_builds_summary_signal_and_status_track: Verify dashboard screen support builds summary
+        signal and status track.
+    test_dashboard_screen_focus_service_moves_and_scrolls_between_focus_targets: Verify dashboard screen focus service
+        moves and scrolls between focus targets.
+    test_dashboard_grid_expands_to_fit_status_panels: Verify dashboard grid expands to fit status panels.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from types import SimpleNamespace
 
 import pytest
 
 
 def test_build_filter_bar_text_includes_search_context(tui_modules: SimpleNamespace) -> None:
+    """
+    Verify build filter bar text includes search context.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     text = tui_modules.cli_tui_search.TUI_SEARCH_SERVICE.build_filter_bar_text(
         tui_modules.cli_tui_search.JOB_FILTER_OPTIONS,
         'failed',
@@ -21,6 +53,15 @@ def test_build_filter_bar_text_includes_search_context(tui_modules: SimpleNamesp
 def test_tui_search_service_builds_filter_context_and_section_filtering(
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify tui search service builds filter context and section filtering.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     service = tui_modules.cli_tui_search.TuiSearchService(
         tui_modules.cli_tui_search.TuiSearchSuggestionProviderRegistry(
             providers={
@@ -65,9 +106,27 @@ def test_tui_search_service_builds_filter_context_and_section_filtering(
 def test_tui_search_service_skips_provider_when_query_is_empty(
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify tui search service skips provider when query is empty.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     provider_calls: list[str] = []
 
     def record_provider(incomplete: str) -> list[str]:
+        """
+        Record provider.
+
+        Args:
+            incomplete (str): Incomplete 参数。
+
+        Returns:
+            list[str]: 处理结果。
+        """
         provider_calls.append(incomplete)
         return ['site_name']
 
@@ -91,6 +150,15 @@ def test_tui_search_service_skips_provider_when_query_is_empty(
 
 
 def test_search_highlight_helper_wraps_matches(tui_modules: SimpleNamespace) -> None:
+    """
+    Verify search highlight helper wraps matches.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     highlighted = tui_modules.cli_tui_search.TUI_SEARCH_HIGHLIGHTER.highlight('sync-user job', 'sync')
 
     assert highlighted == '【sync】-user job'
@@ -99,6 +167,15 @@ def test_search_highlight_helper_wraps_matches(tui_modules: SimpleNamespace) -> 
 def test_dashboard_screen_support_builds_summary_signal_and_status_track(
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify dashboard screen support builds summary signal and status track.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     support = tui_modules.cli_tui_dashboard.DashboardScreenSupport()
     snapshot = tui_modules.cli_tui_app.DashboardSnapshot(
         env='dev',
@@ -122,6 +199,15 @@ def test_dashboard_screen_support_builds_summary_signal_and_status_track(
 def test_dashboard_screen_focus_service_moves_and_scrolls_between_focus_targets(
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify dashboard screen focus service moves and scrolls between focus targets.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     focus_service = tui_modules.cli_tui_dashboard.DashboardScreenFocusService()
     focused: list[str] = []
     sidebar = SimpleNamespace(focus=lambda: focused.append('sidebar'))
@@ -150,6 +236,16 @@ async def test_dashboard_grid_expands_to_fit_status_panels(
     monkeypatch: pytest.MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify dashboard grid expands to fit status panels.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     expected_dashboard_panel_count = 8
     min_expanded_dashboard_grid_height = 20
     snapshot = tui_modules.cli_tui_app.DashboardSnapshot(
@@ -173,6 +269,15 @@ async def test_dashboard_grid_expands_to_fit_status_panels(
     )
 
     async def collect_dashboard(env: str) -> object:
+        """
+        Collect dashboard.
+
+        Args:
+            env (str): 运行环境名称。
+
+        Returns:
+            object: 处理结果。
+        """
         del env
         return snapshot
 

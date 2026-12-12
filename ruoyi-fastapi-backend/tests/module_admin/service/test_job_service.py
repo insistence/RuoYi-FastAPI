@@ -1,3 +1,22 @@
+"""
+自动化测试：job service。
+
+公开接口（按定义顺序）:
+    test_job_mutations_only_request_targeted_sync_after_commit: Verify job mutations only request targeted sync after
+        commit.
+    test_sync_failure_after_commit_reports_saved_and_keeps_retryable_state: Verify sync failure after commit reports
+        saved and keeps retryable state.
+    test_disable_broken_target_remains_possible_but_enable_is_rejected: Verify disable broken target remains possible
+        but enable is rejected.
+    test_add_job_rejects_plugin_invoke_target_from_system_job_form: 校验系统定时任务入口不会放开到整个 plugins 包。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from unittest.mock import AsyncMock
 
 import pytest
@@ -17,8 +36,23 @@ from tests.scheduler_helpers import Runtime, job_info
 @pytest.mark.parametrize('action', ['add', 'edit', 'disable', 'delete'])
 @pytest.mark.parametrize('commit_fails', [False, True])
 async def test_job_mutations_only_request_targeted_sync_after_commit(
-    runtime: Runtime, monkeypatch: pytest.MonkeyPatch, action: str, commit_fails: bool
+    runtime: Runtime,
+    monkeypatch: pytest.MonkeyPatch,
+    action: str,
+    commit_fails: bool,
 ) -> None:
+    """
+    Verify job mutations only request targeted sync after commit.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        action (str): Action 参数。
+        commit_fails (bool): Commit fails 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     if action != 'add':
         await runtime.save()
         await SchedulerManager._sync_jobs_from_database()
@@ -28,6 +62,15 @@ async def test_job_mutations_only_request_targeted_sync_after_commit(
         commit = db.commit
 
         async def committing() -> None:
+            """
+            Committing.
+
+            Returns:
+                None: 无返回值。
+
+            Raises:
+                RuntimeError: transaction failed
+            """
             assert runtime.scheduler.get_job('42') is original
             events.append('commit')
             if commit_fails:
@@ -35,6 +78,16 @@ async def test_job_mutations_only_request_targeted_sync_after_commit(
             await commit()
 
         async def sync(job_ids: set[int], *, immediate: bool) -> dict:
+            """
+            Sync.
+
+            Args:
+                job_ids (set[int]): 任务标识集合。
+                immediate (bool): 是否立即执行。
+
+            Returns:
+                dict: 处理结果。
+            """
             assert immediate
             assert events == ['commit']
             events.append('sync')
@@ -81,6 +134,16 @@ async def test_job_mutations_only_request_targeted_sync_after_commit(
 async def test_sync_failure_after_commit_reports_saved_and_keeps_retryable_state(
     runtime: Runtime, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """
+    Verify sync failure after commit reports saved and keeps retryable state.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     await runtime.save()
     monkeypatch.setattr(
         SchedulerManager, 'request_scheduler_sync', AsyncMock(side_effect=RuntimeError('sync unavailable'))
@@ -99,6 +162,15 @@ async def test_sync_failure_after_commit_reports_saved_and_keeps_retryable_state
 
 @pytest.mark.asyncio
 async def test_disable_broken_target_remains_possible_but_enable_is_rejected(runtime: Runtime) -> None:
+    """
+    Verify disable broken target remains possible but enable is rejected.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+
+    Returns:
+        None: 无返回值。
+    """
     await runtime.save(job_info(invokeTarget='module_task.scheduler_test.missing'))
     async with runtime.sessions() as db:
         result = await JobService.edit_job_services(db, EditJobModel(jobId=42, status='1', type='status'))
@@ -114,7 +186,8 @@ async def test_add_job_rejects_plugin_invoke_target_from_system_job_form() -> No
     """
     校验系统定时任务入口不会放开到整个 plugins 包。
 
-    :return: None
+    Returns:
+        None: None
     """
     job = JobModel(
         jobName='plugin-core-task',

@@ -1,8 +1,24 @@
-from typing import Literal
+"""
+插件模块：migration。
+
+公开接口（按定义顺序）:
+    PluginMigrationUseCase: 插件 migration 历史查询和人工恢复 use case。
+        list_plugin_migrations: 查询插件 migration 历史。
+        mark_plugin_migration_status: 人工标记插件 migration 状态。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Literal  # noqa: I001
 
 from plugins.core.runtime.support import PluginRuntimePayloadBuilder
 
 from .dependency_container import PluginRuntimeDependencies
+
 
 MigrationRecoveryStatus = Literal['success', 'failed']
 MIGRATION_MANUAL_TRANSITIONS: dict[MigrationRecoveryStatus, set[str]] = {
@@ -12,25 +28,34 @@ MIGRATION_MANUAL_TRANSITIONS: dict[MigrationRecoveryStatus, set[str]] = {
 
 
 class PluginMigrationUseCase:
-    """
-    插件 migration 历史查询和人工恢复 use case。
-    """
+    """插件 migration 历史查询和人工恢复 use case。"""
 
     def __init__(self, dependencies: PluginRuntimeDependencies) -> None:
         """
         初始化插件 migration use case。
 
-        :param dependencies: 插件运行时依赖容器
+        Args:
+            dependencies (PluginRuntimeDependencies): 插件运行时依赖容器
+
+        Returns:
+            None: 无返回值。
         """
         self.dependencies = dependencies
 
-    async def list_plugin_migrations(self, plugin_id: str, status: str | None = None) -> dict[str, object]:
+    async def list_plugin_migrations(
+        self,
+        plugin_id: str,
+        status: str | None = None,
+    ) -> dict[str, object]:
         """
         查询插件 migration 历史。
 
-        :param plugin_id: 插件ID
-        :param status: 执行状态
-        :return: 插件 migration 历史负载
+        Args:
+            plugin_id (str): 插件ID
+            status (str | None): 执行状态
+
+        Returns:
+            dict[str, object]: 插件 migration 历史负载
         """
         try:
             migrations = await self.dependencies.migration_history_gateway.list_plugin_migrations(plugin_id, status)
@@ -61,11 +86,14 @@ class PluginMigrationUseCase:
         """
         人工标记插件 migration 状态。
 
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param status: 目标状态
-        :param note: 人工恢复备注
-        :return: 插件 migration 状态标记负载
+        Args:
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            status (MigrationRecoveryStatus): 目标状态
+            note (str | None): 人工恢复备注
+
+        Returns:
+            dict[str, object]: 插件 migration 状态标记负载
         """
         try:
             error_message = None if status == 'success' else note or '人工标记为失败'
@@ -125,8 +153,11 @@ class PluginMigrationUseCase:
         """
         序列化 migration 历史模型。
 
-        :param migration: migration 历史模型
-        :return: migration 历史字典
+        Args:
+            migration (object): migration 历史模型
+
+        Returns:
+            dict[str, object]: migration 历史字典
         """
         model_dump = getattr(migration, 'model_dump', None)
         if callable(model_dump):

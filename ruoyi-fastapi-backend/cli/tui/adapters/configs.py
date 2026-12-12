@@ -1,4 +1,38 @@
-import asyncio
+"""
+命令行工具模块：configs。
+
+公开接口（按定义顺序）:
+    ConfigRiskSupport: 参数配置风险分类支持对象。
+        extract_config_issue_keys: 从配置巡检结果中提取指定风险字段对应的配置键集合。
+        build_config_risk_sets: 构建配置风险分类集合。
+        resolve_config_risk_key: 解析单个配置项的风险分类。
+        build_config_sort_key: 构建配置列表排序键。
+        apply_config_filter: 按筛选键过滤配置行数据。
+        apply_config_query: 按配置键或配置名称查询词过滤配置行数据。
+        append_orphan_cache_rows: 将仅存在于缓存侧的孤立配置补充为可浏览记录。
+    ConfigSectionBuilder: 参数配置浏览页分区构建器。
+        build_config_doctor_section: 构建参数配置巡检共享分区。
+        build_config_issue_samples_section: 构建参数配置不一致样本共享分区。
+        build_config_set_entry_section: 构建配置变更入口共享分区。
+        build_high_risk_config_section: 构建高风险配置共享分区。
+        build_configs_overview_section: 构建参数配置页总览判断共享分区。
+        build_config_consistency_section: 构建单个配置的一致性分区。
+        build_config_source_section: 构建配置来源详情分区。
+        load_config_detail_sections: 按需加载单个配置项详情分区。
+    ConfigRecordBuilder: 参数配置浏览记录构建器。
+        build_record: 构建单条参数配置浏览记录。
+        build_failure_record: 构建配置页失败兜底记录。
+    ConfigsBrowserAdapter: 参数配置浏览页适配器。
+        collect_snapshot: 采集参数配置浏览页只读快照。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 from typing import Any
 
 from cli.tui.adapters.base import BaseBrowserAdapter
@@ -13,6 +47,7 @@ from cli.tui.diagnostics import TUI_DIAGNOSTIC_SERVICE
 from cli.tui.queries import TUI_RUNTIME_QUERIES, TuiRuntimeQueryService
 from cli.tui.search import CONFIG_FILTER_OPTIONS
 from cli.utils import SHELL_TEXT_FORMATTER
+
 
 CONFIG_RISK_PRIORITY = {
     'mismatch': 0,
@@ -49,9 +84,12 @@ class ConfigRiskSupport:
         """
         从配置巡检结果中提取指定风险字段对应的配置键集合。
 
-        :param payload: `config doctor` JSON 负载
-        :param field_name: 风险字段名
-        :return: 配置键集合
+        Args:
+            payload (dict[str, Any] | None): `config doctor` JSON 负载
+            field_name (str): 风险字段名
+
+        Returns:
+            set[str]: 配置键集合
         """
         items = payload.get(field_name) if isinstance(payload, dict) else None
         if not isinstance(items, list):
@@ -62,8 +100,11 @@ class ConfigRiskSupport:
         """
         构建配置风险分类集合。
 
-        :param payload: `config doctor` JSON 负载
-        :return: 按风险分类聚合的配置键集合
+        Args:
+            payload (dict[str, Any] | None): `config doctor` JSON 负载
+
+        Returns:
+            dict[str, set[str]]: 按风险分类聚合的配置键集合
         """
         return {
             'mismatch': self.extract_config_issue_keys(payload, 'mismatchKeys'),
@@ -76,9 +117,12 @@ class ConfigRiskSupport:
         """
         解析单个配置项的风险分类。
 
-        :param config_key: 配置键
-        :param risk_sets: 风险集合
-        :return: 风险分类键
+        Args:
+            config_key (str): 配置键
+            risk_sets (dict[str, set[str]]): 风险集合
+
+        Returns:
+            str: 风险分类键
         """
         normalized_key = str(config_key).strip()
         if normalized_key in risk_sets.get('mismatch', set()):
@@ -97,9 +141,12 @@ class ConfigRiskSupport:
         """
         构建配置列表排序键。
 
-        :param config_row: 配置项行数据
-        :param risk_sets: 风险集合
-        :return: 排序键
+        Args:
+            config_row (dict[str, Any]): 配置项行数据
+            risk_sets (dict[str, set[str]]): 风险集合
+
+        Returns:
+            tuple[int, str]: 排序键
         """
         config_key = str(config_row.get('configKey', '') or '').strip()
         risk_key = self.resolve_config_risk_key(config_key, risk_sets)
@@ -114,10 +161,13 @@ class ConfigRiskSupport:
         """
         按筛选键过滤配置行数据。
 
-        :param rows: 原始配置行列表
-        :param risk_sets: 风险集合
-        :param filter_key: 当前筛选键
-        :return: 过滤后的配置行列表
+        Args:
+            rows (list[dict[str, Any]]): 原始配置行列表
+            risk_sets (dict[str, set[str]]): 风险集合
+            filter_key (str): 当前筛选键
+
+        Returns:
+            list[dict[str, Any]]: 过滤后的配置行列表
         """
         normalized_filter = str(filter_key).strip().lower()
         if normalized_filter == 'risky':
@@ -146,9 +196,12 @@ class ConfigRiskSupport:
         """
         按配置键或配置名称查询词过滤配置行数据。
 
-        :param rows: 原始配置行列表
-        :param query: 当前搜索词
-        :return: 过滤后的配置行列表
+        Args:
+            rows (list[dict[str, Any]]): 原始配置行列表
+            query (str): 当前搜索词
+
+        Returns:
+            list[dict[str, Any]]: 过滤后的配置行列表
         """
         normalized_query = str(query).strip().lower()
         if not normalized_query:
@@ -165,9 +218,12 @@ class ConfigRiskSupport:
         """
         将仅存在于缓存侧的孤立配置补充为可浏览记录。
 
-        :param rows: 原始数据库配置行
-        :param orphan_keys: 缓存孤立配置键集合
-        :return: 补齐后的配置行列表
+        Args:
+            rows (list[dict[str, Any]]): 原始数据库配置行
+            orphan_keys (set[str]): 缓存孤立配置键集合
+
+        Returns:
+            list[dict[str, Any]]: 补齐后的配置行列表
         """
         merged_rows = list(rows)
         existing_keys = {str(row.get('configKey', '') or '').strip() for row in rows}
@@ -190,8 +246,9 @@ class ConfigSectionBuilder:
 
     该构建器负责构建参数配置页共享分区，以及单个配置项详情分区。
 
-    :param page_adapter: 参数配置浏览页适配器
-    :param risk_support: 参数配置风险分类支持对象
+    Attributes:
+        page_adapter: 参数配置浏览页适配器
+        risk_support: 参数配置风险分类支持对象
     """
 
     def __init__(
@@ -203,9 +260,12 @@ class ConfigSectionBuilder:
         """
         初始化参数配置浏览页分区构建器。
 
-        :param page_adapter: 参数配置浏览页适配器
-        :param risk_support: 参数配置风险分类支持对象
-        :return: None
+        Args:
+            page_adapter (BaseBrowserAdapter): 参数配置浏览页适配器
+            risk_support (ConfigRiskSupport): 参数配置风险分类支持对象
+
+        Returns:
+            None: None
         """
         self.page_adapter = page_adapter
         self.risk_support = risk_support
@@ -215,8 +275,11 @@ class ConfigSectionBuilder:
         """
         构建参数配置巡检共享分区。
 
-        :param payload: `config doctor` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `config doctor` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -243,8 +306,11 @@ class ConfigSectionBuilder:
         """
         构建参数配置不一致样本共享分区。
 
-        :param payload: `config doctor` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `config doctor` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -298,8 +364,11 @@ class ConfigSectionBuilder:
         """
         构建配置变更入口共享分区。
 
-        :param rows: 当前配置行列表
-        :return: 分区快照
+        Args:
+            rows (list[dict[str, Any]]): 当前配置行列表
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         sample_key = ''
         sample_value = ''
@@ -317,9 +386,15 @@ class ConfigSectionBuilder:
             title='配置变更入口',
             status='info',
             lines=TUI_COPY.build_command_hint_lines(
-                scenario='准备修复高风险配置、回填缓存缺失项或校正数据库与缓存值不一致时，应先在终端中明确目标键和值，再执行配置变更命令。',
+                scenario=(
+                    '准备修复高风险配置、回填缓存缺失项或校正数据库与缓存值不一致时，应先在终端中明确目标键和值，再执'
+                    '行配置变更命令。'
+                ),
                 command=TUI_COPY.build_cli_command_hint('config', 'set', sample_key, sample_value, '--output=text'),
-                guide='建议先在当前页面核对配置键、来源和现值；变更完成后再回到工作台执行参数缓存刷新，确认巡检结果恢复正常。',
+                guide=(
+                    '建议先在当前页面核对配置键、来源和现值；变更完成后再回到工作台执行参数缓存刷新，确认巡检结果恢复'
+                    '正常。'
+                ),
             ),
         )
 
@@ -331,9 +406,12 @@ class ConfigSectionBuilder:
         """
         构建高风险配置共享分区。
 
-        :param rows: 配置行列表
-        :param risk_sets: 风险集合
-        :return: 分区快照
+        Args:
+            rows (list[dict[str, Any]]): 配置行列表
+            risk_sets (dict[str, set[str]]): 风险集合
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         risky_rows = [
             row
@@ -358,8 +436,12 @@ class ConfigSectionBuilder:
             config_name = str(row.get('configName', '-') or '-')
             risk_key = self.risk_support.resolve_config_risk_key(config_key, risk_sets)
             lines.append(
-                f'[{CONFIG_RISK_LABELS.get(risk_key, "风险")}] '
-                f'{SHELL_TEXT_FORMATTER.truncate_text(config_key, 40)} · {SHELL_TEXT_FORMATTER.truncate_text(config_name, 20)}'
+                '['
+                f'{CONFIG_RISK_LABELS.get(risk_key, "风险")}'
+                '] '
+                f'{SHELL_TEXT_FORMATTER.truncate_text(config_key, 40)}'
+                ' · '
+                f'{SHELL_TEXT_FORMATTER.truncate_text(config_name, 20)}'
             )
         return DetailSectionSnapshot(
             title='高风险配置',
@@ -377,11 +459,14 @@ class ConfigSectionBuilder:
         """
         构建参数配置页总览判断共享分区。
 
-        :param rows: 原始配置行列表
-        :param filtered_rows: 当前筛选后的配置行列表
-        :param risk_sets: 风险集合
-        :param filter_label: 当前筛选标签
-        :return: 分区快照
+        Args:
+            rows (list[dict[str, Any]]): 原始配置行列表
+            filtered_rows (list[dict[str, Any]]): 当前筛选后的配置行列表
+            risk_sets (dict[str, set[str]]): 风险集合
+            filter_label (str): 当前筛选标签
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         mismatch_count = len(risk_sets.get('mismatch', set()))
         drift_count = len(risk_sets.get('missing-cache', set())) + len(risk_sets.get('orphan-cache', set()))
@@ -419,8 +504,11 @@ class ConfigSectionBuilder:
         """
         构建单个配置的一致性分区。
 
-        :param payload: `config get` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `config get` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -463,10 +551,13 @@ class ConfigSectionBuilder:
         """
         构建配置来源详情分区。
 
-        :param title: 分区标题
-        :param config_item: 配置来源详情
-        :param missing_text: 缺失时提示
-        :return: 分区快照
+        Args:
+            title (str): 分区标题
+            config_item (dict[str, Any] | None): 配置来源详情
+            missing_text (str): 缺失时提示
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(config_item, dict):
             return DetailSectionSnapshot(
@@ -502,9 +593,12 @@ class ConfigSectionBuilder:
         """
         按需加载单个配置项详情分区。
 
-        :param config_row: 配置项行数据
-        :param env: 当前运行环境
-        :return: 详情分区列表
+        Args:
+            config_row (dict[str, Any]): 配置项行数据
+            env (str): 当前运行环境
+
+        Returns:
+            list[DetailSectionSnapshot]: 详情分区列表
         """
         del env
         config_key = str(config_row.get('configKey', '-') or '-')
@@ -524,8 +618,9 @@ class ConfigRecordBuilder:
 
     该构建器负责构建配置浏览记录与失败兜底记录。
 
-    :param page_adapter: 参数配置浏览页适配器
-    :param section_builder: 参数配置浏览页分区构建器
+    Attributes:
+        page_adapter: 参数配置浏览页适配器
+        section_builder: 参数配置浏览页分区构建器
     """
 
     def __init__(
@@ -536,9 +631,12 @@ class ConfigRecordBuilder:
         """
         初始化参数配置浏览记录构建器。
 
-        :param page_adapter: 参数配置浏览页适配器
-        :param section_builder: 参数配置浏览页分区构建器
-        :return: None
+        Args:
+            page_adapter (BaseBrowserAdapter): 参数配置浏览页适配器
+            section_builder (ConfigSectionBuilder): 参数配置浏览页分区构建器
+
+        Returns:
+            None: None
         """
         self.page_adapter = page_adapter
         self.section_builder = section_builder
@@ -553,10 +651,13 @@ class ConfigRecordBuilder:
         """
         构建单条参数配置浏览记录。
 
-        :param config_row: 配置项行数据
-        :param env: 当前运行环境
-        :param risk_key: 当前配置项风险键
-        :return: 浏览记录快照
+        Args:
+            config_row (dict[str, Any]): 配置项行数据
+            env (str): 当前运行环境
+            risk_key (str): 当前配置项风险键
+
+        Returns:
+            BrowserRecordSnapshot: 浏览记录快照
         """
         config_id = config_row.get('configId', '-')
         config_key = str(config_row.get('configKey', '-') or '-')
@@ -568,7 +669,13 @@ class ConfigRecordBuilder:
             key=f'config:{config_key}',
             title=SHELL_TEXT_FORMATTER.truncate_text(config_key, 44),
             status=CONFIG_RISK_STATUSES.get(risk_key, 'ok'),
-            summary=f'{risk_label} · {SHELL_TEXT_FORMATTER.truncate_text(config_name, 18)} · 值 {SHELL_TEXT_FORMATTER.truncate_text(config_value, 24)}',
+            summary=(
+                f'{risk_label}'
+                ' · '
+                f'{SHELL_TEXT_FORMATTER.truncate_text(config_name, 18)}'
+                ' · 值 '
+                f'{SHELL_TEXT_FORMATTER.truncate_text(config_value, 24)}'
+            ),
             metadata_lines=[
                 '## 配置身份',
                 f'配置 ID: {config_id}',
@@ -590,8 +697,11 @@ class ConfigRecordBuilder:
         """
         构建配置页失败兜底记录。
 
-        :param payload: 失败结果负载
-        :return: 浏览记录快照
+        Args:
+            payload (dict[str, Any] | None): 失败结果负载
+
+        Returns:
+            BrowserRecordSnapshot: 浏览记录快照
         """
         return self.page_adapter.build_failure_record(
             key='config:unavailable',
@@ -608,9 +718,10 @@ class ConfigsBrowserAdapter(BaseBrowserAdapter):
     该适配器负责采集配置巡检、配置列表和单项配置详情，并统一完成
     风险分类、筛选排序、共享分区构建与浏览记录装配。
 
-    :param risk_support: 参数配置风险分类支持对象
-    :param section_builder: 参数配置浏览页分区构建器
-    :param record_builder: 参数配置浏览记录构建器
+    Attributes:
+        risk_support: 参数配置风险分类支持对象
+        section_builder: 参数配置浏览页分区构建器
+        record_builder: 参数配置浏览记录构建器
     """
 
     def __init__(
@@ -623,10 +734,13 @@ class ConfigsBrowserAdapter(BaseBrowserAdapter):
         """
         初始化参数配置浏览页适配器。
 
-        :param risk_support: 参数配置风险分类支持对象
-        :param section_builder: 参数配置浏览页分区构建器
-        :param record_builder: 参数配置浏览记录构建器
-        :return: None
+        Args:
+            risk_support (ConfigRiskSupport | None): 参数配置风险分类支持对象
+            section_builder (ConfigSectionBuilder | None): 参数配置浏览页分区构建器
+            record_builder (ConfigRecordBuilder | None): 参数配置浏览记录构建器
+
+        Returns:
+            None: None
         """
         super().__init__(
             page_title='参数配置',
@@ -642,14 +756,22 @@ class ConfigsBrowserAdapter(BaseBrowserAdapter):
         )
         self.record_builder = record_builder or ConfigRecordBuilder(self, self.section_builder)
 
-    async def collect_snapshot(self, env: str, filter_key: str = 'all', query: str = '') -> BrowserPageSnapshot:
+    async def collect_snapshot(
+        self,
+        env: str,
+        filter_key: str = 'all',
+        query: str = '',
+    ) -> BrowserPageSnapshot:
         """
         采集参数配置浏览页只读快照。
 
-        :param env: 当前运行环境
-        :param filter_key: 当前筛选键
-        :param query: 当前搜索词
-        :return: 浏览页快照
+        Args:
+            env (str): 当前运行环境
+            filter_key (str): 当前筛选键
+            query (str): 当前搜索词
+
+        Returns:
+            BrowserPageSnapshot: 浏览页快照
         """
         active_filter_option = self.resolve_active_filter(filter_key)
         active_filter = active_filter_option.key

@@ -1,3 +1,19 @@
+"""
+插件模块：health。
+
+公开接口（按定义顺序）:
+    PluginHealthContext: 插件健康检查上下文。
+    PluginHealthResult: 插件健康检查结果。
+    PluginHealthChecker: 插件健康检查器。
+        check: 执行插件健康检查。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import inspect
 from dataclasses import dataclass
@@ -15,10 +31,11 @@ class PluginHealthContext:
     """
     插件健康检查上下文。
 
-    :param plugin_id: 插件 ID
-    :param discovered_plugin: 已发现插件对象
-    :param app: FastAPI 应用对象
-    :param query_db: orm对象
+    Attributes:
+        plugin_id: 插件 ID
+        discovered_plugin: 已发现插件对象
+        app: FastAPI 应用对象
+        query_db: orm对象
     """
 
     plugin_id: str
@@ -32,14 +49,15 @@ class PluginHealthResult:
     """
     插件健康检查结果。
 
-    :param plugin_id: 插件 ID
-    :param ok: 健康检查是否通过
-    :param status: 健康状态
-    :param message: 健康检查说明
-    :param checker: 健康检查声明路径
-    :param duration_ms: 检查耗时毫秒
-    :param details: 健康检查扩展详情
-    :param error: 健康检查异常信息
+    Attributes:
+        plugin_id: 插件 ID
+        ok: 健康检查是否通过
+        status: 健康状态
+        message: 健康检查说明
+        checker: 健康检查声明路径
+        duration_ms: 检查耗时毫秒
+        details: 健康检查扩展详情
+        error: 健康检查异常信息
     """
 
     plugin_id: str
@@ -68,20 +86,31 @@ class PluginHealthChecker:
         """
         初始化插件健康检查器。
 
-        :param discovered_plugin: 已发现插件对象
-        :param timeout_seconds: 异步健康检查超时时间
-        :return: None
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            timeout_seconds (float | None): 异步健康检查超时时间
+
+        Returns:
+            None: None
         """
         self.discovered_plugin = discovered_plugin
         self.timeout_seconds = timeout_seconds or PluginRuntimeConstant.PLUGIN_HEALTH_TIMEOUT_SECONDS
 
-    async def check(self, *, app: Any | None = None, query_db: Any | None = None) -> PluginHealthResult:
+    async def check(
+        self,
+        *,
+        app: Any | None = None,
+        query_db: Any | None = None,
+    ) -> PluginHealthResult:
         """
         执行插件健康检查。
 
-        :param app: FastAPI 应用对象
-        :param query_db: orm对象
-        :return: 插件健康检查结果
+        Args:
+            app (Any | None): FastAPI 应用对象
+            query_db (Any | None): orm对象
+
+        Returns:
+            PluginHealthResult: 插件健康检查结果
         """
         checker_path = self.discovered_plugin.manifest.backend.health.checker
         started_at = perf_counter()
@@ -127,8 +156,11 @@ class PluginHealthChecker:
         """
         加载健康检查 callable。
 
-        :param checker_path: 健康检查声明路径
-        :return: 健康检查 callable
+        Args:
+            checker_path (str): 健康检查声明路径
+
+        Returns:
+            LoadedPluginCallable: 健康检查 callable
         """
         return PluginCallableLoader(self.discovered_plugin, label='健康检查').load(checker_path)
 
@@ -140,9 +172,15 @@ class PluginHealthChecker:
         """
         在超时约束内执行健康检查 callable。
 
-        :param checker_callable: 已加载的健康检查 callable
-        :param context: 健康检查上下文
-        :return: 健康检查原始返回值
+        Args:
+            checker_callable (LoadedPluginCallable): 已加载的健康检查 callable
+            context (PluginHealthContext): 健康检查上下文
+
+        Returns:
+            object: 健康检查原始返回值
+
+        Raises:
+            TypeError: 插件健康检查必须使用 async def 声明，平台不会在线程中执行不可终止的同步检查
         """
         callable_object = checker_callable.callable_object
         if not inspect.iscoroutinefunction(callable_object):
@@ -158,9 +196,12 @@ class PluginHealthChecker:
         """
         调用健康检查 callable。
 
-        :param checker_callable: 已加载的健康检查 callable
-        :param context: 健康检查上下文
-        :return: 健康检查原始返回值
+        Args:
+            checker_callable (LoadedPluginCallable): 已加载的健康检查 callable
+            context (PluginHealthContext): 健康检查上下文
+
+        Returns:
+            object: 健康检查原始返回值
         """
         callable_object = checker_callable.callable_object
         signature = inspect.signature(callable_object)
@@ -169,14 +210,22 @@ class PluginHealthChecker:
 
         return callable_object(context)
 
-    def _normalize_result(self, raw_result: object, checker_path: str, started_at: float) -> PluginHealthResult:
+    def _normalize_result(
+        self,
+        raw_result: object,
+        checker_path: str,
+        started_at: float,
+    ) -> PluginHealthResult:
         """
         规范化健康检查返回值。
 
-        :param raw_result: 健康检查原始返回值
-        :param checker_path: 健康检查声明路径
-        :param started_at: 检查开始时间
-        :return: 插件健康检查结果
+        Args:
+            raw_result (object): 健康检查原始返回值
+            checker_path (str): 健康检查声明路径
+            started_at (float): 检查开始时间
+
+        Returns:
+            PluginHealthResult: 插件健康检查结果
         """
         if isinstance(raw_result, dict):
             raw_details = raw_result.get('details')
@@ -220,14 +269,17 @@ class PluginHealthChecker:
         """
         构建健康检查结果。
 
-        :param ok: 健康检查是否通过
-        :param status: 健康状态
-        :param message: 健康检查说明
-        :param checker: 健康检查声明路径
-        :param started_at: 检查开始时间
-        :param details: 健康检查扩展详情
-        :param error: 健康检查异常信息
-        :return: 插件健康检查结果
+        Args:
+            ok (bool): 健康检查是否通过
+            status (str): 健康状态
+            message (str): 健康检查说明
+            checker (str | None): 健康检查声明路径
+            started_at (float): 检查开始时间
+            details (JSONObject | None): 健康检查扩展详情
+            error (str | None): 健康检查异常信息
+
+        Returns:
+            PluginHealthResult: 插件健康检查结果
         """
         return PluginHealthResult(
             plugin_id=self.discovered_plugin.manifest.id,

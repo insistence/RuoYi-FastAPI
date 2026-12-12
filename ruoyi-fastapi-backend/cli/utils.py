@@ -1,4 +1,40 @@
-import json
+"""
+命令行工具模块：utils。
+
+公开接口（按定义顺序）:
+    format_cli_path: 格式化 CLI 对外展示路径。
+    NestedCliResult: 内部 CLI 调用结果。
+    ShellTextFormatter: Shell 与通用文本格式化服务。
+        format_shell_command: 将命令参数列表格式化为 shell 可读文本。
+        truncate_text: 将文本截断到指定长度。
+        to_snake_case: 将字段名标准化为 `snake_case` 形式。
+    NestedCliProjectLocator: 内部 CLI 项目目录定位器。
+        is_backend_project_dir: 判断给定目录是否为后端项目根目录。
+        resolve_project_dir: 解析内部 CLI 子进程应使用的后端项目目录。
+    NestedCliEnvironmentBuilder: 内部 CLI 环境构建器。
+        build_process_env: 构建内部 CLI 子进程环境变量。
+        build_nested_cli_command: 构建内部 CLI 调用命令。
+    NestedCliPayloadParser: 内部 CLI 负载解析器。
+        extract_json_payload: 从原始输出文本中提取 JSON 负载。
+        build_non_json_payload_fallback: 为未返回 JSON 的内部 CLI 输出构建兜底负载。
+    NestedCliSupport: 内部 CLI 子进程支持服务。
+        resolve_project_dir: 解析内部 CLI 子进程应使用的后端项目目录。
+        build_process_env: 构建内部 CLI 子进程环境变量。
+        build_nested_cli_command: 构建内部 CLI 调用命令。
+        extract_json_payload: 从原始输出文本中提取 JSON 负载。
+        build_non_json_payload_fallback: 为未返回 JSON 的内部 CLI 输出构建兜底负载。
+        run: 在当前后端目录中执行内部 CLI 命令。
+        run_live: 在当前终端中直接执行内部 CLI 命令。
+        exec: 以进程替换方式执行内部 CLI 命令。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 import os
 import re
 import shlex
@@ -11,6 +47,7 @@ from typing import Any
 from cli.exit_codes import RUNTIME_ERROR
 from cli.runtime.base import RUNTIME_ENVIRONMENT
 
+
 _SNAKE_CASE_BOUNDARY_PATTERN = re.compile(r'(?<!^)(?=[A-Z])')
 _ANSI_ESCAPE_PATTERN = re.compile(r'\x1b\[[0-9;?]*[ -/]*[@-~]')
 
@@ -21,6 +58,12 @@ def format_cli_path(path: Path | str) -> str:
 
     Windows 绝对路径保留盘符和原生格式；无盘符路径使用 POSIX 分隔符，
     以保证虚拟 Unix 路径和跨平台 payload 的稳定性。
+
+    Args:
+        path (Path | str): Path 参数。
+
+    Returns:
+        str: 处理结果。
     """
     path_object = Path(path)
     return str(path_object) if path_object.drive else path_object.as_posix()
@@ -31,11 +74,12 @@ class NestedCliResult:
     """
     内部 CLI 调用结果。
 
-    :param command: 实际执行的命令参数列表
-    :param returncode: 子进程退出码
-    :param stdout: 标准输出文本
-    :param stderr: 标准错误文本
-    :param payload: 解析后的 JSON 负载，解析失败时为 None
+    Attributes:
+        command: 实际执行的命令参数列表
+        returncode: 子进程退出码
+        stdout: 标准输出文本
+        stderr: 标准错误文本
+        payload: 解析后的 JSON 负载，解析失败时为 None
     """
 
     command: list[str]
@@ -58,8 +102,11 @@ class ShellTextFormatter:
         """
         将命令参数列表格式化为 shell 可读文本。
 
-        :param arguments: 命令参数列表
-        :return: shell 命令文本
+        Args:
+            arguments (list[str]): 命令参数列表
+
+        Returns:
+            str: shell 命令文本
         """
         return shlex.join(arguments)
 
@@ -68,9 +115,12 @@ class ShellTextFormatter:
         """
         将文本截断到指定长度。
 
-        :param value: 原始文本值
-        :param max_length: 最大长度
-        :return: 截断后的文本
+        Args:
+            value (object): 原始文本值
+            max_length (int): 最大长度
+
+        Returns:
+            str: 截断后的文本
         """
         text = '' if value is None else str(value).strip()
         if len(text) <= max_length:
@@ -82,8 +132,11 @@ class ShellTextFormatter:
         """
         将字段名标准化为 `snake_case` 形式。
 
-        :param value: 原始字段名
-        :return: `snake_case` 字段名
+        Args:
+            value (object): 原始字段名
+
+        Returns:
+            str: `snake_case` 字段名
         """
         text = '' if value is None else str(value).strip()
         if not text:
@@ -105,8 +158,11 @@ class NestedCliProjectLocator:
         """
         判断给定目录是否为后端项目根目录。
 
-        :param project_dir: 待检查目录
-        :return: 是否为后端项目根目录
+        Args:
+            project_dir (Path): 待检查目录
+
+        Returns:
+            bool: 是否为后端项目根目录
         """
         return RUNTIME_ENVIRONMENT.is_backend_project_dir(project_dir)
 
@@ -117,7 +173,8 @@ class NestedCliProjectLocator:
         优先使用当前工作目录；若当前目录不是后端目录，则回退到当前
         `cli/utils.py` 所在代码树的上一层目录。
 
-        :return: 后端项目根目录
+        Returns:
+            Path: 后端项目根目录
         """
         current_dir = Path.cwd().resolve()
         if self.is_backend_project_dir(current_dir):
@@ -138,8 +195,11 @@ class NestedCliEnvironmentBuilder:
         """
         构建内部 CLI 子进程环境变量。
 
-        :param project_dir: 后端项目根目录
-        :return: 子进程环境变量字典
+        Args:
+            project_dir (Path): 后端项目根目录
+
+        Returns:
+            dict[str, str]: 子进程环境变量字典
         """
         process_env = dict(os.environ)
         project_dir_str = str(project_dir)
@@ -155,8 +215,11 @@ class NestedCliEnvironmentBuilder:
         """
         构建内部 CLI 调用命令。
 
-        :param arguments: CLI 参数列表
-        :return: 完整子进程命令参数列表
+        Args:
+            arguments: CLI 参数列表
+
+        Returns:
+            list[str]: 完整子进程命令参数列表
         """
         return [sys.executable, '-m', 'cli.main', '--color=never', '--icon=none', *arguments]
 
@@ -177,8 +240,11 @@ class NestedCliPayloadParser:
         该逻辑优先尝试直接解析；若输出前后混入提示文本、ANSI 控制序列
         或其他噪声，则尝试截取最外层 JSON 对象或数组再解析。
 
-        :param output_text: 原始输出文本
-        :return: 解析成功的 JSON 负载，失败时返回 None
+        Args:
+            output_text (str): 原始输出文本
+
+        Returns:
+            dict[str, Any] | list[Any] | None: 解析成功的 JSON 负载，失败时返回 None
         """
         normalized_output = _ANSI_ESCAPE_PATTERN.sub('', output_text).strip()
         if not normalized_output:
@@ -210,10 +276,13 @@ class NestedCliPayloadParser:
         """
         为未返回 JSON 的内部 CLI 输出构建兜底负载。
 
-        :param stdout: 标准输出文本
-        :param stderr: 标准错误文本
-        :param returncode: 进程退出码
-        :return: 兜底结果负载
+        Args:
+            stdout (str): 标准输出文本
+            stderr (str): 标准错误文本
+            returncode (int): 进程退出码
+
+        Returns:
+            dict[str, Any]: 兜底结果负载
         """
         stdout_text = stdout.strip()
         stderr_text = stderr.strip()
@@ -236,9 +305,10 @@ class NestedCliSupport:
     该对象统一负责编排项目目录解析、环境注入、标准输出解析以及
     实时执行/进程替换执行路径。
 
-    :param project_locator: 项目目录定位器
-    :param environment_builder: 子进程环境构建器
-    :param payload_parser: 负载解析器
+    Attributes:
+        project_locator: 项目目录定位器
+        environment_builder: 子进程环境构建器
+        payload_parser: 负载解析器
     """
 
     project_locator: NestedCliProjectLocator = field(default_factory=NestedCliProjectLocator)
@@ -249,7 +319,8 @@ class NestedCliSupport:
         """
         解析内部 CLI 子进程应使用的后端项目目录。
 
-        :return: 后端项目根目录
+        Returns:
+            Path: 后端项目根目录
         """
         return self.project_locator.resolve_project_dir()
 
@@ -257,8 +328,11 @@ class NestedCliSupport:
         """
         构建内部 CLI 子进程环境变量。
 
-        :param project_dir: 后端项目根目录
-        :return: 子进程环境变量字典
+        Args:
+            project_dir (Path): 后端项目根目录
+
+        Returns:
+            dict[str, str]: 子进程环境变量字典
         """
         return self.environment_builder.build_process_env(project_dir)
 
@@ -266,8 +340,11 @@ class NestedCliSupport:
         """
         构建内部 CLI 调用命令。
 
-        :param arguments: CLI 参数列表
-        :return: 完整子进程命令参数列表
+        Args:
+            arguments: CLI 参数列表
+
+        Returns:
+            list[str]: 完整子进程命令参数列表
         """
         return self.environment_builder.build_nested_cli_command(*arguments)
 
@@ -275,8 +352,11 @@ class NestedCliSupport:
         """
         从原始输出文本中提取 JSON 负载。
 
-        :param output_text: 原始输出文本
-        :return: 解析成功的 JSON 负载，失败时返回 None
+        Args:
+            output_text (str): 原始输出文本
+
+        Returns:
+            dict[str, Any] | list[Any] | None: 解析成功的 JSON 负载，失败时返回 None
         """
         return self.payload_parser.extract_json_payload(output_text)
 
@@ -290,10 +370,13 @@ class NestedCliSupport:
         """
         为未返回 JSON 的内部 CLI 输出构建兜底负载。
 
-        :param stdout: 标准输出文本
-        :param stderr: 标准错误文本
-        :param returncode: 进程退出码
-        :return: 兜底结果负载
+        Args:
+            stdout (str): 标准输出文本
+            stderr (str): 标准错误文本
+            returncode (int): 进程退出码
+
+        Returns:
+            dict[str, Any]: 兜底结果负载
         """
         return self.payload_parser.build_non_json_payload_fallback(
             stdout=stdout,
@@ -301,13 +384,20 @@ class NestedCliSupport:
             returncode=returncode,
         )
 
-    def run(self, *arguments: str, parse_json: bool = False) -> NestedCliResult:
+    def run(
+        self,
+        *arguments: str,
+        parse_json: bool = False,
+    ) -> NestedCliResult:
         """
         在当前后端目录中执行内部 CLI 命令。
 
-        :param arguments: CLI 参数列表
-        :param parse_json: 是否尝试解析标准输出中的 JSON 负载
-        :return: 内部 CLI 调用结果
+        Args:
+            arguments: CLI 参数列表
+            parse_json (bool): 是否尝试解析标准输出中的 JSON 负载
+
+        Returns:
+            NestedCliResult: 内部 CLI 调用结果
         """
         project_dir = self.resolve_project_dir()
         command = self.build_nested_cli_command(*arguments)
@@ -345,8 +435,11 @@ class NestedCliSupport:
         该模式不会捕获标准输出/错误，适用于需要占用当前终端交互的 wizard
         或其他外部命令入口；调用方应自行决定是否先挂起 TUI。
 
-        :param arguments: CLI 参数列表
-        :return: 子进程执行结果
+        Args:
+            arguments: CLI 参数列表
+
+        Returns:
+            subprocess.CompletedProcess[str]: 子进程执行结果
         """
         project_dir = self.resolve_project_dir()
         command = self.build_nested_cli_command(*arguments)
@@ -362,8 +455,11 @@ class NestedCliSupport:
         """
         以进程替换方式执行内部 CLI 命令。
 
-        :param arguments: CLI 参数列表
-        :return: None
+        Args:
+            arguments: CLI 参数列表
+
+        Returns:
+            None: None
         """
         project_dir = self.resolve_project_dir()
         command = self.build_nested_cli_command(*arguments)

@@ -1,3 +1,25 @@
+"""
+插件模块：ai chat vo。
+
+公开接口（按定义顺序）:
+    AiChatRequestModel: AI对话请求模型
+    AiChatConfigModel: AI对话配置模型
+    AiChatSessionBaseModel: AI对话会话基础模型
+    ModelInfoModel: 对话会话数据模型-模型信息模型
+    AgentDataModel: 对话会话数据模型-智能体数据模型
+    SessionMetricsModel: 对话会话数据模型-会话指标模型
+    SessionDataModel: 对话会话数据模型
+    MessageMetrics: 对话消息模型-消息指标模型
+    ChatMessageModel: 对话消息模型
+    AiChatSessionModel: AI对话会话模型
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -7,9 +29,7 @@ from common.types import ApiUtcDateTime
 
 
 class AiChatRequestModel(BaseModel):
-    """
-    AI对话请求模型
-    """
+    """AI对话请求模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -21,9 +41,7 @@ class AiChatRequestModel(BaseModel):
 
 
 class AiChatConfigModel(BaseModel):
-    """
-    AI对话配置模型
-    """
+    """AI对话配置模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -41,9 +59,7 @@ class AiChatConfigModel(BaseModel):
 
 
 class AiChatSessionBaseModel(BaseModel):
-    """
-    AI对话会话基础模型
-    """
+    """AI对话会话基础模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -56,9 +72,7 @@ class AiChatSessionBaseModel(BaseModel):
 
 
 class ModelInfoModel(BaseModel):
-    """
-    对话会话数据模型-模型信息模型
-    """
+    """对话会话数据模型-模型信息模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -69,9 +83,7 @@ class ModelInfoModel(BaseModel):
 
 
 class AgentDataModel(BaseModel):
-    """
-    对话会话数据模型-智能体数据模型
-    """
+    """对话会话数据模型-智能体数据模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -80,9 +92,7 @@ class AgentDataModel(BaseModel):
 
 
 class SessionMetricsModel(BaseModel):
-    """
-    对话会话数据模型-会话指标模型
-    """
+    """对话会话数据模型-会话指标模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -104,9 +114,7 @@ class SessionMetricsModel(BaseModel):
 
 
 class SessionDataModel(BaseModel):
-    """
-    对话会话数据模型
-    """
+    """对话会话数据模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -115,9 +123,7 @@ class SessionDataModel(BaseModel):
 
 
 class MessageMetrics(BaseModel):
-    """
-    对话消息模型-消息指标模型
-    """
+    """对话消息模型-消息指标模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -130,9 +136,7 @@ class MessageMetrics(BaseModel):
 
 
 class ChatMessageModel(BaseModel):
-    """
-    对话消息模型
-    """
+    """对话消息模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -148,9 +152,7 @@ class ChatMessageModel(BaseModel):
 
 
 class AiChatSessionModel(AiChatSessionBaseModel):
-    """
-    AI对话会话模型
-    """
+    """AI对话会话模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 

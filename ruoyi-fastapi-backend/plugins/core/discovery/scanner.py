@@ -1,4 +1,26 @@
-from dataclasses import dataclass, field
+"""
+插件模块：scanner。
+
+公开接口（按定义顺序）:
+    DiscoveredPlugin: 已发现插件。
+    PluginDiscoveryError: 插件发现错误。
+    PluginDiscoveryResult: 插件发现结果。
+        has_errors: 判断是否存在发现错误。
+    PluginScanner: 插件扫描器。
+        discover: 严格扫描插件目录并返回清单校验通过的插件。
+        discover_with_errors: 容错扫描插件目录，返回成功发现的插件及失败明细。
+        load_manifest: 加载单个插件清单。
+    discover_plugins: 便捷函数：严格扫描插件目录。
+    discover_plugins_with_errors: 便捷函数：容错扫描插件目录。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from dataclasses import dataclass, field  # noqa: I001
 from pathlib import Path
 from typing import Any
 
@@ -7,15 +29,14 @@ from pydantic import ValidationError
 
 from plugins.core.manifest.schema import PluginManifest, PluginManifestError, PluginManifestFactory
 
+
 PLUGIN_MANIFEST_NAME = 'plugin.yaml'
 UNSUPPORTED_PLUGIN_MANIFEST_NAMES = ('plugin.yml',)
 
 
 @dataclass(frozen=True)
 class DiscoveredPlugin:
-    """
-    已发现插件。
-    """
+    """已发现插件。"""
 
     manifest: PluginManifest
     backend_path: Path
@@ -51,7 +72,8 @@ class PluginDiscoveryResult:
         """
         判断是否存在发现错误。
 
-        :return: 是否存在错误
+        Returns:
+            bool: 是否存在错误
         """
         return bool(self.errors)
 
@@ -71,7 +93,11 @@ class PluginScanner:
         """
         初始化插件扫描器。
 
-        :param plugins_root: 后端插件根目录
+        Args:
+            plugins_root (Path | str): 后端插件根目录
+
+        Returns:
+            None: 无返回值。
         """
         self.plugins_root = Path(plugins_root)
 
@@ -83,8 +109,11 @@ class PluginScanner:
         抛出 ``PluginManifestError``，保持与历史行为兼容。需要逐插件隔离时请使用
         :meth:`discover_with_errors`。
 
-        :return: 已发现插件列表
-        :raises PluginManifestError: 任一插件清单错误
+        Returns:
+            list[DiscoveredPlugin]: 已发现插件列表
+
+        Raises:
+            PluginManifestError: 任一插件清单错误
         """
         if not self.plugins_root.exists():
             return []
@@ -104,8 +133,11 @@ class PluginScanner:
         都只隔离失败插件，不影响其他正常插件。根目录配置类错误（目录不存在、根路径不是
         目录）仍以异常形式抛出。
 
-        :return: 插件发现结果
-        :raises PluginManifestError: 根路径不是目录
+        Returns:
+            PluginDiscoveryResult: 插件发现结果
+
+        Raises:
+            PluginManifestError: 根路径不是目录
         """
         if not self.plugins_root.exists():
             return PluginDiscoveryResult()
@@ -136,9 +168,14 @@ class PluginScanner:
         """
         加载单个插件清单。
 
-        :param manifest_path: 插件清单路径
-        :return: 已发现插件
-        :raises PluginManifestError: 清单不存在、不是文件、YAML 解析失败或清单校验失败
+        Args:
+            manifest_path (Path | str): 插件清单路径
+
+        Returns:
+            DiscoveredPlugin: 已发现插件
+
+        Raises:
+            PluginManifestError: 清单不存在、不是文件、YAML 解析失败或清单校验失败
         """
         current_manifest_path = Path(manifest_path)
         if not current_manifest_path.exists():
@@ -164,9 +201,14 @@ class PluginScanner:
         """
         读取 YAML 清单文件。
 
-        :param manifest_path: 插件清单路径
-        :return: YAML 解析后的字典
-        :raises PluginManifestError: YAML 解析失败或内容不是对象
+        Args:
+            manifest_path (Path): 插件清单路径
+
+        Returns:
+            dict[str, Any]: YAML 解析后的字典
+
+        Raises:
+            PluginManifestError: YAML 解析失败或内容不是对象
         """
         try:
             with manifest_path.open('r', encoding='utf-8') as manifest_file:
@@ -183,9 +225,12 @@ class PluginScanner:
         """
         格式化 Pydantic 字段校验错误摘要。
 
-        :param exc: Pydantic 校验异常
-        :param limit: 最大错误数量
-        :return: 错误摘要
+        Args:
+            exc (ValidationError): Pydantic 校验异常
+            limit (int): 最大错误数量
+
+        Returns:
+            str: 错误摘要
         """
         formatted_errors = []
         for error in exc.errors()[:limit]:
@@ -203,8 +248,11 @@ class PluginScanner:
         """
         校验插件根路径是目录。
 
-        :raises PluginManifestError: 根路径不是目录
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            PluginManifestError: 根路径不是目录
         """
         if not self.plugins_root.is_dir():
             raise PluginManifestError(f'插件根路径不是目录：{self.plugins_root}')
@@ -213,8 +261,11 @@ class PluginScanner:
         """
         严格模式下检查不支持的插件清单文件名，任一存在立即抛错。
 
-        :raises PluginManifestError: 存在不支持的清单文件名
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            PluginManifestError: 存在不支持的清单文件名
         """
         for manifest_name in UNSUPPORTED_PLUGIN_MANIFEST_NAMES:
             unsupported_manifest_paths = sorted(self.plugins_root.glob(f'*/{manifest_name}'))
@@ -227,7 +278,8 @@ class PluginScanner:
         """
         容错模式下收集不支持的清单文件名错误，按插件目录隔离。
 
-        :return: 发现错误列表
+        Returns:
+            list[PluginDiscoveryError]: 发现错误列表
         """
         errors: list[PluginDiscoveryError] = []
         for manifest_name in UNSUPPORTED_PLUGIN_MANIFEST_NAMES:
@@ -248,9 +300,14 @@ def discover_plugins(plugins_root: Path | str) -> list[DiscoveredPlugin]:
     """
     便捷函数：严格扫描插件目录。
 
-    :param plugins_root: 后端插件根目录
-    :return: 已发现插件列表
-    :raises PluginManifestError: 任一插件清单错误
+    Args:
+        plugins_root (Path | str): 后端插件根目录
+
+    Returns:
+        list[DiscoveredPlugin]: 已发现插件列表
+
+    Raises:
+        PluginManifestError: 任一插件清单错误
     """
     return PluginScanner(plugins_root).discover()
 
@@ -259,7 +316,10 @@ def discover_plugins_with_errors(plugins_root: Path | str) -> PluginDiscoveryRes
     """
     便捷函数：容错扫描插件目录。
 
-    :param plugins_root: 后端插件根目录
-    :return: 插件发现结果
+    Args:
+        plugins_root (Path | str): 后端插件根目录
+
+    Returns:
+        PluginDiscoveryResult: 插件发现结果
     """
     return PluginScanner(plugins_root).discover_with_errors()

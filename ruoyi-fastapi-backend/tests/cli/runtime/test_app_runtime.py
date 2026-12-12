@@ -1,4 +1,25 @@
-from types import SimpleNamespace
+"""
+自动化测试：app runtime。
+
+公开接口（按定义顺序）:
+    FakeRuntimeEnvironment: 模拟运行时环境服务。
+        get_backend_dir: 返回固定后端目录。
+        get_python_executable: 返回固定 Python 可执行文件。
+    test_app_snapshot_support_builds_config_snapshot: 校验应用快照支持对象会构建应用配置快照。
+    test_app_snapshot_support_builds_env_snapshot: 校验应用快照支持对象会构建环境解析快照。
+    test_app_runtime_service_builds_app_instance: 校验应用运行时 facade 会通过基础设施网关构建应用实例。
+    test_app_runtime_service_expands_included_router_routes: Verify app runtime service expands included router routes.
+    test_app_command_controller_serializes_included_router_routes: Verify app command controller serializes included
+        router routes.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from types import SimpleNamespace  # noqa: I001
 
 from fastapi import APIRouter, FastAPI
 from pytest import MonkeyPatch
@@ -8,6 +29,7 @@ from cli.runtime.app import AppRuntimeService
 from cli.runtime.app.gateway import AppInfrastructureGateway
 from cli.runtime.app.support import AppSnapshotSupport
 from cli.runtime.base import RuntimeEnvironmentService
+
 
 REDIS_PORT = 6379
 
@@ -24,10 +46,22 @@ def _build_app_with_included_router() -> FastAPI:
         tags=['route'],
     )
     async def visible_route() -> dict[str, bool]:
+        """
+        Visible route。
+
+        Returns:
+            dict[str, bool]: 处理结果。
+        """
         return {'ok': True}
 
     @router.get('/hidden', include_in_schema=False)
     async def hidden_route() -> dict[str, bool]:
+        """
+        Hidden route.
+
+        Returns:
+            dict[str, bool]: 处理结果。
+        """
         return {'ok': True}
 
     app.include_router(router, prefix='/api', tags=['included'])
@@ -47,16 +81,15 @@ def _expected_visible_route() -> dict[str, object]:
 
 
 class FakeRuntimeEnvironment(RuntimeEnvironmentService):
-    """
-    模拟运行时环境服务。
-    """
+    """模拟运行时环境服务。"""
 
     @staticmethod
     def get_backend_dir() -> str:
         """
         返回固定后端目录。
 
-        :return: 固定目录
+        Returns:
+            str: 固定目录
         """
         return '/tmp/ruoyi-backend'
 
@@ -65,7 +98,8 @@ class FakeRuntimeEnvironment(RuntimeEnvironmentService):
         """
         返回固定 Python 可执行文件。
 
-        :return: Python 可执行文件路径
+        Returns:
+            str: Python 可执行文件路径
         """
         return '/usr/bin/python3'
 
@@ -74,7 +108,8 @@ def test_app_snapshot_support_builds_config_snapshot() -> None:
     """
     校验应用快照支持对象会构建应用配置快照。
 
-    :return: None
+    Returns:
+        None: None
     """
     gateway = AppInfrastructureGateway()
     support = AppSnapshotSupport(gateway, FakeRuntimeEnvironment())
@@ -124,8 +159,11 @@ def test_app_snapshot_support_builds_env_snapshot(monkeypatch: MonkeyPatch) -> N
     """
     校验应用快照支持对象会构建环境解析快照。
 
-    :param monkeypatch: pytest monkeypatch 工具
-    :return: None
+    Args:
+        monkeypatch (MonkeyPatch): pytest monkeypatch 工具
+
+    Returns:
+        None: None
     """
     gateway = AppInfrastructureGateway()
     support = AppSnapshotSupport(gateway, FakeRuntimeEnvironment())
@@ -157,7 +195,8 @@ def test_app_runtime_service_builds_app_instance() -> None:
     """
     校验应用运行时 facade 会通过基础设施网关构建应用实例。
 
-    :return: None
+    Returns:
+        None: None
     """
     gateway = AppInfrastructureGateway()
     service = AppRuntimeService(
@@ -166,16 +205,15 @@ def test_app_runtime_service_builds_app_instance() -> None:
     )
 
     class FakeServerModule:
-        """
-        模拟 server 模块。
-        """
+        """模拟 server 模块。"""
 
         @staticmethod
         def create_app() -> dict[str, str]:
             """
             返回模拟应用实例。
 
-            :return: 模拟应用实例
+            Returns:
+                dict[str, str]: 模拟应用实例
             """
             return {'app': 'ok'}
 
@@ -184,8 +222,14 @@ def test_app_runtime_service_builds_app_instance() -> None:
             """
             模拟不存在于当前 server 模块的旧私有扩展点。
 
-            :param app: 模拟应用实例
-            :return: None
+            Args:
+                app (dict[str, str]): 模拟应用实例
+
+            Returns:
+                None: None
+
+            Raises:
+                AssertionError: 不应调用私有路由注册扩展点
             """
             raise AssertionError('不应调用私有路由注册扩展点')
 
@@ -200,6 +244,12 @@ def test_app_runtime_service_builds_app_instance() -> None:
 
 
 def test_app_runtime_service_expands_included_router_routes() -> None:
+    """
+    Verify app runtime service expands included router routes.
+
+    Returns:
+        None: 无返回值。
+    """
     app = _build_app_with_included_router()
     gateway = AppInfrastructureGateway()
     service = AppRuntimeService(
@@ -223,6 +273,12 @@ def test_app_runtime_service_expands_included_router_routes() -> None:
 
 
 def test_app_command_controller_serializes_included_router_routes() -> None:
+    """
+    Verify app command controller serializes included router routes.
+
+    Returns:
+        None: 无返回值。
+    """
     app = _build_app_with_included_router()
 
     routes = AppCommandController._serialize_routes(app)

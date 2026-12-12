@@ -1,4 +1,22 @@
-import uuid
+"""
+系统管理模块：login controller。
+
+公开接口（按定义顺序）:
+    login: 登录接口。
+    get_login_user_info: 获取用户信息接口。
+    get_login_user_routers: 获取用户路由接口。
+    unlock_screen: 解锁屏幕接口。
+    register_user: 注册接口。
+    logout: 退出登录接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import uuid  # noqa: I001
 from datetime import timedelta
 from typing import Annotated
 
@@ -31,6 +49,7 @@ from utils.log_util import logger
 from utils.response_util import ResponseUtil
 from utils.time_util import TimezoneUtil
 
+
 login_controller = APIRouterPro(order_num=1, tags=['登录模块'])
 
 
@@ -48,6 +67,17 @@ async def login(
     form_data: Annotated[CustomOAuth2PasswordRequestForm, Depends()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    登录接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        form_data (Annotated[CustomOAuth2PasswordRequestForm, Depends()]): Form data 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     captcha_enabled = (
         await request.app.state.redis.get(f'{RedisInitKeyConfig.SYS_CONFIG.key}:sys.account.captchaEnabled') == 'true'
     )
@@ -107,6 +137,16 @@ async def login(
 async def get_login_user_info(
     request: Request, current_user: Annotated[CurrentUserModel, CurrentUserDependency()]
 ) -> Response:
+    """
+    获取用户信息接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     logger.info('获取成功')
 
     return ResponseUtil.success(model_content=current_user)
@@ -124,6 +164,17 @@ async def get_login_user_routers(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取用户路由接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     logger.info('获取成功')
     user_routers = await LoginService.get_current_user_routers(current_user.user.user_id, query_db)
 
@@ -143,6 +194,18 @@ async def unlock_screen(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    解锁屏幕接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        unlock_screen_data (UnlockScreenModel): Unlock screen data 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     await LoginService.unlock_screen_services(query_db, current_user, unlock_screen_data.password)
     logger.info('解锁成功')
 
@@ -162,6 +225,17 @@ async def register_user(
     user_register: UserRegister,
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    注册接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        user_register (UserRegister): User register 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     user_register_result = await LoginService.register_user_services(request, query_db, user_register)
     logger.info(user_register_result.message)
 
@@ -184,7 +258,9 @@ async def register_user(
 #
 #
 # @login_controller.post("/forgetPwd", response_model=CrudResponseModel)
-# async def forget_user_pwd(request: Request, forget_user: ResetUserModel, query_db: AsyncSession = DBSessionDependency()):
+# async def forget_user_pwd(
+#     request: Request, forget_user: ResetUserModel, query_db: AsyncSession = DBSessionDependency()
+# ):
 #     try:
 #         forget_user_result = await LoginService.forget_user_services(request, query_db, forget_user)
 #         if forget_user_result.is_success:
@@ -206,6 +282,16 @@ async def register_user(
 )
 @ApiCacheEvict(namespaces=ApiGroup.LOGOUT_MUTATION)
 async def logout(request: Request, token: Annotated[str | None, Depends(oauth2_scheme)]) -> Response:
+    """
+    退出登录接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        token (Annotated[str | None, Depends(oauth2_scheme)]): 请求令牌。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     payload = JwtUtil.decode(token, options={'verify_exp': False})
     if AppConfig.app_same_time_login:
         token_id: str = payload.get('session_id')

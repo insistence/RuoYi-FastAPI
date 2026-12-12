@@ -1,3 +1,22 @@
+"""
+命令行工具模块：support。
+
+公开接口（按定义顺序）:
+    DatabaseRevisionSupport: 数据库迁移版本支持对象。
+        build_alembic_script_directory: 基于当前后端目录构建 Alembic 脚本目录对象。
+        normalize_revision_value: 规范化 Alembic 修订版本引用值。
+        serialize_revision: 序列化 Alembic 修订版本对象。
+    DatabaseAlembicCommandSupport: 数据库 Alembic 命令支持对象。
+        build_alembic_command: 构建 Alembic 命令。
+        run_alembic_command: 执行 Alembic 命令并返回统一结果。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import os
 import subprocess
 from pathlib import Path
@@ -17,8 +36,9 @@ class DatabaseRevisionSupport:
     该对象负责 Alembic script directory 构建、修订版本规整和
     版本对象序列化，避免主运行时服务继续承载迁移元数据细节。
 
-    :param infrastructure_gateway: 数据库基础设施网关
-    :param runtime_environment: 运行时环境服务
+    Attributes:
+        infrastructure_gateway: 数据库基础设施网关
+        runtime_environment: 运行时环境服务
     """
 
     def __init__(
@@ -29,9 +49,12 @@ class DatabaseRevisionSupport:
         """
         初始化数据库迁移版本支持对象。
 
-        :param infrastructure_gateway: 数据库基础设施网关
-        :param runtime_environment: 运行时环境服务
-        :return: None
+        Args:
+            infrastructure_gateway (DatabaseInfrastructureGateway): 数据库基础设施网关
+            runtime_environment (RuntimeEnvironmentService): 运行时环境服务
+
+        Returns:
+            None: None
         """
         self.infrastructure_gateway = infrastructure_gateway
         self.runtime_environment = runtime_environment
@@ -40,7 +63,8 @@ class DatabaseRevisionSupport:
         """
         基于当前后端目录构建 Alembic 脚本目录对象。
 
-        :return: Alembic 脚本目录对象
+        Returns:
+            Any: Alembic 脚本目录对象
         """
         config_class = self.infrastructure_gateway.get_alembic_config_class()
         script_directory_class = self.infrastructure_gateway.get_alembic_script_directory_class()
@@ -52,8 +76,11 @@ class DatabaseRevisionSupport:
         """
         规范化 Alembic 修订版本引用值。
 
-        :param value: 原始修订版本引用
-        :return: 规范化后的修订版本列表
+        Args:
+            value (Any): 原始修订版本引用
+
+        Returns:
+            list[str]: 规范化后的修订版本列表
         """
         if value is None:
             return []
@@ -65,8 +92,11 @@ class DatabaseRevisionSupport:
         """
         序列化 Alembic 修订版本对象。
 
-        :param script_revision: Alembic 修订版本对象
-        :return: 序列化后的修订版本字典
+        Args:
+            script_revision (Any): Alembic 修订版本对象
+
+        Returns:
+            dict[str, Any]: 序列化后的修订版本字典
         """
         return {
             'revision': str(script_revision.revision),
@@ -85,25 +115,36 @@ class DatabaseAlembicCommandSupport:
     该对象负责 Alembic 命令组装与子进程执行，
     避免主运行时服务继续承载命令行桥接细节。
 
-    :param runtime_environment: 运行时环境服务
+    Attributes:
+        runtime_environment: 运行时环境服务
     """
 
     def __init__(self, runtime_environment: RuntimeEnvironmentService) -> None:
         """
         初始化数据库 Alembic 命令支持对象。
 
-        :param runtime_environment: 运行时环境服务
-        :return: None
+        Args:
+            runtime_environment (RuntimeEnvironmentService): 运行时环境服务
+
+        Returns:
+            None: None
         """
         self.runtime_environment = runtime_environment
 
-    def build_alembic_command(self, command: str, *arguments: str) -> list[str]:
+    def build_alembic_command(
+        self,
+        command: str,
+        *arguments: str,
+    ) -> list[str]:
         """
         构建 Alembic 命令。
 
-        :param command: Alembic 子命令名称
-        :param arguments: Alembic 子命令参数列表
-        :return: Alembic 命令参数列表
+        Args:
+            command (str): Alembic 子命令名称
+            arguments: Alembic 子命令参数列表
+
+        Returns:
+            list[str]: Alembic 命令参数列表
         """
         alembic_ini_path = format_cli_path(Path(self.runtime_environment.get_backend_dir()) / 'alembic.ini')
         return ['alembic', '-c', alembic_ini_path, command, *arguments]
@@ -119,12 +160,15 @@ class DatabaseAlembicCommandSupport:
         """
         执行 Alembic 命令并返回统一结果。
 
-        :param command: Alembic 子命令名称
-        :param arguments: Alembic 子命令参数列表
-        :param success_message: 成功提示信息
-        :param failure_message: 失败提示信息
-        :param dry_run: 是否仅演练执行
-        :return: Alembic 执行结果
+        Args:
+            command (str): Alembic 子命令名称
+            arguments: Alembic 子命令参数列表
+            success_message (str): 成功提示信息
+            failure_message (str): 失败提示信息
+            dry_run (bool): 是否仅演练执行
+
+        Returns:
+            dict[str, Any]: Alembic 执行结果
         """
         command_arguments = self.build_alembic_command(command, *arguments)
         if dry_run:

@@ -1,3 +1,17 @@
+"""
+系统管理模块：job do。
+
+公开接口（按定义顺序）:
+    SysJob: 定时任务调度表
+    SysJobLog: 定时任务调度日志表
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import (
     CHAR,
     JSON,
@@ -17,9 +31,7 @@ from config.database import Base
 
 
 class SysJob(AuditTimeMixin, Base):
-    """
-    定时任务调度表
-    """
+    """定时任务调度表"""
 
     __tablename__ = 'sys_job'
     __table_args__ = (
@@ -51,9 +63,7 @@ class SysJob(AuditTimeMixin, Base):
 
 
 class SysJobLog(CreateTimeMixin, Base):
-    """
-    定时任务调度日志表
-    """
+    """定时任务调度日志表"""
 
     __tablename__ = 'sys_job_log'
     __table_args__ = (

@@ -1,4 +1,24 @@
-import asyncio
+"""
+自动化测试：entity time columns。
+
+公开接口（按定义顺序）:
+    test_audit_time_columns_preserve_nullability_and_migration_semantics:
+        审计字段保留非空约束、迁移时间注释和应用侧默认值。
+    test_all_update_time_columns_use_callable_defaults_and_onupdate: 每个 update_time
+        都在每次插入/更新时求值，而非导入时冻结时间。
+    test_all_time_columns_use_utc_type_and_callable_defaults: 时刻列使用DbUtcDateTime，并在写入时计算默认值。
+    test_core_model_time_defaults_are_evaluated_per_insert_and_core_update: SQLite 行为契约：INSERT 默认值和 Core
+        UPDATE onupdate
+        都重新求值。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 
 import pytest
 from sqlalchemy import update
@@ -37,6 +57,7 @@ from plugins.core.management.entity.do.models import (
     SysPluginMigration,
     SysPluginOperationLog,
 )
+
 
 # 显式维护 DO 类及 update_time 列清单，新增或移除时需同步核对模型。
 ENTITY_MODELS = (
@@ -126,14 +147,23 @@ REQUIRED_UPDATE_TIME_MODELS = {
 }
 
 
-def _column_default(model: type, field_name: str, attribute: str) -> object | None:
+def _column_default(
+    model: type,
+    field_name: str,
+    attribute: str,
+) -> object | None:
     column = model.__table__.c[field_name]
     value = getattr(column, attribute)
     return None if value is None else value.arg
 
 
 def test_audit_time_columns_preserve_nullability_and_migration_semantics() -> None:
-    """审计字段保留非空约束、迁移时间注释和应用侧默认值。"""
+    """
+    审计字段保留非空约束、迁移时间注释和应用侧默认值。
+
+    Returns:
+        None: 无返回值。
+    """
     for model in UPDATE_TIME_MODELS:
         assert model.__table__.c.create_time.nullable is (model not in REQUIRED_CREATE_TIME_MODELS)
         assert model.__table__.c.update_time.nullable is (model not in REQUIRED_UPDATE_TIME_MODELS)
@@ -148,7 +178,12 @@ def test_audit_time_columns_preserve_nullability_and_migration_semantics() -> No
 
 
 def test_all_update_time_columns_use_callable_defaults_and_onupdate() -> None:
-    """每个 update_time 都在每次插入/更新时求值，而非导入时冻结时间。"""
+    """
+    每个 update_time 都在每次插入/更新时求值，而非导入时冻结时间。
+
+    Returns:
+        None: 无返回值。
+    """
     for model in UPDATE_TIME_MODELS:
         onupdate = _column_default(model, 'update_time', 'onupdate')
         assert callable(onupdate)
@@ -162,7 +197,12 @@ def test_all_update_time_columns_use_callable_defaults_and_onupdate() -> None:
 
 
 def test_all_time_columns_use_utc_type_and_callable_defaults() -> None:
-    """时刻列使用DbUtcDateTime，并在写入时计算默认值。"""
+    """
+    时刻列使用DbUtcDateTime，并在写入时计算默认值。
+
+    Returns:
+        None: 无返回值。
+    """
     for model in ENTITY_MODELS:
         for column in model.__table__.columns:
             # 耗时和延迟宽限以数值存储，不属于UTC时刻。
@@ -175,7 +215,12 @@ def test_all_time_columns_use_utc_type_and_callable_defaults() -> None:
 
 @pytest.mark.asyncio
 async def test_core_model_time_defaults_are_evaluated_per_insert_and_core_update() -> None:
-    """SQLite 行为契约：INSERT 默认值和 Core UPDATE onupdate 都重新求值。"""
+    """
+    SQLite 行为契约：INSERT 默认值和 Core UPDATE onupdate 都重新求值。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     session_maker = async_sessionmaker(bind=engine, expire_on_commit=False)
 

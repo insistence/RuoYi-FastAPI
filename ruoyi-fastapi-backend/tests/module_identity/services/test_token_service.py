@@ -1,4 +1,35 @@
-import asyncio
+"""
+自动化测试：token service。
+
+公开接口（按定义顺序）:
+    test_confidential_auth_marks_only_matching_secret_used: 成功 Basic 认证在同一事务标记匹配 Secret，错误 Secret
+        不更新。
+    test_authorization_code_binds_client_redirect_and_pkce: 验证 Code 兑换严格绑定 Client、Redirect URI 和 S256
+        verifier。
+    test_authorization_code_reuse_revokes_bound_grant: 授权码重用必须撤销首次兑换关联的 Grant 和 Refresh Token。
+    test_client_credentials_is_machine_domain_isolated: 验证 Client Credentials 仅签发机器 sub，不产生用户 Session
+        Claims。
+    test_client_credentials_uses_real_async_dao_and_resource_scope: 验证 Client Credentials 通过真实 AsyncSession 查询
+        Client/Scope/Resource 绑定。
+    test_user_access_and_id_profiles_have_fixed_claims_and_ttl: 验证用户 Access/ID Profile、audience、at_hash 和 TTL
+        上限。
+    test_user_claims_load_real_roles_and_department_rows: 验证 Claims
+        从真实角色、用户角色和部门行加载，并仍受三层白名单约束。
+    test_access_ttl_uses_overrides_and_global_cap: 验证默认、Client/Resource 覆盖和全局上限的最严格策略。
+    test_public_token_entrypoints_require_authenticated_principal: 验证公开 Token 流程拒绝 ORM 行和裸 Client ID。
+    test_signer_loads_private_key_from_same_active_record: 验证签名私钥和返回 kid 来自同一轮 Active Key 查询。
+    test_refresh_scope_expansion_is_rejected_before_rotation: 验证 Refresh 请求不能扩大原 Token Scope。
+    test_refresh_concurrent_rotation_has_one_success_and_reuse_revoke: 验证并发轮换只有一个成功，失败请求触发 Family
+        重放处理。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 import base64
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -33,6 +64,7 @@ from module_identity.service.token_service import RefreshTokenReuseDetected, Tok
 from tests.module_identity.support.redis_fakes import FakeRedis
 from utils.oidc_util import OidcUtil
 
+
 _PEPPER = 'token-service-test-pepper-' + 'x' * 32
 _VERIFIER = 'v' * 64
 _CHALLENGE = generate_code_challenge(_VERIFIER)
@@ -47,7 +79,15 @@ _MAX_TTL = 1800
 
 @pytest.mark.asyncio
 async def test_confidential_auth_marks_only_matching_secret_used(monkeypatch: pytest.MonkeyPatch) -> None:
-    """成功 Basic 认证在同一事务标记匹配 Secret，错误 Secret 不更新。"""
+    """
+    成功 Basic 认证在同一事务标记匹配 Secret，错误 Secret 不更新。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     secret = 'cs1.' + 's' * 32
     client = _client(client_type='confidential', token_endpoint_auth_method='client_secret_basic')
     secret_row = SimpleNamespace(secret_id='secret-1', secret_hash=hash_client_secret(secret))
@@ -73,7 +113,12 @@ async def test_confidential_auth_marks_only_matching_secret_used(monkeypatch: py
 
 
 def _config() -> SimpleNamespace:
-    """构造最小 JWT/TTL 配置快照。"""
+    """
+    构造最小 JWT/TTL 配置快照。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(
         oidc_issuer='https://auth.example.com',
         oidc_access_token_ttl_seconds=600,
@@ -87,7 +132,15 @@ def _config() -> SimpleNamespace:
 
 @pytest.fixture(autouse=True)
 def _configure_oidc(monkeypatch: pytest.MonkeyPatch) -> None:
-    """将全局 OIDC 配置固定为本文件测试所需的协议值。"""
+    """
+    将全局 OIDC 配置固定为本文件测试所需的协议值。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     values = {
         'oidc_issuer': 'https://auth.example.com',
@@ -103,7 +156,15 @@ def _configure_oidc(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _client(**overrides: object) -> SimpleNamespace:
-    """构造 Token 流程所需的 Client 标量快照。"""
+    """
+    构造 Token 流程所需的 Client 标量快照。
+
+    Args:
+        **overrides (object): Overrides 参数。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     value: dict[str, object] = {
         'client_pk': 1001,
         'client_id': 'portal-client',
@@ -120,7 +181,15 @@ def _client(**overrides: object) -> SimpleNamespace:
 
 
 def _code_payload(**overrides: object) -> dict[str, object]:
-    """构造已由 AuthorizationCodeService 验证的 Code 绑定。"""
+    """
+    构造已由 AuthorizationCodeService 验证的 Code 绑定。
+
+    Args:
+        **overrides (object): Overrides 参数。
+
+    Returns:
+        dict[str, object]: 处理结果。
+    """
     value: dict[str, object] = {
         'clientPk': 1001,
         'redirectUri': 'https://portal.example/callback',
@@ -145,7 +214,16 @@ def _code_payload(**overrides: object) -> dict[str, object]:
 async def test_authorization_code_binds_client_redirect_and_pkce(
     monkeypatch: pytest.MonkeyPatch, remembered: bool
 ) -> None:
-    """验证 Code 兑换严格绑定 Client、Redirect URI 和 S256 verifier。"""
+    """
+    验证 Code 兑换严格绑定 Client、Redirect URI 和 S256 verifier。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        remembered (bool): Remembered 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(OAuthAccessPolicyDao, 'lock_client', AsyncMock())
     monkeypatch.setattr(AuditService, 'record', AsyncMock())
     monkeypatch.setattr(AuditService, 'record_independent', AsyncMock())
@@ -157,11 +235,31 @@ async def test_authorization_code_binds_client_redirect_and_pkce(
     )
 
     async def identity(*args: object, **kwargs: object) -> tuple[object, object]:
+        """
+        Identity.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            tuple[object, object]: 处理结果。
+        """
         return SimpleNamespace(user_id=2001, status='0', del_flag='0'), SimpleNamespace(
             subject_id='subject-2001', auth_version=4
         )
 
     async def session(*args: object, **kwargs: object) -> SimpleNamespace:
+        """
+        Session.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         return SimpleNamespace(
             sid='sid-2001',
             user_id=2001,
@@ -249,7 +347,15 @@ async def test_authorization_code_binds_client_redirect_and_pkce(
 
 @pytest.mark.asyncio
 async def test_authorization_code_reuse_revokes_bound_grant(monkeypatch: pytest.MonkeyPatch) -> None:
-    """授权码重用必须撤销首次兑换关联的 Grant 和 Refresh Token。"""
+    """
+    授权码重用必须撤销首次兑换关联的 Grant 和 Refresh Token。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     client = _client()
     monkeypatch.setattr(
         'module_identity.service.token_service.OAuthClientDao.get_by_client_id',
@@ -289,7 +395,15 @@ async def test_authorization_code_reuse_revokes_bound_grant(monkeypatch: pytest.
 
 @pytest.mark.asyncio
 async def test_client_credentials_is_machine_domain_isolated(monkeypatch: pytest.MonkeyPatch) -> None:
-    """验证 Client Credentials 仅签发机器 sub，不产生用户 Session Claims。"""
+    """
+    验证 Client Credentials 仅签发机器 sub，不产生用户 Session Claims。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     client = _client(
         client_type='confidential',
@@ -326,7 +440,15 @@ async def test_client_credentials_is_machine_domain_isolated(monkeypatch: pytest
 
 @pytest.mark.asyncio
 async def test_client_credentials_uses_real_async_dao_and_resource_scope(monkeypatch: pytest.MonkeyPatch) -> None:
-    """验证 Client Credentials 通过真实 AsyncSession 查询 Client/Scope/Resource 绑定。"""
+    """
+    验证 Client Credentials 通过真实 AsyncSession 查询 Client/Scope/Resource 绑定。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     tables = [
         SysOAuthClient.__table__,
@@ -393,7 +515,15 @@ async def test_client_credentials_uses_real_async_dao_and_resource_scope(monkeyp
 
 @pytest.mark.asyncio
 async def test_user_access_and_id_profiles_have_fixed_claims_and_ttl(monkeypatch: pytest.MonkeyPatch) -> None:
-    """验证用户 Access/ID Profile、audience、at_hash 和 TTL 上限。"""
+    """
+    验证用户 Access/ID Profile、audience、at_hash 和 TTL 上限。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     config = _config()
     client = _client(access_token_ttl_seconds=_ACCESS_TTL)
@@ -472,7 +602,15 @@ async def test_user_access_and_id_profiles_have_fixed_claims_and_ttl(monkeypatch
 
 @pytest.mark.asyncio
 async def test_user_claims_load_real_roles_and_department_rows(monkeypatch: pytest.MonkeyPatch) -> None:
-    """验证 Claims 从真实角色、用户角色和部门行加载，并仍受三层白名单约束。"""
+    """
+    验证 Claims 从真实角色、用户角色和部门行加载，并仍受三层白名单约束。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     tables = [SysUser.__table__, SysDept.__table__, SysRole.__table__, SysUserRole.__table__]
     async with engine.begin() as connection:
@@ -534,7 +672,12 @@ async def test_user_claims_load_real_roles_and_department_rows(monkeypatch: pyte
 
 
 def test_access_ttl_uses_overrides_and_global_cap() -> None:
-    """验证默认、Client/Resource 覆盖和全局上限的最严格策略。"""
+    """
+    验证默认、Client/Resource 覆盖和全局上限的最严格策略。
+
+    Returns:
+        None: 无返回值。
+    """
     assert TokenService._access_ttl(_client(), None) == _DEFAULT_TTL
     assert TokenService._access_ttl(_client(access_token_ttl_seconds=_LONG_TTL), None) == _LONG_TTL
     resource = SimpleNamespace(access_token_ttl_seconds=_RESOURCE_TTL)
@@ -544,7 +687,12 @@ def test_access_ttl_uses_overrides_and_global_cap() -> None:
 
 @pytest.mark.asyncio
 async def test_public_token_entrypoints_require_authenticated_principal() -> None:
-    """验证公开 Token 流程拒绝 ORM 行和裸 Client ID。"""
+    """
+    验证公开 Token 流程拒绝 ORM 行和裸 Client ID。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(OAuthProtocolException) as raised:
         await TokenService.client_credentials(
             object(),
@@ -556,7 +704,15 @@ async def test_public_token_entrypoints_require_authenticated_principal() -> Non
 
 @pytest.mark.asyncio
 async def test_signer_loads_private_key_from_same_active_record(monkeypatch: pytest.MonkeyPatch) -> None:
-    """验证签名私钥和返回 kid 来自同一轮 Active Key 查询。"""
+    """
+    验证签名私钥和返回 kid 来自同一轮 Active Key 查询。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     record = SimpleNamespace(kid='kid-stable')
     private_key = object()
     monkeypatch.setattr(
@@ -566,6 +722,16 @@ async def test_signer_loads_private_key_from_same_active_record(monkeypatch: pyt
     calls: list[object] = []
 
     async def load(value: object, **kwargs: object) -> object:
+        """
+        Load.
+
+        Args:
+            value (object): 待处理的值。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            object: 处理结果。
+        """
         calls.append(value)
         return private_key
 
@@ -578,7 +744,15 @@ async def test_signer_loads_private_key_from_same_active_record(monkeypatch: pyt
 
 @pytest.mark.asyncio
 async def test_refresh_scope_expansion_is_rejected_before_rotation(monkeypatch: pytest.MonkeyPatch) -> None:
-    """验证 Refresh 请求不能扩大原 Token Scope。"""
+    """
+    验证 Refresh 请求不能扩大原 Token Scope。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(OAuthAccessPolicyDao, 'lock_client', AsyncMock())
     client = _client(grant_types=['authorization_code', 'refresh_token'])
     row = SimpleNamespace(
@@ -640,7 +814,15 @@ async def test_refresh_scope_expansion_is_rejected_before_rotation(monkeypatch: 
 
 @pytest.mark.asyncio
 async def test_refresh_concurrent_rotation_has_one_success_and_reuse_revoke(monkeypatch: pytest.MonkeyPatch) -> None:
-    """验证并发轮换只有一个成功，失败请求触发 Family 重放处理。"""
+    """
+    验证并发轮换只有一个成功，失败请求触发 Family 重放处理。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(OAuthAccessPolicyDao, 'lock_client', AsyncMock())
     monkeypatch.setattr(AuditService, 'record', AsyncMock())
     client = _client(grant_types=['authorization_code', 'refresh_token'])
@@ -695,6 +877,16 @@ async def test_refresh_concurrent_rotation_has_one_success_and_reuse_revoke(monk
     )
 
     async def mark_used(*args: object, **kwargs: object) -> bool:
+        """
+        Mark used.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            bool: 判断结果。
+        """
         state['mark_now'] = kwargs.get('now')
         async with lock:
             if state['rotated']:
@@ -703,6 +895,16 @@ async def test_refresh_concurrent_rotation_has_one_success_and_reuse_revoke(monk
             return True
 
     async def reuse(*args: object, **kwargs: object) -> int:
+        """
+        Reuse.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            int: 处理结果。
+        """
         state['reuse'] += 1
         return 1
 
@@ -733,9 +935,23 @@ async def test_refresh_concurrent_rotation_has_one_success_and_reuse_revoke(monk
 
 
 def _async_value(value: object) -> Any:
-    """返回异步测试桩。"""
+    """
+    返回异步测试桩。
+
+    Args:
+        value (object): 待处理的值。
+
+    Returns:
+        Any: 处理结果。
+    """
 
     async def result() -> object:
+        """
+        Result.
+
+        Returns:
+            object: 处理结果。
+        """
         return value
 
     return result()

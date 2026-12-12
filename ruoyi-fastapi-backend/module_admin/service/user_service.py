@@ -1,3 +1,37 @@
+"""
+系统管理模块：user service。
+
+公开接口（按定义顺序）:
+    UserService: 用户管理模块服务层
+        validate_password_services: 校验密码是否符合系统密码策略。
+        get_user_list_services: 获取用户列表信息service
+        check_user_allowed_services: 校验用户是否允许操作service
+        check_user_data_scope_services: 校验用户数据权限service
+        check_user_name_unique_services: 校验用户名是否唯一service
+        check_phonenumber_unique_services: 校验用户手机号是否唯一service
+        check_email_unique_services: 校验用户邮箱是否唯一service
+        add_user_services: 新增用户信息service
+        edit_user_services: 编辑用户信息service
+        delete_user_services: 删除用户信息service
+        user_detail_services: 获取用户详细信息service
+        update_user_timezone_services: 更新当前账号的显示时区
+        user_profile_services: 获取用户个人详细信息service
+        reset_user_services: 重置用户密码service
+        batch_import_user_services: 批量导入用户service
+        get_user_import_template_services: 获取用户导入模板service
+        export_user_list_services: 导出用户信息service
+        get_user_role_allocated_list_services: 根据用户id获取已分配角色列表
+        add_user_role_services: 新增用户关联角色信息service
+        delete_user_role_services: 删除用户关联角色信息service
+        detail_user_role_services: 获取用户关联角色详细信息service
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import io
 import re
 from typing import Any
@@ -46,9 +80,7 @@ from utils.time_util import TimezoneUtil
 
 
 class UserService:
-    """
-    用户管理模块服务层
-    """
+    """用户管理模块服务层"""
 
     PASSWORD_MIN_LENGTH = 6
     PASSWORD_MAX_LENGTH = 20
@@ -58,23 +90,31 @@ class UserService:
         """
         读取用户当前角色ID，用于避免无变化时递增身份版本
 
-        :param query_db: orm对象
-        :param user_id: 用户id
-        :return: 用户当前角色ID集合
+        Args:
+            query_db (AsyncSession): orm对象
+            user_id (int): 用户id
+
+        Returns:
+            set[int]: 用户当前角色ID集合
         """
         return await UserDao.get_role_ids(query_db, user_id)
 
     @staticmethod
     async def _handle_role_assignment_changes(
-        query_db: AsyncSession, user_ids: list[int], actor: str | None = None
+        query_db: AsyncSession,
+        user_ids: list[int],
+        actor: str | None = None,
     ) -> None:
         """
         仅在角色关联实际变化时批量触发身份安全事件
 
-        :param query_db: orm对象
-        :param user_ids: 角色关联发生变化的用户ID列表
-        :param actor: 实际执行角色分配的操作者
-        :return: None
+        Args:
+            query_db (AsyncSession): orm对象
+            user_ids (list[int]): 角色关联发生变化的用户ID列表
+            actor (str | None): 实际执行角色分配的操作者
+
+        Returns:
+            None: None
         """
         if user_ids:
             await IdentitySecurityEventService.handle_users_event(
@@ -94,10 +134,16 @@ class UserService:
         """
         校验密码是否符合系统密码策略。
 
-        :param redis: redis对象
-        :param password: 明文密码
-        :param pwd_chrtype: 指定密码字符范围，未指定时读取系统配置
-        :return: None
+        Args:
+            redis (aioredis.Redis): redis对象
+            password (str | None): 明文密码
+            pwd_chrtype (PasswordCharacterType | str | None): 指定密码字符范围，未指定时读取系统配置
+
+        Returns:
+            None: None
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if pwd_chrtype is None:
             pwd_chrtype = await ConfigService.query_config_list_from_cache_services(redis, 'sys.account.chrtype')
@@ -126,11 +172,14 @@ class UserService:
         """
         获取用户列表信息service
 
-        :param query_db: orm对象
-        :param query_object: 查询参数对象
-        :param data_scope_sql: 数据权限对应的查询sql语句
-        :param is_page: 是否开启分页
-        :return: 用户列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (UserPageQueryModel): 查询参数对象
+            data_scope_sql (ColumnElement): 数据权限对应的查询sql语句
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel[UserRowModel] | list[dict[str, Any]]: 用户列表信息对象
         """
         query_result = await UserDao.get_user_list(query_db, query_object, data_scope_sql, is_page)
         if is_page:
@@ -152,8 +201,14 @@ class UserService:
         """
         校验用户是否允许操作service
 
-        :param check_user: 用户信息
-        :return: 校验结果
+        Args:
+            check_user (UserModel): 用户信息
+
+        Returns:
+            CrudResponseModel: 校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if check_user.admin:
             raise ServiceException(message='不允许操作超级管理员用户')
@@ -161,15 +216,24 @@ class UserService:
 
     @classmethod
     async def check_user_data_scope_services(
-        cls, query_db: AsyncSession, user_id: int, data_scope_sql: ColumnElement
+        cls,
+        query_db: AsyncSession,
+        user_id: int,
+        data_scope_sql: ColumnElement,
     ) -> CrudResponseModel:
         """
         校验用户数据权限service
 
-        :param query_db: orm对象
-        :param user_id: 用户id
-        :param data_scope_sql: 数据权限对应的查询sql语句
-        :return: 校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            user_id (int): 用户id
+            data_scope_sql (ColumnElement): 数据权限对应的查询sql语句
+
+        Returns:
+            CrudResponseModel: 校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         users = await UserDao.get_user_list(query_db, UserPageQueryModel(userId=user_id), data_scope_sql, is_page=False)
         if users:
@@ -177,13 +241,20 @@ class UserService:
         raise ServiceException(message='没有权限访问用户数据')
 
     @classmethod
-    async def check_user_name_unique_services(cls, query_db: AsyncSession, page_object: UserModel) -> bool:
+    async def check_user_name_unique_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: UserModel,
+    ) -> bool:
         """
         校验用户名是否唯一service
 
-        :param query_db: orm对象
-        :param page_object: 用户对象
-        :return: 校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (UserModel): 用户对象
+
+        Returns:
+            bool: 校验结果
         """
         user_id = -1 if page_object.user_id is None else page_object.user_id
         user = await UserDao.get_user_by_info(query_db, UserModel(userName=page_object.user_name))
@@ -192,13 +263,20 @@ class UserService:
         return CommonConstant.UNIQUE
 
     @classmethod
-    async def check_phonenumber_unique_services(cls, query_db: AsyncSession, page_object: UserModel) -> bool:
+    async def check_phonenumber_unique_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: UserModel,
+    ) -> bool:
         """
         校验用户手机号是否唯一service
 
-        :param query_db: orm对象
-        :param page_object: 用户对象
-        :return: 校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (UserModel): 用户对象
+
+        Returns:
+            bool: 校验结果
         """
         user_id = -1 if page_object.user_id is None else page_object.user_id
         user = await UserDao.get_user_by_info(query_db, UserModel(phonenumber=page_object.phonenumber))
@@ -207,13 +285,20 @@ class UserService:
         return CommonConstant.UNIQUE
 
     @classmethod
-    async def check_email_unique_services(cls, query_db: AsyncSession, page_object: UserModel) -> bool:
+    async def check_email_unique_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: UserModel,
+    ) -> bool:
         """
         校验用户邮箱是否唯一service
 
-        :param query_db: orm对象
-        :param page_object: 用户对象
-        :return: 校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (UserModel): 用户对象
+
+        Returns:
+            bool: 校验结果
         """
         user_id = -1 if page_object.user_id is None else page_object.user_id
         user = await UserDao.get_user_by_info(query_db, UserModel(email=page_object.email))
@@ -222,13 +307,24 @@ class UserService:
         return CommonConstant.UNIQUE
 
     @classmethod
-    async def add_user_services(cls, query_db: AsyncSession, page_object: AddUserModel) -> CrudResponseModel:
+    async def add_user_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: AddUserModel,
+    ) -> CrudResponseModel:
         """
         新增用户信息service
 
-        :param query_db: orm对象
-        :param page_object: 新增用户对象
-        :return: 新增用户校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (AddUserModel): 新增用户对象
+
+        Returns:
+            CrudResponseModel: 新增用户校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         add_user = UserModel(**page_object.model_dump(by_alias=True, exclude={'create_time', 'update_time'}))
         if not await cls.check_user_name_unique_services(query_db, page_object):
@@ -258,13 +354,20 @@ class UserService:
             raise e
 
     @classmethod
-    def _deal_edit_user(cls, page_object: EditUserModel, edit_user: dict[str, Any]) -> None:
+    def _deal_edit_user(
+        cls,
+        page_object: EditUserModel,
+        edit_user: dict[str, Any],
+    ) -> None:
         """
         处理编辑用户字典
 
-        :param page_object: 编辑用户对象
-        :param edit_user: 编辑用户字典
-        :return: None
+        Args:
+            page_object (EditUserModel): 编辑用户对象
+            edit_user (dict[str, Any]): 编辑用户字典
+
+        Returns:
+            None: None
         """
         if page_object.type not in ['status', 'avatar', 'pwd']:
             del edit_user['role_ids']
@@ -283,10 +386,16 @@ class UserService:
         """
         将用户编辑类型映射为同事务OIDC安全事件
 
-        :param query_db: orm对象
-        :param page_object: 编辑用户对象
-        :param current_user: 编辑前的用户信息
-        :return: None
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (EditUserModel): 编辑用户对象
+            current_user (UserInfoModel): 编辑前的用户信息
+
+        Returns:
+            None: None
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         user_id = page_object.user_id
         if user_id is None:
@@ -326,13 +435,24 @@ class UserService:
             )
 
     @classmethod
-    async def edit_user_services(cls, query_db: AsyncSession, page_object: EditUserModel) -> CrudResponseModel:
+    async def edit_user_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: EditUserModel,
+    ) -> CrudResponseModel:
         """
         编辑用户信息service
 
-        :param query_db: orm对象
-        :param page_object: 编辑用户对象
-        :return: 编辑用户校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (EditUserModel): 编辑用户对象
+
+        Returns:
+            CrudResponseModel: 编辑用户校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         edit_user = page_object.model_dump(
             exclude_unset=True,
@@ -373,13 +493,24 @@ class UserService:
             raise ServiceException(message='用户不存在')
 
     @classmethod
-    async def delete_user_services(cls, query_db: AsyncSession, page_object: DeleteUserModel) -> CrudResponseModel:
+    async def delete_user_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: DeleteUserModel,
+    ) -> CrudResponseModel:
         """
         删除用户信息service
 
-        :param query_db: orm对象
-        :param page_object: 删除用户对象
-        :return: 删除用户校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeleteUserModel): 删除用户对象
+
+        Returns:
+            CrudResponseModel: 删除用户校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if page_object.user_ids:
             user_id_list = page_object.user_ids.split(',')
@@ -408,13 +539,20 @@ class UserService:
             raise ServiceException(message='传入用户id为空')
 
     @classmethod
-    async def user_detail_services(cls, query_db: AsyncSession, user_id: int | str) -> UserDetailModel:
+    async def user_detail_services(
+        cls,
+        query_db: AsyncSession,
+        user_id: int | str,
+    ) -> UserDetailModel:
         """
         获取用户详细信息service
 
-        :param query_db: orm对象
-        :param user_id: 用户id
-        :return: 用户id对应的信息
+        Args:
+            query_db (AsyncSession): orm对象
+            user_id (int | str): 用户id
+
+        Returns:
+            UserDetailModel: 用户id对应的信息
         """
         posts = await PostService.get_post_list_services(query_db, PostPageQueryModel(), is_page=False)
         roles = await RoleService.get_role_select_option_services(query_db)
@@ -443,16 +581,23 @@ class UserService:
 
     @classmethod
     async def update_user_timezone_services(
-        cls, query_db: AsyncSession, user_id: int, user_name: str, time_zone: str
+        cls,
+        query_db: AsyncSession,
+        user_id: int,
+        user_name: str,
+        time_zone: str,
     ) -> CrudResponseModel:
         """
         更新当前账号的显示时区
 
-        :param query_db: 数据库会话
-        :param user_id: 当前登录用户ID
-        :param user_name: 当前登录用户账号
-        :param time_zone: auto或IANA时区名称
-        :return: 时区更新结果
+        Args:
+            query_db (AsyncSession): 数据库会话
+            user_id (int): 当前登录用户ID
+            user_name (str): 当前登录用户账号
+            time_zone (str): auto或IANA时区名称
+
+        Returns:
+            CrudResponseModel: 时区更新结果
         """
         preference = TimezoneUtil.validate_timezone_preference(time_zone)
         try:
@@ -464,13 +609,20 @@ class UserService:
         return CrudResponseModel(is_success=True, message='时区设置已保存')
 
     @classmethod
-    async def user_profile_services(cls, query_db: AsyncSession, user_id: int) -> UserProfileModel:
+    async def user_profile_services(
+        cls,
+        query_db: AsyncSession,
+        user_id: int,
+    ) -> UserProfileModel:
         """
         获取用户个人详细信息service
 
-        :param query_db: orm对象
-        :param user_id: 用户id
-        :return: 用户id对应的信息
+        Args:
+            query_db (AsyncSession): orm对象
+            user_id (int): 用户id
+
+        Returns:
+            UserProfileModel: 用户id对应的信息
         """
         query_user = await UserDao.get_user_detail_by_id(query_db, user_id=user_id)
         post_ids = ','.join([str(row.post_id) for row in query_user.get('user_post_info')])
@@ -491,13 +643,24 @@ class UserService:
         )
 
     @classmethod
-    async def reset_user_services(cls, query_db: AsyncSession, page_object: ResetUserModel) -> CrudResponseModel:
+    async def reset_user_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: ResetUserModel,
+    ) -> CrudResponseModel:
         """
         重置用户密码service
 
-        :param query_db: orm对象
-        :param page_object: 重置用户对象
-        :return: 重置用户校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (ResetUserModel): 重置用户对象
+
+        Returns:
+            CrudResponseModel: 重置用户校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         reset_user = page_object.model_dump(
             exclude_unset=True,
@@ -533,8 +696,11 @@ class UserService:
         """
         设置行性别值
 
-        :param row: 行数据
-        :return: None
+        Args:
+            row (pd.Series): 行数据
+
+        Returns:
+            None: None
         """
         if row['sex'] == '男':
             row['sex'] = '0'
@@ -548,8 +714,11 @@ class UserService:
         """
         设置行状态值
 
-        :param row: 行数据
-        :return: None
+        Args:
+            row (pd.Series): 行数据
+
+        Returns:
+            None: None
         """
         if row['status'] == '正常':
             row['status'] = '0'
@@ -570,14 +739,20 @@ class UserService:
         """
         批量导入用户service
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param file: 用户导入文件对象
-        :param update_support: 用户存在时是否更新
-        :param current_user: 当前用户对象
-        :param user_data_scope_sql: 用户数据权限sql
-        :param dept_data_scope_sql: 部门数据权限sql
-        :return: 批量导入用户结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+            file (UploadFile): 用户导入文件对象
+            update_support (bool): 用户存在时是否更新
+            current_user (CurrentUserModel): 当前用户对象
+            user_data_scope_sql (ColumnElement): 用户数据权限sql
+            dept_data_scope_sql (ColumnElement): 部门数据权限sql
+
+        Returns:
+            CrudResponseModel: 批量导入用户结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         header_dict = {
             '部门编号': 'dept_id',
@@ -682,7 +857,8 @@ class UserService:
         """
         获取用户导入模板service
 
-        :return: 用户导入模板excel的二进制数据
+        Returns:
+            bytes: 用户导入模板excel的二进制数据
         """
         header_list = ['部门编号', '登录名称', '用户名称', '用户邮箱', '手机号码', '用户性别', '帐号状态']
         selector_header_list = ['用户性别', '帐号状态']
@@ -698,8 +874,11 @@ class UserService:
         """
         导出用户信息service
 
-        :param user_list: 用户信息列表
-        :return: 用户信息对应excel的二进制数据
+        Args:
+            user_list (list): 用户信息列表
+
+        Returns:
+            bytes: 用户信息对应excel的二进制数据
         """
         # 创建一个映射字典，将英文键映射到中文键
         mapping_dict = {
@@ -736,14 +915,19 @@ class UserService:
 
     @classmethod
     async def get_user_role_allocated_list_services(
-        cls, query_db: AsyncSession, page_object: UserRoleQueryModel
+        cls,
+        query_db: AsyncSession,
+        page_object: UserRoleQueryModel,
     ) -> UserRoleResponseModel:
         """
         根据用户id获取已分配角色列表
 
-        :param query_db: orm对象
-        :param page_object: 用户关联角色对象
-        :return: 已分配角色列表
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (UserRoleQueryModel): 用户关联角色对象
+
+        Returns:
+            UserRoleResponseModel: 已分配角色列表
         """
         query_user = await UserDao.get_user_detail_by_id(query_db, page_object.user_id)
         post_ids = ','.join([str(row.post_id) for row in query_user.get('user_post_info')])
@@ -768,15 +952,25 @@ class UserService:
 
     @classmethod
     async def add_user_role_services(
-        cls, query_db: AsyncSession, page_object: CrudUserRoleModel, actor: str | None = None
+        cls,
+        query_db: AsyncSession,
+        page_object: CrudUserRoleModel,
+        actor: str | None = None,
     ) -> CrudResponseModel:
         """
         新增用户关联角色信息service
 
-        :param query_db: orm对象
-        :param page_object: 新增用户关联角色对象
-        :param actor: 实际执行角色分配的操作者
-        :return: 新增用户关联角色校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (CrudUserRoleModel): 新增用户关联角色对象
+            actor (str | None): 实际执行角色分配的操作者
+
+        Returns:
+            CrudResponseModel: 新增用户关联角色校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if page_object.user_id and page_object.role_ids:
             role_id_list = page_object.role_ids.split(',')
@@ -839,15 +1033,25 @@ class UserService:
 
     @classmethod
     async def delete_user_role_services(
-        cls, query_db: AsyncSession, page_object: CrudUserRoleModel, actor: str | None = None
+        cls,
+        query_db: AsyncSession,
+        page_object: CrudUserRoleModel,
+        actor: str | None = None,
     ) -> CrudResponseModel:
         """
         删除用户关联角色信息service
 
-        :param query_db: orm对象
-        :param page_object: 删除用户关联角色对象
-        :param actor: 实际执行取消分配的操作者
-        :return: 删除用户关联角色校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (CrudUserRoleModel): 删除用户关联角色对象
+            actor (str | None): 实际执行取消分配的操作者
+
+        Returns:
+            CrudResponseModel: 删除用户关联角色校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if (page_object.user_id and page_object.role_id) or (page_object.user_ids and page_object.role_id):
             if page_object.user_id and page_object.role_id:
@@ -897,13 +1101,20 @@ class UserService:
             raise ServiceException(message='传入用户角色关联信息为空')
 
     @classmethod
-    async def detail_user_role_services(cls, query_db: AsyncSession, page_object: UserRoleModel) -> SysUserRole | None:
+    async def detail_user_role_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: UserRoleModel,
+    ) -> SysUserRole | None:
         """
         获取用户关联角色详细信息service
 
-        :param query_db: orm对象
-        :param page_object: 用户关联角色对象
-        :return: 用户关联角色详细信息
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (UserRoleModel): 用户关联角色对象
+
+        Returns:
+            SysUserRole | None: 用户关联角色详细信息
         """
         user_role = await UserDao.get_user_role_detail(query_db, page_object)
 

@@ -1,4 +1,25 @@
-from typing import Annotated
+"""
+系统管理模块：log controller。
+
+公开接口（按定义顺序）:
+    get_system_operation_log_list: 获取操作日志分页列表接口。
+    clear_system_operation_log: 清空操作日志接口。
+    delete_system_operation_log: 删除操作日志接口。
+    export_system_operation_log_list: 导出操作日志接口。
+    get_system_login_log_list: 获取登录日志分页列表接口。
+    clear_system_login_log: 清空登录日志接口。
+    delete_system_login_log: 删除登录日志接口。
+    unlock_system_user: 解锁账户接口。
+    export_system_login_log_list: 导出登录日志接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated  # noqa: I001
 
 from fastapi import Form, Path, Query, Request, Response
 from fastapi.responses import StreamingResponse
@@ -27,6 +48,7 @@ from utils.common_util import bytes2file_response
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
+
 log_controller = APIRouterPro(
     prefix='/monitor', order_num=11, tags=['系统管理-日志管理'], dependencies=[PreAuthDependency()]
 )
@@ -44,6 +66,17 @@ async def get_system_operation_log_list(
     operation_log_page_query: Annotated[OperLogPageQueryModel, Query()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取操作日志分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        operation_log_page_query (Annotated[OperLogPageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取分页数据
     operation_log_page_query_result = await OperationLogService.get_operation_log_list_services(
         query_db, operation_log_page_query, is_page=True
@@ -65,6 +98,16 @@ async def get_system_operation_log_list(
 async def clear_system_operation_log(
     request: Request, query_db: Annotated[AsyncSession, DBSessionDependency()]
 ) -> Response:
+    """
+    清空操作日志接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     clear_operation_log_result = await OperationLogService.clear_operation_log_services(query_db)
     logger.info(clear_operation_log_result.message)
 
@@ -85,6 +128,17 @@ async def delete_system_operation_log(
     oper_ids: Annotated[str, Path(description='需要删除的日志主键')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    删除操作日志接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        oper_ids (Annotated[str, Path(description='需要删除的日志主键')]): oper 标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     delete_operation_log = DeleteOperLogModel(operIds=oper_ids)
     delete_operation_log_result = await OperationLogService.delete_operation_log_services(
         query_db, delete_operation_log
@@ -116,6 +170,17 @@ async def export_system_operation_log_list(
     operation_log_page_query: Annotated[OperLogPageQueryModel, Form()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    导出操作日志接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        operation_log_page_query (Annotated[OperLogPageQueryModel, Form()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取全量数据
     operation_log_query_result = await OperationLogService.get_operation_log_list_services(
         query_db, operation_log_page_query, is_page=False
@@ -140,6 +205,17 @@ async def get_system_login_log_list(
     login_log_page_query: Annotated[LoginLogPageQueryModel, Query()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取登录日志分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        login_log_page_query (Annotated[LoginLogPageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取分页数据
     login_log_page_query_result = await LoginLogService.get_login_log_list_services(
         query_db, login_log_page_query, is_page=True
@@ -161,6 +237,16 @@ async def get_system_login_log_list(
 async def clear_system_login_log(
     request: Request, query_db: Annotated[AsyncSession, DBSessionDependency()]
 ) -> Response:
+    """
+    清空登录日志接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     clear_login_log_result = await LoginLogService.clear_login_log_services(query_db)
     logger.info(clear_login_log_result.message)
 
@@ -181,6 +267,17 @@ async def delete_system_login_log(
     info_ids: Annotated[str, Path(description='需要删除的访问ID')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    删除登录日志接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        info_ids (Annotated[str, Path(description='需要删除的访问ID')]): info 标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     delete_login_log = DeleteLoginLogModel(infoIds=info_ids)
     delete_login_log_result = await LoginLogService.delete_login_log_services(query_db, delete_login_log)
     logger.info(delete_login_log_result.message)
@@ -202,6 +299,17 @@ async def unlock_system_user(
     user_name: Annotated[str, Path(description='用户名称')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    解锁账户接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        user_name (Annotated[str, Path(description='用户名称')]): User name 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     unlock_user = UnlockUser(userName=user_name)
     unlock_user_result = await LoginLogService.unlock_user_services(request, unlock_user)
     logger.info(unlock_user_result.message)
@@ -231,6 +339,17 @@ async def export_system_login_log_list(
     login_log_page_query: Annotated[LoginLogPageQueryModel, Form()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    导出登录日志接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        login_log_page_query (Annotated[LoginLogPageQueryModel, Form()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取全量数据
     login_log_query_result = await LoginLogService.get_login_log_list_services(
         query_db, login_log_page_query, is_page=False

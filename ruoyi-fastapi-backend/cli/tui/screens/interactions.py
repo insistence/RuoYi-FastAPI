@@ -1,3 +1,31 @@
+"""
+命令行工具模块：interactions。
+
+公开接口（按定义顺序）:
+    TuiScreenInteractionService: TUI 屏幕交互服务。
+        open_search_dialog: 打开搜索输入弹窗。
+        remember_query_and_refresh: 记录当前页面搜索词并刷新页面。
+        clear_query_and_refresh: 清空当前页面搜索词并刷新页面。
+        open_action_confirm: 打开动作确认弹窗。
+        schedule_action_task: 安排动作执行任务，并在必要时取消旧任务。
+        confirm_and_schedule_action: 统一处理动作确认结果，并在确认后调度后台执行任务。
+        execute_action: 执行屏幕动作并统一处理通知、反馈持久化与刷新。
+        execute_action_with_feedback: 执行动作并将统一反馈回调注入结果收口流程。
+    ScreenInteractionActionsMixin: 屏幕交互动作混入。
+        action_open_search: 打开当前页面搜索输入。
+        action_clear_search: 清空当前页面搜索词。
+        action_trigger_primary_action: 触发当前页面主动作。
+        action_trigger_secondary_action: 触发当前页面次动作。
+        action_trigger_global_action: 触发当前页面全局动作。
+        action_trigger_utility_action: 触发当前页面工具动作。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import inspect
 from collections.abc import Awaitable, Callable
@@ -33,10 +61,13 @@ class TuiScreenInteractionService:
         """
         打开搜索输入弹窗。
 
-        :param screen: 当前屏幕对象
-        :param search_context: 搜索上下文
-        :param callback: 提交搜索词后的回调
-        :return: None
+        Args:
+            screen (Any): 当前屏幕对象
+            search_context (PageSearchContext | None): 搜索上下文
+            callback (Callable[[str | None], None]): 提交搜索词后的回调
+
+        Returns:
+            None: None
         """
         if search_context is None:
             return
@@ -51,14 +82,21 @@ class TuiScreenInteractionService:
         )
 
     @staticmethod
-    def remember_query_and_refresh(screen: Any, active_view: str, query: str | None) -> None:
+    def remember_query_and_refresh(
+        screen: Any,
+        active_view: str,
+        query: str | None,
+    ) -> None:
         """
         记录当前页面搜索词并刷新页面。
 
-        :param screen: 当前屏幕对象
-        :param active_view: 当前页面视图标识
-        :param query: 搜索词
-        :return: None
+        Args:
+            screen (Any): 当前屏幕对象
+            active_view (str): 当前页面视图标识
+            query (str | None): 搜索词
+
+        Returns:
+            None: None
         """
         if query is None:
             return
@@ -67,14 +105,22 @@ class TuiScreenInteractionService:
             remember_query(active_view, query)
         screen.app.action_refresh_current_view()
 
-    def clear_query_and_refresh(self, screen: Any, active_view: str, current_query: str) -> None:
+    def clear_query_and_refresh(
+        self,
+        screen: Any,
+        active_view: str,
+        current_query: str,
+    ) -> None:
         """
         清空当前页面搜索词并刷新页面。
 
-        :param screen: 当前屏幕对象
-        :param active_view: 当前页面视图标识
-        :param current_query: 当前搜索词
-        :return: None
+        Args:
+            screen (Any): 当前屏幕对象
+            active_view (str): 当前页面视图标识
+            current_query (str): 当前搜索词
+
+        Returns:
+            None: None
         """
         if not current_query:
             return
@@ -89,10 +135,13 @@ class TuiScreenInteractionService:
         """
         打开动作确认弹窗。
 
-        :param screen: 当前屏幕对象
-        :param action: 待执行动作
-        :param callback: 确认回调
-        :return: None
+        Args:
+            screen (Any): 当前屏幕对象
+            action (TuiActionSpec | None): 待执行动作
+            callback (Callable[[bool | None, TuiActionSpec], None]): 确认回调
+
+        Returns:
+            None: None
         """
         if action is None:
             screen.notify(
@@ -115,10 +164,13 @@ class TuiScreenInteractionService:
         """
         安排动作执行任务，并在必要时取消旧任务。
 
-        :param existing_task: 现有动作任务
-        :param action: 待执行动作
-        :param execute_callback: 动作执行协程工厂
-        :return: 新建任务
+        Args:
+            existing_task (asyncio.Task[None] | None): 现有动作任务
+            action (TuiActionSpec): 待执行动作
+            execute_callback (Callable[[TuiActionSpec], Awaitable[None]]): 动作执行协程工厂
+
+        Returns:
+            asyncio.Task[None]: 新建任务
         """
         if existing_task is not None and not existing_task.done():
             existing_task.cancel()
@@ -134,11 +186,14 @@ class TuiScreenInteractionService:
         """
         统一处理动作确认结果，并在确认后调度后台执行任务。
 
-        :param screen: 当前屏幕对象
-        :param action: 待执行动作
-        :param existing_task: 当前已有动作任务
-        :param execute_callback: 动作执行协程工厂
-        :return: 新建任务或原任务
+        Args:
+            screen (Any): 当前屏幕对象
+            action (TuiActionSpec | None): 待执行动作
+            existing_task (asyncio.Task[None] | None): 当前已有动作任务
+            execute_callback (Callable[[TuiActionSpec], Awaitable[None]]): 动作执行协程工厂
+
+        Returns:
+            asyncio.Task[None] | None: 新建任务或原任务
         """
         if action is None:
             self.open_action_confirm(screen, action, lambda confirmed, action_spec: None)
@@ -171,12 +226,15 @@ class TuiScreenInteractionService:
         """
         执行屏幕动作并统一处理通知、反馈持久化与刷新。
 
-        :param screen: 当前屏幕对象
-        :param action: 动作定义
-        :param env: 当前运行环境
-        :param active_view: 当前页面视图标识
-        :param on_result: 动作结果回调
-        :return: 动作结果
+        Args:
+            screen (Any): 当前屏幕对象
+            action (TuiActionSpec): 动作定义
+            env (str): 当前运行环境
+            active_view (str): 当前页面视图标识
+            on_result (Callable[[TuiActionResult, list[str]], Any] | None): 动作结果回调
+
+        Returns:
+            TuiActionResult: 动作结果
         """
         screen.notify(
             TUI_COPY.build_action_running_message(action.label),
@@ -212,12 +270,15 @@ class TuiScreenInteractionService:
         """
         执行动作并将统一反馈回调注入结果收口流程。
 
-        :param screen: 当前屏幕对象
-        :param action: 动作定义
-        :param env: 当前运行环境
-        :param active_view: 当前页面视图标识
-        :param feedback_callback: 反馈写回回调
-        :return: 动作结果
+        Args:
+            screen (Any): 当前屏幕对象
+            action (TuiActionSpec): 动作定义
+            env (str): 当前运行环境
+            active_view (str): 当前页面视图标识
+            feedback_callback (Callable[[TuiActionResult, list[str]], Any]): 反馈写回回调
+
+        Returns:
+            TuiActionResult: 动作结果
         """
         return await self.execute_action(
             screen,
@@ -240,37 +301,46 @@ class ScreenInteractionActionsMixin:
         """
         打开当前页面搜索输入弹窗。
 
-        :return: None
+        Returns:
+            None: None
         """
 
     def _clear_search(self) -> None:
         """
         清空当前页面搜索词。
 
-        :return: None
+        Returns:
+            None: None
         """
 
     def _open_action_confirm(self, slot: str) -> None:
         """
         打开指定槽位动作的确认弹窗。
 
-        :param slot: 动作槽位
-        :return: None
+        Args:
+            slot (str): 动作槽位
+
+        Returns:
+            None: None
         """
 
     def _open_sidebar_item(self, event: WorkspaceSidebar.Highlighted | WorkspaceSidebar.Selected) -> None:
         """
         根据侧栏事件打开对应视图。
 
-        :param event: 侧栏事件
-        :return: None
+        Args:
+            event (WorkspaceSidebar.Highlighted | WorkspaceSidebar.Selected): 侧栏事件
+
+        Returns:
+            None: None
         """
 
     def action_open_search(self) -> None:
         """
         打开当前页面搜索输入。
 
-        :return: None
+        Returns:
+            None: None
         """
         self._open_search()
 
@@ -278,7 +348,8 @@ class ScreenInteractionActionsMixin:
         """
         清空当前页面搜索词。
 
-        :return: None
+        Returns:
+            None: None
         """
         self._clear_search()
 
@@ -286,7 +357,8 @@ class ScreenInteractionActionsMixin:
         """
         触发当前页面主动作。
 
-        :return: None
+        Returns:
+            None: None
         """
         self._open_action_confirm('primary')
 
@@ -294,7 +366,8 @@ class ScreenInteractionActionsMixin:
         """
         触发当前页面次动作。
 
-        :return: None
+        Returns:
+            None: None
         """
         self._open_action_confirm('secondary')
 
@@ -302,7 +375,8 @@ class ScreenInteractionActionsMixin:
         """
         触发当前页面全局动作。
 
-        :return: None
+        Returns:
+            None: None
         """
         self._open_action_confirm('global')
 
@@ -310,7 +384,8 @@ class ScreenInteractionActionsMixin:
         """
         触发当前页面工具动作。
 
-        :return: None
+        Returns:
+            None: None
         """
         self._open_action_confirm('utility')
 

@@ -1,3 +1,36 @@
+"""
+代码生成模块：gen service。
+
+公开接口（按定义顺序）:
+    GenTableService: 代码生成业务表服务层
+        get_data_source_list_services: 获取代码生成可用的数据源列表
+        get_gen_table_list_services: 获取代码生成业务表列表信息service
+        get_gen_db_table_list_services: 获取数据库列表信息service
+        get_gen_db_table_list_by_name_services: 根据表名称组获取数据库列表信息service
+        import_gen_table_services: 导入表结构service
+        edit_gen_table_services: 编辑业务表信息service
+        delete_gen_table_services: 删除业务表信息service
+        get_gen_table_by_id_services: 获取需要生成的业务表详细信息service
+        get_gen_table_all_services: 获取所有业务表信息service
+        create_table_services: 创建表结构service
+        preview_code_services: 预览代码service
+        generate_code_services: 生成代码至指定路径service
+        batch_gen_code_services: 批量生成代码service
+        sync_db_services: 同步数据库service
+        set_sub_table: 设置主子表信息
+        set_pk_column: 设置主键列信息
+        set_table_from_options: 设置代码生成其他选项值
+        validate_edit: 编辑保存参数校验
+    GenTableColumnService: 代码生成业务表字段服务层
+        get_gen_table_column_list_by_table_id_services: 获取业务表字段列表信息service
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import io
 import json
 import os
@@ -30,16 +63,15 @@ from utils.template_util import TemplateInitializer, TemplateUtils
 
 
 class GenTableService:
-    """
-    代码生成业务表服务层
-    """
+    """代码生成业务表服务层"""
 
     @classmethod
     def get_data_source_list_services(cls) -> list[GenDataSourceModel]:
         """
         获取代码生成可用的数据源列表
 
-        :return: 数据源选项列表
+        Returns:
+            list[GenDataSourceModel]: 数据源选项列表
         """
         default_name = DataBaseConfig.db_default_source
         return [
@@ -52,22 +84,31 @@ class GenTableService:
         """
         获取代码生成操作使用的数据源名称
 
-        :param source_name: 数据源名称
-        :return: 指定的数据源名称或默认数据源名称
+        Args:
+            source_name (str | None): 数据源名称
+
+        Returns:
+            str: 指定的数据源名称或默认数据源名称
         """
         return source_name or DataBaseConfig.db_default_source
 
     @classmethod
     async def get_gen_table_list_services(
-        cls, query_db: AsyncSession, query_object: GenTablePageQueryModel, is_page: bool = False
+        cls,
+        query_db: AsyncSession,
+        query_object: GenTablePageQueryModel,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         获取代码生成业务表列表信息service
 
-        :param query_db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 代码生成业务列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (GenTablePageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 代码生成业务列表信息对象
         """
         gen_table_list_result = await GenTableDao.get_gen_table_list(query_db, query_object, is_page)
 
@@ -83,10 +124,13 @@ class GenTableService:
         """
         获取数据库列表信息service
 
-        :param query_db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 数据库列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (GenTablePageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 数据库列表信息对象
         """
         source_name = cls._source_name(query_object.data_source_name)
         source_config = DataBaseConfig.get_source(source_name)
@@ -103,15 +147,21 @@ class GenTableService:
 
     @classmethod
     async def get_gen_db_table_list_by_name_services(
-        cls, query_db: AsyncSession, table_names: list[str], source_name: str | None = None
+        cls,
+        query_db: AsyncSession,
+        table_names: list[str],
+        source_name: str | None = None,
     ) -> list[GenTableModel]:
         """
         根据表名称组获取数据库列表信息service
 
-        :param query_db: orm对象
-        :param table_names: 表名称组
-        :param source_name: 数据源名称
-        :return: 数据库列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            table_names (list[str]): 表名称组
+            source_name (str | None): 数据源名称
+
+        Returns:
+            list[GenTableModel]: 数据库列表信息对象
         """
         source_name = cls._source_name(source_name)
         source_config = DataBaseConfig.get_source(source_name)
@@ -133,10 +183,16 @@ class GenTableService:
         """
         导入表结构service
 
-        :param query_db: orm对象
-        :param gen_table_list: 导入表列表
-        :param current_user: 当前用户信息对象
-        :return: 导入结果
+        Args:
+            query_db (AsyncSession): orm对象
+            gen_table_list (list[GenTableModel]): 导入表列表
+            current_user (CurrentUserModel): 当前用户信息对象
+
+        Returns:
+            CrudResponseModel: 导入结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         source_name = cls._source_name(gen_table_list[0].data_source_name if gen_table_list else None)
         source_config = DataBaseConfig.get_source(source_name)
@@ -165,13 +221,24 @@ class GenTableService:
             raise ServiceException(message=f'导入失败, {e}') from e
 
     @classmethod
-    async def edit_gen_table_services(cls, query_db: AsyncSession, page_object: EditGenTableModel) -> CrudResponseModel:
+    async def edit_gen_table_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: EditGenTableModel,
+    ) -> CrudResponseModel:
         """
         编辑业务表信息service
 
-        :param query_db: orm对象
-        :param page_object: 编辑业务表对象
-        :return: 编辑业务表校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (EditGenTableModel): 编辑业务表对象
+
+        Returns:
+            CrudResponseModel: 编辑业务表校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         edit_gen_table = page_object.model_dump(
             exclude_unset=True,
@@ -204,14 +271,23 @@ class GenTableService:
 
     @classmethod
     async def delete_gen_table_services(
-        cls, query_db: AsyncSession, page_object: DeleteGenTableModel
+        cls,
+        query_db: AsyncSession,
+        page_object: DeleteGenTableModel,
     ) -> CrudResponseModel:
         """
         删除业务表信息service
 
-        :param query_db: orm对象
-        :param page_object: 删除业务表对象
-        :return: 删除业务表校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeleteGenTableModel): 删除业务表对象
+
+        Returns:
+            CrudResponseModel: 删除业务表校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if page_object.table_ids:
             table_id_list = page_object.table_ids.split(',')
@@ -230,13 +306,20 @@ class GenTableService:
             raise ServiceException(message='传入业务表id为空')
 
     @classmethod
-    async def get_gen_table_by_id_services(cls, query_db: AsyncSession, table_id: int) -> GenTableModel:
+    async def get_gen_table_by_id_services(
+        cls,
+        query_db: AsyncSession,
+        table_id: int,
+    ) -> GenTableModel:
         """
         获取需要生成的业务表详细信息service
 
-        :param query_db: orm对象
-        :param table_id: 需要生成的业务表id
-        :return: 需要生成的业务表id对应的信息
+        Args:
+            query_db (AsyncSession): orm对象
+            table_id (int): 需要生成的业务表id
+
+        Returns:
+            GenTableModel: 需要生成的业务表id对应的信息
         """
         gen_table = await GenTableDao.get_gen_table_by_id(query_db, table_id)
         result = await cls.set_table_from_options(GenTableModel(**CamelCaseUtil.transform_result(gen_table)))
@@ -245,14 +328,19 @@ class GenTableService:
 
     @classmethod
     async def get_gen_table_all_services(
-        cls, query_db: AsyncSession, source_name: str | None = None
+        cls,
+        query_db: AsyncSession,
+        source_name: str | None = None,
     ) -> list[GenTableModel]:
         """
         获取所有业务表信息service
 
-        :param query_db: orm对象
-        :param source_name: 数据源名称
-        :return: 所有业务表信息
+        Args:
+            query_db (AsyncSession): orm对象
+            source_name (str | None): 数据源名称
+
+        Returns:
+            list[GenTableModel]: 所有业务表信息
         """
         gen_table_all = await GenTableDao.get_gen_table_all(query_db, source_name)
         result = [GenTableModel(**gen_table) for gen_table in CamelCaseUtil.transform_result(gen_table_all)]
@@ -261,16 +349,26 @@ class GenTableService:
 
     @classmethod
     async def create_table_services(
-        cls, query_db: AsyncSession, sql: str, current_user: CurrentUserModel, source_name: str | None = None
+        cls,
+        query_db: AsyncSession,
+        sql: str,
+        current_user: CurrentUserModel,
+        source_name: str | None = None,
     ) -> CrudResponseModel:
         """
         创建表结构service
 
-        :param query_db: orm对象
-        :param sql: 建表语句
-        :param current_user: 当前用户信息对象
-        :param source_name: 数据源名称
-        :return: 创建表结构结果
+        Args:
+            query_db (AsyncSession): orm对象
+            sql (str): 建表语句
+            current_user (CurrentUserModel): 当前用户信息对象
+            source_name (str | None): 数据源名称
+
+        Returns:
+            CrudResponseModel: 创建表结构结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         source_name = cls._source_name(source_name)
         target_config = DataBaseConfig.get_source(source_name)
@@ -295,8 +393,11 @@ class GenTableService:
         """
         校验sql语句是否为合法的建表语句
 
-        :param sql_statements: sql语句的ast列表
-        :return: 校验结果
+        Args:
+            sql_statements (list[Expression]): sql语句的ast列表
+
+        Returns:
+            bool: 校验结果
         """
         validate_create = [isinstance(sql_statement, Create) for sql_statement in sql_statements]
         validate_forbidden_keywords = [
@@ -313,8 +414,11 @@ class GenTableService:
         """
         获取sql语句中所有的建表表名
 
-        :param sql_statements: sql语句的ast列表
-        :return: 建表表名列表
+        Args:
+            sql_statements (list[Expression]): sql语句的ast列表
+
+        Returns:
+            list[str]: 建表表名列表
         """
         table_names = [
             sql_statement.find(Table).name for sql_statement in sql_statements if isinstance(sql_statement, Create)
@@ -323,13 +427,20 @@ class GenTableService:
         return table_names
 
     @classmethod
-    async def preview_code_services(cls, query_db: AsyncSession, table_id: int) -> dict[str, str]:
+    async def preview_code_services(
+        cls,
+        query_db: AsyncSession,
+        table_id: int,
+    ) -> dict[str, str]:
         """
         预览代码service
 
-        :param query_db: orm对象
-        :param table_id: 业务表id
-        :return: 预览数据列表
+        Args:
+            query_db (AsyncSession): orm对象
+            table_id (int): 业务表id
+
+        Returns:
+            dict[str, str]: 预览数据列表
         """
         gen_table = GenTableModel(
             **CamelCaseUtil.transform_result(await GenTableDao.get_gen_table_by_id(query_db, table_id))
@@ -347,15 +458,24 @@ class GenTableService:
 
     @classmethod
     async def generate_code_services(
-        cls, query_db: AsyncSession, table_name: str, source_name: str | None = None
+        cls,
+        query_db: AsyncSession,
+        table_name: str,
+        source_name: str | None = None,
     ) -> CrudResponseModel:
         """
         生成代码至指定路径service
 
-        :param query_db: orm对象
-        :param table_name: 业务表名称
-        :param source_name: 数据源名称
-        :return: 生成代码结果
+        Args:
+            query_db (AsyncSession): orm对象
+            table_name (str): 业务表名称
+            source_name (str | None): 数据源名称
+
+        Returns:
+            CrudResponseModel: 生成代码结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         source_name = cls._source_name(source_name)
         env = TemplateInitializer.init_jinja2()
@@ -374,15 +494,24 @@ class GenTableService:
 
     @classmethod
     async def batch_gen_code_services(
-        cls, query_db: AsyncSession, table_names: list[str], source_name: str | None = None
+        cls,
+        query_db: AsyncSession,
+        table_names: list[str],
+        source_name: str | None = None,
     ) -> bytes:
         """
         批量生成代码service
 
-        :param query_db: orm对象
-        :param table_names: 业务表名称组
-        :param source_name: 数据源名称
-        :return: 下载代码结果
+        Args:
+            query_db (AsyncSession): orm对象
+            table_names (list[str]): 业务表名称组
+            source_name (str | None): 数据源名称
+
+        Returns:
+            bytes: 下载代码结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         source_name = cls._source_name(source_name)
         configured_table_names = await GenTableDao.get_gen_table_names(query_db, source_name)
@@ -407,15 +536,24 @@ class GenTableService:
 
     @classmethod
     async def __get_gen_render_info(
-        cls, query_db: AsyncSession, table_name: str, source_name: str | None = None
+        cls,
+        query_db: AsyncSession,
+        table_name: str,
+        source_name: str | None = None,
     ) -> list:
         """
         获取生成代码渲染模板相关信息
 
-        :param query_db: orm对象
-        :param table_name: 业务表名称
-        :param source_name: 数据源名称
-        :return: 生成代码渲染模板相关信息
+        Args:
+            query_db (AsyncSession): orm对象
+            table_name (str): 业务表名称
+            source_name (str | None): 数据源名称
+
+        Returns:
+            list: 生成代码渲染模板相关信息
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         gen_table_info = await GenTableDao.get_gen_table_by_name(query_db, table_name, source_name)
         if gen_table_info is None:
@@ -430,13 +568,20 @@ class GenTableService:
         return [template_list, output_files, context, gen_table]
 
     @classmethod
-    def __get_gen_path(cls, gen_table: GenTableModel, template: str) -> str:
+    def __get_gen_path(
+        cls,
+        gen_table: GenTableModel,
+        template: str,
+    ) -> str:
         """
         根据GenTableModel对象和模板名称生成路径
 
-        :param gen_table: GenTableModel对象
-        :param template: 模板名称
-        :return: 生成的路径
+        Args:
+            gen_table (GenTableModel): GenTableModel对象
+            template (str): 模板名称
+
+        Returns:
+            str: 生成的路径
         """
         gen_path = gen_table.gen_path
         if gen_path == '/':
@@ -446,15 +591,25 @@ class GenTableService:
 
     @classmethod
     async def sync_db_services(
-        cls, query_db: AsyncSession, table_name: str, source_name: str | None = None
+        cls,
+        query_db: AsyncSession,
+        table_name: str,
+        source_name: str | None = None,
     ) -> CrudResponseModel:
         """
         同步数据库service
 
-        :param query_db: orm对象
-        :param table_name: 业务表名称
-        :param source_name: 数据源名称
-        :return: 同步数据库结果
+        Args:
+            query_db (AsyncSession): orm对象
+            table_name (str): 业务表名称
+            source_name (str | None): 数据源名称
+
+        Returns:
+            CrudResponseModel: 同步数据库结果
+
+        Raises:
+            ServiceException: 同步数据失败，原表结构不存在
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         source_name = cls._source_name(source_name)
         gen_table = await GenTableDao.get_gen_table_by_name(query_db, table_name, source_name)
@@ -503,13 +658,20 @@ class GenTableService:
             raise e
 
     @classmethod
-    async def set_sub_table(cls, query_db: AsyncSession, gen_table: GenTableModel) -> None:
+    async def set_sub_table(
+        cls,
+        query_db: AsyncSession,
+        gen_table: GenTableModel,
+    ) -> None:
         """
         设置主子表信息
 
-        :param query_db: orm对象
-        :param gen_table: 业务表信息
-        :return:
+        Args:
+            query_db (AsyncSession): orm对象
+            gen_table (GenTableModel): 业务表信息
+
+        Returns:
+            None:
         """
         if gen_table.sub_table_name:
             sub_table = await GenTableDao.get_gen_table_by_name(
@@ -524,8 +686,11 @@ class GenTableService:
         """
         设置主键列信息
 
-        :param gen_table: 业务表信息
-        :return:
+        Args:
+            gen_table (GenTableModel): 业务表信息
+
+        Returns:
+            None:
         """
         for column in gen_table.columns:
             if column.pk:
@@ -546,8 +711,11 @@ class GenTableService:
         """
         设置代码生成其他选项值
 
-        :param gen_table: 生成对象
-        :return: 设置后的生成对象
+        Args:
+            gen_table (GenTableModel): 生成对象
+
+        Returns:
+            GenTableModel: 设置后的生成对象
         """
         params_obj = json.loads(gen_table.options) if gen_table.options else None
         if params_obj:
@@ -565,7 +733,14 @@ class GenTableService:
         """
         编辑保存参数校验
 
-        :param edit_gen_table: 编辑业务表对象
+        Args:
+            edit_gen_table (EditGenTableModel): 编辑业务表对象
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if edit_gen_table.tpl_category == GenConstant.TPL_TREE:
             params_obj = edit_gen_table.params.model_dump(by_alias=True)
@@ -584,20 +759,23 @@ class GenTableService:
 
 
 class GenTableColumnService:
-    """
-    代码生成业务表字段服务层
-    """
+    """代码生成业务表字段服务层"""
 
     @classmethod
     async def get_gen_table_column_list_by_table_id_services(
-        cls, query_db: AsyncSession, table_id: int
+        cls,
+        query_db: AsyncSession,
+        table_id: int,
     ) -> list[GenTableColumnModel]:
         """
         获取业务表字段列表信息service
 
-        :param query_db: orm对象
-        :param table_id: 业务表格id
-        :return: 业务表字段列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            table_id (int): 业务表格id
+
+        Returns:
+            list[GenTableColumnModel]: 业务表字段列表信息对象
         """
         gen_table_column_list_result = await GenTableColumnDao.get_gen_table_column_list_by_table_id(query_db, table_id)
 

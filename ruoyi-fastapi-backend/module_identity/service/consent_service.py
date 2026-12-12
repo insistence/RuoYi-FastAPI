@@ -1,3 +1,26 @@
+"""
+身份认证与授权模块：consent service。
+
+公开接口（按定义顺序）:
+    ConsentResult: 授权确认结果
+    ConsentService: 授权同意模块服务层
+        validate_submission: 校验并收敛用户提交的授权 Scope
+        remember_consent: 持久化用户同意的 Scope
+        submit_consent: 处理授权确认并写入可撤销 Grant
+        compensate_persisted_grant: 补偿已提交但 Interaction CAS 失败的持久授权
+        consent_is_satisfied: 判断已有 Grant 是否可以跳过本次同意页
+    InteractionConsentService: 认证中心授权同意流程模块服务层
+        context_from_record: 从 Interaction 白名单记录和当前数据库策略重建同意上下文
+        consent: 校验并提交授权同意，只允许原始 Scope 子集
+        cancel: 以 CSRF 保护的原子状态迁移拒绝当前授权
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Iterable
 from dataclasses import dataclass
 
@@ -50,15 +73,24 @@ class ConsentService:
     """
 
     @staticmethod
-    def validate_submission(context: AuthorizationContext, approved: bool, scopes: Iterable[str]) -> tuple[str, ...]:
+    def validate_submission(
+        context: AuthorizationContext,
+        approved: bool,
+        scopes: Iterable[str],
+    ) -> tuple[str, ...]:
         """
         校验并收敛用户提交的授权 Scope
 
-        :param context: 已完成协议校验的授权上下文
-        :param approved: 用户是否批准授权
-        :param scopes: 用户提交的 Scope 集合
-        :return: 按原请求顺序返回的有效 Scope
-        :raises OAuthProtocolException: 拒绝授权、扩大 Scope 或取消必需 Scope 时抛出
+        Args:
+            context (AuthorizationContext): 已完成协议校验的授权上下文
+            approved (bool): 用户是否批准授权
+            scopes (Iterable[str]): 用户提交的 Scope 集合
+
+        Returns:
+            tuple[str, ...]: 按原请求顺序返回的有效 Scope
+
+        Raises:
+            OAuthProtocolException: 拒绝授权、扩大 Scope 或取消必需 Scope 时抛出
         """
 
         requested = tuple(context.scopes)
@@ -85,14 +117,17 @@ class ConsentService:
         """
         持久化用户同意的 Scope
 
-        :param db: 异步数据库会话
-        :param context: 已完成协议校验的授权上下文
-        :param user_id: 本地用户 ID
-        :param subject_id: 稳定 OIDC Subject
-        :param scopes: 已通过校验的 Scope 集合
-        :return: 新建或合并后的 Grant
-
         调用方负责提交事务；本方法不执行 commit。Grant 撤销与 Token 联动不在本接口内完成
+
+        Args:
+            db (AsyncSession): 异步数据库会话
+            context (AuthorizationContext): 已完成协议校验的授权上下文
+            user_id (int): 本地用户 ID
+            subject_id (str): 稳定 OIDC Subject
+            scopes (Iterable[str]): 已通过校验的 Scope 集合
+
+        Returns:
+            SysOAuthGrant: 新建或合并后的 Grant
         """
 
         selected_scopes = cls.validate_submission(context, True, scopes)
@@ -121,16 +156,23 @@ class ConsentService:
         """
         处理授权确认并写入可撤销 Grant
 
-        :param db: 异步数据库会话
-        :param context: 已完成协议校验的授权上下文
-        :param approved: 用户是否批准授权
-        :param scopes: 用户提交的 Scope 集合
-        :param remember_consent: 是否在后续请求复用本次同意，不影响授权记录的保存
-        :param user_id: 持久化 Grant 所需的本地用户 ID
-        :param subject_id: 持久化 Grant 所需的稳定 Subject
-        :return: 授权处理结果
-
         调用方负责 commit；拒绝授权不会写入 Grant
+
+        Args:
+            db (AsyncSession): 异步数据库会话
+            context (AuthorizationContext): 已完成协议校验的授权上下文
+            approved (bool): 用户是否批准授权
+            scopes (Iterable[str]): 用户提交的 Scope 集合
+            remember_consent (bool): 是否在后续请求复用本次同意，不影响授权记录的保存
+            user_id (int | None): 持久化 Grant 所需的本地用户 ID
+            subject_id (str | None): 持久化 Grant 所需的稳定 Subject
+
+        Returns:
+            ConsentResult: 授权处理结果
+
+        Raises:
+            ValueError: 创建授权记录必须提供用户编号和主体标识
+            OAuthProtocolException: access_denied
         """
 
         selected_scopes = cls.validate_submission(context, approved, scopes)
@@ -164,9 +206,12 @@ class ConsentService:
         """
         补偿已提交但 Interaction CAS 失败的持久授权
 
-        :param db: 用于独立补偿事务的数据库会话
-        :param result: 已提交的授权结果及更新前快照
-        :return: None
+        Args:
+            db (AsyncSession): 用于独立补偿事务的数据库会话
+            result (ConsentResult): 已提交的授权结果及更新前快照
+
+        Returns:
+            None: None
         """
 
         if result.grant is None or result.persisted_grant is None:
@@ -208,22 +253,32 @@ class ConsentService:
         """
         判断已有 Grant 是否可以跳过本次同意页
 
-        :param context: 已完成协议校验的授权上下文
-        :param grant: 当前用户和 Client 的候选 Grant
-        :return: 仅当策略版本、范围和 Resource 均匹配时返回 True
+        Args:
+            context (AuthorizationContext): 已完成协议校验的授权上下文
+            grant (SysOAuthGrant | None): 当前用户和 Client 的候选 Grant
+
+        Returns:
+            bool: 仅当策略版本、范围和 Resource 均匹配时返回 True
         """
 
         return AuthorizationService.consent_is_satisfied(context, grant)
 
     @staticmethod
-    def _redirect_error(context: AuthorizationContext, error: str, description: str) -> OAuthProtocolException:
+    def _redirect_error(
+        context: AuthorizationContext,
+        error: str,
+        description: str,
+    ) -> OAuthProtocolException:
         """
         创建带已验证 Redirect 的授权错误
 
-        :param context: 已完成 Redirect 校验的上下文
-        :param error: OAuth 标准错误码
-        :param description: 安全错误描述
-        :return: 可安全重定向的协议异常
+        Args:
+            context (AuthorizationContext): 已完成 Redirect 校验的上下文
+            error (str): OAuth 标准错误码
+            description (str): 安全错误描述
+
+        Returns:
+            OAuthProtocolException: 可安全重定向的协议异常
         """
 
         return OAuthProtocolException(
@@ -238,18 +293,22 @@ class ConsentService:
 
 
 class InteractionConsentService:
-    """
-    认证中心授权同意流程模块服务层
-    """
+    """认证中心授权同意流程模块服务层"""
 
     @staticmethod
     async def context_from_record(db: AsyncSession, record: dict[str, object]) -> AuthorizationContext:
         """
         从 Interaction 白名单记录和当前数据库策略重建同意上下文
 
-        :param db: 异步数据库会话
-        :param record: Interaction 内部记录
-        :return: 当前策略下的授权上下文
+        Args:
+            db (AsyncSession): 异步数据库会话
+            record (dict[str, object]): Interaction 内部记录
+
+        Returns:
+            AuthorizationContext: 当前策略下的授权上下文
+
+        Raises:
+            OidcInteractionException: 未满足当前函数显式校验的约束时抛出。
         """
 
         client = await OAuthClientDao.get_by_pk(db, record['clientPk'], active_only=True)
@@ -325,12 +384,15 @@ class InteractionConsentService:
         """
         校验并提交授权同意，只允许原始 Scope 子集
 
-        :param redis: 交互 Redis
-        :param interaction_id: Interaction 标识
-        :param body: 同意状态和 Scope 参数
-        :param db: 异步数据库会话
-        :param csrf_token: Interaction CSRF 原文
-        :return: 同源完成跳转动作
+        Args:
+            redis (Redis): 交互 Redis
+            interaction_id (str): Interaction 标识
+            body (InteractionConsentModel): 同意状态和 Scope 参数
+            db (AsyncSession): 异步数据库会话
+            csrf_token (str | None): Interaction CSRF 原文
+
+        Returns:
+            InteractionResultModel: 同源完成跳转动作
         """
 
         record = await InteractionFlowService.csrf_record(redis, interaction_id, csrf_token)
@@ -385,7 +447,8 @@ class InteractionConsentService:
             """
             执行事务补偿
 
-            :return: None
+            Returns:
+                None: None
             """
 
             await ConsentService.compensate_persisted_grant(db, result)
@@ -412,11 +475,17 @@ class InteractionConsentService:
         """
         以 CSRF 保护的原子状态迁移拒绝当前授权
 
-        :param redis: 交互 Redis
-        :param interaction_id: Interaction 标识
-        :param db: 异步数据库会话
-        :param csrf_token: Interaction CSRF 原文
-        :return: 同源完成跳转动作
+        Args:
+            redis (Redis): 交互 Redis
+            interaction_id (str): Interaction 标识
+            db (AsyncSession): 异步数据库会话
+            csrf_token (str | None): Interaction CSRF 原文
+
+        Returns:
+            InteractionResultModel: 同源完成跳转动作
+
+        Raises:
+            OidcInteractionException: 未满足当前函数显式校验的约束时抛出。
         """
 
         record = await InteractionFlowService.csrf_record(redis, interaction_id, csrf_token)

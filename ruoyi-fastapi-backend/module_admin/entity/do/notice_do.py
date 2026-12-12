@@ -1,3 +1,17 @@
+"""
+系统管理模块：notice do。
+
+公开接口（按定义顺序）:
+    SysNotice: 通知公告表
+    SysNoticeRead: 公告已读记录表
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import CHAR, BigInteger, Column, Integer, LargeBinary, String, UniqueConstraint
 from sqlalchemy.dialects import mysql
 
@@ -10,9 +24,7 @@ from utils.time_util import TimezoneUtil
 
 
 class SysNotice(AuditTimeMixin, Base):
-    """
-    通知公告表
-    """
+    """通知公告表"""
 
     __tablename__ = 'sys_notice'
     __table_args__ = {'comment': '通知公告表'}
@@ -38,9 +50,7 @@ class SysNotice(AuditTimeMixin, Base):
 
 
 class SysNoticeRead(Base):
-    """
-    公告已读记录表
-    """
+    """公告已读记录表"""
 
     __tablename__ = 'sys_notice_read'
     __table_args__ = (

@@ -1,4 +1,59 @@
-import asyncio
+"""
+自动化测试：file management。
+
+公开接口（按定义顺序）:
+    make_query_db: Make query db.
+    make_current_user: Make current user.
+    make_file_info: Make file info.
+    expire_model_attributes: 模拟SQLAlchemy事务结束后ORM属性过期。
+    mock_file_reference_count: 默认模拟文件不存在业务引用。
+    test_file_data_scope_does_not_match_unowned_files_when_user_has_no_department: Verify file data scope does not match
+        unowned files when user has no department.
+    test_file_detail_reads_sqlalchemy_attributes_and_outputs_camel_case: Verify file detail reads sqlalchemy attributes
+        and outputs camel case.
+    test_file_storage_status_distinguishes_normal_quarantined_and_missing: Verify file storage status distinguishes
+        normal quarantined and missing.
+    test_file_storage_status_marks_invalid_paths: Verify file storage status marks invalid paths.
+    test_transfer_file_updates_owner_and_department_with_data_scope: Verify transfer file updates owner and department
+        with data scope.
+    test_transfer_file_model_retains_uploader_access_by_default: Verify transfer file model retains uploader access by
+        default.
+    test_transfer_file_rejects_target_outside_data_scope: Verify transfer file rejects target outside data scope.
+    test_transfer_file_rejects_owner_department_mismatch: Verify transfer file rejects owner department mismatch.
+    test_transfer_file_rejects_source_outside_data_scope: Verify transfer file rejects source outside data scope.
+    test_delete_file_moves_both_storage_types_to_recycle_bin: Verify delete file moves both storage types to recycle
+        bin.
+    test_delete_file_rejects_business_reference_before_moving_file: Verify delete file rejects business reference before
+        moving file.
+    test_delete_file_rejects_legacy_business_reference: Verify delete file rejects legacy business reference.
+    test_delete_file_restores_physical_file_when_database_commit_fails: Verify delete file restores physical file when
+        database commit fails.
+    test_delete_file_rejects_storage_path_escape: Verify delete file rejects storage path escape.
+    test_delete_file_does_not_overwrite_existing_recycle_bin_file: Verify delete file does not overwrite existing
+        recycle bin file.
+    test_delete_file_restores_already_staged_files_when_later_path_is_invalid: Verify delete file restores already
+        staged files when later path is invalid.
+    test_delete_file_allows_missing_physical_file_to_close_metadata: Verify delete file allows missing physical file to
+        close metadata.
+    test_delete_file_rejects_invalid_or_missing_file_ids: Verify delete file rejects invalid or missing file ids.
+    test_delete_file_rejects_file_outside_data_scope: Verify delete file rejects file outside data scope.
+    test_restore_file_moves_both_storage_types_out_of_recycle_bin: Verify restore file moves both storage types out of
+        recycle bin.
+    test_restore_file_returns_physical_file_to_recycle_bin_when_database_commit_fails: Verify restore file returns
+        physical file to recycle bin when database commit fails.
+    test_restore_file_compensates_metadata_when_file_move_fails: Verify restore file compensates metadata when file move
+        fails.
+    test_restore_file_rejects_existing_original_path: Verify restore file rejects existing original path.
+    test_restore_file_rejects_file_outside_data_scope: Verify restore file rejects file outside data scope.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 from collections.abc import Generator
 from pathlib import Path
 from types import SimpleNamespace
@@ -19,6 +74,7 @@ from module_admin.service.file_service import FileLifecycleService, FileQuerySer
 from utils.file_util import FileUtil
 from utils.upload_util import UploadUtil
 
+
 PUBLIC_FILE_ID = '11111111-1111-4111-8111-111111111111'
 PRIVATE_FILE_ID = '22222222-2222-4222-8222-222222222222'
 TARGET_USER_ID = 20
@@ -27,11 +83,26 @@ BATCH_FILE_COUNT = 2
 
 
 def make_query_db(commit_error: Exception | None = None) -> SimpleNamespace:
+    """
+    Make query db.
+
+    Args:
+        commit_error (Exception | None): Commit error 参数。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     commit = AsyncMock(side_effect=commit_error) if commit_error else AsyncMock()
     return SimpleNamespace(commit=commit, rollback=AsyncMock())
 
 
 def make_current_user() -> SimpleNamespace:
+    """
+    Make current user.
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(user=SimpleNamespace(user_id=1, user_name='admin', admin=True))
 
 
@@ -43,6 +114,20 @@ def make_file_info(
     business_type: str | None = None,
     business_id: str | None = None,
 ) -> SimpleNamespace:
+    """
+    Make file info.
+
+    Args:
+        file_id (str): 文件唯一标识。
+        access_type (str): Access type 参数。
+        storage_key (str): Storage key 参数。
+        stored_name (str): Stored name 参数。
+        business_type (str | None): Business type 参数。
+        business_id (str | None): business 标识。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(
         file_id=file_id,
         original_name=stored_name,
@@ -56,20 +141,42 @@ def make_file_info(
 
 
 def expire_model_attributes(*models: SimpleNamespace) -> None:
-    """模拟SQLAlchemy事务结束后ORM属性过期。"""
+    """
+    模拟SQLAlchemy事务结束后ORM属性过期。
+
+    Args:
+        *models (SimpleNamespace): Models 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     for model in models:
         model.__dict__.clear()
 
 
 @pytest.fixture(autouse=True)
 def mock_file_reference_count() -> Generator[None, None, None]:
-    """默认模拟文件不存在业务引用。"""
+    """
+    默认模拟文件不存在业务引用。
+
+    Yields:
+        Generator[None, None, None]: 迭代产生的结果。
+    """
     with patch.object(FileReferenceDao, 'get_file_reference_count_map', new=AsyncMock(return_value={})):
         yield
 
 
 @pytest.mark.parametrize('data_scope', [GetDataScope.DATA_SCOPE_DEPT, GetDataScope.DATA_SCOPE_DEPT_AND_CHILD])
 def test_file_data_scope_does_not_match_unowned_files_when_user_has_no_department(data_scope: str) -> None:
+    """
+    Verify file data scope does not match unowned files when user has no department.
+
+    Args:
+        data_scope (str): Data scope 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     current_user = SimpleNamespace(
         user=SimpleNamespace(
             user_id=20,
@@ -93,6 +200,12 @@ def test_file_data_scope_does_not_match_unowned_files_when_user_has_no_departmen
 
 
 def test_file_detail_reads_sqlalchemy_attributes_and_outputs_camel_case() -> None:
+    """
+    Verify file detail reads sqlalchemy attributes and outputs camel case.
+
+    Returns:
+        None: 无返回值。
+    """
     file_info = SysFileInfo(
         file_id=PUBLIC_FILE_ID,
         original_name='report.pdf',
@@ -122,6 +235,15 @@ def test_file_detail_reads_sqlalchemy_attributes_and_outputs_camel_case() -> Non
 
 
 def test_file_storage_status_distinguishes_normal_quarantined_and_missing(tmp_path: Path) -> None:
+    """
+    Verify file storage status distinguishes normal quarantined and missing.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     public_root = tmp_path / 'public'
     trash_root = tmp_path / 'trash'
     source_file = public_root / 'upload' / 'public.txt'
@@ -151,6 +273,12 @@ def test_file_storage_status_distinguishes_normal_quarantined_and_missing(tmp_pa
 
 
 def test_file_storage_status_marks_invalid_paths() -> None:
+    """
+    Verify file storage status marks invalid paths.
+
+    Returns:
+        None: 无返回值。
+    """
     file_info = {
         'fileId': PUBLIC_FILE_ID,
         'storageType': 'local',
@@ -164,6 +292,12 @@ def test_file_storage_status_marks_invalid_paths() -> None:
 
 
 def test_transfer_file_updates_owner_and_department_with_data_scope() -> None:
+    """
+    Verify transfer file updates owner and department with data scope.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     transfer_model = TransferFileModel(
         ownerUserId=TARGET_USER_ID,
@@ -220,12 +354,24 @@ def test_transfer_file_updates_owner_and_department_with_data_scope() -> None:
 
 
 def test_transfer_file_model_retains_uploader_access_by_default() -> None:
+    """
+    Verify transfer file model retains uploader access by default.
+
+    Returns:
+        None: 无返回值。
+    """
     transfer_model = TransferFileModel(ownerUserId=TARGET_USER_ID, deptId=TARGET_DEPT_ID, reason='岗位调整')
 
     assert transfer_model.retain_uploader_access is True
 
 
 def test_transfer_file_rejects_target_outside_data_scope() -> None:
+    """
+    Verify transfer file rejects target outside data scope.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     transfer_model = TransferFileModel(ownerUserId=TARGET_USER_ID, deptId=TARGET_DEPT_ID, reason='岗位调整')
     user_data_scope_sql = false()
@@ -259,6 +405,12 @@ def test_transfer_file_rejects_target_outside_data_scope() -> None:
 
 
 def test_transfer_file_rejects_owner_department_mismatch() -> None:
+    """
+    Verify transfer file rejects owner department mismatch.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     transfer_model = TransferFileModel(ownerUserId=TARGET_USER_ID, deptId=TARGET_DEPT_ID, reason='岗位调整')
 
@@ -294,6 +446,12 @@ def test_transfer_file_rejects_owner_department_mismatch() -> None:
 
 
 def test_transfer_file_rejects_source_outside_data_scope() -> None:
+    """
+    Verify transfer file rejects source outside data scope.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     transfer_model = TransferFileModel(ownerUserId=TARGET_USER_ID, deptId=TARGET_DEPT_ID, reason='岗位调整')
     file_data_scope_sql = false()
@@ -332,6 +490,15 @@ def test_transfer_file_rejects_source_outside_data_scope() -> None:
 
 
 def test_delete_file_moves_both_storage_types_to_recycle_bin(tmp_path: Path) -> None:
+    """
+    Verify delete file moves both storage types to recycle bin.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     public_root = tmp_path / 'public'
     private_root = tmp_path / 'private'
     trash_root = tmp_path / 'trash'
@@ -380,6 +547,15 @@ def test_delete_file_moves_both_storage_types_to_recycle_bin(tmp_path: Path) -> 
 
 
 def test_delete_file_rejects_business_reference_before_moving_file(tmp_path: Path) -> None:
+    """
+    Verify delete file rejects business reference before moving file.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     public_root = tmp_path / 'public'
     public_file = public_root / 'upload' / 'public.txt'
     public_file.parent.mkdir(parents=True)
@@ -417,6 +593,15 @@ def test_delete_file_rejects_business_reference_before_moving_file(tmp_path: Pat
 
 
 def test_delete_file_rejects_legacy_business_reference(tmp_path: Path) -> None:
+    """
+    Verify delete file rejects legacy business reference.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     public_root = tmp_path / 'public'
     public_file = public_root / 'upload' / 'public.txt'
     public_file.parent.mkdir(parents=True)
@@ -455,6 +640,15 @@ def test_delete_file_rejects_legacy_business_reference(tmp_path: Path) -> None:
 
 
 def test_delete_file_restores_physical_file_when_database_commit_fails(tmp_path: Path) -> None:
+    """
+    Verify delete file restores physical file when database commit fails.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     public_root = tmp_path / 'public'
     trash_root = tmp_path / 'trash'
     public_file = public_root / 'upload' / 'public.txt'
@@ -485,6 +679,15 @@ def test_delete_file_restores_physical_file_when_database_commit_fails(tmp_path:
 
 
 def test_delete_file_rejects_storage_path_escape(tmp_path: Path) -> None:
+    """
+    Verify delete file rejects storage path escape.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     public_root = tmp_path / 'public'
     public_root.mkdir()
     outside_file = tmp_path / 'outside.txt'
@@ -513,6 +716,15 @@ def test_delete_file_rejects_storage_path_escape(tmp_path: Path) -> None:
 
 
 def test_delete_file_does_not_overwrite_existing_recycle_bin_file(tmp_path: Path) -> None:
+    """
+    Verify delete file does not overwrite existing recycle bin file.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     public_root = tmp_path / 'public'
     trash_root = tmp_path / 'trash'
     public_file = public_root / 'upload' / 'public.txt'
@@ -547,6 +759,15 @@ def test_delete_file_does_not_overwrite_existing_recycle_bin_file(tmp_path: Path
 
 
 def test_delete_file_restores_already_staged_files_when_later_path_is_invalid(tmp_path: Path) -> None:
+    """
+    Verify delete file restores already staged files when later path is invalid.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     public_root = tmp_path / 'public'
     valid_file = public_root / 'upload' / 'public.txt'
     valid_file.parent.mkdir(parents=True)
@@ -581,6 +802,15 @@ def test_delete_file_restores_already_staged_files_when_later_path_is_invalid(tm
 
 
 def test_delete_file_allows_missing_physical_file_to_close_metadata(tmp_path: Path) -> None:
+    """
+    Verify delete file allows missing physical file to close metadata.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     public_root = tmp_path / 'public'
     public_root.mkdir()
     file_infos = [make_file_info(PUBLIC_FILE_ID, 'public', 'upload/missing.txt', 'missing.txt')]
@@ -606,6 +836,12 @@ def test_delete_file_allows_missing_physical_file_to_close_metadata(tmp_path: Pa
 
 
 def test_delete_file_rejects_invalid_or_missing_file_ids() -> None:
+    """
+    Verify delete file rejects invalid or missing file ids.
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ServiceException):
         FileUtil.parse_file_ids('invalid-id')
 
@@ -627,6 +863,12 @@ def test_delete_file_rejects_invalid_or_missing_file_ids() -> None:
 
 
 def test_delete_file_rejects_file_outside_data_scope() -> None:
+    """
+    Verify delete file rejects file outside data scope.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     file_data_scope_sql = false()
 
@@ -655,6 +897,15 @@ def test_delete_file_rejects_file_outside_data_scope() -> None:
 
 
 def test_restore_file_moves_both_storage_types_out_of_recycle_bin(tmp_path: Path) -> None:
+    """
+    Verify restore file moves both storage types out of recycle bin.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     public_root = tmp_path / 'public'
     private_root = tmp_path / 'private'
     trash_root = tmp_path / 'trash'
@@ -673,6 +924,16 @@ def test_restore_file_moves_both_storage_types_out_of_recycle_bin(tmp_path: Path
     move_file = UploadUtil.move_file
 
     def move_file_after_database_commit(source: Path, target: Path) -> None:
+        """
+        Move file after database commit.
+
+        Args:
+            source (Path): Source 参数。
+            target (Path): Target 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         query_db.commit.assert_awaited_once()
         move_file(source, target)
 
@@ -713,6 +974,15 @@ def test_restore_file_moves_both_storage_types_out_of_recycle_bin(tmp_path: Path
 
 
 def test_restore_file_returns_physical_file_to_recycle_bin_when_database_commit_fails(tmp_path: Path) -> None:
+    """
+    Verify restore file returns physical file to recycle bin when database commit fails.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     public_root = tmp_path / 'public'
     trash_root = tmp_path / 'trash'
     trash_file = trash_root / PUBLIC_FILE_ID / 'public.txt'
@@ -747,6 +1017,15 @@ def test_restore_file_returns_physical_file_to_recycle_bin_when_database_commit_
 
 
 def test_restore_file_compensates_metadata_when_file_move_fails(tmp_path: Path) -> None:
+    """
+    Verify restore file compensates metadata when file move fails.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     public_root = tmp_path / 'public'
     private_root = tmp_path / 'private'
     trash_root = tmp_path / 'trash'
@@ -767,6 +1046,19 @@ def test_restore_file_compensates_metadata_when_file_move_fails(tmp_path: Path) 
     expected_commit_count = 2
 
     def fail_second_move(source: Path, target: Path) -> None:
+        """
+        Fail second move.
+
+        Args:
+            source (Path): Source 参数。
+            target (Path): Target 参数。
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            OSError: move failed
+        """
         nonlocal move_count
         move_count += 1
         if move_count == failed_move_number:
@@ -806,6 +1098,15 @@ def test_restore_file_compensates_metadata_when_file_move_fails(tmp_path: Path) 
 
 
 def test_restore_file_rejects_existing_original_path(tmp_path: Path) -> None:
+    """
+    Verify restore file rejects existing original path.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     public_root = tmp_path / 'public'
     trash_root = tmp_path / 'trash'
     public_file = public_root / 'upload' / 'public.txt'
@@ -845,6 +1146,12 @@ def test_restore_file_rejects_existing_original_path(tmp_path: Path) -> None:
 
 
 def test_restore_file_rejects_file_outside_data_scope() -> None:
+    """
+    Verify restore file rejects file outside data scope.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     file_data_scope_sql = false()
 

@@ -1,3 +1,18 @@
+"""
+系统管理模块：online service。
+
+公开接口（按定义顺序）:
+    OnlineService: 在线用户管理模块服务层
+        get_online_list_services: 获取在线用户表信息service
+        delete_online_services: 强退在线用户信息service
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 from fastapi import Request
@@ -12,18 +27,23 @@ from utils.jwt_util import JwtUtil
 
 
 class OnlineService:
-    """
-    在线用户管理模块服务层
-    """
+    """在线用户管理模块服务层"""
 
     @classmethod
-    async def get_online_list_services(cls, request: Request, query_object: OnlineQueryModel) -> list[dict[str, Any]]:
+    async def get_online_list_services(
+        cls,
+        request: Request,
+        query_object: OnlineQueryModel,
+    ) -> list[dict[str, Any]]:
         """
         获取在线用户表信息service
 
-        :param request: Request对象
-        :param query_object: 查询参数对象
-        :return: 在线用户列表信息
+        Args:
+            request (Request): Request对象
+            query_object (OnlineQueryModel): 查询参数对象
+
+        Returns:
+            list[dict[str, Any]]: 在线用户列表信息
         """
         access_token_keys = await request.app.state.redis.keys(f'{RedisInitKeyConfig.ACCESS_TOKEN.key}*')
         if not access_token_keys:
@@ -66,13 +86,23 @@ class OnlineService:
         return CamelCaseUtil.transform_result(online_info_list)
 
     @classmethod
-    async def delete_online_services(cls, request: Request, page_object: DeleteOnlineModel) -> CrudResponseModel:
+    async def delete_online_services(
+        cls,
+        request: Request,
+        page_object: DeleteOnlineModel,
+    ) -> CrudResponseModel:
         """
         强退在线用户信息service
 
-        :param request: Request对象
-        :param page_object: 强退在线用户对象
-        :return: 强退在线用户校验结果
+        Args:
+            request (Request): Request对象
+            page_object (DeleteOnlineModel): 强退在线用户对象
+
+        Returns:
+            CrudResponseModel: 强退在线用户校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if page_object.token_ids:
             token_id_list = page_object.token_ids.split(',')

@@ -1,3 +1,24 @@
+"""
+身份认证与授权模块：token protocol service。
+
+公开接口（按定义顺序）:
+    IntrospectionService: OAuth Token 内省模块服务层
+        introspect: 验证 Token 并生成 OAuth Introspection 响应
+        introspect_request: 认证调用 Client 并处理内省请求
+    RevocationError: 令牌撤销参数错误类型
+    RevocationService: OAuth Token 撤销模块服务层
+        revoke: 按 Token 类型撤销 Access Token 或 Refresh Token
+        revoke_request: 认证调用 Client 并处理撤销请求
+    UserInfoService: OIDC UserInfo 模块服务层
+        build: 验证 Access Token 声明并构造 UserInfo 响应
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import hmac
 import math
 from collections.abc import Awaitable, Callable
@@ -31,9 +52,7 @@ from utils.time_util import TimezoneUtil
 
 
 class IntrospectionService:
-    """
-    OAuth Token 内省模块服务层
-    """
+    """OAuth Token 内省模块服务层"""
 
     _USERINFO_SUFFIX = '/oauth2/userinfo'
     _ACTIVE_CLIENT_STATUS = '0'
@@ -63,16 +82,19 @@ class IntrospectionService:
         """
         验证 Token 并生成 OAuth Introspection 响应
 
-        :param db: 异步数据库会话
-        :param redis: 统一认证中心 Redis 客户端
-        :param token: 待内省的 OAuth Access Token 或 Refresh Token
-        :param caller: 已完成认证的 OAuth Client 主体
-        :param verification_keys: 按 kid 索引的 Access Token 公钥
-        :param verification_key: 单个 Access Token 公钥
-        :param now: 可注入的当前项目时间
-        :param token_type_hint: 可选的 Token 类型提示
-        :param pepper: 可选 Token HMAC Pepper 覆盖值
-        :return: 有效 Token 的声明，或严格的 ``{'active': False}``
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): 统一认证中心 Redis 客户端
+            token (str): 待内省的 OAuth Access Token 或 Refresh Token
+            caller (OAuthClientPrincipal): 已完成认证的 OAuth Client 主体
+            verification_keys (Any): 按 kid 索引的 Access Token 公钥
+            verification_key (Any): 单个 Access Token 公钥
+            now (datetime | None): 可注入的当前项目时间
+            token_type_hint (str | None): 可选的 Token 类型提示
+            pepper (str | bytes | None): 可选 Token HMAC Pepper 覆盖值
+
+        Returns:
+            dict[str, Any]: 有效 Token 的声明，或严格的 ``{'active': False}``
         """
 
         try:
@@ -113,16 +135,19 @@ class IntrospectionService:
         """
         在事务边界内执行 Token 内省
 
-        :param db: 异步数据库会话，由本方法提交或回滚
-        :param redis: 认证中心 Redis 客户端
-        :param token: 待内省的 OAuth Access Token 或 Refresh Token
-        :param caller: 已认证的 OAuth Client 主体
-        :param verification_keys: Access Token 公钥集合
-        :param verification_key: 当前 Token 对应的公钥
-        :param now: 可注入的 项目当前时间
-        :param token_type_hint: Token 类型提示
-        :param pepper: Refresh Token HMAC Pepper
-        :return: OAuth Introspection 响应
+        Args:
+            db (AsyncSession): 异步数据库会话，由本方法提交或回滚
+            redis (Redis): 认证中心 Redis 客户端
+            token (str): 待内省的 OAuth Access Token 或 Refresh Token
+            caller (OAuthClientPrincipal): 已认证的 OAuth Client 主体
+            verification_keys (Any): Access Token 公钥集合
+            verification_key (Any): 当前 Token 对应的公钥
+            now (datetime | None): 可注入的 项目当前时间
+            token_type_hint (str | None): Token 类型提示
+            pepper (str | bytes | None): Refresh Token HMAC Pepper
+
+        Returns:
+            dict[str, Any]: OAuth Introspection 响应
         """
 
         try:
@@ -160,17 +185,22 @@ class IntrospectionService:
         """
         认证调用 Client 并处理内省请求
 
-        :param db: 异步数据库会话，由本方法提交或回滚
-        :param redis: 认证中心 Redis 客户端
-        :param token: 待内省的 OAuth Access Token 或 Refresh Token
-        :param authorization: RFC 7617 Basic Header
-        :param client_id: 表单 Client ID
-        :param client_secret: 表单 Client Secret
-        :param verification_key: 当前 Access Token 的本地公钥
-        :param verification_key_loader: 验证密钥加载回调
-        :param token_type_hint: Token 类型提示
-        :return: OAuth Introspection 响应
-        :raises OAuthProtocolException: 请求不符合 OAuth 协议约束
+        Args:
+            db (AsyncSession): 异步数据库会话，由本方法提交或回滚
+            redis (Redis): 认证中心 Redis 客户端
+            token (str): 待内省的 OAuth Access Token 或 Refresh Token
+            authorization (str | None): RFC 7617 Basic Header
+            client_id (str | None): 表单 Client ID
+            client_secret (str | None): 表单 Client Secret
+            verification_key (Any): 当前 Access Token 的本地公钥
+            verification_key_loader (Callable[[AsyncSession, str], Awaitable[Any]] | None): 验证密钥加载回调
+            token_type_hint (str | None): Token 类型提示
+
+        Returns:
+            dict[str, Any]: OAuth Introspection 响应
+
+        Raises:
+            OAuthProtocolException: 请求不符合 OAuth 协议约束
         """
 
         try:
@@ -197,13 +227,20 @@ class IntrospectionService:
         )
 
     @classmethod
-    async def _resolve_caller(cls, db: AsyncSession, caller: OAuthClientPrincipal) -> Any:
+    async def _resolve_caller(
+        cls,
+        db: AsyncSession,
+        caller: OAuthClientPrincipal,
+    ) -> Any:
         """
         确认内省调用方 Client 处于有效状态
 
-        :param db: 异步数据库会话
-        :param caller: 已认证的 OAuth Client 主体
-        :return: 已启用且认证方式匹配的 OAuth Client ORM 对象，不满足条件时返回 None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            caller (OAuthClientPrincipal): 已认证的 OAuth Client 主体
+
+        Returns:
+            Any: 已启用且认证方式匹配的 OAuth Client ORM 对象，不满足条件时返回 None
         """
 
         if not isinstance(caller, OAuthClientPrincipal) or caller.auth_method != 'client_secret_basic':
@@ -234,14 +271,17 @@ class IntrospectionService:
         """
         验证 Access Token 并生成内省声明
 
-        :param db: 异步数据库会话
-        :param redis: 异步 Redis 客户端
-        :param token: 待内省的 Access Token
-        :param caller: 已认证且拥有 Resource 内省权限的 OAuth Client ORM
-        :param now: 当前时间
-        :param verification_keys: 验证密钥集合
-        :param verification_key: 验证密钥
-        :return: 有效 Access Token 的 Introspection 声明，或严格的 ``{'active': False}``
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): 异步 Redis 客户端
+            token (str): 待内省的 Access Token
+            caller (Any): 已认证且拥有 Resource 内省权限的 OAuth Client ORM
+            now (datetime): 当前时间
+            verification_keys (Any): 验证密钥集合
+            verification_key (Any): 验证密钥
+
+        Returns:
+            dict[str, Any]: 有效 Access Token 的 Introspection 声明，或严格的 ``{'active': False}``
         """
 
         claims = decode_access_token(
@@ -294,17 +334,25 @@ class IntrospectionService:
 
     @classmethod
     async def _access_user_state(
-        cls, db: AsyncSession, claims: dict[str, Any], client: Any, resources: list[str], now: datetime
+        cls,
+        db: AsyncSession,
+        claims: dict[str, Any],
+        client: Any,
+        resources: list[str],
+        now: datetime,
     ) -> Any:
         """
         验证 Access Token 对应的用户、Session 和授权来源
 
-        :param db: 异步数据库会话
-        :param claims: 令牌声明
-        :param client: 签发该 Access Token 的 OAuth Client ORM
-        :param resources: Access Token 声明中的 Resource Audience 列表
-        :param now: 当前时间
-        :return: 当前身份对应的启用用户 ORM 对象，安全状态或授权来源不匹配时返回 None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            claims (dict[str, Any]): 令牌声明
+            client (Any): 签发该 Access Token 的 OAuth Client ORM
+            resources (list[str]): Access Token 声明中的 Resource Audience 列表
+            now (datetime): 当前时间
+
+        Returns:
+            Any: 当前身份对应的启用用户 ORM 对象，安全状态或授权来源不匹配时返回 None
         """
 
         subject_id = claims.get('sub')
@@ -361,16 +409,23 @@ class IntrospectionService:
 
     @classmethod
     async def _client_allows_access(
-        cls, db: AsyncSession, client: Any, claims: dict[str, Any], resources: list[str]
+        cls,
+        db: AsyncSession,
+        client: Any,
+        claims: dict[str, Any],
+        resources: list[str],
     ) -> bool:
         """
         检查当前 Client 策略是否仍允许令牌中的 Scope 和 Resource
 
-        :param db: 异步数据库会话
-        :param client: 签发该 Access Token 的 OAuth Client ORM
-        :param claims: 已验证签名的 Access Token 声明
-        :param resources: 待检查的 Resource Audience 列表
-        :return: 策略版本及 Scope、Resource 绑定均有效时为 True
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client (Any): 签发该 Access Token 的 OAuth Client ORM
+            claims (dict[str, Any]): 已验证签名的 Access Token 声明
+            resources (list[str]): 待检查的 Resource Audience 列表
+
+        Returns:
+            bool: 策略版本及 Scope、Resource 绑定均有效时为 True
         """
 
         scope = claims.get('scope')
@@ -400,12 +455,15 @@ class IntrospectionService:
         """
         验证 Refresh Token 并生成内省声明
 
-        :param db: 异步数据库会话
-        :param token: 待内省的 Refresh Token
-        :param caller: 已认证且拥有 Resource 内省权限的 OAuth Client ORM
-        :param now: 当前时间
-        :param pepper: 摘要 Pepper
-        :return: 有效 Refresh Token 的 Introspection 声明，或严格的 ``{'active': False}``
+        Args:
+            db (AsyncSession): 异步数据库会话
+            token (str): 待内省的 Refresh Token
+            caller (Any): 已认证且拥有 Resource 内省权限的 OAuth Client ORM
+            now (datetime): 当前时间
+            pepper (str | bytes | None): 摘要 Pepper
+
+        Returns:
+            dict[str, Any]: 有效 Refresh Token 的 Introspection 声明，或严格的 ``{'active': False}``
         """
 
         parsed = parse_opaque_token(token, cls._REFRESH_PREFIX)
@@ -476,13 +534,20 @@ class IntrospectionService:
         return result
 
     @classmethod
-    async def _refresh_family_active(cls, db: AsyncSession, family_id: str) -> bool:
+    async def _refresh_family_active(
+        cls,
+        db: AsyncSession,
+        family_id: str,
+    ) -> bool:
         """
         检查 Refresh Token Family 是否仍处于活动状态
 
-        :param db: 异步数据库会话
-        :param family_id: Refresh Family 标识
-        :return: 仅在存在记录且没有全族终止状态时返回真
+        Args:
+            db (AsyncSession): 异步数据库会话
+            family_id (str): Refresh Family 标识
+
+        Returns:
+            bool: 仅在存在记录且没有全族终止状态时返回真
         """
 
         return await OAuthTokenDao.family_is_active(db, family_id)
@@ -501,14 +566,17 @@ class IntrospectionService:
         """
         检查 Grant 是否匹配当前身份、Client 和授权范围
 
-        :param grant: Grant 对象
-        :param user_id: 用户标识
-        :param subject_id: Subject 标识
-        :param client: 签发该 Token 的 OAuth Client ORM
-        :param scopes: Token 授权的 Scope 列表
-        :param resources: Token 授权的 Resource Audience 列表
-        :param now: 当前时间
-        :return: Grant 匹配用户、Subject、OAuth Client、Scope、Resource 且未过期时为 True
+        Args:
+            grant (Any): Grant 对象
+            user_id (int): 用户标识
+            subject_id (str): Subject 标识
+            client (Any): 签发该 Token 的 OAuth Client ORM
+            scopes (list[Any]): Token 授权的 Scope 列表
+            resources (list[Any]): Token 授权的 Resource Audience 列表
+            now (datetime): 当前时间
+
+        Returns:
+            bool: Grant 匹配用户、Subject、OAuth Client、Scope、Resource 且未过期时为 True
         """
 
         return bool(
@@ -524,14 +592,22 @@ class IntrospectionService:
         )
 
     @classmethod
-    async def _resources_owned_by_caller(cls, db: AsyncSession, audiences: list[str], client_pk: int) -> bool:
+    async def _resources_owned_by_caller(
+        cls,
+        db: AsyncSession,
+        audiences: list[str],
+        client_pk: int,
+    ) -> bool:
         """
         检查调用方是否拥有资源的内省权限
 
-        :param db: 异步数据库会话
-        :param audiences: Token 声明中的 Audience 列表
-        :param client_pk: 已认证 OAuth Client 的主键
-        :return: 所有业务 Resource Audience 均归属于该 OAuth Client 的内省权限时为 True
+        Args:
+            db (AsyncSession): 异步数据库会话
+            audiences (list[str]): Token 声明中的 Audience 列表
+            client_pk (int): 已认证 OAuth Client 的主键
+
+        Returns:
+            bool: 所有业务 Resource Audience 均归属于该 OAuth Client 的内省权限时为 True
         """
 
         userinfo = f'{OidcConfig.oidc_issuer.rstrip("/")}{cls._USERINFO_SUFFIX}'
@@ -549,8 +625,11 @@ class IntrospectionService:
         """
         移除 UserInfo audience 并保留业务资源
 
-        :param audiences: Token 声明中的 Audience 列表
-        :return: 移除 UserInfo Audience 后的业务 Resource Audience 列表
+        Args:
+            audiences (list[str]): Token 声明中的 Audience 列表
+
+        Returns:
+            list[str]: 移除 UserInfo Audience 后的业务 Resource Audience 列表
         """
 
         userinfo = f'{OidcConfig.oidc_issuer.rstrip("/")}{cls._USERINFO_SUFFIX}'
@@ -562,26 +641,34 @@ class IntrospectionService:
         """
         检查 Redis 撤销键是否存在
 
-        :param redis: Redis 异步客户端
-        :param key: 待检查的 Redis 撤销键
-        :return: 键存在时返回 True
+        Args:
+            redis (Redis): Redis 异步客户端
+            key (str): 待检查的 Redis 撤销键
+
+        Returns:
+            bool: 键存在时返回 True
         """
 
         return bool(await redis.exists(key))
 
 
 class RevocationError(ValueError):
-    """
-    令牌撤销参数错误类型
-    """
+    """令牌撤销参数错误类型"""
 
-    def __init__(self, error: str, description: str) -> None:
+    def __init__(
+        self,
+        error: str,
+        description: str,
+    ) -> None:
         """
         保存 OAuth 撤销错误代码和描述
 
-        :param error: OAuth 错误代码
-        :param description: 可向上层映射的安全错误描述
-        :return: None
+        Args:
+            error (str): OAuth 错误代码
+            description (str): 可向上层映射的安全错误描述
+
+        Returns:
+            None: None
         """
 
         self.message = OidcUtil.localized_oauth_message(error, description)
@@ -591,9 +678,7 @@ class RevocationError(ValueError):
 
 
 class RevocationService:
-    """
-    OAuth Token 撤销模块服务层
-    """
+    """OAuth Token 撤销模块服务层"""
 
     _REFRESH_PREFIX = 'rt1'
 
@@ -615,18 +700,23 @@ class RevocationService:
         """
         按 Token 类型撤销 Access Token 或 Refresh Token
 
-        :param db: 异步数据库会话；事务由提交协调器或调用方管理
-        :param redis: 统一认证中心 Redis 客户端
-        :param token: 待撤销的 OAuth Access Token 或 Refresh Token；未知 Token 幂等成功
-        :param caller: 已认证的 OAuth Client 主体
-        :param verification_keys: 按 kid 索引的 Access Token 公钥
-        :param verification_key: 单个 Access Token 公钥
-        :param now: 可注入的当前项目时间
-        :param token_type_hint: 可选 Token 类型提示
-        :param pepper: 可选 Token HMAC Pepper 覆盖值
-        :param coordinator: 提交后副作用协调器；Access 撤销必须提供
-        :return: None
-        :raises RevocationError: Client 未认证或副作用边界不可用
+        Args:
+            db (AsyncSession): 异步数据库会话；事务由提交协调器或调用方管理
+            redis (Redis): 统一认证中心 Redis 客户端
+            token (str): 待撤销的 OAuth Access Token 或 Refresh Token；未知 Token 幂等成功
+            caller (OAuthClientPrincipal): 已认证的 OAuth Client 主体
+            verification_keys (Any): 按 kid 索引的 Access Token 公钥
+            verification_key (Any): 单个 Access Token 公钥
+            now (datetime | None): 可注入的当前项目时间
+            token_type_hint (str | None): 可选 Token 类型提示
+            pepper (str | bytes | None): 可选 Token HMAC Pepper 覆盖值
+            coordinator (AfterCommitCoordinator | None): 提交后副作用协调器；Access 撤销必须提供
+
+        Returns:
+            None: None
+
+        Raises:
+            RevocationError: Client 未认证或副作用边界不可用
         """
 
         current = TimezoneUtil.to_optional_utc(now) or TimezoneUtil.utc_now()
@@ -669,17 +759,22 @@ class RevocationService:
         """
         在事务边界内执行 Token 撤销
 
-        :param db: 异步数据库会话，由本方法提交或回滚
-        :param redis: 认证中心 Redis 客户端
-        :param token: 待撤销的完整 Token
-        :param caller: 已认证的 OAuth Client 主体
-        :param verification_keys: Access Token 公钥集合
-        :param verification_key: 当前 Token 对应的公钥
-        :param now: 可注入的 项目当前时间
-        :param token_type_hint: Token 类型提示
-        :param pepper: Refresh Token HMAC Pepper
-        :return: 提交后副作用全部成功时为 True
-        :raises RevocationError: 令牌撤销失败且事务已回滚
+        Args:
+            db (AsyncSession): 异步数据库会话，由本方法提交或回滚
+            redis (Redis): 认证中心 Redis 客户端
+            token (str): 待撤销的完整 Token
+            caller (OAuthClientPrincipal): 已认证的 OAuth Client 主体
+            verification_keys (Any): Access Token 公钥集合
+            verification_key (Any): 当前 Token 对应的公钥
+            now (datetime | None): 可注入的 项目当前时间
+            token_type_hint (str | None): Token 类型提示
+            pepper (str | bytes | None): Refresh Token HMAC Pepper
+
+        Returns:
+            bool: 提交后副作用全部成功时为 True
+
+        Raises:
+            RevocationError: 令牌撤销失败且事务已回滚
         """
 
         coordinator = AfterCommitCoordinator()
@@ -719,16 +814,19 @@ class RevocationService:
         """
         认证调用 Client 并处理撤销请求
 
-        :param db: 异步数据库会话，由本方法提交或回滚
-        :param redis: 认证中心 Redis 客户端
-        :param token: 待撤销的完整 Token
-        :param authorization: RFC 7617 Basic Header
-        :param client_id: 表单 Client ID
-        :param client_secret: 表单 Client Secret
-        :param verification_key: 当前 Access Token 的本地公钥
-        :param verification_key_loader: 验证密钥加载回调
-        :param token_type_hint: Token 类型提示
-        :return: 提交后副作用全部成功时为 True
+        Args:
+            db (AsyncSession): 异步数据库会话，由本方法提交或回滚
+            redis (Redis): 认证中心 Redis 客户端
+            token (str): 待撤销的完整 Token
+            authorization (str | None): RFC 7617 Basic Header
+            client_id (str | None): 表单 Client ID
+            client_secret (str | None): 表单 Client Secret
+            verification_key (Any): 当前 Access Token 的本地公钥
+            verification_key_loader (Callable[[AsyncSession, str], Awaitable[Any]] | None): 验证密钥加载回调
+            token_type_hint (str | None): Token 类型提示
+
+        Returns:
+            bool: 提交后副作用全部成功时为 True
         """
 
         try:
@@ -757,9 +855,12 @@ class RevocationService:
         """
         确认内省调用方 Client 处于有效状态
 
-        :param db: 异步数据库会话
-        :param caller: 已认证的 OAuth Client 主体
-        :return: 已通过认证和资源校验的 OAuth Client ORM 对象，不满足条件时返回 None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            caller (OAuthClientPrincipal): 已认证的 OAuth Client 主体
+
+        Returns:
+            Any: 已通过认证和资源校验的 OAuth Client ORM 对象，不满足条件时返回 None
         """
 
         if not isinstance(caller, OAuthClientPrincipal):
@@ -799,12 +900,15 @@ class RevocationService:
         """
         撤销 Refresh Token 及其 Family
 
-        :param db: 异步数据库会话
-        :param token: 待撤销的 Refresh Token
-        :param client: 发起撤销请求的 OAuth Client ORM
-        :param now: 当前时间
-        :param pepper: 摘要 Pepper
-        :return: None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            token (str): 待撤销的 Refresh Token
+            client (Any): 发起撤销请求的 OAuth Client ORM
+            now (datetime): 当前时间
+            pepper (str | bytes | None): 摘要 Pepper
+
+        Returns:
+            None: None
         """
 
         try:
@@ -847,16 +951,21 @@ class RevocationService:
         """
         验证并撤销 Access Token
 
-        :param db: 异步数据库会话
-        :param redis: 异步 Redis 客户端
-        :param token: 待撤销的 Access Token
-        :param client: 发起撤销请求的 OAuth Client ORM
-        :param now: 当前时间
-        :param verification_keys: 验证密钥集合
-        :param verification_key: 验证密钥
-        :param coordinator: 事务提交协调器
-        :return: None
-        :raises RevocationError: 令牌撤销操作失败
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): 异步 Redis 客户端
+            token (str): 待撤销的 Access Token
+            client (Any): 发起撤销请求的 OAuth Client ORM
+            now (datetime): 当前时间
+            verification_keys (Any): 验证密钥集合
+            verification_key (Any): 验证密钥
+            coordinator (AfterCommitCoordinator | None): 事务提交协调器
+
+        Returns:
+            None: None
+
+        Raises:
+            RevocationError: 令牌撤销操作失败
         """
 
         try:
@@ -887,7 +996,8 @@ class RevocationService:
             """
             执行 write_revocation 的校验和转换
 
-            :return: None
+            Returns:
+                None: None
             """
 
             await redis.set(key, '1', ex=ttl)
@@ -905,20 +1015,28 @@ class RevocationService:
 
 
 class UserInfoService:
-    """
-    OIDC UserInfo 模块服务层
-    """
+    """OIDC UserInfo 模块服务层"""
 
     @classmethod
-    async def build(cls, db: AsyncSession, claims: dict[str, Any], redis: Redis | None) -> dict[str, Any]:
+    async def build(
+        cls,
+        db: AsyncSession,
+        claims: dict[str, Any],
+        redis: Redis | None,
+    ) -> dict[str, Any]:
         """
         验证 Access Token 声明并构造 UserInfo 响应
 
-        :param db: 异步数据库会话
-        :param claims: 令牌声明
-        :param redis: 异步 Redis 客户端
-        :return: 包含协议字段的字典
-        :raises ValueError: 输入值不符合约束
+        Args:
+            db (AsyncSession): 异步数据库会话
+            claims (dict[str, Any]): 令牌声明
+            redis (Redis | None): 异步 Redis 客户端
+
+        Returns:
+            dict[str, Any]: 包含协议字段的字典
+
+        Raises:
+            ValueError: 输入值不符合约束
         """
 
         client = await OAuthClientDao.get_by_client_id(db, claims['client_id'], active_only=True)
@@ -951,10 +1069,15 @@ class UserInfoService:
         """
         检查 Access Token 是否已被撤销
 
-        :param redis: 异步 Redis 客户端
-        :param jti: 令牌 JTI
-        :return: None
-        :raises ValueError: 输入值不符合约束
+        Args:
+            redis (Redis | None): 异步 Redis 客户端
+            jti (str): 令牌 JTI
+
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 输入值不符合约束
         """
 
         if redis is None:

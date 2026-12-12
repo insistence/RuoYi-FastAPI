@@ -1,3 +1,46 @@
+"""
+自动化测试：structure。
+
+公开接口（按定义顺序）:
+    write_manifest: 写入测试插件清单。
+    load_discovered_plugin: 加载测试插件。
+    test_structure_checker_accepts_valid_backend_and_frontend_plugin: 校验结构检查器接受完整插件结构。
+    test_structure_checker_reports_missing_frontend_directories_from_manifest: 校验结构检查器按主清单 frontend
+        字段报告前端目录缺失问题。
+    test_structure_checker_can_skip_frontend_source_checks_for_built_deployments:
+        校验已构建前端部署可以只检查插件后端结构。
+    test_structure_checker_accepts_plugin_controller_route_prefix: 校验结构检查器接受当前插件命名空间内的 controller
+        路由前缀。
+    test_structure_checker_reports_plugin_controller_route_prefix_escape: 校验结构检查器拒绝越过当前插件命名空间的
+        controller 路由前缀。
+    test_structure_checker_reports_missing_seed_and_frontend_view: 校验结构检查器能报告缺失 seed 和前端视图。
+    test_structure_checker_does_not_require_frontend_for_backend_only_plugin:
+        校验后端插件没有插件菜单视图时，不强制要求前端目录存在。
+    test_structure_checker_accepts_sql_seed: 校验结构检查器接受 SQL seed。
+    test_structure_checker_checks_migration_files: 校验结构检查器会检查 migration 文件存在性和类型。
+    test_structure_checker_reports_missing_migration_and_unsupported_type: 校验结构检查器会报告缺失 migration
+        和暂不支持的 migration 类型。
+    test_structure_checker_validates_plugin_migration_time_types: Verify structure checker validates plugin migration
+        time types.
+    test_structure_checker_reports_migration_escape_path: 校验结构检查器会报告越过插件根目录的 migration 路径。
+    test_structure_checker_reports_seed_escape_path: 校验结构检查器会报告越过插件根目录的 seed 路径。
+    test_structure_checker_accepts_valid_plugin_job: 校验结构检查器接受有效的插件定时任务声明。
+    test_structure_checker_does_not_execute_job_module_top_level_code: 校验结构检查验证任务 callable
+        时不会执行插件模块顶层代码。
+    test_structure_checker_reports_invalid_plugin_job: 校验结构检查器报告越界 callable、不可导入 callable 和无效 cron。
+    test_structure_checker_accepts_valid_plugin_hook: 校验结构检查器接受有效的插件生命周期钩子声明。
+    test_structure_checker_rejects_sync_plugin_hook: 校验结构预检拒绝无法安全终止的同步生命周期钩子。
+    test_structure_checker_does_not_execute_hook_module_top_level_code:
+        校验结构检查验证生命周期钩子时不会执行插件模块顶层代码。
+    test_structure_checker_reports_invalid_plugin_hook: 校验结构检查器报告越界和不可导入生命周期钩子。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 
 import pytest
@@ -7,7 +50,16 @@ from plugins.core.validation.structure import PluginStructureChecker
 
 
 def write_manifest(plugin_dir: Path, content: str) -> Path:
-    """写入测试插件清单。"""
+    """
+    写入测试插件清单。
+
+    Args:
+        plugin_dir (Path): Plugin dir 参数。
+        content (str): Content 参数。
+
+    Returns:
+        Path: 处理结果。
+    """
     plugin_dir.mkdir(parents=True)
     manifest_path = plugin_dir / 'plugin.yaml'
     manifest_path.write_text(content, encoding='utf-8')
@@ -15,12 +67,29 @@ def write_manifest(plugin_dir: Path, content: str) -> Path:
 
 
 def load_discovered_plugin(backend_root: Path, plugin_id: str) -> DiscoveredPlugin:
-    """加载测试插件。"""
+    """
+    加载测试插件。
+
+    Args:
+        backend_root (Path): Backend root 参数。
+        plugin_id (str): 插件唯一标识。
+
+    Returns:
+        DiscoveredPlugin: 处理结果。
+    """
     return PluginScanner(backend_root / 'plugins').load_manifest(backend_root / 'plugins' / plugin_id / 'plugin.yaml')
 
 
 def test_structure_checker_accepts_valid_backend_and_frontend_plugin(tmp_path: Path) -> None:
-    """校验结构检查器接受完整插件结构。"""
+    """
+    校验结构检查器接受完整插件结构。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     frontend_root = tmp_path / 'ruoyi-fastapi-frontend'
     plugin_root = backend_root / 'plugins' / 'demo'
@@ -57,7 +126,15 @@ frontend:
 
 
 def test_structure_checker_reports_missing_frontend_directories_from_manifest(tmp_path: Path) -> None:
-    """校验结构检查器按主清单 frontend 字段报告前端目录缺失问题。"""
+    """
+    校验结构检查器按主清单 frontend 字段报告前端目录缺失问题。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     frontend_root = tmp_path / 'ruoyi-fastapi-frontend'
     plugin_root = backend_root / 'plugins' / 'demo'
@@ -93,7 +170,15 @@ frontend:
 
 
 def test_structure_checker_can_skip_frontend_source_checks_for_built_deployments(tmp_path: Path) -> None:
-    """校验已构建前端部署可以只检查插件后端结构。"""
+    """
+    校验已构建前端部署可以只检查插件后端结构。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -123,7 +208,15 @@ frontend:
 
 
 def test_structure_checker_accepts_plugin_controller_route_prefix(tmp_path: Path) -> None:
-    """校验结构检查器接受当前插件命名空间内的 controller 路由前缀。"""
+    """
+    校验结构检查器接受当前插件命名空间内的 controller 路由前缀。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -150,7 +243,15 @@ backend:
 
 
 def test_structure_checker_reports_plugin_controller_route_prefix_escape(tmp_path: Path) -> None:
-    """校验结构检查器拒绝越过当前插件命名空间的 controller 路由前缀。"""
+    """
+    校验结构检查器拒绝越过当前插件命名空间的 controller 路由前缀。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -176,7 +277,15 @@ backend:
 
 
 def test_structure_checker_reports_missing_seed_and_frontend_view(tmp_path: Path) -> None:
-    """校验结构检查器能报告缺失 seed 和前端视图。"""
+    """
+    校验结构检查器能报告缺失 seed 和前端视图。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     frontend_root = tmp_path / 'ruoyi-fastapi-frontend'
     plugin_root = backend_root / 'plugins' / 'demo'
@@ -215,7 +324,15 @@ frontend:
 
 
 def test_structure_checker_does_not_require_frontend_for_backend_only_plugin(tmp_path: Path) -> None:
-    """校验后端插件没有插件菜单视图时，不强制要求前端目录存在。"""
+    """
+    校验后端插件没有插件菜单视图时，不强制要求前端目录存在。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -239,7 +356,15 @@ frontend:
 
 
 def test_structure_checker_accepts_sql_seed(tmp_path: Path) -> None:
-    """校验结构检查器接受 SQL seed。"""
+    """
+    校验结构检查器接受 SQL seed。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -267,7 +392,15 @@ frontend:
 
 
 def test_structure_checker_checks_migration_files(tmp_path: Path) -> None:
-    """校验结构检查器会检查 migration 文件存在性和类型。"""
+    """
+    校验结构检查器会检查 migration 文件存在性和类型。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -295,7 +428,15 @@ frontend:
 
 
 def test_structure_checker_reports_missing_migration_and_unsupported_type(tmp_path: Path) -> None:
-    """校验结构检查器会报告缺失 migration 和暂不支持的 migration 类型。"""
+    """
+    校验结构检查器会报告缺失 migration 和暂不支持的 migration 类型。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -329,8 +470,21 @@ frontend:
     ids=['naive-or-imprecise', 'utc-milliseconds'],
 )
 def test_structure_checker_validates_plugin_migration_time_types(
-    tmp_path: Path, sql: str, expected_failures: list[str]
+    tmp_path: Path,
+    sql: str,
+    expected_failures: list[str],
 ) -> None:
+    """
+    Verify structure checker validates plugin migration time types.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        sql (str): Sql 参数。
+        expected_failures (list[str]): Expected failures 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -358,7 +512,15 @@ frontend:
 
 
 def test_structure_checker_reports_migration_escape_path(tmp_path: Path) -> None:
-    """校验结构检查器会报告越过插件根目录的 migration 路径。"""
+    """
+    校验结构检查器会报告越过插件根目录的 migration 路径。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -389,7 +551,15 @@ frontend:
 
 
 def test_structure_checker_reports_seed_escape_path(tmp_path: Path) -> None:
-    """校验结构检查器会报告越过插件根目录的 seed 路径。"""
+    """
+    校验结构检查器会报告越过插件根目录的 seed 路径。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -420,7 +590,15 @@ frontend:
 
 
 def test_structure_checker_accepts_valid_plugin_job(tmp_path: Path) -> None:
-    """校验结构检查器接受有效的插件定时任务声明。"""
+    """
+    校验结构检查器接受有效的插件定时任务声明。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -455,7 +633,15 @@ frontend:
 
 
 def test_structure_checker_does_not_execute_job_module_top_level_code(tmp_path: Path) -> None:
-    """校验结构检查验证任务 callable 时不会执行插件模块顶层代码。"""
+    """
+    校验结构检查验证任务 callable 时不会执行插件模块顶层代码。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     side_effect_file = tmp_path / 'job_side_effect.txt'
     plugin_root = backend_root / 'plugins' / 'demo'
@@ -490,7 +676,15 @@ frontend:
 
 
 def test_structure_checker_reports_invalid_plugin_job(tmp_path: Path) -> None:
-    """校验结构检查器报告越界 callable、不可导入 callable 和无效 cron。"""
+    """
+    校验结构检查器报告越界 callable、不可导入 callable 和无效 cron。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -521,7 +715,15 @@ frontend:
 
 
 def test_structure_checker_accepts_valid_plugin_hook(tmp_path: Path) -> None:
-    """校验结构检查器接受有效的插件生命周期钩子声明。"""
+    """
+    校验结构检查器接受有效的插件生命周期钩子声明。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -551,7 +753,15 @@ frontend:
 
 
 def test_structure_checker_rejects_sync_plugin_hook(tmp_path: Path) -> None:
-    """校验结构预检拒绝无法安全终止的同步生命周期钩子。"""
+    """
+    校验结构预检拒绝无法安全终止的同步生命周期钩子。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -579,7 +789,15 @@ frontend:
 
 
 def test_structure_checker_does_not_execute_hook_module_top_level_code(tmp_path: Path) -> None:
-    """校验结构检查验证生命周期钩子时不会执行插件模块顶层代码。"""
+    """
+    校验结构检查验证生命周期钩子时不会执行插件模块顶层代码。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     side_effect_file = tmp_path / 'hook_side_effect.txt'
     plugin_root = backend_root / 'plugins' / 'demo'
@@ -611,7 +829,15 @@ frontend:
 
 
 def test_structure_checker_reports_invalid_plugin_hook(tmp_path: Path) -> None:
-    """校验结构检查器报告越界和不可导入生命周期钩子。"""
+    """
+    校验结构检查器报告越界和不可导入生命周期钩子。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(

@@ -1,3 +1,26 @@
+"""
+命令行工具模块：gateway。
+
+公开接口（按定义顺序）:
+    ConfigInfrastructureGateway: 参数配置基础设施网关。
+        get_redis_error_class: 获取 Redis 异常类型。
+        get_common_constant: 获取公共常量定义。
+        get_redis_init_key_config: 获取 Redis 初始化键枚举。
+        get_page_model: 获取分页模型类型。
+        get_async_session_local: 获取异步数据库会话工厂。
+        get_redis_util: 获取 Redis 工具类。
+        get_config_dao: 获取参数配置 DAO。
+        get_config_vo_module: 获取参数配置 VO 模块。
+        get_config_service: 获取参数配置服务类。
+        get_log_sanitizer: 获取日志脱敏工具类。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from importlib import import_module
 from typing import Any
 
@@ -15,7 +38,8 @@ class ConfigInfrastructureGateway:
         """
         获取 Redis 异常类型。
 
-        :return: Redis 异常类型
+        Returns:
+            type[Exception]: Redis 异常类型
         """
         return import_module('redis.exceptions').RedisError
 
@@ -24,7 +48,8 @@ class ConfigInfrastructureGateway:
         """
         获取公共常量定义。
 
-        :return: 公共常量定义模块
+        Returns:
+            Any: 公共常量定义模块
         """
         return import_module('common.constant').CommonConstant
 
@@ -33,7 +58,8 @@ class ConfigInfrastructureGateway:
         """
         获取 Redis 初始化键枚举。
 
-        :return: Redis 初始化键枚举
+        Returns:
+            Any: Redis 初始化键枚举
         """
         return import_module('common.enums').RedisInitKeyConfig
 
@@ -42,7 +68,8 @@ class ConfigInfrastructureGateway:
         """
         获取分页模型类型。
 
-        :return: 分页模型类型
+        Returns:
+            Any: 分页模型类型
         """
         return import_module('common.vo').PageModel
 
@@ -51,7 +78,8 @@ class ConfigInfrastructureGateway:
         """
         获取异步数据库会话工厂。
 
-        :return: 异步数据库会话工厂
+        Returns:
+            Any: 异步数据库会话工厂
         """
         return import_module('config.database').DataSourceRegistry.session
 
@@ -60,7 +88,8 @@ class ConfigInfrastructureGateway:
         """
         获取 Redis 工具类。
 
-        :return: Redis 工具类
+        Returns:
+            Any: Redis 工具类
         """
         return import_module('config.get_redis').RedisUtil
 
@@ -69,7 +98,8 @@ class ConfigInfrastructureGateway:
         """
         获取参数配置 DAO。
 
-        :return: 参数配置 DAO
+        Returns:
+            Any: 参数配置 DAO
         """
         return import_module('module_admin.dao.config_dao').ConfigDao
 
@@ -78,7 +108,8 @@ class ConfigInfrastructureGateway:
         """
         获取参数配置 VO 模块。
 
-        :return: 参数配置 VO 模块
+        Returns:
+            Any: 参数配置 VO 模块
         """
         return import_module('module_admin.entity.vo.config_vo')
 
@@ -87,7 +118,8 @@ class ConfigInfrastructureGateway:
         """
         获取参数配置服务类。
 
-        :return: 参数配置服务类
+        Returns:
+            Any: 参数配置服务类
         """
         return import_module('module_admin.service.config_service').ConfigService
 
@@ -96,6 +128,7 @@ class ConfigInfrastructureGateway:
         """
         获取日志脱敏工具类。
 
-        :return: 日志脱敏工具类
+        Returns:
+            Any: 日志脱敏工具类
         """
         return import_module('utils.log_util').LogSanitizer

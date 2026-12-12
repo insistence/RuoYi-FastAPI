@@ -1,3 +1,18 @@
+"""
+命令行工具模块：presenter。
+
+公开接口（按定义顺序）:
+    DbCommandPresenter: 数据库命令文本渲染器。
+        build_current_revision_text: 将数据库当前迁移版本结果渲染为文本摘要。
+        build_alembic_revisions_text: 将 Alembic 修订版本结果渲染为文本摘要。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 class DbCommandPresenter:
     """
     数据库命令文本渲染器。
@@ -11,8 +26,11 @@ class DbCommandPresenter:
         """
         将数据库当前迁移版本结果渲染为文本摘要。
 
-        :param payload: 当前迁移版本结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 当前迁移版本结果字典
+
+        Returns:
+            str: 文本摘要
         """
         return '\n'.join(
             [
@@ -26,8 +44,11 @@ class DbCommandPresenter:
         """
         将 Alembic 修订版本结果渲染为文本摘要。
 
-        :param payload: 修订版本结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 修订版本结果字典
+
+        Returns:
+            str: 文本摘要
         """
         items = payload.get('items')
         lines = [
@@ -55,15 +76,21 @@ class DbCommandPresenter:
         """
         构建单个 Alembic 修订版本的文本行。
 
-        :param revision_item: 修订版本结果字典
-        :return: 文本行列表
+        Args:
+            revision_item (dict[str, object]): 修订版本结果字典
+
+        Returns:
+            list[str]: 文本行列表
         """
         down_revisions = revision_item.get('downRevisions')
         branch_labels = revision_item.get('branchLabels')
         depends_on = revision_item.get('dependsOn')
         return [
             f'- revision: {revision_item.get("revision", "-")}',
-            f'  down_revisions: {",".join(down_revisions) if isinstance(down_revisions, list) and down_revisions else "-"}',
+            (
+                '  down_revisions: '
+                f'{(",".join(down_revisions) if isinstance(down_revisions, list) and down_revisions else "-")}'
+            ),
             f'  branch_labels: {",".join(branch_labels) if isinstance(branch_labels, list) and branch_labels else "-"}',
             f'  depends_on: {",".join(depends_on) if isinstance(depends_on, list) and depends_on else "-"}',
             f'  doc: {revision_item.get("doc", "") or "-"}',

@@ -1,4 +1,26 @@
-from typing import Annotated
+"""
+身份认证与授权模块：oauth client controller。
+
+公开接口（按定义顺序）:
+    get_system_oauth_client_list: 获取 OAuth 客户端分页列表接口。
+    query_system_oauth_client: 查询 OAuth 客户端详情接口。
+    add_system_oauth_client: 新增 OAuth 客户端接口。
+    edit_system_oauth_client: 编辑 OAuth 客户端接口。
+    delete_system_oauth_clients: 批量停用 OAuth 客户端接口。
+    change_system_oauth_client_status: 启停 OAuth 客户端接口。
+    rotate_system_oauth_client_secret: 轮换 OAuth 客户端密钥接口。
+    revoke_system_oauth_client_secret: 撤销 OAuth 客户端密钥接口。
+    add_system_oauth_client_uri: 新增 OAuth 客户端 URI 接口。
+    delete_system_oauth_client_uri: 停用 OAuth 客户端 URI 接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated  # noqa: I001
 
 from fastapi import Body, Path, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,6 +52,7 @@ from utils.log_util import logger
 from utils.oidc_util import OidcUtil
 from utils.response_util import ResponseUtil
 
+
 oauth_client_controller = APIRouterPro(
     prefix='/system/oauth/client', order_num=21, tags=['系统管理-OAuth Client'], dependencies=[PreAuthDependency()]
 )
@@ -40,9 +63,14 @@ def _actor(current_user: CurrentUserModel) -> str:
     """
     提取管理操作者标识
 
-    :param current_user: 当前登录用户
-    :return: 安全截断后的用户名
-    :raises ServiceException: 当前用户不可用
+    Args:
+        current_user (CurrentUserModel): 当前登录用户
+
+    Returns:
+        str: 安全截断后的用户名
+
+    Raises:
+        ServiceException: 当前用户不可用
     """
 
     try:
@@ -64,6 +92,16 @@ async def get_system_oauth_client_list(
     client_query: Annotated[ClientPageQueryModel, Query()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取 OAuth 客户端分页列表接口。
+
+    Args:
+        client_query (Annotated[ClientPageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     rows = await OAuthClientManagementService.list_clients(query_db, client_query)
     total = await OAuthClientManagementService.count_clients(query_db, client_query)
     logger.info('OAuth 客户端列表查询成功')
@@ -82,6 +120,16 @@ async def query_system_oauth_client(
     client_id: Annotated[str, Path(min_length=1, max_length=64)],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    查询 OAuth 客户端详情接口。
+
+    Args:
+        client_id (Annotated[str, Path(min_length=1, max_length=64)]): 客户端唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     return ResponseUtil.success(data=await OAuthClientManagementService.detail(query_db, client_id))
 
 
@@ -100,6 +148,18 @@ async def add_system_oauth_client(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    新增 OAuth 客户端接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        payload (ClientCreateModel): 输入数据。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await OAuthClientManagementService.create_client(
         query_db,
         payload,
@@ -126,6 +186,18 @@ async def edit_system_oauth_client(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    编辑 OAuth 客户端接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        payload (ClientUpdateModel): 输入数据。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await OAuthClientManagementService.update_client(
         query_db,
         payload,
@@ -151,6 +223,21 @@ async def delete_system_oauth_clients(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    批量停用 OAuth 客户端接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        client_ids (Annotated[str, Path(min_length=1, max_length=6500)]): client 标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+
+    Raises:
+        ServiceException: 未满足当前函数显式校验的约束时抛出。
+    """
     actor = _actor(current_user)
     try:
         batch_ids = OidcUtil.split_batch(client_ids, 'client_ids', max_size=_MAX_BATCH_SIZE)
@@ -181,6 +268,18 @@ async def change_system_oauth_client_status(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    启停 OAuth 客户端接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        payload (ClientStatusModel): 输入数据。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await OAuthClientManagementService.change_client_status(
         query_db,
         payload,
@@ -209,6 +308,19 @@ async def rotate_system_oauth_client_secret(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     payload: SecretRotationModel = Body(default_factory=SecretRotationModel),
 ) -> Response:
+    """
+    轮换 OAuth 客户端密钥接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        client_id (Annotated[str, Path(min_length=1, max_length=64)]): 客户端唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        payload (SecretRotationModel): 输入数据。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await OAuthClientManagementService.rotate_secret(
         query_db,
         client_id,
@@ -240,6 +352,19 @@ async def revoke_system_oauth_client_secret(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    撤销 OAuth 客户端密钥接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        client_id (Annotated[str, Path(min_length=1, max_length=64)]): 客户端唯一标识。
+        secret_id (Annotated[str, Path(min_length=1, max_length=64)]): secret 标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await OAuthClientManagementService.revoke_secret(
         query_db,
         client_id,
@@ -267,6 +392,19 @@ async def add_system_oauth_client_uri(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    新增 OAuth 客户端 URI 接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        client_id (Annotated[str, Path(min_length=1, max_length=64)]): 客户端唯一标识。
+        payload (ClientUriModel): 输入数据。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await OAuthClientManagementService.add_uri(
         query_db,
         client_id,
@@ -294,6 +432,19 @@ async def delete_system_oauth_client_uri(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    停用 OAuth 客户端 URI 接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        client_id (Annotated[str, Path(min_length=1, max_length=64)]): 客户端唯一标识。
+        uri_id (Annotated[int, Path(gt=0)]): uri 标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await OAuthClientManagementService.remove_uri(
         query_db,
         client_id,

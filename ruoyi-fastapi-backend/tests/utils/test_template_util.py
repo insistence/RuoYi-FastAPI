@@ -1,4 +1,33 @@
-import json
+"""
+自动化测试：template util。
+
+公开接口（按定义顺序）:
+    test_get_gen_view_supports_stored_option_formats: Verify get gen view supports stored option formats.
+    test_gen_table_params_accepts_frontend_string_switch: Verify gen table params accepts frontend string switch.
+    test_template_list_and_context_include_optional_view: Verify template list and context include optional view.
+    test_template_list_omits_view_when_disabled: Verify template list omits view when disabled.
+    test_detail_templates_render_with_list_integration: Verify detail templates render with list integration.
+    test_set_table_from_options_restores_view_flag: Verify set table from options restores view flag.
+    test_secondary_source_templates_use_named_dependency_and_isolated_metadata: Verify secondary source templates use
+        named dependency and isolated metadata.
+    test_python_templates_handle_audit_timestamps_by_exact_column_name: Verify python templates handle audit timestamps
+        by exact column name.
+    test_dao_audit_filter_uses_a_set_for_a_single_timestamp: Verify dao audit filter uses a set for a single timestamp.
+    test_do_template_supports_required_update_time_only_mixin: Verify do template supports required update time only
+        mixin.
+    test_sub_table_entity_template_uses_required_nullable_semantics: Verify sub table entity template uses required
+        nullable semantics.
+    test_named_data_source_bases_are_cached_and_isolated: Verify named data source bases are cached and isolated.
+    test_sqlalchemy_type_mapping_uses_target_source: Verify sqlalchemy type mapping uses target source.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 from types import SimpleNamespace
 
 import pytest
@@ -7,6 +36,7 @@ from config import database
 from module_generator.entity.vo.gen_vo import GenTableColumnModel, GenTableModel, GenTableParamsModel
 from module_generator.service.gen_service import GenTableService
 from utils.template_util import TemplateInitializer, TemplateUtils
+
 
 MAX_GENERATED_LINE_LENGTH = 120
 
@@ -89,6 +119,16 @@ def _gen_table(
     ],
 )
 def test_get_gen_view_supports_stored_option_formats(value: object, expected: bool) -> None:
+    """
+    Verify get gen view supports stored option formats.
+
+    Args:
+        value (object): 待处理的值。
+        expected (bool): 预期结果。
+
+    Returns:
+        None: 无返回值。
+    """
     params = {'genView': value} if value is not None else None
 
     assert TemplateUtils.get_gen_view(params) is expected
@@ -96,6 +136,16 @@ def test_get_gen_view_supports_stored_option_formats(value: object, expected: bo
 
 @pytest.mark.parametrize(('value', 'expected'), [('1', True), ('0', False)])
 def test_gen_table_params_accepts_frontend_string_switch(value: str, expected: bool) -> None:
+    """
+    Verify gen table params accepts frontend string switch.
+
+    Args:
+        value (str): 待处理的值。
+        expected (bool): 预期结果。
+
+    Returns:
+        None: 无返回值。
+    """
     assert GenTableParamsModel(genView=value).gen_view is expected
 
 
@@ -107,6 +157,16 @@ def test_gen_table_params_accepts_frontend_string_switch(value: str, expected: b
     ],
 )
 def test_template_list_and_context_include_optional_view(tpl_web_type: str, view_template: str) -> None:
+    """
+    Verify template list and context include optional view.
+
+    Args:
+        tpl_web_type (str): Tpl web type 参数。
+        view_template (str): View template 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     gen_table = _gen_table(gen_view=True, tpl_web_type=tpl_web_type)
 
     templates = TemplateUtils.get_template_list(gen_table)
@@ -118,6 +178,12 @@ def test_template_list_and_context_include_optional_view(tpl_web_type: str, view
 
 
 def test_template_list_omits_view_when_disabled() -> None:
+    """
+    Verify template list omits view when disabled.
+
+    Returns:
+        None: 无返回值。
+    """
     gen_table = _gen_table(gen_view=False)
 
     templates = TemplateUtils.get_template_list(gen_table)
@@ -130,6 +196,16 @@ def test_template_list_omits_view_when_disabled() -> None:
 @pytest.mark.parametrize('tpl_web_type', ['element-ui', 'element-plus'])
 @pytest.mark.parametrize('tpl_category', ['crud', 'tree'])
 def test_detail_templates_render_with_list_integration(tpl_web_type: str, tpl_category: str) -> None:
+    """
+    Verify detail templates render with list integration.
+
+    Args:
+        tpl_web_type (str): Tpl web type 参数。
+        tpl_category (str): Tpl category 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     gen_table = _gen_table(gen_view=True, tpl_web_type=tpl_web_type, tpl_category=tpl_category)
     context = TemplateUtils.prepare_context(gen_table)
     env = TemplateInitializer.init_jinja2()
@@ -149,6 +225,12 @@ def test_detail_templates_render_with_list_integration(tpl_web_type: str, tpl_ca
 
 @pytest.mark.asyncio
 async def test_set_table_from_options_restores_view_flag() -> None:
+    """
+    Verify set table from options restores view flag.
+
+    Returns:
+        None: 无返回值。
+    """
     gen_table = _gen_table(gen_view=True)
     gen_table.view = False
 
@@ -160,6 +242,15 @@ async def test_set_table_from_options_restores_view_flag() -> None:
 def test_secondary_source_templates_use_named_dependency_and_isolated_metadata(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """
+    Verify secondary source templates use named dependency and isolated metadata.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     gen_table = _gen_table(gen_view=False)
     gen_table.data_source_name = 'reporting'
     monkeypatch.setattr(
@@ -188,6 +279,12 @@ def test_secondary_source_templates_use_named_dependency_and_isolated_metadata(
 
 
 def test_python_templates_handle_audit_timestamps_by_exact_column_name() -> None:
+    """
+    Verify python templates handle audit timestamps by exact column name.
+
+    Returns:
+        None: 无返回值。
+    """
     columns = [
         GenTableColumnModel(
             columnName='item_id',
@@ -277,6 +374,12 @@ def test_python_templates_handle_audit_timestamps_by_exact_column_name() -> None
 
 
 def test_dao_audit_filter_uses_a_set_for_a_single_timestamp() -> None:
+    """
+    Verify dao audit filter uses a set for a single timestamp.
+
+    Returns:
+        None: 无返回值。
+    """
     columns = [
         GenTableColumnModel(
             columnName='item_id',
@@ -314,6 +417,12 @@ def test_dao_audit_filter_uses_a_set_for_a_single_timestamp() -> None:
 
 
 def test_do_template_supports_required_update_time_only_mixin() -> None:
+    """
+    Verify do template supports required update time only mixin.
+
+    Returns:
+        None: 无返回值。
+    """
     columns = [
         GenTableColumnModel(
             columnName='item_id',
@@ -348,6 +457,12 @@ def test_do_template_supports_required_update_time_only_mixin() -> None:
 
 
 def test_sub_table_entity_template_uses_required_nullable_semantics() -> None:
+    """
+    Verify sub table entity template uses required nullable semantics.
+
+    Returns:
+        None: 无返回值。
+    """
     gen_table = _gen_table(gen_view=False, tpl_category='sub')
     gen_table.sub_table_name = 'gen_item_detail'
     gen_table.sub_table_fk_name = 'item_id'
@@ -412,6 +527,15 @@ def test_sub_table_entity_template_uses_required_nullable_semantics() -> None:
 
 
 def test_named_data_source_bases_are_cached_and_isolated(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify named data source bases are cached and isolated.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     database.get_data_source_base.cache_clear()
     monkeypatch.setattr(type(database.DataBaseConfig), 'get_source', lambda _self, _name: object())
 
@@ -435,8 +559,23 @@ def test_named_data_source_bases_are_cached_and_isolated(monkeypatch: pytest.Mon
     ],
 )
 def test_sqlalchemy_type_mapping_uses_target_source(
-    monkeypatch: pytest.MonkeyPatch, db_type: str, column_type: str, expected: str
+    monkeypatch: pytest.MonkeyPatch,
+    db_type: str,
+    column_type: str,
+    expected: str,
 ) -> None:
+    """
+    Verify sqlalchemy type mapping uses target source.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        db_type (str): 数据库类型。
+        column_type (str): Column type 参数。
+        expected (str): 预期结果。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(
         type(database.DataBaseConfig),
         'get_source',

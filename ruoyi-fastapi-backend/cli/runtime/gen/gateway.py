@@ -1,3 +1,27 @@
+"""
+命令行工具模块：gateway。
+
+公开接口（按定义顺序）:
+    GenInfrastructureGateway: 代码生成基础设施网关。
+        get_sqlglot_module: 获取 `sqlglot` 模块。
+        get_sqlglot_expressions_module: 获取 `sqlglot.expressions` 模块。
+        get_async_session_local: 获取异步数据库会话工厂。
+        get_page_model: 获取分页模型类型。
+        get_database_config: 获取数据库配置对象。
+        get_gen_config: 获取代码生成配置对象。
+        get_service_exception_class: 获取业务异常类型。
+        get_user_vo_module: 获取用户 VO 模块。
+        get_gen_vo_module: 获取代码生成 VO 模块。
+        get_gen_table_service: 获取代码生成服务类。
+        get_gen_table_column_service: 获取代码生成字段服务类。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from importlib import import_module
 from typing import Any
 
@@ -15,7 +39,8 @@ class GenInfrastructureGateway:
         """
         获取 `sqlglot` 模块。
 
-        :return: `sqlglot` 模块
+        Returns:
+            Any: `sqlglot` 模块
         """
         return import_module('sqlglot')
 
@@ -24,7 +49,8 @@ class GenInfrastructureGateway:
         """
         获取 `sqlglot.expressions` 模块。
 
-        :return: `sqlglot.expressions` 模块
+        Returns:
+            Any: `sqlglot.expressions` 模块
         """
         return import_module('sqlglot.expressions')
 
@@ -33,7 +59,8 @@ class GenInfrastructureGateway:
         """
         获取异步数据库会话工厂。
 
-        :return: 异步数据库会话工厂
+        Returns:
+            Any: 异步数据库会话工厂
         """
         return import_module('config.database').DataSourceRegistry.session
 
@@ -42,7 +69,8 @@ class GenInfrastructureGateway:
         """
         获取分页模型类型。
 
-        :return: 分页模型类型
+        Returns:
+            Any: 分页模型类型
         """
         return import_module('common.vo').PageModel
 
@@ -51,7 +79,8 @@ class GenInfrastructureGateway:
         """
         获取数据库配置对象。
 
-        :return: 数据库配置对象
+        Returns:
+            Any: 数据库配置对象
         """
         return import_module('config.env').DataBaseConfig.default_source
 
@@ -60,7 +89,8 @@ class GenInfrastructureGateway:
         """
         获取代码生成配置对象。
 
-        :return: 代码生成配置对象
+        Returns:
+            Any: 代码生成配置对象
         """
         return import_module('config.env').GenConfig
 
@@ -69,7 +99,8 @@ class GenInfrastructureGateway:
         """
         获取业务异常类型。
 
-        :return: 业务异常类型
+        Returns:
+            type[Exception]: 业务异常类型
         """
         return import_module('exceptions.exception').ServiceException
 
@@ -78,7 +109,8 @@ class GenInfrastructureGateway:
         """
         获取用户 VO 模块。
 
-        :return: 用户 VO 模块
+        Returns:
+            Any: 用户 VO 模块
         """
         return import_module('module_admin.entity.vo.user_vo')
 
@@ -87,7 +119,8 @@ class GenInfrastructureGateway:
         """
         获取代码生成 VO 模块。
 
-        :return: 代码生成 VO 模块
+        Returns:
+            Any: 代码生成 VO 模块
         """
         return import_module('module_generator.entity.vo.gen_vo')
 
@@ -96,7 +129,8 @@ class GenInfrastructureGateway:
         """
         获取代码生成服务类。
 
-        :return: 代码生成服务类
+        Returns:
+            Any: 代码生成服务类
         """
         return import_module('module_generator.service.gen_service').GenTableService
 
@@ -105,6 +139,7 @@ class GenInfrastructureGateway:
         """
         获取代码生成字段服务类。
 
-        :return: 代码生成字段服务类
+        Returns:
+            Any: 代码生成字段服务类
         """
         return import_module('module_generator.service.gen_service').GenTableColumnService

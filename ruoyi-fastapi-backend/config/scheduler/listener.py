@@ -1,3 +1,18 @@
+"""
+应用配置模块：listener。
+
+公开接口（按定义顺序）:
+    SchedulerJobListener: 调度事件转换和任务执行日志持久化
+        handle_event: 调度器事件监听器，记录任务执行日志
+        persist_log: 使用独立同步会话保存任务执行日志
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 
 from apscheduler.events import EVENT_JOB_ERROR, EVENT_JOB_MAX_INSTANCES, EVENT_JOB_MISSED, SchedulerEvent
@@ -11,16 +26,17 @@ from utils.time_util import TimezoneUtil
 
 
 class SchedulerJobListener:
-    """
-    调度事件转换和任务执行日志持久化
-    """
+    """调度事件转换和任务执行日志持久化"""
 
     def __init__(self, resources: SchedulerResources) -> None:
         """
         绑定执行日志使用的独立数据库会话资源
 
-        :param resources: 调度数据库资源
-        :return: None
+        Args:
+            resources (SchedulerResources): 调度数据库资源
+
+        Returns:
+            None: None
         """
         self.resources = resources
 
@@ -28,8 +44,11 @@ class SchedulerJobListener:
         """
         调度器事件监听器，记录任务执行日志
 
-        :param event: APScheduler分发的任务执行事件
-        :return: None
+        Args:
+            event (SchedulerEvent): APScheduler分发的任务执行事件
+
+        Returns:
+            None: None
         """
         if not isinstance(event, TimedJobExecutionEvent) or (
             str(event.job_id).startswith('_') and not str(event.job_id).startswith('_manual:')
@@ -74,8 +93,11 @@ class SchedulerJobListener:
         """
         使用独立同步会话保存任务执行日志
 
-        :param job_log: 待保存的任务执行日志
-        :return: None
+        Args:
+            job_log (JobLogModel): 待保存的任务执行日志
+
+        Returns:
+            None: None
         """
         session = self.resources.log_session_factory()()
         try:

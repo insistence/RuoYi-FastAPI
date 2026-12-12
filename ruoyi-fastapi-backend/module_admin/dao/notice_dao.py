@@ -1,3 +1,27 @@
+"""
+系统管理模块：notice dao。
+
+公开接口（按定义顺序）:
+    NoticeDao: 通知公告管理模块数据库操作层
+        get_notice_detail_by_id: 根据通知公告id获取通知公告详细信息
+        get_notice_detail_by_info: 根据通知公告参数获取通知公告信息
+        get_notice_list: 根据查询参数获取通知公告列表信息
+        get_notice_list_with_read_status: 查询带当前用户已读状态的正常公告列表
+        get_unread_count: 查询当前用户未读的正常公告数量
+        get_notice_read_user_list: 查询已阅读指定公告的用户列表
+        add_notice_reads: 幂等新增公告已读记录
+        delete_notice_reads: 根据公告ID列表删除已读记录
+        add_notice_dao: 新增通知公告数据库操作
+        edit_notice_dao: 编辑通知公告数据库操作
+        delete_notice_dao: 删除通知公告数据库操作
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 from sqlalchemy import and_, case, delete, func, or_, select, update
@@ -16,31 +40,43 @@ from utils.time_util import TimezoneUtil
 
 
 class NoticeDao:
-    """
-    通知公告管理模块数据库操作层
-    """
+    """通知公告管理模块数据库操作层"""
 
     @classmethod
-    async def get_notice_detail_by_id(cls, db: AsyncSession, notice_id: int) -> SysNotice | None:
+    async def get_notice_detail_by_id(
+        cls,
+        db: AsyncSession,
+        notice_id: int,
+    ) -> SysNotice | None:
         """
         根据通知公告id获取通知公告详细信息
 
-        :param db: orm对象
-        :param notice_id: 通知公告id
-        :return: 通知公告信息对象
+        Args:
+            db (AsyncSession): orm对象
+            notice_id (int): 通知公告id
+
+        Returns:
+            SysNotice | None: 通知公告信息对象
         """
         notice_info = (await db.execute(select(SysNotice).where(SysNotice.notice_id == notice_id))).scalars().first()
 
         return notice_info
 
     @classmethod
-    async def get_notice_detail_by_info(cls, db: AsyncSession, notice: NoticeModel) -> SysNotice | None:
+    async def get_notice_detail_by_info(
+        cls,
+        db: AsyncSession,
+        notice: NoticeModel,
+    ) -> SysNotice | None:
         """
         根据通知公告参数获取通知公告信息
 
-        :param db: orm对象
-        :param notice: 通知公告参数对象
-        :return: 通知公告信息对象
+        Args:
+            db (AsyncSession): orm对象
+            notice (NoticeModel): 通知公告参数对象
+
+        Returns:
+            SysNotice | None: 通知公告信息对象
         """
         notice_info = (
             (
@@ -60,15 +96,21 @@ class NoticeDao:
 
     @classmethod
     async def get_notice_list(
-        cls, db: AsyncSession, query_object: NoticePageQueryModel, is_page: bool = False
+        cls,
+        db: AsyncSession,
+        query_object: NoticePageQueryModel,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         根据查询参数获取通知公告列表信息
 
-        :param db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 通知公告列表信息对象
+        Args:
+            db (AsyncSession): orm对象
+            query_object (NoticePageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 通知公告列表信息对象
         """
         time_range = TimezoneUtil.local_date_strings_to_utc(
             query_object.begin_time, query_object.end_time, timezone_name=TimezoneUtil.get_request_timezone()
@@ -92,14 +134,22 @@ class NoticeDao:
         return notice_list
 
     @classmethod
-    async def get_notice_list_with_read_status(cls, db: AsyncSession, user_id: int, limit: int) -> list[dict[str, Any]]:
+    async def get_notice_list_with_read_status(
+        cls,
+        db: AsyncSession,
+        user_id: int,
+        limit: int,
+    ) -> list[dict[str, Any]]:
         """
         查询带当前用户已读状态的正常公告列表
 
-        :param db: orm对象
-        :param user_id: 用户ID
-        :param limit: 最多返回条数
-        :return: 带已读状态的公告列表
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int): 用户ID
+            limit (int): 最多返回条数
+
+        Returns:
+            list[dict[str, Any]]: 带已读状态的公告列表
         """
         query = (
             select(
@@ -124,13 +174,20 @@ class NoticeDao:
         return [dict(notice) for notice in notice_list]
 
     @classmethod
-    async def get_unread_count(cls, db: AsyncSession, user_id: int) -> int:
+    async def get_unread_count(
+        cls,
+        db: AsyncSession,
+        user_id: int,
+    ) -> int:
         """
         查询当前用户未读的正常公告数量
 
-        :param db: orm对象
-        :param user_id: 用户ID
-        :return: 未读公告数量
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int): 用户ID
+
+        Returns:
+            int: 未读公告数量
         """
         read_exists = (
             select(SysNoticeRead.read_id)
@@ -145,15 +202,21 @@ class NoticeDao:
 
     @classmethod
     async def get_notice_read_user_list(
-        cls, db: AsyncSession, query_object: NoticeReadUserPageQueryModel, is_page: bool = False
+        cls,
+        db: AsyncSession,
+        query_object: NoticeReadUserPageQueryModel,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         查询已阅读指定公告的用户列表
 
-        :param db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 已读用户列表
+        Args:
+            db (AsyncSession): orm对象
+            query_object (NoticeReadUserPageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 已读用户列表
         """
         search_value = query_object.search_value
         query = (
@@ -182,14 +245,22 @@ class NoticeDao:
         return await PageUtil.paginate(db, query, query_object.page_num, query_object.page_size, is_page)
 
     @classmethod
-    async def add_notice_reads(cls, db: AsyncSession, user_id: int, notice_ids: list[int]) -> None:
+    async def add_notice_reads(
+        cls,
+        db: AsyncSession,
+        user_id: int,
+        notice_ids: list[int],
+    ) -> None:
         """
         幂等新增公告已读记录
 
-        :param db: orm对象
-        :param user_id: 用户ID
-        :param notice_ids: 公告ID列表
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int): 用户ID
+            notice_ids (list[int]): 公告ID列表
+
+        Returns:
+            None:
         """
         unique_notice_ids = list(dict.fromkeys(notice_ids))
         if not unique_notice_ids:
@@ -237,25 +308,39 @@ class NoticeDao:
             )
 
     @classmethod
-    async def delete_notice_reads(cls, db: AsyncSession, notice_ids: list[int]) -> None:
+    async def delete_notice_reads(
+        cls,
+        db: AsyncSession,
+        notice_ids: list[int],
+    ) -> None:
         """
         根据公告ID列表删除已读记录
 
-        :param db: orm对象
-        :param notice_ids: 公告ID列表
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            notice_ids (list[int]): 公告ID列表
+
+        Returns:
+            None:
         """
         if notice_ids:
             await db.execute(delete(SysNoticeRead).where(SysNoticeRead.notice_id.in_(notice_ids)))
 
     @classmethod
-    async def add_notice_dao(cls, db: AsyncSession, notice: NoticeModel) -> SysNotice:
+    async def add_notice_dao(
+        cls,
+        db: AsyncSession,
+        notice: NoticeModel,
+    ) -> SysNotice:
         """
         新增通知公告数据库操作
 
-        :param db: orm对象
-        :param notice: 通知公告对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            notice (NoticeModel): 通知公告对象
+
+        Returns:
+            SysNotice:
         """
         db_notice = SysNotice(**notice.model_dump(exclude={'create_time', 'update_time'}))
         db.add(db_notice)
@@ -264,13 +349,20 @@ class NoticeDao:
         return db_notice
 
     @classmethod
-    async def edit_notice_dao(cls, db: AsyncSession, notice: dict) -> None:
+    async def edit_notice_dao(
+        cls,
+        db: AsyncSession,
+        notice: dict,
+    ) -> None:
         """
         编辑通知公告数据库操作
 
-        :param db: orm对象
-        :param notice: 需要更新的通知公告字典
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            notice (dict): 需要更新的通知公告字典
+
+        Returns:
+            None:
         """
         await db.execute(
             update(SysNotice),
@@ -278,12 +370,19 @@ class NoticeDao:
         )
 
     @classmethod
-    async def delete_notice_dao(cls, db: AsyncSession, notice: NoticeModel) -> None:
+    async def delete_notice_dao(
+        cls,
+        db: AsyncSession,
+        notice: NoticeModel,
+    ) -> None:
         """
         删除通知公告数据库操作
 
-        :param db: orm对象
-        :param notice: 通知公告对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            notice (NoticeModel): 通知公告对象
+
+        Returns:
+            None:
         """
         await db.execute(delete(SysNotice).where(SysNotice.notice_id.in_([notice.notice_id])))

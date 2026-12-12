@@ -1,3 +1,16 @@
+"""
+系统管理模块：common vo。
+
+公开接口（按定义顺序）:
+    UploadResponseModel: 上传响应模型
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -5,9 +18,7 @@ from pydantic.alias_generators import to_camel
 
 
 class UploadResponseModel(BaseModel):
-    """
-    上传响应模型
-    """
+    """上传响应模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 

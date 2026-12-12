@@ -1,3 +1,21 @@
+"""
+身份认证与授权模块：discovery service。
+
+公开接口（按定义顺序）:
+    DiscoveryService: OIDC Discovery 模块服务层
+        supported_scopes: 读取启用 Scope 并稳定合并到协议元数据
+        openid_metadata: 构建 OpenID 元数据
+        oauth_metadata: 构建 OAuth 元数据
+        openid_metadata_with_scopes: 构建带动态 Scope 的 OpenID 元数据
+        oauth_metadata_with_scopes: 构建带动态 Scope 的 OAuth 元数据
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from config.env import OidcConfig
@@ -5,17 +23,18 @@ from module_identity.dao.oauth_client_dao import OAuthClientDao
 
 
 class DiscoveryService:
-    """
-    OIDC Discovery 模块服务层
-    """
+    """OIDC Discovery 模块服务层"""
 
     @staticmethod
     async def supported_scopes(db: AsyncSession) -> list[str]:
         """
         读取启用 Scope 并稳定合并到协议元数据
 
-        :param db: 异步数据库会话
-        :return: 启用 Scope 名称列表
+        Args:
+            db (AsyncSession): 异步数据库会话
+
+        Returns:
+            list[str]: 启用 Scope 名称列表
         """
 
         scopes = await OAuthClientDao.list_scope_definitions(db, active_only=True)
@@ -34,7 +53,8 @@ class DiscoveryService:
         """
         读取签发者地址
 
-        :return: OIDC 签发者地址
+        Returns:
+            str: OIDC 签发者地址
         """
 
         return OidcConfig.oidc_issuer.rstrip('/')
@@ -44,7 +64,8 @@ class DiscoveryService:
         """
         构建 OpenID 元数据
 
-        :return: 协议元数据映射
+        Returns:
+            dict[str, object]: 协议元数据映射
         """
 
         issuer = cls._issuer()
@@ -93,7 +114,8 @@ class DiscoveryService:
         """
         构建 OAuth 元数据
 
-        :return: 协议元数据映射
+        Returns:
+            dict[str, object]: 协议元数据映射
         """
 
         issuer = cls._issuer()
@@ -119,8 +141,11 @@ class DiscoveryService:
         """
         构建带动态 Scope 的 OpenID 元数据
 
-        :param db: 异步数据库会话
-        :return: 协议元数据映射
+        Args:
+            db (AsyncSession): 异步数据库会话
+
+        Returns:
+            dict[str, object]: 协议元数据映射
         """
 
         payload = cls.openid_metadata()
@@ -133,8 +158,11 @@ class DiscoveryService:
         """
         构建带动态 Scope 的 OAuth 元数据
 
-        :param db: 异步数据库会话
-        :return: 协议元数据映射
+        Args:
+            db (AsyncSession): 异步数据库会话
+
+        Returns:
+            dict[str, object]: 协议元数据映射
         """
 
         payload = cls.oauth_metadata()

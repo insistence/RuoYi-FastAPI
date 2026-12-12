@@ -1,3 +1,28 @@
+"""
+身份认证与授权模块：oauth session vo。
+
+公开接口（按定义顺序）:
+    SessionModel: Session、Grant 和 Audit 管理模型基类
+    GrantModel: 用户对 OAuth Client 的授权详情模型
+    SsoSessionModel: 认证中心 SSO Session 脱敏详情模型
+    SessionRevokeModel: SSO Session 撤销请求模型
+    GrantAccessModel: 用户对应用的访问控制请求模型
+    SessionPageQueryModel: SSO Session 分页查询模型
+        validate_time_range: 校验 Session 查询时间范围
+    GrantPageQueryModel: OAuth Grant 分页查询模型
+    AccessPolicyModel: 用户应用访问策略管理模型
+    AccessPolicyPageQueryModel: 用户应用访问策略分页查询模型
+    AuditPageQueryModel: OAuth 审计分页查询模型
+        validate_time_range: 校验审计查询的起止时间顺序
+    AuditModel: 脱敏 OAuth 审计事件详情模型
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -17,9 +42,7 @@ class SessionModel(BaseModel):
 
 
 class GrantModel(SessionModel):
-    """
-    用户对 OAuth Client 的授权详情模型
-    """
+    """用户对 OAuth Client 的授权详情模型"""
 
     grant_id: str = Field(description='授权记录标识')
     user_id: int | None = Field(default=None, description='用户ID')
@@ -43,9 +66,7 @@ class GrantModel(SessionModel):
 
 
 class SsoSessionModel(SessionModel):
-    """
-    认证中心 SSO Session 脱敏详情模型
-    """
+    """认证中心 SSO Session 脱敏详情模型"""
 
     sid: str = Field(description='SSO会话标识')
     user_id: int | None = Field(default=None, description='用户ID')
@@ -69,25 +90,19 @@ class SsoSessionModel(SessionModel):
 
 
 class SessionRevokeModel(SessionModel):
-    """
-    SSO Session 撤销请求模型
-    """
+    """SSO Session 撤销请求模型"""
 
     reason: str = Field(min_length=1, max_length=200, description='会话或授权的撤销原因')
 
 
 class GrantAccessModel(SessionRevokeModel):
-    """
-    用户对应用的访问控制请求模型
-    """
+    """用户对应用的访问控制请求模型"""
 
     blocked: bool = Field(strict=True, description='是否禁止用户访问应用')
 
 
 class SessionPageQueryModel(SessionModel):
-    """
-    SSO Session 分页查询模型
-    """
+    """SSO Session 分页查询模型"""
 
     user_id: int | None = Field(default=None, description='用户ID')
     ip_address: str | None = Field(default=None, description='IP地址')
@@ -103,6 +118,12 @@ class SessionPageQueryModel(SessionModel):
     def validate_time_range(self) -> 'SessionPageQueryModel':
         """
         校验 Session 查询时间范围
+
+        Returns:
+            SessionPageQueryModel: 处理结果。
+
+        Raises:
+            ValueError: 结束时间不得早于开始时间
         """
 
         if self.start_time and self.end_time and self.end_time < self.start_time:
@@ -111,9 +132,7 @@ class SessionPageQueryModel(SessionModel):
 
 
 class GrantPageQueryModel(SessionModel):
-    """
-    OAuth Grant 分页查询模型
-    """
+    """OAuth Grant 分页查询模型"""
 
     user_id: int | None = Field(default=None, description='用户ID')
     client_id: str | None = Field(default=None, description='客户端标识')
@@ -126,9 +145,7 @@ class GrantPageQueryModel(SessionModel):
 
 
 class AccessPolicyModel(SessionModel):
-    """
-    用户应用访问策略管理模型
-    """
+    """用户应用访问策略管理模型"""
 
     user_id: int = Field(description='用户ID')
     user_name: str = Field(description='用户名称')
@@ -141,9 +158,7 @@ class AccessPolicyModel(SessionModel):
 
 
 class AccessPolicyPageQueryModel(SessionModel):
-    """
-    用户应用访问策略分页查询模型
-    """
+    """用户应用访问策略分页查询模型"""
 
     user_id: int | None = Field(default=None, gt=0, description='用户ID')
     client_id: str | None = Field(default=None, max_length=128, description='客户端标识')
@@ -178,8 +193,11 @@ class AuditPageQueryModel(SessionModel):
         """
         校验审计查询的起止时间顺序
 
-        :return: 当前已校验查询模型
-        :raises ValueError: 结束时间早于开始时间
+        Returns:
+            AuditPageQueryModel: 当前已校验查询模型
+
+        Raises:
+            ValueError: 结束时间早于开始时间
         """
 
         if self.start_time and self.end_time and self.end_time < self.start_time:
@@ -188,9 +206,7 @@ class AuditPageQueryModel(SessionModel):
 
 
 class AuditModel(SessionModel):
-    """
-    脱敏 OAuth 审计事件详情模型
-    """
+    """脱敏 OAuth 审计事件详情模型"""
 
     audit_id: int = Field(description='审计记录ID')
     event_type: str = Field(description='审计事件类型')

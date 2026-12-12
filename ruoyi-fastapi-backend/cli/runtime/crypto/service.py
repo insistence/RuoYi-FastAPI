@@ -1,3 +1,20 @@
+"""
+命令行工具模块：service。
+
+公开接口（按定义顺序）:
+    CryptoRuntimeService: 传输加密运行时服务。
+        generate_crypto_key_pair: 生成新的传输加密密钥对。
+        validate_crypto_config: 校验传输加密运行配置。
+        export_public_key: 导出当前运行环境的传输加密公钥信息。
+        build_rotation_payload: 生成传输加密密钥轮换辅助结果。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 from utils.time_util import TimezoneUtil
@@ -13,9 +30,10 @@ class CryptoRuntimeService:
     该服务作为传输加密运行时 facade，对外统一暴露配置校验、
     公钥导出、密钥生成和轮换辅助方案构建入口。
 
-    :param infrastructure_gateway: 传输加密基础设施网关
-    :param domain_support: 传输加密领域支持对象
-    :param result_support: 传输加密结果支持对象
+    Attributes:
+        infrastructure_gateway: 传输加密基础设施网关
+        domain_support: 传输加密领域支持对象
+        result_support: 传输加密结果支持对象
     """
 
     def __init__(
@@ -28,22 +46,32 @@ class CryptoRuntimeService:
         """
         初始化传输加密运行时服务。
 
-        :param infrastructure_gateway: 传输加密基础设施网关
-        :param domain_support: 传输加密领域支持对象
-        :param result_support: 传输加密结果支持对象
-        :return: None
+        Args:
+            infrastructure_gateway (CryptoInfrastructureGateway | None): 传输加密基础设施网关
+            domain_support (CryptoDomainSupport | None): 传输加密领域支持对象
+            result_support (CryptoResultSupport | None): 传输加密结果支持对象
+
+        Returns:
+            None: None
         """
         self.infrastructure_gateway = infrastructure_gateway or CryptoInfrastructureGateway()
         self.domain_support = domain_support or CryptoDomainSupport(self.infrastructure_gateway)
         self.result_support = result_support or CryptoResultSupport()
 
-    def generate_crypto_key_pair(self, kid: str, key_size: int) -> dict[str, Any]:
+    def generate_crypto_key_pair(
+        self,
+        kid: str,
+        key_size: int,
+    ) -> dict[str, Any]:
         """
         生成新的传输加密密钥对。
 
-        :param kid: 目标密钥版本标识
-        :param key_size: RSA 密钥长度
-        :return: 密钥生成结果
+        Args:
+            kid (str): 目标密钥版本标识
+            key_size (int): RSA 密钥长度
+
+        Returns:
+            dict[str, Any]: 密钥生成结果
         """
 
         def _operation() -> dict[str, Any]:
@@ -65,7 +93,8 @@ class CryptoRuntimeService:
         """
         校验传输加密运行配置。
 
-        :return: 传输加密配置校验结果
+        Returns:
+            dict[str, Any]: 传输加密配置校验结果
         """
         transport_key_provider = self.infrastructure_gateway.get_transport_key_provider()
 
@@ -79,7 +108,8 @@ class CryptoRuntimeService:
         """
         导出当前运行环境的传输加密公钥信息。
 
-        :return: 公钥导出结果
+        Returns:
+            dict[str, Any]: 公钥导出结果
         """
         transport_key_provider = self.infrastructure_gateway.get_transport_key_provider()
         transport_crypto_util = self.infrastructure_gateway.get_transport_crypto_util()
@@ -90,13 +120,20 @@ class CryptoRuntimeService:
 
         return self.result_support.run_runtime_guarded(_operation, failure_message='导出传输加密公钥失败')
 
-    def build_rotation_payload(self, next_kid: str, key_size: int) -> dict[str, Any]:
+    def build_rotation_payload(
+        self,
+        next_kid: str,
+        key_size: int,
+    ) -> dict[str, Any]:
         """
         生成传输加密密钥轮换辅助结果。
 
-        :param next_kid: 新密钥版本标识
-        :param key_size: 新密钥的 RSA 长度
-        :return: 轮换辅助结果
+        Args:
+            next_kid (str): 新密钥版本标识
+            key_size (int): 新密钥的 RSA 长度
+
+        Returns:
+            dict[str, Any]: 轮换辅助结果
         """
         transport_key_provider = self.infrastructure_gateway.get_transport_key_provider()
 

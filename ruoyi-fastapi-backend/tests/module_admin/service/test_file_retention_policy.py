@@ -1,4 +1,24 @@
-import asyncio
+"""
+自动化测试：file retention policy。
+
+公开接口（按定义顺序）:
+    make_query_db: Make query db.
+    test_get_file_retention_policy_list_maps_orm_field_names: Verify get file retention policy list maps orm field
+        names.
+    test_get_enabled_file_retention_policy_maps_orm_field_names: Verify get enabled file retention policy maps orm field
+        names.
+    test_add_file_retention_policy_commits_new_policy: Verify add file retention policy commits new policy.
+    test_add_file_retention_policy_rejects_duplicate_business_type: Verify add file retention policy rejects duplicate
+        business type.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -10,14 +30,27 @@ from module_admin.entity.do.file_do import SysFileRetentionPolicy
 from module_admin.entity.vo.file_vo import FileRetentionPolicyModel
 from module_admin.service.file_business_service import FileRetentionPolicyService
 
+
 RETENTION_DAYS = 365
 
 
 def make_query_db() -> SimpleNamespace:
+    """
+    Make query db.
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
 
 
 def test_get_file_retention_policy_list_maps_orm_field_names() -> None:
+    """
+    Verify get file retention policy list maps orm field names.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     db_policy = SysFileRetentionPolicy(
         business_type='notice',
@@ -38,6 +71,12 @@ def test_get_file_retention_policy_list_maps_orm_field_names() -> None:
 
 
 def test_get_enabled_file_retention_policy_maps_orm_field_names() -> None:
+    """
+    Verify get enabled file retention policy maps orm field names.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     db_policy = SysFileRetentionPolicy(
         business_type='notice',
@@ -63,6 +102,12 @@ def test_get_enabled_file_retention_policy_maps_orm_field_names() -> None:
 
 
 def test_add_file_retention_policy_commits_new_policy() -> None:
+    """
+    Verify add file retention policy commits new policy.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     policy = FileRetentionPolicyModel(
         businessType='notice',
@@ -98,6 +143,12 @@ def test_add_file_retention_policy_commits_new_policy() -> None:
 
 
 def test_add_file_retention_policy_rejects_duplicate_business_type() -> None:
+    """
+    Verify add file retention policy rejects duplicate business type.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     policy = FileRetentionPolicyModel(businessType='notice', retentionDays=30)
     with (

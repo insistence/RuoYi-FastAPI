@@ -1,3 +1,39 @@
+"""
+自动化测试：catalog。
+
+公开接口（按定义顺序）:
+    QueryOnlyStateGateway: 仅提供插件状态查询能力的测试网关。
+        get_plugin_state: 获取插件状态。
+        list_plugin_states: 获取插件状态列表。
+        get_plugin_service: 禁止查询链路回退到管理服务胖接口。
+    test_plugin_runtime_environment_defaults_to_backend_project_root: 校验插件运行时默认后端根目录指向 backend 项目根。
+    test_plugin_runtime_config_uses_dependency_gateway: 校验插件运行时配置读取使用集中依赖网关。
+    test_plugin_runtime_updates_dependency_checker_in_container: 校验插件运行时刷新依赖检查器时更新集中依赖容器。
+    test_plugin_runtime_context_sync_state_loader_warns_inside_running_loop:
+        校验事件循环内同步读取数据库插件状态会输出可观测 warning。
+    test_plugin_runtime_context_caches_discovered_plugins: 校验插件发现结果在上下文实例内短暂复用。
+    test_plugin_runtime_environment_uses_dev_modes_in_dev_app: 校验开发环境自动使用插件开发态模式。
+    test_plugin_runtime_environment_uses_service_modes_outside_dev: 校验非开发环境自动使用已构建前端和服务运行态模式。
+    test_plugin_runtime_environment_exposes_configured_project_roots: 校验插件运行时环境服务暴露显式配置的前后端目录。
+    test_plugin_runtime_lists_discovered_plugins: 校验插件运行时可以列出已发现插件。
+    test_plugin_runtime_lists_plugins_with_database_state: 校验状态感知列表会合并数据库启停与安装状态。
+    test_plugin_runtime_query_entrypoints_delegate_to_query_use_case: 校验插件查询入口委托给组合式查询 use case。
+    test_plugin_runtime_check_plugin_reports_database_state_read_error: 校验插件检查会显式输出数据库状态读取错误。
+    test_plugin_runtime_gets_plugin_info_with_dependencies: 校验插件运行时可以读取插件详情和依赖检查结果。
+    test_plugin_runtime_gets_plugin_info_with_config_schema: 校验插件详情会返回 manifest 配置声明。
+    test_plugin_runtime_gets_plugin_info_with_database_state: 校验插件运行时详情会合并数据库安装状态。
+    test_plugin_runtime_gets_plugin_info_with_state_through_query_port:
+        校验插件详情查询只依赖状态查询窄端口，不依赖完整管理服务端口。
+    test_plugin_runtime_gets_plugin_info_when_database_unavailable: 校验数据库不可用时插件详情仍返回 manifest
+        信息和数据库错误。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from pathlib import Path
 from types import SimpleNamespace
@@ -27,33 +63,65 @@ from tests.plugins.core.runtime.fakes import (
 
 
 class QueryOnlyStateGateway:
-    """
-    仅提供插件状态查询能力的测试网关。
-    """
+    """仅提供插件状态查询能力的测试网关。"""
 
     def __init__(self, plugin_state: object | None = None) -> None:
-        """初始化查询网关。"""
+        """
+        初始化查询网关。
+
+        Args:
+            plugin_state (object | None): Plugin state 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         self.plugin_state = plugin_state
         self.detail_calls: list[str] = []
         self.list_called = False
 
     async def get_plugin_state(self, plugin_id: str) -> object | None:
-        """获取插件状态。"""
+        """
+        获取插件状态。
+
+        Args:
+            plugin_id (str): 插件唯一标识。
+
+        Returns:
+            object | None: 查询或读取的结果。
+        """
         self.detail_calls.append(plugin_id)
         return self.plugin_state
 
     async def list_plugin_states(self) -> list[object]:
-        """获取插件状态列表。"""
+        """
+        获取插件状态列表。
+
+        Returns:
+            list[object]: 处理结果。
+        """
         self.list_called = True
         return [self.plugin_state] if self.plugin_state is not None else []
 
     def get_plugin_service(self) -> object:
-        """禁止查询链路回退到管理服务胖接口。"""
+        """
+        禁止查询链路回退到管理服务胖接口。
+
+        Returns:
+            object: 查询或读取的结果。
+
+        Raises:
+            AssertionError: 状态查询不应依赖 PluginManagementServiceProtocol
+        """
         raise AssertionError('状态查询不应依赖 PluginManagementServiceProtocol')
 
 
 def test_plugin_runtime_environment_defaults_to_backend_project_root() -> None:
-    """校验插件运行时默认后端根目录指向 backend 项目根。"""
+    """
+    校验插件运行时默认后端根目录指向 backend 项目根。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = Path(PluginRuntimeEnvironmentService().get_backend_dir())
 
     assert backend_root.name == 'ruoyi-fastapi-backend'
@@ -61,7 +129,15 @@ def test_plugin_runtime_environment_defaults_to_backend_project_root() -> None:
 
 
 def test_plugin_runtime_config_uses_dependency_gateway(tmp_path: Path) -> None:
-    """校验插件运行时配置读取使用集中依赖网关。"""
+    """
+    校验插件运行时配置读取使用集中依赖网关。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -95,7 +171,15 @@ config:
 
 
 def test_plugin_runtime_updates_dependency_checker_in_container(tmp_path: Path) -> None:
-    """校验插件运行时刷新依赖检查器时更新集中依赖容器。"""
+    """
+    校验插件运行时刷新依赖检查器时更新集中依赖容器。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     runtime = build_runtime(tmp_path / 'backend')
     original_dependencies = runtime.dependencies
     original_environment = runtime.dependencies.runtime_environment
@@ -154,7 +238,16 @@ def test_plugin_runtime_context_sync_state_loader_warns_inside_running_loop(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """校验事件循环内同步读取数据库插件状态会输出可观测 warning。"""
+    """
+    校验事件循环内同步读取数据库插件状态会输出可观测 warning。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -173,13 +266,26 @@ dependencies:
     warnings = []
 
     def fake_warning(message: str) -> None:
-        """记录 warning 日志。"""
+        """
+        记录 warning 日志。
+
+        Args:
+            message (str): Message 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         warnings.append(message)
 
     monkeypatch.setattr(runtime_context_module.logger, 'warning', fake_warning)
 
     async def load_states_sync_in_loop() -> tuple[list[object], str | None]:
-        """在事件循环内调用同步状态读取。"""
+        """
+        在事件循环内调用同步状态读取。
+
+        Returns:
+            tuple[list[object], str | None]: 处理结果。
+        """
         return runtime.context.load_database_plugin_states_sync_with_error()
 
     result, database_error = asyncio.run(load_states_sync_in_loop())
@@ -193,27 +299,52 @@ def test_plugin_runtime_context_caches_discovered_plugins(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """校验插件发现结果在上下文实例内短暂复用。"""
+    """
+    校验插件发现结果在上下文实例内短暂复用。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     scanner_roots = []
 
     class FakePluginScanner:
-        """
-        测试用插件扫描器。
-        """
+        """测试用插件扫描器。"""
 
         def __init__(self, plugins_root: Path) -> None:
-            """记录插件扫描根目录。"""
+            """
+            记录插件扫描根目录。
+
+            Args:
+                plugins_root (Path): Plugins root 参数。
+
+            Returns:
+                None: 无返回值。
+            """
             scanner_roots.append(plugins_root)
 
         @staticmethod
         def discover() -> list:
-            """返回测试插件列表。"""
+            """
+            返回测试插件列表。
+
+            Returns:
+                list: 处理结果。
+            """
             return []
 
         @staticmethod
         def discover_with_errors() -> 'PluginDiscoveryResult':
-            """返回包含发现错误的测试结果。"""
+            """
+            返回包含发现错误的测试结果。
+
+            Returns:
+                PluginDiscoveryResult: 处理结果。
+            """
             return PluginDiscoveryResult()
 
     monkeypatch.setattr(runtime_context_module, 'PluginScanner', FakePluginScanner)
@@ -231,7 +362,16 @@ def test_plugin_runtime_environment_uses_dev_modes_in_dev_app(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """校验开发环境自动使用插件开发态模式。"""
+    """
+    校验开发环境自动使用插件开发态模式。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr('plugins.core.environment.AppConfig.app_env', 'dev')
 
     environment = PluginRuntimeEnvironmentService(backend_root=tmp_path)
@@ -244,7 +384,16 @@ def test_plugin_runtime_environment_uses_service_modes_outside_dev(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """校验非开发环境自动使用已构建前端和服务运行态模式。"""
+    """
+    校验非开发环境自动使用已构建前端和服务运行态模式。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr('plugins.core.environment.AppConfig.app_env', 'prod')
 
     environment = PluginRuntimeEnvironmentService(backend_root=tmp_path)
@@ -254,7 +403,15 @@ def test_plugin_runtime_environment_uses_service_modes_outside_dev(
 
 
 def test_plugin_runtime_environment_exposes_configured_project_roots(tmp_path: Path) -> None:
-    """校验插件运行时环境服务暴露显式配置的前后端目录。"""
+    """
+    校验插件运行时环境服务暴露显式配置的前后端目录。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'api-server'
     frontend_root = tmp_path / 'web-client'
 
@@ -267,7 +424,15 @@ def test_plugin_runtime_environment_exposes_configured_project_roots(tmp_path: P
 
 
 def test_plugin_runtime_lists_discovered_plugins(tmp_path: Path) -> None:
-    """校验插件运行时可以列出已发现插件。"""
+    """
+    校验插件运行时可以列出已发现插件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -294,7 +459,15 @@ config:
 
 
 def test_plugin_runtime_lists_plugins_with_database_state(tmp_path: Path) -> None:
-    """校验状态感知列表会合并数据库启停与安装状态。"""
+    """
+    校验状态感知列表会合并数据库启停与安装状态。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -346,32 +519,66 @@ def test_plugin_runtime_query_entrypoints_delegate_to_query_use_case(
     entrypoint: str,
     expected_payload: dict,
 ) -> None:
-    """校验插件查询入口委托给组合式查询 use case。"""
+    """
+    校验插件查询入口委托给组合式查询 use case。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        entrypoint (str): Entrypoint 参数。
+        expected_payload (dict): Expected payload 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     runtime = build_runtime(tmp_path / 'backend')
 
     class FakeQueryUseCase:
-        """
-        测试用插件查询 use case。
-        """
+        """测试用插件查询 use case。"""
 
         def __init__(self) -> None:
-            """初始化测试用插件查询 use case。"""
+            """
+            初始化测试用插件查询 use case。
+
+            Returns:
+                None: 无返回值。
+            """
             self.called_entrypoint: str | None = None
             self.plugin_id: str | None = None
 
         def list_plugins(self) -> dict:
-            """记录插件列表查询调用。"""
+            """
+            记录插件列表查询调用。
+
+            Returns:
+                dict: 处理结果。
+            """
             self.called_entrypoint = 'list_plugins'
             return {'ok': True, 'plugins': [{'pluginId': 'delegated'}]}
 
         def get_plugin_info(self, plugin_id: str) -> dict:
-            """记录插件详情查询调用。"""
+            """
+            记录插件详情查询调用。
+
+            Args:
+                plugin_id (str): 插件唯一标识。
+
+            Returns:
+                dict: 查询或读取的结果。
+            """
             self.called_entrypoint = 'get_plugin_info'
             self.plugin_id = plugin_id
             return {'ok': True, 'plugin': {'pluginId': plugin_id}}
 
         async def get_plugin_info_with_state(self, plugin_id: str) -> dict:
-            """记录带状态插件详情查询调用。"""
+            """
+            记录带状态插件详情查询调用。
+
+            Args:
+                plugin_id (str): 插件唯一标识。
+
+            Returns:
+                dict: 查询或读取的结果。
+            """
             self.called_entrypoint = 'get_plugin_info_with_state'
             self.plugin_id = plugin_id
             return {'ok': True, 'plugin': {'pluginId': plugin_id, 'database': {'available': True}}}
@@ -396,7 +603,16 @@ def test_plugin_runtime_check_plugin_reports_database_state_read_error(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """校验插件检查会显式输出数据库状态读取错误。"""
+    """
+    校验插件检查会显式输出数据库状态读取错误。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'app',
@@ -435,7 +651,15 @@ backend:
 
 
 def test_plugin_runtime_gets_plugin_info_with_dependencies(tmp_path: Path) -> None:
-    """校验插件运行时可以读取插件详情和依赖检查结果。"""
+    """
+    校验插件运行时可以读取插件详情和依赖检查结果。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -462,7 +686,15 @@ dependencies:
 
 
 def test_plugin_runtime_gets_plugin_info_with_config_schema(tmp_path: Path) -> None:
-    """校验插件详情会返回 manifest 配置声明。"""
+    """
+    校验插件详情会返回 manifest 配置声明。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -492,7 +724,15 @@ config:
 
 
 def test_plugin_runtime_gets_plugin_info_with_database_state(tmp_path: Path) -> None:
-    """校验插件运行时详情会合并数据库安装状态。"""
+    """
+    校验插件运行时详情会合并数据库安装状态。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -532,7 +772,15 @@ config:
 
 
 def test_plugin_runtime_gets_plugin_info_with_state_through_query_port(tmp_path: Path) -> None:
-    """校验插件详情查询只依赖状态查询窄端口，不依赖完整管理服务端口。"""
+    """
+    校验插件详情查询只依赖状态查询窄端口，不依赖完整管理服务端口。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -571,7 +819,15 @@ backend:
 
 
 def test_plugin_runtime_gets_plugin_info_when_database_unavailable(tmp_path: Path) -> None:
-    """校验数据库不可用时插件详情仍返回 manifest 信息和数据库错误。"""
+    """
+    校验数据库不可用时插件详情仍返回 manifest 信息和数据库错误。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',

@@ -1,3 +1,22 @@
+"""
+命令行工具模块：execution。
+
+公开接口（按定义顺序）:
+    CliExecutionService: CLI 执行与结果收口服务。
+        run_async: 执行异步协程并返回结果。
+        complete_payload: 输出标准字典负载并结束命令。
+        complete_result: 输出命令结果对象并结束命令。
+        complete_payload_with_text: 按输出格式收口标准负载，必要时先转换为文本结果。
+        complete_payload_result: 统一收口标准负载，按输出格式决定是否渲染为文本结果。
+        build_result: 将标准字典负载转换为命令结果对象。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -13,7 +32,8 @@ class CliExecutionService:
     """
     CLI 执行与结果收口服务。
 
-    :param output_renderer: 输出渲染器
+    Attributes:
+        output_renderer: 输出渲染器
     """
 
     output_renderer: OutputRenderer = field(default_factory=OutputRenderer)
@@ -22,8 +42,11 @@ class CliExecutionService:
         """
         执行异步协程并返回结果。
 
-        :param coroutine: 待执行协程
-        :return: 协程执行结果
+        Args:
+            coroutine (Any): 待执行协程
+
+        Returns:
+            Any: 协程执行结果
         """
         return asyncio.run(coroutine)
 
@@ -37,10 +60,13 @@ class CliExecutionService:
         """
         输出标准字典负载并结束命令。
 
-        :param ctx: CLI 上下文
-        :param payload: 标准结果字典
-        :param default_exit_code: 默认退出码
-        :return: None
+        Args:
+            ctx (CliContext): CLI 上下文
+            payload (dict[str, Any]): 标准结果字典
+            default_exit_code (int): 默认退出码
+
+        Returns:
+            None: None
         """
         self.output_renderer.complete_command(self.build_result(payload, default_exit_code=default_exit_code), ctx)
 
@@ -52,9 +78,12 @@ class CliExecutionService:
         """
         输出命令结果对象并结束命令。
 
-        :param ctx: CLI 上下文
-        :param result: 命令执行结果对象
-        :return: None
+        Args:
+            ctx (CliContext): CLI 上下文
+            result (CommandResult): 命令执行结果对象
+
+        Returns:
+            None: None
         """
         self.output_renderer.complete_command(result, ctx)
 
@@ -70,12 +99,15 @@ class CliExecutionService:
         """
         按输出格式收口标准负载，必要时先转换为文本结果。
 
-        :param ctx: CLI 上下文
-        :param payload: 标准结果字典
-        :param text_builder: 文本结果构建函数
-        :param default_exit_code: 默认退出码
-        :param text_condition: 文本模式下是否应用构建函数的判定函数
-        :return: None
+        Args:
+            ctx (CliContext): CLI 上下文
+            payload (dict[str, Any]): 标准结果字典
+            text_builder (Callable[[dict[str, Any]], Any]): 文本结果构建函数
+            default_exit_code (int): 默认退出码
+            text_condition (Callable[[dict[str, Any]], bool] | None): 文本模式下是否应用构建函数的判定函数
+
+        Returns:
+            None: None
         """
         if ctx.output != 'text':
             self.complete_payload(ctx, payload, default_exit_code=default_exit_code)
@@ -101,12 +133,15 @@ class CliExecutionService:
         """
         统一收口标准负载，按输出格式决定是否渲染为文本结果。
 
-        :param ctx: CLI 上下文
-        :param payload: 标准结果字典
-        :param text_builder: 文本结果构建函数
-        :param default_exit_code: 默认退出码
-        :param text_condition: 文本模式下是否应用构建函数的判定函数
-        :return: None
+        Args:
+            ctx (CliContext): CLI 上下文
+            payload (dict[str, Any]): 标准结果字典
+            text_builder (Callable[[dict[str, Any]], Any] | None): 文本结果构建函数
+            default_exit_code (int): 默认退出码
+            text_condition (Callable[[dict[str, Any]], bool] | None): 文本模式下是否应用构建函数的判定函数
+
+        Returns:
+            None: None
         """
         if text_builder is None:
             self.complete_payload(ctx, payload, default_exit_code=default_exit_code)
@@ -124,10 +159,13 @@ class CliExecutionService:
         """
         将标准字典负载转换为命令结果对象。
 
-        :param payload: 标准结果字典
-        :param default_exit_code: 默认退出码；当 payload 未显式提供 exit_code 且
-            该值仍为 0 时，失败结果会统一回退到 `RUNTIME_ERROR`
-        :return: 命令结果对象
+        Args:
+            payload (dict[str, Any]): 标准结果字典
+            default_exit_code (int): 默认退出码；当 payload 未显式提供 exit_code 且
+        该值仍为 0 时，失败结果会统一回退到 `RUNTIME_ERROR`
+
+        Returns:
+            CommandResult: 命令结果对象
         """
         result_payload = dict(payload)
         exit_code = result_payload.pop('exit_code', None)

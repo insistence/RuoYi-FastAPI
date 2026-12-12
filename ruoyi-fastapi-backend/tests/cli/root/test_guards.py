@@ -1,8 +1,25 @@
-import importlib
+"""
+自动化测试：guards。
+
+公开接口（按定义顺序）:
+    test_dangerous_command_rules_cover_expected_commands: 校验危险命令规则表已覆盖当前设计文档中约定的命令范围。
+    test_dangerous_command_rules_expose_risk_level_and_dry_run_metadata: 校验危险命令规则能够提供风险级别和 dry-run
+        能力元数据。
+    test_require_dangerous_command_rule_rejects_unknown_command: 校验未注册的危险命令名称会被显式拒绝。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import importlib  # noqa: I001
 import sys
 from pathlib import Path
 
 import pytest
+
 
 BACKEND_DIR = Path(__file__).resolve().parents[3]
 
@@ -18,7 +35,8 @@ def test_dangerous_command_rules_cover_expected_commands() -> None:
     """
     校验危险命令规则表已覆盖当前设计文档中约定的命令范围。
 
-    :return: None
+    Returns:
+        None: None
     """
     assert set(DEFAULT_DANGEROUS_COMMAND_RULES) == {
         'cache clear',
@@ -59,7 +77,8 @@ def test_dangerous_command_rules_expose_risk_level_and_dry_run_metadata() -> Non
     """
     校验危险命令规则能够提供风险级别和 dry-run 能力元数据。
 
-    :return: None
+    Returns:
+        None: None
     """
     db_upgrade_rule = DEFAULT_DANGEROUS_COMMAND_RULE_REGISTRY.get_rule('db upgrade')
     cache_warmup_rule = DEFAULT_DANGEROUS_COMMAND_RULE_REGISTRY.get_rule('cache warmup')
@@ -77,7 +96,8 @@ def test_require_dangerous_command_rule_rejects_unknown_command() -> None:
     """
     校验未注册的危险命令名称会被显式拒绝。
 
-    :return: None
+    Returns:
+        None: None
     """
     with pytest.raises(ValueError, match='危险命令未注册保护规则'):
         DEFAULT_DANGEROUS_COMMAND_RULE_REGISTRY.require_rule('unknown dangerous command')

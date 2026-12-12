@@ -1,3 +1,21 @@
+"""
+自动化测试：oauth client controller。
+
+公开接口（按定义顺序）:
+    test_client_router_paths_methods_permissions_and_pre_auth: Client 路由必须完整覆盖规范路径并逐端点声明权限。
+    test_client_create_commits_and_secret_is_only_in_rotation_response:
+        成功写操作提交事务，轮换响应含明文而普通错误不包含敏感字段。
+    test_client_batch_failure_rolls_back_all_items: 批量停用任一项失败时整体回滚，不提前提交。
+    test_cors_snapshot_refresh_failure_fails_closed: 提交后 CORS 快照刷新失败时清空旧快照，确保失败闭合。
+    test_client_list_uses_real_total_and_actor_failure_is_mapped: 列表返回服务层全量计数，actor 缺失时稳定返回业务失败。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from types import SimpleNamespace
 
 import pytest
@@ -30,33 +48,79 @@ class _FakeSession:
         self.rollbacks = 0
 
     async def commit(self) -> None:
+        """
+        Commit.
+
+        Returns:
+            None: 无返回值。
+        """
         self.commits += 1
 
     async def rollback(self) -> None:
+        """
+        Rollback.
+
+        Returns:
+            None: 无返回值。
+        """
         self.rollbacks += 1
 
 
 @pytest.fixture(autouse=True)
 def _request_context(monkeypatch: pytest.MonkeyPatch) -> None:
-    """为日志装饰器提供当前用户上下文。"""
+    """
+    为日志装饰器提供当前用户上下文。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(RequestContext, 'get_current_user', staticmethod(_user))
 
     async def enqueue_operation_log(*args: object, **kwargs: object) -> None:
-        return None
+        """
+        Enqueue operation log.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            None: 无返回值。
+        """
+        return None  # noqa: RET501
 
     monkeypatch.setattr(LogQueueService, 'enqueue_operation_log', enqueue_operation_log)
 
 
 def _user() -> SimpleNamespace:
-    """构造最小当前用户对象。"""
+    """
+    构造最小当前用户对象。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(user=SimpleNamespace(user_name='admin', dept=SimpleNamespace(dept_name='测试部门')))
 
 
 def _request() -> Request:
-    """构造带可观察 CORS 快照的请求。"""
+    """
+    构造带可观察 CORS 快照的请求。
+
+    Returns:
+        Request: 处理结果。
+    """
     app = SimpleNamespace(state=SimpleNamespace(oidc_registered_cors_origins=('https://old.example',)))
 
     async def receive() -> dict[str, object]:
+        """
+        Receive.
+
+        Returns:
+            dict[str, object]: 处理结果。
+        """
         return {'type': 'http.request', 'body': b'', 'more_body': False}
 
     return Request(
@@ -73,12 +137,22 @@ def _request() -> Request:
 
 
 def _routes() -> list[APIRoute]:
-    """返回 Client Router 的 HTTP 路由。"""
+    """
+    返回 Client Router 的 HTTP 路由。
+
+    Returns:
+        list[APIRoute]: 处理结果。
+    """
     return [route for route in oauth_client_controller.routes if isinstance(route, APIRoute)]
 
 
 def test_client_router_paths_methods_permissions_and_pre_auth() -> None:
-    """Client 路由必须完整覆盖规范路径并逐端点声明权限。"""
+    """
+    Client 路由必须完整覆盖规范路径并逐端点声明权限。
+
+    Returns:
+        None: 无返回值。
+    """
     expected = {
         ('/system/oauth/client/list', 'GET'): 'system:oauthClient:list',
         ('/system/oauth/client/{client_id}', 'GET'): 'system:oauthClient:query',
@@ -102,11 +176,29 @@ def test_client_router_paths_methods_permissions_and_pre_auth() -> None:
 
 @pytest.mark.asyncio
 async def test_client_create_commits_and_secret_is_only_in_rotation_response(monkeypatch: pytest.MonkeyPatch) -> None:
-    """成功写操作提交事务，轮换响应含明文而普通错误不包含敏感字段。"""
+    """
+    成功写操作提交事务，轮换响应含明文而普通错误不包含敏感字段。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     session = _FakeSession()
     payload = SimpleNamespace()
 
     async def fake_create(*args: object, **kwargs: object) -> object:
+        """
+        Fake create.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            object: 处理结果。
+        """
         return SimpleNamespace(model_dump=lambda **_: {'clientId': 'cli_test'})
 
     monkeypatch.setattr(OAuthClientManagementService, 'create_client', fake_create)
@@ -123,6 +215,16 @@ async def test_client_create_commits_and_secret_is_only_in_rotation_response(mon
     )
 
     async def fake_rotate(*args: object, **kwargs: object) -> ClientSecretResponseModel:
+        """
+        Fake rotate.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            ClientSecretResponseModel: 处理结果。
+        """
         return secret
 
     monkeypatch.setattr(OAuthClientManagementService, 'rotate_secret', fake_rotate)
@@ -133,6 +235,19 @@ async def test_client_create_commits_and_secret_is_only_in_rotation_response(mon
     assert session.commits == 0
 
     async def fake_fail(*args: object, **kwargs: object) -> object:
+        """
+        Fake fail.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            object: 处理结果。
+
+        Raises:
+            OAuthClientManagementError: OAuth Client request rejected
+        """
         raise OAuthClientManagementError('OAuth Client request rejected')
 
     monkeypatch.setattr(OAuthClientManagementService, 'create_client', fake_fail)
@@ -144,11 +259,32 @@ async def test_client_create_commits_and_secret_is_only_in_rotation_response(mon
 
 @pytest.mark.asyncio
 async def test_client_batch_failure_rolls_back_all_items(monkeypatch: pytest.MonkeyPatch) -> None:
-    """批量停用任一项失败时整体回滚，不提前提交。"""
+    """
+    批量停用任一项失败时整体回滚，不提前提交。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     session = _FakeSession()
     calls: list[str] = []
 
     async def fake_disable(*args: object, **kwargs: object) -> object:
+        """
+        Fake disable.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            object: 处理结果。
+
+        Raises:
+            OAuthClientManagementError: client not found
+        """
         client_id = args[1]
         calls.append(client_id)
         if client_id == 'cli_bad':
@@ -165,10 +301,31 @@ async def test_client_batch_failure_rolls_back_all_items(monkeypatch: pytest.Mon
 
 @pytest.mark.asyncio
 async def test_cors_snapshot_refresh_failure_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
-    """提交后 CORS 快照刷新失败时清空旧快照，确保失败闭合。"""
+    """
+    提交后 CORS 快照刷新失败时清空旧快照，确保失败闭合。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     request = _request()
 
     async def fail_refresh(*args: object, **kwargs: object) -> tuple[str, ...]:
+        """
+        Fail refresh.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            tuple[str, ...]: 处理结果。
+
+        Raises:
+            RuntimeError: database unavailable
+        """
         raise RuntimeError('database unavailable')
 
     monkeypatch.setattr(OidcRuntimeService, 'refresh_cors_snapshot', fail_refresh)
@@ -180,13 +337,41 @@ async def test_cors_snapshot_refresh_failure_fails_closed(monkeypatch: pytest.Mo
 async def test_client_list_uses_real_total_and_actor_failure_is_mapped(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """列表返回服务层全量计数，actor 缺失时稳定返回业务失败。"""
+    """
+    列表返回服务层全量计数，actor 缺失时稳定返回业务失败。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     session = _FakeSession()
 
     async def fake_rows(*args: object, **kwargs: object) -> list[str]:
+        """
+        Fake rows.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            list[str]: 处理结果。
+        """
         return ['row-1', 'row-2']
 
     async def fake_count(*args: object, **kwargs: object) -> int:
+        """
+        Fake count.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            int: 处理结果。
+        """
         return 37
 
     monkeypatch.setattr(OAuthClientManagementService, 'list_clients', fake_rows)

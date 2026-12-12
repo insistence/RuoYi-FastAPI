@@ -1,3 +1,38 @@
+"""
+自动化测试：tui command app。
+
+公开接口（按定义顺序）:
+    test_tui_command_returns_dependency_error_when_textual_missing: Verify tui command returns dependency error when
+        textual missing.
+    test_tui_app_mount_pushes_first_workspace_screen: Verify tui app mount pushes first workspace screen.
+    test_open_view_switches_to_expected_action: Verify open view switches to expected action.
+    test_workspace_header_render_includes_particle_line: Verify workspace header render includes particle line.
+    test_workspace_header_centers_title_using_runtime_width: Verify workspace header centers title using runtime width.
+    test_workspace_header_keeps_title_alignment_stable_across_frames: Verify workspace header keeps title alignment
+        stable across frames.
+    test_workspace_hero_pulses_border_with_expected_palette: Verify workspace hero pulses border with expected palette.
+    test_workspace_hero_render_uses_rich_text_for_title_glow: Verify workspace hero render uses rich text for title
+        glow.
+    test_tui_app_runner_runs_created_application: Verify tui app runner runs created application.
+    test_tui_app_show_jobs_uses_remembered_filter: Verify tui app show jobs uses remembered filter.
+    test_tui_app_show_configs_uses_remembered_filter: Verify tui app show configs uses remembered filter.
+    test_tui_app_show_cache_and_gen_use_remembered_query: Verify tui app show cache and gen use remembered query.
+    test_tui_app_detail_views_use_remembered_query: Verify tui app detail views use remembered query.
+    test_tui_app_open_view_updates_screen_across_multiple_switches: Verify tui app open view updates screen across
+        multiple switches.
+    test_tui_sidebar_highlight_updates_screen_across_multiple_switches: Verify tui sidebar highlight updates screen
+        across multiple switches.
+    test_navigation_cancels_stale_load_and_only_renders_latest_view: Verify navigation cancels stale load and only
+        renders latest view.
+    test_navigation_reuses_fresh_snapshot_cache: Verify navigation reuses fresh snapshot cache.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import importlib
 from types import SimpleNamespace
@@ -13,10 +48,32 @@ def test_tui_command_returns_dependency_error_when_textual_missing(
     monkeypatch: MonkeyPatch,
     tui_base_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify tui command returns dependency error when textual missing.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_base_modules (SimpleNamespace): Tui base modules 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     runner = CliRunner()
     monkeypatch.chdir(tui_base_modules.BACKEND_DIR)
 
     def raise_missing_textual(module_name: str) -> Any:
+        """
+        Raise missing textual.
+
+        Args:
+            module_name (str): Module name 参数。
+
+        Returns:
+            Any: 处理结果。
+
+        Raises:
+            ModuleNotFoundError: No module named 'textual'
+        """
         if module_name == 'cli.tui.app':
             raise ModuleNotFoundError("No module named 'textual'", name='textual')
         return importlib.import_module(module_name)
@@ -37,9 +94,21 @@ async def test_tui_app_mount_pushes_first_workspace_screen(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify tui app mount pushes first workspace screen.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     recorded_calls: list[tuple[str, object]] = []
 
     class FakeDashboardScreen:
+        """Fake dashboard screen 对象。"""
+
         def __init__(
             self,
             snapshot: object,
@@ -55,6 +124,15 @@ async def test_tui_app_mount_pushes_first_workspace_screen(
             self.refreshed_at = refreshed_at
 
     async def collect_dashboard(env: str) -> object:
+        """
+        Collect dashboard.
+
+        Args:
+            env (str): 运行环境名称。
+
+        Returns:
+            object: 处理结果。
+        """
         return tui_modules.cli_tui_app.DashboardSnapshot(env=env, panels=[])
 
     monkeypatch.setitem(
@@ -83,10 +161,28 @@ async def test_tui_app_mount_pushes_first_workspace_screen(
 
 
 def test_open_view_switches_to_expected_action(tui_modules: SimpleNamespace) -> None:
+    """
+    Verify open view switches to expected action.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     calls: list[str] = []
     app = tui_modules.cli_tui_app.RuoyiTuiApp('dev')
 
     def fake_show_view(view_key: str) -> None:
+        """
+        Fake show view.
+
+        Args:
+            view_key (str): View key 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         calls.append(tui_modules.cli_tui_app.TUI_VIEW_REGISTRY.resolve_view_key(view_key))
 
     app.show_view = fake_show_view  # type: ignore[method-assign]
@@ -101,6 +197,15 @@ def test_open_view_switches_to_expected_action(tui_modules: SimpleNamespace) -> 
 
 
 def test_workspace_header_render_includes_particle_line(tui_modules: SimpleNamespace) -> None:
+    """
+    Verify workspace header render includes particle line.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     header = tui_modules.cli_tui_widgets.WorkspaceHeader('dev', 'dashboard')
 
     rendered = header.render()
@@ -113,6 +218,15 @@ def test_workspace_header_render_includes_particle_line(tui_modules: SimpleNames
 
 
 def test_workspace_header_centers_title_using_runtime_width(tui_modules: SimpleNamespace) -> None:
+    """
+    Verify workspace header centers title using runtime width.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     header = tui_modules.cli_tui_widgets.WorkspaceHeader('dev', 'dashboard')
     header.styles.width = 140
 
@@ -126,6 +240,16 @@ def test_workspace_header_keeps_title_alignment_stable_across_frames(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify workspace header keeps title alignment stable across frames.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     header = tui_modules.cli_tui_widgets.WorkspaceHeader('dev', 'dashboard')
     monotonic_values = iter([10.0, 10.0, 11.0, 11.0])
     workspace_module = importlib.import_module('cli.tui.widgets.workspace')
@@ -141,6 +265,16 @@ def test_workspace_hero_pulses_border_with_expected_palette(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify workspace hero pulses border with expected palette.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     hero = tui_modules.cli_tui_widgets.WorkspaceHero(
         title='标题',
         subtitle='副标题',
@@ -162,6 +296,15 @@ def test_workspace_hero_pulses_border_with_expected_palette(
 
 
 def test_workspace_hero_render_uses_rich_text_for_title_glow(tui_modules: SimpleNamespace) -> None:
+    """
+    Verify workspace hero render uses rich text for title glow.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     hero = tui_modules.cli_tui_widgets.WorkspaceHero(
         title='标题',
         subtitle='副标题',
@@ -180,14 +323,31 @@ def test_workspace_hero_render_uses_rich_text_for_title_glow(tui_modules: Simple
 
 
 def test_tui_app_runner_runs_created_application(tui_modules: SimpleNamespace) -> None:
+    """
+    Verify tui app runner runs created application.
+
+    Args:
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     recorded_envs: list[str] = []
     recorded_runs: list[str] = []
 
     class FakeApp:
+        """Fake app 对象。"""
+
         def __init__(self, env: str) -> None:
             recorded_envs.append(env)
 
         def run(self) -> None:
+            """
+            Run.
+
+            Returns:
+                None: 无返回值。
+            """
             recorded_runs.append('run')
 
     runner = tui_modules.cli_tui_app.TuiAppRunner(FakeApp)
@@ -203,12 +363,37 @@ async def test_tui_app_show_jobs_uses_remembered_filter(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify tui app show jobs uses remembered filter.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     recorded_filter_keys: list[tuple[str, str]] = []
     app = tui_modules.cli_tui_app.RuoyiTuiApp('dev')
     app.remember_browser_filter('jobs', 'failed')
     app.remember_browser_query('jobs', 'sync')
 
-    async def collect_jobs(env: str, filter_key: str = 'all', query: str = '') -> object:
+    async def collect_jobs(
+        env: str,
+        filter_key: str = 'all',
+        query: str = '',
+    ) -> object:
+        """
+        Collect jobs.
+
+        Args:
+            env (str): 运行环境名称。
+            filter_key (str): Filter key 参数。
+            query (str): 查询参数。
+
+        Returns:
+            object: 处理结果。
+        """
         del env
         recorded_filter_keys.append((filter_key, query))
         return tui_modules.cli_tui_app.BrowserPageSnapshot(
@@ -238,12 +423,37 @@ async def test_tui_app_show_configs_uses_remembered_filter(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify tui app show configs uses remembered filter.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     recorded_filter_keys: list[tuple[str, str]] = []
     app = tui_modules.cli_tui_app.RuoyiTuiApp('dev')
     app.remember_browser_filter('configs', 'cache-drift')
     app.remember_browser_query('configs', 'site')
 
-    async def collect_configs(env: str, filter_key: str = 'all', query: str = '') -> object:
+    async def collect_configs(
+        env: str,
+        filter_key: str = 'all',
+        query: str = '',
+    ) -> object:
+        """
+        Collect configs.
+
+        Args:
+            env (str): 运行环境名称。
+            filter_key (str): Filter key 参数。
+            query (str): 查询参数。
+
+        Returns:
+            object: 处理结果。
+        """
         del env
         recorded_filter_keys.append((filter_key, query))
         return tui_modules.cli_tui_app.BrowserPageSnapshot(
@@ -273,6 +483,16 @@ async def test_tui_app_show_cache_and_gen_use_remembered_query(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify tui app show cache and gen use remembered query.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     cache_queries: list[str] = []
     gen_queries: list[str] = []
     app = tui_modules.cli_tui_app.RuoyiTuiApp('dev')
@@ -280,6 +500,16 @@ async def test_tui_app_show_cache_and_gen_use_remembered_query(
     app.remember_browser_query('gen', 'user')
 
     async def collect_cache(env: str, query: str = '') -> object:
+        """
+        Collect cache.
+
+        Args:
+            env (str): 运行环境名称。
+            query (str): 查询参数。
+
+        Returns:
+            object: 处理结果。
+        """
         del env
         cache_queries.append(query)
         return tui_modules.cli_tui_app.BrowserPageSnapshot(
@@ -293,6 +523,16 @@ async def test_tui_app_show_cache_and_gen_use_remembered_query(
         )
 
     async def collect_gen(env: str, query: str = '') -> object:
+        """
+        Collect gen.
+
+        Args:
+            env (str): 运行环境名称。
+            query (str): 查询参数。
+
+        Returns:
+            object: 处理结果。
+        """
         del env
         gen_queries.append(query)
         return tui_modules.cli_tui_app.BrowserPageSnapshot(
@@ -330,6 +570,16 @@ async def test_tui_app_detail_views_use_remembered_query(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify tui app detail views use remembered query.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     database_queries: list[str] = []
     app_queries: list[str] = []
     ops_queries: list[str] = []
@@ -341,21 +591,61 @@ async def test_tui_app_detail_views_use_remembered_query(
     app.remember_browser_query('crypto', 'kid')
 
     async def collect_database(env: str, query: str = '') -> object:
+        """
+        Collect database.
+
+        Args:
+            env (str): 运行环境名称。
+            query (str): 查询参数。
+
+        Returns:
+            object: 处理结果。
+        """
         del env
         database_queries.append(query)
         return tui_modules.cli_tui_app.DetailPageSnapshot(title='数据库', subtitle='subtitle', sections=[])
 
     async def collect_app(env: str, query: str = '') -> object:
+        """
+        Collect app.
+
+        Args:
+            env (str): 运行环境名称。
+            query (str): 查询参数。
+
+        Returns:
+            object: 处理结果。
+        """
         del env
         app_queries.append(query)
         return tui_modules.cli_tui_app.DetailPageSnapshot(title='应用', subtitle='subtitle', sections=[])
 
     async def collect_ops(env: str, query: str = '') -> object:
+        """
+        Collect ops.
+
+        Args:
+            env (str): 运行环境名称。
+            query (str): 查询参数。
+
+        Returns:
+            object: 处理结果。
+        """
         del env
         ops_queries.append(query)
         return tui_modules.cli_tui_app.DetailPageSnapshot(title='运维', subtitle='subtitle', sections=[])
 
     async def collect_crypto(env: str, query: str = '') -> object:
+        """
+        Collect crypto.
+
+        Args:
+            env (str): 运行环境名称。
+            query (str): 查询参数。
+
+        Returns:
+            object: 处理结果。
+        """
         del env
         crypto_queries.append(query)
         return tui_modules.cli_tui_app.DetailPageSnapshot(title='传输加密', subtitle='subtitle', sections=[])
@@ -401,10 +691,40 @@ async def test_tui_app_open_view_updates_screen_across_multiple_switches(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify tui app open view updates screen across multiple switches.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
+
     async def collect_dashboard(env: str) -> object:
+        """
+        Collect dashboard.
+
+        Args:
+            env (str): 运行环境名称。
+
+        Returns:
+            object: 处理结果。
+        """
         return tui_modules.cli_tui_app.DashboardSnapshot(env=env, panels=[])
 
     async def collect_app(env: str, query: str = '') -> object:
+        """
+        Collect app.
+
+        Args:
+            env (str): 运行环境名称。
+            query (str): 查询参数。
+
+        Returns:
+            object: 处理结果。
+        """
         del env
         return tui_modules.cli_tui_app.DetailPageSnapshot(
             title='应用详情',
@@ -419,6 +739,16 @@ async def test_tui_app_open_view_updates_screen_across_multiple_switches(
         )
 
     async def collect_ops(env: str, query: str = '') -> object:
+        """
+        Collect ops.
+
+        Args:
+            env (str): 运行环境名称。
+            query (str): 查询参数。
+
+        Returns:
+            object: 处理结果。
+        """
         del env
         return tui_modules.cli_tui_app.DetailPageSnapshot(
             title='运维详情',
@@ -478,10 +808,40 @@ async def test_tui_sidebar_highlight_updates_screen_across_multiple_switches(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify tui sidebar highlight updates screen across multiple switches.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
+
     async def collect_dashboard(env: str) -> object:
+        """
+        Collect dashboard.
+
+        Args:
+            env (str): 运行环境名称。
+
+        Returns:
+            object: 处理结果。
+        """
         return tui_modules.cli_tui_app.DashboardSnapshot(env=env, panels=[])
 
     async def collect_app(env: str, query: str = '') -> object:
+        """
+        Collect app.
+
+        Args:
+            env (str): 运行环境名称。
+            query (str): 查询参数。
+
+        Returns:
+            object: 处理结果。
+        """
         del env, query
         return tui_modules.cli_tui_app.DetailPageSnapshot(
             title='应用详情',
@@ -496,6 +856,16 @@ async def test_tui_sidebar_highlight_updates_screen_across_multiple_switches(
         )
 
     async def collect_ops(env: str, query: str = '') -> object:
+        """
+        Collect ops.
+
+        Args:
+            env (str): 运行环境名称。
+            query (str): 查询参数。
+
+        Returns:
+            object: 处理结果。
+        """
         del env, query
         return tui_modules.cli_tui_app.DetailPageSnapshot(
             title='运维详情',
@@ -555,13 +925,42 @@ async def test_navigation_cancels_stale_load_and_only_renders_latest_view(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify navigation cancels stale load and only renders latest view.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     app_started = asyncio.Event()
     app_cancelled = asyncio.Event()
 
     async def collect_dashboard(env: str) -> object:
+        """
+        Collect dashboard.
+
+        Args:
+            env (str): 运行环境名称。
+
+        Returns:
+            object: 处理结果。
+        """
         return tui_modules.cli_tui_app.DashboardSnapshot(env=env, panels=[])
 
     async def collect_app(env: str, query: str = '') -> object:
+        """
+        Collect app.
+
+        Args:
+            env (str): 运行环境名称。
+            query (str): 查询参数。
+
+        Returns:
+            object: 处理结果。
+        """
         del env, query
         app_started.set()
         try:
@@ -571,6 +970,16 @@ async def test_navigation_cancels_stale_load_and_only_renders_latest_view(
         return tui_modules.cli_tui_app.DetailPageSnapshot(title='过期应用页', subtitle='', sections=[])
 
     async def collect_ops(env: str, query: str = '') -> object:
+        """
+        Collect ops.
+
+        Args:
+            env (str): 运行环境名称。
+            query (str): 查询参数。
+
+        Returns:
+            object: 处理结果。
+        """
         del env, query
         return tui_modules.cli_tui_app.DetailPageSnapshot(title='最新运维页', subtitle='', sections=[])
 
@@ -611,12 +1020,41 @@ async def test_navigation_reuses_fresh_snapshot_cache(
     monkeypatch: MonkeyPatch,
     tui_modules: SimpleNamespace,
 ) -> None:
+    """
+    Verify navigation reuses fresh snapshot cache.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        tui_modules (SimpleNamespace): 测试加载的终端界面模块。
+
+    Returns:
+        None: 无返回值。
+    """
     app_collect_count = 0
 
     async def collect_dashboard(env: str) -> object:
+        """
+        Collect dashboard.
+
+        Args:
+            env (str): 运行环境名称。
+
+        Returns:
+            object: 处理结果。
+        """
         return tui_modules.cli_tui_app.DashboardSnapshot(env=env, panels=[])
 
     async def collect_app(env: str, query: str = '') -> object:
+        """
+        Collect app.
+
+        Args:
+            env (str): 运行环境名称。
+            query (str): 查询参数。
+
+        Returns:
+            object: 处理结果。
+        """
         nonlocal app_collect_count
         del env, query
         app_collect_count += 1

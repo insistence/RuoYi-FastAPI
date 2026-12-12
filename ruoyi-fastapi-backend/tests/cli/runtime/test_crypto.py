@@ -1,10 +1,31 @@
-import json
+"""
+自动化测试：crypto。
+
+公开接口（按定义顺序）:
+    test_crypto_domain_support_rejects_invalid_rsa_key_size: 校验传输加密领域支持对象会拒绝非法 RSA 密钥长度。
+    test_crypto_domain_support_rejects_non_list_legacy_key_pairs:
+        校验传输加密领域支持对象会拒绝非数组格式的历史密钥配置。
+    test_crypto_runtime_service_keygen_returns_argument_error_for_invalid_size:
+        校验传输加密运行时在非法密钥长度下返回参数错误结果。
+    test_crypto_runtime_service_rotation_rejects_same_kid: 校验传输加密运行时会拒绝与当前版本相同的新密钥版本。
+    test_crypto_runtime_service_rotation_builds_merged_payload:
+        校验传输加密运行时会生成包含历史密钥合并结果的轮换辅助数据。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 from types import SimpleNamespace
 
 from cli.exit_codes import ARGUMENT_ERROR
 from cli.runtime.crypto import CryptoRuntimeService
 from cli.runtime.crypto.gateway import CryptoInfrastructureGateway
 from cli.runtime.crypto.support import CryptoDomainSupport
+
 
 INVALID_RSA_KEY_SIZE = 1024
 VALID_RSA_KEY_SIZE = 2048
@@ -14,7 +35,8 @@ def test_crypto_domain_support_rejects_invalid_rsa_key_size() -> None:
     """
     校验传输加密领域支持对象会拒绝非法 RSA 密钥长度。
 
-    :return: None
+    Returns:
+        None: None
     """
     support = CryptoDomainSupport(CryptoInfrastructureGateway())
 
@@ -30,7 +52,8 @@ def test_crypto_domain_support_rejects_non_list_legacy_key_pairs() -> None:
     """
     校验传输加密领域支持对象会拒绝非数组格式的历史密钥配置。
 
-    :return: None
+    Returns:
+        None: None
     """
     gateway = CryptoInfrastructureGateway()
     support = CryptoDomainSupport(gateway)
@@ -52,7 +75,8 @@ def test_crypto_runtime_service_keygen_returns_argument_error_for_invalid_size()
     """
     校验传输加密运行时在非法密钥长度下返回参数错误结果。
 
-    :return: None
+    Returns:
+        None: None
     """
     service = CryptoRuntimeService()
 
@@ -67,7 +91,8 @@ def test_crypto_runtime_service_rotation_rejects_same_kid() -> None:
     """
     校验传输加密运行时会拒绝与当前版本相同的新密钥版本。
 
-    :return: None
+    Returns:
+        None: None
     """
     gateway = CryptoInfrastructureGateway()
     service = CryptoRuntimeService(infrastructure_gateway=gateway)
@@ -95,7 +120,8 @@ def test_crypto_runtime_service_rotation_builds_merged_payload() -> None:
     """
     校验传输加密运行时会生成包含历史密钥合并结果的轮换辅助数据。
 
-    :return: None
+    Returns:
+        None: None
     """
     gateway = CryptoInfrastructureGateway()
     domain_support = CryptoDomainSupport(gateway)

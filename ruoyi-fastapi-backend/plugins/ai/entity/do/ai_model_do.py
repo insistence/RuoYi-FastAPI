@@ -1,3 +1,16 @@
+"""
+插件模块：ai model do。
+
+公开接口（按定义顺序）:
+    AiModels: AI模型表
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import CHAR, BigInteger, Column, Float, Integer, String
 
 from common.mixin import AuditTimeMixin
@@ -7,9 +20,7 @@ from utils.common_util import SqlalchemyUtil
 
 
 class AiModels(AuditTimeMixin, Base):
-    """
-    AI模型表
-    """
+    """AI模型表"""
 
     __tablename__ = 'ai_models'
     __table_args__ = {'comment': 'AI模型表'}

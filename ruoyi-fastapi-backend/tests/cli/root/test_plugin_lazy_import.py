@@ -1,14 +1,40 @@
-import importlib
+"""
+自动化测试：plugin lazy import。
+
+公开接口（按定义顺序）:
+    inspect_cold_import: 在隔离解释器中检查目标模块的冷导入边界。
+    test_cli_plugin_cold_import_boundaries: 校验插件 CLI 冷导入不会越过约定的模块边界。
+    test_plugin_commands_have_stable_workflow_ownership: 校验插件命令的工作流归属保持稳定。
+    test_plugin_controller_and_runtime_are_created_lazily: 校验插件控制器和运行时仅在实际使用时创建。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import importlib  # noqa: I001
 import json
 import subprocess
 import sys
 from pathlib import Path
 
+
 BACKEND_ROOT = Path(__file__).resolve().parents[3]
 
 
 def inspect_cold_import(module_name: str, observed_modules: tuple[str, ...]) -> dict[str, bool]:
-    """在隔离解释器中检查目标模块的冷导入边界。"""
+    """
+    在隔离解释器中检查目标模块的冷导入边界。
+
+    Args:
+        module_name (str): Module name 参数。
+        observed_modules (tuple[str, ...]): Observed modules 参数。
+
+    Returns:
+        dict[str, bool]: 处理结果。
+    """
     script = (
         'import importlib, json, sys; '
         f'importlib.import_module({module_name!r}); '
@@ -25,7 +51,12 @@ def inspect_cold_import(module_name: str, observed_modules: tuple[str, ...]) -> 
 
 
 def test_cli_plugin_cold_import_boundaries() -> None:
-    """校验插件 CLI 冷导入不会越过约定的模块边界。"""
+    """
+    校验插件 CLI 冷导入不会越过约定的模块边界。
+
+    Returns:
+        None: 无返回值。
+    """
     cases = [
         (
             'cli.main',
@@ -64,7 +95,12 @@ def test_cli_plugin_cold_import_boundaries() -> None:
 
 
 def test_plugin_commands_have_stable_workflow_ownership() -> None:
-    """校验插件命令的工作流归属保持稳定。"""
+    """
+    校验插件命令的工作流归属保持稳定。
+
+    Returns:
+        None: 无返回值。
+    """
     command_module = importlib.import_module('cli.groups.plugin.command')
     expected_modules = {
         **dict.fromkeys(('list', 'info', 'check', 'health', 'diagnose', 'docs'), 'discovery'),
@@ -102,7 +138,12 @@ def test_plugin_commands_have_stable_workflow_ownership() -> None:
 
 
 def test_plugin_controller_and_runtime_are_created_lazily() -> None:
-    """校验插件控制器和运行时仅在实际使用时创建。"""
+    """
+    校验插件控制器和运行时仅在实际使用时创建。
+
+    Returns:
+        None: 无返回值。
+    """
     script = """
 import importlib
 import json

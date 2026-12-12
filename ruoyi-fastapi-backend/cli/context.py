@@ -1,3 +1,18 @@
+"""
+命令行工具模块：context。
+
+公开接口（按定义顺序）:
+    CliContext: CLI 运行上下文。
+    CliContextBuilder: CLI 上下文构建器。
+        build: 构建命令执行上下文。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 from typing import Annotated, Literal
 
@@ -46,12 +61,15 @@ class CliContextBuilder:
         """
         构建命令执行上下文。
 
-        :param env: 当前命令环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过二次确认
-        :param dry_run: 是否执行演练模式
-        :return: 构建完成的 CLI 上下文
+        Args:
+            env (str): 当前命令环境
+            output (Literal['text', 'json']): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过二次确认
+            dry_run (bool): 是否执行演练模式
+
+        Returns:
+            CliContext: 构建完成的 CLI 上下文
         """
         return CliContext(
             env=env,

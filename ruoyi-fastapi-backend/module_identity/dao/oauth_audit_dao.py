@@ -1,3 +1,22 @@
+"""
+身份认证与授权模块：oauth audit dao。
+
+公开接口（按定义顺序）:
+    OAuthAuditDao: OAuth Audit 数据库操作层
+        append: 新增 OAuth Audit 日志并刷新主键
+        bulk_append: 批量新增 OAuth Audit 日志
+        list_page: 分页查询 OAuth Audit 日志
+        list_admin_page: 分页查询管理端 OAuth Audit 日志
+        count_admin: 统计管理端 OAuth Audit 日志数量
+        archive_before: 归档指定时间前的 OAuth Audit 日志
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Iterable, Sequence
 from datetime import datetime
 
@@ -8,18 +27,23 @@ from module_identity.entity.do.oauth_audit_do import SysOAuthAuditArchive, SysOA
 
 
 class OAuthAuditDao:
-    """
-    OAuth Audit 数据库操作层
-    """
+    """OAuth Audit 数据库操作层"""
 
     @classmethod
-    async def append(cls, db: AsyncSession, event: SysOAuthAuditLog) -> SysOAuthAuditLog:
+    async def append(
+        cls,
+        db: AsyncSession,
+        event: SysOAuthAuditLog,
+    ) -> SysOAuthAuditLog:
         """
         新增 OAuth Audit 日志并刷新主键
 
-        :param db: orm对象
-        :param event: OAuth Audit 日志对象
-        :return: 已写入的 OAuth Audit 日志对象
+        Args:
+            db (AsyncSession): orm对象
+            event (SysOAuthAuditLog): OAuth Audit 日志对象
+
+        Returns:
+            SysOAuthAuditLog: 已写入的 OAuth Audit 日志对象
         """
 
         db.add(event)
@@ -28,13 +52,20 @@ class OAuthAuditDao:
         return event
 
     @classmethod
-    async def bulk_append(cls, db: AsyncSession, events: Iterable[SysOAuthAuditLog]) -> None:
+    async def bulk_append(
+        cls,
+        db: AsyncSession,
+        events: Iterable[SysOAuthAuditLog],
+    ) -> None:
         """
         批量新增 OAuth Audit 日志
 
-        :param db: orm对象
-        :param events: OAuth Audit 日志对象序列
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            events (Iterable[SysOAuthAuditLog]): OAuth Audit 日志对象序列
+
+        Returns:
+            None: None
         """
 
         rows = list(events)
@@ -57,15 +88,18 @@ class OAuthAuditDao:
         """
         分页查询 OAuth Audit 日志
 
-        :param db: orm对象
-        :param offset: 分页偏移量
-        :param limit: 分页大小
-        :param client_id: Client 公开标识
-        :param user_id: 用户编号
-        :param event_type: 审计事件类型
-        :param result: 审计结果
-        :param before: 归档截止时间
-        :return: OAuth Audit 日志序列
+        Args:
+            db (AsyncSession): orm对象
+            offset (int): 分页偏移量
+            limit (int): 分页大小
+            client_id (str | None): Client 公开标识
+            user_id (int | None): 用户编号
+            event_type (str | None): 审计事件类型
+            result (str | None): 审计结果
+            before (datetime | None): 归档截止时间
+
+        Returns:
+            Sequence[SysOAuthAuditLog]: OAuth Audit 日志序列
         """
 
         conditions = []
@@ -100,14 +134,17 @@ class OAuthAuditDao:
         """
         构造 OAuth Audit 查询条件
 
-        :param client_id: Client 公开标识
-        :param user_id: 用户编号
-        :param event_type: 审计事件类型
-        :param result: 审计结果
-        :param risk_level: 审计风险级别
-        :param start_time: 查询开始时间
-        :param end_time: 查询结束时间
-        :return: SQLAlchemy 条件列表
+        Args:
+            client_id (str | None): Client 公开标识
+            user_id (int | None): 用户编号
+            event_type (str | None): 审计事件类型
+            result (str | None): 审计结果
+            risk_level (str | None): 审计风险级别
+            start_time (datetime | None): 查询开始时间
+            end_time (datetime | None): 查询结束时间
+
+        Returns:
+            list: SQLAlchemy 条件列表
         """
 
         conditions = []
@@ -145,17 +182,20 @@ class OAuthAuditDao:
         """
         分页查询管理端 OAuth Audit 日志
 
-        :param db: orm对象
-        :param offset: 分页偏移量
-        :param limit: 分页大小
-        :param client_id: Client 公开标识
-        :param user_id: 用户编号
-        :param event_type: 审计事件类型
-        :param result: 审计结果
-        :param risk_level: 审计风险级别
-        :param start_time: 查询开始时间
-        :param end_time: 查询结束时间
-        :return: 管理端 OAuth Audit 日志序列
+        Args:
+            db (AsyncSession): orm对象
+            offset (int): 分页偏移量
+            limit (int): 分页大小
+            client_id (str | None): Client 公开标识
+            user_id (int | None): 用户编号
+            event_type (str | None): 审计事件类型
+            result (str | None): 审计结果
+            risk_level (str | None): 审计风险级别
+            start_time (datetime | None): 查询开始时间
+            end_time (datetime | None): 查询结束时间
+
+        Returns:
+            Sequence[SysOAuthAuditLog]: 管理端 OAuth Audit 日志序列
         """
 
         query = (
@@ -195,15 +235,18 @@ class OAuthAuditDao:
         """
         统计管理端 OAuth Audit 日志数量
 
-        :param db: orm对象
-        :param client_id: Client 公开标识
-        :param user_id: 用户编号
-        :param event_type: 审计事件类型
-        :param result: 审计结果
-        :param risk_level: 审计风险级别
-        :param start_time: 查询开始时间
-        :param end_time: 查询结束时间
-        :return: 符合条件的 OAuth Audit 日志数量
+        Args:
+            db (AsyncSession): orm对象
+            client_id (str | None): Client 公开标识
+            user_id (int | None): 用户编号
+            event_type (str | None): 审计事件类型
+            result (str | None): 审计结果
+            risk_level (str | None): 审计风险级别
+            start_time (datetime | None): 查询开始时间
+            end_time (datetime | None): 查询结束时间
+
+        Returns:
+            int: 符合条件的 OAuth Audit 日志数量
         """
 
         result = await db.execute(
@@ -225,14 +268,22 @@ class OAuthAuditDao:
         return int(result.scalar_one())
 
     @classmethod
-    async def archive_before(cls, db: AsyncSession, before: datetime, limit: int = 1000) -> int:
+    async def archive_before(
+        cls,
+        db: AsyncSession,
+        before: datetime,
+        limit: int = 1000,
+    ) -> int:
         """
         归档指定时间前的 OAuth Audit 日志
 
-        :param db: orm对象
-        :param before: 归档截止时间
-        :param limit: 单次归档数量上限
-        :return: 已归档的 OAuth Audit 日志数量
+        Args:
+            db (AsyncSession): orm对象
+            before (datetime): 归档截止时间
+            limit (int): 单次归档数量上限
+
+        Returns:
+            int: 已归档的 OAuth Audit 日志数量
         """
 
         result = await db.execute(

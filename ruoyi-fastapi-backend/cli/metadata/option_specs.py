@@ -1,5 +1,20 @@
-from dataclasses import dataclass
+"""
+命令行工具模块：option specs。
+
+公开接口（按定义顺序）:
+    EnvironmentOptionService: CLI 环境选项服务。
+        discover_env_names: 发现当前项目可用的环境名称列表。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from dataclasses import dataclass  # noqa: I001
 from pathlib import Path
+
 
 DEFAULT_ENVIRONMENTS = ('dev', 'prod', 'dockermy', 'dockerpg')
 
@@ -12,7 +27,8 @@ class EnvironmentOptionService:
     该服务负责发现当前项目下可用的环境名称集合，供 completion、
     wizard 和诊断信息等场景复用。
 
-    :param default_environments: 默认内置环境名称列表
+    Attributes:
+        default_environments: 默认内置环境名称列表
     """
 
     default_environments: tuple[str, ...] = DEFAULT_ENVIRONMENTS
@@ -21,8 +37,11 @@ class EnvironmentOptionService:
         """
         发现当前项目可用的环境名称列表。
 
-        :param project_dir: 后端项目目录，默认使用当前工作目录
-        :return: 去重且排序后的环境名称列表
+        Args:
+            project_dir (Path | None): 后端项目目录，默认使用当前工作目录
+
+        Returns:
+            list[str]: 去重且排序后的环境名称列表
         """
         resolved_project_dir = (project_dir or Path.cwd()).resolve()
         env_names = set(self.default_environments)

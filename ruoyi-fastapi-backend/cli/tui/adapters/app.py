@@ -1,4 +1,34 @@
-import asyncio
+"""
+命令行工具模块：app。
+
+公开接口（按定义顺序）:
+    AppDetailSourcePayloads: 应用详情页原始数据源快照。
+    AppDetailSnapshotCollector: 应用详情页数据采集器。
+        collect: 采集应用详情页所需原始结果。
+    AppSectionBuilder: 应用详情分区构建器。
+        resolve_completion_preview_shell: 解析补全脚本预览应使用的 shell。
+        build_env_section: 构建应用环境解析分区。
+        build_config_section: 构建应用基础配置分区。
+        build_dependency_section: 构建应用依赖配置分区。
+        build_routes_section: 构建应用路由摘要分区。
+        build_completion_section: 构建 shell completion 诊断分区。
+        build_completion_preview_section: 构建补全脚本预览分区。
+        build_doctor_section: 构建应用启动前检查分区。
+        build_run_entry_section: 构建应用启动向导入口分区。
+        build_completion_install_entry_section: 构建 shell 补全安装入口分区。
+        build_overview_section: 构建应用页总览判断分区。
+        build_sections: 构建应用页全部详情分区。
+    AppDetailAdapter: 应用详情页适配器。
+        collect_snapshot: 采集应用状态页只读快照。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 from dataclasses import dataclass
 from typing import Any
 
@@ -13,6 +43,7 @@ from cli.tui.diagnostics import TUI_DIAGNOSTIC_SERVICE
 from cli.tui.queries import TUI_RUNTIME_QUERIES, TuiRuntimeQueryService
 from cli.utils import SHELL_TEXT_FORMATTER
 
+
 COMPLETION_PREVIEW_LINE_LIMIT = 12
 
 
@@ -21,13 +52,14 @@ class AppDetailSourcePayloads:
     """
     应用详情页原始数据源快照。
 
-    :param env_payload: `app env` 结果
-    :param config_payload: `app config` 结果
-    :param doctor_payload: `app doctor` 结果
-    :param routes_payload: `app routes` 结果
-    :param completion_payload: `completion doctor` 结果
-    :param completion_preview_result: `completion show` 命令结果
-    :param preview_shell: 当前补全脚本预览 shell
+    Attributes:
+        env_payload: `app env` 结果
+        config_payload: `app config` 结果
+        doctor_payload: `app doctor` 结果
+        routes_payload: `app routes` 结果
+        completion_payload: `completion doctor` 结果
+        completion_preview_result: `completion show` 命令结果
+        preview_shell: 当前补全脚本预览 shell
     """
 
     env_payload: dict[str, Any] | None
@@ -46,7 +78,8 @@ class AppDetailSnapshotCollector:
     该对象负责拉取应用详情页所需的多路 CLI 原始结果，
     让 `AppDetailAdapter` 保持详情页编排职责。
 
-    :param section_builder: 应用详情分区构建器
+    Attributes:
+        section_builder: 应用详情分区构建器
     """
 
     def __init__(
@@ -57,8 +90,11 @@ class AppDetailSnapshotCollector:
         """
         初始化应用详情页数据采集器。
 
-        :param section_builder: 应用详情分区构建器
-        :return: None
+        Args:
+            section_builder (AppSectionBuilder): 应用详情分区构建器
+
+        Returns:
+            None: None
         """
         self.section_builder = section_builder
         self.query_service = query_service or TUI_RUNTIME_QUERIES
@@ -67,8 +103,11 @@ class AppDetailSnapshotCollector:
         """
         采集应用详情页所需原始结果。
 
-        :param env: 当前运行环境
-        :return: 应用详情页原始数据源快照
+        Args:
+            env (str): 当前运行环境
+
+        Returns:
+            AppDetailSourcePayloads: 应用详情页原始数据源快照
         """
         env_payload, config_payload, doctor_payload, routes_payload, completion_payload = await asyncio.gather(
             self.query_service.get_app_env(env),
@@ -103,8 +142,11 @@ class AppSectionBuilder:
         """
         解析补全脚本预览应使用的 shell。
 
-        :param payload: `completion doctor` JSON 负载
-        :return: shell 名称
+        Args:
+            payload (dict[str, Any] | None): `completion doctor` JSON 负载
+
+        Returns:
+            str: shell 名称
         """
         if not isinstance(payload, dict):
             return 'bash'
@@ -123,8 +165,11 @@ class AppSectionBuilder:
         """
         构建应用环境解析分区。
 
-        :param payload: `app env` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `app env` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         runtime = payload.get('runtime') if isinstance(payload, dict) else None
         if not isinstance(runtime, dict):
@@ -157,8 +202,11 @@ class AppSectionBuilder:
         """
         构建应用基础配置分区。
 
-        :param payload: `app config` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `app config` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         config = payload.get('config') if isinstance(payload, dict) else None
         if not isinstance(config, dict):
@@ -192,8 +240,11 @@ class AppSectionBuilder:
         """
         构建应用依赖配置分区。
 
-        :param payload: `app config` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `app config` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         config = payload.get('config') if isinstance(payload, dict) else None
         if not isinstance(config, dict):
@@ -224,8 +275,11 @@ class AppSectionBuilder:
         """
         构建应用路由摘要分区。
 
-        :param payload: `app routes` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `app routes` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -290,8 +344,11 @@ class AppSectionBuilder:
         """
         构建 shell completion 诊断分区。
 
-        :param payload: `completion doctor` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `completion doctor` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -355,9 +412,12 @@ class AppSectionBuilder:
         """
         构建补全脚本预览分区。
 
-        :param shell: 当前预览 shell
-        :param preview_result: `completion show` 调用结果
-        :return: 分区快照
+        Args:
+            shell (str): 当前预览 shell
+            preview_result (Any): `completion show` 调用结果
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         stdout = str(getattr(preview_result, 'stdout', '') or '').strip()
         stderr = str(getattr(preview_result, 'stderr', '') or '').strip()
@@ -404,8 +464,11 @@ class AppSectionBuilder:
         """
         构建应用启动前检查分区。
 
-        :param payload: `app doctor` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `app doctor` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict):
             return DetailSectionSnapshot(
@@ -439,7 +502,8 @@ class AppSectionBuilder:
         """
         构建应用启动向导入口分区。
 
-        :return: 分区快照
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         return DetailSectionSnapshot(
             title='启动入口',
@@ -456,15 +520,21 @@ class AppSectionBuilder:
         """
         构建 shell 补全安装入口分区。
 
-        :return: 分区快照
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         return DetailSectionSnapshot(
             title='补全安装入口',
             status='info',
             lines=TUI_COPY.build_command_hint_lines(
-                scenario='准备为当前 Shell 安装或修复补全脚本时，可直接执行补全安装命令，并按需把激活命令写入 rc 文件。',
+                scenario=(
+                    '准备为当前 Shell 安装或修复补全脚本时，可直接执行补全安装命令，并按需把激活命令写入 rc 文件。'
+                ),
                 command=TUI_COPY.build_cli_command_hint('completion', 'install', '--activate', '--output=text'),
-                guide='当前页面提供补全诊断与安装入口；执行安装后可返回补全诊断分区确认 target file 和 source command 是否更新。',
+                guide=(
+                    '当前页面提供补全诊断与安装入口；执行安装后可返回补全诊断分区确认 target file 和 source command '
+                    '是否更新。'
+                ),
             ),
         )
 
@@ -479,12 +549,15 @@ class AppSectionBuilder:
         """
         构建应用页总览判断分区。
 
-        :param env_payload: `app env` JSON 负载
-        :param config_payload: `app config` JSON 负载
-        :param doctor_payload: `app doctor` JSON 负载
-        :param routes_payload: `app routes` JSON 负载
-        :param completion_payload: `completion doctor` JSON 负载
-        :return: 分区快照
+        Args:
+            env_payload (dict[str, Any] | None): `app env` JSON 负载
+            config_payload (dict[str, Any] | None): `app config` JSON 负载
+            doctor_payload (dict[str, Any] | None): `app doctor` JSON 负载
+            routes_payload (dict[str, Any] | None): `app routes` JSON 负载
+            completion_payload (dict[str, Any] | None): `completion doctor` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         env_ok = bool(isinstance(env_payload, dict) and env_payload.get('ok', False))
         config_ok = bool(isinstance(config_payload, dict) and config_payload.get('ok', False))
@@ -556,14 +629,17 @@ class AppSectionBuilder:
         """
         构建应用页全部详情分区。
 
-        :param env_payload: `app env` 结果负载
-        :param config_payload: `app config` 结果负载
-        :param doctor_payload: `app doctor` 结果负载
-        :param routes_payload: `app routes` 结果负载
-        :param completion_payload: `completion doctor` 结果负载
-        :param completion_preview_result: `completion show` 命令结果
-        :param preview_shell: 当前预览 shell
-        :return: 详情分区列表
+        Args:
+            env_payload (dict[str, Any] | None): `app env` 结果负载
+            config_payload (dict[str, Any] | None): `app config` 结果负载
+            doctor_payload (dict[str, Any] | None): `app doctor` 结果负载
+            routes_payload (dict[str, Any] | None): `app routes` 结果负载
+            completion_payload (dict[str, Any] | None): `completion doctor` 结果负载
+            completion_preview_result (Any): `completion show` 命令结果
+            preview_shell (str): 当前预览 shell
+
+        Returns:
+            list[DetailSectionSnapshot]: 详情分区列表
         """
         return [
             self.build_overview_section(
@@ -601,9 +677,12 @@ class AppDetailAdapter(BaseDetailAdapter):
         """
         初始化应用详情页适配器。
 
-        :param section_builder: 应用详情分区构建器
-        :param snapshot_collector: 应用详情页数据采集器
-        :return: None
+        Args:
+            section_builder (AppSectionBuilder | None): 应用详情分区构建器
+            snapshot_collector (AppDetailSnapshotCollector | None): 应用详情页数据采集器
+
+        Returns:
+            None: None
         """
         super().__init__(
             page_title='应用',
@@ -624,13 +703,20 @@ class AppDetailAdapter(BaseDetailAdapter):
         self.section_builder = section_builder or AppSectionBuilder()
         self.snapshot_collector = snapshot_collector or AppDetailSnapshotCollector(self.section_builder)
 
-    async def collect_snapshot(self, env: str, query: str = '') -> DetailPageSnapshot:
+    async def collect_snapshot(
+        self,
+        env: str,
+        query: str = '',
+    ) -> DetailPageSnapshot:
         """
         采集应用状态页只读快照。
 
-        :param env: 当前运行环境
-        :param query: 当前搜索词
-        :return: 页面快照
+        Args:
+            env (str): 当前运行环境
+            query (str): 当前搜索词
+
+        Returns:
+            DetailPageSnapshot: 页面快照
         """
         source_payloads = await self.snapshot_collector.collect(env)
         sections = self.section_builder.build_sections(

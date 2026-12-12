@@ -1,4 +1,23 @@
-from dataclasses import dataclass
+"""
+插件模块：precheck。
+
+公开接口（按定义顺序）:
+    PluginPrecheckOperationPayload: 插件预检操作片段 payload。
+    PluginPrecheckCheckPayload: 插件预检检查片段 payload。
+    PluginPrecheckContext: 插件操作预检上下文。
+        build: 从各类检查结果构建预检上下文。
+        ok: 判断阻断性预检是否全部通过。
+        operation_payload: 构建安装和升级操作通用负载片段。
+        check_payload: 构建插件检查命令通用负载片段。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from dataclasses import dataclass  # noqa: I001
 from typing import TypeAlias
 
 from pydantic import Field
@@ -19,6 +38,7 @@ from plugins.core.validation.structure import PluginStructureCheckResult
 
 from .payload import PluginPayloadBuilder
 from .payload.base import PluginPayloadModel
+
 
 PrecheckOperationPayloadDict: TypeAlias = dict[
     str,
@@ -42,9 +62,7 @@ PrecheckCheckPayloadDict: TypeAlias = dict[
 
 
 class PluginPrecheckOperationPayload(PluginPayloadModel):
-    """
-    插件预检操作片段 payload。
-    """
+    """插件预检操作片段 payload。"""
 
     manifest_ok: bool = Field(alias='manifestOk')
     dependency_ok: bool = Field(alias='dependencyOk')
@@ -61,9 +79,7 @@ class PluginPrecheckOperationPayload(PluginPayloadModel):
 
 
 class PluginPrecheckCheckPayload(PluginPrecheckOperationPayload):
-    """
-    插件预检检查片段 payload。
-    """
+    """插件预检检查片段 payload。"""
 
     structure: list[dict[str, object]]
     missing_dependencies: list[str] = Field(alias='missingDependencies')
@@ -78,21 +94,22 @@ class PluginPrecheckContext:
     使用 Context Object 模式聚合依赖、manifest、插件间依赖、结构和菜单冲突检查结果，
     避免插件运行时在安装、升级和检查流程中重复拼装 payload。
 
-    :param dependency_result: Python/npm 依赖检查结果
-    :param manifest_result: manifest 非阻断检查结果
-    :param plugin_dependency_result: 插件间依赖检查结果
-    :param structure_result: 插件结构检查结果
-    :param menu_conflict_result: 菜单冲突检查结果
-    :param manifest_issues: manifest error 负载
-    :param manifest_warnings: manifest warning 负载
-    :param plugin_dependency_errors: 插件依赖错误负载
-    :param structure_errors: 结构错误负载
-    :param menu_conflicts: 菜单冲突负载
-    :param dependencies: Python/npm 依赖检查负载
-    :param plugin_dependencies: 插件依赖检查负载
-    :param structure: 结构检查完整负载
-    :param missing_dependencies: 缺失依赖名称列表
-    :param unsatisfied_dependencies: 版本不满足依赖名称列表
+    Attributes:
+        dependency_result: Python/npm 依赖检查结果
+        manifest_result: manifest 非阻断检查结果
+        plugin_dependency_result: 插件间依赖检查结果
+        structure_result: 插件结构检查结果
+        menu_conflict_result: 菜单冲突检查结果
+        manifest_issues: manifest error 负载
+        manifest_warnings: manifest warning 负载
+        plugin_dependency_errors: 插件依赖错误负载
+        structure_errors: 结构错误负载
+        menu_conflicts: 菜单冲突负载
+        dependencies: Python/npm 依赖检查负载
+        plugin_dependencies: 插件依赖检查负载
+        structure: 结构检查完整负载
+        missing_dependencies: 缺失依赖名称列表
+        unsatisfied_dependencies: 版本不满足依赖名称列表
     """
 
     dependency_result: object
@@ -123,12 +140,15 @@ class PluginPrecheckContext:
         """
         从各类检查结果构建预检上下文。
 
-        :param dependency_result: Python/npm 依赖检查结果
-        :param manifest_result: manifest 非阻断检查结果
-        :param plugin_dependency_result: 插件间依赖检查结果
-        :param structure_result: 插件结构检查结果
-        :param menu_conflict_result: 菜单冲突检查结果
-        :return: 插件操作预检上下文
+        Args:
+            dependency_result (DependencyCheckResult): Python/npm 依赖检查结果
+            manifest_result (PluginManifestCheckResult): manifest 非阻断检查结果
+            plugin_dependency_result (PluginDependencyCheckResult): 插件间依赖检查结果
+            structure_result (PluginStructureCheckResult): 插件结构检查结果
+            menu_conflict_result (PluginMenuConflictResult): 菜单冲突检查结果
+
+        Returns:
+            Self: 插件操作预检上下文
         """
         return cls(
             dependency_result=dependency_result,
@@ -162,7 +182,8 @@ class PluginPrecheckContext:
         """
         判断阻断性预检是否全部通过。
 
-        :return: 阻断性预检是否全部通过
+        Returns:
+            bool: 阻断性预检是否全部通过
         """
         return (
             self.dependency_result.ok
@@ -177,7 +198,8 @@ class PluginPrecheckContext:
         """
         构建安装和升级操作通用负载片段。
 
-        :return: 安装和升级操作通用负载片段
+        Returns:
+            PrecheckOperationPayloadDict: 安装和升级操作通用负载片段
         """
         return PluginPrecheckOperationPayload(
             manifest_ok=self.manifest_result.ok,
@@ -199,7 +221,8 @@ class PluginPrecheckContext:
         """
         构建插件检查命令通用负载片段。
 
-        :return: 插件检查命令通用负载片段
+        Returns:
+            PrecheckCheckPayloadDict: 插件检查命令通用负载片段
         """
         return PluginPrecheckCheckPayload(
             manifest_ok=self.manifest_result.ok,

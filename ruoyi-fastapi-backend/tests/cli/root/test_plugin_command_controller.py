@@ -1,3 +1,60 @@
+"""
+自动化测试：plugin command controller。
+
+公开接口（按定义顺序）:
+    FakeContextFactory: 测试用 CLI 上下文工厂。
+        build_dangerous: 构造危险命令上下文。
+        build_regular: 构造普通命令上下文。
+        build_readonly: 构造只读命令上下文。
+    FakeExecutionService: 测试用 CLI 执行服务。
+        run_async: 直接返回测试中的 awaitable 结果。
+        complete_payload_with_text: 记录完成参数。
+    FakePresenter: 测试用 presenter。
+        build_list_text: 构造列表文本。
+        build_info_text: 构造详情文本。
+        build_enabled_text: 构造启停文本。
+        build_install_text: 构造安装文本。
+        build_check_text: 构造检查文本。
+        build_config_text: 构造配置文本。
+        build_dependency_install_text: 构造依赖安装文本。
+        build_dependency_lock_text: 构造依赖锁文件文本。
+        build_dependency_allowlist_example_text: 构造允许列表示例文本。
+    FakeCoreRuntime: 测试用核心插件运行时。
+        list_plugins_with_state: 返回合并状态后的插件列表。
+        install_plugin: 返回失败安装结果。
+        check_plugin: 返回缺失 ok 字段的检查结果。
+        set_plugin_config: 返回失败配置更新结果。
+        install_plugin_dependencies_from_cli: 返回 CLI 依赖安装测试结果。
+    FakePluginRuntime: 测试用插件 CLI 运行时。
+        lock_plugin_dependencies: 返回依赖锁文件测试结果。
+        generate_plugin_dependency_allowlist_example: 返回允许列表示例测试结果。
+    test_list_plugins_uses_database_state_aware_query: 校验插件列表 CLI 使用合并数据库状态的查询入口。
+    test_install_plugin_uses_failure_exit_code_when_payload_is_not_ok: 校验插件安装失败时 CLI 使用失败退出码。
+    test_check_plugin_uses_failure_exit_code_when_payload_has_no_ok: 校验插件检查结果缺失 ok 时 CLI 使用失败退出码。
+    test_plugin_config_set_uses_failure_exit_code_when_payload_is_not_ok: 校验插件配置更新失败时 CLI 使用失败退出码。
+    test_plugin_config_set_argument_error_uses_structured_payload: 校验插件配置参数格式错误时 CLI 走统一 payload 输出。
+    test_plugin_payload_with_error_uses_runtime_error_exit_code: 校验带 error 的插件运行时异常负载由 CLI
+        映射为运行时错误退出码。
+    test_install_plugin_dependencies_passes_policy_config_to_runtime: 校验 CLI install-deps 将策略参数收口后传给运行时。
+    test_install_plugin_dependencies_json_output_disables_live_progress: 校验 JSON 输出不会注入依赖安装进度文本。
+    test_dependency_install_output_callback_routes_stderr_separately: 校验依赖安装实时输出保留 stdout 和 stderr 通道。
+    test_install_plugin_dependencies_tty_confirm_previews_then_executes: 校验 TTY
+        交互安装会先生成预览，确认后再执行真实安装。
+    test_install_plugin_dependencies_tty_decline_does_not_execute_real_install: 校验 TTY
+        交互拒绝后不会执行真实依赖安装。
+    test_install_plugin_dependencies_non_tty_without_yes_does_not_preview: 校验非 TTY 未传 --yes
+        时不进入交互预览，交给策略返回确认阻断。
+    test_lock_plugin_dependencies_passes_options_to_runtime: 校验 CLI lock-deps 将锁文件参数收口后传给运行时。
+    test_generate_plugin_dependency_allowlist_example_passes_options_to_runtime: 校验 CLI allowlist-example
+        将参数收口后传给运行时。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import inspect
 import sys
@@ -13,9 +70,7 @@ from cli.groups.plugin.options import (
 
 
 class FakeContextFactory:
-    """
-    测试用 CLI 上下文工厂。
-    """
+    """测试用 CLI 上下文工厂。"""
 
     def build_dangerous(
         self,
@@ -27,7 +82,20 @@ class FakeContextFactory:
         *,
         command_name: str,
     ) -> Any:
-        """构造危险命令上下文。"""
+        """
+        构造危险命令上下文。
+
+        Args:
+            env (str): 运行环境名称。
+            output (str): Output 参数。
+            allow_prod (bool): Allow prod 参数。
+            yes (bool): Yes 参数。
+            dry_run (bool): 是否仅预览操作结果。
+            command_name (str): Command name 参数。
+
+        Returns:
+            Any: 处理结果。
+        """
         return type('FakeContext', (), {'env': env, 'output': output})()
 
     def build_regular(
@@ -38,30 +106,66 @@ class FakeContextFactory:
         yes: bool,
         dry_run: bool,
     ) -> Any:
-        """构造普通命令上下文。"""
+        """
+        构造普通命令上下文。
+
+        Args:
+            env (str): 运行环境名称。
+            output (str): Output 参数。
+            allow_prod (bool): Allow prod 参数。
+            yes (bool): Yes 参数。
+            dry_run (bool): 是否仅预览操作结果。
+
+        Returns:
+            Any: 处理结果。
+        """
         return type(
             'FakeContext',
             (),
             {'env': env, 'output': output, 'allow_prod': allow_prod, 'yes': yes, 'dry_run': dry_run},
         )()
 
-    def build_readonly(self, env: str, output: str) -> Any:
-        """构造只读命令上下文。"""
+    def build_readonly(
+        self,
+        env: str,
+        output: str,
+    ) -> Any:
+        """
+        构造只读命令上下文。
+
+        Args:
+            env (str): 运行环境名称。
+            output (str): Output 参数。
+
+        Returns:
+            Any: 处理结果。
+        """
         return type('FakeContext', (), {'env': env, 'output': output})()
 
 
 class FakeExecutionService:
-    """
-    测试用 CLI 执行服务。
-    """
+    """测试用 CLI 执行服务。"""
 
     def __init__(self) -> None:
-        """初始化测试执行服务。"""
+        """
+        初始化测试执行服务。
+
+        Returns:
+            None: 无返回值。
+        """
         self.completed_payload: dict[str, Any] | None = None
         self.default_exit_code: int | None = None
 
     def run_async(self, value: Any) -> Any:
-        """直接返回测试中的 awaitable 结果。"""
+        """
+        直接返回测试中的 awaitable 结果。
+
+        Args:
+            value (Any): 待处理的值。
+
+        Returns:
+            Any: 处理结果。
+        """
         if inspect.isawaitable(value):
             return asyncio.run(value)
         return value
@@ -74,75 +178,164 @@ class FakeExecutionService:
         text_builder: Any,
         default_exit_code: int,
     ) -> None:
-        """记录完成参数。"""
+        """
+        记录完成参数。
+
+        Args:
+            ctx (Any): Ctx 参数。
+            payload (dict[str, Any]): 输入数据。
+            text_builder (Any): Text builder 参数。
+            default_exit_code (int): Default exit code 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         self.completed_payload = payload
         self.default_exit_code = default_exit_code
 
 
 class FakePresenter:
-    """
-    测试用 presenter。
-    """
+    """测试用 presenter。"""
 
     @staticmethod
     def build_list_text(payload: dict[str, Any]) -> str:
-        """构造列表文本。"""
+        """
+        构造列表文本。
+
+        Args:
+            payload (dict[str, Any]): 输入数据。
+
+        Returns:
+            str: 处理结果。
+        """
         return str(payload)
 
     @staticmethod
     def build_info_text(payload: dict[str, Any]) -> str:
-        """构造详情文本。"""
+        """
+        构造详情文本。
+
+        Args:
+            payload (dict[str, Any]): 输入数据。
+
+        Returns:
+            str: 处理结果。
+        """
         return str(payload)
 
     @staticmethod
     def build_enabled_text(payload: dict[str, Any]) -> str:
-        """构造启停文本。"""
+        """
+        构造启停文本。
+
+        Args:
+            payload (dict[str, Any]): 输入数据。
+
+        Returns:
+            str: 处理结果。
+        """
         return str(payload)
 
     @staticmethod
     def build_install_text(payload: dict[str, Any]) -> str:
-        """构造安装文本。"""
+        """
+        构造安装文本。
+
+        Args:
+            payload (dict[str, Any]): 输入数据。
+
+        Returns:
+            str: 处理结果。
+        """
         return str(payload)
 
     @staticmethod
     def build_check_text(payload: dict[str, Any]) -> str:
-        """构造检查文本。"""
+        """
+        构造检查文本。
+
+        Args:
+            payload (dict[str, Any]): 输入数据。
+
+        Returns:
+            str: 处理结果。
+        """
         return str(payload)
 
     @staticmethod
     def build_config_text(payload: dict[str, Any]) -> str:
-        """构造配置文本。"""
+        """
+        构造配置文本。
+
+        Args:
+            payload (dict[str, Any]): 输入数据。
+
+        Returns:
+            str: 处理结果。
+        """
         return str(payload)
 
     @staticmethod
     def build_dependency_install_text(payload: dict[str, Any]) -> str:
-        """构造依赖安装文本。"""
+        """
+        构造依赖安装文本。
+
+        Args:
+            payload (dict[str, Any]): 输入数据。
+
+        Returns:
+            str: 处理结果。
+        """
         return str(payload)
 
     @staticmethod
     def build_dependency_lock_text(payload: dict[str, Any]) -> str:
-        """构造依赖锁文件文本。"""
+        """
+        构造依赖锁文件文本。
+
+        Args:
+            payload (dict[str, Any]): 输入数据。
+
+        Returns:
+            str: 处理结果。
+        """
         return str(payload)
 
     @staticmethod
     def build_dependency_allowlist_example_text(payload: dict[str, Any]) -> str:
-        """构造允许列表示例文本。"""
+        """
+        构造允许列表示例文本。
+
+        Args:
+            payload (dict[str, Any]): 输入数据。
+
+        Returns:
+            str: 处理结果。
+        """
         return str(payload)
 
 
 class FakeCoreRuntime:
-    """
-    测试用核心插件运行时。
-    """
+    """测试用核心插件运行时。"""
 
     def __init__(self) -> None:
-        """初始化测试用核心插件运行时。"""
+        """
+        初始化测试用核心插件运行时。
+
+        Returns:
+            None: 无返回值。
+        """
         self.dependency_install_calls: list[dict[str, Any]] = []
         self.config_set_calls: list[dict[str, Any]] = []
         self.list_with_state_called = False
 
     async def list_plugins_with_state(self) -> dict[str, Any]:
-        """返回合并状态后的插件列表。"""
+        """
+        返回合并状态后的插件列表。
+
+        Returns:
+            dict[str, Any]: 处理结果。
+        """
         self.list_with_state_called = True
         return {
             'ok': True,
@@ -158,17 +351,52 @@ class FakeCoreRuntime:
             ],
         }
 
-    async def install_plugin(self, plugin_id: str, *, dry_run: bool = False) -> dict[str, Any]:
-        """返回失败安装结果。"""
+    async def install_plugin(
+        self,
+        plugin_id: str,
+        *,
+        dry_run: bool = False,
+    ) -> dict[str, Any]:
+        """
+        返回失败安装结果。
+
+        Args:
+            plugin_id (str): 插件唯一标识。
+            dry_run (bool): 是否仅预览操作结果。
+
+        Returns:
+            dict[str, Any]: 处理结果。
+        """
         return {'ok': False, 'message': '插件安装失败', 'pluginId': plugin_id}
 
     @staticmethod
     def check_plugin(plugin_id: str | None = None) -> dict[str, Any]:
-        """返回缺失 ok 字段的检查结果。"""
+        """
+        返回缺失 ok 字段的检查结果。
+
+        Args:
+            plugin_id (str | None): 插件唯一标识。
+
+        Returns:
+            dict[str, Any]: 处理结果。
+        """
         return {'message': '插件检查结果缺失 ok', 'pluginId': plugin_id}
 
-    async def set_plugin_config(self, plugin_id: str, values: dict[str, Any]) -> dict[str, Any]:
-        """返回失败配置更新结果。"""
+    async def set_plugin_config(
+        self,
+        plugin_id: str,
+        values: dict[str, Any],
+    ) -> dict[str, Any]:
+        """
+        返回失败配置更新结果。
+
+        Args:
+            plugin_id (str): 插件唯一标识。
+            values (dict[str, Any]): Values 参数。
+
+        Returns:
+            dict[str, Any]: 处理结果。
+        """
         self.config_set_calls.append({'plugin_id': plugin_id, 'values': values})
         return {'ok': False, 'message': '插件配置更新失败', 'pluginId': plugin_id, 'values': values}
 
@@ -181,7 +409,19 @@ class FakeCoreRuntime:
         confirmed: bool = False,
         output_callback: object | None = None,
     ) -> dict[str, Any]:
-        """返回 CLI 依赖安装测试结果。"""
+        """
+        返回 CLI 依赖安装测试结果。
+
+        Args:
+            plugin_id (str): 插件唯一标识。
+            dry_run (bool): 是否仅预览操作结果。
+            policy_config (object | None): Policy config 参数。
+            confirmed (bool): Confirmed 参数。
+            output_callback (object | None): Output callback 参数。
+
+        Returns:
+            dict[str, Any]: 处理结果。
+        """
         self.dependency_install_calls.append(
             {
                 'plugin_id': plugin_id,
@@ -202,12 +442,15 @@ class FakeCoreRuntime:
 
 
 class FakePluginRuntime:
-    """
-    测试用插件 CLI 运行时。
-    """
+    """测试用插件 CLI 运行时。"""
 
     def __init__(self) -> None:
-        """初始化测试用插件 CLI 运行时。"""
+        """
+        初始化测试用插件 CLI 运行时。
+
+        Returns:
+            None: 无返回值。
+        """
         self.core_runtime = FakeCoreRuntime()
         self.dependency_lock_calls: list[dict[str, Any]] = []
         self.dependency_allowlist_example_calls: list[dict[str, Any]] = []
@@ -221,7 +464,19 @@ class FakePluginRuntime:
         dry_run: bool = False,
         overwrite: bool = False,
     ) -> dict[str, Any]:
-        """返回依赖锁文件测试结果。"""
+        """
+        返回依赖锁文件测试结果。
+
+        Args:
+            plugin_id (str): 插件唯一标识。
+            output_path (str): Output path 参数。
+            offline_dir (str): Offline dir 参数。
+            dry_run (bool): 是否仅预览操作结果。
+            overwrite (bool): Overwrite 参数。
+
+        Returns:
+            dict[str, Any]: 处理结果。
+        """
         self.dependency_lock_calls.append(
             {
                 'plugin_id': plugin_id,
@@ -248,7 +503,17 @@ class FakePluginRuntime:
         dry_run: bool = False,
         overwrite: bool = False,
     ) -> dict[str, Any]:
-        """返回允许列表示例测试结果。"""
+        """
+        返回允许列表示例测试结果。
+
+        Args:
+            output_path (str): Output path 参数。
+            dry_run (bool): 是否仅预览操作结果。
+            overwrite (bool): Overwrite 参数。
+
+        Returns:
+            dict[str, Any]: 处理结果。
+        """
         self.dependency_allowlist_example_calls.append(
             {
                 'output_path': output_path,
@@ -266,7 +531,12 @@ class FakePluginRuntime:
 
 
 def test_list_plugins_uses_database_state_aware_query() -> None:
-    """校验插件列表 CLI 使用合并数据库状态的查询入口。"""
+    """
+    校验插件列表 CLI 使用合并数据库状态的查询入口。
+
+    Returns:
+        None: 无返回值。
+    """
     execution_service = FakeExecutionService()
     plugin_runtime = FakePluginRuntime()
     controller = PluginCommandController(
@@ -286,7 +556,12 @@ def test_list_plugins_uses_database_state_aware_query() -> None:
 
 
 def test_install_plugin_uses_failure_exit_code_when_payload_is_not_ok() -> None:
-    """校验插件安装失败时 CLI 使用失败退出码。"""
+    """
+    校验插件安装失败时 CLI 使用失败退出码。
+
+    Returns:
+        None: 无返回值。
+    """
     execution_service = FakeExecutionService()
     controller = PluginCommandController(
         context_factory=FakeContextFactory(),
@@ -303,7 +578,12 @@ def test_install_plugin_uses_failure_exit_code_when_payload_is_not_ok() -> None:
 
 
 def test_check_plugin_uses_failure_exit_code_when_payload_has_no_ok() -> None:
-    """校验插件检查结果缺失 ok 时 CLI 使用失败退出码。"""
+    """
+    校验插件检查结果缺失 ok 时 CLI 使用失败退出码。
+
+    Returns:
+        None: 无返回值。
+    """
     execution_service = FakeExecutionService()
     controller = PluginCommandController(
         context_factory=FakeContextFactory(),
@@ -320,7 +600,12 @@ def test_check_plugin_uses_failure_exit_code_when_payload_has_no_ok() -> None:
 
 
 def test_plugin_config_set_uses_failure_exit_code_when_payload_is_not_ok() -> None:
-    """校验插件配置更新失败时 CLI 使用失败退出码。"""
+    """
+    校验插件配置更新失败时 CLI 使用失败退出码。
+
+    Returns:
+        None: 无返回值。
+    """
     execution_service = FakeExecutionService()
     controller = PluginCommandController(
         context_factory=FakeContextFactory(),
@@ -346,7 +631,12 @@ def test_plugin_config_set_uses_failure_exit_code_when_payload_is_not_ok() -> No
 
 
 def test_plugin_config_set_argument_error_uses_structured_payload() -> None:
-    """校验插件配置参数格式错误时 CLI 走统一 payload 输出。"""
+    """
+    校验插件配置参数格式错误时 CLI 走统一 payload 输出。
+
+    Returns:
+        None: 无返回值。
+    """
     execution_service = FakeExecutionService()
     plugin_runtime = FakePluginRuntime()
     controller = PluginCommandController(
@@ -374,7 +664,12 @@ def test_plugin_config_set_argument_error_uses_structured_payload() -> None:
 
 
 def test_plugin_payload_with_error_uses_runtime_error_exit_code() -> None:
-    """校验带 error 的插件运行时异常负载由 CLI 映射为运行时错误退出码。"""
+    """
+    校验带 error 的插件运行时异常负载由 CLI 映射为运行时错误退出码。
+
+    Returns:
+        None: 无返回值。
+    """
     payload = {'ok': False, 'message': '插件配置导入失败', 'error': 'database unavailable'}
 
     exit_code = PluginCommandController._resolve_plugin_exit_code(
@@ -387,7 +682,12 @@ def test_plugin_payload_with_error_uses_runtime_error_exit_code() -> None:
 
 
 def test_install_plugin_dependencies_passes_policy_config_to_runtime() -> None:
-    """校验 CLI install-deps 将策略参数收口后传给运行时。"""
+    """
+    校验 CLI install-deps 将策略参数收口后传给运行时。
+
+    Returns:
+        None: 无返回值。
+    """
     execution_service = FakeExecutionService()
     plugin_runtime = FakePluginRuntime()
     controller = PluginCommandController(
@@ -433,7 +733,12 @@ def test_install_plugin_dependencies_passes_policy_config_to_runtime() -> None:
 
 
 def test_install_plugin_dependencies_json_output_disables_live_progress() -> None:
-    """校验 JSON 输出不会注入依赖安装进度文本。"""
+    """
+    校验 JSON 输出不会注入依赖安装进度文本。
+
+    Returns:
+        None: 无返回值。
+    """
     execution_service = FakeExecutionService()
     plugin_runtime = FakePluginRuntime()
     controller = PluginCommandController(
@@ -454,7 +759,15 @@ def test_install_plugin_dependencies_json_output_disables_live_progress() -> Non
 
 
 def test_dependency_install_output_callback_routes_stderr_separately(monkeypatch: Any) -> None:
-    """校验依赖安装实时输出保留 stdout 和 stderr 通道。"""
+    """
+    校验依赖安装实时输出保留 stdout 和 stderr 通道。
+
+    Args:
+        monkeypatch (Any): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     emitted: list[tuple[str, bool]] = []
     monkeypatch.setattr(
         'typer.echo',
@@ -478,7 +791,15 @@ def test_dependency_install_output_callback_routes_stderr_separately(monkeypatch
 def test_install_plugin_dependencies_tty_confirm_previews_then_executes(
     monkeypatch: Any,
 ) -> None:
-    """校验 TTY 交互安装会先生成预览，确认后再执行真实安装。"""
+    """
+    校验 TTY 交互安装会先生成预览，确认后再执行真实安装。
+
+    Args:
+        monkeypatch (Any): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     execution_service = FakeExecutionService()
     plugin_runtime = FakePluginRuntime()
     controller = PluginCommandController(
@@ -510,7 +831,15 @@ def test_install_plugin_dependencies_tty_confirm_previews_then_executes(
 def test_install_plugin_dependencies_tty_decline_does_not_execute_real_install(
     monkeypatch: Any,
 ) -> None:
-    """校验 TTY 交互拒绝后不会执行真实依赖安装。"""
+    """
+    校验 TTY 交互拒绝后不会执行真实依赖安装。
+
+    Args:
+        monkeypatch (Any): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     execution_service = FakeExecutionService()
     plugin_runtime = FakePluginRuntime()
     controller = PluginCommandController(
@@ -539,7 +868,15 @@ def test_install_plugin_dependencies_tty_decline_does_not_execute_real_install(
 def test_install_plugin_dependencies_non_tty_without_yes_does_not_preview(
     monkeypatch: Any,
 ) -> None:
-    """校验非 TTY 未传 --yes 时不进入交互预览，交给策略返回确认阻断。"""
+    """
+    校验非 TTY 未传 --yes 时不进入交互预览，交给策略返回确认阻断。
+
+    Args:
+        monkeypatch (Any): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     execution_service = FakeExecutionService()
     plugin_runtime = FakePluginRuntime()
     controller = PluginCommandController(
@@ -562,7 +899,12 @@ def test_install_plugin_dependencies_non_tty_without_yes_does_not_preview(
 
 
 def test_lock_plugin_dependencies_passes_options_to_runtime() -> None:
-    """校验 CLI lock-deps 将锁文件参数收口后传给运行时。"""
+    """
+    校验 CLI lock-deps 将锁文件参数收口后传给运行时。
+
+    Returns:
+        None: 无返回值。
+    """
     execution_service = FakeExecutionService()
     plugin_runtime = FakePluginRuntime()
     controller = PluginCommandController(
@@ -599,7 +941,12 @@ def test_lock_plugin_dependencies_passes_options_to_runtime() -> None:
 
 
 def test_generate_plugin_dependency_allowlist_example_passes_options_to_runtime() -> None:
-    """校验 CLI allowlist-example 将参数收口后传给运行时。"""
+    """
+    校验 CLI allowlist-example 将参数收口后传给运行时。
+
+    Returns:
+        None: 无返回值。
+    """
     execution_service = FakeExecutionService()
     plugin_runtime = FakePluginRuntime()
     controller = PluginCommandController(

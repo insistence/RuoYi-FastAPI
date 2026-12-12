@@ -1,3 +1,19 @@
+"""
+命令行工具模块：command specs。
+
+公开接口（按定义顺序）:
+    CompletionShellSpec: Shell completion 元数据定义。
+    CompletionShellSpecRegistry: completion shell 元数据注册表。
+        get_spec: 获取指定 shell 的 completion 元数据。
+        list_shell_names: 获取已注册的 shell 名称列表。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 from typing import Literal
 
@@ -33,7 +49,8 @@ class CompletionShellSpecRegistry:
     该注册表集中维护 CLI 当前支持的 shell completion 元数据，
     供 installer、doctor 和 provider 等场景统一查询。
 
-    :param specs: 按 shell 名称索引的元数据表
+    Attributes:
+        specs: 按 shell 名称索引的元数据表
     """
 
     specs: dict[str, CompletionShellSpec]
@@ -42,8 +59,11 @@ class CompletionShellSpecRegistry:
         """
         获取指定 shell 的 completion 元数据。
 
-        :param shell_name: shell 名称
-        :return: shell 元数据，不存在时返回 None
+        Args:
+            shell_name (str): shell 名称
+
+        Returns:
+            CompletionShellSpec | None: shell 元数据，不存在时返回 None
         """
         return self.specs.get(shell_name)
 
@@ -51,7 +71,8 @@ class CompletionShellSpecRegistry:
         """
         获取已注册的 shell 名称列表。
 
-        :return: shell 名称列表
+        Returns:
+            list[str]: shell 名称列表
         """
         return list(self.specs)
 

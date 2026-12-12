@@ -1,3 +1,35 @@
+"""
+代码生成模块：gen dao。
+
+公开接口（按定义顺序）:
+    DatabaseMetadataAdapter: 元数据时间单独定义：MySQL 的目录时间按连接会话时区返回（连接工厂固定 UTC）；
+    GenTableDao: 代码生成业务表模块数据库操作层
+        get_gen_table_by_id: 根据业务表id获取需要生成的业务表信息
+        get_gen_table_by_name: 根据业务表名称获取需要生成的业务表信息
+        get_gen_table_all: 获取所有业务表信息
+        create_table_by_sql_dao: 根据sql语句创建表结构
+        get_gen_table_list: 根据查询参数获取代码生成业务表列表信息
+        get_gen_table_names: 获取控制库中指定数据源已导入的业务表名称
+        get_gen_db_table_list: 根据查询参数获取数据库列表信息
+        get_gen_db_table_list_by_names: 根据业务表名称组获取数据库列表信息
+        add_gen_table_dao: 新增业务表数据库操作
+        edit_gen_table_dao: 编辑业务表数据库操作
+        delete_gen_table_dao: 删除业务表数据库操作
+    GenTableColumnDao: 代码生成业务表字段模块数据库操作层
+        get_gen_table_column_list_by_table_id: 根据业务表id获取需要生成的业务表字段列表信息
+        get_gen_db_table_columns_by_name: 根据业务表名称获取业务表字段列表信息
+        add_gen_table_column_dao: 新增业务表字段数据库操作
+        edit_gen_table_column_dao: 编辑业务表字段数据库操作
+        delete_gen_table_column_by_table_id_dao: 通过业务表id删除业务表字段数据库操作
+        delete_gen_table_column_by_column_id_dao: 通过业务字段id删除业务表字段数据库操作
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -25,7 +57,8 @@ from utils.time_util import TimezoneUtil
 
 @dataclass(frozen=True, slots=True)
 class DatabaseMetadataAdapter:
-    """元数据时间单独定义：MySQL 的目录时间按连接会话时区返回（连接工厂固定 UTC）；
+    """
+    元数据时间单独定义：MySQL 的目录时间按连接会话时区返回（连接工厂固定 UTC）；
     PostgreSQL 不提供表创建时间，list_table 返回 NULL，不能用查询时刻冒充。
     """
 
@@ -127,8 +160,14 @@ def _get_database_metadata_adapter(db_type: str) -> DatabaseMetadataAdapter:
     """
     根据数据库类型获取元数据查询适配器
 
-    :param db_type: 数据库类型
-    :return: 元数据查询适配器
+    Args:
+        db_type (str): 数据库类型
+
+    Returns:
+        DatabaseMetadataAdapter: 元数据查询适配器
+
+    Raises:
+        ValueError: 未满足当前函数显式校验的约束时抛出。
     """
     try:
         return _METADATA_ADAPTERS[db_type]
@@ -137,18 +176,23 @@ def _get_database_metadata_adapter(db_type: str) -> DatabaseMetadataAdapter:
 
 
 class GenTableDao:
-    """
-    代码生成业务表模块数据库操作层
-    """
+    """代码生成业务表模块数据库操作层"""
 
     @classmethod
-    async def get_gen_table_by_id(cls, db: AsyncSession, table_id: int) -> GenTable | None:
+    async def get_gen_table_by_id(
+        cls,
+        db: AsyncSession,
+        table_id: int,
+    ) -> GenTable | None:
         """
         根据业务表id获取需要生成的业务表信息
 
-        :param db: orm对象
-        :param table_id: 业务表id
-        :return: 需要生成的业务表信息对象
+        Args:
+            db (AsyncSession): orm对象
+            table_id (int): 业务表id
+
+        Returns:
+            GenTable | None: 需要生成的业务表信息对象
         """
         gen_table_info = (
             (
@@ -163,14 +207,22 @@ class GenTableDao:
         return gen_table_info
 
     @classmethod
-    async def get_gen_table_by_name(cls, db: AsyncSession, table_name: str, source_name: str) -> GenTable | None:
+    async def get_gen_table_by_name(
+        cls,
+        db: AsyncSession,
+        table_name: str,
+        source_name: str,
+    ) -> GenTable | None:
         """
         根据业务表名称获取需要生成的业务表信息
 
-        :param db: orm对象
-        :param table_name: 业务表名称
-        :param source_name: 数据源名称
-        :return: 需要生成的业务表信息对象
+        Args:
+            db (AsyncSession): orm对象
+            table_name (str): 业务表名称
+            source_name (str): 数据源名称
+
+        Returns:
+            GenTable | None: 需要生成的业务表信息对象
         """
         gen_table_info = (
             (
@@ -190,13 +242,20 @@ class GenTableDao:
         return gen_table_info
 
     @classmethod
-    async def get_gen_table_all(cls, db: AsyncSession, source_name: str | None = None) -> Sequence[GenTable]:
+    async def get_gen_table_all(
+        cls,
+        db: AsyncSession,
+        source_name: str | None = None,
+    ) -> Sequence[GenTable]:
         """
         获取所有业务表信息
 
-        :param db: orm对象
-        :param source_name: 数据源名称
-        :return: 所有业务表信息
+        Args:
+            db (AsyncSession): orm对象
+            source_name (str | None): 数据源名称
+
+        Returns:
+            Sequence[GenTable]: 所有业务表信息
         """
         query = select(GenTable).options(selectinload(GenTable.columns))
         if source_name:
@@ -207,15 +266,22 @@ class GenTableDao:
 
     @classmethod
     async def create_table_by_sql_dao(
-        cls, db: AsyncSession, sql_statements: list[Expression], *, source_config: DataSourceSettings
+        cls,
+        db: AsyncSession,
+        sql_statements: list[Expression],
+        *,
+        source_config: DataSourceSettings,
     ) -> None:
         """
         根据sql语句创建表结构
 
-        :param db: orm对象
-        :param sql_statements: sql语句的ast列表
-        :param source_config: 目标数据源配置
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            sql_statements (list[Expression]): sql语句的ast列表
+            source_config (DataSourceSettings): 目标数据源配置
+
+        Returns:
+            None:
         """
         for sql_statement in sql_statements:
             sql = sql_statement.sql(dialect=source_config.sqlglot_parse_dialect)
@@ -223,15 +289,21 @@ class GenTableDao:
 
     @classmethod
     async def get_gen_table_list(
-        cls, db: AsyncSession, query_object: GenTablePageQueryModel, is_page: bool = False
+        cls,
+        db: AsyncSession,
+        query_object: GenTablePageQueryModel,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         根据查询参数获取代码生成业务表列表信息
 
-        :param db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 代码生成业务表列表信息对象
+        Args:
+            db (AsyncSession): orm对象
+            query_object (GenTablePageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 代码生成业务表列表信息对象
         """
         time_range = TimezoneUtil.local_date_strings_to_utc(query_object.begin_time, query_object.end_time)
         query = (
@@ -257,13 +329,20 @@ class GenTableDao:
         return gen_table_list
 
     @classmethod
-    async def get_gen_table_names(cls, db: AsyncSession, source_name: str | None = None) -> set[str]:
+    async def get_gen_table_names(
+        cls,
+        db: AsyncSession,
+        source_name: str | None = None,
+    ) -> set[str]:
         """
         获取控制库中指定数据源已导入的业务表名称
 
-        :param db: orm对象
-        :param source_name: 数据源名称
-        :return: 已导入的业务表名称集合
+        Args:
+            db (AsyncSession): orm对象
+            source_name (str | None): 数据源名称
+
+        Returns:
+            set[str]: 已导入的业务表名称集合
         """
         query = select(GenTable.table_name)
         if source_name:
@@ -283,12 +362,18 @@ class GenTableDao:
         """
         根据查询参数获取数据库列表信息
 
-        :param db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :param excluded_table_names: 需要排除的已导入表名称集合
-        :param source_config: 目标数据源配置
-        :return: 数据库列表信息对象
+        Args:
+            db (AsyncSession): orm对象
+            query_object (GenTablePageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+            excluded_table_names (set[str] | None): 需要排除的已导入表名称集合
+            source_config (DataSourceSettings | None): 目标数据源配置
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 数据库列表信息对象
+
+        Raises:
+            ServiceWarning: 未满足当前函数显式校验的约束时抛出。
         """
         source_config = source_config or DataBaseConfig.default_source
         metadata = _get_database_metadata_adapter(source_config.db_type)
@@ -329,15 +414,21 @@ class GenTableDao:
 
     @classmethod
     async def get_gen_db_table_list_by_names(
-        cls, db: AsyncSession, table_names: list[str], source_config: DataSourceSettings | None = None
+        cls,
+        db: AsyncSession,
+        table_names: list[str],
+        source_config: DataSourceSettings | None = None,
     ) -> Sequence[Row]:
         """
         根据业务表名称组获取数据库列表信息
 
-        :param db: orm对象
-        :param table_names: 业务表名称组
-        :param source_config: 目标数据源配置
-        :return: 数据库列表信息对象
+        Args:
+            db (AsyncSession): orm对象
+            table_names (list[str]): 业务表名称组
+            source_config (DataSourceSettings | None): 目标数据源配置
+
+        Returns:
+            Sequence[Row]: 数据库列表信息对象
         """
         source_config = source_config or DataBaseConfig.default_source
         query_sql = _get_database_metadata_adapter(source_config.db_type).tables_by_name_query
@@ -347,13 +438,20 @@ class GenTableDao:
         return gen_db_table_list
 
     @classmethod
-    async def add_gen_table_dao(cls, db: AsyncSession, gen_table: GenTableModel) -> GenTable:
+    async def add_gen_table_dao(
+        cls,
+        db: AsyncSession,
+        gen_table: GenTableModel,
+    ) -> GenTable:
         """
         新增业务表数据库操作
 
-        :param db: orm对象
-        :param gen_table: 业务表对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            gen_table (GenTableModel): 业务表对象
+
+        Returns:
+            GenTable:
         """
         db_gen_table = GenTable(
             **GenTableBaseModel(
@@ -366,13 +464,20 @@ class GenTableDao:
         return db_gen_table
 
     @classmethod
-    async def edit_gen_table_dao(cls, db: AsyncSession, gen_table: dict) -> None:
+    async def edit_gen_table_dao(
+        cls,
+        db: AsyncSession,
+        gen_table: dict,
+    ) -> None:
         """
         编辑业务表数据库操作
 
-        :param db: orm对象
-        :param gen_table: 需要更新的业务表字典
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            gen_table (dict): 需要更新的业务表字典
+
+        Returns:
+            None:
         """
         await db.execute(
             update(GenTable),
@@ -380,30 +485,42 @@ class GenTableDao:
         )
 
     @classmethod
-    async def delete_gen_table_dao(cls, db: AsyncSession, gen_table: GenTableModel) -> None:
+    async def delete_gen_table_dao(
+        cls,
+        db: AsyncSession,
+        gen_table: GenTableModel,
+    ) -> None:
         """
         删除业务表数据库操作
 
-        :param db: orm对象
-        :param gen_table: 业务表对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            gen_table (GenTableModel): 业务表对象
+
+        Returns:
+            None:
         """
         await db.execute(delete(GenTable).where(GenTable.table_id.in_([gen_table.table_id])))
 
 
 class GenTableColumnDao:
-    """
-    代码生成业务表字段模块数据库操作层
-    """
+    """代码生成业务表字段模块数据库操作层"""
 
     @classmethod
-    async def get_gen_table_column_list_by_table_id(cls, db: AsyncSession, table_id: int) -> GenTableColumn:
+    async def get_gen_table_column_list_by_table_id(
+        cls,
+        db: AsyncSession,
+        table_id: int,
+    ) -> GenTableColumn:
         """
         根据业务表id获取需要生成的业务表字段列表信息
 
-        :param db: orm对象
-        :param table_id: 业务表id
-        :return: 需要生成的业务表字段列表信息对象
+        Args:
+            db (AsyncSession): orm对象
+            table_id (int): 业务表id
+
+        Returns:
+            GenTableColumn: 需要生成的业务表字段列表信息对象
         """
         gen_table_column_list = (
             (
@@ -419,15 +536,21 @@ class GenTableColumnDao:
 
     @classmethod
     async def get_gen_db_table_columns_by_name(
-        cls, db: AsyncSession, table_name: str, source_config: DataSourceSettings | None = None
+        cls,
+        db: AsyncSession,
+        table_name: str,
+        source_config: DataSourceSettings | None = None,
     ) -> Sequence[Row]:
         """
         根据业务表名称获取业务表字段列表信息
 
-        :param db: orm对象
-        :param table_name: 业务表名称
-        :param source_config: 目标数据源配置
-        :return: 业务表字段列表信息对象
+        Args:
+            db (AsyncSession): orm对象
+            table_name (str): 业务表名称
+            source_config (DataSourceSettings | None): 目标数据源配置
+
+        Returns:
+            Sequence[Row]: 业务表字段列表信息对象
         """
         source_config = source_config or DataBaseConfig.default_source
         query_sql = _get_database_metadata_adapter(source_config.db_type).columns_query
@@ -437,13 +560,20 @@ class GenTableColumnDao:
         return gen_db_table_columns
 
     @classmethod
-    async def add_gen_table_column_dao(cls, db: AsyncSession, gen_table_column: GenTableColumnModel) -> GenTableColumn:
+    async def add_gen_table_column_dao(
+        cls,
+        db: AsyncSession,
+        gen_table_column: GenTableColumnModel,
+    ) -> GenTableColumn:
         """
         新增业务表字段数据库操作
 
-        :param db: orm对象
-        :param gen_table_column: 岗位对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            gen_table_column (GenTableColumnModel): 岗位对象
+
+        Returns:
+            GenTableColumn:
         """
         db_gen_table_column = GenTableColumn(
             **GenTableColumnBaseModel(
@@ -456,13 +586,20 @@ class GenTableColumnDao:
         return db_gen_table_column
 
     @classmethod
-    async def edit_gen_table_column_dao(cls, db: AsyncSession, gen_table_column: dict) -> None:
+    async def edit_gen_table_column_dao(
+        cls,
+        db: AsyncSession,
+        gen_table_column: dict,
+    ) -> None:
         """
         编辑业务表字段数据库操作
 
-        :param db: orm对象
-        :param gen_table_column: 需要更新的业务表字段字典
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            gen_table_column (dict): 需要更新的业务表字段字典
+
+        Returns:
+            None:
         """
         await db.execute(
             update(GenTableColumn),
@@ -471,26 +608,36 @@ class GenTableColumnDao:
 
     @classmethod
     async def delete_gen_table_column_by_table_id_dao(
-        cls, db: AsyncSession, gen_table_column: GenTableColumnModel
+        cls,
+        db: AsyncSession,
+        gen_table_column: GenTableColumnModel,
     ) -> None:
         """
         通过业务表id删除业务表字段数据库操作
 
-        :param db: orm对象
-        :param gen_table_column: 业务表字段对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            gen_table_column (GenTableColumnModel): 业务表字段对象
+
+        Returns:
+            None:
         """
         await db.execute(delete(GenTableColumn).where(GenTableColumn.table_id.in_([gen_table_column.table_id])))
 
     @classmethod
     async def delete_gen_table_column_by_column_id_dao(
-        cls, db: AsyncSession, gen_table_column: GenTableColumnModel
+        cls,
+        db: AsyncSession,
+        gen_table_column: GenTableColumnModel,
     ) -> None:
         """
         通过业务字段id删除业务表字段数据库操作
 
-        :param db: orm对象
-        :param post: 业务表字段对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            post: 业务表字段对象
+
+        Returns:
+            None:
         """
         await db.execute(delete(GenTableColumn).where(GenTableColumn.column_id.in_([gen_table_column.column_id])))

@@ -1,3 +1,48 @@
+"""
+命令行工具模块：workspace。
+
+公开接口（按定义顺序）:
+    WorkspaceRenderingSupport: 工作台组件渲染支持对象。
+        highlight_search_text: 对工作台文本执行搜索高亮。
+        render_status_badge: 将状态值转换为紧凑徽标文本。
+        resolve_status_class: 根据状态值解析统一样式类。
+        strip_line_markup: 去除内部展示标记，便于提取预览文本。
+        build_preview_line: 从结构化文本中提取首条适合作为预览的内容。
+        render_structured_lines: 将结构化文本行渲染为适合终端展示的块文本。
+    NavigationItem: 工作台导航项定义。
+    NavigationListItem: 工作台导航列表项。
+    WorkspaceSidebar: 工作台左侧导航组件。
+        on_mount: 首次布局完成后再接受高亮导航事件。
+    WorkspaceHero: 工作台顶部摘要组件。
+        on_mount: 在组件挂载后启动低频边框呼吸动效。
+    WorkspaceHeader: 工作台顶部状态栏。
+        build_scanline_text: 构建页眉扫描线文本。
+        on_mount: 在组件挂载后启动时钟刷新。
+        build_scanline_text_label: 构建扫描线文本。
+        build_symmetric_effects: 构建标题两侧的对称动效文本。
+        build_centered_title_line: 构建居中的标题装饰行。
+        render: 渲染顶部状态栏文本。
+    SectionListItem: 详情页分区导航列表项。
+    SectionNavigator: 详情页分区导航组件。
+        watch_index: 在高亮变化后向父级发送明确的分区切换消息。
+        show_sections: 刷新分区导航内容并恢复高亮位置。
+    SectionDetailView: 详情页分区内容展示组件。
+        show_section: 切换并渲染当前展示的分区内容。
+    RecordListItem: 浏览页记录导航列表项。
+    RecordNavigator: 浏览页记录导航组件。
+        watch_index: 在高亮变化后向父级发送明确的记录切换消息。
+    RecordDetailView: 浏览页记录详情展示组件。
+        show_record: 切换并渲染当前展示的记录内容。
+    RecordSummaryView: 浏览页记录摘要展示组件。
+        show_record: 更新当前展示的记录摘要。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 from math import sin
 from time import monotonic
@@ -27,9 +72,12 @@ class WorkspaceRenderingSupport:
         """
         对工作台文本执行搜索高亮。
 
-        :param text: 原始文本
-        :param query: 搜索词
-        :return: 高亮后的文本
+        Args:
+            text (str): 原始文本
+            query (str): 搜索词
+
+        Returns:
+            str: 高亮后的文本
         """
         return TUI_SEARCH_HIGHLIGHTER.highlight(text, query)
 
@@ -38,8 +86,11 @@ class WorkspaceRenderingSupport:
         """
         将状态值转换为紧凑徽标文本。
 
-        :param status: 原始状态值
-        :return: 徽标文本
+        Args:
+            status (str): 原始状态值
+
+        Returns:
+            str: 徽标文本
         """
         return f'[{TUI_COPY.render_status_code(status)}]'
 
@@ -48,8 +99,11 @@ class WorkspaceRenderingSupport:
         """
         根据状态值解析统一样式类。
 
-        :param status: 原始状态值
-        :return: 状态样式类名
+        Args:
+            status (str): 原始状态值
+
+        Returns:
+            str: 状态样式类名
         """
         normalized_status = str(status).strip().lower()
         if normalized_status in {'ok', 'success', 'healthy'}:
@@ -65,8 +119,11 @@ class WorkspaceRenderingSupport:
         """
         去除内部展示标记，便于提取预览文本。
 
-        :param line: 原始文本行
-        :return: 纯文本内容
+        Args:
+            line (str): 原始文本行
+
+        Returns:
+            str: 纯文本内容
         """
         stripped = line.strip()
         if stripped.startswith('## '):
@@ -75,13 +132,20 @@ class WorkspaceRenderingSupport:
             return stripped[2:].strip()
         return stripped
 
-    def build_preview_line(self, lines: list[str], fallback: str) -> str:
+    def build_preview_line(
+        self,
+        lines: list[str],
+        fallback: str,
+    ) -> str:
         """
         从结构化文本中提取首条适合作为预览的内容。
 
-        :param lines: 原始文本行列表
-        :param fallback: 兜底文本
-        :return: 预览文本
+        Args:
+            lines (list[str]): 原始文本行列表
+            fallback (str): 兜底文本
+
+        Returns:
+            str: 预览文本
         """
         for line in lines:
             preview = self.strip_line_markup(line)
@@ -89,7 +153,11 @@ class WorkspaceRenderingSupport:
                 return preview
         return fallback
 
-    def render_structured_lines(self, lines: list[str], empty_text: str) -> str:
+    def render_structured_lines(
+        self,
+        lines: list[str],
+        empty_text: str,
+    ) -> str:
         """
         将结构化文本行渲染为适合终端展示的块文本。
 
@@ -98,9 +166,12 @@ class WorkspaceRenderingSupport:
         - `> ` 开头：说明或子项
         - 空字符串：保留空行
 
-        :param lines: 原始文本行列表
-        :param empty_text: 空态提示文本
-        :return: 渲染后的文本块
+        Args:
+            lines (list[str]): 原始文本行列表
+            empty_text (str): 空态提示文本
+
+        Returns:
+            str: 渲染后的文本块
         """
         rendered_lines: list[str] = []
         for raw_line in lines:
@@ -139,10 +210,11 @@ class NavigationItem:
     """
     工作台导航项定义。
 
-    :param view_key: 视图唯一标识
-    :param label: 导航显示名称
-    :param shortcut: 快捷键
-    :param description: 导航说明
+    Attributes:
+        view_key: 视图唯一标识
+        label: 导航显示名称
+        shortcut: 快捷键
+        description: 导航说明
     """
 
     view_key: str
@@ -155,7 +227,8 @@ class NavigationListItem(ListItem):
     """
     工作台导航列表项。
 
-    :param item: 导航项定义
+    Attributes:
+        item: 导航项定义
     """
 
     DEFAULT_CSS = """
@@ -191,12 +264,21 @@ class NavigationListItem(ListItem):
     }
     """
 
-    def __init__(self, item: NavigationItem, index: int, *, active: bool = False) -> None:
+    def __init__(
+        self,
+        item: NavigationItem,
+        index: int,
+        *,
+        active: bool = False,
+    ) -> None:
         """
         初始化导航列表项。
 
-        :param item: 导航项定义
-        :return: None
+        Args:
+            item (NavigationItem): 导航项定义
+
+        Returns:
+            None: None
         """
         self.item = item
         super().__init__(
@@ -213,9 +295,10 @@ class WorkspaceSidebar(ListView):
     """
     工作台左侧导航组件。
 
-    :param env: 当前运行环境
-    :param items: 导航项列表
-    :param active_view: 当前激活视图
+    Attributes:
+        env: 当前运行环境
+        items: 导航项列表
+        active_view: 当前激活视图
     """
 
     DEFAULT_CSS = """
@@ -233,14 +316,22 @@ class WorkspaceSidebar(ListView):
     }
     """
 
-    def __init__(self, env: str, items: list[NavigationItem], active_view: str) -> None:
+    def __init__(
+        self,
+        env: str,
+        items: list[NavigationItem],
+        active_view: str,
+    ) -> None:
         """
         初始化工作台导航组件。
 
-        :param env: 当前运行环境
-        :param items: 导航项列表
-        :param active_view: 当前激活视图
-        :return: None
+        Args:
+            env (str): 当前运行环境
+            items (list[NavigationItem]): 导航项列表
+            active_view (str): 当前激活视图
+
+        Returns:
+            None: None
         """
         self.env = env
         self.items = items
@@ -259,18 +350,27 @@ class WorkspaceSidebar(ListView):
 
         ListView 挂载时会发送一次初始 ``Highlighted``；该事件只用于建立
         初始光标，不能覆盖正在进行的最新页面请求。
+
+        Returns:
+            None: 无返回值。
         """
         self.call_after_refresh(self._enable_navigation)
 
     def _enable_navigation(self) -> None:
-        """允许用户高亮事件触发页面导航。"""
+        """
+        允许用户高亮事件触发页面导航。
+
+        Returns:
+            None: 无返回值。
+        """
         self.navigation_ready = True
 
     def _resolve_initial_index(self) -> int:
         """
         解析当前激活视图对应的导航索引。
 
-        :return: 初始高亮索引
+        Returns:
+            int: 初始高亮索引
         """
         for index, item in enumerate(self.items):
             if item.view_key == self.active_view:
@@ -282,12 +382,13 @@ class WorkspaceHero(Static):
     """
     工作台顶部摘要组件。
 
-    :param title: 页面标题
-    :param subtitle: 页面副标题
-    :param env: 当前运行环境
-    :param active_view: 当前激活视图
-    :param summary: 状态摘要文本
-    :param refreshed_at: 本次刷新时间
+    Attributes:
+        title: 页面标题
+        subtitle: 页面副标题
+        env: 当前运行环境
+        active_view: 当前激活视图
+        summary: 状态摘要文本
+        refreshed_at: 本次刷新时间
     """
 
     DEFAULT_CSS = """
@@ -315,12 +416,15 @@ class WorkspaceHero(Static):
         """
         初始化工作台顶部摘要组件。
 
-        :param title: 页面标题
-        :param subtitle: 页面副标题
-        :param active_view: 当前激活视图
-        :param summary: 状态摘要文本
-        :param refreshed_at: 本次刷新时间
-        :return: None
+        Args:
+            title (str): 页面标题
+            subtitle (str): 页面副标题
+            active_view (str): 当前激活视图
+            summary (str): 状态摘要文本
+            refreshed_at (str): 本次刷新时间
+
+        Returns:
+            None: None
         """
         self.title = title
         self.subtitle = subtitle
@@ -334,7 +438,8 @@ class WorkspaceHero(Static):
         """
         在组件挂载后启动低频边框呼吸动效。
 
-        :return: None
+        Returns:
+            None: None
         """
         if not TUI_PLATFORM_POLICY.reduced_motion:
             self.set_interval(0.9, self._pulse_border, name='pulse workspace hero border')
@@ -343,7 +448,8 @@ class WorkspaceHero(Static):
         """
         以低频节奏切换 Hero 边框颜色。
 
-        :return: None
+        Returns:
+            None: None
         """
         phase_index = int(monotonic() * 1.1) % len(self._BORDER_PHASES)
         self.styles.border = ('double', self._BORDER_PHASES[phase_index])
@@ -353,8 +459,11 @@ class WorkspaceHero(Static):
         """
         构建 Hero 标题渐变文本。
 
-        :param title: 标题文本
-        :return: 富文本标题
+        Args:
+            title (str): 标题文本
+
+        Returns:
+            Text: 富文本标题
         """
         rendered = Text()
         palette_size = len(cls._TITLE_GLOW_PALETTE)
@@ -366,7 +475,8 @@ class WorkspaceHero(Static):
         """
         构建顶部摘要文本。
 
-        :return: 渲染富文本
+        Returns:
+            Text: 渲染富文本
         """
         lines = TUI_COPY.build_workspace_hero_lines(
             view_label=TUI_COPY.render_view_label(self.active_view),
@@ -393,8 +503,9 @@ class WorkspaceHeader(Static):
     """
     工作台顶部状态栏。
 
-    :param env: 当前运行环境
-    :param active_view: 当前激活视图
+    Attributes:
+        env: 当前运行环境
+        active_view: 当前激活视图
     """
 
     DEFAULT_CSS = """
@@ -422,15 +533,22 @@ class WorkspaceHeader(Static):
     }
 
     @classmethod
-    def build_scanline_text(cls, phase: float, width: int) -> Text:
+    def build_scanline_text(
+        cls,
+        phase: float,
+        width: int,
+    ) -> Text:
         """
         构建页眉扫描线文本。
 
         通过单个高亮扫描头和两侧衰减尾迹，营造简洁的霓虹扫线效果。
 
-        :param phase: 当前动画相位
-        :param width: 扫描线宽度
-        :return: 带颜色层次的扫描线文本
+        Args:
+            phase (float): 当前动画相位
+            width (int): 扫描线宽度
+
+        Returns:
+            Text: 带颜色层次的扫描线文本
         """
         cells = ['─'] * width
         head_position = int(((sin(phase * 0.82) + 1) / 2) * (width - 1))
@@ -443,13 +561,20 @@ class WorkspaceHeader(Static):
             rendered.append(symbol, style=cls._SCANLINE_GLOW_STYLES.get(symbol, cls._SCANLINE_BASE_STYLE))
         return rendered
 
-    def __init__(self, env: str, active_view: str) -> None:
+    def __init__(
+        self,
+        env: str,
+        active_view: str,
+    ) -> None:
         """
         初始化工作台顶部状态栏。
 
-        :param env: 当前运行环境
-        :param active_view: 当前激活视图
-        :return: None
+        Args:
+            env (str): 当前运行环境
+            active_view (str): 当前激活视图
+
+        Returns:
+            None: None
         """
         self.env = env
         self.active_view = active_view
@@ -459,7 +584,8 @@ class WorkspaceHeader(Static):
         """
         在组件挂载后启动时钟刷新。
 
-        :return: None
+        Returns:
+            None: None
         """
         if not TUI_PLATFORM_POLICY.reduced_motion:
             self.set_interval(0.18, self.refresh, name='update workspace header')
@@ -468,7 +594,8 @@ class WorkspaceHeader(Static):
         """
         构建扫描线文本。
 
-        :return: 扫描线文本
+        Returns:
+            Text: 扫描线文本
         """
         phase = monotonic() * 2.1
         return self.build_scanline_text(phase, self._SCANLINE_WIDTH)
@@ -479,7 +606,8 @@ class WorkspaceHeader(Static):
 
         左右两侧都使用固定宽度，确保标题中心点稳定，不随动效变化漂移。
 
-        :return: 左右动效文本
+        Returns:
+            tuple[Text, Text]: 左右动效文本
         """
         left_effect = self.build_scanline_text_label()
         right_effect = Text()
@@ -496,8 +624,11 @@ class WorkspaceHeader(Static):
 
         标题左右分别放置镜像扫描线动效，中间保留标题主体。
 
-        :param title_text: 标题主体文本
-        :return: 居中后的富文本标题行
+        Args:
+            title_text (str): 标题主体文本
+
+        Returns:
+            Text: 居中后的富文本标题行
         """
         left_effect, right_effect = self.build_symmetric_effects()
         decorated_title = Text()
@@ -519,7 +650,8 @@ class WorkspaceHeader(Static):
         """
         渲染顶部状态栏文本。
 
-        :return: 渲染富文本
+        Returns:
+            Text: 渲染富文本
         """
         timestamp = TimezoneUtil.to_business_time(TimezoneUtil.utc_now()).strftime('%Y-%m-%d %H:%M:%S')
         lines = TUI_COPY.build_workspace_header_lines(
@@ -542,8 +674,9 @@ class SectionListItem(ListItem):
     """
     详情页分区导航列表项。
 
-    :param section: 分区快照
-    :param index: 分区索引
+    Attributes:
+        section: 分区快照
+        index: 分区索引
     """
 
     DEFAULT_CSS = """
@@ -599,10 +732,13 @@ class SectionListItem(ListItem):
         """
         初始化详情页分区导航项。
 
-        :param section: 分区快照
-        :param index: 分区索引
-        :param rendering: 工作台组件渲染支持对象
-        :return: None
+        Args:
+            section (DetailSectionSnapshot): 分区快照
+            index (int): 分区索引
+            rendering (WorkspaceRenderingSupport | None): 工作台组件渲染支持对象
+
+        Returns:
+            None: None
         """
         self.section = section
         self.index = index
@@ -629,8 +765,9 @@ class SectionNavigator(ListView):
     """
     详情页分区导航组件。
 
-    :param sections: 分区快照列表
-    :param initial_index: 初始高亮索引
+    Attributes:
+        sections: 分区快照列表
+        initial_index: 初始高亮索引
     """
 
     DEFAULT_CSS = """
@@ -649,11 +786,14 @@ class SectionNavigator(ListView):
     """
 
     class Changed(Message):
-        """
-        分区导航高亮变更消息。
-        """
+        """分区导航高亮变更消息。"""
 
-        def __init__(self, navigator: 'SectionNavigator', index: int, item: SectionListItem) -> None:
+        def __init__(
+            self,
+            navigator: 'SectionNavigator',
+            index: int,
+            item: SectionListItem,
+        ) -> None:
             super().__init__()
             self.navigator = navigator
             self.index = index
@@ -661,6 +801,12 @@ class SectionNavigator(ListView):
 
         @property
         def control(self) -> 'SectionNavigator':
+            """
+            Control.
+
+            Returns:
+                SectionNavigator: 处理结果。
+            """
             return self.navigator
 
     def __init__(
@@ -673,10 +819,13 @@ class SectionNavigator(ListView):
         """
         初始化详情页分区导航。
 
-        :param sections: 分区快照列表
-        :param initial_index: 初始高亮索引
-        :param rendering: 工作台组件渲染支持对象
-        :return: None
+        Args:
+            sections (list[DetailSectionSnapshot]): 分区快照列表
+            initial_index (int): 初始高亮索引
+            rendering (WorkspaceRenderingSupport | None): 工作台组件渲染支持对象
+
+        Returns:
+            None: None
         """
         self.sections = sections
         self.search_query = query
@@ -687,13 +836,20 @@ class SectionNavigator(ListView):
         ]
         super().__init__(*children, initial_index=initial_index)
 
-    def watch_index(self, old_index: int | None, new_index: int | None) -> None:
+    def watch_index(
+        self,
+        old_index: int | None,
+        new_index: int | None,
+    ) -> None:
         """
         在高亮变化后向父级发送明确的分区切换消息。
 
-        :param old_index: 旧索引
-        :param new_index: 新索引
-        :return: None
+        Args:
+            old_index (int | None): 旧索引
+            new_index (int | None): 新索引
+
+        Returns:
+            None: None
         """
         super().watch_index(old_index, new_index)
         if new_index is None or not 0 <= new_index < len(self._nodes):
@@ -703,14 +859,20 @@ class SectionNavigator(ListView):
             self.post_message(self.Changed(self, new_index, item))
 
     async def show_sections(
-        self, sections: list[DetailSectionSnapshot], initial_index: int = 0, query: str = ''
+        self,
+        sections: list[DetailSectionSnapshot],
+        initial_index: int = 0,
+        query: str = '',
     ) -> None:
         """
         刷新分区导航内容并恢复高亮位置。
 
-        :param sections: 最新分区快照列表
-        :param initial_index: 目标高亮索引
-        :return: None
+        Args:
+            sections (list[DetailSectionSnapshot]): 最新分区快照列表
+            initial_index (int): 目标高亮索引
+
+        Returns:
+            None: None
         """
         self.sections = sections
         self.search_query = query
@@ -730,7 +892,8 @@ class SectionDetailView(Static):
     """
     详情页分区内容展示组件。
 
-    :param section: 当前展示的分区快照
+    Attributes:
+        section: 当前展示的分区快照
     """
 
     DEFAULT_CSS = """
@@ -780,9 +943,12 @@ class SectionDetailView(Static):
         """
         初始化详情页分区内容展示组件。
 
-        :param section: 当前展示的分区快照
-        :param rendering: 工作台组件渲染支持对象
-        :return: None
+        Args:
+            section (DetailSectionSnapshot): 当前展示的分区快照
+            rendering (WorkspaceRenderingSupport | None): 工作台组件渲染支持对象
+
+        Returns:
+            None: None
         """
         self.section = section
         self.search_query = query
@@ -791,12 +957,19 @@ class SectionDetailView(Static):
         self.can_focus = True
         self._render_section()
 
-    def show_section(self, section: DetailSectionSnapshot, query: str = '') -> None:
+    def show_section(
+        self,
+        section: DetailSectionSnapshot,
+        query: str = '',
+    ) -> None:
         """
         切换并渲染当前展示的分区内容。
 
-        :param section: 待展示的分区快照
-        :return: None
+        Args:
+            section (DetailSectionSnapshot): 待展示的分区快照
+
+        Returns:
+            None: None
         """
         self.section = section
         self.search_query = query
@@ -806,7 +979,8 @@ class SectionDetailView(Static):
         """
         渲染当前分区内容。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.remove_class('is-ok', 'is-fail', 'is-warn', 'is-info')
         self.add_class(self.rendering.resolve_status_class(self.section.status))
@@ -833,8 +1007,9 @@ class RecordListItem(ListItem):
     """
     浏览页记录导航列表项。
 
-    :param record: 记录快照
-    :param index: 记录索引
+    Attributes:
+        record: 记录快照
+        index: 记录索引
     """
 
     DEFAULT_CSS = """
@@ -890,10 +1065,13 @@ class RecordListItem(ListItem):
         """
         初始化浏览页记录导航项。
 
-        :param record: 记录快照
-        :param index: 记录索引
-        :param rendering: 工作台组件渲染支持对象
-        :return: None
+        Args:
+            record (BrowserRecordSnapshot): 记录快照
+            index (int): 记录索引
+            rendering (WorkspaceRenderingSupport | None): 工作台组件渲染支持对象
+
+        Returns:
+            None: None
         """
         self.record = record
         self.index = index
@@ -919,8 +1097,9 @@ class RecordNavigator(ListView):
     """
     浏览页记录导航组件。
 
-    :param records: 记录快照列表
-    :param initial_index: 初始高亮索引
+    Attributes:
+        records: 记录快照列表
+        initial_index: 初始高亮索引
     """
 
     DEFAULT_CSS = """
@@ -939,11 +1118,14 @@ class RecordNavigator(ListView):
     """
 
     class Changed(Message):
-        """
-        记录导航高亮变更消息。
-        """
+        """记录导航高亮变更消息。"""
 
-        def __init__(self, navigator: 'RecordNavigator', index: int, item: RecordListItem) -> None:
+        def __init__(
+            self,
+            navigator: 'RecordNavigator',
+            index: int,
+            item: RecordListItem,
+        ) -> None:
             super().__init__()
             self.navigator = navigator
             self.index = index
@@ -951,6 +1133,12 @@ class RecordNavigator(ListView):
 
         @property
         def control(self) -> 'RecordNavigator':
+            """
+            Control.
+
+            Returns:
+                RecordNavigator: 处理结果。
+            """
             return self.navigator
 
     def __init__(
@@ -963,10 +1151,13 @@ class RecordNavigator(ListView):
         """
         初始化浏览页记录导航。
 
-        :param records: 记录快照列表
-        :param initial_index: 初始高亮索引
-        :param rendering: 工作台组件渲染支持对象
-        :return: None
+        Args:
+            records (list[BrowserRecordSnapshot]): 记录快照列表
+            initial_index (int): 初始高亮索引
+            rendering (WorkspaceRenderingSupport | None): 工作台组件渲染支持对象
+
+        Returns:
+            None: None
         """
         self.records = records
         self.search_query = query
@@ -976,13 +1167,20 @@ class RecordNavigator(ListView):
         ]
         super().__init__(*children, initial_index=initial_index, id='record-navigator')
 
-    def watch_index(self, old_index: int | None, new_index: int | None) -> None:
+    def watch_index(
+        self,
+        old_index: int | None,
+        new_index: int | None,
+    ) -> None:
         """
         在高亮变化后向父级发送明确的记录切换消息。
 
-        :param old_index: 旧索引
-        :param new_index: 新索引
-        :return: None
+        Args:
+            old_index (int | None): 旧索引
+            new_index (int | None): 新索引
+
+        Returns:
+            None: None
         """
         super().watch_index(old_index, new_index)
         if new_index is None or not 0 <= new_index < len(self._nodes):
@@ -996,8 +1194,9 @@ class RecordDetailView(Static):
     """
     浏览页记录详情展示组件。
 
-    :param record: 当前展示的记录快照
-    :param shared_sections: 页面共享分区列表
+    Attributes:
+        record: 当前展示的记录快照
+        shared_sections: 页面共享分区列表
     """
 
     DEFAULT_CSS = """
@@ -1044,10 +1243,13 @@ class RecordDetailView(Static):
         """
         初始化浏览页记录详情展示组件。
 
-        :param record: 当前展示的记录快照
-        :param shared_sections: 页面共享分区列表
-        :param rendering: 工作台组件渲染支持对象
-        :return: None
+        Args:
+            record (BrowserRecordSnapshot): 当前展示的记录快照
+            shared_sections (list[DetailSectionSnapshot]): 页面共享分区列表
+            rendering (WorkspaceRenderingSupport | None): 工作台组件渲染支持对象
+
+        Returns:
+            None: None
         """
         self.record = record
         self.shared_sections = shared_sections
@@ -1066,9 +1268,12 @@ class RecordDetailView(Static):
         """
         切换并渲染当前展示的记录内容。
 
-        :param record: 待展示的记录快照
-        :param shared_sections: 页面共享分区列表
-        :return: None
+        Args:
+            record (BrowserRecordSnapshot): 待展示的记录快照
+            shared_sections (list[DetailSectionSnapshot]): 页面共享分区列表
+
+        Returns:
+            None: None
         """
         self.record = record
         self.shared_sections = shared_sections
@@ -1079,7 +1284,8 @@ class RecordDetailView(Static):
         """
         渲染当前记录内容。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.remove_class('is-ok', 'is-fail', 'is-warn', 'is-info')
         self.add_class(self.rendering.resolve_status_class(self.record.status))
@@ -1088,7 +1294,11 @@ class RecordDetailView(Static):
                 f'{self.rendering.render_status_badge(self.record.status)} '
                 f'{self.rendering.highlight_search_text(self.record.title, self.search_query)}'
             ),
-            f'{TUI_COPY.build_workspace_label("overview")} · {self.rendering.highlight_search_text(self.record.summary, self.search_query)}',
+            (
+                f'{TUI_COPY.build_workspace_label("overview")}'
+                ' · '
+                f'{self.rendering.highlight_search_text(self.record.summary, self.search_query)}'
+            ),
             '',
         ]
         if self.record.metadata_lines:
@@ -1131,7 +1341,8 @@ class RecordSummaryView(Static):
     """
     浏览页记录摘要展示组件。
 
-    :param record: 当前展示的记录快照
+    Attributes:
+        record: 当前展示的记录快照
     """
 
     DEFAULT_CSS = """
@@ -1195,9 +1406,12 @@ class RecordSummaryView(Static):
         """
         初始化浏览页记录摘要展示组件。
 
-        :param record: 当前展示的记录快照
-        :param rendering: 工作台组件渲染支持对象
-        :return: None
+        Args:
+            record (BrowserRecordSnapshot): 当前展示的记录快照
+            rendering (WorkspaceRenderingSupport | None): 工作台组件渲染支持对象
+
+        Returns:
+            None: None
         """
         self.record = record
         self.section: DetailSectionSnapshot | None = None
@@ -1218,10 +1432,13 @@ class RecordSummaryView(Static):
         """
         更新当前展示的记录摘要。
 
-        :param record: 待展示的记录快照
-        :param selected_section: 当前联动分区
-        :param action_lines: 动作摘要文本
-        :return: None
+        Args:
+            record (BrowserRecordSnapshot): 待展示的记录快照
+            selected_section (DetailSectionSnapshot | None): 当前联动分区
+            action_lines (list[str] | None): 动作摘要文本
+
+        Returns:
+            None: None
         """
         self.record = record
         self.section = selected_section
@@ -1233,7 +1450,8 @@ class RecordSummaryView(Static):
         """
         渲染当前记录摘要。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.remove_class('is-ok', 'is-fail', 'is-warn', 'is-info')
         self.remove_class('section-ok', 'section-fail', 'section-warn', 'section-info')
@@ -1247,11 +1465,19 @@ class RecordSummaryView(Static):
                 f'{self.rendering.render_status_badge(self.record.status)} '
                 f'{self.rendering.highlight_search_text(self.record.title, self.search_query)}'
             ),
-            f'{TUI_COPY.build_workspace_label("overview")} · {self.rendering.highlight_search_text(self.record.summary, self.search_query)}',
+            (
+                f'{TUI_COPY.build_workspace_label("overview")}'
+                ' · '
+                f'{self.rendering.highlight_search_text(self.record.summary, self.search_query)}'
+            ),
         ]
         if self.section is not None:
             lines.append(
-                f'{TUI_COPY.build_workspace_label("current_section")} · {self.rendering.highlight_search_text(self.section.title, self.search_query)} / {TUI_COPY.render_status_label(self.section.status)}'
+                f'{TUI_COPY.build_workspace_label("current_section")}'
+                ' · '
+                f'{self.rendering.highlight_search_text(self.section.title, self.search_query)}'
+                ' / '
+                f'{TUI_COPY.render_status_label(self.section.status)}'
             )
         if self.record.metadata_lines:
             lines.append('')

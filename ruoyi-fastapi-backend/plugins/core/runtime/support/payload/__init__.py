@@ -1,3 +1,16 @@
+"""
+插件包：plugins.core.runtime.support.payload。
+
+公开接口（按定义顺序）:
+    PluginPayloadBuilder: 插件运行时负载构建器。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from .catalog import (
     PluginCatalogDatabaseStatePayload,
     PluginCatalogDatabaseStatePayloadDict,

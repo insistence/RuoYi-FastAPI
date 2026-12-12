@@ -1,3 +1,28 @@
+"""
+公共工具模块：gen util。
+
+公开接口（按定义顺序）:
+    GenUtils: 代码生成器工具类
+        init_table: 初始化表信息
+        init_column_field: 初始化列属性字段
+        arrays_contains: 校验数组是否包含指定值
+        get_module_name: 获取模块名
+        get_business_name: 获取业务名
+        convert_class_name: 表名转换成Python类名
+        replace_first: 批量替换前缀
+        replace_text: 关键字替换
+        get_db_type: 获取数据库类型字段
+        get_column_length: 获取字段长度
+        split_column_type: 拆分列类型
+        to_camel_case: 将字符串转换为驼峰命名
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import re
 
 from common.constant import GenConstant
@@ -8,19 +33,25 @@ from utils.time_util import GenTimeUtil
 
 
 class GenUtils:
-    """
-    代码生成器工具类
-    """
+    """代码生成器工具类"""
 
     TEXTAREA_COLUMN_LENGTH = 500
 
     @classmethod
-    def init_table(cls, gen_table: GenTableModel, oper_name: str) -> None:
+    def init_table(
+        cls,
+        gen_table: GenTableModel,
+        oper_name: str,
+    ) -> None:
         """
         初始化表信息
 
-        :param gen_table: 业务表对象
-        :param oper_name: 操作人
+        Args:
+            gen_table (GenTableModel): 业务表对象
+            oper_name (str): 操作人
+
+        Returns:
+            None: 无返回值。
         """
         gen_table.class_name = cls.convert_class_name(gen_table.table_name)
         gen_table.package_name = GenConfig.package_name
@@ -32,12 +63,20 @@ class GenUtils:
         gen_table.update_by = oper_name
 
     @classmethod
-    def init_column_field(cls, column: GenTableColumnModel, table: GenTableModel) -> None:
+    def init_column_field(
+        cls,
+        column: GenTableColumnModel,
+        table: GenTableModel,
+    ) -> None:
         """
         初始化列属性字段
 
-        :param column: 业务表字段对象
-        :param table: 业务表对象
+        Args:
+            column (GenTableColumnModel): 业务表字段对象
+            table (GenTableModel): 业务表对象
+
+        Returns:
+            None: 无返回值。
         """
         data_type = cls.get_db_type(column.column_type).lower()
         source_config = DataBaseConfig.get_source(table.data_source_name)
@@ -112,13 +151,20 @@ class GenUtils:
         column.update_by = table.update_by
 
     @classmethod
-    def arrays_contains(cls, arr: list[str], target_value: str) -> bool:
+    def arrays_contains(
+        cls,
+        arr: list[str],
+        target_value: str,
+    ) -> bool:
         """
         校验数组是否包含指定值
 
-        :param arr: 数组
-        :param target_value: 需要校验的值
-        :return: 校验结果
+        Args:
+            arr (list[str]): 数组
+            target_value (str): 需要校验的值
+
+        Returns:
+            bool: 校验结果
         """
         return target_value in arr
 
@@ -127,8 +173,11 @@ class GenUtils:
         """
         获取模块名
 
-        :param package_name: 包名
-        :return: 模块名
+        Args:
+            package_name (str): 包名
+
+        Returns:
+            str: 模块名
         """
         return package_name.rsplit('.', maxsplit=1)[-1]
 
@@ -137,8 +186,11 @@ class GenUtils:
         """
         获取业务名
 
-        :param table_name: 业务表名
-        :return: 业务名
+        Args:
+            table_name (str): 业务表名
+
+        Returns:
+            str: 业务名
         """
         return table_name.rsplit('_', maxsplit=1)[-1]
 
@@ -147,8 +199,11 @@ class GenUtils:
         """
         表名转换成Python类名
 
-        :param table_name: 业务表名
-        :return: Python类名
+        Args:
+            table_name (str): 业务表名
+
+        Returns:
+            str: Python类名
         """
         auto_remove_pre = GenConfig.auto_remove_pre
         table_prefix = GenConfig.table_prefix
@@ -158,13 +213,20 @@ class GenUtils:
         return StringUtil.convert_to_camel_case(table_name)
 
     @classmethod
-    def replace_first(cls, replacement: str, search_list: list[str]) -> str:
+    def replace_first(
+        cls,
+        replacement: str,
+        search_list: list[str],
+    ) -> str:
         """
         批量替换前缀
 
-        :param replacement: 需要被替换的字符串
-        :param search_list: 可替换的字符串列表
-        :return: 替换后的字符串
+        Args:
+            replacement (str): 需要被替换的字符串
+            search_list (list[str]): 可替换的字符串列表
+
+        Returns:
+            str: 替换后的字符串
         """
         for search_string in search_list:
             if replacement.startswith(search_string):
@@ -176,8 +238,11 @@ class GenUtils:
         """
         关键字替换
 
-        :param text: 需要被替换的字符串
-        :return: 替换后的字符串
+        Args:
+            text (str): 需要被替换的字符串
+
+        Returns:
+            str: 替换后的字符串
         """
         return re.sub(r'(?:表|若依)', '', text)
 
@@ -186,8 +251,11 @@ class GenUtils:
         """
         获取数据库类型字段
 
-        :param column_type: 字段类型
-        :return: 数据库类型
+        Args:
+            column_type (str): 字段类型
+
+        Returns:
+            str: 数据库类型
         """
         return GenTimeUtil.normalize_db_type(column_type)
 
@@ -196,8 +264,11 @@ class GenUtils:
         """
         获取字段长度
 
-        :param column_type: 字段类型
-        :return: 字段长度
+        Args:
+            column_type (str): 字段类型
+
+        Returns:
+            int: 字段长度
         """
         if '(' in column_type:
             length = len(column_type.split('(')[1].split(')', maxsplit=1)[0])
@@ -209,8 +280,11 @@ class GenUtils:
         """
         拆分列类型
 
-        :param column_type: 字段类型
-        :return: 拆分结果
+        Args:
+            column_type (str): 字段类型
+
+        Returns:
+            list[str]: 拆分结果
         """
         if '(' in column_type and ')' in column_type:
             return column_type.split('(')[1].split(')', maxsplit=1)[0].split(',')
@@ -221,8 +295,11 @@ class GenUtils:
         """
         将字符串转换为驼峰命名
 
-        :param text: 需要转换的字符串
-        :return: 驼峰命名
+        Args:
+            text (str): 需要转换的字符串
+
+        Returns:
+            str: 驼峰命名
         """
         parts = text.split('_')
         return parts[0] + ''.join(word.capitalize() for word in parts[1:])

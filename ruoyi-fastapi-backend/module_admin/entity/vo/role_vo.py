@@ -1,3 +1,30 @@
+"""
+系统管理模块：role vo。
+
+公开接口（按定义顺序）:
+    RoleModel: 角色表对应pydantic模型
+        check_filed_mapping: 校验字段映射。
+        check_admin: 校验管理员操作限制。
+        get_role_name: 获取角色名称。
+        get_role_key: 获取角色权限字符串。
+        get_role_sort: 获取显示顺序。
+        validate_fields: 校验当前模型中声明的字段约束。
+    RoleMenuModel: 角色和菜单关联表对应pydantic模型
+    RoleDeptModel: 角色和部门关联表对应pydantic模型
+    RoleQueryModel: 角色管理不分页查询模型
+    RolePageQueryModel: 角色管理分页查询模型
+    RoleMenuQueryModel: 角色菜单查询模型
+    RoleDeptQueryModel: 角色部门查询模型
+    AddRoleModel: 新增角色模型
+    DeleteRoleModel: 删除角色模型
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -9,9 +36,7 @@ from common.types import ApiUtcDateTime
 
 
 class RoleModel(BaseModel):
-    """
-    角色表对应pydantic模型
-    """
+    """角色表对应pydantic模型"""
 
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
 
@@ -21,7 +46,9 @@ class RoleModel(BaseModel):
     role_sort: int | None = Field(default=None, description='显示顺序')
     data_scope: Literal['1', '2', '3', '4', '5'] | None = Field(
         default=None,
-        description='数据范围（1：全部数据权限 2：自定数据权限 3：本部门数据权限 4：本部门及以下数据权限 5：仅本人数据权限）',
+        description=(
+            '数据范围（1：全部数据权限 2：自定数据权限 3：本部门数据权限 4：本部门及以下数据权限 5：仅本人数据权限）'
+        ),
     )
     menu_check_strictly: int | bool | None = Field(default=None, description='菜单树选择项是否关联显示')
     dept_check_strictly: int | bool | None = Field(default=None, description='部门树选择项是否关联显示')
@@ -37,6 +64,15 @@ class RoleModel(BaseModel):
     @field_validator('menu_check_strictly', 'dept_check_strictly')
     @classmethod
     def check_filed_mapping(cls, v: int | bool) -> int | bool:
+        """
+        校验字段映射。
+
+        Args:
+            v (int | bool): V 参数。
+
+        Returns:
+            int | bool: 处理结果。
+        """
         if v == 1:
             v = True
         elif v == 0:
@@ -49,6 +85,12 @@ class RoleModel(BaseModel):
 
     @model_validator(mode='after')
     def check_admin(self) -> 'RoleModel':
+        """
+        校验管理员操作限制。
+
+        Returns:
+            RoleModel: 处理结果。
+        """
         if self.role_id == 1:
             self.admin = True
         else:
@@ -58,27 +100,49 @@ class RoleModel(BaseModel):
     @NotBlank(field_name='role_name', message='角色名称不能为空')
     @Size(field_name='role_name', min_length=0, max_length=30, message='角色名称长度不能超过30个字符')
     def get_role_name(self) -> str | None:
+        """
+        获取角色名称。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.role_name
 
     @NotBlank(field_name='role_key', message='权限字符不能为空')
     @Size(field_name='role_key', min_length=0, max_length=100, message='权限字符长度不能超过100个字符')
     def get_role_key(self) -> str | None:
+        """
+        获取角色权限字符串。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.role_key
 
     @NotBlank(field_name='role_sort', message='显示顺序不能为空')
     def get_role_sort(self) -> int | None:
+        """
+        获取显示顺序。
+
+        Returns:
+            int | None: 查询或读取的结果。
+        """
         return self.role_sort
 
     def validate_fields(self) -> None:
+        """
+        校验当前模型中声明的字段约束。
+
+        Returns:
+            None: 无返回值。
+        """
         self.get_role_name()
         self.get_role_key()
         self.get_role_sort()
 
 
 class RoleMenuModel(BaseModel):
-    """
-    角色和菜单关联表对应pydantic模型
-    """
+    """角色和菜单关联表对应pydantic模型"""
 
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
 
@@ -87,9 +151,7 @@ class RoleMenuModel(BaseModel):
 
 
 class RoleDeptModel(BaseModel):
-    """
-    角色和部门关联表对应pydantic模型
-    """
+    """角色和部门关联表对应pydantic模型"""
 
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
 
@@ -98,27 +160,21 @@ class RoleDeptModel(BaseModel):
 
 
 class RoleQueryModel(DateRangeQueryMixin, RoleModel):
-    """
-    角色管理不分页查询模型
-    """
+    """角色管理不分页查询模型"""
 
     begin_time: str | None = Field(default=None, description='开始时间')
     end_time: str | None = Field(default=None, description='结束时间')
 
 
 class RolePageQueryModel(RoleQueryModel):
-    """
-    角色管理分页查询模型
-    """
+    """角色管理分页查询模型"""
 
     page_num: int = Field(default=1, description='当前页码')
     page_size: int = Field(default=10, description='每页记录数')
 
 
 class RoleMenuQueryModel(BaseModel):
-    """
-    角色菜单查询模型
-    """
+    """角色菜单查询模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -127,9 +183,7 @@ class RoleMenuQueryModel(BaseModel):
 
 
 class RoleDeptQueryModel(BaseModel):
-    """
-    角色部门查询模型
-    """
+    """角色部门查询模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -138,9 +192,7 @@ class RoleDeptQueryModel(BaseModel):
 
 
 class AddRoleModel(RoleModel):
-    """
-    新增角色模型
-    """
+    """新增角色模型"""
 
     dept_ids: list = Field(default=[], description='部门ID信息')
     menu_ids: list = Field(default=[], description='菜单ID信息')
@@ -148,9 +200,7 @@ class AddRoleModel(RoleModel):
 
 
 class DeleteRoleModel(BaseModel):
-    """
-    删除角色模型
-    """
+    """删除角色模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 

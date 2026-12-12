@@ -1,4 +1,36 @@
-from dataclasses import dataclass
+"""
+插件模块：plugin deps。
+
+公开接口（按定义顺序）:
+    PluginDependencyVersionMatcher: 插件依赖版本匹配器。
+        is_satisfied: 判断插件版本是否满足约束。
+    PluginDependencyCheckItem: 插件间依赖检查项。
+        ok: 判断插件依赖检查项是否通过。
+    PluginDependencyCheckResult: 插件间依赖检查结果。
+        ok: 判断插件间依赖是否整体通过。
+        failed_items: 获取失败的插件依赖检查项。
+    PluginDependencyPlanBlocker: 插件批量操作计划阻塞项。
+    PluginDependencyPlanItem: 插件批量操作计划项。
+        ready: 判断当前计划项是否可执行。
+    PluginDependencyPlan: 插件批量操作拓扑计划。
+        ok: 判断插件批量操作计划是否可执行。
+    PluginDependencyChecker: 插件间依赖检查器。
+        check_manifest: 检查单个插件清单的插件间依赖。
+        check_enabled_dependents: 检查指定插件是否仍被已启用插件依赖。
+    PluginDependencyGraph: 插件依赖图。
+        find_cycle_from: 查找从指定插件出发的循环依赖路径。
+        find_direct_dependents: 查找直接依赖指定插件的插件。
+    PluginDependencyPlanBuilder: 插件批量操作拓扑计划生成器。
+        build_plan: 构建插件批量操作拓扑计划。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from dataclasses import dataclass  # noqa: I001
 from typing import Literal
 
 from plugins.core.discovery.scanner import DiscoveredPlugin
@@ -7,6 +39,7 @@ from plugins.core.state import PluginStateResolver
 from plugins.core.types import PluginStateRecord
 from plugins.core.validation.dependencies import DependencyRequirementParser, ParsedDependency
 from plugins.core.validation.versioning import PluginVersionConstraintMatcher
+
 
 PluginDependencyStatus = Literal[
     'satisfied',
@@ -42,9 +75,12 @@ class PluginDependencyVersionMatcher:
         """
         判断插件版本是否满足约束。
 
-        :param installed_version: 已安装或源码版本
-        :param version_constraint: 版本约束
-        :return: 是否满足
+        Args:
+            installed_version (str | None): 已安装或源码版本
+            version_constraint (str | None): 版本约束
+
+        Returns:
+            bool: 是否满足
         """
         if not version_constraint:
             return True
@@ -60,8 +96,11 @@ class PluginDependencyVersionMatcher:
         """
         解析插件版本约束。
 
-        :param version_constraint: 版本约束
-        :return: 已解析依赖声明
+        Args:
+            version_constraint (str): 版本约束
+
+        Returns:
+            ParsedDependency: 已解析依赖声明
         """
         normalized_constraint = version_constraint.strip()
         if normalized_constraint.startswith(('>=', '<=', '==', '!=', '>', '<', '=', '^', '~')):
@@ -73,9 +112,7 @@ class PluginDependencyVersionMatcher:
 
 @dataclass(frozen=True)
 class PluginDependencyCheckItem:
-    """
-    插件间依赖检查项。
-    """
+    """插件间依赖检查项。"""
 
     plugin_id: str
     dependency_id: str
@@ -89,16 +126,15 @@ class PluginDependencyCheckItem:
         """
         判断插件依赖检查项是否通过。
 
-        :return: 是否通过
+        Returns:
+            bool: 是否通过
         """
         return self.status == 'satisfied'
 
 
 @dataclass(frozen=True)
 class PluginDependencyCheckResult:
-    """
-    插件间依赖检查结果。
-    """
+    """插件间依赖检查结果。"""
 
     plugin_id: str
     items: list[PluginDependencyCheckItem]
@@ -108,7 +144,8 @@ class PluginDependencyCheckResult:
         """
         判断插件间依赖是否整体通过。
 
-        :return: 是否通过
+        Returns:
+            bool: 是否通过
         """
         return all(item.ok for item in self.items)
 
@@ -117,16 +154,15 @@ class PluginDependencyCheckResult:
         """
         获取失败的插件依赖检查项。
 
-        :return: 失败检查项列表
+        Returns:
+            list[PluginDependencyCheckItem]: 失败检查项列表
         """
         return [item for item in self.items if not item.ok]
 
 
 @dataclass(frozen=True)
 class PluginDependencyPlanBlocker:
-    """
-    插件批量操作计划阻塞项。
-    """
+    """插件批量操作计划阻塞项。"""
 
     plugin_id: str
     dependency_id: str
@@ -136,9 +172,7 @@ class PluginDependencyPlanBlocker:
 
 @dataclass(frozen=True)
 class PluginDependencyPlanItem:
-    """
-    插件批量操作计划项。
-    """
+    """插件批量操作计划项。"""
 
     plugin_id: str
     name: str
@@ -157,16 +191,15 @@ class PluginDependencyPlanItem:
         """
         判断当前计划项是否可执行。
 
-        :return: 是否可执行
+        Returns:
+            bool: 是否可执行
         """
         return not self.blockers
 
 
 @dataclass(frozen=True)
 class PluginDependencyPlan:
-    """
-    插件批量操作拓扑计划。
-    """
+    """插件批量操作拓扑计划。"""
 
     operation: PluginBatchOperation
     requested_plugin_ids: list[str]
@@ -179,7 +212,8 @@ class PluginDependencyPlan:
         """
         判断插件批量操作计划是否可执行。
 
-        :return: 是否可执行
+        Returns:
+            bool: 是否可执行
         """
         return not self.blockers
 
@@ -199,9 +233,12 @@ class PluginDependencyChecker:
         """
         初始化插件间依赖检查器。
 
-        :param discovered_plugins: 已发现插件列表
-        :param database_plugins: 数据库插件状态列表
-        :return: None
+        Args:
+            discovered_plugins (list[DiscoveredPlugin]): 已发现插件列表
+            database_plugins (list[PluginStateRecord] | None): 数据库插件状态列表
+
+        Returns:
+            None: None
         """
         self.discovered_plugin_map = {plugin.manifest.id: plugin for plugin in discovered_plugins}
         self.database_plugin_map = {plugin.plugin_id: plugin for plugin in database_plugins or []}
@@ -210,8 +247,11 @@ class PluginDependencyChecker:
         """
         检查单个插件清单的插件间依赖。
 
-        :param manifest: 插件清单
-        :return: 插件间依赖检查结果
+        Args:
+            manifest (PluginManifest): 插件清单
+
+        Returns:
+            PluginDependencyCheckResult: 插件间依赖检查结果
         """
         items = [self._check_dependency(manifest.id, dependency) for dependency in manifest.dependencies.plugins]
         items.extend(self._check_cycles(manifest.id))
@@ -222,8 +262,11 @@ class PluginDependencyChecker:
         """
         检查指定插件是否仍被已启用插件依赖。
 
-        :param plugin_id: 被停用或卸载的插件ID
-        :return: 被依赖方检查结果
+        Args:
+            plugin_id (str): 被停用或卸载的插件ID
+
+        Returns:
+            PluginDependencyCheckResult: 被依赖方检查结果
         """
         target_plugin = self.discovered_plugin_map.get(plugin_id)
         target_database_plugin = self.database_plugin_map.get(plugin_id)
@@ -258,9 +301,12 @@ class PluginDependencyChecker:
         """
         检查单条插件依赖。
 
-        :param plugin_id: 当前插件ID
-        :param dependency: 插件依赖声明
-        :return: 插件依赖检查项
+        Args:
+            plugin_id (str): 当前插件ID
+            dependency (PluginDependencyManifest): 插件依赖声明
+
+        Returns:
+            PluginDependencyCheckItem: 插件依赖检查项
         """
         discovered_plugin = self.discovered_plugin_map.get(dependency.id)
         database_plugin = self.database_plugin_map.get(dependency.id)
@@ -304,8 +350,11 @@ class PluginDependencyChecker:
         """
         检查从当前插件出发的循环依赖。
 
-        :param plugin_id: 当前插件ID
-        :return: 循环依赖检查项列表
+        Args:
+            plugin_id (str): 当前插件ID
+
+        Returns:
+            list[PluginDependencyCheckItem]: 循环依赖检查项列表
         """
         cycle_path = PluginDependencyGraph(self.discovered_plugin_map).find_cycle_from(plugin_id)
         if not cycle_path:
@@ -331,9 +380,12 @@ class PluginDependencyChecker:
         """
         解析依赖插件已安装版本。
 
-        :param discovered_plugin: 已发现插件
-        :param database_plugin: 数据库插件状态
-        :return: 已安装版本
+        Args:
+            discovered_plugin (DiscoveredPlugin | None): 已发现插件
+            database_plugin (PluginStateRecord | None): 数据库插件状态
+
+        Returns:
+            str | None: 已安装版本
         """
         installed_version = getattr(database_plugin, 'installed_version', None)
         if installed_version:
@@ -351,12 +403,15 @@ class PluginDependencyChecker:
         """
         构建插件依赖检查项。
 
-        :param plugin_id: 当前插件ID
-        :param dependency: 插件依赖声明
-        :param installed_version: 已安装版本
-        :param status: 检查状态
-        :param message: 检查消息
-        :return: 插件依赖检查项
+        Args:
+            plugin_id (str): 当前插件ID
+            dependency (PluginDependencyManifest): 插件依赖声明
+            installed_version (str | None): 已安装版本
+            status (PluginDependencyStatus): 检查状态
+            message (str): 检查消息
+
+        Returns:
+            PluginDependencyCheckItem: 插件依赖检查项
         """
         return PluginDependencyCheckItem(
             plugin_id=plugin_id,
@@ -379,8 +434,11 @@ class PluginDependencyGraph:
         """
         初始化插件依赖图。
 
-        :param discovered_plugin_map: 已发现插件映射
-        :return: None
+        Args:
+            discovered_plugin_map (dict[str, DiscoveredPlugin]): 已发现插件映射
+
+        Returns:
+            None: None
         """
         self.discovered_plugin_map = discovered_plugin_map
 
@@ -388,8 +446,11 @@ class PluginDependencyGraph:
         """
         查找从指定插件出发的循环依赖路径。
 
-        :param plugin_id: 插件ID
-        :return: 循环依赖路径，不存在时返回空列表
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            list[str]: 循环依赖路径，不存在时返回空列表
         """
         return self._find_cycle(plugin_id, [], set())
 
@@ -397,8 +458,11 @@ class PluginDependencyGraph:
         """
         查找直接依赖指定插件的插件。
 
-        :param plugin_id: 被依赖插件ID
-        :return: 依赖方插件ID和依赖声明列表
+        Args:
+            plugin_id (str): 被依赖插件ID
+
+        Returns:
+            list[tuple[str, PluginDependencyManifest]]: 依赖方插件ID和依赖声明列表
         """
         return [
             (dependent_id, dependency)
@@ -407,14 +471,22 @@ class PluginDependencyGraph:
             if dependency.id == plugin_id
         ]
 
-    def _find_cycle(self, plugin_id: str, path: list[str], visited: set[str]) -> list[str]:
+    def _find_cycle(
+        self,
+        plugin_id: str,
+        path: list[str],
+        visited: set[str],
+    ) -> list[str]:
         """
         深度优先查找循环依赖。
 
-        :param plugin_id: 当前插件ID
-        :param path: 当前访问路径
-        :param visited: 已访问插件ID集合
-        :return: 循环依赖路径
+        Args:
+            plugin_id (str): 当前插件ID
+            path (list[str]): 当前访问路径
+            visited (set[str]): 已访问插件ID集合
+
+        Returns:
+            list[str]: 循环依赖路径
         """
         if plugin_id in path:
             cycle_start = path.index(plugin_id)
@@ -449,9 +521,12 @@ class PluginDependencyPlanBuilder:
         """
         初始化插件批量操作拓扑计划生成器。
 
-        :param discovered_plugins: 已发现插件列表
-        :param database_plugins: 数据库插件状态列表
-        :return: None
+        Args:
+            discovered_plugins (list[DiscoveredPlugin]): 已发现插件列表
+            database_plugins (list[PluginStateRecord] | None): 数据库插件状态列表
+
+        Returns:
+            None: None
         """
         self.discovered_plugin_map = {plugin.manifest.id: plugin for plugin in discovered_plugins}
         self.database_plugin_map = {plugin.plugin_id: plugin for plugin in database_plugins or []}
@@ -464,9 +539,12 @@ class PluginDependencyPlanBuilder:
         """
         构建插件批量操作拓扑计划。
 
-        :param operation: 批量操作类型
-        :param plugin_ids: 指定插件ID列表，不传时计划全部已发现插件
-        :return: 插件批量操作拓扑计划
+        Args:
+            operation (PluginBatchOperation): 批量操作类型
+            plugin_ids (list[str] | None): 指定插件ID列表，不传时计划全部已发现插件
+
+        Returns:
+            PluginDependencyPlan: 插件批量操作拓扑计划
         """
         requested_plugin_ids = plugin_ids or sorted(self.discovered_plugin_map)
         closure, closure_blockers = self._collect_dependency_closure(requested_plugin_ids)
@@ -502,14 +580,27 @@ class PluginDependencyPlanBuilder:
         """
         收集目标插件及其递归依赖闭包。
 
-        :param plugin_ids: 目标插件ID列表
-        :return: 插件依赖闭包和阻塞项列表
+        Args:
+            plugin_ids (list[str]): 目标插件ID列表
+
+        Returns:
+            tuple[set[str], list[PluginDependencyPlanBlocker]]: 插件依赖闭包和阻塞项列表
         """
         closure: set[str] = set()
         blockers: list[PluginDependencyPlanBlocker] = []
         visiting: list[str] = []
 
         def visit(plugin_id: str, requested_by: str) -> None:
+            """
+            Visit.
+
+            Args:
+                plugin_id (str): 插件唯一标识。
+                requested_by (str): Requested by 参数。
+
+            Returns:
+                None: 无返回值。
+            """
             if plugin_id in visiting:
                 blockers.extend(self._build_cycle_blockers([*visiting[visiting.index(plugin_id) :], plugin_id]))
                 return
@@ -544,8 +635,11 @@ class PluginDependencyPlanBuilder:
         """
         对插件依赖闭包执行依赖优先拓扑排序。
 
-        :param plugin_ids: 插件ID集合
-        :return: 排序后的插件ID列表和阻塞项列表
+        Args:
+            plugin_ids (set[str]): 插件ID集合
+
+        Returns:
+            tuple[list[str], list[PluginDependencyPlanBlocker]]: 排序后的插件ID列表和阻塞项列表
         """
         ordered_plugin_ids: list[str] = []
         blockers: list[PluginDependencyPlanBlocker] = []
@@ -553,6 +647,15 @@ class PluginDependencyPlanBuilder:
         visited: set[str] = set()
 
         def visit(plugin_id: str) -> None:
+            """
+            Visit.
+
+            Args:
+                plugin_id (str): 插件唯一标识。
+
+            Returns:
+                None: 无返回值。
+            """
             if plugin_id in visited:
                 return
             if plugin_id in visiting:
@@ -581,8 +684,11 @@ class PluginDependencyPlanBuilder:
         """
         构建循环依赖阻塞项。
 
-        :param cycle_path: 循环依赖路径
-        :return: 循环依赖阻塞项列表
+        Args:
+            cycle_path (list[str]): 循环依赖路径
+
+        Returns:
+            list[PluginDependencyPlanBlocker]: 循环依赖阻塞项列表
         """
         cycle_text = ' -> '.join(cycle_path)
         return [
@@ -607,12 +713,15 @@ class PluginDependencyPlanBuilder:
         """
         构建单个插件批量操作计划项。
 
-        :param plugin_id: 插件ID
-        :param order: 执行顺序
-        :param operation: 批量操作类型
-        :param requested: 是否为用户显式指定插件
-        :param existing_blockers: 已收集的阻塞项
-        :return: 插件批量操作计划项
+        Args:
+            plugin_id (str): 插件ID
+            order (int): 执行顺序
+            operation (PluginBatchOperation): 批量操作类型
+            requested (bool): 是否为用户显式指定插件
+            existing_blockers (list[PluginDependencyPlanBlocker]): 已收集的阻塞项
+
+        Returns:
+            PluginDependencyPlanItem: 插件批量操作计划项
         """
         discovered_plugin = self.discovered_plugin_map[plugin_id]
         database_plugin = self.database_plugin_map.get(plugin_id)
@@ -642,9 +751,12 @@ class PluginDependencyPlanBuilder:
         """
         根据操作类型构建插件依赖阻塞项。
 
-        :param manifest: 插件清单
-        :param operation: 批量操作类型
-        :return: 插件依赖阻塞项列表
+        Args:
+            manifest (PluginManifest): 插件清单
+            operation (PluginBatchOperation): 批量操作类型
+
+        Returns:
+            list[PluginDependencyPlanBlocker]: 插件依赖阻塞项列表
         """
         blockers = []
         for dependency in manifest.dependencies.plugins:
@@ -661,10 +773,13 @@ class PluginDependencyPlanBuilder:
         """
         检查单个依赖的阻塞项。
 
-        :param manifest: 插件清单
-        :param dependency: 插件依赖声明
-        :param operation: 批量操作类型
-        :return: 依赖阻塞项列表
+        Args:
+            manifest (PluginManifest): 插件清单
+            dependency (PluginDependencyManifest): 插件依赖声明
+            operation (PluginBatchOperation): 批量操作类型
+
+        Returns:
+            list[PluginDependencyPlanBlocker]: 依赖阻塞项列表
         """
         discovered_dependency = self.discovered_plugin_map.get(dependency.id)
         if not discovered_dependency:
@@ -744,11 +859,14 @@ class PluginDependencyPlanBuilder:
         """
         构建插件批量操作计划阻塞项。
 
-        :param plugin_id: 插件ID
-        :param dependency_id: 依赖插件ID
-        :param status: 阻塞状态
-        :param message: 阻塞说明
-        :return: 插件批量操作计划阻塞项
+        Args:
+            plugin_id (str): 插件ID
+            dependency_id (str): 依赖插件ID
+            status (PluginDependencyPlanBlockerStatus): 阻塞状态
+            message (str): 阻塞说明
+
+        Returns:
+            PluginDependencyPlanBlocker: 插件批量操作计划阻塞项
         """
         return PluginDependencyPlanBlocker(
             plugin_id=plugin_id,
@@ -764,8 +882,11 @@ class PluginDependencyPlanBuilder:
         """
         按插件 ID 分组阻塞项。
 
-        :param blockers: 阻塞项列表
-        :return: 阻塞项分组
+        Args:
+            blockers (list[PluginDependencyPlanBlocker]): 阻塞项列表
+
+        Returns:
+            dict[str, list[PluginDependencyPlanBlocker]]: 阻塞项分组
         """
         blocker_map: dict[str, list[PluginDependencyPlanBlocker]] = {}
         for blocker in blockers:
@@ -780,8 +901,11 @@ class PluginDependencyPlanBuilder:
         """
         去重插件批量操作计划阻塞项。
 
-        :param blockers: 阻塞项列表
-        :return: 去重后的阻塞项列表
+        Args:
+            blockers (list[PluginDependencyPlanBlocker]): 阻塞项列表
+
+        Returns:
+            list[PluginDependencyPlanBlocker]: 去重后的阻塞项列表
         """
         blocker_map = {
             (blocker.plugin_id, blocker.dependency_id, blocker.status, blocker.message): blocker for blocker in blockers

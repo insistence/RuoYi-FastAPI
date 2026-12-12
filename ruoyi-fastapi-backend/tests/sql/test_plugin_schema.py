@@ -1,4 +1,27 @@
-from pathlib import Path
+"""
+自动化测试：plugin schema。
+
+公开接口（按定义顺序）:
+    read_sql: 读取初始化 SQL 文件内容。
+    test_builtin_sql_contains_plugin_schema_and_management_permissions: 校验内置 SQL 包含插件表结构与管理权限。
+    test_file_and_plugin_management_menu_ids_are_contiguous: 校验文件管理及插件管理菜单编号连续且父子关系正确。
+    test_builtin_sql_excludes_ai_plugin_content_and_preserves_file_management: 校验 AI
+        内容由插件管理，同时保留上游文件管理初始化内容。
+    test_builtin_sql_contains_notice_read_schema: 校验内置 SQL 包含公告已读记录表及唯一约束。
+    test_builtin_sql_contains_password_character_type_config: 校验内置 SQL 包含密码字符范围参数，且不与已有配置 ID
+        冲突。
+    test_builtin_sql_contains_job_log_execution_time_columns: 校验内置 SQL 的调度日志表使用毫秒精度记录执行时间。
+    test_builtin_sql_uses_ordered_plugin_operation_dict_ids: 校验内置 SQL 中插件操作类型字典 ID 已顺序整理。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from pathlib import Path  # noqa: I001
+
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 SQL_FILES = (
@@ -8,12 +31,25 @@ SQL_FILES = (
 
 
 def read_sql(sql_path: Path) -> str:
-    """读取初始化 SQL 文件内容。"""
+    """
+    读取初始化 SQL 文件内容。
+
+    Args:
+        sql_path (Path): Sql path 参数。
+
+    Returns:
+        str: 处理结果。
+    """
     return sql_path.read_text(encoding='utf-8')
 
 
 def test_builtin_sql_contains_plugin_schema_and_management_permissions() -> None:
-    """校验内置 SQL 包含插件表结构与管理权限。"""
+    """
+    校验内置 SQL 包含插件表结构与管理权限。
+
+    Returns:
+        None: 无返回值。
+    """
     expected_menu_ids = ('120', '1069', '1070', '1071', '1072')
 
     for sql_path, quote in SQL_FILES:
@@ -42,7 +78,12 @@ def test_builtin_sql_contains_plugin_schema_and_management_permissions() -> None
 
 
 def test_file_and_plugin_management_menu_ids_are_contiguous() -> None:
-    """校验文件管理及插件管理菜单编号连续且父子关系正确。"""
+    """
+    校验文件管理及插件管理菜单编号连续且父子关系正确。
+
+    Returns:
+        None: 无返回值。
+    """
     file_permissions = (
         'system:file:query',
         'system:file:download',
@@ -82,7 +123,12 @@ def test_file_and_plugin_management_menu_ids_are_contiguous() -> None:
 
 
 def test_builtin_sql_excludes_ai_plugin_content_and_preserves_file_management() -> None:
-    """校验 AI 内容由插件管理，同时保留上游文件管理初始化内容。"""
+    """
+    校验 AI 内容由插件管理，同时保留上游文件管理初始化内容。
+
+    Returns:
+        None: 无返回值。
+    """
     for sql_path, _quote in SQL_FILES:
         sql_content = read_sql(sql_path)
         for excluded_text in (
@@ -115,7 +161,12 @@ def test_builtin_sql_excludes_ai_plugin_content_and_preserves_file_management() 
 
 
 def test_builtin_sql_contains_notice_read_schema() -> None:
-    """校验内置 SQL 包含公告已读记录表及唯一约束。"""
+    """
+    校验内置 SQL 包含公告已读记录表及唯一约束。
+
+    Returns:
+        None: 无返回值。
+    """
     for sql_path, _quote in SQL_FILES:
         sql_content = read_sql(sql_path)
         assert 'create table sys_notice_read' in sql_content
@@ -124,7 +175,12 @@ def test_builtin_sql_contains_notice_read_schema() -> None:
 
 
 def test_builtin_sql_contains_password_character_type_config() -> None:
-    """校验内置 SQL 包含密码字符范围参数，且不与已有配置 ID 冲突。"""
+    """
+    校验内置 SQL 包含密码字符范围参数，且不与已有配置 ID 冲突。
+
+    Returns:
+        None: 无返回值。
+    """
     for sql_path, _quote in SQL_FILES:
         sql_content = read_sql(sql_path)
         config_line = next(line for line in sql_content.splitlines() if "'sys.account.chrtype'" in line)
@@ -134,7 +190,12 @@ def test_builtin_sql_contains_password_character_type_config() -> None:
 
 
 def test_builtin_sql_contains_job_log_execution_time_columns() -> None:
-    """校验内置 SQL 的调度日志表使用毫秒精度记录执行时间。"""
+    """
+    校验内置 SQL 的调度日志表使用毫秒精度记录执行时间。
+
+    Returns:
+        None: 无返回值。
+    """
     for sql_path, _quote in SQL_FILES:
         sql_content = read_sql(sql_path)
         job_log_schema = sql_content.split('create table sys_job_log', maxsplit=1)[1].split(
@@ -147,7 +208,12 @@ def test_builtin_sql_contains_job_log_execution_time_columns() -> None:
 
 
 def test_builtin_sql_uses_ordered_plugin_operation_dict_ids() -> None:
-    """校验内置 SQL 中插件操作类型字典 ID 已顺序整理。"""
+    """
+    校验内置 SQL 中插件操作类型字典 ID 已顺序整理。
+
+    Returns:
+        None: 无返回值。
+    """
     for sql_path, _quote in SQL_FILES:
         sql_content = read_sql(sql_path)
         assert "insert into sys_dict_type values(12, '插件操作类型', 'plugin_operation_type'" in sql_content

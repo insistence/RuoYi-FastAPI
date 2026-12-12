@@ -1,4 +1,18 @@
-from datetime import datetime, timedelta, timezone
+"""
+自动化测试：refresh token dao。
+
+公开接口（按定义顺序）:
+    test_refresh_family_lock_rotation_and_reuse_distribution: 验证 Family 查询、单 Token 轮换和重放后的状态分布。
+    test_refresh_expire_due_handles_idle_and_absolute_expiry: 验证闲置和绝对期限任一到期都会使 Active Token 过期。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from datetime import datetime, timedelta, timezone  # noqa: I001
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,11 +22,28 @@ from module_identity.dao.oauth_token_dao import OAuthTokenDao
 from module_identity.entity.do.oauth_client_do import SysOAuthClient
 from module_identity.entity.do.oauth_grant_do import SysOAuthGrant, SysOAuthRefreshToken, SysSsoSession
 
+
 _REUSED_TOKEN_COUNT = 2
 
 
-def _token(token_id: str, status: str, now: datetime, idle_expires_at: datetime) -> SysOAuthRefreshToken:
-    """构造测试用 Refresh Token 元数据。"""
+def _token(
+    token_id: str,
+    status: str,
+    now: datetime,
+    idle_expires_at: datetime,
+) -> SysOAuthRefreshToken:
+    """
+    构造测试用 Refresh Token 元数据。
+
+    Args:
+        token_id (str): token 标识。
+        status (str): 目标状态。
+        now (datetime): Now 参数。
+        idle_expires_at (datetime): Idle expires at 参数。
+
+    Returns:
+        SysOAuthRefreshToken: 处理结果。
+    """
     return SysOAuthRefreshToken(
         token_id=token_id,
         token_hash=f'{token_id:0<64}',
@@ -34,7 +65,15 @@ def _token(token_id: str, status: str, now: datetime, idle_expires_at: datetime)
 
 @pytest.mark.asyncio
 async def test_refresh_family_lock_rotation_and_reuse_distribution(data_session: AsyncSession) -> None:
-    """验证 Family 查询、单 Token 轮换和重放后的状态分布。"""
+    """
+    验证 Family 查询、单 Token 轮换和重放后的状态分布。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     now = datetime.now(timezone.utc)
     data_session.add_all(
         [
@@ -91,7 +130,15 @@ async def test_refresh_family_lock_rotation_and_reuse_distribution(data_session:
 
 @pytest.mark.asyncio
 async def test_refresh_expire_due_handles_idle_and_absolute_expiry(data_session: AsyncSession) -> None:
-    """验证闲置和绝对期限任一到期都会使 Active Token 过期。"""
+    """
+    验证闲置和绝对期限任一到期都会使 Active Token 过期。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     now = datetime.now(timezone.utc)
     data_session.add_all(
         [

@@ -1,4 +1,25 @@
-from datetime import datetime, timedelta, timezone
+"""
+自动化测试：audit service。
+
+公开接口（按定义顺序）:
+    audit_session: 创建只包含审计表的真实 SQLite 会话。
+    test_audit_redacts_nested_protocol_secrets_and_keeps_safe_fields: 嵌套字典和列表中的协议秘密不得落入审计详情。
+    test_audit_redacts_opaque_user_agent_but_keeps_plain_identifiers: 凭据外观的 User-Agent 脱敏，普通 Client/Token ID
+        保持可检索。
+    test_audit_rejects_invalid_event_type_length: 事件类型超过数据库列长度时必须拒绝。
+    test_audit_uses_field_whitelist_and_caller_commit_boundary: 未知顶层字段被丢弃，服务只 flush 不 commit。
+    test_audit_retention_moves_old_events_to_archive: 超过在线保留期的审计事件必须转入归档表后再删除。
+    test_audit_admin_reads_project_safe_models_and_export: 管理端分页和导出共用脱敏投影与筛选条件。
+    test_interaction_failure_audit_rolls_back_and_wraps_failure: 交互失败审计保持双重回滚和统一异常包装语义。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from datetime import datetime, timedelta, timezone  # noqa: I001
 from types import SimpleNamespace
 
 import pytest
@@ -14,6 +35,7 @@ from module_identity.entity.vo.oauth_session_vo import AuditPageQueryModel
 from module_identity.service.audit_service import AuditService
 from utils.oidc_util import OidcUtil
 
+
 _ADMIN_EVENT_ID = 7
 _ADMIN_PAGE_SIZE = 5
 _ADMIN_TOTAL = 1
@@ -24,7 +46,12 @@ _SERVICE_UNAVAILABLE = 503
 
 @pytest_asyncio.fixture
 async def audit_session() -> AsyncSession:
-    """创建只包含审计表的真实 SQLite 会话。"""
+    """
+    创建只包含审计表的真实 SQLite 会话。
+
+    Yields:
+        AsyncSession: 处理结果。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     async with engine.begin() as connection:
         await connection.run_sync(
@@ -40,7 +67,12 @@ async def audit_session() -> AsyncSession:
 
 
 def test_audit_redacts_nested_protocol_secrets_and_keeps_safe_fields() -> None:
-    """嵌套字典和列表中的协议秘密不得落入审计详情。"""
+    """
+    嵌套字典和列表中的协议秘密不得落入审计详情。
+
+    Returns:
+        None: 无返回值。
+    """
     result = OidcUtil.sanitize_audit_detail(
         {
             'attempt': 2,
@@ -71,7 +103,12 @@ def test_audit_redacts_nested_protocol_secrets_and_keeps_safe_fields() -> None:
 
 
 def test_audit_redacts_opaque_user_agent_but_keeps_plain_identifiers() -> None:
-    """凭据外观的 User-Agent 脱敏，普通 Client/Token ID 保持可检索。"""
+    """
+    凭据外观的 User-Agent 脱敏，普通 Client/Token ID 保持可检索。
+
+    Returns:
+        None: 无返回值。
+    """
     event = AuditService.build_event(
         event_type='authorization_code_reused',
         result='failure',
@@ -86,14 +123,27 @@ def test_audit_redacts_opaque_user_agent_but_keeps_plain_identifiers() -> None:
 
 
 def test_audit_rejects_invalid_event_type_length() -> None:
-    """事件类型超过数据库列长度时必须拒绝。"""
+    """
+    事件类型超过数据库列长度时必须拒绝。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValueError):
         AuditService.build_event(event_type='x' * 65, result='success')
 
 
 @pytest.mark.asyncio
 async def test_audit_uses_field_whitelist_and_caller_commit_boundary(audit_session: AsyncSession) -> None:
-    """未知顶层字段被丢弃，服务只 flush 不 commit。"""
+    """
+    未知顶层字段被丢弃，服务只 flush 不 commit。
+
+    Args:
+        audit_session (AsyncSession): Audit session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     event = await AuditService.record(
         audit_session,
         'invalid_client',
@@ -110,7 +160,15 @@ async def test_audit_uses_field_whitelist_and_caller_commit_boundary(audit_sessi
 
 @pytest.mark.asyncio
 async def test_audit_retention_moves_old_events_to_archive(audit_session: AsyncSession) -> None:
-    """超过在线保留期的审计事件必须转入归档表后再删除。"""
+    """
+    超过在线保留期的审计事件必须转入归档表后再删除。
+
+    Args:
+        audit_session (AsyncSession): Audit session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     now = datetime.now(timezone.utc)
     await AuditService.record(audit_session, 'old_event', 'success', create_time=now - timedelta(days=181))
     await AuditService.record(audit_session, 'fresh_event', 'success', create_time=now)
@@ -127,7 +185,15 @@ async def test_audit_retention_moves_old_events_to_archive(audit_session: AsyncS
 
 @pytest.mark.asyncio
 async def test_audit_admin_reads_project_safe_models_and_export(monkeypatch: pytest.MonkeyPatch) -> None:
-    """管理端分页和导出共用脱敏投影与筛选条件。"""
+    """
+    管理端分页和导出共用脱敏投影与筛选条件。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     row = SimpleNamespace(
         event_id=_ADMIN_EVENT_ID,
         event_type='login',
@@ -146,10 +212,30 @@ async def test_audit_admin_reads_project_safe_models_and_export(monkeypatch: pyt
     calls: list[dict[str, object]] = []
 
     async def list_admin_page(*args: object, **kwargs: object) -> list[object]:
+        """
+        List admin page.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            list[object]: 处理结果。
+        """
         calls.append(kwargs)
         return [row]
 
     async def count_admin(*args: object, **kwargs: object) -> int:
+        """
+        Count admin.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            int: 处理结果。
+        """
         return 1
 
     monkeypatch.setattr(OAuthAuditDao, 'list_admin_page', list_admin_page)
@@ -170,16 +256,45 @@ async def test_audit_admin_reads_project_safe_models_and_export(monkeypatch: pyt
 
 @pytest.mark.asyncio
 async def test_interaction_failure_audit_rolls_back_and_wraps_failure(monkeypatch: pytest.MonkeyPatch) -> None:
-    """交互失败审计保持双重回滚和统一异常包装语义。"""
+    """
+    交互失败审计保持双重回滚和统一异常包装语义。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     class _Db:
+        """Db test helper."""
+
         def __init__(self) -> None:
             self.rollbacks = 0
 
         async def rollback(self) -> None:
+            """
+            Rollback.
+
+            Returns:
+                None: 无返回值。
+            """
             self.rollbacks += 1
 
     async def fail(*args: object, **kwargs: object) -> object:
+        """
+        Fail.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            object: 处理结果。
+
+        Raises:
+            RuntimeError: audit unavailable
+        """
         raise RuntimeError('audit unavailable')
 
     monkeypatch.setattr(AuditService, 'record_independent', fail)

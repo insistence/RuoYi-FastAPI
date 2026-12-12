@@ -1,3 +1,21 @@
+"""
+命令行工具模块：base。
+
+公开接口（按定义顺序）:
+    RuntimeEnvironmentService: CLI 运行时环境服务。
+        is_backend_project_dir: 判断目录是否为后端项目根目录。
+        get_backend_dir: 获取后端根目录绝对路径。
+        get_python_executable: 获取当前 CLI 进程使用的 Python 解释器。
+    RuntimeOperatorService: CLI 运行时操作者解析服务。
+        resolve_operator: 解析当前 CLI 操作者名称。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import getpass
 import os
 import sys
@@ -17,8 +35,11 @@ class RuntimeEnvironmentService:
         """
         判断目录是否为后端项目根目录。
 
-        :param project_dir: 待检查目录
-        :return: 是否为后端项目根目录
+        Args:
+            project_dir (Path): 待检查目录
+
+        Returns:
+            bool: 是否为后端项目根目录
         """
         return (
             (project_dir / 'app.py').exists()
@@ -30,7 +51,8 @@ class RuntimeEnvironmentService:
         """
         获取后端根目录绝对路径。
 
-        :return: 后端根目录绝对路径
+        Returns:
+            str: 后端根目录绝对路径
         """
         current_dir = Path.cwd().resolve()
         if self.is_backend_project_dir(current_dir):
@@ -42,7 +64,8 @@ class RuntimeEnvironmentService:
         """
         获取当前 CLI 进程使用的 Python 解释器。
 
-        :return: Python 解释器路径或命令名
+        Returns:
+            str: Python 解释器路径或命令名
         """
         return sys.executable or 'python'
 
@@ -60,7 +83,8 @@ class RuntimeOperatorService:
         """
         解析当前 CLI 操作者名称。
 
-        :return: 操作者名称
+        Returns:
+            str: 操作者名称
         """
         try:
             return getpass.getuser() or 'ruoyi-cli'

@@ -1,3 +1,40 @@
+"""
+自动化测试：management。
+
+公开接口（按定义顺序）:
+    FakePluginService: 测试用插件服务。
+        reset: 重置调用记录。
+        get_plugin_list_services: 读取测试用插件列表。
+        plugin_detail_services: 读取测试插件详情。
+        upsert_discovered_plugin_services: 记录插件写入调用。
+        check_installed_menu_conflict_services: 读取测试用已安装菜单冲突。
+        get_plugin_migration_services: 读取测试用插件 migration 执行历史。
+        get_plugin_migration_list_services: 读取测试用插件 migration 执行历史列表。
+        add_plugin_migration_services: 记录插件 migration 执行历史。
+        mark_plugin_migration_status_services: 人工标记测试用插件 migration 执行历史状态。
+        add_plugin_operation_log_services: 记录测试用插件批量操作审计日志。
+        get_plugin_operation_log_export_list_services: 读取测试用插件操作审计导出列表。
+        install_plugin_menu_services: 记录指定插件菜单安装调用。
+        install_plugin_default_config_services: 记录插件默认配置安装调用。
+        install_plugin_job_services: 记录插件任务同步调用。
+        get_plugin_config_services: 读取测试用插件配置。
+        update_plugin_config_services: 更新测试用插件配置。
+        mark_plugin_installed_services: 记录插件安装完成标记调用。
+        update_plugin_enabled_services: 记录插件启停调用。
+        mark_plugin_uninstalled_services: 记录插件卸载标记调用。
+        mark_plugin_error_services: 记录插件错误状态标记调用。
+        build_plugin_purge_plan_services: 构建测试用插件物理清理计划。
+        purge_plugin_services: 记录插件物理清理调用。
+        build_plugin_purge_plan_by_id_services: 构建测试用孤儿插件元数据清理计划。
+        purge_plugin_metadata_by_id_services: 记录按插件 ID 清理孤儿元数据调用。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -5,9 +42,7 @@ from plugins.core.lifecycle.purge import PluginPurgePlanner
 
 
 class FakePluginService:
-    """
-    测试用插件服务。
-    """
+    """测试用插件服务。"""
 
     upsert_called = False
     upsert_backend_root: Path | None = None
@@ -31,7 +66,12 @@ class FakePluginService:
 
     @classmethod
     def reset(cls) -> None:
-        """重置调用记录。"""
+        """
+        重置调用记录。
+
+        Returns:
+            None: 无返回值。
+        """
         cls.upsert_called = False
         cls.upsert_backend_root = None
         cls.upsert_frontend_root = None
@@ -54,12 +94,33 @@ class FakePluginService:
 
     @classmethod
     async def get_plugin_list_services(cls, query_db: object) -> list[SimpleNamespace]:
-        """读取测试用插件列表。"""
+        """
+        读取测试用插件列表。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+
+        Returns:
+            list[SimpleNamespace]: 查询或读取的结果。
+        """
         return cls.plugin_list
 
     @classmethod
-    async def plugin_detail_services(cls, query_db: object, plugin_id: str) -> SimpleNamespace | None:
-        """读取测试插件详情。"""
+    async def plugin_detail_services(
+        cls,
+        query_db: object,
+        plugin_id: str,
+    ) -> SimpleNamespace | None:
+        """
+        读取测试插件详情。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_id (str): 插件唯一标识。
+
+        Returns:
+            SimpleNamespace | None: 处理结果。
+        """
         return cls.detail_plugin
 
     @classmethod
@@ -70,7 +131,18 @@ class FakePluginService:
         backend_root: Path,
         frontend_root: Path,
     ) -> SimpleNamespace:
-        """记录插件写入调用。"""
+        """
+        记录插件写入调用。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            discovered_plugin (object): Discovered plugin 参数。
+            backend_root (Path): Backend root 参数。
+            frontend_root (Path): Frontend root 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         cls.upsert_called = True
         cls.upsert_backend_root = backend_root
         cls.upsert_frontend_root = frontend_root
@@ -90,7 +162,16 @@ class FakePluginService:
         query_db: object,
         discovered_plugin: object,
     ) -> list[SimpleNamespace]:
-        """读取测试用已安装菜单冲突。"""
+        """
+        读取测试用已安装菜单冲突。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            discovered_plugin (object): Discovered plugin 参数。
+
+        Returns:
+            list[SimpleNamespace]: 处理结果。
+        """
         return cls.installed_menu_conflicts
 
     @classmethod
@@ -100,7 +181,17 @@ class FakePluginService:
         plugin_id: str,
         migration_path: str,
     ) -> SimpleNamespace | None:
-        """读取测试用插件 migration 执行历史。"""
+        """
+        读取测试用插件 migration 执行历史。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_id (str): 插件唯一标识。
+            migration_path (str): Migration path 参数。
+
+        Returns:
+            SimpleNamespace | None: 查询或读取的结果。
+        """
         for migration in reversed(cls.migration_records):
             if (
                 getattr(migration, 'plugin_id', None) == plugin_id
@@ -121,7 +212,17 @@ class FakePluginService:
         plugin_id: str,
         status: str | None = None,
     ) -> list[SimpleNamespace]:
-        """读取测试用插件 migration 执行历史列表。"""
+        """
+        读取测试用插件 migration 执行历史列表。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_id (str): 插件唯一标识。
+            status (str | None): 目标状态。
+
+        Returns:
+            list[SimpleNamespace]: 查询或读取的结果。
+        """
         return [
             migration
             for migration in cls.migration_records
@@ -135,7 +236,16 @@ class FakePluginService:
         query_db: object,
         plugin_migration: object,
     ) -> object:
-        """记录插件 migration 执行历史。"""
+        """
+        记录插件 migration 执行历史。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_migration (object): Plugin migration 参数。
+
+        Returns:
+            object: 处理结果。
+        """
         cls.migration_records.append(plugin_migration)
         return plugin_migration
 
@@ -148,7 +258,19 @@ class FakePluginService:
         status: str,
         error_message: str | None = None,
     ) -> object | None:
-        """人工标记测试用插件 migration 执行历史状态。"""
+        """
+        人工标记测试用插件 migration 执行历史状态。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_id (str): 插件唯一标识。
+            migration_path (str): Migration path 参数。
+            status (str): 目标状态。
+            error_message (str | None): Error message 参数。
+
+        Returns:
+            object | None: 处理结果。
+        """
         for migration in reversed(cls.migration_records):
             if (
                 getattr(migration, 'plugin_id', None) == plugin_id
@@ -169,7 +291,18 @@ class FakePluginService:
         dry_run: bool,
         continue_on_error: bool,
     ) -> SimpleNamespace:
-        """记录测试用插件批量操作审计日志。"""
+        """
+        记录测试用插件批量操作审计日志。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            payload (dict[str, object]): 输入数据。
+            dry_run (bool): 是否仅预览操作结果。
+            continue_on_error (bool): Continue on error 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         operation_log = SimpleNamespace(
             payload=payload,
             dry_run=dry_run,
@@ -185,7 +318,16 @@ class FakePluginService:
         query_db: object,
         query_object: object,
     ) -> list[SimpleNamespace]:
-        """读取测试用插件操作审计导出列表。"""
+        """
+        读取测试用插件操作审计导出列表。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            query_object (object): Query object 参数。
+
+        Returns:
+            list[SimpleNamespace]: 查询或读取的结果。
+        """
         return [
             SimpleNamespace(
                 operation_id=index + 1,
@@ -209,7 +351,17 @@ class FakePluginService:
         *,
         enabled: bool,
     ) -> None:
-        """记录指定插件菜单安装调用。"""
+        """
+        记录指定插件菜单安装调用。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            discovered_plugin (object): Discovered plugin 参数。
+            enabled (bool): Enabled 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         cls.install_plugin_menu_called_with = (discovered_plugin.manifest.id, enabled)
 
     @classmethod
@@ -218,7 +370,16 @@ class FakePluginService:
         query_db: object,
         discovered_plugin: object,
     ) -> list[SimpleNamespace]:
-        """记录插件默认配置安装调用。"""
+        """
+        记录插件默认配置安装调用。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            discovered_plugin (object): Discovered plugin 参数。
+
+        Returns:
+            list[SimpleNamespace]: 处理结果。
+        """
         cls.install_config_called = True
         configs = []
         for item in discovered_plugin.manifest.config.items:
@@ -238,7 +399,17 @@ class FakePluginService:
         *,
         enabled: bool,
     ) -> None:
-        """记录插件任务同步调用。"""
+        """
+        记录插件任务同步调用。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            discovered_plugin (object): Discovered plugin 参数。
+            enabled (bool): Enabled 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         cls.install_plugin_job_called_with = (discovered_plugin.manifest.id, enabled)
 
     @classmethod
@@ -249,7 +420,17 @@ class FakePluginService:
         *,
         reveal_secret: bool = False,
     ) -> list[SimpleNamespace]:
-        """读取测试用插件配置。"""
+        """
+        读取测试用插件配置。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            discovered_plugin (object): Discovered plugin 参数。
+            reveal_secret (bool): Reveal secret 参数。
+
+        Returns:
+            list[SimpleNamespace]: 查询或读取的结果。
+        """
         configs = []
         for item in discovered_plugin.manifest.config.items:
             value = '******' if item.secret and not reveal_secret else item.default
@@ -277,7 +458,17 @@ class FakePluginService:
         discovered_plugin: object,
         update_model: object,
     ) -> list[SimpleNamespace]:
-        """更新测试用插件配置。"""
+        """
+        更新测试用插件配置。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            discovered_plugin (object): Discovered plugin 参数。
+            update_model (object): Update model 参数。
+
+        Returns:
+            list[SimpleNamespace]: 处理结果。
+        """
         configs = []
         for key, value in update_model.values.items():
             payload = {
@@ -295,7 +486,16 @@ class FakePluginService:
         query_db: object,
         discovered_plugin: object,
     ) -> SimpleNamespace:
-        """记录插件安装完成标记调用。"""
+        """
+        记录插件安装完成标记调用。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            discovered_plugin (object): Discovered plugin 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         cls.mark_installed_called = True
         cls.plugin_list = [
             plugin for plugin in cls.plugin_list if getattr(plugin, 'plugin_id', None) != discovered_plugin.manifest.id
@@ -324,13 +524,37 @@ class FakePluginService:
         enabled: bool,
         discovered_plugin: object | None = None,
     ) -> SimpleNamespace:
-        """记录插件启停调用。"""
+        """
+        记录插件启停调用。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_id (str): 插件唯一标识。
+            enabled (bool): Enabled 参数。
+            discovered_plugin (object | None): Discovered plugin 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         cls.update_enabled_called_with = (plugin_id, enabled, discovered_plugin)
         return SimpleNamespace(is_success=True, message='启用成功' if enabled else '停用成功')
 
     @classmethod
-    async def mark_plugin_uninstalled_services(cls, query_db: object, plugin_id: str) -> SimpleNamespace:
-        """记录插件卸载标记调用。"""
+    async def mark_plugin_uninstalled_services(
+        cls,
+        query_db: object,
+        plugin_id: str,
+    ) -> SimpleNamespace:
+        """
+        记录插件卸载标记调用。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_id (str): 插件唯一标识。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         cls.mark_uninstalled_called_with = plugin_id
         return SimpleNamespace(is_success=True, message='卸载成功')
 
@@ -341,14 +565,37 @@ class FakePluginService:
         plugin_id: str,
         error_message: str,
     ) -> SimpleNamespace:
-        """记录插件错误状态标记调用。"""
+        """
+        记录插件错误状态标记调用。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_id (str): 插件唯一标识。
+            error_message (str): Error message 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         cls.marked_errors.append((plugin_id, error_message))
 
         return SimpleNamespace(is_success=True, message='插件状态已标记为异常')
 
     @classmethod
-    async def build_plugin_purge_plan_services(cls, query_db: object, discovered_plugin: object) -> object:
-        """构建测试用插件物理清理计划。"""
+    async def build_plugin_purge_plan_services(
+        cls,
+        query_db: object,
+        discovered_plugin: object,
+    ) -> object:
+        """
+        构建测试用插件物理清理计划。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            discovered_plugin (object): Discovered plugin 参数。
+
+        Returns:
+            object: 处理结果。
+        """
         return PluginPurgePlanner.build_plan(
             discovered_plugin,
             menu_count=1,
@@ -358,14 +605,40 @@ class FakePluginService:
         )
 
     @classmethod
-    async def purge_plugin_services(cls, query_db: object, discovered_plugin: object) -> object:
-        """记录插件物理清理调用。"""
+    async def purge_plugin_services(
+        cls,
+        query_db: object,
+        discovered_plugin: object,
+    ) -> object:
+        """
+        记录插件物理清理调用。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            discovered_plugin (object): Discovered plugin 参数。
+
+        Returns:
+            object: 处理结果。
+        """
         cls.purge_called = True
         return await cls.build_plugin_purge_plan_services(query_db, discovered_plugin)
 
     @classmethod
-    async def build_plugin_purge_plan_by_id_services(cls, query_db: object, plugin_id: str) -> object:
-        """构建测试用孤儿插件元数据清理计划。"""
+    async def build_plugin_purge_plan_by_id_services(
+        cls,
+        query_db: object,
+        plugin_id: str,
+    ) -> object:
+        """
+        构建测试用孤儿插件元数据清理计划。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_id (str): 插件唯一标识。
+
+        Returns:
+            object: 处理结果。
+        """
         return PluginPurgePlanner.build_metadata_plan(
             plugin_id,
             state_count=1,
@@ -376,7 +649,20 @@ class FakePluginService:
         )
 
     @classmethod
-    async def purge_plugin_metadata_by_id_services(cls, query_db: object, plugin_id: str) -> object:
-        """记录按插件 ID 清理孤儿元数据调用。"""
+    async def purge_plugin_metadata_by_id_services(
+        cls,
+        query_db: object,
+        plugin_id: str,
+    ) -> object:
+        """
+        记录按插件 ID 清理孤儿元数据调用。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_id (str): 插件唯一标识。
+
+        Returns:
+            object: 处理结果。
+        """
         cls.purge_by_id_called_with = plugin_id
         return await cls.build_plugin_purge_plan_by_id_services(query_db, plugin_id)

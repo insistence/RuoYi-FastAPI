@@ -1,4 +1,28 @@
-from typing import Annotated
+"""
+代码生成模块：gen controller。
+
+公开接口（按定义顺序）:
+    get_gen_data_sources: 获取代码生成数据源选项接口。
+    get_gen_table_list: 获取代码生成表分页列表接口。
+    get_gen_db_table_list: 获取数据库表分页列表接口。
+    import_gen_table: 导入数据库表接口。
+    edit_gen_table: 编辑代码生成表接口。
+    delete_gen_table: 删除代码生成表接口。
+    create_table: 创建数据库表接口。
+    batch_gen_code: 生成代码文件接口。
+    gen_code_local: 生成代码文件到本地接口。
+    query_detail_gen_table: 获取代码生成表详情接口。
+    preview_code: 预览生成的代码接口。
+    sync_db: 同步数据库接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated  # noqa: I001
 
 from fastapi import Path, Query, Request, Response
 from fastapi.responses import StreamingResponse
@@ -31,6 +55,7 @@ from utils.common_util import bytes2file_response
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
+
 gen_controller = APIRouterPro(prefix='/tool/gen', order_num=17, tags=['代码生成'], dependencies=[PreAuthDependency()])
 
 
@@ -41,6 +66,15 @@ gen_controller = APIRouterPro(prefix='/tool/gen', order_num=17, tags=['代码生
     dependencies=[UserInterfaceAuthDependency('tool:gen:list')],
 )
 async def get_gen_data_sources(request: Request) -> Response:
+    """
+    获取代码生成数据源选项接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     return ResponseUtil.success(data=GenTableService.get_data_source_list_services())
 
 
@@ -57,6 +91,17 @@ async def get_gen_table_list(
     gen_page_query: Annotated[GenTablePageQueryModel, Query()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取代码生成表分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        gen_page_query (Annotated[GenTablePageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取分页数据
     gen_page_query_result = await GenTableService.get_gen_table_list_services(query_db, gen_page_query, is_page=True)
     logger.info('获取成功')
@@ -77,6 +122,17 @@ async def get_gen_db_table_list(
     gen_page_query: Annotated[GenTablePageQueryModel, Query()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取数据库表分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        gen_page_query (Annotated[GenTablePageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取分页数据
     gen_page_query_result = await GenTableService.get_gen_db_table_list_services(query_db, gen_page_query, is_page=True)
     logger.info('获取成功')
@@ -105,6 +161,19 @@ async def import_gen_table(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     source_name: Annotated[str | None, Query(alias='dataSourceName')] = None,
 ) -> Response:
+    """
+    导入数据库表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        tables (Annotated[str, Query()]): Tables 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        source_name (Annotated[str | None, Query(alias='dataSourceName')]): 数据源名称。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     table_names = tables.split(',') if tables else []
     add_gen_table_list = await GenTableService.get_gen_db_table_list_by_name_services(
         query_db, table_names, source_name
@@ -131,6 +200,18 @@ async def edit_gen_table(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    编辑代码生成表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        edit_gen_table (EditGenTableModel): Edit gen table 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     edit_gen_table.update_by = current_user.user.user_name
     await GenTableService.validate_edit(edit_gen_table)
     edit_gen_result = await GenTableService.edit_gen_table_services(query_db, edit_gen_table)
@@ -153,6 +234,17 @@ async def delete_gen_table(
     table_ids: Annotated[str, Path(description='需要删除的代码生成业务表ID')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    删除代码生成表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        table_ids (Annotated[str, Path(description='需要删除的代码生成业务表ID')]): table 标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     delete_gen_table = DeleteGenTableModel(tableIds=table_ids)
     delete_gen_table_result = await GenTableService.delete_gen_table_services(query_db, delete_gen_table)
     logger.info(delete_gen_table_result.message)
@@ -181,6 +273,19 @@ async def create_table(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     source_name: Annotated[str | None, Query(alias='dataSourceName')] = None,
 ) -> Response:
+    """
+    创建数据库表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        sql (Annotated[str, Query()]): Sql 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        source_name (Annotated[str | None, Query(alias='dataSourceName')]): 数据源名称。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     create_table_result = await GenTableService.create_table_services(query_db, sql, current_user, source_name)
     logger.info(create_table_result.message)
 
@@ -214,6 +319,18 @@ async def batch_gen_code(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     source_name: Annotated[str | None, Query(alias='dataSourceName')] = None,
 ) -> Response:
+    """
+    生成代码文件接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        tables (Annotated[str, Query()]): Tables 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        source_name (Annotated[str | None, Query(alias='dataSourceName')]): 数据源名称。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     table_names = tables.split(',') if tables else []
     batch_gen_code_result = await GenTableService.batch_gen_code_services(query_db, table_names, source_name)
     logger.info('生成代码成功')
@@ -241,6 +358,18 @@ async def gen_code_local(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     source_name: Annotated[str | None, Query(alias='dataSourceName')] = None,
 ) -> Response:
+    """
+    生成代码文件到本地接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        table_name (Annotated[str, Path(description='表名称')]): 表名称。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        source_name (Annotated[str | None, Query(alias='dataSourceName')]): 数据源名称。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not GenConfig.allow_overwrite:
         logger.error('【系统预设】不允许生成文件覆盖到本地')
         return ResponseUtil.error('【系统预设】不允许生成文件覆盖到本地')
@@ -263,6 +392,17 @@ async def query_detail_gen_table(
     table_id: Annotated[int, Path(description='表编号')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取代码生成表详情接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        table_id (Annotated[int, Path(description='表编号')]): 表唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     gen_table = await GenTableService.get_gen_table_by_id_services(query_db, table_id)
     gen_tables = await GenTableService.get_gen_table_all_services(query_db, gen_table.data_source_name)
     gen_columns = await GenTableColumnService.get_gen_table_column_list_by_table_id_services(query_db, table_id)
@@ -285,6 +425,17 @@ async def preview_code(
     table_id: Annotated[int, Path(description='表编号')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    预览生成的代码接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        table_id (Annotated[int, Path(description='表编号')]): 表唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     preview_code_result = await GenTableService.preview_code_services(query_db, table_id)
     logger.info('获取预览代码成功')
 
@@ -307,6 +458,18 @@ async def sync_db(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     source_name: Annotated[str | None, Query(alias='dataSourceName')] = None,
 ) -> Response:
+    """
+    同步数据库接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        table_name (Annotated[str, Path(description='表名称')]): 表名称。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        source_name (Annotated[str | None, Query(alias='dataSourceName')]): 数据源名称。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     sync_db_result = await GenTableService.sync_db_services(query_db, table_name, source_name)
     logger.info(sync_db_result.message)
 

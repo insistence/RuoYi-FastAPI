@@ -1,4 +1,24 @@
-import math
+"""
+身份认证与授权模块：jwt profile。
+
+公开接口（按定义顺序）:
+    JwtProfileError: JWT Profile 校验失败
+    encode_access_token: 签发 JWT Access Token
+    decode_access_token: 验证 JWT Access Token Profile
+    encode_id_token: 签发 OIDC ID Token
+    decode_id_token: 验证 OIDC ID Token 并可校验 nonce
+    decode_id_token_hint: 校验退出请求中的ID Token提示
+    encode_logout_token: 签发 Back-Channel Logout Token
+    decode_logout_token: 验证 Back-Channel Logout Token
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import math  # noqa: I001
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from typing import Any
@@ -6,6 +26,7 @@ from typing import Any
 import jwt
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey, RSAPublicKey
 from jwt.exceptions import PyJWTError
+
 
 ACCESS_TOKEN_ALGORITHM = 'RS256'
 ACCESS_TOKEN_TYPE = 'at+jwt'
@@ -16,19 +37,22 @@ ALLOWED_SIGNING_ALGORITHMS = frozenset({ACCESS_TOKEN_ALGORITHM})
 
 
 class JwtProfileError(ValueError):
-    """
-    JWT Profile 校验失败
-    """
+    """JWT Profile 校验失败"""
 
 
 def _key_for_kid(verification_keys: object, kid: str) -> object:
     """
     按 Key ID 选择本地验签密钥
 
-    :param verification_keys: 验签密钥、按 Key ID 索引的映射或查找回调
-    :param kid: JWT Header 中的 Key ID
-    :return: 匹配的验签密钥
-    :raises JwtProfileError: 验签密钥缺失或 Key ID 未知
+    Args:
+        verification_keys (object): 验签密钥、按 Key ID 索引的映射或查找回调
+        kid (str): JWT Header 中的 Key ID
+
+    Returns:
+        object: 匹配的验签密钥
+
+    Raises:
+        JwtProfileError: 验签密钥缺失或 Key ID 未知
     """
 
     if verification_keys is None:
@@ -50,9 +74,14 @@ def _header(token: str) -> dict[str, Any]:
     """
     读取并校验 JWT Header 安全字段
 
-    :param token: 待读取的 JWT
-    :return: 通过固定算法与 Header 白名单校验的字段映射
-    :raises JwtProfileError: JWT 编码、算法或 Header 字段不合法
+    Args:
+        token (str): 待读取的 JWT
+
+    Returns:
+        dict[str, Any]: 通过固定算法与 Header 白名单校验的字段映射
+
+    Raises:
+        JwtProfileError: JWT 编码、算法或 Header 字段不合法
     """
 
     try:
@@ -68,16 +97,27 @@ def _header(token: str) -> dict[str, Any]:
     return value
 
 
-def _numeric_claims(payload: Mapping[str, Any], *, now: float, skew: float, verify_exp: bool = True) -> None:
+def _numeric_claims(
+    payload: Mapping[str, Any],
+    *,
+    now: float,
+    skew: float,
+    verify_exp: bool = True,
+) -> None:
     """
     校验 JWT NumericDate 类型和时效
 
-    :param payload: 已验签的 JWT Claims
-    :param now: 当前 UTC 时间戳
-    :param skew: 允许的时钟偏差秒数
-    :param verify_exp: 是否校验过期时间，仅退出提示流程可关闭
-    :return: None
-    :raises JwtProfileError: NumericDate 类型或时效不合法
+    Args:
+        payload (Mapping[str, Any]): 已验签的 JWT Claims
+        now (float): 当前 UTC 时间戳
+        skew (float): 允许的时钟偏差秒数
+        verify_exp (bool): 是否校验过期时间，仅退出提示流程可关闭
+
+    Returns:
+        None: None
+
+    Raises:
+        JwtProfileError: NumericDate 类型或时效不合法
     """
 
     for name in ('iat', 'exp', 'nbf', 'auth_time'):
@@ -102,9 +142,14 @@ def _validate_numeric_types(payload: Mapping[str, Any]) -> None:
     """
     仅校验 NumericDate 类型，不在签发时用当前时间判断有效期
 
-    :param payload: 待签发的 JWT Claims
-    :return: None
-    :raises JwtProfileError: NumericDate 类型不合法
+    Args:
+        payload (Mapping[str, Any]): 待签发的 JWT Claims
+
+    Returns:
+        None: None
+
+    Raises:
+        JwtProfileError: NumericDate 类型不合法
     """
 
     for name in ('iat', 'exp', 'nbf', 'auth_time'):
@@ -120,9 +165,12 @@ def _audience_matches(actual: object, expected: str | Sequence[str] | None) -> b
     """
     判断实际 Audience 是否匹配允许值
 
-    :param actual: JWT 中的 Audience
-    :param expected: 允许的单个或多个 Audience
-    :return: Audience 是否匹配
+    Args:
+        actual (object): JWT 中的 Audience
+        expected (str | Sequence[str] | None): 允许的单个或多个 Audience
+
+    Returns:
+        bool: Audience 是否匹配
     """
 
     if expected is None:
@@ -135,15 +183,24 @@ def _audience_matches(actual: object, expected: str | Sequence[str] | None) -> b
     return any(item in wanted for item in values)
 
 
-def _validate_string_claim(payload: Mapping[str, Any], name: str, required: bool = True) -> None:
+def _validate_string_claim(
+    payload: Mapping[str, Any],
+    name: str,
+    required: bool = True,
+) -> None:
     """
     校验 JWT 字符串 Claim
 
-    :param payload: JWT Claims
-    :param name: Claim 名称
-    :param required: 是否要求 Claim 必须存在
-    :return: None
-    :raises JwtProfileError: Claim 缺失或不是非空字符串
+    Args:
+        payload (Mapping[str, Any]): JWT Claims
+        name (str): Claim 名称
+        required (bool): 是否要求 Claim 必须存在
+
+    Returns:
+        None: None
+
+    Raises:
+        JwtProfileError: Claim 缺失或不是非空字符串
     """
 
     value = payload.get(name)
@@ -153,15 +210,24 @@ def _validate_string_claim(payload: Mapping[str, Any], name: str, required: bool
         raise JwtProfileError(f'JWT 声明 {name} 无效')
 
 
-def _validate_string_list(payload: Mapping[str, Any], name: str, required: bool = True) -> None:
+def _validate_string_list(
+    payload: Mapping[str, Any],
+    name: str,
+    required: bool = True,
+) -> None:
     """
     校验 JWT 字符串列表 Claim
 
-    :param payload: JWT Claims
-    :param name: Claim 名称
-    :param required: 是否要求 Claim 必须存在
-    :return: None
-    :raises JwtProfileError: Claim 缺失或不是非空字符串列表
+    Args:
+        payload (Mapping[str, Any]): JWT Claims
+        name (str): Claim 名称
+        required (bool): 是否要求 Claim 必须存在
+
+    Returns:
+        None: None
+
+    Raises:
+        JwtProfileError: Claim 缺失或不是非空字符串列表
     """
 
     value = payload.get(name)
@@ -175,9 +241,14 @@ def _validate_audience_claim(payload: Mapping[str, Any]) -> None:
     """
     校验 JWT Audience Claim
 
-    :param payload: JWT Claims
-    :return: None
-    :raises JwtProfileError: Audience 结构、内容或唯一性不合法
+    Args:
+        payload (Mapping[str, Any]): JWT Claims
+
+    Returns:
+        None: None
+
+    Raises:
+        JwtProfileError: Audience 结构、内容或唯一性不合法
     """
 
     aud = payload.get('aud')
@@ -195,9 +266,14 @@ def _validate_access_claims(payload: Mapping[str, Any]) -> None:
     """
     校验 Access Token Profile Claims
 
-    :param payload: Access Token Claims
-    :return: None
-    :raises JwtProfileError: 必需 Claim 或身份绑定不合法
+    Args:
+        payload (Mapping[str, Any]): Access Token Claims
+
+    Returns:
+        None: None
+
+    Raises:
+        JwtProfileError: 必需 Claim 或身份绑定不合法
     """
 
     for name in ('iss', 'sub', 'client_id', 'scope'):
@@ -235,9 +311,14 @@ def _validate_access_authorization_context(payload: Mapping[str, Any]) -> None:
     """
     校验 Access Token 的可选授权来源 Claims
 
-    :param payload: Access Token Claims，存量令牌可不包含授权来源字段
-    :return: None
-    :raises JwtProfileError: Client 策略版本或 Grant 绑定不合法
+    Args:
+        payload (Mapping[str, Any]): Access Token Claims，存量令牌可不包含授权来源字段
+
+    Returns:
+        None: None
+
+    Raises:
+        JwtProfileError: Client 策略版本或 Grant 绑定不合法
     """
 
     if 'client_policy_version' not in payload:
@@ -265,9 +346,14 @@ def _validate_id_claims(payload: Mapping[str, Any]) -> None:
     """
     校验 ID Token Profile Claims
 
-    :param payload: ID Token Claims
-    :return: None
-    :raises JwtProfileError: 必需 Claim 不合法
+    Args:
+        payload (Mapping[str, Any]): ID Token Claims
+
+    Returns:
+        None: None
+
+    Raises:
+        JwtProfileError: 必需 Claim 不合法
     """
 
     for name in ('iss', 'sub', 'sid', 'acr', 'nonce'):
@@ -283,9 +369,14 @@ def _validate_logout_claims(payload: Mapping[str, Any]) -> None:
     """
     校验 Logout Token Profile Claims
 
-    :param payload: Logout Token Claims
-    :return: None
-    :raises JwtProfileError: 必需 Claim、事件或主体绑定不合法
+    Args:
+        payload (Mapping[str, Any]): Logout Token Claims
+
+    Returns:
+        None: None
+
+    Raises:
+        JwtProfileError: 必需 Claim、事件或主体绑定不合法
     """
 
     for name in ('iss', 'jti'):
@@ -309,10 +400,15 @@ def _validate_profile_claims(profile: str, payload: Mapping[str, Any]) -> None:
     """
     按 JWT Profile 分派 Claims 校验
 
-    :param profile: access、id 或 logout Profile
-    :param payload: JWT Claims
-    :return: None
-    :raises JwtProfileError: Profile Claims 不合法
+    Args:
+        profile (str): access、id 或 logout Profile
+        payload (Mapping[str, Any]): JWT Claims
+
+    Returns:
+        None: None
+
+    Raises:
+        JwtProfileError: Profile Claims 不合法
     """
 
     if profile == 'access':
@@ -339,18 +435,23 @@ def _decode(
     """
     按固定 Profile 验签并校验 JWT
 
-    :param token: 待验证的 JWT
-    :param verification_keys: 验签密钥、映射或查找回调
-    :param issuer: 必须精确匹配的 Issuer
-    :param audience: 允许的 Audience
-    :param profile: access、id 或 logout Profile
-    :param expected_type: 预期的 JWT typ
-    :param required_claims: PyJWT 必须检查的 Claim 集合
-    :param clock_skew: 允许的时钟偏差秒数
-    :param verification_key: 可选的单一验签密钥
-    :param allow_expired_hint: 是否允许退出提示使用过期ID Token
-    :return: 已验签并通过 Profile 校验的 Claims
-    :raises JwtProfileError: Header、签名、Issuer、Audience 或 Claims 不合法
+    Args:
+        token (str): 待验证的 JWT
+        verification_keys (object): 验签密钥、映射或查找回调
+        issuer (str): 必须精确匹配的 Issuer
+        audience (str | Sequence[str] | None): 允许的 Audience
+        profile (str): access、id 或 logout Profile
+        expected_type (str): 预期的 JWT typ
+        required_claims (set[str]): PyJWT 必须检查的 Claim 集合
+        clock_skew (float): 允许的时钟偏差秒数
+        verification_key (object | None): 可选的单一验签密钥
+        allow_expired_hint (bool): 是否允许退出提示使用过期ID Token
+
+    Returns:
+        dict[str, Any]: 已验签并通过 Profile 校验的 Claims
+
+    Raises:
+        JwtProfileError: Header、签名、Issuer、Audience 或 Claims 不合法
     """
 
     if clock_skew < 0:
@@ -384,17 +485,28 @@ def _decode(
     return dict(payload)
 
 
-def _encode(claims: Mapping[str, Any], signing_key: RSAPrivateKey, kid: str, expected_type: str, profile: str) -> str:
+def _encode(
+    claims: Mapping[str, Any],
+    signing_key: RSAPrivateKey,
+    kid: str,
+    expected_type: str,
+    profile: str,
+) -> str:
     """
     按固定 Profile Header 签发 JWT
 
-    :param claims: 待签发且已包含协议必需字段的 Claims
-    :param signing_key: RSA 私钥
-    :param kid: 签名密钥标识
-    :param expected_type: 固定 JWT typ
-    :param profile: access、id 或 logout
-    :return: 签名后的 JWT 字符串
-    :raises JwtProfileError: Key ID、Claims 或编码过程不合法
+    Args:
+        claims (Mapping[str, Any]): 待签发且已包含协议必需字段的 Claims
+        signing_key (RSAPrivateKey): RSA 私钥
+        kid (str): 签名密钥标识
+        expected_type (str): 固定 JWT typ
+        profile (str): access、id 或 logout
+
+    Returns:
+        str: 签名后的 JWT 字符串
+
+    Raises:
+        JwtProfileError: Key ID、Claims 或编码过程不合法
     """
 
     payload = dict(claims)
@@ -409,15 +521,24 @@ def _encode(claims: Mapping[str, Any], signing_key: RSAPrivateKey, kid: str, exp
         raise JwtProfileError('JWT 签发编码失败') from exc
 
 
-def encode_access_token(claims: Mapping[str, Any], signing_key: RSAPrivateKey, kid: str) -> str:
+def encode_access_token(
+    claims: Mapping[str, Any],
+    signing_key: RSAPrivateKey,
+    kid: str,
+) -> str:
     """
     签发 JWT Access Token
 
-    :param claims: Access Token Claims
-    :param signing_key: RSA 私钥
-    :param kid: 签名密钥标识
-    :return: typ 为 at+jwt 的 JWT
-    :raises JwtProfileError: Claims 或签名参数不合法
+    Args:
+        claims (Mapping[str, Any]): Access Token Claims
+        signing_key (RSAPrivateKey): RSA 私钥
+        kid (str): 签名密钥标识
+
+    Returns:
+        str: typ 为 at+jwt 的 JWT
+
+    Raises:
+        JwtProfileError: Claims 或签名参数不合法
     """
 
     return _encode(claims, signing_key, kid, ACCESS_TOKEN_TYPE, 'access')
@@ -435,14 +556,19 @@ def decode_access_token(
     """
     验证 JWT Access Token Profile
 
-    :param token: 待验证 JWT
-    :param verification_keys: 按 kid 索引的公钥、单一公钥或查找回调
-    :param issuer: 必须精确匹配的 issuer
-    :param audience: 允许的 audience
-    :param clock_skew: 允许的时钟偏差秒数
-    :param verification_key: 可选的单一 RSA 公钥
-    :return: 已验签的 Access Token Claims
-    :raises JwtProfileError: Access Token 不符合固定 Profile
+    Args:
+        token (str): 待验证 JWT
+        verification_keys (object | None): 按 kid 索引的公钥、单一公钥或查找回调
+        issuer (str | None): 必须精确匹配的 issuer
+        audience (str | Sequence[str] | None): 允许的 audience
+        clock_skew (float): 允许的时钟偏差秒数
+        verification_key (RSAPublicKey | None): 可选的单一 RSA 公钥
+
+    Returns:
+        dict[str, Any]: 已验签的 Access Token Claims
+
+    Raises:
+        JwtProfileError: Access Token 不符合固定 Profile
     """
 
     if issuer is None:
@@ -460,15 +586,24 @@ def decode_access_token(
     )
 
 
-def encode_id_token(claims: Mapping[str, Any], signing_key: RSAPrivateKey, kid: str) -> str:
+def encode_id_token(
+    claims: Mapping[str, Any],
+    signing_key: RSAPrivateKey,
+    kid: str,
+) -> str:
     """
     签发 OIDC ID Token
 
-    :param claims: ID Token Claims
-    :param signing_key: RSA 私钥
-    :param kid: 签名密钥标识
-    :return: typ 为 JWT 的 ID Token
-    :raises JwtProfileError: Claims 或签名参数不合法
+    Args:
+        claims (Mapping[str, Any]): ID Token Claims
+        signing_key (RSAPrivateKey): RSA 私钥
+        kid (str): 签名密钥标识
+
+    Returns:
+        str: typ 为 JWT 的 ID Token
+
+    Raises:
+        JwtProfileError: Claims 或签名参数不合法
     """
 
     return _encode(claims, signing_key, kid, ID_TOKEN_TYPE, 'id')
@@ -487,15 +622,20 @@ def decode_id_token(
     """
     验证 OIDC ID Token 并可校验 nonce
 
-    :param token: 待验证 ID Token
-    :param verification_keys: 按 kid 索引的公钥、单一公钥或查找回调
-    :param issuer: 必须精确匹配的 issuer
-    :param audience: OIDC Client ID
-    :param nonce: 可选的原始授权 nonce
-    :param clock_skew: 允许的时钟偏差秒数
-    :param verification_key: 可选的单一 RSA 公钥
-    :return: 已验签的 ID Token Claims
-    :raises JwtProfileError: ID Token 不符合固定 Profile 或 nonce 不匹配
+    Args:
+        token (str): 待验证 ID Token
+        verification_keys (object | None): 按 kid 索引的公钥、单一公钥或查找回调
+        issuer (str | None): 必须精确匹配的 issuer
+        audience (str | Sequence[str] | None): OIDC Client ID
+        nonce (str | None): 可选的原始授权 nonce
+        clock_skew (float): 允许的时钟偏差秒数
+        verification_key (RSAPublicKey | None): 可选的单一 RSA 公钥
+
+    Returns:
+        dict[str, Any]: 已验签的 ID Token Claims
+
+    Raises:
+        JwtProfileError: ID Token 不符合固定 Profile 或 nonce 不匹配
     """
 
     if issuer is None:
@@ -529,12 +669,15 @@ def decode_id_token_hint(
 
     仅退出流程允许使用过期ID Token，调用方仍需将其绑定到已知会话。
 
-    :param token: ID Token字符串
-    :param verification_key: 签名验证公钥
-    :param issuer: 预期签发方
-    :param audience: 预期接收方
-    :param clock_skew: 允许的时钟偏差，单位为秒
-    :return: 已校验的ID Token声明
+    Args:
+        token (str): ID Token字符串
+        verification_key (RSAPublicKey): 签名验证公钥
+        issuer (str): 预期签发方
+        audience (str): 预期接收方
+        clock_skew (float): 允许的时钟偏差，单位为秒
+
+    Returns:
+        dict[str, Any]: 已校验的ID Token声明
     """
 
     return _decode(
@@ -551,15 +694,24 @@ def decode_id_token_hint(
     )
 
 
-def encode_logout_token(claims: Mapping[str, Any], signing_key: RSAPrivateKey, kid: str) -> str:
+def encode_logout_token(
+    claims: Mapping[str, Any],
+    signing_key: RSAPrivateKey,
+    kid: str,
+) -> str:
     """
     签发 Back-Channel Logout Token
 
-    :param claims: Logout Token Claims
-    :param signing_key: RSA 私钥
-    :param kid: 签名密钥标识
-    :return: typ 为 logout+jwt 的 JWT
-    :raises JwtProfileError: Claims 或签名参数不合法
+    Args:
+        claims (Mapping[str, Any]): Logout Token Claims
+        signing_key (RSAPrivateKey): RSA 私钥
+        kid (str): 签名密钥标识
+
+    Returns:
+        str: typ 为 logout+jwt 的 JWT
+
+    Raises:
+        JwtProfileError: Claims 或签名参数不合法
     """
 
     return _encode(claims, signing_key, kid, LOGOUT_TOKEN_TYPE, 'logout')
@@ -577,14 +729,19 @@ def decode_logout_token(
     """
     验证 Back-Channel Logout Token
 
-    :param token: 待验证 Logout Token
-    :param verification_keys: 按 kid 索引的公钥、单一公钥或查找回调
-    :param issuer: 必须精确匹配的 issuer
-    :param audience: 目标 Client ID
-    :param clock_skew: 允许的时钟偏差秒数
-    :param verification_key: 可选的单一 RSA 公钥
-    :return: 已验签的 Logout Token Claims
-    :raises JwtProfileError: Logout Token 不符合固定 Profile
+    Args:
+        token (str): 待验证 Logout Token
+        verification_keys (object | None): 按 kid 索引的公钥、单一公钥或查找回调
+        issuer (str | None): 必须精确匹配的 issuer
+        audience (str | Sequence[str] | None): 目标 Client ID
+        clock_skew (float): 允许的时钟偏差秒数
+        verification_key (RSAPublicKey | None): 可选的单一 RSA 公钥
+
+    Returns:
+        dict[str, Any]: 已验签的 Logout Token Claims
+
+    Raises:
+        JwtProfileError: Logout Token 不符合固定 Profile
     """
 
     if issuer is None:

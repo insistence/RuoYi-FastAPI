@@ -1,4 +1,34 @@
-from datetime import datetime, timezone
+"""
+自动化测试：oauth resource scope management。
+
+公开接口（按定义顺序）:
+    resource_session: 创建只包含 Resource/Scope/Client 管理表的真实 SQLite 会话。
+    test_management_identifiers_are_safe_path_segments: Resource、Scope 和 Key 标识拒绝路径分隔符、CSV
+        分隔符和控制字符。
+    test_resource_crud_introspection_policy_and_invalidation_snapshot: Resource 更新应校验 introspection
+        Client、递增绑定 Client
+        策略并提供撤销目标接口。
+    test_resource_audience_and_introspection_validation_is_fail_closed: Resource audience 必须绝对 HTTPS，introspection
+        Client 必须 active confidential。
+    test_scope_binding_claim_whitelist_and_builtin_openid: Scope 的 Resource 归属、Claim 白名单和内置 openid 保护必须
+        fail-closed。
+    test_display_only_client_resource_scope_updates_do_not_bump_policy_version:
+        仅修改展示字段时，不应使绑定凭据的策略版本失效。
+    test_scope_requires_active_resource: Resource Scope 不得绑定未知或停用 Resource。
+    test_resource_scope_count_matches_filter_and_ignores_pagination: Resource/Scope 分页的 total
+        必须是过滤后的全量数量。
+    test_backchannel_registration_has_first_layer_ssrf_boundary: Backchannel 注册期拒绝非 HTTPS 和特殊
+        IP，运行时仍会再次解析校验。
+    test_backchannel_registration_rechecks_dns_target: Backchannel 注册必须执行与发送端一致的 DNS 公网重解析。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from datetime import datetime, timezone  # noqa: I001
 
 import pytest
 import pytest_asyncio
@@ -35,6 +65,7 @@ from module_identity.service.oauth_management_service import (
     OAuthResourceManagementService,
 )
 
+
 _FIRST_POLICY_CHANGE = 2
 _SECOND_POLICY_CHANGE = 3
 _EXPECTED_PAGE_TOTAL = 3
@@ -42,7 +73,12 @@ _EXPECTED_PAGE_TOTAL = 3
 
 @pytest_asyncio.fixture
 async def resource_session() -> AsyncSession:
-    """创建只包含 Resource/Scope/Client 管理表的真实 SQLite 会话。"""
+    """
+    创建只包含 Resource/Scope/Client 管理表的真实 SQLite 会话。
+
+    Yields:
+        AsyncSession: 处理结果。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     tables = [
         SysOAuthClient.__table__,
@@ -66,7 +102,15 @@ async def resource_session() -> AsyncSession:
 
 
 def _resource_payload(**changes: object) -> ResourceCreateModel:
-    """构造一个合法 Resource DTO。"""
+    """
+    构造一个合法 Resource DTO。
+
+    Args:
+        **changes (object): Changes 参数。
+
+    Returns:
+        ResourceCreateModel: 处理结果。
+    """
     values: dict[str, object] = {
         'resource_id': 'orders-api',
         'resource_name': '订单 API',
@@ -79,7 +123,15 @@ def _resource_payload(**changes: object) -> ResourceCreateModel:
 
 @pytest.mark.parametrize('value', ['bad/id', 'bad,code', 'bad%20code', 'bad code', '\\x00bad'])
 def test_management_identifiers_are_safe_path_segments(value: str) -> None:
-    """Resource、Scope 和 Key 标识拒绝路径分隔符、CSV 分隔符和控制字符。"""
+    """
+    Resource、Scope 和 Key 标识拒绝路径分隔符、CSV 分隔符和控制字符。
+
+    Args:
+        value (str): 待处理的值。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValueError):
         ResourceCreateModel(resource_id=value, resource_name='x', audience='https://x.example')
     with pytest.raises(ValueError):
@@ -89,7 +141,16 @@ def test_management_identifiers_are_safe_path_segments(value: str) -> None:
 
 
 def _client_payload(resource_id: str = 'orders-api', scope_code: str | None = None) -> ClientCreateModel:
-    """构造授权码机密 Client。"""
+    """
+    构造授权码机密 Client。
+
+    Args:
+        resource_id (str): resource 标识。
+        scope_code (str | None): Scope code 参数。
+
+    Returns:
+        ClientCreateModel: 处理结果。
+    """
     return ClientCreateModel.model_validate(
         {
             'client_name': 'Resource 管理测试 Client',
@@ -105,7 +166,16 @@ def _client_payload(resource_id: str = 'orders-api', scope_code: str | None = No
 
 
 async def _create_resource(session: AsyncSession, resource_id: str = 'orders-api') -> object:
-    """创建一个基础启用 Resource。"""
+    """
+    创建一个基础启用 Resource。
+
+    Args:
+        session (AsyncSession): Session 参数。
+        resource_id (str): resource 标识。
+
+    Returns:
+        object: 处理结果。
+    """
     return await OAuthResourceManagementService.create_resource(
         session,
         _resource_payload(resource_id=resource_id, audience=f'https://{resource_id}.example/api'),
@@ -115,7 +185,15 @@ async def _create_resource(session: AsyncSession, resource_id: str = 'orders-api
 
 @pytest.mark.asyncio
 async def test_resource_crud_introspection_policy_and_invalidation_snapshot(resource_session: AsyncSession) -> None:
-    """Resource 更新应校验 introspection Client、递增绑定 Client 策略并提供撤销目标接口。"""
+    """
+    Resource 更新应校验 introspection Client、递增绑定 Client 策略并提供撤销目标接口。
+
+    Args:
+        resource_session (AsyncSession): Resource session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _create_resource(resource_session)
     client = await OAuthClientManagementService.create_client(resource_session, _client_payload(), actor='admin')
     update_values = _resource_payload(
@@ -158,7 +236,15 @@ async def test_resource_crud_introspection_policy_and_invalidation_snapshot(reso
 
 @pytest.mark.asyncio
 async def test_resource_audience_and_introspection_validation_is_fail_closed(resource_session: AsyncSession) -> None:
-    """Resource audience 必须绝对 HTTPS，introspection Client 必须 active confidential。"""
+    """
+    Resource audience 必须绝对 HTTPS，introspection Client 必须 active confidential。
+
+    Args:
+        resource_session (AsyncSession): Resource session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     for audience in (
         'http://orders.example/api',
         'https://user:pass@orders.example/api',
@@ -196,7 +282,15 @@ async def test_resource_audience_and_introspection_validation_is_fail_closed(res
 
 @pytest.mark.asyncio
 async def test_scope_binding_claim_whitelist_and_builtin_openid(resource_session: AsyncSession) -> None:
-    """Scope 的 Resource 归属、Claim 白名单和内置 openid 保护必须 fail-closed。"""
+    """
+    Scope 的 Resource 归属、Claim 白名单和内置 openid 保护必须 fail-closed。
+
+    Args:
+        resource_session (AsyncSession): Resource session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _create_resource(resource_session)
     scope = await OAuthResourceManagementService.create_scope(
         resource_session,
@@ -259,7 +353,15 @@ async def test_scope_binding_claim_whitelist_and_builtin_openid(resource_session
 async def test_display_only_client_resource_scope_updates_do_not_bump_policy_version(
     resource_session: AsyncSession,
 ) -> None:
-    """仅修改展示字段时，不应使绑定凭据的策略版本失效。"""
+    """
+    仅修改展示字段时，不应使绑定凭据的策略版本失效。
+
+    Args:
+        resource_session (AsyncSession): Resource session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _create_resource(resource_session)
     await OAuthResourceManagementService.create_scope(
         resource_session,
@@ -320,7 +422,15 @@ async def test_display_only_client_resource_scope_updates_do_not_bump_policy_ver
 
 @pytest.mark.asyncio
 async def test_scope_requires_active_resource(resource_session: AsyncSession) -> None:
-    """Resource Scope 不得绑定未知或停用 Resource。"""
+    """
+    Resource Scope 不得绑定未知或停用 Resource。
+
+    Args:
+        resource_session (AsyncSession): Resource session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _create_resource(resource_session)
     await OAuthResourceManagementService.change_resource_status(
         resource_session, ResourceStatusModel(resource_id='orders-api', status='1'), actor='admin'
@@ -335,7 +445,15 @@ async def test_scope_requires_active_resource(resource_session: AsyncSession) ->
 
 @pytest.mark.asyncio
 async def test_resource_scope_count_matches_filter_and_ignores_pagination(resource_session: AsyncSession) -> None:
-    """Resource/Scope 分页的 total 必须是过滤后的全量数量。"""
+    """
+    Resource/Scope 分页的 total 必须是过滤后的全量数量。
+
+    Args:
+        resource_session (AsyncSession): Resource session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _create_resource(resource_session)
     for index in range(2):
         await _create_resource(resource_session, resource_id=f'orders-api-{index}')
@@ -378,7 +496,16 @@ async def test_resource_scope_count_matches_filter_and_ignores_pagination(resour
     ],
 )
 async def test_backchannel_registration_has_first_layer_ssrf_boundary(resource_session: AsyncSession, uri: str) -> None:
-    """Backchannel 注册期拒绝非 HTTPS 和特殊 IP，运行时仍会再次解析校验。"""
+    """
+    Backchannel 注册期拒绝非 HTTPS 和特殊 IP，运行时仍会再次解析校验。
+
+    Args:
+        resource_session (AsyncSession): Resource session 参数。
+        uri (str): Uri 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     await _create_resource(resource_session)
     client = await OAuthClientManagementService.create_client(resource_session, _client_payload(), actor='admin')
     with pytest.raises(OAuthClientManagementError):
@@ -394,7 +521,16 @@ async def test_backchannel_registration_has_first_layer_ssrf_boundary(resource_s
 async def test_backchannel_registration_rechecks_dns_target(
     resource_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Backchannel 注册必须执行与发送端一致的 DNS 公网重解析。"""
+    """
+    Backchannel 注册必须执行与发送端一致的 DNS 公网重解析。
+
+    Args:
+        resource_session (AsyncSession): Resource session 参数。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     await _create_resource(resource_session)
     client = await OAuthClientManagementService.create_client(resource_session, _client_payload(), actor='admin')
     monkeypatch.setattr(

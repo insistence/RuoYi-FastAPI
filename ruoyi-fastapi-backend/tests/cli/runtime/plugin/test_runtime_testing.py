@@ -1,3 +1,32 @@
+"""
+自动化测试：runtime testing。
+
+公开接口（按定义顺序）:
+    LazyPluginGateway: 测试用 CLI 插件网关，验证测试命令可懒解析运行时依赖。
+        get_core_runtime_environment: 获取测试运行时环境。
+        get_management_runtime_gateway: 获取测试运行时适配器。
+        build_exception_payload: 构建测试异常负载。
+    test_plugin_runtime_test_plugin_lazily_resolves_runtime_dependencies: 校验插件测试命令会通过 CLI
+        网关懒解析运行时环境和运行时适配器。
+    test_plugin_runtime_test_plugin_runs_pytest_target: 校验插件测试命令会执行插件 pytest 目录。
+    test_plugin_runtime_test_plugin_runs_backend_and_frontend_targets: 校验插件测试命令会聚合执行后端 pytest 和前端
+        node 测试。
+    test_plugin_runtime_test_plugin_uses_runtime_frontend_dir: 校验插件测试命令使用运行时环境提供的前端目录。
+    test_plugin_runtime_test_plugin_can_run_frontend_build_acceptance: 校验插件测试命令可按需追加前端构建验收。
+    test_plugin_runtime_test_plugin_reports_missing_test_dir: 校验插件测试目录不存在时返回清晰错误。
+    test_plugin_runtime_test_plugin_rejects_unsafe_plugin_id: 校验插件测试命令拒绝可逃逸测试目录的插件ID。
+    test_plugin_runtime_test_plugin_rejects_hyphenated_plugin_id: 校验插件测试命令短期拒绝带短横线的插件
+        ID，保持与脚手架规则一致。
+    test_plugin_runtime_test_plugin_reports_pytest_failure: 校验 pytest 返回失败时插件测试命令返回失败负载。
+    test_plugin_runtime_test_plugin_truncates_command_output: 校验插件测试命令会截断过长的子进程输出。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import sys
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -14,35 +43,73 @@ from .conftest import (
 
 
 class LazyPluginGateway:
-    """
-    测试用 CLI 插件网关，验证测试命令可懒解析运行时依赖。
-    """
+    """测试用 CLI 插件网关，验证测试命令可懒解析运行时依赖。"""
 
-    def __init__(self, backend_root: Path, runtime_gateway: FakePluginRuntimeGateway) -> None:
-        """初始化测试用 CLI 插件网关。"""
+    def __init__(
+        self,
+        backend_root: Path,
+        runtime_gateway: FakePluginRuntimeGateway,
+    ) -> None:
+        """
+        初始化测试用 CLI 插件网关。
+
+        Args:
+            backend_root (Path): Backend root 参数。
+            runtime_gateway (FakePluginRuntimeGateway): Runtime gateway 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         self.backend_root = backend_root
         self.runtime_gateway = runtime_gateway
         self.runtime_environment_requested = False
         self.runtime_gateway_requested = False
 
     def get_core_runtime_environment(self) -> FakeRuntimeEnvironment:
-        """获取测试运行时环境。"""
+        """
+        获取测试运行时环境。
+
+        Returns:
+            FakeRuntimeEnvironment: 查询或读取的结果。
+        """
         self.runtime_environment_requested = True
         return FakeRuntimeEnvironment(self.backend_root)
 
     def get_management_runtime_gateway(self) -> FakePluginRuntimeGateway:
-        """获取测试运行时适配器。"""
+        """
+        获取测试运行时适配器。
+
+        Returns:
+            FakePluginRuntimeGateway: 查询或读取的结果。
+        """
         self.runtime_gateway_requested = True
         return self.runtime_gateway
 
     @staticmethod
     def build_exception_payload(message: str, exc: Exception) -> dict[str, object]:
-        """构建测试异常负载。"""
+        """
+        构建测试异常负载。
+
+        Args:
+            message (str): Message 参数。
+            exc (Exception): 待处理的异常。
+
+        Returns:
+            dict[str, object]: 处理结果。
+        """
         return {'ok': False, 'message': message, 'error': str(exc)}
 
 
 def test_plugin_runtime_test_plugin_lazily_resolves_runtime_dependencies(tmp_path: Path) -> None:
-    """校验插件测试命令会通过 CLI 网关懒解析运行时环境和运行时适配器。"""
+    """
+    校验插件测试命令会通过 CLI 网关懒解析运行时环境和运行时适配器。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     test_root = backend_root / 'tests' / 'plugins' / 'demo'
     test_root.mkdir(parents=True)
@@ -59,7 +126,15 @@ def test_plugin_runtime_test_plugin_lazily_resolves_runtime_dependencies(tmp_pat
 
 
 def test_plugin_runtime_test_plugin_runs_pytest_target(tmp_path: Path) -> None:
-    """校验插件测试命令会执行插件 pytest 目录。"""
+    """
+    校验插件测试命令会执行插件 pytest 目录。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     test_root = backend_root / 'tests' / 'plugins' / 'demo'
     test_root.mkdir(parents=True)
@@ -91,7 +166,15 @@ def test_plugin_runtime_test_plugin_runs_pytest_target(tmp_path: Path) -> None:
 
 
 def test_plugin_runtime_test_plugin_runs_backend_and_frontend_targets(tmp_path: Path) -> None:
-    """校验插件测试命令会聚合执行后端 pytest 和前端 node 测试。"""
+    """
+    校验插件测试命令会聚合执行后端 pytest 和前端 node 测试。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'ruoyi-fastapi-backend'
     frontend_root = project_root / 'ruoyi-fastapi-frontend'
@@ -116,7 +199,15 @@ def test_plugin_runtime_test_plugin_runs_backend_and_frontend_targets(tmp_path: 
 
 
 def test_plugin_runtime_test_plugin_uses_runtime_frontend_dir(tmp_path: Path) -> None:
-    """校验插件测试命令使用运行时环境提供的前端目录。"""
+    """
+    校验插件测试命令使用运行时环境提供的前端目录。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'api-server'
     frontend_root = project_root / 'web-client'
@@ -135,7 +226,15 @@ def test_plugin_runtime_test_plugin_uses_runtime_frontend_dir(tmp_path: Path) ->
 
 
 def test_plugin_runtime_test_plugin_can_run_frontend_build_acceptance(tmp_path: Path) -> None:
-    """校验插件测试命令可按需追加前端构建验收。"""
+    """
+    校验插件测试命令可按需追加前端构建验收。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'ruoyi-fastapi-backend'
     frontend_root = project_root / 'ruoyi-fastapi-frontend'
@@ -157,7 +256,15 @@ def test_plugin_runtime_test_plugin_can_run_frontend_build_acceptance(tmp_path: 
 
 
 def test_plugin_runtime_test_plugin_reports_missing_test_dir(tmp_path: Path) -> None:
-    """校验插件测试目录不存在时返回清晰错误。"""
+    """
+    校验插件测试目录不存在时返回清晰错误。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
 
     result = build_runtime(backend_root).test_plugin('demo')
@@ -171,7 +278,15 @@ def test_plugin_runtime_test_plugin_reports_missing_test_dir(tmp_path: Path) -> 
 
 
 def test_plugin_runtime_test_plugin_rejects_unsafe_plugin_id(tmp_path: Path) -> None:
-    """校验插件测试命令拒绝可逃逸测试目录的插件ID。"""
+    """
+    校验插件测试命令拒绝可逃逸测试目录的插件ID。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     escaped_target = tmp_path / 'external_tests'
     escaped_target.mkdir()
@@ -185,7 +300,15 @@ def test_plugin_runtime_test_plugin_rejects_unsafe_plugin_id(tmp_path: Path) -> 
 
 
 def test_plugin_runtime_test_plugin_rejects_hyphenated_plugin_id(tmp_path: Path) -> None:
-    """校验插件测试命令短期拒绝带短横线的插件 ID，保持与脚手架规则一致。"""
+    """
+    校验插件测试命令短期拒绝带短横线的插件 ID，保持与脚手架规则一致。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     gateway = FakePluginRuntimeGateway()
 
@@ -197,7 +320,15 @@ def test_plugin_runtime_test_plugin_rejects_hyphenated_plugin_id(tmp_path: Path)
 
 
 def test_plugin_runtime_test_plugin_reports_pytest_failure(tmp_path: Path) -> None:
-    """校验 pytest 返回失败时插件测试命令返回失败负载。"""
+    """
+    校验 pytest 返回失败时插件测试命令返回失败负载。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     (backend_root / 'tests' / 'plugins' / 'demo').mkdir(parents=True)
     gateway = FakePluginRuntimeGateway()
@@ -212,7 +343,15 @@ def test_plugin_runtime_test_plugin_reports_pytest_failure(tmp_path: Path) -> No
 
 
 def test_plugin_runtime_test_plugin_truncates_command_output(tmp_path: Path) -> None:
-    """校验插件测试命令会截断过长的子进程输出。"""
+    """
+    校验插件测试命令会截断过长的子进程输出。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     (backend_root / 'tests' / 'plugins' / 'demo').mkdir(parents=True)
     gateway = FakePluginRuntimeGateway()

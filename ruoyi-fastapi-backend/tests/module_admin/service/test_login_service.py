@@ -1,3 +1,24 @@
+"""
+自动化测试：login service。
+
+公开接口（按定义顺序）:
+    test_get_sys_account_chrtype_uses_config_and_default: Verify get sys account chrtype uses config and default.
+    test_current_user_model_exposes_password_character_type_alias: Verify current user model exposes password character
+        type alias.
+    test_get_current_user_rejects_malformed_user_id_claim: Verify get current user rejects malformed user id claim.
+    test_unlock_screen_rejects_empty_password: Verify unlock screen rejects empty password.
+    test_unlock_screen_rejects_missing_current_user: Verify unlock screen rejects missing current user.
+    test_unlock_screen_rejects_wrong_password: Verify unlock screen rejects wrong password.
+    test_unlock_screen_accepts_correct_password: Verify unlock screen accepts correct password.
+    test_register_uses_front_end_default_password_rule: Verify register uses front end default password rule.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -22,6 +43,16 @@ def _current_user(user_name: str = 'admin') -> SimpleNamespace:
 @pytest.mark.asyncio
 @pytest.mark.parametrize(('config_value', 'expected'), [(None, '0'), ('4', '4')])
 async def test_get_sys_account_chrtype_uses_config_and_default(config_value: str | None, expected: str) -> None:
+    """
+    Verify get sys account chrtype uses config and default.
+
+    Args:
+        config_value (str | None): Config value 参数。
+        expected (str): 预期结果。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = SimpleNamespace(get=AsyncMock(return_value=config_value))
     request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(redis=redis)))
 
@@ -32,6 +63,12 @@ async def test_get_sys_account_chrtype_uses_config_and_default(config_value: str
 
 
 def test_current_user_model_exposes_password_character_type_alias() -> None:
+    """
+    Verify current user model exposes password character type alias.
+
+    Returns:
+        None: 无返回值。
+    """
     current_user = CurrentUserModel(permissions=[], roles=[], user=None, pwdChrtype='3')
 
     assert current_user.model_dump(by_alias=True)['pwdChrtype'] == '3'
@@ -39,6 +76,12 @@ def test_current_user_model_exposes_password_character_type_alias() -> None:
 
 @pytest.mark.asyncio
 async def test_get_current_user_rejects_malformed_user_id_claim() -> None:
+    """
+    Verify get current user rejects malformed user id claim.
+
+    Returns:
+        None: 无返回值。
+    """
     token = jwt.encode(
         {'user_id': 'invalid', 'session_id': 'session-id'},
         JwtConfig.jwt_secret_key,
@@ -57,6 +100,12 @@ async def test_get_current_user_rejects_malformed_user_id_claim() -> None:
 
 @pytest.mark.asyncio
 async def test_unlock_screen_rejects_empty_password() -> None:
+    """
+    Verify unlock screen rejects empty password.
+
+    Returns:
+        None: 无返回值。
+    """
     with (
         patch.object(UserDao, 'get_user_by_name', new_callable=AsyncMock) as get_user,
         pytest.raises(ServiceException) as exc_info,
@@ -69,6 +118,12 @@ async def test_unlock_screen_rejects_empty_password() -> None:
 
 @pytest.mark.asyncio
 async def test_unlock_screen_rejects_missing_current_user() -> None:
+    """
+    Verify unlock screen rejects missing current user.
+
+    Returns:
+        None: 无返回值。
+    """
     with (
         patch.object(UserDao, 'get_user_by_name', new=AsyncMock(return_value=None)) as get_user,
         pytest.raises(ServiceException) as exc_info,
@@ -81,6 +136,12 @@ async def test_unlock_screen_rejects_missing_current_user() -> None:
 
 @pytest.mark.asyncio
 async def test_unlock_screen_rejects_wrong_password() -> None:
+    """
+    Verify unlock screen rejects wrong password.
+
+    Returns:
+        None: 无返回值。
+    """
     user = SimpleNamespace(password='hashed-password')
     with (
         patch.object(UserDao, 'get_user_by_name', new=AsyncMock(return_value=user)),
@@ -95,6 +156,12 @@ async def test_unlock_screen_rejects_wrong_password() -> None:
 
 @pytest.mark.asyncio
 async def test_unlock_screen_accepts_correct_password() -> None:
+    """
+    Verify unlock screen accepts correct password.
+
+    Returns:
+        None: 无返回值。
+    """
     user = SimpleNamespace(password='hashed-password')
     with (
         patch.object(UserDao, 'get_user_by_name', new=AsyncMock(return_value=user)) as get_user,
@@ -110,6 +177,12 @@ async def test_unlock_screen_accepts_correct_password() -> None:
 
 @pytest.mark.asyncio
 async def test_register_uses_front_end_default_password_rule() -> None:
+    """
+    Verify register uses front end default password rule.
+
+    Returns:
+        None: 无返回值。
+    """
     redis = SimpleNamespace(get=AsyncMock(side_effect=['true', 'false']))
     request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(redis=redis)))
     user_register = UserRegister(

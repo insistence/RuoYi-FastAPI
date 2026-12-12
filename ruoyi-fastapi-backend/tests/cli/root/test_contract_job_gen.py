@@ -1,7 +1,42 @@
-import subprocess
+"""
+自动化测试：contract job gen。
+
+公开接口（按定义顺序）:
+    test_job_detail_json_output_has_stable_contract: Verify job detail json output has stable contract.
+    test_job_logs_json_output_has_stable_contract: Verify job logs json output has stable contract.
+    test_gen_list_json_output_has_stable_contract: Verify gen list json output has stable contract.
+    test_gen_db_list_json_output_has_stable_contract: Verify gen db list json output has stable contract.
+    test_gen_detail_json_output_has_stable_contract: Verify gen detail json output has stable contract.
+    test_gen_sync_db_is_rejected_without_yes_in_non_interactive_mode: Verify gen sync db is rejected without yes in non
+        interactive mode.
+    test_gen_export_dry_run_text_output_has_stable_structure: Verify gen export dry run text output has stable
+        structure.
+    test_gen_export_dry_run_json_output_has_stable_contract: Verify gen export dry run json output has stable contract.
+    test_gen_create_table_dry_run_text_output_has_stable_structure: Verify gen create table dry run text output has
+        stable structure.
+    test_gen_create_table_dry_run_json_output_has_stable_contract: Verify gen create table dry run json output has
+        stable contract.
+    test_gen_create_table_rejects_non_create_sql_in_text_output: Verify gen create table rejects non create sql in text
+        output.
+    test_gen_create_table_rejects_non_create_sql_in_json_output: Verify gen create table rejects non create sql in json
+        output.
+    test_gen_create_table_rejects_conflicting_sql_inputs_in_text_output: Verify gen create table rejects conflicting sql
+        inputs in text output.
+    test_gen_create_table_rejects_conflicting_sql_inputs_in_json_output: Verify gen create table rejects conflicting sql
+        inputs in json output.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import subprocess  # noqa: I001
 from collections.abc import Callable
 
 from cli.exit_codes import ARGUMENT_ERROR, DATABASE_ERROR, GUARD_REJECTED, RUNTIME_ERROR, SUCCESS
+
 
 GEN_TEST_TABLE_NAME = 'demo_table'
 GEN_CREATE_SQL = 'CREATE TABLE demo_cli_test (id bigint);'
@@ -13,6 +48,16 @@ def test_job_detail_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify job detail json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     list_completed = run_cli_command('job', 'list', '--env=dev', '--output=json')
     list_payload = parse_json_stdout(list_completed)
     job_id = MISSING_JOB_ID
@@ -47,6 +92,16 @@ def test_job_logs_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify job logs json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('job', 'logs', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -73,6 +128,16 @@ def test_gen_list_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify gen list json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('gen', 'list', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -99,6 +164,16 @@ def test_gen_db_list_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify gen db list json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('gen', 'db-list', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -124,6 +199,16 @@ def test_gen_detail_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify gen detail json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     list_completed = run_cli_command('gen', 'list', '--env=dev', '--output=json')
     list_payload = parse_json_stdout(list_completed)
     table_id = MISSING_GEN_TABLE_ID
@@ -163,6 +248,16 @@ def test_gen_sync_db_is_rejected_without_yes_in_non_interactive_mode(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify gen sync db is rejected without yes in non interactive mode.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('gen', 'sync-db', 'demo_table', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -175,6 +270,15 @@ def test_gen_sync_db_is_rejected_without_yes_in_non_interactive_mode(
 def test_gen_export_dry_run_text_output_has_stable_structure(
     run_text_cli_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify gen export dry run text output has stable structure.
+
+    Args:
+        run_text_cli_command (Callable[..., subprocess.CompletedProcess[str]]): 文本模式 CLI 命令执行测试工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_text_cli_command(
         'gen',
         'export',
@@ -201,6 +305,16 @@ def test_gen_export_dry_run_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify gen export dry run json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command(
         'gen',
         'export',
@@ -226,6 +340,15 @@ def test_gen_export_dry_run_json_output_has_stable_contract(
 def test_gen_create_table_dry_run_text_output_has_stable_structure(
     run_text_cli_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify gen create table dry run text output has stable structure.
+
+    Args:
+        run_text_cli_command (Callable[..., subprocess.CompletedProcess[str]]): 文本模式 CLI 命令执行测试工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_text_cli_command(
         'gen',
         'create-table',
@@ -252,6 +375,16 @@ def test_gen_create_table_dry_run_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify gen create table dry run json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command(
         'gen',
         'create-table',
@@ -277,6 +410,15 @@ def test_gen_create_table_dry_run_json_output_has_stable_contract(
 def test_gen_create_table_rejects_non_create_sql_in_text_output(
     run_text_cli_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify gen create table rejects non create sql in text output.
+
+    Args:
+        run_text_cli_command (Callable[..., subprocess.CompletedProcess[str]]): 文本模式 CLI 命令执行测试工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_text_cli_command(
         'gen',
         'create-table',
@@ -298,6 +440,16 @@ def test_gen_create_table_rejects_non_create_sql_in_json_output(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify gen create table rejects non create sql in json output.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command(
         'gen',
         'create-table',
@@ -322,6 +474,15 @@ def test_gen_create_table_rejects_non_create_sql_in_json_output(
 def test_gen_create_table_rejects_conflicting_sql_inputs_in_text_output(
     run_text_cli_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify gen create table rejects conflicting sql inputs in text output.
+
+    Args:
+        run_text_cli_command (Callable[..., subprocess.CompletedProcess[str]]): 文本模式 CLI 命令执行测试工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_text_cli_command(
         'gen',
         'create-table',
@@ -345,6 +506,16 @@ def test_gen_create_table_rejects_conflicting_sql_inputs_in_json_output(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify gen create table rejects conflicting sql inputs in json output.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command(
         'gen',
         'create-table',

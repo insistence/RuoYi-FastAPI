@@ -1,3 +1,20 @@
+"""
+命令行工具模块：service。
+
+公开接口（按定义顺序）:
+    AppRuntimeService: 应用运行时服务。
+        build_app_instance: 构建当前环境下的 FastAPI 应用实例。
+        get_app_config_snapshot: 读取当前运行环境的应用配置快照。
+        get_app_env_snapshot: 读取当前 CLI 进程的环境解析结果快照。
+        get_app_routes_snapshot: 读取当前应用的路由快照。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections import defaultdict
 from typing import Any
 
@@ -16,9 +33,10 @@ class AppRuntimeService:
     该服务作为应用运行时 facade，对外统一暴露应用实例构建、
     应用配置快照与环境信息快照入口。
 
-    :param runtime_environment: 运行时环境服务
-    :param infrastructure_gateway: 应用基础设施网关
-    :param snapshot_support: 应用快照支持对象
+    Attributes:
+        runtime_environment: 运行时环境服务
+        infrastructure_gateway: 应用基础设施网关
+        snapshot_support: 应用快照支持对象
     """
 
     def __init__(
@@ -31,10 +49,13 @@ class AppRuntimeService:
         """
         初始化应用运行时服务。
 
-        :param runtime_environment: 运行时环境服务
-        :param infrastructure_gateway: 应用基础设施网关
-        :param snapshot_support: 应用快照支持对象
-        :return: None
+        Args:
+            runtime_environment (RuntimeEnvironmentService | None): 运行时环境服务
+            infrastructure_gateway (AppInfrastructureGateway | None): 应用基础设施网关
+            snapshot_support (AppSnapshotSupport | None): 应用快照支持对象
+
+        Returns:
+            None: None
         """
         self.runtime_environment = runtime_environment or RUNTIME_ENVIRONMENT
         self.infrastructure_gateway = infrastructure_gateway or AppInfrastructureGateway()
@@ -47,7 +68,8 @@ class AppRuntimeService:
         """
         构建当前环境下的 FastAPI 应用实例。
 
-        :return: FastAPI 应用实例
+        Returns:
+            Any: FastAPI 应用实例
         """
         server_module = self.infrastructure_gateway.get_server_module()
         return server_module.create_app()
@@ -56,7 +78,8 @@ class AppRuntimeService:
         """
         读取当前运行环境的应用配置快照。
 
-        :return: 应用配置快照
+        Returns:
+            dict[str, Any]: 应用配置快照
         """
         return self.snapshot_support.build_app_config_snapshot()
 
@@ -64,7 +87,8 @@ class AppRuntimeService:
         """
         读取当前 CLI 进程的环境解析结果快照。
 
-        :return: 环境解析结果快照
+        Returns:
+            dict[str, Any]: 环境解析结果快照
         """
         return self.snapshot_support.build_app_env_snapshot()
 
@@ -80,12 +104,15 @@ class AppRuntimeService:
         """
         读取当前应用的路由快照。
 
-        :param env: 当前运行环境
-        :param path_prefix: 路由路径前缀过滤条件
-        :param method: HTTP 方法过滤条件
-        :param group_by: 路由分组方式
-        :param include_hidden: 是否包含未进入 OpenAPI 的路由
-        :return: 标准路由快照
+        Args:
+            env (str): 当前运行环境
+            path_prefix (str): 路由路径前缀过滤条件
+            method (str): HTTP 方法过滤条件
+            group_by (str): 路由分组方式
+            include_hidden (bool): 是否包含未进入 OpenAPI 的路由
+
+        Returns:
+            dict[str, Any]: 标准路由快照
         """
         normalized_method = method.upper().strip()
         routes: list[dict[str, Any]] = []

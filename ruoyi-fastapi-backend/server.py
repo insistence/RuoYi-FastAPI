@@ -1,3 +1,19 @@
+"""
+FastAPI 应用创建与生命周期管理。
+
+初始化数据库、缓存、插件及后台任务，并注册路由、中间件和异常处理。
+
+公开接口（按定义顺序）:
+    lifespan: 应用生命周期管理
+    create_app: 创建FastAPI应用
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -27,8 +43,11 @@ async def _start_background_tasks(app: FastAPI) -> None:
     """
     启动应用后台任务
 
-    :param app: FastAPI对象
-    :return: None
+    Args:
+        app (FastAPI): FastAPI对象
+
+    Returns:
+        None: None
     """
     await SchedulerManager.init_system_scheduler(app.state.redis)
     app.state.log_aggregator_task = asyncio.create_task(LogAggregatorService.consume_stream(app.state.redis))
@@ -39,8 +58,11 @@ async def _stop_background_tasks(app: FastAPI) -> None:
     """
     停止应用后台任务并释放资源
 
-    :param app: FastAPI对象
-    :return: None
+    Args:
+        app (FastAPI): FastAPI对象
+
+    Returns:
+        None: None
     """
     try:
         log_task = getattr(app.state, 'log_aggregator_task', None)
@@ -68,9 +90,12 @@ async def _initialize_application_runtime(app: FastAPI, application_leader: bool
     """
     初始化应用运行时资源。
 
-    :param app: FastAPI对象
-    :param application_leader: 当前worker是否为Application leader
-    :return: None
+    Args:
+        app (FastAPI): FastAPI对象
+        application_leader (bool): 当前worker是否为Application leader
+
+    Returns:
+        None: None
     """
     await DataSourceRegistry.initialize(log_enabled=application_leader)
 
@@ -91,6 +116,9 @@ async def _initialize_application_runtime(app: FastAPI, application_leader: bool
     async def create_plugin_entity_tables() -> None:
         """
         在插件 writer 导入实体后同步插件表。
+
+        Returns:
+            None: 无返回值。
         """
         await init_create_table(
             stage='plugin_entities',
@@ -118,8 +146,11 @@ async def _shutdown_application_runtime(app: FastAPI) -> None:
     """
     关闭插件运行时并保证基础设施资源始终释放。
 
-    :param app: FastAPI对象
-    :return: None
+    Args:
+        app (FastAPI): FastAPI对象
+
+    Returns:
+        None: None
     """
     try:
         if getattr(app.state, 'plugin_application_runtime_started', False):
@@ -142,10 +173,14 @@ def _log_address_group(
     """
     输出一组本地和网络访问地址。
 
-    :param title: 地址分组标题。
-    :param local_ip: 本机地址。
-    :param network_ips: 网络地址列表。
-    :param path: 地址路径。
+    Args:
+        title (str): 地址分组标题。
+        local_ip (str): 本机地址。
+        network_ips (list[str]): 网络地址列表。
+        path (str): 地址路径。
+
+    Returns:
+        None: 无返回值。
     """
     port = AppConfig.app_port
     links = [f'🏠 Local:    <cyan>http://{local_ip}:{port}{path}</cyan>']
@@ -157,7 +192,8 @@ def _show_startup_addresses() -> None:
     """
     显示应用及接口文档访问地址
 
-    :return: None
+    Returns:
+        None: None
     """
     host = AppConfig.app_host
     if host == '0.0.0.0':
@@ -182,8 +218,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """
     应用生命周期管理
 
-    :param app: FastAPI对象
-    :return: None
+    Args:
+        app (FastAPI): FastAPI对象
+
+    Returns:
+        AsyncGenerator[None, None]: None
     """
     app.state.redis = None
     app.state.plugin_application_runtime_started = False
@@ -236,7 +275,8 @@ def create_app() -> FastAPI:
     """
     创建FastAPI应用
 
-    :return: FastAPI对象
+    Returns:
+        FastAPI: FastAPI对象
     """
     # 配置API文档静态资源
     APIDocsUtil.setup_docs_static_resources()

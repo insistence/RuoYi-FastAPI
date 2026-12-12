@@ -1,3 +1,17 @@
+"""
+自动化测试：context factory。
+
+公开接口（按定义顺序）:
+    test_suppress_sqlalchemy_logs_disables_echo_for_all_sources: Verify suppress sqlalchemy logs disables echo for all
+        sources.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import logging
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -9,6 +23,15 @@ from cli.core.context_factory import CliRuntimeState
 
 
 def test_suppress_sqlalchemy_logs_disables_echo_for_all_sources(monkeypatch: MonkeyPatch) -> None:
+    """
+    Verify suppress sqlalchemy logs disables echo for all sources.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     sources = {
         'primary': SimpleNamespace(db_echo=True),
         'reporting': SimpleNamespace(db_echo=True),
@@ -19,6 +42,15 @@ def test_suppress_sqlalchemy_logs_disables_echo_for_all_sources(monkeypatch: Mon
     monkeypatch.setattr(context_factory, 'import_module', lambda _name: env_module)
 
     def get_logger(name: str) -> MagicMock:
+        """
+        Get logger.
+
+        Args:
+            name (str): Name 参数。
+
+        Returns:
+            MagicMock: 查询或读取的结果。
+        """
         logger = MagicMock()
         loggers[name] = logger
         return logger

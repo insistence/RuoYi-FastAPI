@@ -1,3 +1,19 @@
+"""
+系统管理模块：transport crypto service。
+
+公开接口（按定义顺序）:
+    TransportCryptoService: 传输加密模块服务层
+        get_transport_frontend_config_services: 获取前端传输加密运行配置service
+        get_transport_public_key_services: 获取传输加密公钥service
+        get_transport_crypto_monitor_info_services: 获取传输加密监控信息service
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from fastapi import Request
 
 from module_admin.entity.vo.transport_crypto_vo import (
@@ -9,16 +25,15 @@ from utils.transport_crypto_util import TransportCryptoMonitorUtil, TransportCry
 
 
 class TransportCryptoService:
-    """
-    传输加密模块服务层
-    """
+    """传输加密模块服务层"""
 
     @classmethod
     async def get_transport_frontend_config_services(cls) -> TransportCryptoFrontendConfigModel:
         """
         获取前端传输加密运行配置service
 
-        :return: 前端传输加密运行配置
+        Returns:
+            TransportCryptoFrontendConfigModel: 前端传输加密运行配置
         """
         return TransportCryptoFrontendConfigModel.model_validate(TransportCryptoUtil.build_frontend_config_payload())
 
@@ -27,7 +42,8 @@ class TransportCryptoService:
         """
         获取传输加密公钥service
 
-        :return: 传输加密公钥信息
+        Returns:
+            TransportCryptoPublicKeyModel: 传输加密公钥信息
         """
         return TransportCryptoPublicKeyModel.model_validate(TransportCryptoUtil.build_public_key_payload())
 
@@ -36,8 +52,11 @@ class TransportCryptoService:
         """
         获取传输加密监控信息service
 
-        :param request: Request对象
-        :return: 传输加密监控信息
+        Args:
+            request (Request): Request对象
+
+        Returns:
+            TransportCryptoMonitorModel: 传输加密监控信息
         """
         transport_crypto_monitor_info = await TransportCryptoMonitorUtil.get_snapshot(request.app)
 

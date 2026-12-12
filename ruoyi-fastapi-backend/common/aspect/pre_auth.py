@@ -1,3 +1,19 @@
+"""
+公共组件模块：pre auth。
+
+公开接口（按定义顺序）:
+    ExcludeRoute: 排除路由的字典结构
+    PreAuth: 登录认证前置校验依赖类
+    PreAuthDependency: 登录认证前置校验依赖
+    CurrentUserDependency: 当前登录用户信息依赖
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import re
 from typing import Literal, TypedDict
 
@@ -18,9 +34,10 @@ class ExcludeRoute(TypedDict, total=False):
     """
     排除路由的字典结构
 
-    :param path: 路由路径（必填）
-    :param methods: HTTP方法列表，空列表表示所有方法（可选，默认为[]）
-    :param ignore_paths: 需要忽略的特定路径列表，即使匹配通配符也不排除（可选，默认为[]）
+    Attributes:
+        path: 路由路径（必填）
+        methods: HTTP方法列表，空列表表示所有方法（可选，默认为[]）
+        ignore_paths: 需要忽略的特定路径列表，即使匹配通配符也不排除（可选，默认为[]）
     """
 
     path: str
@@ -33,17 +50,19 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl='/login')
 
 
 class PreAuth:
-    """
-    登录认证前置校验依赖类
-    """
+    """登录认证前置校验依赖类"""
 
     def __init__(self, exclude_routes: list[ExcludeRoute] | None = None) -> None:
         """
         初始化登录认证前置校验依赖
 
-        :param exclude_routes: 需要排除的路由列表，格式为：
-                            [{'path': '/path1', 'methods': ['GET', 'POST']}, {'path': '/path2/{param}', 'methods': ['GET']}]
-                            methods 可以是字符串或列表，空列表表示所有方法
+        Args:
+            exclude_routes (list[ExcludeRoute] | None): 需要排除的路由列表，格式为：
+        [{'path': '/path1', 'methods': ['GET', 'POST']}, {'path': '/path2/{param}', 'methods': ['GET']}]
+        methods 可以是字符串或列表，空列表表示所有方法
+
+        Returns:
+            None: 无返回值。
         """
         self.exclude_routes = exclude_routes or []
         # 编译排除路径为正则表达式模式，并存储方法信息
@@ -71,8 +90,11 @@ class PreAuth:
         """
         将FastAPI路径转换为正则表达式模式
 
-        :param path: FastAPI路径（如 /configKey/{config_key}）
-        :return: 编译后的正则表达式模式
+        Args:
+            path (str): FastAPI路径（如 /configKey/{config_key}）
+
+        Returns:
+            re.Pattern: 编译后的正则表达式模式
         """
         # 将FastAPI路径参数转换为正则表达式
         # 例如：/configKey/{config_key} -> /configKey/[^/]+
@@ -80,13 +102,23 @@ class PreAuth:
         # 添加开始和结束锚点，确保精确匹配
         return re.compile(f'^{pattern_str}$')
 
-    async def __call__(self, request: Request, db: AsyncSession = DBSessionDependency()) -> CurrentUserModel | None:
+    async def __call__(
+        self,
+        request: Request,
+        db: AsyncSession = DBSessionDependency(),
+    ) -> CurrentUserModel | None:
         """
         执行登录认证校验
 
-        :param request: 当前请求对象
-        :param db: 数据库会话
-        :return: 当前用户信息
+        Args:
+            request (Request): 当前请求对象
+            db (AsyncSession): 数据库会话
+
+        Returns:
+            CurrentUserModel | None: 当前用户信息
+
+        Raises:
+            AuthException: 未满足当前函数显式校验的约束时抛出。
         """
         # 获取当前请求路径和方法
         path = request.url.path
@@ -129,10 +161,13 @@ def PreAuthDependency(exclude_routes: list[ExcludeRoute] | None = None) -> param
     """
     登录认证前置校验依赖
 
-    :param exclude_routes: 需要排除的路由列表，格式为：
-                            [{'path': '/path1', 'methods': ['GET', 'POST']}, {'path': '/path2/{param}', 'methods': ['GET']}]
-                            methods 可以是字符串或列表，空列表表示所有方法
-    :return: 登录认证前置校验依赖
+    Args:
+        exclude_routes (list[ExcludeRoute] | None): 需要排除的路由列表，格式为：
+    [{'path': '/path1', 'methods': ['GET', 'POST']}, {'path': '/path2/{param}', 'methods': ['GET']}]
+    methods 可以是字符串或列表，空列表表示所有方法
+
+    Returns:
+        params.Depends: 登录认证前置校验依赖
     """
     return Depends(PreAuth(exclude_routes))
 
@@ -141,6 +176,7 @@ def CurrentUserDependency() -> params.Depends:  # noqa: N802
     """
     当前登录用户信息依赖
 
-    :return: 当前登录用户信息依赖
+    Returns:
+        params.Depends: 当前登录用户信息依赖
     """
     return Depends(LoginService.get_current_user)

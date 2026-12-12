@@ -1,4 +1,19 @@
-import inspect
+"""
+插件模块：seed。
+
+公开接口（按定义顺序）:
+    PluginSeedResult: 插件 seed 执行结果。
+    PluginSeedRunner: 插件 seed 运行器。
+        run: 执行插件清单声明的 seed。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import inspect  # noqa: I001
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -9,14 +24,13 @@ from config.env import DataBaseConfig
 from plugins.core.discovery.scanner import DiscoveredPlugin
 from plugins.core.lifecycle.script import PluginLifecycleScriptHelper
 
+
 SUPPORTED_SEED_SUFFIXES = {'.py', '.sql'}
 
 
 @dataclass(frozen=True)
 class PluginSeedResult:
-    """
-    插件 seed 执行结果。
-    """
+    """插件 seed 执行结果。"""
 
     seed_path: str
     module_name: str
@@ -35,7 +49,11 @@ class PluginSeedRunner:
         """
         初始化插件 seed 运行器。
 
-        :param discovered_plugin: 已发现插件对象
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+
+        Returns:
+            None: 无返回值。
         """
         self.discovered_plugin = discovered_plugin
 
@@ -43,21 +61,31 @@ class PluginSeedRunner:
         """
         执行插件清单声明的 seed。
 
-        :param query_db: orm对象
-        :return: seed 执行结果列表
+        Args:
+            query_db (Any): orm对象
+
+        Returns:
+            list[PluginSeedResult]: seed 执行结果列表
         """
         return [
             await self._run_seed(seed_path, query_db)
             for seed_path in self._filter_current_database_seeds(self.discovered_plugin.manifest.backend.seeds)
         ]
 
-    async def _run_seed(self, seed_path: str, query_db: Any) -> PluginSeedResult:
+    async def _run_seed(
+        self,
+        seed_path: str,
+        query_db: Any,
+    ) -> PluginSeedResult:
         """
         执行单个 seed。
 
-        :param seed_path: seed 相对插件根目录路径
-        :param query_db: orm对象
-        :return: seed 执行结果
+        Args:
+            seed_path (str): seed 相对插件根目录路径
+            query_db (Any): orm对象
+
+        Returns:
+            PluginSeedResult: seed 执行结果
         """
         seed_file = self._resolve_seed_file(seed_path)
         if seed_file.suffix == '.sql':
@@ -65,14 +93,25 @@ class PluginSeedRunner:
 
         return await self._run_python_seed(seed_path, seed_file, query_db)
 
-    async def _run_python_seed(self, seed_path: str, seed_file: Path, query_db: Any) -> PluginSeedResult:
+    async def _run_python_seed(
+        self,
+        seed_path: str,
+        seed_file: Path,
+        query_db: Any,
+    ) -> PluginSeedResult:
         """
         执行 Python seed。
 
-        :param seed_path: seed 相对插件根目录路径
-        :param seed_file: seed 文件绝对路径
-        :param query_db: orm对象
-        :return: seed 执行结果
+        Args:
+            seed_path (str): seed 相对插件根目录路径
+            seed_file (Path): seed 文件绝对路径
+            query_db (Any): orm对象
+
+        Returns:
+            PluginSeedResult: seed 执行结果
+
+        Raises:
+            RuntimeError: 未满足当前函数显式校验的约束时抛出。
         """
         seed_module = self._load_seed_module(seed_file)
         seed_runner = getattr(seed_module, 'run', None)
@@ -85,14 +124,22 @@ class PluginSeedRunner:
 
         return PluginSeedResult(seed_path=seed_path, module_name=seed_module.__name__)
 
-    async def _run_sql_seed(self, seed_path: str, seed_file: Path, query_db: Any) -> PluginSeedResult:
+    async def _run_sql_seed(
+        self,
+        seed_path: str,
+        seed_file: Path,
+        query_db: Any,
+    ) -> PluginSeedResult:
         """
         执行 SQL seed。
 
-        :param seed_path: seed 相对插件根目录路径
-        :param seed_file: seed 文件绝对路径
-        :param query_db: orm对象
-        :return: seed 执行结果
+        Args:
+            seed_path (str): seed 相对插件根目录路径
+            seed_file (Path): seed 文件绝对路径
+            query_db (Any): orm对象
+
+        Returns:
+            PluginSeedResult: seed 执行结果
         """
         statements = self._load_sql_statements(seed_file)
         for statement in statements:
@@ -108,8 +155,11 @@ class PluginSeedRunner:
         """
         加载 SQL seed 语句列表。
 
-        :param seed_file: seed 文件绝对路径
-        :return: SQL 语句列表
+        Args:
+            seed_file (Path): seed 文件绝对路径
+
+        Returns:
+            list[str]: SQL 语句列表
         """
         return PluginLifecycleScriptHelper.split_sql_statements(seed_file.read_text(encoding='utf-8'))
 
@@ -117,8 +167,11 @@ class PluginSeedRunner:
         """
         解析 seed 文件绝对路径。
 
-        :param seed_path: seed 相对插件根目录路径
-        :return: seed 文件绝对路径
+        Args:
+            seed_path (str): seed 相对插件根目录路径
+
+        Returns:
+            Path: seed 文件绝对路径
         """
         return PluginLifecycleScriptHelper.resolve_file(
             self.discovered_plugin.backend_path,
@@ -132,8 +185,11 @@ class PluginSeedRunner:
         """
         过滤当前数据库方言不匹配的 seed。
 
-        :param seed_paths: seed 相对路径列表
-        :return: 当前数据库需要执行的 seed 列表
+        Args:
+            seed_paths (list[str]): seed 相对路径列表
+
+        Returns:
+            list[str]: 当前数据库需要执行的 seed 列表
         """
         return PluginLifecycleScriptHelper.filter_current_database_paths(
             seed_paths,
@@ -145,8 +201,11 @@ class PluginSeedRunner:
         """
         加载 seed Python 模块。
 
-        :param seed_file: seed 文件绝对路径
-        :return: seed 模块
+        Args:
+            seed_file (Path): seed 文件绝对路径
+
+        Returns:
+            Any: seed 模块
         """
         module_name = self._build_seed_module_name(seed_file)
         return PluginLifecycleScriptHelper.load_module(module_name, seed_file, label='seed')
@@ -155,8 +214,11 @@ class PluginSeedRunner:
         """
         构建 seed 模块名。
 
-        :param seed_file: seed 文件绝对路径
-        :return: seed 模块名
+        Args:
+            seed_file (Path): seed 文件绝对路径
+
+        Returns:
+            str: seed 模块名
         """
         return PluginLifecycleScriptHelper.build_module_name(
             self.discovered_plugin.manifest.id,

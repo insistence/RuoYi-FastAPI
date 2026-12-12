@@ -1,3 +1,49 @@
+"""
+插件模块：startup。
+
+公开接口（按定义顺序）:
+    PluginStartupMigrationHistoryStore: 启动期插件 migration 历史存储适配器。
+        get_record: 获取 migration 执行历史。
+        record_running: 记录 migration 开始执行。
+        record_success: 记录 migration 成功执行历史。
+        record_failure: 记录 migration 执行失败历史。
+    PluginRuntimeStartupManager: 插件运行时启动协调器。
+        bind_app: 绑定插件运行时对象到 FastAPI state。
+        import_builtin_entities: 导入内置业务模块实体。
+        parse_default_enabled_builtin_plugin_ids: 解析默认启用内置插件配置。
+        prepare_enabled_plugins: 准备启用插件运行时实体。
+        requires_startup_write: 判断当前数据库状态是否要求重新执行启动期全局写入。
+        check_enabled_plugin_python_dependencies: 检查启用插件的 Python 依赖，缺失时标记插件运行时异常。
+        recover_plugin_dependency_errors: 恢复启动依赖重新满足的插件状态，并刷新运行时注册表。
+        activate_enabled_plugins: 激活启用插件运行时资源。
+        shutdown: 执行插件运行时关闭接入流程。
+        load_registry_from_database: 从数据库插件状态构建运行时插件注册表。
+        import_enabled_plugin_entities: 导入启用插件实体并标记导入失败插件。
+        install_enabled_plugin_resources: 逐插件同步启用插件的启动期资源。
+        install_plugin_resources_with_isolation: 在独立事务中同步单个插件资源，失败时隔离该插件。
+        sync_enabled_plugin_install_states: 将默认启用且尚未持久化安装状态的插件标记为已安装。
+        sync_plugin_install_with_isolation: 执行单插件启动安装，失败时记录错误并继续其他插件。
+        sync_plugin_install: 使用独立事务执行单个插件的启动期安装生命周期。
+        run_plugin_install_hook: 执行插件首次安装钩子。
+        validate_plugin_structure: 校验启动期首次安装插件的目录和声明引用。
+        run_plugin_install_scripts: 执行插件安装期数据库脚本。
+        run_plugin_seed_scripts: 执行插件 seed 脚本。
+        register_enabled_plugin_routers: 注册启用插件 controller 路由。
+        run_enabled_plugin_hooks: 执行启用插件生命周期钩子。
+        run_single_plugin_hook: 执行单个插件生命周期钩子并处理运行时异常。
+        mark_plugin_runtime_error: 标记插件运行时异常并刷新运行时注册表。
+        sync_default_enabled_builtin_plugin_install_states: 首次启动时将内置默认启用插件写入数据库安装状态。
+        mark_discovered_plugin_startup_error: 以独立事务持久化启动期插件错误，确保安装事务回滚后仍可观测。
+        disable_runtime_plugins: 在当前 worker 的运行时注册表中停用指定插件，避免非写入 worker 继续导入或注册失败插件。
+        get_registered_plugin: 从应用运行时注册表获取插件快照。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import sys
 from collections.abc import Callable
@@ -40,17 +86,22 @@ from utils.log_util import logger
 
 
 class PluginStartupMigrationHistoryStore(PluginMigrationHistoryStore):
-    """
-    启动期插件 migration 历史存储适配器。
-    """
+    """启动期插件 migration 历史存储适配器。"""
 
-    def __init__(self, management_gateway: PluginStartupManagementGateway, async_session_local: Any = None) -> None:
+    def __init__(
+        self,
+        management_gateway: PluginStartupManagementGateway,
+        async_session_local: Any = None,
+    ) -> None:
         """
         初始化启动期 migration 历史存储。
 
-        :param management_gateway: 插件启动期管理端口
-        :param async_session_local: 独立数据库会话工厂
-        :return: None
+        Args:
+            management_gateway (PluginStartupManagementGateway): 插件启动期管理端口
+            async_session_local (Any): 独立数据库会话工厂
+
+        Returns:
+            None: None
         """
         self.management_gateway = management_gateway
         self.async_session_local = async_session_local
@@ -64,10 +115,13 @@ class PluginStartupMigrationHistoryStore(PluginMigrationHistoryStore):
         """
         获取 migration 执行历史。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :return: migration 执行历史
+        Args:
+            query_db (Any): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+
+        Returns:
+            PluginMigrationHistoryRecord | None: migration 执行历史
         """
         plugin_migration = await self.management_gateway.get_plugin_migration(query_db, plugin_id, migration_path)
         if not plugin_migration:
@@ -90,13 +144,16 @@ class PluginStartupMigrationHistoryStore(PluginMigrationHistoryStore):
         """
         记录 migration 开始执行。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param checksum: 内容校验值
-        :param version: 执行时插件版本
-        :param statement_count: SQL 语句数量
-        :return: None
+        Args:
+            query_db (Any): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            checksum (str): 内容校验值
+            version (str): 执行时插件版本
+            statement_count (int): SQL 语句数量
+
+        Returns:
+            None: None
         """
         await self._add_plugin_migration(
             query_db,
@@ -122,13 +179,16 @@ class PluginStartupMigrationHistoryStore(PluginMigrationHistoryStore):
         """
         记录 migration 成功执行历史。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param checksum: 内容校验值
-        :param version: 执行时插件版本
-        :param statement_count: SQL 语句数量
-        :return: None
+        Args:
+            query_db (Any): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            checksum (str): 内容校验值
+            version (str): 执行时插件版本
+            statement_count (int): SQL 语句数量
+
+        Returns:
+            None: None
         """
         await self._add_plugin_migration(
             query_db,
@@ -154,14 +214,17 @@ class PluginStartupMigrationHistoryStore(PluginMigrationHistoryStore):
         """
         记录 migration 执行失败历史。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param checksum: 内容校验值
-        :param version: 执行时插件版本
-        :param statement_count: SQL 语句数量
-        :param error_message: 失败错误信息
-        :return: None
+        Args:
+            query_db (Any): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            checksum (str): 内容校验值
+            version (str): 执行时插件版本
+            statement_count (int): SQL 语句数量
+            error_message (str): 失败错误信息
+
+        Returns:
+            None: None
         """
         await self._add_plugin_migration(
             query_db,
@@ -176,13 +239,20 @@ class PluginStartupMigrationHistoryStore(PluginMigrationHistoryStore):
             ),
         )
 
-    async def _add_plugin_migration(self, query_db: Any, plugin_migration: Any) -> None:
+    async def _add_plugin_migration(
+        self,
+        query_db: Any,
+        plugin_migration: Any,
+    ) -> None:
         """
         写入 migration 历史，优先使用独立会话提交。
 
-        :param query_db: 当前启动期 orm对象
-        :param plugin_migration: migration 历史模型
-        :return: None
+        Args:
+            query_db (Any): 当前启动期 orm对象
+            plugin_migration (Any): migration 历史模型
+
+        Returns:
+            None: None
         """
         if self.async_session_local is None:
             await self.management_gateway.add_plugin_migration(query_db, plugin_migration)
@@ -214,14 +284,17 @@ class PluginRuntimeStartupManager:
         """
         初始化插件运行时启动协调器。
 
-        :param builder: 插件运行时构建器
-        :param management_gateway: 插件启动期管理端口
-        :param route_state_gateway: 插件路由状态读取端口
-        :param python_dependency_inspector: Python 依赖检查器
-        :param python_dependency_inspector_factory: Python 依赖检查器工厂
-        :param command_runner_gateway: 插件命令执行网关
-        :param default_enabled_builtin_plugin_ids: 首次启动默认安装启用的内置插件 ID 集合
-        :return: None
+        Args:
+            builder (PluginRuntimeBuilder | None): 插件运行时构建器
+            management_gateway (PluginStartupManagementGateway | None): 插件启动期管理端口
+            route_state_gateway (PluginRouteStateGateway | None): 插件路由状态读取端口
+            python_dependency_inspector (PythonDependencyInspector | None): Python 依赖检查器
+            python_dependency_inspector_factory (Callable[[], PythonDependencyInspector] | None): Python 依赖检查器工厂
+            command_runner_gateway (PluginCommandRunnerGateway | None): 插件命令执行网关
+            default_enabled_builtin_plugin_ids (set[str] | None): 首次启动默认安装启用的内置插件 ID 集合
+
+        Returns:
+            None: None
         """
         self.builder = builder or PluginRuntimeBuilder()
         self.management_gateway = management_gateway or UnavailablePluginStartupManagementGateway()
@@ -239,8 +312,11 @@ class PluginRuntimeStartupManager:
         """
         绑定插件运行时对象到 FastAPI state。
 
-        :param app: FastAPI对象
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+
+        Returns:
+            None: None
         """
         app.state.plugin_runtime_startup = self
         app.state.plugin_runtime_builder = self.builder
@@ -253,7 +329,8 @@ class PluginRuntimeStartupManager:
         """
         导入内置业务模块实体。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.builder.import_builtin_entities()
 
@@ -262,18 +339,29 @@ class PluginRuntimeStartupManager:
         """
         解析默认启用内置插件配置。
 
-        :param plugin_ids: 逗号分隔的插件 ID 配置
-        :return: 插件 ID 集合
+        Args:
+            plugin_ids (str): 逗号分隔的插件 ID 配置
+
+        Returns:
+            set[str]: 插件 ID 集合
         """
         return {plugin_id.strip() for plugin_id in plugin_ids.split(',') if plugin_id.strip()}
 
-    async def prepare_enabled_plugins(self, app: FastAPI, *, startup_write_enabled: bool = True) -> None:
+    async def prepare_enabled_plugins(
+        self,
+        app: FastAPI,
+        *,
+        startup_write_enabled: bool = True,
+    ) -> None:
         """
         准备启用插件运行时实体。
 
-        :param app: FastAPI对象
-        :param startup_write_enabled: 是否允许执行启动期写库操作
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            startup_write_enabled (bool): 是否允许执行启动期写库操作
+
+        Returns:
+            None: None
         """
         default_dependency_failed_plugin_ids: set[str] = set()
         if startup_write_enabled:
@@ -301,7 +389,8 @@ class PluginRuntimeStartupManager:
         数据库本身。数据库被重建、清空或恢复旧快照后，默认启用插件可能重新缺少
         安装状态，此时不能复用旧 ready 标记。
 
-        :return: 是否需要重新执行启动期写入
+        Returns:
+            bool: 是否需要重新执行启动期写入
         """
         if not self.default_enabled_builtin_plugin_ids:
             return False
@@ -333,9 +422,12 @@ class PluginRuntimeStartupManager:
         """
         检查启用插件的 Python 依赖，缺失时标记插件运行时异常。
 
-        :param app: FastAPI对象
-        :param startup_write_enabled: 是否允许执行启动期写库操作
-        :return: 依赖检查失败的插件 ID 集合
+        Args:
+            app (FastAPI): FastAPI对象
+            startup_write_enabled (bool): 是否允许执行启动期写库操作
+
+        Returns:
+            set[str]: 依赖检查失败的插件 ID 集合
         """
         plugin_registry = getattr(app.state, 'plugin_registry', None)
         if plugin_registry is None:
@@ -377,8 +469,11 @@ class PluginRuntimeStartupManager:
         除当前启用插件外，还要重新检查上次因启动依赖失败而被隔离的插件，
         避免其进入 error 状态后在后续启动中被启用态过滤器永久跳过。
 
-        :param plugin_registry: 插件运行时注册表
-        :return: 需要检查依赖的插件列表
+        Args:
+            plugin_registry (PluginRegistry): 插件运行时注册表
+
+        Returns:
+            list[RegisteredPlugin]: 需要检查依赖的插件列表
         """
         plugins = list(plugin_registry.list_enabled_plugins())
         checked_plugin_ids = {plugin.plugin_id for plugin in plugins}
@@ -395,8 +490,11 @@ class PluginRuntimeStartupManager:
         """
         判断插件是否仅因启动依赖检查失败而处于异常状态。
 
-        :param plugin: 插件运行时快照
-        :return: 是否为启动依赖异常
+        Args:
+            plugin (RegisteredPlugin): 插件运行时快照
+
+        Returns:
+            bool: 是否为启动依赖异常
         """
         database_plugin = plugin.database_plugin
         last_error = getattr(database_plugin, 'last_error', None) if database_plugin else None
@@ -417,9 +515,12 @@ class PluginRuntimeStartupManager:
         仅处理带启动依赖错误前缀的插件，其他 migration、实体导入或 hook
         异常仍保持 error，避免启动时误清除真实故障。
 
-        :param app: FastAPI对象
-        :param plugins: 依赖已恢复的插件列表
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            plugins (list[RegisteredPlugin]): 依赖已恢复的插件列表
+
+        Returns:
+            None: None
         """
         recovered = False
         async with DataSourceRegistry.session() as query_db:
@@ -448,9 +549,12 @@ class PluginRuntimeStartupManager:
         """
         检查单个插件 Python 依赖。
 
-        :param plugin_id: 插件ID
-        :param python_requirements: Python 依赖声明列表
-        :return: 依赖检查结果
+        Args:
+            plugin_id (str): 插件ID
+            python_requirements (list[str]): Python 依赖声明列表
+
+        Returns:
+            DependencyCheckResult: 依赖检查结果
         """
         return DependencyCheckResult(
             plugin_id=plugin_id, items=self.python_dependency_inspector.check(python_requirements)
@@ -461,8 +565,11 @@ class PluginRuntimeStartupManager:
         """
         构建依赖检查失败消息。
 
-        :param dependency_result: 依赖检查结果
-        :return: 失败消息列表
+        Args:
+            dependency_result (DependencyCheckResult): 依赖检查结果
+
+        Returns:
+            list[str]: 失败消息列表
         """
         return [item.message for item in dependency_result.items if not item.ok]
 
@@ -471,9 +578,12 @@ class PluginRuntimeStartupManager:
         """
         构建包含修复命令的启动依赖检查失败消息。
 
-        :param plugin_id: 插件ID
-        :param failed_messages: 依赖检查失败消息
-        :return: 启动依赖检查失败消息
+        Args:
+            plugin_id (str): 插件ID
+            failed_messages (list[str]): 依赖检查失败消息
+
+        Returns:
+            str: 启动依赖检查失败消息
         """
         run_env = get_config.run_env
         install_command_parts = [
@@ -505,9 +615,12 @@ class PluginRuntimeStartupManager:
         """
         在 TTY 环境中询问是否安装插件 Python 依赖。
 
-        :param plugin_id: 插件ID
-        :param dependency_result: 依赖检查结果
-        :return: 是否已尝试安装依赖
+        Args:
+            plugin_id (str): 插件ID
+            dependency_result (DependencyCheckResult): 依赖检查结果
+
+        Returns:
+            bool: 是否已尝试安装依赖
         """
         if not self._can_prompt_dependency_install():
             return False
@@ -527,7 +640,8 @@ class PluginRuntimeStartupManager:
         """
         判断当前启动环境是否支持交互确认。
 
-        :return: 是否支持交互确认
+        Returns:
+            bool: 是否支持交互确认
         """
         _ = AppConfig.app_workers
         _ = sys.stdin.isatty()
@@ -537,8 +651,11 @@ class PluginRuntimeStartupManager:
         """
         安装插件 Python 依赖。
 
-        :param dependency_result: 依赖检查结果
-        :return: None
+        Args:
+            dependency_result (DependencyCheckResult): 依赖检查结果
+
+        Returns:
+            None: None
         """
         install_plan = PluginDependencyInstallPlanner().build_plan(dependency_result)
         for item in install_plan.items:
@@ -557,13 +674,21 @@ class PluginRuntimeStartupManager:
                 f'returncode={completed.returncode}，stderr={completed.stderr[-500:]}'
             )
 
-    async def activate_enabled_plugins(self, app: FastAPI, *, startup_write_enabled: bool = True) -> None:
+    async def activate_enabled_plugins(
+        self,
+        app: FastAPI,
+        *,
+        startup_write_enabled: bool = True,
+    ) -> None:
         """
         激活启用插件运行时资源。
 
-        :param app: FastAPI对象
-        :param startup_write_enabled: 是否允许执行启动期写库操作
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            startup_write_enabled (bool): 是否允许执行启动期写库操作
+
+        Returns:
+            None: None
         """
         if startup_write_enabled:
             await self.sync_enabled_plugin_install_states(app)
@@ -571,13 +696,21 @@ class PluginRuntimeStartupManager:
         await self.run_enabled_plugin_hooks(app, 'on_startup', startup_write_enabled=startup_write_enabled)
         self.register_enabled_plugin_routers(app, startup_write_enabled=startup_write_enabled)
 
-    async def shutdown(self, app: FastAPI, *, startup_write_enabled: bool = True) -> None:
+    async def shutdown(
+        self,
+        app: FastAPI,
+        *,
+        startup_write_enabled: bool = True,
+    ) -> None:
         """
         执行插件运行时关闭接入流程。
 
-        :param app: FastAPI对象
-        :param startup_write_enabled: 是否允许执行启动期写库操作
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            startup_write_enabled (bool): 是否允许执行启动期写库操作
+
+        Returns:
+            None: None
         """
         await self.run_enabled_plugin_hooks(app, 'on_shutdown', startup_write_enabled=startup_write_enabled)
 
@@ -585,8 +718,11 @@ class PluginRuntimeStartupManager:
         """
         从数据库插件状态构建运行时插件注册表。
 
-        :param app: FastAPI对象
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+
+        Returns:
+            None: None
         """
         async with DataSourceRegistry.session() as query_db:
             plugin_list = await self.management_gateway.list_plugins(query_db)
@@ -601,9 +737,12 @@ class PluginRuntimeStartupManager:
         """
         导入启用插件实体并标记导入失败插件。
 
-        :param app: FastAPI对象
-        :param startup_write_enabled: 是否允许执行启动期写库操作
-        :return: 实体导入失败的插件 ID 集合
+        Args:
+            app (FastAPI): FastAPI对象
+            startup_write_enabled (bool): 是否允许执行启动期写库操作
+
+        Returns:
+            set[str]: 实体导入失败的插件 ID 集合
         """
         plugin_registry = getattr(app.state, 'plugin_registry', None)
         if plugin_registry is None:
@@ -631,8 +770,11 @@ class PluginRuntimeStartupManager:
         每个插件使用独立事务，单个插件资源声明或数据库写入失败时仅隔离该插件，
         不再回滚其他插件或阻断宿主应用启动。
 
-        :param app: FastAPI对象
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+
+        Returns:
+            None: None
         """
         plugin_registry = getattr(app.state, 'plugin_registry', None)
         if plugin_registry is None:
@@ -650,9 +792,12 @@ class PluginRuntimeStartupManager:
         """
         在独立事务中同步单个插件资源，失败时隔离该插件。
 
-        :param app: FastAPI对象
-        :param plugin: 插件运行时快照
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            plugin (RegisteredPlugin): 插件运行时快照
+
+        Returns:
+            None: None
         """
         with logger.contextualize(
             plugin_id=plugin.plugin_id,
@@ -683,8 +828,11 @@ class PluginRuntimeStartupManager:
         """
         将默认启用且尚未持久化安装状态的插件标记为已安装。
 
-        :param app: FastAPI对象
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+
+        Returns:
+            None: None
         """
         plugin_registry = getattr(app.state, 'plugin_registry', None)
         if plugin_registry is None:
@@ -711,9 +859,12 @@ class PluginRuntimeStartupManager:
         """
         执行单插件启动安装，失败时记录错误并继续其他插件。
 
-        :param app: FastAPI对象
-        :param plugin: 插件运行时快照
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            plugin (RegisteredPlugin): 插件运行时快照
+
+        Returns:
+            None: None
         """
         try:
             await self.sync_plugin_install(plugin.discovered_plugin, enabled=True)
@@ -722,7 +873,12 @@ class PluginRuntimeStartupManager:
             logger.exception(f'❌ {plugin.plugin_id} {error_message}')
             await self.mark_plugin_runtime_error(app, plugin.plugin_id, error_message)
 
-    async def sync_plugin_install(self, discovered_plugin: Any, *, enabled: bool) -> None:
+    async def sync_plugin_install(
+        self,
+        discovered_plugin: Any,
+        *,
+        enabled: bool,
+    ) -> None:
         """
         使用独立事务执行单个插件的启动期安装生命周期。
 
@@ -730,9 +886,12 @@ class PluginRuntimeStartupManager:
         资源同步、migration、seed、on_install 钩子和最终安装状态写入。非开发环境
         部署的是已构建前端，启动期仅校验后端结构，不依赖前端源码目录。
 
-        :param discovered_plugin: 已发现插件对象
-        :param enabled: 插件资源是否启用
-        :return: None
+        Args:
+            discovered_plugin (Any): 已发现插件对象
+            enabled (bool): 插件资源是否启用
+
+        Returns:
+            None: None
         """
         plugin_id = discovered_plugin.manifest.id
         with logger.contextualize(
@@ -769,9 +928,12 @@ class PluginRuntimeStartupManager:
         """
         执行插件首次安装钩子。
 
-        :param query_db: orm对象
-        :param discovered_plugin: 已发现插件对象
-        :return: None
+        Args:
+            query_db (Any): orm对象
+            discovered_plugin (Any): 已发现插件对象
+
+        Returns:
+            None: None
         """
         await PluginHookRunner(discovered_plugin).run('on_install', query_db=query_db)
 
@@ -779,9 +941,14 @@ class PluginRuntimeStartupManager:
         """
         校验启动期首次安装插件的目录和声明引用。
 
-        :param discovered_plugin: 已发现插件对象
-        :return: None
-        :raises ValueError: 插件结构校验失败
+        Args:
+            discovered_plugin (Any): 已发现插件对象
+
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 插件结构校验失败
         """
         result = PluginStructureChecker(
             self.builder.backend_root,
@@ -800,8 +967,11 @@ class PluginRuntimeStartupManager:
         """
         判断启用插件是否需要在启动期同步安装状态。
 
-        :param plugin: 插件运行时快照
-        :return: 是否需要同步
+        Args:
+            plugin (RegisteredPlugin): 插件运行时快照
+
+        Returns:
+            bool: 是否需要同步
         """
         database_plugin = plugin.database_plugin
         if database_plugin is None:
@@ -811,13 +981,20 @@ class PluginRuntimeStartupManager:
             and getattr(database_plugin, 'status', None) == 'discovered'
         )
 
-    async def run_plugin_install_scripts(self, query_db: Any, discovered_plugin: Any) -> None:
+    async def run_plugin_install_scripts(
+        self,
+        query_db: Any,
+        discovered_plugin: Any,
+    ) -> None:
         """
         执行插件安装期数据库脚本。
 
-        :param query_db: orm对象
-        :param discovered_plugin: 已发现插件对象
-        :return: None
+        Args:
+            query_db (Any): orm对象
+            discovered_plugin (Any): 已发现插件对象
+
+        Returns:
+            None: None
         """
         async with DataSourceRegistry.session() as migration_session:
             await PluginMigrationRunner(
@@ -832,9 +1009,12 @@ class PluginRuntimeStartupManager:
         """
         执行插件 seed 脚本。
 
-        :param query_db: orm对象
-        :param discovered_plugin: 已发现插件对象
-        :return: None
+        Args:
+            query_db (Any): orm对象
+            discovered_plugin (Any): 已发现插件对象
+
+        Returns:
+            None: None
         """
         await PluginSeedRunner(discovered_plugin).run(query_db)
 
@@ -847,9 +1027,12 @@ class PluginRuntimeStartupManager:
         """
         注册启用插件 controller 路由。
 
-        :param app: FastAPI对象
-        :param startup_write_enabled: 当前worker是否为插件启动writer
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            startup_write_enabled (bool): 当前worker是否为插件启动writer
+
+        Returns:
+            None: None
         """
         if getattr(app.state, 'plugin_routes_registered', False):
             return
@@ -878,13 +1061,20 @@ class PluginRuntimeStartupManager:
                     )
         app.state.plugin_routes_registered = True
 
-    def _filter_plugin_controller_files_by_route_prefix(self, plugin_id: str, controller_files: list[str]) -> list[str]:
+    def _filter_plugin_controller_files_by_route_prefix(
+        self,
+        plugin_id: str,
+        controller_files: list[str],
+    ) -> list[str]:
         """
         启动期再次校验插件 controller 路由前缀，避免绕过预检注册宿主命名空间路由。
 
-        :param plugin_id: 插件ID
-        :param controller_files: controller 文件路径列表
-        :return: 通过命名空间校验的 controller 文件路径列表
+        Args:
+            plugin_id (str): 插件ID
+            controller_files (list[str]): controller 文件路径列表
+
+        Returns:
+            list[str]: 通过命名空间校验的 controller 文件路径列表
         """
         checker = PluginStructureChecker(self.builder.backend_root)
         valid_controller_files = []
@@ -908,8 +1098,11 @@ class PluginRuntimeStartupManager:
         """
         查找启用插件 controller 目录下的路由文件。
 
-        :param plugin_ids: 插件ID列表
-        :return: 插件controller文件路径列表
+        Args:
+            plugin_ids (list[str]): 插件ID列表
+
+        Returns:
+            list[str]: 插件controller文件路径列表
         """
         backend_root = self.builder.backend_root
         plugins_root = backend_root / 'plugins'
@@ -932,10 +1125,13 @@ class PluginRuntimeStartupManager:
         """
         执行启用插件生命周期钩子。
 
-        :param app: FastAPI对象
-        :param hook_name: 钩子名称
-        :param startup_write_enabled: 是否允许执行启动期写库操作
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            hook_name (str): 钩子名称
+            startup_write_enabled (bool): 是否允许执行启动期写库操作
+
+        Returns:
+            None: None
         """
         plugin_registry = getattr(app.state, 'plugin_registry', None)
         if plugin_registry is None:
@@ -960,11 +1156,14 @@ class PluginRuntimeStartupManager:
         """
         执行单个插件生命周期钩子并处理运行时异常。
 
-        :param app: FastAPI对象
-        :param plugin: 插件运行时快照
-        :param hook_name: 钩子名称
-        :param startup_write_enabled: 是否允许执行启动期写库操作
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            plugin (RegisteredPlugin): 插件运行时快照
+            hook_name (str): 钩子名称
+            startup_write_enabled (bool): 是否允许执行启动期写库操作
+
+        Returns:
+            None: None
         """
         try:
             await PluginHookRunner(plugin.discovered_plugin).run(
@@ -986,14 +1185,22 @@ class PluginRuntimeStartupManager:
             elif hook_name == 'on_startup':
                 self.disable_runtime_plugins(app, {plugin.plugin_id})
 
-    async def mark_plugin_runtime_error(self, app: FastAPI, plugin_id: str, error_message: str) -> None:
+    async def mark_plugin_runtime_error(
+        self,
+        app: FastAPI,
+        plugin_id: str,
+        error_message: str,
+    ) -> None:
         """
         标记插件运行时异常并刷新运行时注册表。
 
-        :param app: FastAPI对象
-        :param plugin_id: 插件ID
-        :param error_message: 错误信息
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            plugin_id (str): 插件ID
+            error_message (str): 错误信息
+
+        Returns:
+            None: None
         """
         async with DataSourceRegistry.session() as query_db:
             result = await self.management_gateway.mark_plugin_error(query_db, plugin_id, error_message)
@@ -1022,7 +1229,8 @@ class PluginRuntimeStartupManager:
         安装脚本执行前先校验 Python 依赖，避免 migration/seed 导入缺失依赖导致启动
         提前失败。缺失依赖的插件被标记为 error 并隔离，不影响其他插件继续启动。
 
-        :return: 依赖检查失败的默认启用插件 ID 集合
+        Returns:
+            set[str]: 依赖检查失败的默认启用插件 ID 集合
         """
         if not self.default_enabled_builtin_plugin_ids:
             return set()
@@ -1077,9 +1285,12 @@ class PluginRuntimeStartupManager:
         """
         以独立事务持久化启动期插件错误，确保安装事务回滚后仍可观测。
 
-        :param discovered_plugin: 已发现插件对象
-        :param error_message: 错误信息
-        :return: None
+        Args:
+            discovered_plugin (Any): 已发现插件对象
+            error_message (str): 错误信息
+
+        Returns:
+            None: None
         """
         plugin_id = discovered_plugin.manifest.id
         async with DataSourceRegistry.session() as query_db:
@@ -1102,8 +1313,11 @@ class PluginRuntimeStartupManager:
         """
         校验内置默认启用插件的 Python 依赖。
 
-        :param discovered_plugin: 已发现插件
-        :return: 依赖检查失败消息列表
+        Args:
+            discovered_plugin (Any): 已发现插件
+
+        Returns:
+            list[str]: 依赖检查失败消息列表
         """
         python_requirements = discovered_plugin.manifest.dependencies.python
         if not python_requirements:
@@ -1119,8 +1333,11 @@ class PluginRuntimeStartupManager:
         """
         判断内置默认启用插件是否需要启动期初始化安装状态。
 
-        :param database_plugin: 数据库插件状态
-        :return: 是否需要初始化
+        Args:
+            database_plugin (Any | None): 数据库插件状态
+
+        Returns:
+            bool: 是否需要初始化
         """
         if database_plugin is None:
             return True
@@ -1135,9 +1352,12 @@ class PluginRuntimeStartupManager:
         """
         在当前 worker 的运行时注册表中停用指定插件，避免非写入 worker 继续导入或注册失败插件。
 
-        :param app: FastAPI对象
-        :param plugin_ids: 需要在当前 worker 跳过的插件 ID 集合
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            plugin_ids (set[str]): 需要在当前 worker 跳过的插件 ID 集合
+
+        Returns:
+            None: None
         """
         if not plugin_ids:
             return
@@ -1156,9 +1376,12 @@ class PluginRuntimeStartupManager:
         """
         从应用运行时注册表获取插件快照。
 
-        :param app: FastAPI对象
-        :param plugin_id: 插件ID
-        :return: 插件运行时快照
+        Args:
+            app (FastAPI): FastAPI对象
+            plugin_id (str): 插件ID
+
+        Returns:
+            RegisteredPlugin | None: 插件运行时快照
         """
         plugin_registry = getattr(app.state, 'plugin_registry', None)
         if plugin_registry is None:

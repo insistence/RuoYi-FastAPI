@@ -1,3 +1,32 @@
+"""
+插件模块：catalog。
+
+公开接口（按定义顺序）:
+    PluginCatalogSummaryPayload: 插件目录摘要 payload。
+    PluginCatalogDatabaseStatePayload: 插件目录数据库状态 payload。
+    PluginManifestConfigItemPayload: manifest 配置声明 payload。
+    PluginManifestPermissionItemPayload: manifest 权限声明 payload。
+    PluginMenuDiagnosticPlanItemPayload: 菜单诊断计划项 payload。
+    PluginMenuDiagnosticPlanPayload: 菜单诊断计划 payload。
+    PluginManifestJobItemPayload: manifest 定时任务声明 payload。
+    PluginCatalogPayloadMixin: 插件目录、详情和 manifest 基础信息负载构建能力。
+        build_plugin_list_payload: 构建插件列表负载。
+        build_plugin_info_payload: 构建插件详情响应负载。
+        build_plugin_summary: 构建插件摘要负载。
+        build_plugin_detail: 构建插件详情负载。
+        build_manifest_permission_items: 构建 manifest 权限声明 payload。
+        build_manifest_config_items: 构建 manifest 配置声明负载。
+        build_menu_diagnostic_plan: 构建插件菜单诊断计划。
+        build_manifest_job_item: 构建 manifest 定时任务声明负载。
+        build_database_state: 构建插件数据库状态负载。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import TypeAlias
 
 from pydantic import Field
@@ -18,9 +47,7 @@ from .base import PluginPayloadModel
 
 
 class PluginCatalogSummaryPayload(PluginPayloadModel):
-    """
-    插件目录摘要 payload。
-    """
+    """插件目录摘要 payload。"""
 
     plugin_id: str = Field(alias='pluginId')
     name: str
@@ -35,9 +62,7 @@ class PluginCatalogSummaryPayload(PluginPayloadModel):
 
 
 class PluginCatalogDatabaseStatePayload(PluginPayloadModel):
-    """
-    插件目录数据库状态 payload。
-    """
+    """插件目录数据库状态 payload。"""
 
     available: bool
     installed: bool
@@ -49,9 +74,7 @@ class PluginCatalogDatabaseStatePayload(PluginPayloadModel):
 
 
 class PluginManifestConfigItemPayload(PluginPayloadModel):
-    """
-    manifest 配置声明 payload。
-    """
+    """manifest 配置声明 payload。"""
 
     key: str
     label: str | None
@@ -70,9 +93,7 @@ class PluginManifestConfigItemPayload(PluginPayloadModel):
 
 
 class PluginManifestPermissionItemPayload(PluginPayloadModel):
-    """
-    manifest 权限声明 payload。
-    """
+    """manifest 权限声明 payload。"""
 
     code: str
     name: str | None
@@ -80,9 +101,7 @@ class PluginManifestPermissionItemPayload(PluginPayloadModel):
 
 
 class PluginMenuDiagnosticPlanItemPayload(PluginPayloadModel):
-    """
-    菜单诊断计划项 payload。
-    """
+    """菜单诊断计划项 payload。"""
 
     name: str
     path: str
@@ -99,9 +118,7 @@ class PluginMenuDiagnosticPlanItemPayload(PluginPayloadModel):
 
 
 class PluginMenuDiagnosticPlanPayload(PluginPayloadModel):
-    """
-    菜单诊断计划 payload。
-    """
+    """菜单诊断计划 payload。"""
 
     total: int
     permission_count: int = Field(alias='permissionCount')
@@ -111,9 +128,7 @@ class PluginMenuDiagnosticPlanPayload(PluginPayloadModel):
 
 
 class PluginManifestJobItemPayload(PluginPayloadModel):
-    """
-    manifest 定时任务声明 payload。
-    """
+    """manifest 定时任务声明 payload。"""
 
     id: str
     name: str | None
@@ -137,17 +152,18 @@ PluginCatalogDatabaseStatePayloadDict: TypeAlias = dict[str, object]
 
 
 class PluginCatalogPayloadMixin:
-    """
-    插件目录、详情和 manifest 基础信息负载构建能力。
-    """
+    """插件目录、详情和 manifest 基础信息负载构建能力。"""
 
     @classmethod
     def build_plugin_list_payload(cls, plugins: list[RegisteredPlugin]) -> dict[str, object]:
         """
         构建插件列表负载。
 
-        :param plugins: 已注册插件列表
-        :return: 插件列表负载
+        Args:
+            plugins (list[RegisteredPlugin]): 已注册插件列表
+
+        Returns:
+            dict[str, object]: 插件列表负载
         """
         plugin_items = [
             cls.build_plugin_summary(plugin.discovered_plugin, plugin.enabled, plugin.status) for plugin in plugins
@@ -166,10 +182,13 @@ class PluginCatalogPayloadMixin:
         """
         构建插件详情响应负载。
 
-        :param plugin: 已注册插件运行时快照或已发现插件
-        :param dependency_items: 依赖检查项列表
-        :param database_error: 数据库状态读取错误信息
-        :return: 插件详情响应负载
+        Args:
+            plugin (RegisteredPlugin | DiscoveredPlugin): 已注册插件运行时快照或已发现插件
+            dependency_items (list[DependencyCheckItem]): 依赖检查项列表
+            database_error (str | None): 数据库状态读取错误信息
+
+        Returns:
+            dict[str, object]: 插件详情响应负载
         """
         return {
             'ok': True,
@@ -192,10 +211,13 @@ class PluginCatalogPayloadMixin:
         """
         构建插件摘要负载。
 
-        :param plugin: 已发现插件
-        :param enabled: 是否启用
-        :param status: 插件状态
-        :return: 插件摘要负载
+        Args:
+            plugin (DiscoveredPlugin): 已发现插件
+            enabled (bool): 是否启用
+            status (str): 插件状态
+
+        Returns:
+            PluginCatalogSummaryPayloadDict: 插件摘要负载
         """
         manifest = plugin.manifest
         return PluginCatalogSummaryPayload(
@@ -223,10 +245,13 @@ class PluginCatalogPayloadMixin:
         """
         构建插件详情负载。
 
-        :param plugin: 已注册插件运行时快照或已发现插件
-        :param dependency_items: 依赖检查项列表
-        :param database_error: 数据库状态读取错误信息
-        :return: 插件详情负载
+        Args:
+            plugin (RegisteredPlugin | DiscoveredPlugin): 已注册插件运行时快照或已发现插件
+            dependency_items (list[DependencyCheckItem]): 依赖检查项列表
+            database_error (str | None): 数据库状态读取错误信息
+
+        Returns:
+            dict[str, object]: 插件详情负载
         """
         discovered_plugin = plugin.discovered_plugin if isinstance(plugin, RegisteredPlugin) else plugin
         database_plugin = plugin.database_plugin if isinstance(plugin, RegisteredPlugin) else None
@@ -282,8 +307,11 @@ class PluginCatalogPayloadMixin:
         """
         构建 manifest 权限声明 payload。
 
-        :param permissions: 权限声明列表
-        :return: 权限声明 payload 列表
+        Args:
+            permissions (list[PluginPermissionManifest]): 权限声明列表
+
+        Returns:
+            list[dict[str, object]]: 权限声明 payload 列表
         """
         return [
             PluginManifestPermissionItemPayload(
@@ -301,8 +329,11 @@ class PluginCatalogPayloadMixin:
         """
         构建 manifest 配置声明负载。
 
-        :param config_items: manifest 配置项声明列表
-        :return: 配置声明负载列表
+        Args:
+            config_items (list[PluginConfigItemManifest]): manifest 配置项声明列表
+
+        Returns:
+            list[dict[str, object]]: 配置声明负载列表
         """
         return [
             PluginManifestConfigItemPayload(
@@ -329,8 +360,11 @@ class PluginCatalogPayloadMixin:
         """
         构建插件菜单诊断计划。
 
-        :param discovered_plugin: 已发现插件
-        :return: 菜单诊断计划负载
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+
+        Returns:
+            dict[str, object]: 菜单诊断计划负载
         """
         menus = PluginMenuTree.flatten(discovered_plugin.manifest.frontend.menus)
         permission_menus = [menu for menu in menus if menu.perms]
@@ -350,8 +384,11 @@ class PluginCatalogPayloadMixin:
         """
         构建菜单诊断计划项。
 
-        :param menu: 插件菜单声明
-        :return: 菜单诊断计划项
+        Args:
+            menu (PluginMenuManifest): 插件菜单声明
+
+        Returns:
+            dict[str, object]: 菜单诊断计划项
         """
         return PluginMenuDiagnosticPlanItemPayload(
             name=menu.name,
@@ -373,8 +410,11 @@ class PluginCatalogPayloadMixin:
         """
         构建 manifest 定时任务声明负载。
 
-        :param job: manifest 定时任务声明
-        :return: 定时任务声明负载
+        Args:
+            job (PluginJobManifest): manifest 定时任务声明
+
+        Returns:
+            dict[str, object]: 定时任务声明负载
         """
         return PluginManifestJobItemPayload(
             id=job.id,
@@ -402,9 +442,12 @@ class PluginCatalogPayloadMixin:
         """
         构建插件数据库状态负载。
 
-        :param database_plugin: 数据库插件状态对象
-        :param database_error: 数据库状态读取错误信息
-        :return: 数据库状态负载
+        Args:
+            database_plugin (PluginStateRecord | None): 数据库插件状态对象
+            database_error (str | None): 数据库状态读取错误信息
+
+        Returns:
+            PluginCatalogDatabaseStatePayloadDict: 数据库状态负载
         """
         if database_error:
             return PluginCatalogDatabaseStatePayload(

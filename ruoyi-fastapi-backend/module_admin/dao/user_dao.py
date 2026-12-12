@@ -1,3 +1,35 @@
+"""
+系统管理模块：user dao。
+
+公开接口（按定义顺序）:
+    UserDao: 用户管理模块数据库操作层
+        get_user_by_name: 根据用户名获取用户信息
+        get_role_ids: 查询用户当前关联的角色ID
+        get_user_by_info: 根据用户参数获取用户信息
+        get_user_by_id: 根据user_id获取用户信息
+        get_user_detail_by_id: 根据user_id获取用户详细信息
+        get_user_list: 根据查询参数获取用户列表信息
+        add_user_dao: 新增用户数据库操作
+        edit_user_dao: 编辑用户数据库操作
+        delete_user_dao: 删除用户数据库操作
+        get_user_role_allocated_list_by_user_id: 根据用户id获取用户已分配的角色列表信息数据库操作
+        get_user_role_allocated_list_by_role_id: 根据角色id获取已分配的用户列表信息
+        get_user_role_unallocated_list_by_role_id: 根据角色id获取未分配的用户列表信息
+        add_user_role_dao: 新增用户角色关联信息数据库操作
+        delete_user_role_dao: 删除用户角色关联信息数据库操作
+        delete_user_role_by_user_and_role_dao: 根据用户id及角色id删除用户角色关联信息数据库操作
+        get_user_role_detail: 根据用户角色关联获取用户角色关联详细信息
+        add_user_post_dao: 新增用户岗位关联信息数据库操作
+        delete_user_post_dao: 删除用户岗位关联信息数据库操作
+        get_user_dept_info: 查询用户及所属部门信息。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Sequence
 from typing import Any
 
@@ -23,18 +55,23 @@ from utils.time_util import TimezoneUtil
 
 
 class UserDao:
-    """
-    用户管理模块数据库操作层
-    """
+    """用户管理模块数据库操作层"""
 
     @classmethod
-    async def get_user_by_name(cls, db: AsyncSession, user_name: str) -> SysUser | None:
+    async def get_user_by_name(
+        cls,
+        db: AsyncSession,
+        user_name: str,
+    ) -> SysUser | None:
         """
         根据用户名获取用户信息
 
-        :param db: orm对象
-        :param user_name: 用户名
-        :return: 当前用户名的用户信息对象
+        Args:
+            db (AsyncSession): orm对象
+            user_name (str): 用户名
+
+        Returns:
+            SysUser | None: 当前用户名的用户信息对象
         """
         query_user_info = (
             (
@@ -52,25 +89,39 @@ class UserDao:
         return query_user_info
 
     @classmethod
-    async def get_role_ids(cls, db: AsyncSession, user_id: int) -> set[int]:
+    async def get_role_ids(
+        cls,
+        db: AsyncSession,
+        user_id: int,
+    ) -> set[int]:
         """
         查询用户当前关联的角色ID
 
-        :param db: orm对象
-        :param user_id: 用户id
-        :return: 角色ID集合
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int): 用户id
+
+        Returns:
+            set[int]: 角色ID集合
         """
         result = await db.execute(select(SysUserRole.role_id).where(SysUserRole.user_id == user_id))
         return set(result.scalars().all())
 
     @classmethod
-    async def get_user_by_info(cls, db: AsyncSession, user: UserModel) -> SysUser | None:
+    async def get_user_by_info(
+        cls,
+        db: AsyncSession,
+        user: UserModel,
+    ) -> SysUser | None:
         """
         根据用户参数获取用户信息
 
-        :param db: orm对象
-        :param user: 用户参数
-        :return: 当前用户参数的用户信息对象
+        Args:
+            db (AsyncSession): orm对象
+            user (UserModel): 用户参数
+
+        Returns:
+            SysUser | None: 当前用户参数的用户信息对象
         """
         query_user_info = (
             (
@@ -93,13 +144,20 @@ class UserDao:
         return query_user_info
 
     @classmethod
-    async def get_user_by_id(cls, db: AsyncSession, user_id: int) -> dict[str, Any]:
+    async def get_user_by_id(
+        cls,
+        db: AsyncSession,
+        user_id: int,
+    ) -> dict[str, Any]:
         """
         根据user_id获取用户信息
 
-        :param db: orm对象
-        :param user_id: 用户id
-        :return: 当前user_id的用户信息对象
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int): 用户id
+
+        Returns:
+            dict[str, Any]: 当前user_id的用户信息对象
         """
         query_user_basic_info = (
             (
@@ -200,13 +258,20 @@ class UserDao:
         return results
 
     @classmethod
-    async def get_user_detail_by_id(cls, db: AsyncSession, user_id: int) -> dict[str, Any]:
+    async def get_user_detail_by_id(
+        cls,
+        db: AsyncSession,
+        user_id: int,
+    ) -> dict[str, Any]:
         """
         根据user_id获取用户详细信息
 
-        :param db: orm对象
-        :param user_id: 用户id
-        :return: 当前user_id的用户信息对象
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int): 用户id
+
+        Returns:
+            dict[str, Any]: 当前user_id的用户信息对象
         """
         query_user_basic_info = (
             (await db.execute(select(SysUser).where(SysUser.del_flag == '0', SysUser.user_id == user_id).distinct()))
@@ -292,16 +357,23 @@ class UserDao:
 
     @classmethod
     async def get_user_list(
-        cls, db: AsyncSession, query_object: UserPageQueryModel, data_scope_sql: ColumnElement, is_page: bool = False
+        cls,
+        db: AsyncSession,
+        query_object: UserPageQueryModel,
+        data_scope_sql: ColumnElement,
+        is_page: bool = False,
     ) -> PageModel | list[list[dict[str, Any]]]:
         """
         根据查询参数获取用户列表信息
 
-        :param db: orm对象
-        :param query_object: 查询参数对象
-        :param data_scope_sql: 数据权限对应的查询sql语句
-        :param is_page: 是否开启分页
-        :return: 用户列表信息对象
+        Args:
+            db (AsyncSession): orm对象
+            query_object (UserPageQueryModel): 查询参数对象
+            data_scope_sql (ColumnElement): 数据权限对应的查询sql语句
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[list[dict[str, Any]]]: 用户列表信息对象
         """
         time_range = TimezoneUtil.local_date_strings_to_utc(
             query_object.begin_time, query_object.end_time, timezone_name=TimezoneUtil.get_request_timezone()
@@ -344,13 +416,20 @@ class UserDao:
         return user_list
 
     @classmethod
-    async def add_user_dao(cls, db: AsyncSession, user: UserModel) -> SysUser:
+    async def add_user_dao(
+        cls,
+        db: AsyncSession,
+        user: UserModel,
+    ) -> SysUser:
         """
         新增用户数据库操作
 
-        :param db: orm对象
-        :param user: 用户对象
-        :return: 新增校验结果
+        Args:
+            db (AsyncSession): orm对象
+            user (UserModel): 用户对象
+
+        Returns:
+            SysUser: 新增校验结果
         """
         db_user = SysUser(**user.model_dump(exclude={'admin', 'create_time', 'update_time'}))
         db.add(db_user)
@@ -359,13 +438,20 @@ class UserDao:
         return db_user
 
     @classmethod
-    async def edit_user_dao(cls, db: AsyncSession, user: dict) -> None:
+    async def edit_user_dao(
+        cls,
+        db: AsyncSession,
+        user: dict,
+    ) -> None:
         """
         编辑用户数据库操作
 
-        :param db: orm对象
-        :param user: 需要更新的用户字典
-        :return: 编辑校验结果
+        Args:
+            db (AsyncSession): orm对象
+            user (dict): 需要更新的用户字典
+
+        Returns:
+            None: 编辑校验结果
         """
         await db.execute(
             update(SysUser),
@@ -373,13 +459,20 @@ class UserDao:
         )
 
     @classmethod
-    async def delete_user_dao(cls, db: AsyncSession, user: UserModel) -> None:
+    async def delete_user_dao(
+        cls,
+        db: AsyncSession,
+        user: UserModel,
+    ) -> None:
         """
         删除用户数据库操作
 
-        :param db: orm对象
-        :param user: 用户对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            user (UserModel): 用户对象
+
+        Returns:
+            None:
         """
         await db.execute(
             update(SysUser).where(SysUser.user_id == user.user_id).values(del_flag='2', update_by=user.update_by)
@@ -387,14 +480,19 @@ class UserDao:
 
     @classmethod
     async def get_user_role_allocated_list_by_user_id(
-        cls, db: AsyncSession, query_object: UserRoleQueryModel
+        cls,
+        db: AsyncSession,
+        query_object: UserRoleQueryModel,
     ) -> Sequence[SysRole]:
         """
         根据用户id获取用户已分配的角色列表信息数据库操作
 
-        :param db: orm对象
-        :param query_object: 用户角色查询对象
-        :return: 用户已分配的角色列表信息
+        Args:
+            db (AsyncSession): orm对象
+            query_object (UserRoleQueryModel): 用户角色查询对象
+
+        Returns:
+            Sequence[SysRole]: 用户已分配的角色列表信息
         """
         allocated_role_list = (
             (
@@ -429,11 +527,14 @@ class UserDao:
         """
         根据角色id获取已分配的用户列表信息
 
-        :param db: orm对象
-        :param query_object: 用户角色查询对象
-        :param data_scope_sql: 数据权限对应的查询sql语句
-        :param is_page: 是否开启分页
-        :return: 角色已分配的用户列表信息
+        Args:
+            db (AsyncSession): orm对象
+            query_object (UserRolePageQueryModel): 用户角色查询对象
+            data_scope_sql (ColumnElement): 数据权限对应的查询sql语句
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 角色已分配的用户列表信息
         """
         query = (
             select(SysUser)
@@ -466,11 +567,14 @@ class UserDao:
         """
         根据角色id获取未分配的用户列表信息
 
-        :param db: orm对象
-        :param query_object: 用户角色查询对象
-        :param data_scope_sql: 数据权限对应的查询sql语句
-        :param is_page: 是否开启分页
-        :return: 角色未分配的用户列表信息
+        Args:
+            db (AsyncSession): orm对象
+            query_object (UserRolePageQueryModel): 用户角色查询对象
+            data_scope_sql (ColumnElement): 数据权限对应的查询sql语句
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 角色未分配的用户列表信息
         """
         query = (
             select(SysUser)
@@ -501,36 +605,57 @@ class UserDao:
         return unallocated_user_list
 
     @classmethod
-    async def add_user_role_dao(cls, db: AsyncSession, user_role: UserRoleModel) -> None:
+    async def add_user_role_dao(
+        cls,
+        db: AsyncSession,
+        user_role: UserRoleModel,
+    ) -> None:
         """
         新增用户角色关联信息数据库操作
 
-        :param db: orm对象
-        :param user_role: 用户角色关联对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            user_role (UserRoleModel): 用户角色关联对象
+
+        Returns:
+            None:
         """
         db_user_role = SysUserRole(**user_role.model_dump())
         db.add(db_user_role)
 
     @classmethod
-    async def delete_user_role_dao(cls, db: AsyncSession, user_role: UserRoleModel) -> None:
+    async def delete_user_role_dao(
+        cls,
+        db: AsyncSession,
+        user_role: UserRoleModel,
+    ) -> None:
         """
         删除用户角色关联信息数据库操作
 
-        :param db: orm对象
-        :param user_role: 用户角色关联对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            user_role (UserRoleModel): 用户角色关联对象
+
+        Returns:
+            None:
         """
         await db.execute(delete(SysUserRole).where(SysUserRole.user_id.in_([user_role.user_id])))
 
     @classmethod
-    async def delete_user_role_by_user_and_role_dao(cls, db: AsyncSession, user_role: UserRoleModel) -> None:
+    async def delete_user_role_by_user_and_role_dao(
+        cls,
+        db: AsyncSession,
+        user_role: UserRoleModel,
+    ) -> None:
         """
         根据用户id及角色id删除用户角色关联信息数据库操作
 
-        :param db: orm对象
-        :param user_role: 用户角色关联对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            user_role (UserRoleModel): 用户角色关联对象
+
+        Returns:
+            None:
         """
         await db.execute(
             delete(SysUserRole).where(
@@ -540,13 +665,20 @@ class UserDao:
         )
 
     @classmethod
-    async def get_user_role_detail(cls, db: AsyncSession, user_role: UserRoleModel) -> SysUserRole | None:
+    async def get_user_role_detail(
+        cls,
+        db: AsyncSession,
+        user_role: UserRoleModel,
+    ) -> SysUserRole | None:
         """
         根据用户角色关联获取用户角色关联详细信息
 
-        :param db: orm对象
-        :param user_role: 用户角色关联对象
-        :return: 用户角色关联信息
+        Args:
+            db (AsyncSession): orm对象
+            user_role (UserRoleModel): 用户角色关联对象
+
+        Returns:
+            SysUserRole | None: 用户角色关联信息
         """
         user_role_info = (
             (
@@ -563,30 +695,58 @@ class UserDao:
         return user_role_info
 
     @classmethod
-    async def add_user_post_dao(cls, db: AsyncSession, user_post: UserPostModel) -> None:
+    async def add_user_post_dao(
+        cls,
+        db: AsyncSession,
+        user_post: UserPostModel,
+    ) -> None:
         """
         新增用户岗位关联信息数据库操作
 
-        :param db: orm对象
-        :param user_post: 用户岗位关联对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            user_post (UserPostModel): 用户岗位关联对象
+
+        Returns:
+            None:
         """
         db_user_post = SysUserPost(**user_post.model_dump())
         db.add(db_user_post)
 
     @classmethod
-    async def delete_user_post_dao(cls, db: AsyncSession, user_post: UserPostModel) -> None:
+    async def delete_user_post_dao(
+        cls,
+        db: AsyncSession,
+        user_post: UserPostModel,
+    ) -> None:
         """
         删除用户岗位关联信息数据库操作
 
-        :param db: orm对象
-        :param user_post: 用户岗位关联对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            user_post (UserPostModel): 用户岗位关联对象
+
+        Returns:
+            None:
         """
         await db.execute(delete(SysUserPost).where(SysUserPost.user_id.in_([user_post.user_id])))
 
     @classmethod
-    async def get_user_dept_info(cls, db: AsyncSession, dept_id: int) -> SysDept | None:
+    async def get_user_dept_info(
+        cls,
+        db: AsyncSession,
+        dept_id: int,
+    ) -> SysDept | None:
+        """
+        查询用户及所属部门信息。
+
+        Args:
+            db (AsyncSession): 数据库会话。
+            dept_id (int): 部门唯一标识。
+
+        Returns:
+            SysDept | None: 查询或读取的结果。
+        """
         dept_basic_info = (
             (
                 await db.execute(

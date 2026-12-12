@@ -1,4 +1,24 @@
-import pytest
+"""
+自动化测试：protocol vo。
+
+公开接口（按定义顺序）:
+    test_protocol_models_emit_snake_case_and_require_oidc_nonce: Verify protocol models emit snake case and require oidc
+        nonce.
+    test_protocol_enum_values_are_preserved_for_business_error_mapping: 未知协议枚举保留给服务层生成 OAuth
+        标准错误，而非直接 422。
+    test_token_request_code_requires_redirect_uri_and_userinfo_claims_are_allowed: Verify token request code requires
+        redirect uri and userinfo claims are allowed.
+    test_token_request_limits_untrusted_form_string_lengths: Token 表单中的 opaque 字符串必须有明确长度上限。
+    test_audit_query_supports_owner_and_time_filters: Verify audit query supports owner and time filters.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import pytest  # noqa: I001
 from pydantic import ValidationError
 
 from module_identity.entity.vo.oauth_session_vo import AuditPageQueryModel
@@ -11,10 +31,17 @@ from module_identity.entity.vo.protocol_vo import (
 )
 from module_identity.security.pkce import generate_code_challenge, generate_code_verifier
 
+
 _AUDIT_USER_ID = 1001
 
 
 def test_protocol_models_emit_snake_case_and_require_oidc_nonce() -> None:
+    """
+    Verify protocol models emit snake case and require oidc nonce.
+
+    Returns:
+        None: 无返回值。
+    """
     challenge = generate_code_challenge(generate_code_verifier())
     with pytest.raises(ValidationError):
         AuthorizeRequest(
@@ -39,7 +66,12 @@ def test_protocol_models_emit_snake_case_and_require_oidc_nonce() -> None:
 
 
 def test_protocol_enum_values_are_preserved_for_business_error_mapping() -> None:
-    """未知协议枚举保留给服务层生成 OAuth 标准错误，而非直接 422。"""
+    """
+    未知协议枚举保留给服务层生成 OAuth 标准错误，而非直接 422。
+
+    Returns:
+        None: 无返回值。
+    """
     challenge = generate_code_challenge(generate_code_verifier())
     authorize = AuthorizeRequest(
         response_type='unsupported',
@@ -57,6 +89,12 @@ def test_protocol_enum_values_are_preserved_for_business_error_mapping() -> None
 
 
 def test_token_request_code_requires_redirect_uri_and_userinfo_claims_are_allowed() -> None:
+    """
+    Verify token request code requires redirect uri and userinfo claims are allowed.
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValidationError):
         TokenRequest(grant_type='authorization_code', code='ac1.code.secret', code_verifier='a' * 43)
     with pytest.raises(ValidationError):
@@ -84,7 +122,12 @@ def test_token_request_code_requires_redirect_uri_and_userinfo_claims_are_allowe
 
 
 def test_token_request_limits_untrusted_form_string_lengths() -> None:
-    """Token 表单中的 opaque 字符串必须有明确长度上限。"""
+    """
+    Token 表单中的 opaque 字符串必须有明确长度上限。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValidationError):
         TokenRequest(
             grant_type='authorization_code',
@@ -98,6 +141,12 @@ def test_token_request_limits_untrusted_form_string_lengths() -> None:
 
 
 def test_audit_query_supports_owner_and_time_filters() -> None:
+    """
+    Verify audit query supports owner and time filters.
+
+    Returns:
+        None: 无返回值。
+    """
     query = AuditPageQueryModel(
         clientId='external-client',
         userId=_AUDIT_USER_ID,

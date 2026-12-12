@@ -1,4 +1,29 @@
-import asyncio
+"""
+自动化测试：scheduler helpers。
+
+公开接口（按定义顺序）:
+    init_execution_process: 子进程只使用测试库，禁止回退到项目开发数据源
+    held_process_job: 通过临时文件协调真实进程任务，带超时避免失败后遗留任务
+    claim_in_process: 不同进程同时尝试占用同一任务，保留占用供父进程断言
+    harmless_job: 隔离测试任务，只记录调用并返回参数
+    held_job: 保持一次异步执行，用于验证手动与 Cron 共享并发上限
+    job_info: 构造使用未来 Cron 的无业务副作用任务
+    Runtime: 使用文件 SQLite 和真实 APScheduler 的隔离测试环境
+        save: 保存测试定义和初始同步状态
+        execution: 读取当前执行状态
+        wait_execution: 等待执行进入预期状态，失败时打印最后观察到的状态
+    runtime: 只访问临时 SQLite，调度器执行日志不会连接开发数据库
+    patch_scheduler_components: 为隔离调度器创建完整的功能类实例及依赖关系
+    patch_runtime_globals: 隔离调度器单例和数据库工厂，测试结束由 monkeypatch 逐项恢复
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 import json
 import os
 import time
@@ -34,6 +59,7 @@ from module_admin.entity.do.job_runtime_do import SysJobExecution, SysJobSync
 from module_admin.entity.vo.job_vo import JobModel
 from utils.time_util import TimezoneUtil
 
+
 STARTED: asyncio.Event | None = None
 RELEASE: asyncio.Event | None = None
 CALLS: list[str] = []
@@ -43,8 +69,11 @@ def init_execution_process(database_url: str) -> None:
     """
     子进程只使用测试库，禁止回退到项目开发数据源
 
-    :param database_url: 隔离测试数据库连接地址
-    :return: None
+    Args:
+        database_url (str): 隔离测试数据库连接地址
+
+    Returns:
+        None: None
     """
     engine = create_engine(database_url)
     JobExecutionStore.session = staticmethod(lambda: Session(engine, expire_on_commit=False))
@@ -54,8 +83,14 @@ def held_process_job(directory: str) -> int:
     """
     通过临时文件协调真实进程任务，带超时避免失败后遗留任务
 
-    :param directory: 进程测试使用的临时目录
-    :return: 执行任务的进程ID
+    Args:
+        directory (str): 进程测试使用的临时目录
+
+    Returns:
+        int: 执行任务的进程ID
+
+    Raises:
+        TimeoutError: process test was not released
     """
     Path(directory, 'started.json').write_text(json.dumps({'pid': os.getpid()}), encoding='utf-8')
     deadline = time.monotonic() + 20
@@ -70,9 +105,12 @@ def claim_in_process(execution_id: str, job: dict) -> bool:
     """
     不同进程同时尝试占用同一任务，保留占用供父进程断言
 
-    :param execution_id: 执行ID
-    :param job: 任务对象信息
-    :return: 是否获得执行占用
+    Args:
+        execution_id (str): 执行ID
+        job (dict): 任务对象信息
+
+    Returns:
+        bool: 是否获得执行占用
     """
     return JobExecutionStore.claim(execution_id, job['jobId'], job, TimezoneUtil.utc_now()).accepted
 
@@ -81,8 +119,11 @@ def harmless_job(value: str = 'done') -> str:
     """
     隔离测试任务，只记录调用并返回参数
 
-    :param value: 用于记录调用和返回的测试参数
-    :return: 任务输入参数
+    Args:
+        value (str): 用于记录调用和返回的测试参数
+
+    Returns:
+        str: 任务输入参数
     """
     CALLS.append(value)
     return value
@@ -92,7 +133,8 @@ async def held_job() -> None:
     """
     保持一次异步执行，用于验证手动与 Cron 共享并发上限
 
-    :return: None
+    Returns:
+        None: None
     """
     CALLS.append('held')
     STARTED.set()
@@ -103,8 +145,11 @@ def job_info(**changes) -> JobModel:
     """
     构造使用未来 Cron 的无业务副作用任务
 
-    :param changes: 需要覆盖的任务字段
-    :return: 测试任务对象
+    Args:
+        changes: 需要覆盖的任务字段
+
+    Returns:
+        JobModel: 测试任务对象
     """
     return JobModel(
         **{
@@ -126,9 +171,7 @@ def job_info(**changes) -> JobModel:
 
 @dataclass
 class Runtime:
-    """
-    使用文件 SQLite 和真实 APScheduler 的隔离测试环境
-    """
+    """使用文件 SQLite 和真实 APScheduler 的隔离测试环境"""
 
     engine: Engine
     sessions: async_sessionmaker[AsyncSession]
@@ -140,8 +183,11 @@ class Runtime:
         """
         保存测试定义和初始同步状态
 
-        :param job: 任务对象信息
-        :return: 已保存的任务对象
+        Args:
+            job (JobModel | None): 任务对象信息
+
+        Returns:
+            JobModel: 已保存的任务对象
         """
         job = job or job_info()
         async with self.sessions() as db:
@@ -154,20 +200,33 @@ class Runtime:
         """
         读取当前执行状态
 
-        :param execution_id: 执行ID
-        :return: 当前执行状态
+        Args:
+            execution_id (str): 执行ID
+
+        Returns:
+            dict: 当前执行状态
         """
         async with self.sessions() as db:
             result = await JobRuntimeDao.get_execution(db, execution_id)
             return JobRuntimeDao.execution_result(result)
 
-    async def wait_execution(self, execution_id: str, expected: set[str]) -> dict:
+    async def wait_execution(
+        self,
+        execution_id: str,
+        expected: set[str],
+    ) -> dict:
         """
         等待执行进入预期状态，失败时打印最后观察到的状态
 
-        :param execution_id: 执行ID
-        :param expected: 预期的执行状态集合
-        :return: 符合预期的执行状态
+        Args:
+            execution_id (str): 执行ID
+            expected (set[str]): 预期的执行状态集合
+
+        Returns:
+            dict: 符合预期的执行状态
+
+        Raises:
+            AssertionError: 未满足当前函数显式校验的约束时抛出。
         """
         deadline = asyncio.get_running_loop().time() + 5
         while asyncio.get_running_loop().time() < deadline:
@@ -183,9 +242,12 @@ async def runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncItera
     """
     只访问临时 SQLite，调度器执行日志不会连接开发数据库
 
-    :param tmp_path: 临时目录
-    :param monkeypatch: 测试替换对象
-    :return: 隔离测试运行环境
+    Args:
+        tmp_path (Path): 临时目录
+        monkeypatch (pytest.MonkeyPatch): 测试替换对象
+
+    Returns:
+        AsyncIterator[Runtime]: 隔离测试运行环境
     """
     global STARTED, RELEASE
     STARTED, RELEASE = asyncio.Event(), asyncio.Event()
@@ -200,14 +262,21 @@ async def runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncItera
     SysJobExecution.__table__.to_metadata(metadata)
     metadata.create_all(engine)
 
-    def assign_sqlite_id(_mapper: object, connection: object, target: SysJob) -> None:
+    def assign_sqlite_id(
+        _mapper: object,
+        connection: object,
+        target: SysJob,
+    ) -> None:
         """
         为 SQLite 测试模拟真实 MySQL/PostgreSQL 的数据库任务 ID 分配
 
-        :param _mapper: 任务模型映射器
-        :param connection: 数据库连接
-        :param target: 任务模型实例
-        :return: None
+        Args:
+            _mapper (object): 任务模型映射器
+            connection (object): 数据库连接
+            target (SysJob): 任务模型实例
+
+        Returns:
+            None: None
         """
         if target.job_id is None:
             target.job_id = connection.scalar(select(func.coalesce(func.max(SysJob.job_id), 0) + 1))
@@ -244,9 +313,12 @@ def patch_scheduler_components(monkeypatch: pytest.MonkeyPatch, scheduler: Async
     """
     为隔离调度器创建完整的功能类实例及依赖关系
 
-    :param monkeypatch: 测试替换对象
-    :param scheduler: 隔离测试调度器
-    :return: None
+    Args:
+        monkeypatch (pytest.MonkeyPatch): 测试替换对象
+        scheduler (AsyncIOScheduler): 隔离测试调度器
+
+    Returns:
+        None: None
     """
     resources = SchedulerResources()
     jobs = SchedulerJobs(scheduler)
@@ -270,11 +342,14 @@ def patch_runtime_globals(
     """
     隔离调度器单例和数据库工厂，测试结束由 monkeypatch 逐项恢复
 
-    :param monkeypatch: 测试替换对象
-    :param scheduler: 隔离测试调度器
-    :param sessions: 异步数据库会话工厂
-    :param engine: 隔离测试数据库引擎
-    :return: None
+    Args:
+        monkeypatch (pytest.MonkeyPatch): 测试替换对象
+        scheduler (AsyncIOScheduler): 隔离测试调度器
+        sessions (async_sessionmaker[AsyncSession]): 异步数据库会话工厂
+        engine (Engine): 隔离测试数据库引擎
+
+    Returns:
+        None: None
     """
     monkeypatch.setattr(task_module, 'runtime_harmless', harmless_job, raising=False)
     monkeypatch.setattr(task_module, 'runtime_held', held_job, raising=False)

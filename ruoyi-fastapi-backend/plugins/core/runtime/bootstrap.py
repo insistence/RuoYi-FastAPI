@@ -1,3 +1,23 @@
+"""
+插件模块：bootstrap。
+
+公开接口（按定义顺序）:
+    PluginEntityImportFailure: 插件实体导入失败结果。
+    PluginEntityImportResult: 插件实体导入结果。
+    PluginRuntimeBuilder: 插件运行时构建器。
+        discover_plugins: 发现后端插件。
+        discovery_errors: 获取插件扫描错误明细。
+        build_registry: 构建插件运行时注册表。
+        import_builtin_entities: 导入内置业务模块实体。
+        import_plugin_entities: 导入启用插件实体。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -15,18 +35,14 @@ from utils.log_util import logger
 
 
 class PluginEntityImportFailure(BaseModel):
-    """
-    插件实体导入失败结果。
-    """
+    """插件实体导入失败结果。"""
 
     plugin_id: str = Field(description='插件ID')
     error_message: str = Field(description='错误信息')
 
 
 class PluginEntityImportResult(BaseModel):
-    """
-    插件实体导入结果。
-    """
+    """插件实体导入结果。"""
 
     imported_count: int = Field(default=0, description='成功导入实体模块数量')
     failures: list[PluginEntityImportFailure] = Field(default_factory=list, description='实体导入失败结果列表')
@@ -44,7 +60,11 @@ class PluginRuntimeBuilder:
         """
         初始化插件运行时构建器。
 
-        :param backend_root: 后端项目根目录
+        Args:
+            backend_root (Path | str | None): 后端项目根目录
+
+        Returns:
+            None: 无返回值。
         """
         self.backend_root = Path(backend_root) if backend_root else Path(__file__).resolve().parents[3]
         self.plugins_root = self.backend_root / 'plugins'
@@ -62,7 +82,8 @@ class PluginRuntimeBuilder:
         单个损坏插件不会影响其他正常插件，失败明细记录在 :attr:`discovery_errors` 中，
         便于上层日志和监控。根目录配置类错误（目录不存在、文件名非法等）仍以异常形式抛出。
 
-        :return: 已发现插件列表
+        Returns:
+            list[DiscoveredPlugin]: 已发现插件列表
         """
         if self._discovered_plugins is not None:
             return self._discovered_plugins
@@ -79,7 +100,8 @@ class PluginRuntimeBuilder:
         """
         获取插件扫描错误明细。
 
-        :return: 插件扫描错误明细列表
+        Returns:
+            list[PluginDiscoveryError]: 插件扫描错误明细列表
         """
         if self._discovery_errors is None:
             self.discover_plugins()
@@ -89,8 +111,11 @@ class PluginRuntimeBuilder:
         """
         构建插件运行时注册表。
 
-        :param database_plugins: 数据库插件状态列表
-        :return: 插件运行时注册表
+        Args:
+            database_plugins (list[PluginStateRecord] | None): 数据库插件状态列表
+
+        Returns:
+            PluginRegistry: 插件运行时注册表
         """
         return PluginRegistry.build(self.discover_plugins(), database_plugins)
 
@@ -98,7 +123,8 @@ class PluginRuntimeBuilder:
         """
         导入内置业务模块实体。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.entity_importer.import_builtin_entities()
 
@@ -106,8 +132,11 @@ class PluginRuntimeBuilder:
         """
         导入启用插件实体。
 
-        :param plugin_registry: 插件运行时注册表
-        :return: 插件实体导入结果
+        Args:
+            plugin_registry (PluginRegistry): 插件运行时注册表
+
+        Returns:
+            PluginEntityImportResult: 插件实体导入结果
         """
         import_result = PluginEntityImportResult()
         for plugin in plugin_registry.list_enabled_plugins():

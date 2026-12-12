@@ -1,3 +1,20 @@
+"""
+中间件模块：span。
+
+公开接口（按定义顺序）:
+    Span: 整个http生命周期：
+        request_before: request_before: 处理header信息等, 如记录请求体信息
+        request_after:         request_after: 处理请求bytes， 如记录请求参数
+        response: if message['type'] == "http.response.start":   -----> request-before
+    get_current_span: 获取当前链路追踪跨度。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -18,6 +35,9 @@ class Span:
     async def request_before(self) -> None:
         """
         request_before: 处理header信息等, 如记录请求体信息
+
+        Returns:
+            None: 无返回值。
         """
         TraceCtx.set_trace_id()
         TraceCtx.set_request_id()
@@ -29,8 +49,17 @@ class Span:
         """
         request_after: 处理请求bytes， 如记录请求参数
 
-        example:
-            message: {'type': 'http.request', 'body': b'{\r\n    "name": "\xe8\x8b\x8f\xe8\x8b\x8f\xe8\x8b\x8f"\r\n}', 'more_body': False}
+                example:
+                    message: {'type': 'http.request', 'body': b'{
+            "name": "èèè"
+        }', 'more_body': False}
+
+
+        Args:
+            message (Message): Message 参数。
+
+        Returns:
+            Message: 处理结果。
         """
         return message
 
@@ -41,6 +70,12 @@ class Span:
         if message['type'] == "http.response.body":    -----> request-after
             message.get('body', b'')
             pass
+
+        Args:
+            message (Message): Message 参数。
+
+        Returns:
+            Message: 处理结果。
         """
         if message['type'] == 'http.response.start':
             message['headers'].append((b'request-id', TraceCtx.get_request_id().encode()))
@@ -51,4 +86,13 @@ class Span:
 
 @asynccontextmanager
 async def get_current_span(scope: Scope) -> AsyncGenerator[Span, None]:
+    """
+    获取当前链路追踪跨度。
+
+    Args:
+        scope (Scope): Scope 参数。
+
+    Yields:
+        AsyncGenerator[Span, None]: 迭代产生的结果。
+    """
     yield Span(scope)

@@ -1,3 +1,19 @@
+"""
+命令行工具模块：presenter。
+
+公开接口（按定义顺序）:
+    JobCommandPresenter: 定时任务命令文本渲染器。
+        build_job_list_text: 将任务列表结果渲染为文本摘要。
+        build_job_detail_text: 将单个定时任务详情渲染为文本摘要。
+        build_job_logs_text: 将定时任务日志列表结果渲染为文本摘要。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from cli.utils import SHELL_TEXT_FORMATTER
 
 
@@ -13,8 +29,11 @@ class JobCommandPresenter:
         """
         将任务列表结果渲染为文本摘要。
 
-        :param payload: 任务列表结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 任务列表结果字典
+
+        Returns:
+            str: 文本摘要
         """
         lines = [f'ok: {str(payload.get("ok", False)).lower()}']
 
@@ -56,8 +75,11 @@ class JobCommandPresenter:
         """
         将单个定时任务详情渲染为文本摘要。
 
-        :param payload: 定时任务详情结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 定时任务详情结果字典
+
+        Returns:
+            str: 文本摘要
         """
         job = payload.get('job')
         if not isinstance(job, dict):
@@ -97,8 +119,11 @@ class JobCommandPresenter:
         """
         将定时任务日志列表结果渲染为文本摘要。
 
-        :param payload: 定时任务日志列表结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 定时任务日志列表结果字典
+
+        Returns:
+            str: 文本摘要
         """
         lines = [f'ok: {str(payload.get("ok", False)).lower()}']
 
@@ -141,8 +166,11 @@ class JobCommandPresenter:
         """
         构建任务列表过滤条件文本行。
 
-        :param filters: 过滤条件字典
-        :return: 过滤条件文本行列表
+        Args:
+            filters (dict[str, object]): 过滤条件字典
+
+        Returns:
+            list[str]: 过滤条件文本行列表
         """
         active_filters = []
         for key, value in filters.items():
@@ -158,8 +186,11 @@ class JobCommandPresenter:
         """
         构建单条任务记录的文本行。
 
-        :param job_item: 单条任务记录
-        :return: 任务记录文本行列表
+        Args:
+            job_item (dict[str, object]): 单条任务记录
+
+        Returns:
+            list[str]: 任务记录文本行列表
         """
         job_id = job_item.get('jobId', '-')
         job_name = SHELL_TEXT_FORMATTER.truncate_text(job_item.get('jobName', ''), 30)
@@ -180,8 +211,11 @@ class JobCommandPresenter:
         """
         构建单条定时任务日志记录的文本行。
 
-        :param job_log_item: 单条定时任务日志记录
-        :return: 文本行列表
+        Args:
+            job_log_item (dict[str, object]): 单条定时任务日志记录
+
+        Returns:
+            list[str]: 文本行列表
         """
         job_log_id = job_log_item.get('jobLogId', '-')
         job_name = SHELL_TEXT_FORMATTER.truncate_text(job_log_item.get('jobName', ''), 30)

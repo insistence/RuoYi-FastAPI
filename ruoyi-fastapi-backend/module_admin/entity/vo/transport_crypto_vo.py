@@ -1,3 +1,20 @@
+"""
+系统管理模块：transport crypto vo。
+
+公开接口（按定义顺序）:
+    TransportCryptoFrontendConfigModel: 传输层加解密前端运行配置模型
+    TransportCryptoPublicKeyModel: 传输层加解密公钥下发模型
+    TransportCryptoKidStatModel: 传输层加解密按密钥版本统计模型
+    TransportCryptoFailureRecordModel: 传输层加解密最近失败记录模型
+    TransportCryptoMonitorModel: 传输层加解密监控模型
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
@@ -5,9 +22,7 @@ from common.types import ApiUtcDateTime
 
 
 class TransportCryptoFrontendConfigModel(BaseModel):
-    """
-    传输层加解密前端运行配置模型
-    """
+    """传输层加解密前端运行配置模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -26,9 +41,7 @@ class TransportCryptoFrontendConfigModel(BaseModel):
 
 
 class TransportCryptoPublicKeyModel(BaseModel):
-    """
-    传输层加解密公钥下发模型
-    """
+    """传输层加解密公钥下发模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -41,9 +54,7 @@ class TransportCryptoPublicKeyModel(BaseModel):
 
 
 class TransportCryptoKidStatModel(BaseModel):
-    """
-    传输层加解密按密钥版本统计模型
-    """
+    """传输层加解密按密钥版本统计模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -55,9 +66,7 @@ class TransportCryptoKidStatModel(BaseModel):
 
 
 class TransportCryptoFailureRecordModel(BaseModel):
-    """
-    传输层加解密最近失败记录模型
-    """
+    """传输层加解密最近失败记录模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -69,9 +78,7 @@ class TransportCryptoFailureRecordModel(BaseModel):
 
 
 class TransportCryptoMonitorModel(BaseModel):
-    """
-    传输层加解密监控模型
-    """
+    """传输层加解密监控模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 

@@ -1,8 +1,23 @@
-import pytest
+"""
+自动化测试：identity subject。
+
+公开接口（按定义顺序）:
+    test_subject_is_stable_and_auth_version_is_atomic: 验证幂等创建、稳定 Subject 与乐观版本条件。
+    test_backfill_is_idempotent_and_reports_missing_users: 验证主体回填不重复创建并能发现未关联用户。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import pytest  # noqa: I001
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from module_admin.entity.do.user_do import SysUser
 from module_identity.dao.identity_subject_dao import IdentitySubjectDao
+
 
 _NEXT_AUTH_VERSION = 2
 _BACKFILL_COUNT = 2
@@ -10,7 +25,15 @@ _BACKFILL_COUNT = 2
 
 @pytest.mark.asyncio
 async def test_subject_is_stable_and_auth_version_is_atomic(data_session: AsyncSession) -> None:
-    """验证幂等创建、稳定 Subject 与乐观版本条件。"""
+    """
+    验证幂等创建、稳定 Subject 与乐观版本条件。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     data_session.add(SysUser(user_id=1001, user_name='alice', nick_name='Alice', status='0', del_flag='0'))
     await data_session.flush()
 
@@ -27,7 +50,15 @@ async def test_subject_is_stable_and_auth_version_is_atomic(data_session: AsyncS
 
 @pytest.mark.asyncio
 async def test_backfill_is_idempotent_and_reports_missing_users(data_session: AsyncSession) -> None:
-    """验证主体回填不重复创建并能发现未关联用户。"""
+    """
+    验证主体回填不重复创建并能发现未关联用户。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     data_session.add_all(
         [
             SysUser(user_id=1002, user_name='bob', nick_name='Bob', status='0', del_flag='0'),

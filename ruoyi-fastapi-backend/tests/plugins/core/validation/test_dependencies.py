@@ -1,4 +1,42 @@
-from pathlib import Path
+"""
+自动化测试：dependencies。
+
+公开接口（按定义顺序）:
+    test_dependency_requirement_parser_parses_name_operator_and_version: 校验依赖声明解析器可以解析名称、操作符和版本。
+    test_dependency_requirement_parser_parses_scoped_npm_dependency: 校验依赖声明解析器可以解析 scoped npm 包版本约束。
+    test_python_requirement_parser_preserves_pep508_semantics: 校验 Python 依赖解析器保留 PEP 508 语义。
+    test_version_constraint_matcher_checks_common_operators: 校验版本约束匹配器支持常见比较操作符。
+    test_python_dependency_inspector_reports_missing_and_unsatisfied_dependencies: 校验 Python
+        依赖检查器可以报告缺失和版本不满足。
+    test_python_dependency_inspector_normalizes_distribution_names: 校验 Python 依赖检查按 PEP 503 规则归一化包名。
+    test_python_dependency_inspector_refresh_detects_uninstalled_package: 校验运行环境依赖快照刷新后可以识别已卸载包。
+    test_python_dependency_inspector_refresh_preserves_explicit_snapshot: 校验显式传入的依赖快照不会被运行环境刷新覆盖。
+    test_python_dependency_inspector_fails_closed_for_invalid_requirement: 校验 Python
+        依赖检查器对无效声明采用失败关闭策略。
+    test_python_dependency_inspector_checks_all_specifiers_for_legacy_version: 校验旧式版本检查会验证全部版本约束。
+    test_npm_dependency_inspector_reads_package_json: 校验 npm 依赖检查器读取 package.json 的 dependencies 和
+        devDependencies。
+    test_npm_dependency_inspector_defaults_to_frontend_sibling_project: 校验 npm 依赖检查器默认读取后端同级前端项目。
+    test_plugin_dependency_install_planner_builds_valid_npm_install_targets: 校验 npm 依赖安装计划会把 manifest
+        约束转换为 npm install
+        目标。
+    test_plugin_dependency_checker_checks_manifest_dependencies: 校验插件依赖检查器可以聚合 manifest 中的 Python 和 npm
+        依赖。
+    test_plugin_dependency_checker_reads_npm_dependencies_from_plugin_manifest: 校验依赖检查器只读取主插件清单中的 npm
+        依赖。
+    test_plugin_dependency_checker_skips_npm_dependencies_in_built_frontend_mode: 校验已构建前端模式下 npm
+        依赖不参与实际检查。
+    test_python_dependency_marker_not_applicable_returns_skipped: 校验不适用的 Python 环境标记返回跳过结果。
+    test_python_dependency_marker_applicable_checks_normally: 校验适用的 Python 环境标记正常执行依赖检查。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from pathlib import Path  # noqa: I001
 
 import pytest
 
@@ -15,11 +53,17 @@ from plugins.core.validation.dependencies import (
     VersionConstraintMatcher,
 )
 
+
 BACKEND_ROOT = Path(__file__).resolve().parents[4]
 
 
 def test_dependency_requirement_parser_parses_name_operator_and_version() -> None:
-    """校验依赖声明解析器可以解析名称、操作符和版本。"""
+    """
+    校验依赖声明解析器可以解析名称、操作符和版本。
+
+    Returns:
+        None: 无返回值。
+    """
     parsed_dependency = DependencyRequirementParser.parse('openai>=2.17.0')
 
     assert parsed_dependency.name == 'openai'
@@ -29,7 +73,12 @@ def test_dependency_requirement_parser_parses_name_operator_and_version() -> Non
 
 
 def test_dependency_requirement_parser_parses_scoped_npm_dependency() -> None:
-    """校验依赖声明解析器可以解析 scoped npm 包版本约束。"""
+    """
+    校验依赖声明解析器可以解析 scoped npm 包版本约束。
+
+    Returns:
+        None: 无返回值。
+    """
     parsed_dependency = DependencyRequirementParser.parse('@antv/infographic^0.2.13')
 
     assert parsed_dependency.name == '@antv/infographic'
@@ -39,7 +88,12 @@ def test_dependency_requirement_parser_parses_scoped_npm_dependency() -> None:
 
 
 def test_python_requirement_parser_preserves_pep508_semantics() -> None:
-    """校验 Python 依赖解析器保留 PEP 508 语义。"""
+    """
+    校验 Python 依赖解析器保留 PEP 508 语义。
+
+    Returns:
+        None: 无返回值。
+    """
     parsed_requirement = PythonRequirementParser.parse('openai>=2,<3; python_version >= "3"')
 
     assert parsed_requirement.name == 'openai'
@@ -50,7 +104,12 @@ def test_python_requirement_parser_preserves_pep508_semantics() -> None:
 
 
 def test_version_constraint_matcher_checks_common_operators() -> None:
-    """校验版本约束匹配器支持常见比较操作符。"""
+    """
+    校验版本约束匹配器支持常见比较操作符。
+
+    Returns:
+        None: 无返回值。
+    """
     assert VersionConstraintMatcher.is_satisfied(
         '2.17.1',
         DependencyRequirementParser.parse('openai>=2.17.0'),
@@ -78,7 +137,12 @@ def test_version_constraint_matcher_checks_common_operators() -> None:
 
 
 def test_python_dependency_inspector_reports_missing_and_unsatisfied_dependencies() -> None:
-    """校验 Python 依赖检查器可以报告缺失和版本不满足。"""
+    """
+    校验 Python 依赖检查器可以报告缺失和版本不满足。
+
+    Returns:
+        None: 无返回值。
+    """
     inspector = PythonDependencyInspector(installed_packages={'openai': '2.17.0'})
 
     items = inspector.check(['openai>=2.17.0', 'mistralai>=2.0.0', 'missing-package'])
@@ -90,7 +154,12 @@ def test_python_dependency_inspector_reports_missing_and_unsatisfied_dependencie
 
 
 def test_python_dependency_inspector_normalizes_distribution_names() -> None:
-    """校验 Python 依赖检查按 PEP 503 规则归一化包名。"""
+    """
+    校验 Python 依赖检查按 PEP 503 规则归一化包名。
+
+    Returns:
+        None: 无返回值。
+    """
     inspector = PythonDependencyInspector(
         installed_packages={
             'cerebras_cloud_sdk': '1.67.0',
@@ -109,7 +178,15 @@ def test_python_dependency_inspector_normalizes_distribution_names() -> None:
 def test_python_dependency_inspector_refresh_detects_uninstalled_package(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """校验运行环境依赖快照刷新后可以识别已卸载包。"""
+    """
+    校验运行环境依赖快照刷新后可以识别已卸载包。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     installed_package_snapshots = iter(
         [
             {'demo-package': '1.0.0'},
@@ -133,7 +210,12 @@ def test_python_dependency_inspector_refresh_detects_uninstalled_package(
 
 
 def test_python_dependency_inspector_refresh_preserves_explicit_snapshot() -> None:
-    """校验显式传入的依赖快照不会被运行环境刷新覆盖。"""
+    """
+    校验显式传入的依赖快照不会被运行环境刷新覆盖。
+
+    Returns:
+        None: 无返回值。
+    """
     inspector = PythonDependencyInspector(installed_packages={'demo-package': '1.0.0'})
 
     inspector.refresh()
@@ -142,7 +224,12 @@ def test_python_dependency_inspector_refresh_preserves_explicit_snapshot() -> No
 
 
 def test_python_dependency_inspector_fails_closed_for_invalid_requirement() -> None:
-    """校验 Python 依赖检查器对无效声明采用失败关闭策略。"""
+    """
+    校验 Python 依赖检查器对无效声明采用失败关闭策略。
+
+    Returns:
+        None: 无返回值。
+    """
     inspector = PythonDependencyInspector(installed_packages={'openai': '1.0.0'})
 
     item = inspector.check(['openai=>999'])[0]
@@ -153,7 +240,12 @@ def test_python_dependency_inspector_fails_closed_for_invalid_requirement() -> N
 
 
 def test_python_dependency_inspector_checks_all_specifiers_for_legacy_version() -> None:
-    """校验旧式版本检查会验证全部版本约束。"""
+    """
+    校验旧式版本检查会验证全部版本约束。
+
+    Returns:
+        None: 无返回值。
+    """
     inspector = PythonDependencyInspector(installed_packages={'demo': 'legacy'})
 
     item = inspector.check(['demo!=1.0,==2.0'])[0]
@@ -162,7 +254,15 @@ def test_python_dependency_inspector_checks_all_specifiers_for_legacy_version() 
 
 
 def test_npm_dependency_inspector_reads_package_json(tmp_path: Path) -> None:
-    """校验 npm 依赖检查器读取 package.json 的 dependencies 和 devDependencies。"""
+    """
+    校验 npm 依赖检查器读取 package.json 的 dependencies 和 devDependencies。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     frontend_root = tmp_path / 'frontend'
     frontend_root.mkdir()
     (frontend_root / 'package.json').write_text(
@@ -192,14 +292,24 @@ def test_npm_dependency_inspector_reads_package_json(tmp_path: Path) -> None:
 
 
 def test_npm_dependency_inspector_defaults_to_frontend_sibling_project() -> None:
-    """校验 npm 依赖检查器默认读取后端同级前端项目。"""
+    """
+    校验 npm 依赖检查器默认读取后端同级前端项目。
+
+    Returns:
+        None: 无返回值。
+    """
     inspector = NpmDependencyInspector()
 
     assert inspector.frontend_root == BACKEND_ROOT.parent / 'ruoyi-fastapi-frontend'
 
 
 def test_plugin_dependency_install_planner_builds_valid_npm_install_targets() -> None:
-    """校验 npm 依赖安装计划会把 manifest 约束转换为 npm install 目标。"""
+    """
+    校验 npm 依赖安装计划会把 manifest 约束转换为 npm install 目标。
+
+    Returns:
+        None: 无返回值。
+    """
     planner = PluginDependencyInstallPlanner(frontend_root='/tmp/frontend')
     items = [
         DependencyCheckItem(
@@ -242,7 +352,12 @@ def test_plugin_dependency_install_planner_builds_valid_npm_install_targets() ->
 
 
 def test_plugin_dependency_checker_checks_manifest_dependencies() -> None:
-    """校验插件依赖检查器可以聚合 manifest 中的 Python 和 npm 依赖。"""
+    """
+    校验插件依赖检查器可以聚合 manifest 中的 Python 和 npm 依赖。
+
+    Returns:
+        None: 无返回值。
+    """
     manifest = PluginManifest.model_validate(
         {
             'id': 'demo',
@@ -269,7 +384,15 @@ def test_plugin_dependency_checker_checks_manifest_dependencies() -> None:
 
 
 def test_plugin_dependency_checker_reads_npm_dependencies_from_plugin_manifest(tmp_path: Path) -> None:
-    """校验依赖检查器只读取主插件清单中的 npm 依赖。"""
+    """
+    校验依赖检查器只读取主插件清单中的 npm 依赖。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     frontend_root = tmp_path / 'ruoyi-fastapi-frontend'
     manifest = PluginManifest.model_validate(
         {
@@ -297,7 +420,12 @@ def test_plugin_dependency_checker_reads_npm_dependencies_from_plugin_manifest(t
 
 
 def test_plugin_dependency_checker_skips_npm_dependencies_in_built_frontend_mode() -> None:
-    """校验已构建前端模式下 npm 依赖不参与实际检查。"""
+    """
+    校验已构建前端模式下 npm 依赖不参与实际检查。
+
+    Returns:
+        None: 无返回值。
+    """
     manifest = PluginManifest.model_validate(
         {
             'id': 'demo',
@@ -324,7 +452,12 @@ def test_plugin_dependency_checker_skips_npm_dependencies_in_built_frontend_mode
 
 
 def test_python_dependency_marker_not_applicable_returns_skipped() -> None:
-    """校验不适用的 Python 环境标记返回跳过结果。"""
+    """
+    校验不适用的 Python 环境标记返回跳过结果。
+
+    Returns:
+        None: 无返回值。
+    """
     inspector = PythonDependencyInspector(installed_packages={})
 
     items = inspector.check(['typing-extensions; python_version < "3"'])
@@ -335,7 +468,12 @@ def test_python_dependency_marker_not_applicable_returns_skipped() -> None:
 
 
 def test_python_dependency_marker_applicable_checks_normally() -> None:
-    """校验适用的 Python 环境标记正常执行依赖检查。"""
+    """
+    校验适用的 Python 环境标记正常执行依赖检查。
+
+    Returns:
+        None: 无返回值。
+    """
     inspector_installed = PythonDependencyInspector(installed_packages={'typing-extensions': '4.12.0'})
     inspector_missing = PythonDependencyInspector(installed_packages={})
 

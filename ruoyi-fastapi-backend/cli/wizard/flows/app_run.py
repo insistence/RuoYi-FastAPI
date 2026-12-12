@@ -1,3 +1,27 @@
+"""
+命令行工具模块：app run。
+
+公开接口（按定义顺序）:
+    AppRunWizardSelection: `wizard app-run` 向导采集结果。
+    AppRunWizardFlow: `wizard app-run` 向导流程。
+        collect_selection: 采集应用启动向导参数。
+        prepare_context: 构建应用启动向导上下文。
+        build_preview_summary: 构建应用启动预览摘要。
+        build_preview_command: 构建应用启动预览命令。
+        build_preview_notes: 构建应用启动预览附加说明。
+        confirm_prompt: 返回应用启动最终确认提示。
+        confirm_default_value: 返回应用启动确认默认值。
+        build_execute_arguments: 构建应用启动内部 CLI 参数。
+        prepare_execution_state: 在预览与确认前准备启动前检查结果。
+    run_app_run_wizard: 执行 `wizard app-run` 向导。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 from typing import Any
 
@@ -10,8 +34,9 @@ class AppRunWizardSelection:
     """
     `wizard app-run` 向导采集结果。
 
-    :param env: 运行环境
-    :param run_doctor: 启动前是否先执行应用检查
+    Attributes:
+        env: 运行环境
+        run_doctor: 启动前是否先执行应用检查
     """
 
     env: str
@@ -22,7 +47,8 @@ class AppRunWizardFlow(BaseLiveExecCliWizardFlow[AppRunWizardSelection]):
     """
     `wizard app-run` 向导流程。
 
-    :param doctor_payload: 启动前检查结果缓存
+    Attributes:
+        doctor_payload: 启动前检查结果缓存
     """
 
     wizard_name = 'wizard app-run'
@@ -33,19 +59,27 @@ class AppRunWizardFlow(BaseLiveExecCliWizardFlow[AppRunWizardSelection]):
         """
         采集应用启动向导参数。
 
-        :return: 向导采集结果
+        Returns:
+            AppRunWizardSelection: 向导采集结果
         """
         env = self.prompt_service.prompt_env('dev')
         run_doctor = self.prompt_service.prompt_confirm('启动前是否先执行应用检查', default_value=True)
         return AppRunWizardSelection(env=env, run_doctor=run_doctor)
 
-    def prepare_context(self, selection: AppRunWizardSelection, output: str) -> CliContext:
+    def prepare_context(
+        self,
+        selection: AppRunWizardSelection,
+        output: str,
+    ) -> CliContext:
         """
         构建应用启动向导上下文。
 
-        :param selection: 向导采集结果
-        :param output: 输出格式
-        :return: CLI 上下文
+        Args:
+            selection (AppRunWizardSelection): 向导采集结果
+            output (str): 输出格式
+
+        Returns:
+            CliContext: CLI 上下文
         """
         del output
         return self.build_readonly_context(selection.env, 'text')
@@ -54,8 +88,11 @@ class AppRunWizardFlow(BaseLiveExecCliWizardFlow[AppRunWizardSelection]):
         """
         构建应用启动预览摘要。
 
-        :param selection: 向导采集结果
-        :return: 预览摘要
+        Args:
+            selection (AppRunWizardSelection): 向导采集结果
+
+        Returns:
+            dict[str, Any]: 预览摘要
         """
         return {
             'env': selection.env,
@@ -67,8 +104,11 @@ class AppRunWizardFlow(BaseLiveExecCliWizardFlow[AppRunWizardSelection]):
         """
         构建应用启动预览命令。
 
-        :param selection: 向导采集结果
-        :return: 用户视角命令参数
+        Args:
+            selection (AppRunWizardSelection): 向导采集结果
+
+        Returns:
+            list[str]: 用户视角命令参数
         """
         return ['ruoyi', 'app', 'run', f'--env={selection.env}']
 
@@ -76,8 +116,11 @@ class AppRunWizardFlow(BaseLiveExecCliWizardFlow[AppRunWizardSelection]):
         """
         构建应用启动预览附加说明。
 
-        :param selection: 向导采集结果
-        :return: 预览附加说明
+        Args:
+            selection (AppRunWizardSelection): 向导采集结果
+
+        Returns:
+            list[str] | None: 预览附加说明
         """
         del selection
         notes: list[str] = []
@@ -89,8 +132,11 @@ class AppRunWizardFlow(BaseLiveExecCliWizardFlow[AppRunWizardSelection]):
         """
         返回应用启动最终确认提示。
 
-        :param selection: 向导采集结果
-        :return: 确认提示
+        Args:
+            selection (AppRunWizardSelection): 向导采集结果
+
+        Returns:
+            str: 确认提示
         """
         del selection
         return '确认启动应用吗'
@@ -99,19 +145,29 @@ class AppRunWizardFlow(BaseLiveExecCliWizardFlow[AppRunWizardSelection]):
         """
         返回应用启动确认默认值。
 
-        :param selection: 向导采集结果
-        :return: 默认确认值
+        Args:
+            selection (AppRunWizardSelection): 向导采集结果
+
+        Returns:
+            bool: 默认确认值
         """
         del selection
         return bool(self.doctor_payload is None or self.doctor_payload.get('ok', False))
 
-    def build_execute_arguments(self, selection: AppRunWizardSelection, output: str) -> list[str]:
+    def build_execute_arguments(
+        self,
+        selection: AppRunWizardSelection,
+        output: str,
+    ) -> list[str]:
         """
         构建应用启动内部 CLI 参数。
 
-        :param selection: 向导采集结果
-        :param output: 输出格式
-        :return: 内部 CLI 参数
+        Args:
+            selection (AppRunWizardSelection): 向导采集结果
+            output (str): 输出格式
+
+        Returns:
+            list[str]: 内部 CLI 参数
         """
         del output
         return ['app', 'run', f'--env={selection.env}']
@@ -120,18 +176,26 @@ class AppRunWizardFlow(BaseLiveExecCliWizardFlow[AppRunWizardSelection]):
         """
         初始化应用启动向导流程。
 
-        :return: None
+        Returns:
+            None: None
         """
         super().__init__()
         self.doctor_payload: dict[str, Any] | None = None
 
-    def prepare_execution_state(self, selection: AppRunWizardSelection, output: str) -> None:
+    def prepare_execution_state(
+        self,
+        selection: AppRunWizardSelection,
+        output: str,
+    ) -> None:
         """
         在预览与确认前准备启动前检查结果。
 
-        :param selection: 向导采集结果
-        :param output: 输出格式
-        :return: None
+        Args:
+            selection (AppRunWizardSelection): 向导采集结果
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         del output
         self.doctor_payload = None
@@ -147,6 +211,7 @@ def run_app_run_wizard() -> None:
     """
     执行 `wizard app-run` 向导。
 
-    :return: None
+    Returns:
+        None: None
     """
     AppRunWizardFlow().run('text')

@@ -1,9 +1,24 @@
-import importlib
+"""
+自动化测试：conftest。
+
+公开接口（按定义顺序）:
+    tui_base_modules: Tui base modules.
+    tui_modules: Tui modules.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import importlib  # noqa: I001
 import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+
 
 BACKEND_DIR = Path(__file__).resolve().parents[3]
 
@@ -15,6 +30,12 @@ def _ensure_backend_on_path() -> None:
 
 @pytest.fixture
 def tui_base_modules() -> SimpleNamespace:
+    """
+    Tui base modules.
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     _ensure_backend_on_path()
     sys.modules.pop('cli.main', None)
     sys.modules.pop('cli.tui.commands', None)
@@ -34,6 +55,15 @@ def tui_base_modules() -> SimpleNamespace:
 
 @pytest.fixture
 def tui_modules(tui_base_modules: SimpleNamespace) -> SimpleNamespace:
+    """
+    Tui modules.
+
+    Args:
+        tui_base_modules (SimpleNamespace): Tui base modules 参数。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     pytest.importorskip('textual')
     _ensure_backend_on_path()
     for module_name in (

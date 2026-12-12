@@ -1,3 +1,25 @@
+"""
+应用配置模块：job execution。
+
+公开接口（按定义顺序）:
+    ExecutionClaim: 实际执行前获得的占用凭据或明确的未执行原因
+    JobExecutionStore: 使用独立短事务保存占用、续租和最终执行结果
+        session: 按当前进程的数据源配置创建独立同步会话
+        claim: 串行检查同一任务的并发占用，再原子标记本次执行开始
+        renew: 仅允许当前占用者续租；迟到的旧执行不能更新其他请求
+        finish: 按占用凭据保存真实执行结果；结果未知的原执行仍可补交最终结果
+        record_unstarted: 记录过期或执行器拒绝，已有执行记录保持原状态以避免覆盖结果
+    ExecutionHeartbeat: 在同步、异步和进程池任务运行期间独立续租，退出时停止续租
+        start: 启动占用续租
+        stop: 通知续租线程退出，避免任务完成后继续持有占用
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import logging
 import threading
 from dataclasses import dataclass
@@ -17,9 +39,7 @@ from utils.time_util import TimezoneUtil
 
 @dataclass(frozen=True)
 class ExecutionClaim:
-    """
-    实际执行前获得的占用凭据或明确的未执行原因
-    """
+    """实际执行前获得的占用凭据或明确的未执行原因"""
 
     accepted: bool
     token: str | None = None
@@ -28,9 +48,7 @@ class ExecutionClaim:
 
 
 class JobExecutionStore:
-    """
-    使用独立短事务保存占用、续租和最终执行结果
-    """
+    """使用独立短事务保存占用、续租和最终执行结果"""
 
     LEASE_SECONDS = 30
     HEARTBEAT_SECONDS = 5
@@ -40,7 +58,8 @@ class JobExecutionStore:
         """
         按当前进程的数据源配置创建独立同步会话
 
-        :return: 同步数据库会话
+        Returns:
+            Session: 同步数据库会话
         """
         engine = quiet_sql_engine(DataSourceRegistry.get_sync_engine(DataBaseConfig.db_default_source))
         return Session(engine, expire_on_commit=False)
@@ -58,12 +77,15 @@ class JobExecutionStore:
         """
         串行检查同一任务的并发占用，再原子标记本次执行开始
 
-        :param execution_id: 执行ID
-        :param job_id: 任务ID
-        :param snapshot: 任务配置快照
-        :param scheduled_time: 计划执行时刻
-        :param dispatch_token: 本次派发的领取凭据
-        :return: 执行占用结果
+        Args:
+            execution_id (str): 执行ID
+            job_id (int): 任务ID
+            snapshot (dict[str, Any]): 任务配置快照
+            scheduled_time (datetime): 计划执行时刻
+            dispatch_token (str | None): 本次派发的领取凭据
+
+        Returns:
+            ExecutionClaim: 执行占用结果
         """
         with cls.session() as db, db.begin():
             # 无值变更的 UPDATE 同时适用于 MySQL、PostgreSQL 和 SQLite 的写锁。
@@ -121,14 +143,21 @@ class JobExecutionStore:
             return ExecutionClaim(True, token=token, status='running')
 
     @staticmethod
-    def _stop(execution: SysJobExecution, status: str, message: str) -> None:
+    def _stop(
+        execution: SysJobExecution,
+        status: str,
+        message: str,
+    ) -> None:
         """
         保存未执行的终态，不伪造实际执行开始时间和耗时
 
-        :param execution: 执行记录对象
-        :param status: 执行状态
-        :param message: 执行结果或未执行原因
-        :return: None
+        Args:
+            execution (SysJobExecution): 执行记录对象
+            status (str): 执行状态
+            message (str): 执行结果或未执行原因
+
+        Returns:
+            None: None
         """
         execution.status = status
         execution.message = message
@@ -137,13 +166,20 @@ class JobExecutionStore:
         execution.owner_token = None
 
     @classmethod
-    def renew(cls, execution_id: str, token: str) -> bool:
+    def renew(
+        cls,
+        execution_id: str,
+        token: str,
+    ) -> bool:
         """
         仅允许当前占用者续租；迟到的旧执行不能更新其他请求
 
-        :param execution_id: 执行ID
-        :param token: 当前执行占用凭据
-        :return: 是否续租成功
+        Args:
+            execution_id (str): 执行ID
+            token (str): 当前执行占用凭据
+
+        Returns:
+            bool: 是否续租成功
         """
         with cls.session() as db, db.begin():
             result = db.execute(
@@ -172,14 +208,17 @@ class JobExecutionStore:
         """
         按占用凭据保存真实执行结果；结果未知的原执行仍可补交最终结果
 
-        :param execution_id: 执行ID
-        :param token: 当前执行占用凭据
-        :param failed: 是否执行失败
-        :param message: 执行结果或未执行原因
-        :param start_time: 实际执行开始时刻
-        :param end_time: 实际执行结束时刻
-        :param run_duration_ms: 实际执行耗时（毫秒）
-        :return: None
+        Args:
+            execution_id (str): 执行ID
+            token (str): 当前执行占用凭据
+            failed (bool): 是否执行失败
+            message (str | None): 执行结果或未执行原因
+            start_time (datetime): 实际执行开始时刻
+            end_time (datetime): 实际执行结束时刻
+            run_duration_ms (int): 实际执行耗时（毫秒）
+
+        Returns:
+            None: None
         """
         with cls.session() as db, db.begin():
             db.execute(
@@ -214,14 +253,17 @@ class JobExecutionStore:
         """
         记录过期或执行器拒绝，已有执行记录保持原状态以避免覆盖结果
 
-        :param execution_id: 执行ID
-        :param job_id: 任务ID
-        :param snapshot: 任务配置快照
-        :param scheduled_time: 计划执行时刻
-        :param status: 执行状态
-        :param message: 执行结果或未执行原因
-        :param dispatch_token: 本次派发的领取凭据
-        :return: None
+        Args:
+            execution_id (str): 执行ID
+            job_id (int): 任务ID
+            snapshot (dict[str, Any]): 任务配置快照
+            scheduled_time (datetime): 计划执行时刻
+            status (str): 执行状态
+            message (str): 执行结果或未执行原因
+            dispatch_token (str | None): 本次派发的领取凭据
+
+        Returns:
+            None: None
         """
         with cls.session() as db, db.begin():
             locked = db.execute(
@@ -251,17 +293,22 @@ class JobExecutionStore:
 
 
 class ExecutionHeartbeat:
-    """
-    在同步、异步和进程池任务运行期间独立续租，退出时停止续租
-    """
+    """在同步、异步和进程池任务运行期间独立续租，退出时停止续租"""
 
-    def __init__(self, execution_id: str, token: str) -> None:
+    def __init__(
+        self,
+        execution_id: str,
+        token: str,
+    ) -> None:
         """
         保存执行凭据，线程只在任务真正开始后创建
 
-        :param execution_id: 执行ID
-        :param token: 当前执行占用凭据
-        :return: None
+        Args:
+            execution_id (str): 执行ID
+            token (str): 当前执行占用凭据
+
+        Returns:
+            None: None
         """
         self.execution_id = execution_id
         self.token = token
@@ -272,7 +319,8 @@ class ExecutionHeartbeat:
         """
         启动占用续租
 
-        :return: None
+        Returns:
+            None: None
         """
         self._thread.start()
 
@@ -280,7 +328,8 @@ class ExecutionHeartbeat:
         """
         通知续租线程退出，避免任务完成后继续持有占用
 
-        :return: None
+        Returns:
+            None: None
         """
         self._stop.set()
 
@@ -288,7 +337,8 @@ class ExecutionHeartbeat:
         """
         周期续租；连接故障交由过期状态处理，不自动重放业务调用
 
-        :return: None
+        Returns:
+            None: None
         """
         while not self._stop.wait(JobExecutionStore.HEARTBEAT_SECONDS):
             if not self._renew_once():
@@ -298,7 +348,8 @@ class ExecutionHeartbeat:
         """
         尝试续租一次，暂时断连后允许下一轮恢复连接
 
-        :return: 是否继续续租
+        Returns:
+            bool: 是否继续续租
         """
         try:
             return JobExecutionStore.renew(self.execution_id, self.token)

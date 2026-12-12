@@ -1,3 +1,16 @@
+"""
+插件模块：ai chat do。
+
+公开接口（按定义顺序）:
+    AiChatConfig: AI对话配置表
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import CHAR, BigInteger, Column, Float, Integer, Text
 
 from common.mixin import AuditTimeMixin
@@ -5,9 +18,7 @@ from config.database import Base
 
 
 class AiChatConfig(AuditTimeMixin, Base):
-    """
-    AI对话配置表
-    """
+    """AI对话配置表"""
 
     __tablename__ = 'ai_chat_config'
     __table_args__ = {'comment': 'AI对话配置表'}

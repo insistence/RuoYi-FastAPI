@@ -1,3 +1,24 @@
+"""
+命令行工具模块：commands。
+
+公开接口（按定义顺序）:
+    TuiDependencyResultFactory: TUI 依赖结果构建器。
+        build_missing_dependency_result: 构建 TUI 可选依赖缺失时的提示结果。
+    TuiAppModuleLoader: TUI 应用模块加载器。
+        is_missing_dependency_error: 判断模块导入异常是否由 TUI 可选依赖缺失触发。
+        load: 惰性导入 TUI 应用模块。
+    TuiCommandRegistration: TUI 命令注册器。
+        handle_tui_command: 执行 `ruoyi tui` 命令。
+        build: 构建 `tui` 子应用。
+        register: 向根 Typer 应用注册 `tui` 命令。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 from importlib import import_module
 from types import ModuleType
@@ -24,7 +45,8 @@ class TuiDependencyResultFactory:
         """
         构建 TUI 可选依赖缺失时的提示结果。
 
-        :return: 命令结果对象
+        Returns:
+            CommandResult: 命令结果对象
         """
         return CommandResult(
             data={
@@ -49,8 +71,11 @@ class TuiAppModuleLoader:
         """
         判断模块导入异常是否由 TUI 可选依赖缺失触发。
 
-        :param exc: 模块导入异常
-        :return: 是否为 TUI 依赖缺失
+        Args:
+            exc (ModuleNotFoundError): 模块导入异常
+
+        Returns:
+            bool: 是否为 TUI 依赖缺失
         """
         missing_module_name = (exc.name or '').split('.', 1)[0]
         return missing_module_name in {'textual', 'rich'}
@@ -59,7 +84,8 @@ class TuiAppModuleLoader:
         """
         惰性导入 TUI 应用模块。
 
-        :return: `cli.tui.app` 模块对象
+        Returns:
+            ModuleType: `cli.tui.app` 模块对象
         """
         return import_module('cli.tui.app')
 
@@ -69,10 +95,11 @@ class TuiCommandRegistration:
     """
     TUI 命令注册器。
 
-    :param context_factory: CLI 上下文工厂
-    :param execution_service: CLI 执行服务
-    :param dependency_result_factory: TUI 缺失依赖结果构建器
-    :param module_loader: TUI 应用模块加载器
+    Attributes:
+        context_factory: CLI 上下文工厂
+        execution_service: CLI 执行服务
+        dependency_result_factory: TUI 缺失依赖结果构建器
+        module_loader: TUI 应用模块加载器
     """
 
     context_factory: CliContextFactory
@@ -84,8 +111,11 @@ class TuiCommandRegistration:
         """
         执行 `ruoyi tui` 命令。
 
-        :param env: 当前命令运行环境
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, 'text')
         try:
@@ -104,7 +134,8 @@ class TuiCommandRegistration:
         """
         构建 `tui` 子应用。
 
-        :return: `tui` 子应用
+        Returns:
+            typer.Typer: `tui` 子应用
         """
         app = typer.Typer(
             help=TUI_COPY.build_tui_command_help(),
@@ -120,8 +151,11 @@ class TuiCommandRegistration:
             """
             进入只读巡检工作台。
 
-            :param env: 当前命令运行环境
-            :return: None
+            Args:
+                env (EnvOption): 当前命令运行环境
+
+            Returns:
+                None: None
             """
             self.handle_tui_command(env)
 
@@ -131,8 +165,11 @@ class TuiCommandRegistration:
         """
         向根 Typer 应用注册 `tui` 命令。
 
-        :param root_cli: 根 Typer 应用
-        :return: None
+        Args:
+            root_cli (typer.Typer): 根 Typer 应用
+
+        Returns:
+            None: None
         """
         root_cli.add_typer(self.build(), name='tui')
 

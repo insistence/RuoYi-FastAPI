@@ -1,4 +1,24 @@
-import hashlib
+"""
+自动化测试：client ip resolution。
+
+公开接口（按定义顺序）:
+    oidc_enabled: Oidc enabled.
+    client_request: Client request.
+    test_login_passes_resolved_ip_to_credentials_and_session_flow: Verify login passes resolved ip to credentials and
+        session flow.
+    test_captcha_uses_the_resolved_client_ip: Verify captcha uses the resolved client ip.
+    test_authorize_rate_limit_hashes_the_resolved_client_ip: Verify authorize rate limit hashes the resolved client ip.
+    test_logout_rate_limit_hashes_the_resolved_client_ip: Verify logout rate limit hashes the resolved client ip.
+    test_authorization_still_rejects_unknown_peer_ip: Verify authorization still rejects unknown peer ip.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import hashlib  # noqa: I001
 import hmac
 import json
 from types import SimpleNamespace
@@ -22,6 +42,7 @@ from module_identity.service.interaction_service import (
 )
 from module_identity.service.logout_confirmation_service import LogoutConfirmationService
 
+
 _PEPPER = 'client-ip-regression-pepper-' + 'x' * 32
 _PROXY_IP = '10.0.0.2'
 _USER_IP = '198.51.100.23'
@@ -31,6 +52,12 @@ def _request(peer: str | None, headers: dict[str, str]) -> Request:
     body = json.dumps({'userName': 'alice', 'password': 'test-password'}).encode()
 
     async def receive() -> dict[str, object]:
+        """
+        Receive.
+
+        Returns:
+            dict[str, object]: 处理结果。
+        """
         return {'type': 'http.request', 'body': body, 'more_body': False}
 
     return Request(
@@ -55,6 +82,15 @@ def _request(peer: str | None, headers: dict[str, str]) -> Request:
 
 @pytest.fixture
 def oidc_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Oidc enabled.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(OidcConfig, 'oidc_enabled', True)
     monkeypatch.setattr(OidcConfig, 'oidc_issuer', 'https://auth.example')
     monkeypatch.setattr(OidcConfig, 'oidc_token_hash_pepper', _PEPPER)
@@ -72,8 +108,21 @@ def oidc_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
     ids=['trusted-forwarded-for', 'trusted-real-ip', 'untrusted-forged-headers', 'proxy-disabled', 'no-proxy-header'],
 )
 def client_request(
-    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, oidc_enabled: None
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
+    oidc_enabled: None,
 ) -> tuple[Request, str]:
+    """
+    Client request.
+
+    Args:
+        request (pytest.FixtureRequest): 当前 HTTP 请求。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        oidc_enabled (None): Oidc enabled 参数。
+
+    Returns:
+        tuple[Request, str]: 处理结果。
+    """
     peer, hops, headers, expected = request.param
     monkeypatch.setattr(AppConfig, 'app_trusted_proxy_hops', hops)
     return _request(peer, headers), expected
@@ -83,6 +132,16 @@ def client_request(
 async def test_login_passes_resolved_ip_to_credentials_and_session_flow(
     client_request: tuple[Request, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """
+    Verify login passes resolved ip to credentials and session flow.
+
+    Args:
+        client_request (tuple[Request, str]): Client request 参数。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     request, expected = client_request
     request.scope['method'] = 'POST'
     login = AsyncMock(return_value=InteractionLoginOutcome(failure_message='认证信息无效'))
@@ -97,6 +156,16 @@ async def test_login_passes_resolved_ip_to_credentials_and_session_flow(
 async def test_captcha_uses_the_resolved_client_ip(
     client_request: tuple[Request, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """
+    Verify captcha uses the resolved client ip.
+
+    Args:
+        client_request (tuple[Request, str]): Client request 参数。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     request, expected = client_request
     generate = AsyncMock(return_value=CaptchaOutcome(result=CaptchaResponseModel(captcha_enabled=False)))
     monkeypatch.setattr(InteractionFlowService, 'captcha', generate)
@@ -110,6 +179,16 @@ async def test_captcha_uses_the_resolved_client_ip(
 async def test_authorize_rate_limit_hashes_the_resolved_client_ip(
     client_request: tuple[Request, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """
+    Verify authorize rate limit hashes the resolved client ip.
+
+    Args:
+        client_request (tuple[Request, str]): Client request 参数。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     request, expected = client_request
     enforce = AsyncMock()
     monkeypatch.setattr(OidcRateLimiter, 'enforce', enforce)
@@ -124,6 +203,16 @@ async def test_authorize_rate_limit_hashes_the_resolved_client_ip(
 async def test_logout_rate_limit_hashes_the_resolved_client_ip(
     client_request: tuple[Request, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """
+    Verify logout rate limit hashes the resolved client ip.
+
+    Args:
+        client_request (tuple[Request, str]): Client request 参数。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     request, expected = client_request
     enforce = AsyncMock()
     monkeypatch.setattr(OidcRateLimiter, 'enforce', enforce)
@@ -140,6 +229,15 @@ async def test_logout_rate_limit_hashes_the_resolved_client_ip(
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('oidc_enabled')
 async def test_authorization_still_rejects_unknown_peer_ip(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify authorization still rejects unknown peer ip.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(AppConfig, 'app_trusted_proxy_hops', 1)
     enforce = AsyncMock()
     monkeypatch.setattr(OidcRateLimiter, 'enforce', enforce)

@@ -1,3 +1,30 @@
+"""
+命令行工具模块：search。
+
+公开接口（按定义顺序）:
+    PageFilterOption: 浏览页筛选项定义。
+    PageSearchContext: 浏览页搜索上下文定义。
+    SearchSuggestionProviderSpec: 页面搜索建议提供者定义。
+    TuiSearchSuggestionProviderRegistry: TUI 搜索建议提供者注册表。
+        normalize_view_key: 规范化页面视图标识。
+        get_provider: 获取指定页面的搜索建议提供者。
+    build_default_search_provider_registry: 构建默认 TUI 搜索建议提供者注册表。
+    TuiSearchHighlighter: TUI 搜索高亮器。
+        highlight: 对给定文本中的搜索词做轻量高亮。
+    TuiSearchService: TUI 搜索服务。
+        resolve_filter_option: 从筛选项列表中解析指定键对应的筛选定义。
+        build_filter_bar_text: 构建浏览页顶部筛选条文本。
+        resolve_search_context: 根据页面视图解析搜索上下文，并复用 completion provider 生成候选建议。
+        resolve_search_suggestions: 调用搜索建议提供函数生成当前搜索词的候选建议。
+        filter_detail_sections: 按搜索词过滤详情页分区列表。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -7,9 +34,10 @@ class PageFilterOption:
     """
     浏览页筛选项定义。
 
-    :param key: 筛选键
-    :param label: 展示名称
-    :param shortcut: 快捷键
+    Attributes:
+        key: 筛选键
+        label: 展示名称
+        shortcut: 快捷键
     """
 
     key: str
@@ -22,9 +50,10 @@ class PageSearchContext:
     """
     浏览页搜索上下文定义。
 
-    :param placeholder: 搜索输入提示
-    :param query: 当前搜索词
-    :param suggestions: 候选建议列表
+    Attributes:
+        placeholder: 搜索输入提示
+        query: 当前搜索词
+        suggestions: 候选建议列表
     """
 
     placeholder: str
@@ -37,8 +66,9 @@ class SearchSuggestionProviderSpec:
     """
     页面搜索建议提供者定义。
 
-    :param placeholder: 搜索输入提示
-    :param suggestion_provider: 候选建议提供函数
+    Attributes:
+        placeholder: 搜索输入提示
+        suggestion_provider: 候选建议提供函数
     """
 
     placeholder: str
@@ -67,15 +97,19 @@ class TuiSearchSuggestionProviderRegistry:
     该对象负责管理页面搜索提示文案及其候选建议提供函数，避免搜索服务
     继续通过字符串反射隐式定位 completion provider。
 
-    :param providers: 页面搜索提供者映射
+    Attributes:
+        providers: 页面搜索提供者映射
     """
 
     def __init__(self, providers: dict[str, SearchSuggestionProviderSpec]) -> None:
         """
         初始化搜索建议提供者注册表。
 
-        :param providers: 页面搜索提供者映射
-        :return: None
+        Args:
+            providers (dict[str, SearchSuggestionProviderSpec]): 页面搜索提供者映射
+
+        Returns:
+            None: None
         """
         self.providers = {self.normalize_view_key(key): value for key, value in providers.items()}
 
@@ -84,8 +118,11 @@ class TuiSearchSuggestionProviderRegistry:
         """
         规范化页面视图标识。
 
-        :param view_key: 原始页面视图标识
-        :return: 规范化后的页面视图标识
+        Args:
+            view_key (str): 原始页面视图标识
+
+        Returns:
+            str: 规范化后的页面视图标识
         """
         return str(view_key or '').strip().lower()
 
@@ -93,8 +130,11 @@ class TuiSearchSuggestionProviderRegistry:
         """
         获取指定页面的搜索建议提供者。
 
-        :param view_key: 页面视图标识
-        :return: 搜索建议提供者定义
+        Args:
+            view_key (str): 页面视图标识
+
+        Returns:
+            SearchSuggestionProviderSpec | None: 搜索建议提供者定义
         """
         return self.providers.get(self.normalize_view_key(view_key))
 
@@ -103,7 +143,8 @@ def build_default_search_provider_registry() -> TuiSearchSuggestionProviderRegis
     """
     构建默认 TUI 搜索建议提供者注册表。
 
-    :return: 搜索建议提供者注册表
+    Returns:
+        TuiSearchSuggestionProviderRegistry: 搜索建议提供者注册表
     """
     return TuiSearchSuggestionProviderRegistry(
         providers={
@@ -127,15 +168,24 @@ class TuiSearchHighlighter:
     """
 
     @staticmethod
-    def highlight(text: str, query: str, *, left_tag: str = '【', right_tag: str = '】') -> str:
+    def highlight(
+        text: str,
+        query: str,
+        *,
+        left_tag: str = '【',
+        right_tag: str = '】',
+    ) -> str:
         """
         对给定文本中的搜索词做轻量高亮。
 
-        :param text: 原始文本
-        :param query: 搜索词
-        :param left_tag: 左高亮标记
-        :param right_tag: 右高亮标记
-        :return: 高亮后的文本
+        Args:
+            text (str): 原始文本
+            query (str): 搜索词
+            left_tag (str): 左高亮标记
+            right_tag (str): 右高亮标记
+
+        Returns:
+            str: 高亮后的文本
         """
         raw_text = str(text or '')
         normalized_query = str(query or '').strip()
@@ -168,8 +218,11 @@ class TuiSearchService:
         """
         初始化 TUI 搜索服务。
 
-        :param provider_registry: 页面搜索建议提供者注册表
-        :return: None
+        Args:
+            provider_registry (TuiSearchSuggestionProviderRegistry): 页面搜索建议提供者注册表
+
+        Returns:
+            None: None
         """
         self.provider_registry = provider_registry
 
@@ -181,9 +234,12 @@ class TuiSearchService:
         """
         从筛选项列表中解析指定键对应的筛选定义。
 
-        :param options: 筛选项列表
-        :param filter_key: 筛选键
-        :return: 匹配到的筛选项
+        Args:
+            options (list[PageFilterOption] | tuple[PageFilterOption, ...]): 筛选项列表
+            filter_key (str | None): 筛选键
+
+        Returns:
+            PageFilterOption | None: 匹配到的筛选项
         """
         normalized_key = str(filter_key or '').strip().lower()
         if not normalized_key:
@@ -205,12 +261,15 @@ class TuiSearchService:
         """
         构建浏览页顶部筛选条文本。
 
-        :param options: 筛选项列表
-        :param active_filter_key: 当前激活筛选键
-        :param search_query: 当前搜索词
-        :param search_placeholder: 搜索提示文本
-        :param search_suggestions: 搜索候选建议
-        :return: 筛选条文本
+        Args:
+            options (list[PageFilterOption] | tuple[PageFilterOption, ...]): 筛选项列表
+            active_filter_key (str | None): 当前激活筛选键
+            search_query (str | None): 当前搜索词
+            search_placeholder (str | None): 搜索提示文本
+            search_suggestions (list[str] | None): 搜索候选建议
+
+        Returns:
+            str: 筛选条文本
         """
         if not options and not search_placeholder:
             return ''
@@ -247,10 +306,13 @@ class TuiSearchService:
         """
         根据页面视图解析搜索上下文，并复用 completion provider 生成候选建议。
 
-        :param view_key: 当前页面视图标识
-        :param query: 当前搜索词
-        :param default_suggestions: 缺省候选建议
-        :return: 搜索上下文
+        Args:
+            view_key (str): 当前页面视图标识
+            query (str): 当前搜索词
+            default_suggestions (list[str] | None): 缺省候选建议
+
+        Returns:
+            PageSearchContext | None: 搜索上下文
         """
         normalized_view = str(view_key).strip().lower()
         provider_spec = self.provider_registry.get_provider(normalized_view)
@@ -275,9 +337,12 @@ class TuiSearchService:
         """
         调用搜索建议提供函数生成当前搜索词的候选建议。
 
-        :param provider_spec: 搜索建议提供者定义
-        :param query: 当前搜索词
-        :return: 候选建议列表
+        Args:
+            provider_spec (SearchSuggestionProviderSpec): 搜索建议提供者定义
+            query (str): 当前搜索词
+
+        Returns:
+            list[str]: 候选建议列表
         """
         normalized_query = str(query or '').strip()
         if not normalized_query or not callable(provider_spec.suggestion_provider):
@@ -293,9 +358,12 @@ class TuiSearchService:
         """
         按搜索词过滤详情页分区列表。
 
-        :param sections: 原始分区列表
-        :param query: 当前搜索词
-        :return: 过滤后的分区列表
+        Args:
+            sections (list[object]): 原始分区列表
+            query (str): 当前搜索词
+
+        Returns:
+            list[object]: 过滤后的分区列表
         """
         normalized_query = str(query or '').strip().lower()
         if not normalized_query:

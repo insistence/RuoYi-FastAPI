@@ -1,3 +1,23 @@
+"""
+命令行工具模块：service。
+
+公开接口（按定义顺序）:
+    JobRuntimeService: 定时任务运行时服务。
+        list_jobs: 查询定时任务列表。
+        get_job_detail: 读取单个定时任务详情。
+        list_job_logs: 查询定时任务执行日志列表。
+        run_with_scheduler_context: 在调度器上下文中执行任务操作。
+        run_job_once: 执行一次指定定时任务。
+        pause_job: 暂停指定定时任务。
+        resume_job: 恢复指定定时任务。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 from cli.exit_codes import DATABASE_ERROR, RUNTIME_ERROR
@@ -13,9 +33,10 @@ class JobRuntimeService:
     该服务作为定时任务运行时 facade，对外统一暴露任务列表、详情、日志、
     执行一次、暂停与恢复入口。
 
-    :param infrastructure_gateway: 定时任务基础设施网关
-    :param domain_support: 定时任务领域支持对象
-    :param scheduler_support: 定时任务调度上下文支持对象
+    Attributes:
+        infrastructure_gateway: 定时任务基础设施网关
+        domain_support: 定时任务领域支持对象
+        scheduler_support: 定时任务调度上下文支持对象
     """
 
     def __init__(
@@ -28,10 +49,13 @@ class JobRuntimeService:
         """
         初始化定时任务运行时服务。
 
-        :param infrastructure_gateway: 定时任务基础设施网关
-        :param domain_support: 定时任务领域支持对象
-        :param scheduler_support: 定时任务调度上下文支持对象
-        :return: None
+        Args:
+            infrastructure_gateway (JobInfrastructureGateway | None): 定时任务基础设施网关
+            domain_support (JobDomainSupport | None): 定时任务领域支持对象
+            scheduler_support (JobSchedulerSupport | None): 定时任务调度上下文支持对象
+
+        Returns:
+            None: None
         """
         self.infrastructure_gateway = infrastructure_gateway or JobInfrastructureGateway()
         self.domain_support = domain_support or JobDomainSupport(self.infrastructure_gateway)
@@ -50,13 +74,16 @@ class JobRuntimeService:
         """
         查询定时任务列表。
 
-        :param job_name: 任务名称过滤条件
-        :param job_group: 任务组过滤条件
-        :param status: 状态过滤条件
-        :param paged: 是否启用分页
-        :param page_num: 页码
-        :param page_size: 每页数量
-        :return: 定时任务列表结果
+        Args:
+            job_name (str): 任务名称过滤条件
+            job_group (str): 任务组过滤条件
+            status (str | None): 状态过滤条件
+            paged (bool): 是否启用分页
+            page_num (int): 页码
+            page_size (int): 每页数量
+
+        Returns:
+            dict[str, Any]: 定时任务列表结果
         """
         async_session_local = self.infrastructure_gateway.get_async_session_local()
         job_vo_module = self.infrastructure_gateway.get_job_vo_module()
@@ -88,8 +115,11 @@ class JobRuntimeService:
         """
         读取单个定时任务详情。
 
-        :param job_id: 任务 ID
-        :return: 定时任务详情结果
+        Args:
+            job_id (int): 任务 ID
+
+        Returns:
+            dict[str, Any]: 定时任务详情结果
         """
         async_session_local = self.infrastructure_gateway.get_async_session_local()
         job_service = self.infrastructure_gateway.get_job_service()
@@ -124,15 +154,18 @@ class JobRuntimeService:
         """
         查询定时任务执行日志列表。
 
-        :param job_name: 任务名称过滤条件
-        :param job_group: 任务组过滤条件
-        :param status: 执行状态过滤条件
-        :param begin_date: 开始日期，格式 `YYYY-MM-DD`
-        :param end_date: 结束日期，格式 `YYYY-MM-DD`
-        :param paged: 是否启用分页
-        :param page_num: 页码
-        :param page_size: 每页数量
-        :return: 定时任务日志列表结果
+        Args:
+            job_name (str): 任务名称过滤条件
+            job_group (str): 任务组过滤条件
+            status (str | None): 执行状态过滤条件
+            begin_date (str): 开始日期，格式 `YYYY-MM-DD`
+            end_date (str): 结束日期，格式 `YYYY-MM-DD`
+            paged (bool): 是否启用分页
+            page_num (int): 页码
+            page_size (int): 每页数量
+
+        Returns:
+            dict[str, Any]: 定时任务日志列表结果
         """
         async_session_local = self.infrastructure_gateway.get_async_session_local()
         job_log_service = self.infrastructure_gateway.get_job_log_service()
@@ -174,10 +207,13 @@ class JobRuntimeService:
         """
         在调度器上下文中执行任务操作。
 
-        :param operation: 操作名称
-        :param job_id: 任务ID
-        :param status: 目标状态
-        :return: 任务操作结果
+        Args:
+            operation (str): 操作名称
+            job_id (int): 任务ID
+            status (str | None): 目标状态
+
+        Returns:
+            dict[str, Any]: 任务操作结果
         """
         operation_metadata = self.domain_support.build_job_operation_metadata(operation)
         redis = None
@@ -219,8 +255,11 @@ class JobRuntimeService:
         """
         执行一次指定定时任务。
 
-        :param job_id: 任务ID
-        :return: 执行结果
+        Args:
+            job_id (int): 任务ID
+
+        Returns:
+            dict[str, Any]: 执行结果
         """
         return await self.run_with_scheduler_context('run-once', job_id)
 
@@ -228,8 +267,11 @@ class JobRuntimeService:
         """
         暂停指定定时任务。
 
-        :param job_id: 任务ID
-        :return: 暂停结果
+        Args:
+            job_id (int): 任务ID
+
+        Returns:
+            dict[str, Any]: 暂停结果
         """
         return await self.run_with_scheduler_context('pause', job_id, status='1')
 
@@ -237,8 +279,11 @@ class JobRuntimeService:
         """
         恢复指定定时任务。
 
-        :param job_id: 任务ID
-        :return: 恢复结果
+        Args:
+            job_id (int): 任务ID
+
+        Returns:
+            dict[str, Any]: 恢复结果
         """
         return await self.run_with_scheduler_context('resume', job_id, status='0')
 

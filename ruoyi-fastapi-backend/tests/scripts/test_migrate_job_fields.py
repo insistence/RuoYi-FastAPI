@@ -1,3 +1,32 @@
+"""
+自动化测试：migrate job fields。
+
+公开接口（按定义顺序）:
+    test_legacy_args_keep_the_old_execution_meaning: Verify legacy args keep the old execution meaning.
+    test_policy_migration_fixes_discard_and_preserves_other_choices: Verify policy migration fixes discard and preserves
+        other choices.
+    test_invalid_definition_parameters_require_repair_before_migration: Verify invalid definition parameters require
+        repair before migration.
+    test_preflight_rejects_duplicate_identity_or_names_without_mutating: Verify preflight rejects duplicate identity or
+        names without mutating.
+    test_pending_snapshot_is_converted_without_changing_original_data: Verify pending snapshot is converted without
+        changing original data.
+    dictionary_db: Dictionary db.
+    test_store_dictionary_reuses_ids_and_keeps_custom_labels_and_status: Verify store dictionary reuses ids and keeps
+        custom labels and status.
+    test_store_dictionary_fills_old_missing_options_and_does_not_reset_later_edits: Verify store dictionary fills old
+        missing options and does not reset later edits.
+    test_store_dictionary_conflict_stops_before_mutation: Verify store dictionary conflict stops before mutation.
+    test_store_dictionary_can_initialize_when_type_is_missing: Verify store dictionary can initialize when type is
+        missing.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 from collections.abc import Generator
 
@@ -27,6 +56,16 @@ from scripts.migrate_job_fields import (
     ],
 )
 def test_legacy_args_keep_the_old_execution_meaning(value: str | None, expected: list) -> None:
+    """
+    Verify legacy args keep the old execution meaning.
+
+    Args:
+        value (str | None): 待处理的值。
+        expected (list): 预期结果。
+
+    Returns:
+        None: 无返回值。
+    """
     assert parse_legacy_args(value) == expected
 
 
@@ -39,6 +78,19 @@ def test_policy_migration_fixes_discard_and_preserves_other_choices(
     concurrent: str,
     limit: int,
 ) -> None:
+    """
+    Verify policy migration fixes discard and preserves other choices.
+
+    Args:
+        policy (str): Policy 参数。
+        grace (int | None): Grace 参数。
+        coalesce (bool): Coalesce 参数。
+        concurrent (str): Concurrent 参数。
+        limit (int): 最大记录数。
+
+    Returns:
+        None: 无返回值。
+    """
     values = convert_configuration({'misfire_policy': policy, 'concurrent': concurrent, 'job_group': 'redis'})
     assert values['misfire_grace_time'] == grace
     assert values['coalesce'] is coalesce
@@ -48,15 +100,32 @@ def test_policy_migration_fixes_discard_and_preserves_other_choices(
 
 @pytest.mark.parametrize('kwargs', ['[1]', '{broken', 'null', 'true', '{"value": NaN}'])
 def test_invalid_definition_parameters_require_repair_before_migration(kwargs: str) -> None:
+    """
+    Verify invalid definition parameters require repair before migration.
+
+    Args:
+        kwargs (str): 传入的关键字参数。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValueError):
         convert_configuration({'job_kwargs': kwargs})
 
 
 def test_preflight_rejects_duplicate_identity_or_names_without_mutating() -> None:
+    """
+    Verify preflight rejects duplicate identity or names without mutating.
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_engine('sqlite://')
     with engine.begin() as connection:
         connection.exec_driver_sql(
-            'CREATE TABLE sys_job (job_id bigint, job_name varchar(64), job_group varchar(64), misfire_policy varchar(20), concurrent char(1), job_args varchar(255), job_kwargs varchar(255))'
+            'CREATE TABLE sys_job (job_id bigint, job_name varchar(64), job_group varchar(64), '
+            'misfire_policy varchar(20), concurrent char(1), job_args varchar(255), job_kwargs '
+            'varchar(255))'
         )
         connection.exec_driver_sql(
             'CREATE TABLE sys_job_execution (execution_id varchar(32), status varchar(16), job_snapshot json)'
@@ -76,6 +145,12 @@ def test_preflight_rejects_duplicate_identity_or_names_without_mutating() -> Non
 
 
 def test_pending_snapshot_is_converted_without_changing_original_data() -> None:
+    """
+    Verify pending snapshot is converted without changing original data.
+
+    Returns:
+        None: 无返回值。
+    """
     original = {
         'jobId': 42,
         'jobGroup': 'sqlalchemy',
@@ -96,6 +171,12 @@ def test_pending_snapshot_is_converted_without_changing_original_data() -> None:
 
 @pytest.fixture
 def dictionary_db() -> Generator[Connection, None, None]:
+    """
+    Dictionary db.
+
+    Yields:
+        Generator[Connection, None, None]: 迭代产生的结果。
+    """
     engine = create_engine('sqlite://')
     with engine.begin() as connection:
         connection.exec_driver_sql(
@@ -114,6 +195,15 @@ def dictionary_db() -> Generator[Connection, None, None]:
 
 
 def test_store_dictionary_reuses_ids_and_keeps_custom_labels_and_status(dictionary_db: Connection) -> None:
+    """
+    Verify store dictionary reuses ids and keeps custom labels and status.
+
+    Args:
+        dictionary_db (Connection): Dictionary db 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     dictionary_db.exec_driver_sql(
         "INSERT INTO sys_dict_type (dict_id, dict_name, dict_type) VALUES (5, '任务分组', 'sys_job_group')"
     )
@@ -134,7 +224,8 @@ def test_store_dictionary_reuses_ids_and_keeps_custom_labels_and_status(dictiona
     )
     rows = dictionary_db.execute(
         text(
-            'SELECT dict_code, dict_sort, dict_label, dict_value, dict_type, status FROM sys_dict_data ORDER BY dict_code'
+            'SELECT dict_code, dict_sort, dict_label, dict_value, dict_type, status FROM '
+            'sys_dict_data ORDER BY dict_code'
         )
     ).all()
     assert rows == [
@@ -145,6 +236,15 @@ def test_store_dictionary_reuses_ids_and_keeps_custom_labels_and_status(dictiona
 
 
 def test_store_dictionary_fills_old_missing_options_and_does_not_reset_later_edits(dictionary_db: Connection) -> None:
+    """
+    Verify store dictionary fills old missing options and does not reset later edits.
+
+    Args:
+        dictionary_db (Connection): Dictionary db 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     dictionary_db.exec_driver_sql(
         "INSERT INTO sys_dict_type (dict_id, dict_name, dict_type) VALUES (5, '任务分组', 'sys_job_group')"
     )
@@ -178,6 +278,15 @@ def test_store_dictionary_fills_old_missing_options_and_does_not_reset_later_edi
 
 
 def test_store_dictionary_conflict_stops_before_mutation(dictionary_db: Connection) -> None:
+    """
+    Verify store dictionary conflict stops before mutation.
+
+    Args:
+        dictionary_db (Connection): Dictionary db 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     dictionary_db.exec_driver_sql(
         'INSERT INTO sys_dict_type (dict_id, dict_name, dict_type) VALUES '
         "(5, '任务分组', 'sys_job_group'), (8, '已有字典', 'sys_job_store')"
@@ -188,6 +297,15 @@ def test_store_dictionary_conflict_stops_before_mutation(dictionary_db: Connecti
 
 
 def test_store_dictionary_can_initialize_when_type_is_missing(dictionary_db: Connection) -> None:
+    """
+    Verify store dictionary can initialize when type is missing.
+
+    Args:
+        dictionary_db (Connection): Dictionary db 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     assert migrate_store_dictionary(dictionary_db, plan_store_dictionary(dictionary_db)) == {
         'current': False,
         'added': 3,

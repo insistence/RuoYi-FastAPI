@@ -1,3 +1,20 @@
+"""
+命令行工具模块：presenter。
+
+公开接口（按定义顺序）:
+    CacheCommandPresenter: 缓存命令文本渲染器。
+        build_cache_stats_text: 将缓存统计结果渲染为文本摘要。
+        build_cache_keys_text: 将缓存键列表结果渲染为文本摘要。
+        build_cache_value_text: 将缓存值读取结果渲染为文本摘要。
+        build_cache_ttl_text: 将缓存 TTL 结果渲染为文本摘要。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from cli.utils import SHELL_TEXT_FORMATTER
 
 
@@ -13,8 +30,11 @@ class CacheCommandPresenter:
         """
         将缓存统计结果渲染为文本摘要。
 
-        :param payload: 缓存统计结果
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 缓存统计结果
+
+        Returns:
+            str: 文本摘要
         """
         info = payload.get('info')
         command_stats = payload.get('commandStats')
@@ -73,8 +93,11 @@ class CacheCommandPresenter:
         """
         将缓存键列表结果渲染为文本摘要。
 
-        :param payload: 缓存键列表结果
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 缓存键列表结果
+
+        Returns:
+            str: 文本摘要
         """
         keys = payload.get('keys')
         lines = [
@@ -94,8 +117,11 @@ class CacheCommandPresenter:
         """
         将缓存值读取结果渲染为文本摘要。
 
-        :param payload: 缓存值读取结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 缓存值读取结果字典
+
+        Returns:
+            str: 文本摘要
         """
         cache_value = '' if payload.get('cacheValue') is None else str(payload.get('cacheValue'))
         cache_value_lines = cache_value.splitlines() if cache_value else []
@@ -122,8 +148,11 @@ class CacheCommandPresenter:
         """
         将缓存 TTL 结果渲染为文本摘要。
 
-        :param payload: 缓存 TTL 结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 缓存 TTL 结果字典
+
+        Returns:
+            str: 文本摘要
         """
         return '\n'.join(
             [
@@ -143,8 +172,11 @@ class CacheCommandPresenter:
         """
         规范化缓存名称备注文本。
 
-        :param remark: 原始备注
-        :return: 规范化后的备注
+        Args:
+            remark (object): 原始备注
+
+        Returns:
+            str: 规范化后的备注
         """
         text = '' if remark is None else str(remark).strip()
         return text or '-'

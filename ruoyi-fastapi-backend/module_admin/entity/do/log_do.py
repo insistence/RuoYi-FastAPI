@@ -1,3 +1,17 @@
+"""
+系统管理模块：log do。
+
+公开接口（按定义顺序）:
+    SysLogininfor: 系统访问记录
+    SysOperLog: 操作日志记录
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import CHAR, BigInteger, Column, Index, Integer, String
 
 from common.types import DbUtcDateTime
@@ -6,9 +20,7 @@ from utils.time_util import TimezoneUtil
 
 
 class SysLogininfor(Base):
-    """
-    系统访问记录
-    """
+    """系统访问记录"""
 
     __tablename__ = 'sys_logininfor'
     __table_args__ = {'comment': '系统访问记录'}
@@ -28,9 +40,7 @@ class SysLogininfor(Base):
 
 
 class SysOperLog(Base):
-    """
-    操作日志记录
-    """
+    """操作日志记录"""
 
     __tablename__ = 'sys_oper_log'
     __table_args__ = {'comment': '操作日志记录'}

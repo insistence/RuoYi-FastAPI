@@ -1,3 +1,20 @@
+"""
+系统管理模块：common service。
+
+公开接口（按定义顺序）:
+    CommonService: 通用模块服务层
+        upload_service: 通用上传service
+        download_managed_file_services: 下载已登记文件service
+        download_services: 下载下载目录文件service
+        download_resource_services: 下载上传目录文件service
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import hashlib
 import uuid
@@ -27,9 +44,7 @@ from utils.upload_util import FilePathUtil, UploadUtil
 
 
 class CommonService:
-    """
-    通用模块服务层
-    """
+    """通用模块服务层"""
 
     @classmethod
     async def upload_service(
@@ -43,12 +58,18 @@ class CommonService:
         """
         通用上传service
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param current_user: 当前用户对象
-        :param file: 上传文件对象
-        :param access_type: 文件访问类型
-        :return: 上传结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+            current_user (CurrentUserModel): 当前用户对象
+            file (UploadFile): 上传文件对象
+            access_type (Literal['public', 'private']): 文件访问类型
+
+        Returns:
+            CrudResponseModel: 上传结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if access_type not in {'public', 'private'}:
             raise ServiceException(message='文件访问类型不合法')
@@ -67,7 +88,15 @@ class CommonService:
         original_filename = UploadUtil.get_original_filename(file.filename)
         file_stem = UploadUtil.get_safe_file_stem(file.filename)
         for _ in range(10):
-            filename = f'{file_stem}_{now.strftime("%Y%m%d%H%M%S")}{UploadConfig.UPLOAD_MACHINE}{UploadUtil.generate_random_number()}.{extension}'
+            filename = (
+                f'{file_stem}'
+                '_'
+                f'{now.strftime("%Y%m%d%H%M%S")}'
+                f'{UploadConfig.UPLOAD_MACHINE}'
+                f'{UploadUtil.generate_random_number()}'
+                '.'
+                f'{extension}'
+            )
             filepath = dir_path / filename
             try:
                 total_size, file_hash = await cls._write_uploaded_file(file, filepath)
@@ -151,13 +180,20 @@ class CommonService:
         )
 
     @classmethod
-    async def _write_uploaded_file(cls, file: UploadFile, filepath: Path) -> tuple[int, str]:
+    async def _write_uploaded_file(
+        cls,
+        file: UploadFile,
+        filepath: Path,
+    ) -> tuple[int, str]:
         """
         将上传文件写入目标路径并计算摘要
 
-        :param file: 上传文件对象
-        :param filepath: 文件目标路径
-        :return: 文件大小和SHA-256
+        Args:
+            file (UploadFile): 上传文件对象
+            filepath (Path): 文件目标路径
+
+        Returns:
+            tuple[int, str]: 文件大小和SHA-256
         """
         total_size = 0
         file_hasher = hashlib.sha256()
@@ -193,14 +229,20 @@ class CommonService:
         """
         下载已登记文件service
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param current_user: 当前用户对象
-        :param file_id: 文件ID
-        :param enforce_owner_permission: 是否校验文件所有者权限
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :param range_header: Range请求头
-        :return: 文件下载结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+            current_user (CurrentUserModel): 当前用户对象
+            file_id (str): 文件ID
+            enforce_owner_permission (bool): 是否校验文件所有者权限
+            file_data_scope_sql (ColumnElement | None): 文件数据权限对应的查询sql语句
+            range_header (str | None): Range请求头
+
+        Returns:
+            FileDownloadResult: 文件下载结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         file_info = await FileInfoDao.get_file_info_by_id(query_db, file_id, file_data_scope_sql)
         user = current_user.user
@@ -310,12 +352,15 @@ class CommonService:
         """
         校验私有文件下载权限
 
-        :param query_db: orm对象
-        :param current_user: 当前用户对象
-        :param file_info: 文件信息
-        :param file_id: 文件ID
-        :param current_time: 当前时间
-        :return: 是否允许下载
+        Args:
+            query_db (AsyncSession): orm对象
+            current_user (CurrentUserModel): 当前用户对象
+            file_info (SysFileInfo): 文件信息
+            file_id (str): 文件ID
+            current_time (datetime): 当前时间
+
+        Returns:
+            bool: 是否允许下载
         """
         user = current_user.user
         if user is None or user.user_id is None:
@@ -354,8 +399,11 @@ class CommonService:
         """
         获取当前用户角色ID集合
 
-        :param user: 当前用户对象
-        :return: 角色ID集合
+        Args:
+            user (object): 当前用户对象
+
+        Returns:
+            set[int]: 角色ID集合
         """
         role_ids = {
             role.role_id
@@ -372,8 +420,11 @@ class CommonService:
         """
         获取当前用户部门及祖级部门ID
 
-        :param user: 当前用户对象
-        :return: 当前部门ID和祖级部门ID集合
+        Args:
+            user (object): 当前用户对象
+
+        Returns:
+            tuple[int | None, set[int]]: 当前部门ID和祖级部门ID集合
         """
         dept = getattr(user, 'dept', None)
         dept_id = getattr(user, 'dept_id', None) or getattr(dept, 'dept_id', None)
@@ -393,12 +444,15 @@ class CommonService:
         """
         生成带有完成审计的文件流
 
-        :param request: Request对象
-        :param current_user: 当前用户对象
-        :param file_id: 文件ID
-        :param filepath: 文件路径
-        :param byte_range: 文件字节范围
-        :yield: 文件二进制数据
+        Args:
+            request (Request): Request对象
+            current_user (CurrentUserModel): 当前用户对象
+            file_id (str): 文件ID
+            filepath (Path): 文件路径
+            byte_range (FileByteRange): 文件字节范围
+
+        Yields:
+            文件二进制数据
         """
         bytes_sent = 0
         audit_result: Literal['completed', 'failed'] = 'failed'
@@ -449,15 +503,18 @@ class CommonService:
         """
         将文件访问审计写入日志队列
 
-        :param request: Request对象
-        :param current_user: 当前用户对象
-        :param file_id: 文件ID
-        :param action: 操作类型
-        :param result: 操作结果
-        :param bytes_sent: 已发送字节数
-        :param error_message: 失败原因
-        :param operation_detail: 操作详情
-        :return: None
+        Args:
+            request (Request): Request对象
+            current_user (CurrentUserModel): 当前用户对象
+            file_id (str): 文件ID
+            action (Literal['upload', 'download']): 操作类型
+            result (Literal['allowed', 'denied', 'completed', 'failed']): 操作结果
+            bytes_sent (int): 已发送字节数
+            error_message (str): 失败原因
+            operation_detail (dict[str, object] | None): 操作详情
+
+        Returns:
+            None: None
         """
         await FileAuditService.enqueue_file_audit(
             request,
@@ -475,8 +532,11 @@ class CommonService:
         """
         构造分段下载审计详情
 
-        :param byte_range: 文件字节范围
-        :return: 分段下载审计详情
+        Args:
+            byte_range (FileByteRange): 文件字节范围
+
+        Returns:
+            dict[str, object] | None: 分段下载审计详情
         """
         if not byte_range.is_partial:
             return None
@@ -497,11 +557,17 @@ class CommonService:
         """
         下载下载目录文件service
 
-        :param background_tasks: 后台任务对象
-        :param file_name: 下载的文件名称
-        :param delete: 是否在下载完成后删除文件
-        :param range_header: Range请求头
-        :return: 文件下载结果
+        Args:
+            background_tasks (BackgroundTasks): 后台任务对象
+            file_name (str): 下载的文件名称
+            delete (bool): 是否在下载完成后删除文件
+            range_header (str | None): Range请求头
+
+        Returns:
+            FileDownloadResult: 文件下载结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         try:
             filepath = FilePathUtil.resolve_file_within_root(UploadConfig.DOWNLOAD_PATH, file_name)
@@ -531,9 +597,15 @@ class CommonService:
         """
         下载上传目录文件service
 
-        :param resource: 下载的文件名称
-        :param range_header: Range请求头
-        :return: 文件下载结果
+        Args:
+            resource (str): 下载的文件名称
+            range_header (str | None): Range请求头
+
+        Returns:
+            FileDownloadResult: 文件下载结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         resource_prefix = f'{UploadConfig.UPLOAD_PREFIX.rstrip("/")}/'
         if not resource.startswith(resource_prefix):

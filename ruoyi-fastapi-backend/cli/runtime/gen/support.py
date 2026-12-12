@@ -1,3 +1,25 @@
+"""
+命令行工具模块：support。
+
+公开接口（按定义顺序）:
+    GenDomainSupport: 代码生成领域支持对象。
+        build_cli_current_user: 构建 CLI 场景使用的最小当前用户模型。
+        normalize_table_names: 规范化表名列表。
+        serialize_gen_item: 序列化单个代码生成表记录。
+        serialize_gen_items: 序列化代码生成表记录列表。
+        parse_create_table_sql: 解析建表 SQL 并提取建表语句信息。
+        resolve_sql_text: 解析命令输入中的 SQL 文本。
+        resolve_output_file_path: 解析导出文件绝对路径。
+        write_export_zip: 将导出的 zip 数据写入目标文件。
+        build_list_payload: 统一构建代码生成列表返回结构。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +35,8 @@ class GenDomainSupport:
     该对象负责 CLI 当前用户构建、表名规整、记录序列化、SQL 解析
     以及导出路径处理，避免主运行时服务继续承载过多局部规则。
 
-    :param infrastructure_gateway: 代码生成基础设施网关
+    Attributes:
+        infrastructure_gateway: 代码生成基础设施网关
     """
 
     def __init__(
@@ -24,9 +47,12 @@ class GenDomainSupport:
         """
         初始化代码生成领域支持对象。
 
-        :param infrastructure_gateway: 代码生成基础设施网关
-        :param operator_service: 运行时操作者解析服务
-        :return: None
+        Args:
+            infrastructure_gateway (GenInfrastructureGateway): 代码生成基础设施网关
+            operator_service (RuntimeOperatorService): 运行时操作者解析服务
+
+        Returns:
+            None: None
         """
         self.infrastructure_gateway = infrastructure_gateway
         self.operator_service = operator_service
@@ -35,7 +61,8 @@ class GenDomainSupport:
         """
         构建 CLI 场景使用的最小当前用户模型。
 
-        :return: CLI 当前用户模型
+        Returns:
+            Any: CLI 当前用户模型
         """
         operator = self.operator_service.resolve_operator()
         user_vo_module = self.infrastructure_gateway.get_user_vo_module()
@@ -57,8 +84,11 @@ class GenDomainSupport:
         """
         规范化表名列表。
 
-        :param table_names: 原始表名列表
-        :return: 规范化后的表名列表
+        Args:
+            table_names (list[str]): 原始表名列表
+
+        Returns:
+            list[str]: 规范化后的表名列表
         """
         return [table_name.strip() for table_name in table_names if table_name.strip()]
 
@@ -67,8 +97,11 @@ class GenDomainSupport:
         """
         序列化单个代码生成表记录。
 
-        :param item: 原始记录对象
-        :return: 可输出的字典
+        Args:
+            item (Any): 原始记录对象
+
+        Returns:
+            dict[str, Any]: 可输出的字典
         """
         if hasattr(item, 'model_dump'):
             return dict(item.model_dump(by_alias=True, exclude_none=True))
@@ -78,8 +111,11 @@ class GenDomainSupport:
         """
         序列化代码生成表记录列表。
 
-        :param items: 原始记录列表
-        :return: 序列化后的字典列表
+        Args:
+            items (list[Any]): 原始记录列表
+
+        Returns:
+            list[dict[str, Any]]: 序列化后的字典列表
         """
         return [self.serialize_gen_item(item) for item in items]
 
@@ -87,9 +123,14 @@ class GenDomainSupport:
         """
         解析建表 SQL 并提取建表语句信息。
 
-        :param sql: 原始 SQL 文本
-        :return: SQL AST 列表与建表表名列表
-        :raises ValueError: SQL 非法时抛出异常
+        Args:
+            sql (str): 原始 SQL 文本
+
+        Returns:
+            tuple[list[Any], list[str]]: SQL AST 列表与建表表名列表
+
+        Raises:
+            ValueError: SQL 非法时抛出异常
         """
         sqlglot_module = self.infrastructure_gateway.get_sqlglot_module()
         expressions_module = self.infrastructure_gateway.get_sqlglot_expressions_module()
@@ -128,10 +169,15 @@ class GenDomainSupport:
         """
         解析命令输入中的 SQL 文本。
 
-        :param sql: 直接传入的 SQL 文本
-        :param sql_file: SQL 文件路径
-        :return: 最终 SQL 文本
-        :raises ValueError: 参数非法时抛出异常
+        Args:
+            sql (str): 直接传入的 SQL 文本
+            sql_file (str): SQL 文件路径
+
+        Returns:
+            str: 最终 SQL 文本
+
+        Raises:
+            ValueError: 参数非法时抛出异常
         """
         if bool(sql.strip()) == bool(sql_file.strip()):
             raise ValueError('必须且只能传入 --sql 或 --sql-file 其中一种方式')
@@ -148,8 +194,11 @@ class GenDomainSupport:
         """
         解析导出文件绝对路径。
 
-        :param target_file: 原始导出文件路径
-        :return: 绝对路径字符串
+        Args:
+            target_file (str): 原始导出文件路径
+
+        Returns:
+            str: 绝对路径字符串
         """
         return str(Path(target_file).expanduser().resolve())
 
@@ -158,9 +207,12 @@ class GenDomainSupport:
         """
         将导出的 zip 数据写入目标文件。
 
-        :param target_file: 目标文件路径
-        :param zip_bytes: zip 二进制内容
-        :return: 实际写入的绝对路径
+        Args:
+            target_file (str): 目标文件路径
+            zip_bytes (bytes): zip 二进制内容
+
+        Returns:
+            str: 实际写入的绝对路径
         """
         target_path = Path(target_file).expanduser().resolve()
         target_path.parent.mkdir(parents=True, exist_ok=True)
@@ -177,10 +229,13 @@ class GenDomainSupport:
         """
         统一构建代码生成列表返回结构。
 
-        :param result: 原始结果对象
-        :param filters: 查询过滤条件
-        :param paged: 是否分页
-        :return: 可输出结果
+        Args:
+            result (Any): 原始结果对象
+            filters (dict[str, Any]): 查询过滤条件
+            paged (bool): 是否分页
+
+        Returns:
+            dict[str, Any]: 可输出结果
         """
         if paged and isinstance(result, self.infrastructure_gateway.get_page_model()):
             page_payload = result.model_dump(by_alias=True)

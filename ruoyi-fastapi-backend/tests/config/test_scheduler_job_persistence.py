@@ -1,3 +1,20 @@
+"""
+自动化测试：scheduler job persistence。
+
+公开接口（按定义顺序）:
+    persisted_callable: 无副作用的持久化任务
+    verify_persistent_scheduler: 验证真实任务仓库重启校准及独立手动请求，全部访问调用方的隔离库
+    test_persistent_restart_reconciles_timezone_and_preserves_cron_during_manual_run: Verify persistent restart
+        reconciles timezone and preserves cron during manual run.
+    assert_independent_manual_request: 断言手动请求和周期校准都不改写原 Cron，且真实结果可查询
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,7 +44,8 @@ async def persisted_callable() -> str:
     """
     无副作用的持久化任务
 
-    :return: 执行结果标记
+    Returns:
+        str: 执行结果标记
     """
     return 'executed'
 
@@ -41,11 +59,14 @@ async def verify_persistent_scheduler(
     """
     验证真实任务仓库重启校准及独立手动请求，全部访问调用方的隔离库
 
-    :param engine: 隔离测试数据库引擎
-    :param monkeypatch: 测试替换对象
-    :param sessions: 异步数据库会话工厂
-    :param execution_engine: 执行记录使用的数据库引擎，未指定时使用任务仓库引擎
-    :return: None
+    Args:
+        engine (Engine): 隔离测试数据库引擎
+        monkeypatch (pytest.MonkeyPatch): 测试替换对象
+        sessions (async_sessionmaker[AsyncSession]): 异步数据库会话工厂
+        execution_engine (Engine | None): 执行记录使用的数据库引擎，未指定时使用任务仓库引擎
+
+    Returns:
+        None: None
     """
     info = JobModel(
         jobId=81,
@@ -66,6 +87,12 @@ async def verify_persistent_scheduler(
         await db.commit()
 
     def build_scheduler() -> AsyncIOScheduler:
+        """
+        Build scheduler.
+
+        Returns:
+            AsyncIOScheduler: 处理结果。
+        """
         return AsyncIOScheduler(
             timezone=timezone.utc,
             jobstores={'default': SQLAlchemyJobStore(engine=engine, tablename='apscheduler_timezone_verify')},
@@ -123,6 +150,17 @@ async def test_persistent_restart_reconciles_timezone_and_preserves_cron_during_
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """
+    Verify persistent restart reconciles timezone and preserves cron during manual run.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        tmp_path (Path): 当前测试独立的临时目录。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     # SQLite 全库写锁与真实数据库的行锁不同，任务仓库使用另一文件以免伪造行锁死锁。
     engine = create_engine(f'sqlite:///{tmp_path / "aps-jobs.db"}')
     try:
@@ -142,14 +180,26 @@ async def assert_independent_manual_request(
     """
     断言手动请求和周期校准都不改写原 Cron，且真实结果可查询
 
-    :param current: 当前测试调度器
-    :param updated: 更新后的任务配置
-    :param sessions: 异步数据库会话工厂
-    :return: None
+    Args:
+        current (AsyncIOScheduler): 当前测试调度器
+        updated (JobModel): 更新后的任务配置
+        sessions (async_sessionmaker[AsyncSession]): 异步数据库会话工厂
+
+    Returns:
+        None: None
     """
     finished = asyncio.get_running_loop().create_future()
 
     def on_complete(event: JobExecutionEvent) -> None:
+        """
+        On complete.
+
+        Args:
+            event (JobExecutionEvent): Event 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         if event.job_id.startswith('_manual:') and not finished.done():
             finished.set_result(event)
 

@@ -1,3 +1,21 @@
+"""
+自动化测试：db。
+
+公开接口（按定义顺序）:
+    FakeRuntimeEnvironment: 模拟运行时环境服务。
+        get_backend_dir: 返回固定后端目录。
+    test_database_revision_support_serializes_revision: 校验数据库迁移版本支持对象会序列化 Alembic revision。
+    test_database_runtime_service_upgrade_dry_run_returns_command_payload: 校验数据库运行时 dry-run
+        升级会返回命令预览结果。
+    test_database_runtime_service_ping_database_returns_failure: 校验数据库运行时在连接异常时会返回失败结果。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 
 import pytest
@@ -9,16 +27,15 @@ from cli.runtime.db.support import DatabaseRevisionSupport
 
 
 class FakeRuntimeEnvironment(RuntimeEnvironmentService):
-    """
-    模拟运行时环境服务。
-    """
+    """模拟运行时环境服务。"""
 
     @staticmethod
     def get_backend_dir() -> str:
         """
         返回固定后端目录。
 
-        :return: 固定目录
+        Returns:
+            str: 固定目录
         """
         return '/tmp/ruoyi-backend'
 
@@ -27,13 +44,12 @@ def test_database_revision_support_serializes_revision() -> None:
     """
     校验数据库迁移版本支持对象会序列化 Alembic revision。
 
-    :return: None
+    Returns:
+        None: None
     """
 
     class FakeRevision:
-        """
-        模拟 Alembic revision 对象。
-        """
+        """模拟 Alembic revision 对象。"""
 
         revision = '202605110001'
         down_revision = ('202605100001',)
@@ -60,7 +76,8 @@ def test_database_runtime_service_upgrade_dry_run_returns_command_payload() -> N
     """
     校验数据库运行时 dry-run 升级会返回命令预览结果。
 
-    :return: None
+    Returns:
+        None: None
     """
     service = DatabaseRuntimeService(runtime_environment=FakeRuntimeEnvironment())
 
@@ -77,13 +94,12 @@ async def test_database_runtime_service_ping_database_returns_failure() -> None:
     """
     校验数据库运行时在连接异常时会返回失败结果。
 
-    :return: None
+    Returns:
+        None: None
     """
 
     class FakeConnection:
-        """
-        模拟数据库连接对象。
-        """
+        """模拟数据库连接对象。"""
 
         async def __aenter__(self) -> 'FakeConnection':
             raise RuntimeError('db boom')
@@ -97,16 +113,15 @@ async def test_database_runtime_service_ping_database_returns_failure() -> None:
             del exc_type, exc, tb
 
     class FakeEngine:
-        """
-        模拟数据库引擎。
-        """
+        """模拟数据库引擎。"""
 
         @staticmethod
         def connect() -> FakeConnection:
             """
             返回模拟连接对象。
 
-            :return: 模拟连接对象
+            Returns:
+                FakeConnection: 模拟连接对象
             """
             return FakeConnection()
 
@@ -115,7 +130,8 @@ async def test_database_runtime_service_ping_database_returns_failure() -> None:
             """
             释放引擎资源。
 
-            :return: None
+            Returns:
+                None: None
             """
 
     gateway = DatabaseInfrastructureGateway()

@@ -1,8 +1,25 @@
-import ntpath
+"""
+命令行工具模块：bootstrap。
+
+公开接口（按定义顺序）:
+    AppBootstrapService: 应用引导服务。
+        get_app_entry_path: 获取应用启动入口路径。
+        build_app_run_command: 构建应用启动命令。
+        exec_app_run_command: 以应用原始入口进程启动当前 FastAPI 应用。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import ntpath  # noqa: I001
 import os
 import subprocess
 
 from cli.runtime import RUNTIME_ENVIRONMENT, RuntimeEnvironmentService
+
 
 _IS_WINDOWS = os.name == 'nt'
 
@@ -19,8 +36,11 @@ class AppBootstrapService:
         """
         初始化应用引导服务。
 
-        :param runtime_environment: 运行时环境服务
-        :return: None
+        Args:
+            runtime_environment (RuntimeEnvironmentService | None): 运行时环境服务
+
+        Returns:
+            None: None
         """
         self.runtime_environment = runtime_environment or RUNTIME_ENVIRONMENT
 
@@ -28,7 +48,8 @@ class AppBootstrapService:
         """
         获取应用启动入口路径。
 
-        :return: 应用启动入口绝对路径
+        Returns:
+            str: 应用启动入口绝对路径
         """
         backend_dir = self.runtime_environment.get_backend_dir()
         if ntpath.splitdrive(backend_dir)[0] or backend_dir.startswith('\\\\'):
@@ -39,8 +60,11 @@ class AppBootstrapService:
         """
         构建应用启动命令。
 
-        :param env: 运行环境
-        :return: 应用启动命令参数列表
+        Args:
+            env (str): 运行环境
+
+        Returns:
+            list[str]: 应用启动命令参数列表
         """
         return [
             self.runtime_environment.get_python_executable(),
@@ -53,8 +77,14 @@ class AppBootstrapService:
         """
         以应用原始入口进程启动当前 FastAPI 应用。
 
-        :param env: 运行环境
-        :return: None
+        Args:
+            env (str): 运行环境
+
+        Returns:
+            None: None
+
+        Raises:
+            SystemExit: 未满足当前函数显式校验的约束时抛出。
         """
         command = self.build_app_run_command(env)
         if _IS_WINDOWS:

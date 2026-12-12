@@ -1,3 +1,33 @@
+"""
+自动化测试：check docs。
+
+公开接口（按定义顺序）:
+    PrecheckStateQueryGateway: 仅提供预检所需插件状态查询能力的测试网关。
+        get_plugin_state: 获取插件状态。
+        list_plugin_states: 获取插件状态列表。
+        get_plugin_service: 禁止预检状态读取回退到管理服务胖接口。
+    PurgePlanOnlyGateway: 仅提供插件清理计划能力的测试网关。
+        build_plugin_purge_plan: 构建测试清理计划。
+        get_plugin_service: 禁止清理计划链路回退到管理服务胖接口。
+    test_plugin_runtime_check_reports_missing_dependencies: 校验插件运行时检查会报告缺失依赖。
+    test_plugin_runtime_check_reports_manifest_warnings: 校验插件运行时检查会报告 manifest warning 且不阻断通过状态。
+    test_plugin_runtime_check_reports_compatibility_errors: 校验插件运行时检查会报告兼容性错误并阻断通过状态。
+    test_plugin_runtime_install_dry_run_reports_manifest_warnings: 校验插件安装 dry-run 会报告 manifest warning。
+    test_plugin_runtime_install_dry_run_reports_compatibility_errors: 校验插件安装 dry-run
+        会报告兼容性错误但不执行写入。
+    test_plugin_runtime_precheck_plugin_operation_returns_unified_payload:
+        校验插件操作预检会返回统一的依赖、结构和菜单冲突负载。
+    test_plugin_runtime_precheck_purge_uses_purge_plan_port: 校验 purge 预检只依赖清理计划窄端口。
+    test_plugin_runtime_precheck_upgrade_includes_version_state: 校验插件升级预检会返回版本和数据库状态。
+    test_plugin_runtime_generate_plugin_docs_from_manifest: 校验插件运行时可根据 manifest 生成 Markdown 文档片段。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from pathlib import Path
 from types import SimpleNamespace
@@ -20,34 +50,64 @@ from tests.plugins.core.runtime.fakes import (
 
 
 class PrecheckStateQueryGateway:
-    """
-    仅提供预检所需插件状态查询能力的测试网关。
-    """
+    """仅提供预检所需插件状态查询能力的测试网关。"""
 
     async def get_plugin_state(self, plugin_id: str) -> object | None:
-        """获取插件状态。"""
+        """
+        获取插件状态。
+
+        Args:
+            plugin_id (str): 插件唯一标识。
+
+        Returns:
+            object | None: 查询或读取的结果。
+        """
         return None
 
     async def list_plugin_states(self) -> list[object]:
-        """获取插件状态列表。"""
+        """
+        获取插件状态列表。
+
+        Returns:
+            list[object]: 处理结果。
+        """
         return []
 
     def get_plugin_service(self) -> object:
-        """禁止预检状态读取回退到管理服务胖接口。"""
+        """
+        禁止预检状态读取回退到管理服务胖接口。
+
+        Returns:
+            object: 查询或读取的结果。
+
+        Raises:
+            AssertionError: 预检状态读取不应依赖 PluginManagementServiceProtocol
+        """
         raise AssertionError('预检状态读取不应依赖 PluginManagementServiceProtocol')
 
 
 class PurgePlanOnlyGateway:
-    """
-    仅提供插件清理计划能力的测试网关。
-    """
+    """仅提供插件清理计划能力的测试网关。"""
 
     def __init__(self) -> None:
-        """初始化测试清理计划网关。"""
+        """
+        初始化测试清理计划网关。
+
+        Returns:
+            None: 无返回值。
+        """
         self.calls: list[str] = []
 
     async def build_plugin_purge_plan(self, discovered_plugin: object) -> object:
-        """构建测试清理计划。"""
+        """
+        构建测试清理计划。
+
+        Args:
+            discovered_plugin (object): Discovered plugin 参数。
+
+        Returns:
+            object: 处理结果。
+        """
         self.calls.append(discovered_plugin.manifest.id)
         return PluginPurgePlanner.build_plan(
             discovered_plugin,
@@ -58,12 +118,28 @@ class PurgePlanOnlyGateway:
         )
 
     def get_plugin_service(self) -> object:
-        """禁止清理计划链路回退到管理服务胖接口。"""
+        """
+        禁止清理计划链路回退到管理服务胖接口。
+
+        Returns:
+            object: 查询或读取的结果。
+
+        Raises:
+            AssertionError: 清理计划不应依赖 PluginManagementServiceProtocol
+        """
         raise AssertionError('清理计划不应依赖 PluginManagementServiceProtocol')
 
 
 def test_plugin_runtime_check_reports_missing_dependencies(tmp_path: Path) -> None:
-    """校验插件运行时检查会报告缺失依赖。"""
+    """
+    校验插件运行时检查会报告缺失依赖。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -87,7 +163,15 @@ dependencies:
 
 
 def test_plugin_runtime_check_reports_manifest_warnings(tmp_path: Path) -> None:
-    """校验插件运行时检查会报告 manifest warning 且不阻断通过状态。"""
+    """
+    校验插件运行时检查会报告 manifest warning 且不阻断通过状态。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -117,7 +201,15 @@ config:
 
 
 def test_plugin_runtime_check_reports_compatibility_errors(tmp_path: Path) -> None:
-    """校验插件运行时检查会报告兼容性错误并阻断通过状态。"""
+    """
+    校验插件运行时检查会报告兼容性错误并阻断通过状态。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -145,7 +237,15 @@ compatibility:
 
 
 def test_plugin_runtime_install_dry_run_reports_manifest_warnings(tmp_path: Path) -> None:
-    """校验插件安装 dry-run 会报告 manifest warning。"""
+    """
+    校验插件安装 dry-run 会报告 manifest warning。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -174,7 +274,15 @@ config:
 
 
 def test_plugin_runtime_install_dry_run_reports_compatibility_errors(tmp_path: Path) -> None:
-    """校验插件安装 dry-run 会报告兼容性错误但不执行写入。"""
+    """
+    校验插件安装 dry-run 会报告兼容性错误但不执行写入。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -201,7 +309,15 @@ compatibility:
 
 
 def test_plugin_runtime_precheck_plugin_operation_returns_unified_payload(tmp_path: Path) -> None:
-    """校验插件操作预检会返回统一的依赖、结构和菜单冲突负载。"""
+    """
+    校验插件操作预检会返回统一的依赖、结构和菜单冲突负载。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -242,7 +358,15 @@ permissions:
 
 
 def test_plugin_runtime_precheck_purge_uses_purge_plan_port(tmp_path: Path) -> None:
-    """校验 purge 预检只依赖清理计划窄端口。"""
+    """
+    校验 purge 预检只依赖清理计划窄端口。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -276,7 +400,15 @@ backend:
 
 
 def test_plugin_runtime_precheck_upgrade_includes_version_state(tmp_path: Path) -> None:
-    """校验插件升级预检会返回版本和数据库状态。"""
+    """
+    校验插件升级预检会返回版本和数据库状态。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -314,7 +446,15 @@ backend:
 
 
 def test_plugin_runtime_generate_plugin_docs_from_manifest(tmp_path: Path) -> None:
-    """校验插件运行时可根据 manifest 生成 Markdown 文档片段。"""
+    """
+    校验插件运行时可根据 manifest 生成 Markdown 文档片段。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(

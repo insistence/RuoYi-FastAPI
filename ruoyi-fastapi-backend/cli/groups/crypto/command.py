@@ -1,8 +1,25 @@
-import typer
+"""
+命令行工具模块：command。
+
+公开接口（按定义顺序）:
+    validate: 校验传输加密配置。
+    keygen: 生成新的传输加密密钥对。
+    rotate: 生成传输加密密钥轮换辅助结果。
+    export_public: 导出当前运行环境的公钥信息。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import typer  # noqa: I001
 
 from cli.context import AllowProdOption, DryRunOption, EnvOption, OutputOption, YesOption
 
 from .controller import CryptoCommandController
+
 
 app = typer.Typer(
     help='传输加密相关命令',
@@ -20,9 +37,12 @@ def validate(
     """
     校验传输加密配置。
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+
+    Returns:
+        None: None
     """
     _CRYPTO_COMMAND_CONTROLLER.validate(env, output)
 
@@ -37,11 +57,14 @@ def keygen(
     """
     生成新的传输加密密钥对。
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :param kid: 生成的密钥版本标识
-    :param key_size: RSA 密钥长度
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+        kid (str): 生成的密钥版本标识
+        key_size (int): RSA 密钥长度
+
+    Returns:
+        None: None
     """
     _CRYPTO_COMMAND_CONTROLLER.keygen(env, output, kid=kid, key_size=key_size)
 
@@ -59,14 +82,17 @@ def rotate(
     """
     生成传输加密密钥轮换辅助结果。
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :param allow_prod: 是否允许生产环境危险命令
-    :param yes: 是否跳过确认
-    :param dry_run: 是否演练执行
-    :param next_kid: 轮换后的新密钥版本标识
-    :param key_size: 新密钥的 RSA 长度
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+        allow_prod (AllowProdOption): 是否允许生产环境危险命令
+        yes (YesOption): 是否跳过确认
+        dry_run (DryRunOption): 是否演练执行
+        next_kid (str): 轮换后的新密钥版本标识
+        key_size (int): 新密钥的 RSA 长度
+
+    Returns:
+        None: None
     """
     _CRYPTO_COMMAND_CONTROLLER.rotate(
         env,
@@ -87,8 +113,11 @@ def export_public(
     """
     导出当前运行环境的公钥信息。
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+
+    Returns:
+        None: None
     """
     _CRYPTO_COMMAND_CONTROLLER.export_public(env, output)

@@ -1,3 +1,26 @@
+"""
+系统管理模块：config service。
+
+公开接口（按定义顺序）:
+    ConfigService: 参数配置管理模块服务层
+        get_config_list_services: 获取参数配置列表信息service
+        init_cache_sys_config_services: 应用初始化：获取所有参数配置对应的键值对信息并缓存service
+        query_config_list_from_cache_services: 从缓存获取参数键名对应值service
+        check_config_key_unique_services: 校验参数键名是否唯一service
+        add_config_services: 新增参数配置信息service
+        edit_config_services: 编辑参数配置信息service
+        delete_config_services: 删除参数配置信息service
+        config_detail_services: 获取参数配置详细信息service
+        export_config_list_services: 导出参数配置信息service
+        refresh_sys_config_services: 刷新字典缓存信息service
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 from fastapi import Request
@@ -15,34 +38,45 @@ from utils.excel_util import ExcelUtil
 
 
 class ConfigService:
-    """
-    参数配置管理模块服务层
-    """
+    """参数配置管理模块服务层"""
 
     @classmethod
     async def get_config_list_services(
-        cls, query_db: AsyncSession, query_object: ConfigPageQueryModel, is_page: bool = False
+        cls,
+        query_db: AsyncSession,
+        query_object: ConfigPageQueryModel,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         获取参数配置列表信息service
 
-        :param query_db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 参数配置列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (ConfigPageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 参数配置列表信息对象
         """
         config_list_result = await ConfigDao.get_config_list(query_db, query_object, is_page)
 
         return config_list_result
 
     @classmethod
-    async def init_cache_sys_config_services(cls, query_db: AsyncSession, redis: aioredis.Redis) -> None:
+    async def init_cache_sys_config_services(
+        cls,
+        query_db: AsyncSession,
+        redis: aioredis.Redis,
+    ) -> None:
         """
         应用初始化：获取所有参数配置对应的键值对信息并缓存service
 
-        :param query_db: orm对象
-        :param redis: redis对象
-        :return:
+        Args:
+            query_db (AsyncSession): orm对象
+            redis (aioredis.Redis): redis对象
+
+        Returns:
+            None:
         """
         # 获取以sys_config:开头的键列表
         keys = await redis.keys(f'{RedisInitKeyConfig.SYS_CONFIG.key}:*')
@@ -57,26 +91,40 @@ class ConfigService:
             )
 
     @classmethod
-    async def query_config_list_from_cache_services(cls, redis: aioredis.Redis, config_key: str) -> Any:
+    async def query_config_list_from_cache_services(
+        cls,
+        redis: aioredis.Redis,
+        config_key: str,
+    ) -> Any:
         """
         从缓存获取参数键名对应值service
 
-        :param redis: redis对象
-        :param config_key: 参数键名
-        :return: 参数键名对应值
+        Args:
+            redis (aioredis.Redis): redis对象
+            config_key (str): 参数键名
+
+        Returns:
+            Any: 参数键名对应值
         """
         result = await redis.get(f'{RedisInitKeyConfig.SYS_CONFIG.key}:{config_key}')
 
         return result
 
     @classmethod
-    async def check_config_key_unique_services(cls, query_db: AsyncSession, page_object: ConfigModel) -> bool:
+    async def check_config_key_unique_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: ConfigModel,
+    ) -> bool:
         """
         校验参数键名是否唯一service
 
-        :param query_db: orm对象
-        :param page_object: 参数配置对象
-        :return: 校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (ConfigModel): 参数配置对象
+
+        Returns:
+            bool: 校验结果
         """
         config_id = -1 if page_object.config_id is None else page_object.config_id
         config = await ConfigDao.get_config_detail_by_info(query_db, ConfigModel(configKey=page_object.config_key))
@@ -86,15 +134,25 @@ class ConfigService:
 
     @classmethod
     async def add_config_services(
-        cls, request: Request, query_db: AsyncSession, page_object: ConfigModel
+        cls,
+        request: Request,
+        query_db: AsyncSession,
+        page_object: ConfigModel,
     ) -> CrudResponseModel:
         """
         新增参数配置信息service
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param page_object: 新增参数配置对象
-        :return: 新增参数配置校验结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+            page_object (ConfigModel): 新增参数配置对象
+
+        Returns:
+            CrudResponseModel: 新增参数配置校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         if not await cls.check_config_key_unique_services(query_db, page_object):
             raise ServiceException(message=f'新增参数{page_object.config_name}失败，参数键名已存在')
@@ -111,15 +169,25 @@ class ConfigService:
 
     @classmethod
     async def edit_config_services(
-        cls, request: Request, query_db: AsyncSession, page_object: ConfigModel
+        cls,
+        request: Request,
+        query_db: AsyncSession,
+        page_object: ConfigModel,
     ) -> CrudResponseModel:
         """
         编辑参数配置信息service
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param page_object: 编辑参数配置对象
-        :return: 编辑参数配置校验结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+            page_object (ConfigModel): 编辑参数配置对象
+
+        Returns:
+            CrudResponseModel: 编辑参数配置校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         edit_config = page_object.model_dump(exclude_unset=True, exclude={'create_time', 'update_time'})
         config_info = await cls.config_detail_services(query_db, page_object.config_id)
@@ -145,15 +213,25 @@ class ConfigService:
 
     @classmethod
     async def delete_config_services(
-        cls, request: Request, query_db: AsyncSession, page_object: DeleteConfigModel
+        cls,
+        request: Request,
+        query_db: AsyncSession,
+        page_object: DeleteConfigModel,
     ) -> CrudResponseModel:
         """
         删除参数配置信息service
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param page_object: 删除参数配置对象
-        :return: 删除参数配置校验结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+            page_object (DeleteConfigModel): 删除参数配置对象
+
+        Returns:
+            CrudResponseModel: 删除参数配置校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if page_object.config_ids:
             config_id_list = page_object.config_ids.split(',')
@@ -176,13 +254,20 @@ class ConfigService:
             raise ServiceException(message='传入参数配置id为空')
 
     @classmethod
-    async def config_detail_services(cls, query_db: AsyncSession, config_id: int) -> ConfigModel:
+    async def config_detail_services(
+        cls,
+        query_db: AsyncSession,
+        config_id: int,
+    ) -> ConfigModel:
         """
         获取参数配置详细信息service
 
-        :param query_db: orm对象
-        :param config_id: 参数配置id
-        :return: 参数配置id对应的信息
+        Args:
+            query_db (AsyncSession): orm对象
+            config_id (int): 参数配置id
+
+        Returns:
+            ConfigModel: 参数配置id对应的信息
         """
         config = await ConfigDao.get_config_detail_by_id(query_db, config_id=config_id)
         result = ConfigModel(**CamelCaseUtil.transform_result(config)) if config else ConfigModel()
@@ -194,8 +279,11 @@ class ConfigService:
         """
         导出参数配置信息service
 
-        :param config_list: 参数配置信息列表
-        :return: 参数配置信息对应excel的二进制数据
+        Args:
+            config_list (list): 参数配置信息列表
+
+        Returns:
+            bytes: 参数配置信息对应excel的二进制数据
         """
         # 创建一个映射字典，将英文键映射到中文键
         mapping_dict = {
@@ -221,13 +309,20 @@ class ConfigService:
         return binary_data
 
     @classmethod
-    async def refresh_sys_config_services(cls, request: Request, query_db: AsyncSession) -> CrudResponseModel:
+    async def refresh_sys_config_services(
+        cls,
+        request: Request,
+        query_db: AsyncSession,
+    ) -> CrudResponseModel:
         """
         刷新字典缓存信息service
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :return: 刷新字典缓存校验结果
+        Args:
+            request (Request): Request对象
+            query_db (AsyncSession): orm对象
+
+        Returns:
+            CrudResponseModel: 刷新字典缓存校验结果
         """
         await cls.init_cache_sys_config_services(query_db, request.app.state.redis)
 

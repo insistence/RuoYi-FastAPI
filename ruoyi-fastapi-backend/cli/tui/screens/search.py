@@ -1,3 +1,21 @@
+"""
+命令行工具模块：search。
+
+公开接口（按定义顺序）:
+    SearchInputScreen: 通用搜索输入弹窗。
+        compose: Compose.
+        on_mount: On mount.
+        action_cancel: Action cancel.
+        action_submit: Action submit.
+        on_input_submitted: On input submitted.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from textual import on
 from textual.app import ComposeResult
 from textual.binding import Binding
@@ -12,10 +30,11 @@ class SearchInputScreen(ModalScreen[str | None]):
     """
     通用搜索输入弹窗。
 
-    :param title: 弹窗标题
-    :param placeholder: 输入框提示
-    :param value: 当前搜索词
-    :param suggestions: 候选建议
+    Attributes:
+        title: 弹窗标题
+        placeholder: 输入框提示
+        value: 当前搜索词
+        suggestions: 候选建议
     """
 
     CSS = """
@@ -51,7 +70,13 @@ class SearchInputScreen(ModalScreen[str | None]):
         Binding('enter', 'submit', TUI_COPY.build_confirm_binding_label('submit'), show=False),
     ]
 
-    def __init__(self, title: str, placeholder: str, value: str, suggestions: list[str]) -> None:
+    def __init__(
+        self,
+        title: str,
+        placeholder: str,
+        value: str,
+        suggestions: list[str],
+    ) -> None:
         super().__init__()
         self._title = title
         self._placeholder = placeholder
@@ -59,6 +84,12 @@ class SearchInputScreen(ModalScreen[str | None]):
         self._suggestions = suggestions
 
     def compose(self) -> ComposeResult:
+        """
+        Compose.
+
+        Yields:
+            ComposeResult: 处理结果。
+        """
         with Vertical(id='search-dialog'):
             yield Static(self._title, id='search-title', markup=False)
             yield Input(value=self._value, placeholder=self._placeholder, id='search-input')
@@ -66,15 +97,39 @@ class SearchInputScreen(ModalScreen[str | None]):
             yield Static(suggestion_text, id='search-suggestions', markup=False)
 
     def on_mount(self) -> None:
+        """
+        On mount.
+
+        Returns:
+            None: 无返回值。
+        """
         self.call_after_refresh(self.query_one('#search-input', Input).focus)
 
     def action_cancel(self) -> None:
+        """
+        Action cancel.
+
+        Returns:
+            None: 无返回值。
+        """
         self.dismiss(None)
 
     def action_submit(self) -> None:
+        """
+        Action submit.
+
+        Returns:
+            None: 无返回值。
+        """
         input_widget = self.query_one('#search-input', Input)
         self.dismiss(str(input_widget.value or '').strip())
 
     @on(Input.Submitted, '#search-input')
     def on_input_submitted(self) -> None:
+        """
+        On input submitted.
+
+        Returns:
+            None: 无返回值。
+        """
         self.action_submit()

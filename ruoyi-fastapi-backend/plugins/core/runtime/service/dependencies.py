@@ -1,4 +1,21 @@
-import asyncio
+"""
+插件模块：dependencies。
+
+公开接口（按定义顺序）:
+    PluginDependencyUseCase: 插件 Python/npm 依赖检查和安装 use case。
+        install_plugin_dependencies: 从 Web/应用运行时入口安装插件依赖。
+        install_plugin_dependencies_from_cli: 从 CLI 入口安装插件依赖。
+        install_plugin_dependencies_from_result: 根据既有依赖检查结果生成计划并执行依赖安装。
+        install_plugin_dependencies_from_result_async: 根据既有依赖检查结果异步生成计划并执行依赖安装。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 from pathlib import Path
 from typing import cast
 
@@ -23,20 +40,27 @@ from .dependency_container import PluginRuntimeDependencies
 from .gateway import PluginCommandOutputCallback
 from .responses import PluginDependencyInstallResponse, PluginRuntimeBlockedPayloadDict
 
+
 PLUGIN_DEPENDENCY_INSTALL_TIMEOUT_SECONDS = 600
 
 
 class PluginDependencyUseCase:
-    """
-    插件 Python/npm 依赖检查和安装 use case。
-    """
+    """插件 Python/npm 依赖检查和安装 use case。"""
 
-    def __init__(self, dependencies: PluginRuntimeDependencies, context: PluginRuntimeContextService) -> None:
+    def __init__(
+        self,
+        dependencies: PluginRuntimeDependencies,
+        context: PluginRuntimeContextService,
+    ) -> None:
         """
         初始化插件依赖 use case。
 
-        :param dependencies: 插件运行时依赖容器
-        :param context: 插件运行时上下文服务
+        Args:
+            dependencies (PluginRuntimeDependencies): 插件运行时依赖容器
+            context (PluginRuntimeContextService): 插件运行时上下文服务
+
+        Returns:
+            None: 无返回值。
         """
         self.dependencies = dependencies
         self.context = context
@@ -45,8 +69,11 @@ class PluginDependencyUseCase:
         """
         根据插件 ID 获取已发现插件。
 
-        :param plugin_id: 插件ID
-        :return: 已发现插件对象
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            DiscoveredPlugin | None: 已发现插件对象
         """
         return self.context.get_discovered_plugin(plugin_id)
 
@@ -60,10 +87,13 @@ class PluginDependencyUseCase:
         """
         构建运行模式阻断负载。
 
-        :param discovered_plugin: 已发现插件
-        :param operation: 操作类型
-        :param dry_run: 是否预演
-        :return: 阻断负载，不阻断时返回 None
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+            operation (str): 操作类型
+            dry_run (bool | None): 是否预演
+
+        Returns:
+            PluginRuntimeBlockedPayloadDict | None: 阻断负载，不阻断时返回 None
         """
         return cast(
             'PluginRuntimeBlockedPayloadDict | None',
@@ -78,9 +108,12 @@ class PluginDependencyUseCase:
         """
         为运行时响应负载附加插件操作能力。
 
-        :param payload: 运行时响应负载
-        :param discovered_plugin: 已发现插件
-        :return: 附加能力后的响应负载
+        Args:
+            payload (dict[str, object]): 运行时响应负载
+            discovered_plugin (DiscoveredPlugin | None): 已发现插件
+
+        Returns:
+            dict[str, object]: 附加能力后的响应负载
         """
         return cast('dict[str, object]', self.context.with_plugin_capability(payload, discovered_plugin))
 
@@ -93,9 +126,12 @@ class PluginDependencyUseCase:
         """
         为 standalone 依赖安装审计补充稳定操作元数据。
 
-        :param payload: 依赖安装负载
-        :param confirmed: 是否已显式确认
-        :return: 补充元数据后的负载
+        Args:
+            payload (dict[str, object]): 依赖安装负载
+            confirmed (bool): 是否已显式确认
+
+        Returns:
+            dict[str, object]: 补充元数据后的负载
         """
         payload['operation'] = 'dependency_install'
         payload['confirmed'] = confirmed
@@ -113,12 +149,15 @@ class PluginDependencyUseCase:
         """
         从 Web/应用运行时入口安装插件依赖。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :param policy_config: 依赖安装策略配置
-        :param confirmed: 是否已显式确认
-        :param output_callback: 依赖安装实时输出回调
-        :return: 插件依赖安装负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+            policy_config (DependencyInstallPolicyConfig | None): 依赖安装策略配置
+            confirmed (bool): 是否已显式确认
+            output_callback (PluginCommandOutputCallback | None): 依赖安装实时输出回调
+
+        Returns:
+            PluginDependencyInstallResponse: 插件依赖安装负载
         """
         try:
             discovered_plugin = self._get_discovered_plugin(plugin_id)
@@ -157,12 +196,15 @@ class PluginDependencyUseCase:
         CLI 不受 Web 运行时能力限制，但仍与 Web 共用同一套依赖检查、
         安装计划和策略判定。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :param policy_config: 依赖安装策略配置
-        :param confirmed: 是否已显式确认
-        :param output_callback: 依赖安装实时输出回调
-        :return: 插件依赖安装负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+            policy_config (DependencyInstallPolicyConfig | None): 依赖安装策略配置
+            confirmed (bool): 是否已显式确认
+            output_callback (PluginCommandOutputCallback | None): 依赖安装实时输出回调
+
+        Returns:
+            PluginDependencyInstallResponse: 插件依赖安装负载
         """
         try:
             discovered_plugin = self._get_discovered_plugin(plugin_id)
@@ -194,13 +236,16 @@ class PluginDependencyUseCase:
         """
         对已发现插件执行共用的依赖检查、计划、策略判定和安装流程。
 
-        :param plugin_id: 插件ID
-        :param discovered_plugin: 已发现插件
-        :param dry_run: 是否仅预演
-        :param policy_config: 依赖安装策略配置
-        :param confirmed: 是否已显式确认
-        :param output_callback: 依赖安装实时输出回调
-        :return: 插件依赖安装负载
+        Args:
+            plugin_id (str): 插件ID
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+            dry_run (bool): 是否仅预演
+            policy_config (DependencyInstallPolicyConfig | None): 依赖安装策略配置
+            confirmed (bool): 是否已显式确认
+            output_callback (PluginCommandOutputCallback | None): 依赖安装实时输出回调
+
+        Returns:
+            PluginDependencyInstallResponse: 插件依赖安装负载
         """
         dependency_result = self.dependencies.dependency_checker.check_manifest(discovered_plugin.manifest)
         return self.install_plugin_dependencies_from_result(
@@ -227,14 +272,17 @@ class PluginDependencyUseCase:
         """
         根据既有依赖检查结果生成计划并执行依赖安装。
 
-        :param plugin_id: 插件ID
-        :param dependency_result: 依赖检查结果
-        :param dry_run: 是否仅预演
-        :param discovered_plugin: 已发现插件，传入后避免重复扫描插件目录
-        :param policy_config: 依赖安装策略配置
-        :param confirmed: 是否已显式确认
-        :param output_callback: 依赖安装实时输出回调
-        :return: 插件依赖安装负载
+        Args:
+            plugin_id (str): 插件ID
+            dependency_result (DependencyCheckResult): 依赖检查结果
+            dry_run (bool): 是否仅预演
+            discovered_plugin (DiscoveredPlugin | None): 已发现插件，传入后避免重复扫描插件目录
+            policy_config (DependencyInstallPolicyConfig | None): 依赖安装策略配置
+            confirmed (bool): 是否已显式确认
+            output_callback (PluginCommandOutputCallback | None): 依赖安装实时输出回调
+
+        Returns:
+            PluginDependencyInstallResponse: 插件依赖安装负载
         """
         discovered_plugin = discovered_plugin or self._get_discovered_plugin(plugin_id)
         install_plan = PluginDependencyInstallPlanner(
@@ -331,14 +379,17 @@ class PluginDependencyUseCase:
         """
         根据既有依赖检查结果异步生成计划并执行依赖安装。
 
-        :param plugin_id: 插件ID
-        :param dependency_result: 依赖检查结果
-        :param dry_run: 是否仅预演
-        :param discovered_plugin: 已发现插件，传入后避免重复扫描插件目录
-        :param policy_config: 依赖安装策略配置
-        :param confirmed: 是否已显式确认
-        :param output_callback: 依赖安装实时输出回调
-        :return: 插件依赖安装负载
+        Args:
+            plugin_id (str): 插件ID
+            dependency_result (DependencyCheckResult): 依赖检查结果
+            dry_run (bool): 是否仅预演
+            discovered_plugin (DiscoveredPlugin | None): 已发现插件，传入后避免重复扫描插件目录
+            policy_config (DependencyInstallPolicyConfig | None): 依赖安装策略配置
+            confirmed (bool): 是否已显式确认
+            output_callback (PluginCommandOutputCallback | None): 依赖安装实时输出回调
+
+        Returns:
+            PluginDependencyInstallResponse: 插件依赖安装负载
         """
         discovered_plugin = discovered_plugin or self._get_discovered_plugin(plugin_id)
         install_plan = PluginDependencyInstallPlanner(
@@ -433,12 +484,15 @@ class PluginDependencyUseCase:
         """
         输出单项依赖安装状态。
 
-        :param output_callback: 依赖安装实时输出回调
-        :param index: 当前安装项序号
-        :param total: 安装项总数
-        :param requirement: 依赖声明
-        :param status: 当前状态
-        :return: None
+        Args:
+            output_callback (PluginCommandOutputCallback | None): 依赖安装实时输出回调
+            index (int): 当前安装项序号
+            total (int): 安装项总数
+            requirement (str): 依赖声明
+            status (str): 当前状态
+
+        Returns:
+            None: None
         """
         if output_callback is not None:
             output_callback('status', f'[{index}/{total}] {status}：{requirement}\n')

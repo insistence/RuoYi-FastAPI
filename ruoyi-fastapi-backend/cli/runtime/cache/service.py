@@ -1,3 +1,22 @@
+"""
+命令行工具模块：service。
+
+公开接口（按定义顺序）:
+    CacheRuntimeService: 缓存运行时服务。
+        get_cache_stats: 获取缓存统计信息。
+        list_cache_keys: 列出指定缓存名称下的键名。
+        get_cache_value: 读取指定缓存键值。
+        get_cache_ttl: 读取指定缓存键的剩余过期时间。
+        clear_cache: 清理缓存。
+        warmup_cache: 预热系统缓存。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 from cli.exit_codes import RUNTIME_ERROR
@@ -13,9 +32,10 @@ class CacheRuntimeService:
     该服务作为缓存运行时 facade，对外统一暴露缓存统计、键列表、键值、
     TTL 读取，以及缓存清理和预热入口。
 
-    :param infrastructure_gateway: 缓存基础设施网关
-    :param domain_support: 缓存领域支持对象
-    :param redis_support: 缓存 Redis 访问支持对象
+    Attributes:
+        infrastructure_gateway: 缓存基础设施网关
+        domain_support: 缓存领域支持对象
+        redis_support: 缓存 Redis 访问支持对象
     """
 
     def __init__(
@@ -28,10 +48,13 @@ class CacheRuntimeService:
         """
         初始化缓存运行时服务。
 
-        :param infrastructure_gateway: 缓存基础设施网关
-        :param domain_support: 缓存领域支持对象
-        :param redis_support: 缓存 Redis 访问支持对象
-        :return: None
+        Args:
+            infrastructure_gateway (CacheInfrastructureGateway | None): 缓存基础设施网关
+            domain_support (CacheDomainSupport | None): 缓存领域支持对象
+            redis_support (CacheRedisSupport | None): 缓存 Redis 访问支持对象
+
+        Returns:
+            None: None
         """
         self.infrastructure_gateway = infrastructure_gateway or CacheInfrastructureGateway()
         self.domain_support = domain_support or CacheDomainSupport(self.infrastructure_gateway)
@@ -41,7 +64,8 @@ class CacheRuntimeService:
         """
         获取缓存统计信息。
 
-        :return: 缓存统计结果
+        Returns:
+            dict[str, Any]: 缓存统计结果
         """
         redis_error = self.infrastructure_gateway.get_redis_error_class()
         try:
@@ -67,8 +91,11 @@ class CacheRuntimeService:
         """
         列出指定缓存名称下的键名。
 
-        :param cache_name: 缓存名称
-        :return: 缓存键名列表结果
+        Args:
+            cache_name (str): 缓存名称
+
+        Returns:
+            dict[str, Any]: 缓存键名列表结果
         """
         redis_error = self.infrastructure_gateway.get_redis_error_class()
         try:
@@ -79,13 +106,20 @@ class CacheRuntimeService:
         except redis_error as exc:
             return self.redis_support.build_redis_error_result('读取缓存键名失败', exc)
 
-    async def get_cache_value(self, cache_name: str, cache_key: str) -> dict[str, Any]:
+    async def get_cache_value(
+        self,
+        cache_name: str,
+        cache_key: str,
+    ) -> dict[str, Any]:
         """
         读取指定缓存键值。
 
-        :param cache_name: 缓存名称
-        :param cache_key: 缓存键名
-        :return: 缓存值结果
+        Args:
+            cache_name (str): 缓存名称
+            cache_key (str): 缓存键名
+
+        Returns:
+            dict[str, Any]: 缓存值结果
         """
         redis_error = self.infrastructure_gateway.get_redis_error_class()
         full_cache_key = self.domain_support.build_full_cache_key(cache_name, cache_key)
@@ -104,13 +138,20 @@ class CacheRuntimeService:
         except redis_error as exc:
             return self.redis_support.build_redis_error_result('读取缓存内容失败', exc)
 
-    async def get_cache_ttl(self, cache_name: str, cache_key: str) -> dict[str, Any]:
+    async def get_cache_ttl(
+        self,
+        cache_name: str,
+        cache_key: str,
+    ) -> dict[str, Any]:
         """
         读取指定缓存键的剩余过期时间。
 
-        :param cache_name: 缓存名称
-        :param cache_key: 缓存键名
-        :return: 缓存 TTL 结果
+        Args:
+            cache_name (str): 缓存名称
+            cache_key (str): 缓存键名
+
+        Returns:
+            dict[str, Any]: 缓存 TTL 结果
         """
         redis_error = self.infrastructure_gateway.get_redis_error_class()
         full_cache_key = self.domain_support.build_full_cache_key(cache_name, cache_key)
@@ -143,11 +184,14 @@ class CacheRuntimeService:
         """
         清理缓存。
 
-        :param cache_name: 需要按缓存名称清理的前缀
-        :param cache_key: 需要按缓存键名模糊清理的键
-        :param clear_all: 是否清理全部缓存
-        :param dry_run: 是否仅演练执行
-        :return: 缓存清理结果
+        Args:
+            cache_name (str): 需要按缓存名称清理的前缀
+            cache_key (str): 需要按缓存键名模糊清理的键
+            clear_all (bool): 是否清理全部缓存
+            dry_run (bool): 是否仅演练执行
+
+        Returns:
+            dict[str, Any]: 缓存清理结果
         """
         selected_modes = [bool(cache_name), bool(cache_key), clear_all]
         if sum(selected_modes) != 1:
@@ -201,7 +245,8 @@ class CacheRuntimeService:
         """
         预热系统缓存。
 
-        :return: 缓存预热执行结果
+        Returns:
+            dict[str, Any]: 缓存预热执行结果
         """
         redis_error = self.infrastructure_gateway.get_redis_error_class()
         try:

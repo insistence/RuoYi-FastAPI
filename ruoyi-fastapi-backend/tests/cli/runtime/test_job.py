@@ -1,8 +1,25 @@
-import pytest
+"""
+自动化测试：job。
+
+公开接口（按定义顺序）:
+    test_job_domain_support_builds_operation_metadata: 校验任务领域支持对象会返回统一的任务操作元数据。
+    test_job_domain_support_serializes_model_dump_items: 校验任务领域支持对象会序列化带 `model_dump` 的任务项。
+    test_job_scheduler_support_closes_scheduler_and_redis: 校验任务调度支持对象会关闭调度器和 Redis 资源。
+    test_job_runtime_service_reports_missing_job_detail: 校验任务运行时在任务详情不存在时会返回统一结果。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import pytest  # noqa: I001
 
 from cli.runtime.job import JobRuntimeService
 from cli.runtime.job.gateway import JobInfrastructureGateway
 from cli.runtime.job.support import JobDomainSupport, JobSchedulerSupport
+
 
 MISSING_JOB_ID = 99
 
@@ -11,7 +28,8 @@ def test_job_domain_support_builds_operation_metadata() -> None:
     """
     校验任务领域支持对象会返回统一的任务操作元数据。
 
-    :return: None
+    Returns:
+        None: None
     """
     support = JobDomainSupport(JobInfrastructureGateway())
 
@@ -27,22 +45,24 @@ def test_job_domain_support_serializes_model_dump_items() -> None:
     """
     校验任务领域支持对象会序列化带 `model_dump` 的任务项。
 
-    :return: None
+    Returns:
+        None: None
     """
 
     class FakeJobModel:
-        """
-        模拟任务模型。
-        """
+        """模拟任务模型。"""
 
         @staticmethod
         def model_dump(*, by_alias: bool = False, exclude_none: bool = False) -> dict[str, object]:
             """
             返回模拟序列化结果。
 
-            :param by_alias: 是否按别名输出
-            :param exclude_none: 是否排除空值
-            :return: 模拟序列化结果
+            Args:
+                by_alias (bool): 是否按别名输出
+                exclude_none (bool): 是否排除空值
+
+            Returns:
+                dict[str, object]: 模拟序列化结果
             """
             assert by_alias is True
             assert exclude_none is True
@@ -60,35 +80,34 @@ async def test_job_scheduler_support_closes_scheduler_and_redis() -> None:
     """
     校验任务调度支持对象会关闭调度器和 Redis 资源。
 
-    :return: None
+    Returns:
+        None: None
     """
     close_events: list[str] = []
 
     class FakeRedis:
-        """
-        模拟 Redis 客户端。
-        """
+        """模拟 Redis 客户端。"""
 
         @staticmethod
         async def close() -> None:
             """
             记录 Redis 关闭事件。
 
-            :return: None
+            Returns:
+                None: None
             """
             close_events.append('redis')
 
     class FakeSchedulerManager:
-        """
-        模拟调度器管理类。
-        """
+        """模拟调度器管理类。"""
 
         @staticmethod
         async def close_system_scheduler() -> None:
             """
             记录调度器关闭事件。
 
-            :return: None
+            Returns:
+                None: None
             """
             close_events.append('scheduler')
 
@@ -110,13 +129,12 @@ async def test_job_runtime_service_reports_missing_job_detail() -> None:
     """
     校验任务运行时在任务详情不存在时会返回统一结果。
 
-    :return: None
+    Returns:
+        None: None
     """
 
     class FakeSession:
-        """
-        模拟异步会话。
-        """
+        """模拟异步会话。"""
 
         async def __aenter__(self) -> 'FakeSession':
             return self
@@ -130,26 +148,25 @@ async def test_job_runtime_service_reports_missing_job_detail() -> None:
             del exc_type, exc, tb
 
     class FakeSessionFactory:
-        """
-        模拟异步会话工厂。
-        """
+        """模拟异步会话工厂。"""
 
         def __call__(self) -> FakeSession:
             return FakeSession()
 
     class FakeJobService:
-        """
-        模拟任务服务。
-        """
+        """模拟任务服务。"""
 
         @staticmethod
         async def job_detail_services(session: FakeSession, job_id: int) -> dict[str, object]:
             """
             返回不存在任务的空结果。
 
-            :param session: 数据库会话
-            :param job_id: 任务 ID
-            :return: 空结果
+            Args:
+                session (FakeSession): 数据库会话
+                job_id (int): 任务 ID
+
+            Returns:
+                dict[str, object]: 空结果
             """
             assert isinstance(session, FakeSession)
             assert job_id == MISSING_JOB_ID

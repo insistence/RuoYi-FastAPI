@@ -1,3 +1,19 @@
+"""
+应用配置模块：synchronization。
+
+公开接口（按定义顺序）:
+    SchedulerSynchronizer: 数据库任务配置校准和已应用版本管理
+        sync_jobs: 按最新数据库配置同步指定任务，未指定 ID 时执行完整校准。
+        sync_job: 锁定并应用一个任务的最新配置，独立保存成功或失败状态
+        result: 汇总逐任务结果，失败和待同步状态不会被当成全部生效
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Callable
 from typing import Any
 
@@ -11,17 +27,22 @@ from utils.time_util import TimezoneUtil
 
 
 class SchedulerSynchronizer:
-    """
-    数据库任务配置校准和已应用版本管理
-    """
+    """数据库任务配置校准和已应用版本管理"""
 
-    def __init__(self, jobs: SchedulerJobs, resources: SchedulerResources) -> None:
+    def __init__(
+        self,
+        jobs: SchedulerJobs,
+        resources: SchedulerResources,
+    ) -> None:
         """
         初始化配置同步所需的任务管理器和数据库资源
 
-        :param jobs: 本地任务管理器
-        :param resources: 调度数据库资源
-        :return: None
+        Args:
+            jobs (SchedulerJobs): 本地任务管理器
+            resources (SchedulerResources): 调度数据库资源
+
+        Returns:
+            None: None
         """
         self.jobs = jobs
         self.resources = resources
@@ -37,10 +58,13 @@ class SchedulerSynchronizer:
         """
         按最新数据库配置同步指定任务，未指定 ID 时执行完整校准。
 
-        :param job_ids: 需要同步的逻辑任务 ID，None 表示完整校准
-        :param is_leader: 检查当前进程是否仍持有Leader租约
-        :param raise_errors: 完整扫描失败时是否阻止调度器启动
-        :return: 每个任务的应用结果及总体同步状态
+        Args:
+            job_ids (set[int] | None): 需要同步的逻辑任务 ID，None 表示完整校准
+            is_leader (Callable[[], bool]): 检查当前进程是否仍持有Leader租约
+            raise_errors (bool): 完整扫描失败时是否阻止调度器启动
+
+        Returns:
+            dict[str, Any]: 每个任务的应用结果及总体同步状态
         """
         if not is_leader():
             return self.result(
@@ -93,13 +117,21 @@ class SchedulerSynchronizer:
                 results.append({'jobId': job_id, 'syncStatus': 'failed', 'syncError': str(exc)[:2000]})
         return self.result(results)
 
-    async def sync_job(self, job_id: int, *, is_leader: Callable[[], bool]) -> dict[str, Any]:
+    async def sync_job(
+        self,
+        job_id: int,
+        *,
+        is_leader: Callable[[], bool],
+    ) -> dict[str, Any]:
         """
         锁定并应用一个任务的最新配置，独立保存成功或失败状态
 
-        :param job_id: 任务ID
-        :param is_leader: 检查当前进程是否仍持有Leader租约
-        :return: 任务同步结果
+        Args:
+            job_id (int): 任务ID
+            is_leader (Callable[[], bool]): 检查当前进程是否仍持有Leader租约
+
+        Returns:
+            dict[str, Any]: 任务同步结果
         """
         async with self.resources.session() as session:
             db_job, state = await JobRuntimeDao.lock_job(session, job_id)
@@ -150,9 +182,12 @@ class SchedulerSynchronizer:
         """
         汇总逐任务结果，失败和待同步状态不会被当成全部生效
 
-        :param jobs: 各任务的同步结果
-        :param default: 没有任务结果时使用的同步状态
-        :return: 汇总后的同步结果
+        Args:
+            jobs (list[dict[str, Any]]): 各任务的同步结果
+            default (str): 没有任务结果时使用的同步状态
+
+        Returns:
+            dict[str, Any]: 汇总后的同步结果
         """
         states = {job['syncStatus'] for job in jobs}
         status = 'failed' if 'failed' in states else ('pending' if 'pending' in states else default)

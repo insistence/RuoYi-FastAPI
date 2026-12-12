@@ -1,4 +1,18 @@
-from typing import Annotated
+"""
+身份认证与授权模块：oauth audit controller。
+
+公开接口（按定义顺序）:
+    list_oauth_audit: 获取 OAuth 审计分页列表接口。
+    export_oauth_audit: 导出 OAuth 审计接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated  # noqa: I001
 
 from fastapi import Form, Query, Request, Response
 from fastapi.responses import StreamingResponse
@@ -18,6 +32,7 @@ from module_identity.service.audit_service import AuditService
 from utils.common_util import bytes2file_response
 from utils.response_util import ResponseUtil
 
+
 oauth_audit_controller = APIRouterPro(
     prefix='/monitor/oauth/audit', order_num=25, tags=['监控管理-OAuth 审计'], dependencies=[PreAuthDependency()]
 )
@@ -33,6 +48,16 @@ oauth_audit_controller = APIRouterPro(
 async def list_oauth_audit(
     query: Annotated[AuditPageQueryModel, Query()], query_db: Annotated[AsyncSession, DBSessionDependency()]
 ) -> Response:
+    """
+    获取 OAuth 审计分页列表接口。
+
+    Args:
+        query (Annotated[AuditPageQueryModel, Query()]): 查询参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     rows, total = await AuditService.list_admin_page(query_db, query)
 
     return ResponseUtil.success(rows=rows, dict_content={'total': total})
@@ -52,6 +77,17 @@ async def export_oauth_audit(
     query: Annotated[AuditPageQueryModel, Form()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    导出 OAuth 审计接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query (Annotated[AuditPageQueryModel, Form()]): 查询参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     data = await AuditService.export_admin(query_db, query)
 
     return ResponseUtil.streaming(

@@ -1,4 +1,27 @@
-import asyncio
+"""
+自动化测试：authorization code service。
+
+公开接口（按定义顺序）:
+    test_issue_uses_ac_key_nx_ttl_and_never_stores_plain_code: 验证授权码使用独立 key、NX/TTL，并只保存摘要。
+    test_issue_rejects_explicit_invalid_ttl: 验证显式零值、布尔值和负数不会回退到默认 Code TTL。
+    test_wrong_secret_does_not_consume_and_correct_secret_consumes_once: 验证错误 Secret 不删除
+        Code，正确消费具备一次性语义。
+    test_reuse_tombstone_ttl_covers_long_authorization_code_ttl: 验证授权码 TTL 超过最小墓碑 TTL 时，重用墓碑覆盖完整
+        Code 生命周期。
+    test_concurrent_correct_consumption_only_succeeds_once: 验证两个并发正确消费请求只有一个能取得载荷。
+    test_invalid_payload_and_format_fail_closed_without_redis_write: 验证缺失、未知对象和畸形 Code 均 fail closed。
+    test_expired_code_is_invalid_grant: 验证 Redis TTL 到期后返回统一 invalid_grant。
+    test_invalid_auth_time_and_duplicate_lists_are_rejected: 验证授权码时间必须为 UTC，Scope/Resource 列表不得重复。
+    test_consumed_corrupt_payload_is_invalid_grant: 验证 Lua 已删除但载荷校验失败仍返回统一 OAuth 错误。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 
 import pytest
 
@@ -8,6 +31,7 @@ from module_identity.redis_keys import OidcRedisKey
 from module_identity.service.authorization_service import AuthorizationCodeReuseError, AuthorizationCodeService
 from tests.module_identity.support.redis_fakes import FakeRedis
 
+
 _PEPPER = 'authorization-code-test-pepper-' + 'x' * 32
 _CHALLENGE = 'A' * 43
 _CLIENT_PK = 1001
@@ -15,7 +39,15 @@ _LONG_CODE_TTL = 600
 
 
 def _payload(**overrides: object) -> dict[str, object]:
-    """构造服务端授权码白名单载荷。"""
+    """
+    构造服务端授权码白名单载荷。
+
+    Args:
+        **overrides (object): Overrides 参数。
+
+    Returns:
+        dict[str, object]: 处理结果。
+    """
     value: dict[str, object] = {
         'clientPk': 1001,
         'redirectUri': 'https://portal.example/callback',
@@ -37,7 +69,12 @@ def _payload(**overrides: object) -> dict[str, object]:
 
 @pytest.mark.asyncio
 async def test_issue_uses_ac_key_nx_ttl_and_never_stores_plain_code() -> None:
-    """验证授权码使用独立 key、NX/TTL，并只保存摘要。"""
+    """
+    验证授权码使用独立 key、NX/TTL，并只保存摘要。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     code = await AuthorizationCodeService.issue(redis, _payload(), ttl_seconds=90, pepper=_PEPPER)
     assert code.startswith('ac1.')
@@ -51,16 +88,34 @@ async def test_issue_uses_ac_key_nx_ttl_and_never_stores_plain_code() -> None:
 @pytest.mark.asyncio
 @pytest.mark.parametrize('ttl', [0, False, -1])
 async def test_issue_rejects_explicit_invalid_ttl(ttl: object) -> None:
-    """验证显式零值、布尔值和负数不会回退到默认 Code TTL。"""
+    """
+    验证显式零值、布尔值和负数不会回退到默认 Code TTL。
+
+    Args:
+        ttl (object): Ttl 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     with pytest.raises(ValueError):
-        await AuthorizationCodeService.issue(redis, _payload(), ttl_seconds=ttl, pepper=_PEPPER)  # type: ignore[arg-type]
+        await AuthorizationCodeService.issue(  # type: ignore[arg-type]
+            redis,
+            _payload(),
+            ttl_seconds=ttl,
+            pepper=_PEPPER,
+        )
     assert not redis.values
 
 
 @pytest.mark.asyncio
 async def test_wrong_secret_does_not_consume_and_correct_secret_consumes_once() -> None:
-    """验证错误 Secret 不删除 Code，正确消费具备一次性语义。"""
+    """
+    验证错误 Secret 不删除 Code，正确消费具备一次性语义。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     code = await AuthorizationCodeService.issue(redis, _payload(), pepper=_PEPPER)
     parts = code.split('.')
@@ -84,7 +139,15 @@ async def test_wrong_secret_does_not_consume_and_correct_secret_consumes_once() 
 async def test_reuse_tombstone_ttl_covers_long_authorization_code_ttl(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """验证授权码 TTL 超过最小墓碑 TTL 时，重用墓碑覆盖完整 Code 生命周期。"""
+    """
+    验证授权码 TTL 超过最小墓碑 TTL 时，重用墓碑覆盖完整 Code 生命周期。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(OidcConfig, 'oidc_authorization_code_ttl_seconds', _LONG_CODE_TTL)
     redis = FakeRedis()
     code = await AuthorizationCodeService.issue(redis, _payload(), pepper=_PEPPER)
@@ -96,7 +159,12 @@ async def test_reuse_tombstone_ttl_covers_long_authorization_code_ttl(
 
 @pytest.mark.asyncio
 async def test_concurrent_correct_consumption_only_succeeds_once() -> None:
-    """验证两个并发正确消费请求只有一个能取得载荷。"""
+    """
+    验证两个并发正确消费请求只有一个能取得载荷。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     code = await AuthorizationCodeService.issue(redis, _payload(), pepper=_PEPPER)
     results = await asyncio.gather(
@@ -111,7 +179,12 @@ async def test_concurrent_correct_consumption_only_succeeds_once() -> None:
 
 @pytest.mark.asyncio
 async def test_invalid_payload_and_format_fail_closed_without_redis_write() -> None:
-    """验证缺失、未知对象和畸形 Code 均 fail closed。"""
+    """
+    验证缺失、未知对象和畸形 Code 均 fail closed。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     with pytest.raises(ValueError):
         await AuthorizationCodeService.issue(redis, _payload(extra='unknown'), pepper=_PEPPER)
@@ -125,7 +198,12 @@ async def test_invalid_payload_and_format_fail_closed_without_redis_write() -> N
 
 @pytest.mark.asyncio
 async def test_expired_code_is_invalid_grant() -> None:
-    """验证 Redis TTL 到期后返回统一 invalid_grant。"""
+    """
+    验证 Redis TTL 到期后返回统一 invalid_grant。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     code = await AuthorizationCodeService.issue(redis, _payload(), ttl_seconds=1, pepper=_PEPPER)
     key = OidcRedisKey.authorization_code(code.split('.')[1])
@@ -138,7 +216,12 @@ async def test_expired_code_is_invalid_grant() -> None:
 
 @pytest.mark.asyncio
 async def test_invalid_auth_time_and_duplicate_lists_are_rejected() -> None:
-    """验证授权码时间必须为 UTC，Scope/Resource 列表不得重复。"""
+    """
+    验证授权码时间必须为 UTC，Scope/Resource 列表不得重复。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     with pytest.raises(ValueError):
         await AuthorizationCodeService.issue(redis, _payload(authTime='2026-08-24T04:00:00'), pepper=_PEPPER)
@@ -150,7 +233,12 @@ async def test_invalid_auth_time_and_duplicate_lists_are_rejected() -> None:
 
 @pytest.mark.asyncio
 async def test_consumed_corrupt_payload_is_invalid_grant() -> None:
-    """验证 Lua 已删除但载荷校验失败仍返回统一 OAuth 错误。"""
+    """
+    验证 Lua 已删除但载荷校验失败仍返回统一 OAuth 错误。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     code = await AuthorizationCodeService.issue(redis, _payload(), pepper=_PEPPER)
     key = OidcRedisKey.authorization_code(code.split('.')[1])

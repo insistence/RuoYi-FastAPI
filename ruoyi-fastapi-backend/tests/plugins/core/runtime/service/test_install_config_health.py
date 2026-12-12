@@ -1,3 +1,58 @@
+"""
+自动化测试：install config health。
+
+公开接口（按定义顺序）:
+    ConfigOnlyGateway: 仅提供插件配置读写能力的测试网关。
+        get_plugin_config: 获取插件配置。
+        update_plugin_config: 更新插件配置。
+        set_plugin_config: 在同一事务语义中更新插件配置并记录审计负载。
+        get_plugin_service: 禁止配置链路回退到管理服务胖接口。
+    test_plugin_runtime_install_plugin_dry_run_returns_actions: 校验插件安装 dry-run 返回动作计划且不写数据库。
+    test_plugin_runtime_install_plugin_uses_injected_dependencies: 校验插件安装使用构造期注入的集中依赖对象。
+    test_plugin_runtime_install_plugin_uses_lifecycle_uow_and_migration_gateway_without_fat_service:
+        校验插件安装通过生命周期 UoW 和
+        migration 执行端口完成，不回退到 fat state gateway。
+    test_plugin_runtime_install_plugin_uses_runtime_plugin_roots: 校验插件安装写入状态时使用运行时环境提供的插件根目录。
+    test_plugin_runtime_install_plugin_rejects_manifest_errors: 校验插件安装会被 manifest error 阻断。
+    test_plugin_runtime_install_plugin_runs_sql_seed: 校验插件安装可以执行 SQL seed。
+    test_plugin_runtime_install_plugin_runs_sql_migration: 校验插件安装可以执行 SQL migration。
+    test_plugin_runtime_install_plugin_skips_recorded_migration: 校验插件安装会跳过已记录且未变化的 migration。
+    test_plugin_runtime_install_dry_run_reports_changed_recorded_migration: 校验插件安装 dry-run 会提前报告已执行
+        migration 内容变更。
+    test_plugin_runtime_lifecycle_precheck_uses_migration_history_gateway: 校验生命周期脚本预检通过 migration
+        历史窄端口读取历史，不再回退到 fat
+        state gateway。
+    test_plugin_runtime_install_plugin_accepts_namespaced_permissions_across_plugins:
+        校验插件安装接受不同插件使用各自权限命名空间。
+    test_plugin_runtime_install_plugin_stops_when_database_menu_conflict_exists:
+        校验插件安装遇到数据库已安装菜单冲突时中止且不写插件状态。
+    test_plugin_runtime_install_plugin_persists_plugin_and_menus: 校验插件安装会写入插件状态和菜单。
+    test_plugin_runtime_install_plugin_blocks_when_dependencies_are_missing:
+        校验插件安装只生成缺失依赖安装计划，不自动执行依赖安装。
+    test_plugin_runtime_install_plugin_does_not_execute_dependency_install_commands:
+        校验插件安装依赖缺失时不会执行依赖安装命令。
+    test_plugin_runtime_get_and_set_plugin_config: 校验插件运行时可以读取和更新插件配置。
+    test_plugin_runtime_set_plugin_config_keeps_audit_and_update_atomic:
+        校验插件配置更新和审计日志写入保持同一事务边界。
+    test_plugin_runtime_config_uses_config_port_without_fat_service_fallback:
+        校验插件配置读写只依赖配置窄端口且不回退管理服务胖接口。
+    test_plugin_runtime_export_plugin_config_masks_secret_by_default:
+        校验插件配置导出默认脱敏敏感配置，并可显式导出明文。
+    test_plugin_runtime_import_plugin_config_updates_values: 校验插件配置导入会复用配置更新能力。
+    test_plugin_runtime_diagnose_plugin_returns_masked_snapshot: 校验插件诊断包会聚合检查结果和脱敏配置快照。
+    test_plugin_runtime_diagnose_plugin_uses_audit_gateway_for_snapshot:
+        校验插件诊断包通过审计窄端口读取最近审计快照，不再回退到 fat state gateway。
+    test_plugin_runtime_health_plugin_returns_checker_result: 校验插件运行时可以执行健康检查。
+    test_plugin_runtime_health_plugin_reports_missing_plugin: 校验插件健康检查会报告不存在的插件。
+    test_plugin_runtime_install_plugin_runs_seed_files: 校验插件安装会执行 manifest 声明的 seed 文件。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import json
 from pathlib import Path
@@ -27,18 +82,35 @@ from tests.plugins.core.runtime.fakes import (
 
 
 class ConfigOnlyGateway:
-    """
-    仅提供插件配置读写能力的测试网关。
-    """
+    """仅提供插件配置读写能力的测试网关。"""
 
     def __init__(self) -> None:
-        """初始化测试配置网关。"""
+        """
+        初始化测试配置网关。
+
+        Returns:
+            None: 无返回值。
+        """
         self.get_calls: list[tuple[str, bool]] = []
         self.update_calls: list[tuple[str, dict[str, object]]] = []
         self.audit_payloads: list[dict[str, object]] = []
 
-    async def get_plugin_config(self, discovered_plugin: object, *, reveal_secret: bool = False) -> list[object]:
-        """获取插件配置。"""
+    async def get_plugin_config(
+        self,
+        discovered_plugin: object,
+        *,
+        reveal_secret: bool = False,
+    ) -> list[object]:
+        """
+        获取插件配置。
+
+        Args:
+            discovered_plugin (object): Discovered plugin 参数。
+            reveal_secret (bool): Reveal secret 参数。
+
+        Returns:
+            list[object]: 查询或读取的结果。
+        """
         plugin_id = discovered_plugin.manifest.id
         self.get_calls.append((plugin_id, reveal_secret))
         value = 'openai-key' if reveal_secret else '******'
@@ -53,8 +125,21 @@ class ConfigOnlyGateway:
             )
         ]
 
-    async def update_plugin_config(self, discovered_plugin: object, values: dict[str, object]) -> list[object]:
-        """更新插件配置。"""
+    async def update_plugin_config(
+        self,
+        discovered_plugin: object,
+        values: dict[str, object],
+    ) -> list[object]:
+        """
+        更新插件配置。
+
+        Args:
+            discovered_plugin (object): Discovered plugin 参数。
+            values (dict[str, object]): Values 参数。
+
+        Returns:
+            list[object]: 处理结果。
+        """
         plugin_id = discovered_plugin.manifest.id
         self.update_calls.append((plugin_id, values))
         return [
@@ -76,7 +161,18 @@ class ConfigOnlyGateway:
         audit_operation: str,
         success_message: str,
     ) -> list[object]:
-        """在同一事务语义中更新插件配置并记录审计负载。"""
+        """
+        在同一事务语义中更新插件配置并记录审计负载。
+
+        Args:
+            discovered_plugin (object): Discovered plugin 参数。
+            values (dict[str, object]): Values 参数。
+            audit_operation (str): Audit operation 参数。
+            success_message (str): Success message 参数。
+
+        Returns:
+            list[object]: 处理结果。
+        """
         before_configs = await self.get_plugin_config(discovered_plugin, reveal_secret=True)
         configs = await self.update_plugin_config(discovered_plugin, values)
         self.audit_payloads.append(
@@ -92,12 +188,28 @@ class ConfigOnlyGateway:
         return configs
 
     def get_plugin_service(self) -> object:
-        """禁止配置链路回退到管理服务胖接口。"""
+        """
+        禁止配置链路回退到管理服务胖接口。
+
+        Returns:
+            object: 查询或读取的结果。
+
+        Raises:
+            AssertionError: 配置读写不应依赖 PluginManagementServiceProtocol
+        """
         raise AssertionError('配置读写不应依赖 PluginManagementServiceProtocol')
 
 
 def test_plugin_runtime_install_plugin_dry_run_returns_actions(tmp_path: Path) -> None:
-    """校验插件安装 dry-run 返回动作计划且不写数据库。"""
+    """
+    校验插件安装 dry-run 返回动作计划且不写数据库。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -127,7 +239,15 @@ backend:
 
 
 def test_plugin_runtime_install_plugin_uses_injected_dependencies(tmp_path: Path) -> None:
-    """校验插件安装使用构造期注入的集中依赖对象。"""
+    """
+    校验插件安装使用构造期注入的集中依赖对象。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -156,7 +276,15 @@ backend:
 def test_plugin_runtime_install_plugin_uses_lifecycle_uow_and_migration_gateway_without_fat_service(
     tmp_path: Path,
 ) -> None:
-    """校验插件安装通过生命周期 UoW 和 migration 执行端口完成，不回退到 fat state gateway。"""
+    """
+    校验插件安装通过生命周期 UoW 和 migration 执行端口完成，不回退到 fat state gateway。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -180,28 +308,62 @@ backend:
     (plugin_root / 'seeds' / 'demo_seed.sql').write_text('select 3;\n', encoding='utf-8')
 
     class InstallLifecycleUnitOfWork:
-        """
-        测试用插件安装生命周期 UoW。
-        """
+        """测试用插件安装生命周期 UoW。"""
 
         def __init__(self, gateway: 'NoFatInstallGateway') -> None:
-            """初始化测试 UoW。"""
+            """
+            初始化测试 UoW。
+
+            Args:
+                gateway (NoFatInstallGateway): Gateway 参数。
+
+            Returns:
+                None: 无返回值。
+            """
             self.gateway = gateway
             self.session: FakeSession | None = None
             self.session_context: FakeSession | None = None
 
         async def __aenter__(self) -> 'InstallLifecycleUnitOfWork':
-            """打开测试 UoW 会话。"""
+            """
+            打开测试 UoW 会话。
+
+            Returns:
+                InstallLifecycleUnitOfWork: 处理结果。
+            """
             self.session_context = self.gateway.session_local()
             self.session = await self.session_context.__aenter__()
             return self
 
-        async def __aexit__(self, exc_type: object, exc: object, traceback: object) -> None:
-            """关闭测试 UoW 会话。"""
+        async def __aexit__(
+            self,
+            exc_type: object,
+            exc: object,
+            traceback: object,
+        ) -> None:
+            """
+            关闭测试 UoW 会话。
+
+            Args:
+                exc_type (object): Exc type 参数。
+                exc (object): 待处理的异常。
+                traceback (object): Traceback 参数。
+
+            Returns:
+                None: 无返回值。
+            """
             await self.session_context.__aexit__(exc_type, exc, traceback)
 
         async def check_installed_menu_conflicts(self, discovered_plugin: object) -> list[object]:
-            """检查已安装菜单冲突。"""
+            """
+            检查已安装菜单冲突。
+
+            Args:
+                discovered_plugin (object): Discovered plugin 参数。
+
+            Returns:
+                list[object]: 处理结果。
+            """
             return await FakePluginService.check_installed_menu_conflict_services(self.session, discovered_plugin)
 
         async def upsert_discovered_plugin(
@@ -210,7 +372,17 @@ backend:
             backend_root: Path,
             frontend_root: Path,
         ) -> object:
-            """写入插件基础状态。"""
+            """
+            写入插件基础状态。
+
+            Args:
+                discovered_plugin (object): Discovered plugin 参数。
+                backend_root (Path): Backend root 参数。
+                frontend_root (Path): Frontend root 参数。
+
+            Returns:
+                object: 处理结果。
+            """
             return await FakePluginService.upsert_discovered_plugin_services(
                 self.session,
                 discovered_plugin,
@@ -218,45 +390,121 @@ backend:
                 frontend_root,
             )
 
-        async def install_plugin_menu(self, discovered_plugin: object, *, enabled: bool) -> None:
-            """安装插件菜单。"""
+        async def install_plugin_menu(
+            self,
+            discovered_plugin: object,
+            *,
+            enabled: bool,
+        ) -> None:
+            """
+            安装插件菜单。
+
+            Args:
+                discovered_plugin (object): Discovered plugin 参数。
+                enabled (bool): Enabled 参数。
+
+            Returns:
+                None: 无返回值。
+            """
             await FakePluginService.install_plugin_menu_services(self.session, discovered_plugin, enabled=enabled)
 
         async def install_plugin_default_config(self, discovered_plugin: object) -> list[object]:
-            """安装插件默认配置。"""
+            """
+            安装插件默认配置。
+
+            Args:
+                discovered_plugin (object): Discovered plugin 参数。
+
+            Returns:
+                list[object]: 处理结果。
+            """
             return await FakePluginService.install_plugin_default_config_services(self.session, discovered_plugin)
 
-        async def install_plugin_jobs(self, discovered_plugin: object, *, enabled: bool) -> None:
-            """同步插件任务。"""
+        async def install_plugin_jobs(
+            self,
+            discovered_plugin: object,
+            *,
+            enabled: bool,
+        ) -> None:
+            """
+            同步插件任务。
+
+            Args:
+                discovered_plugin (object): Discovered plugin 参数。
+                enabled (bool): Enabled 参数。
+
+            Returns:
+                None: 无返回值。
+            """
             await FakePluginService.install_plugin_job_services(self.session, discovered_plugin, enabled=enabled)
 
         async def mark_plugin_installed(self, discovered_plugin: object) -> object:
-            """标记插件已安装。"""
+            """
+            标记插件已安装。
+
+            Args:
+                discovered_plugin (object): Discovered plugin 参数。
+
+            Returns:
+                object: 处理结果。
+            """
             return await FakePluginService.mark_plugin_installed_services(self.session, discovered_plugin)
 
         async def commit(self) -> None:
-            """提交测试 UoW。"""
+            """
+            提交测试 UoW。
+
+            Returns:
+                None: 无返回值。
+            """
             await self.session.commit()
 
     class NoFatInstallGateway(FakePluginRuntimeGateway):
-        """
-        禁止安装流程读取 fat state gateway 的测试适配器。
-        """
+        """禁止安装流程读取 fat state gateway 的测试适配器。"""
 
         def get_async_session_local(self) -> object:
-            """禁止通过 state gateway 打开数据库会话。"""
+            """
+            禁止通过 state gateway 打开数据库会话。
+
+            Returns:
+                object: 查询或读取的结果。
+
+            Raises:
+                AssertionError: 安装流程不应通过 state gateway 打开数据库会话
+            """
             raise AssertionError('安装流程不应通过 state gateway 打开数据库会话')
 
         def get_plugin_service(self) -> object:
-            """禁止通过 state gateway 获取管理服务。"""
+            """
+            禁止通过 state gateway 获取管理服务。
+
+            Returns:
+                object: 查询或读取的结果。
+
+            Raises:
+                AssertionError: 安装流程不应通过 state gateway 获取管理服务
+            """
             raise AssertionError('安装流程不应通过 state gateway 获取管理服务')
 
         def open_lifecycle_unit_of_work(self) -> InstallLifecycleUnitOfWork:
-            """打开测试生命周期 UoW。"""
+            """
+            打开测试生命周期 UoW。
+
+            Returns:
+                InstallLifecycleUnitOfWork: 处理结果。
+            """
             return InstallLifecycleUnitOfWork(self)
 
         async def run_plugin_migrations(self, discovered_plugin: object) -> list[object]:
-            """通过独立 migration session 执行插件 migration。"""
+            """
+            通过独立 migration session 执行插件 migration。
+
+            Args:
+                discovered_plugin (object): Discovered plugin 参数。
+
+            Returns:
+                list[object]: 处理结果。
+            """
             async with self.session_local() as migration_session:
                 return await PluginMigrationRunner(
                     discovered_plugin,
@@ -288,7 +536,15 @@ backend:
 
 
 def test_plugin_runtime_install_plugin_uses_runtime_plugin_roots(tmp_path: Path) -> None:
-    """校验插件安装写入状态时使用运行时环境提供的插件根目录。"""
+    """
+    校验插件安装写入状态时使用运行时环境提供的插件根目录。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     project_root = tmp_path / 'project'
     backend_root = project_root / 'api-server'
     frontend_root = project_root / 'web-client'
@@ -316,7 +572,15 @@ backend:
 
 
 def test_plugin_runtime_install_plugin_rejects_manifest_errors(tmp_path: Path) -> None:
-    """校验插件安装会被 manifest error 阻断。"""
+    """
+    校验插件安装会被 manifest error 阻断。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -345,7 +609,15 @@ compatibility:
 
 
 def test_plugin_runtime_install_plugin_runs_sql_seed(tmp_path: Path) -> None:
-    """校验插件安装可以执行 SQL seed。"""
+    """
+    校验插件安装可以执行 SQL seed。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -377,7 +649,15 @@ backend:
 
 
 def test_plugin_runtime_install_plugin_runs_sql_migration(tmp_path: Path) -> None:
-    """校验插件安装可以执行 SQL migration。"""
+    """
+    校验插件安装可以执行 SQL migration。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -415,7 +695,15 @@ backend:
 
 
 def test_plugin_runtime_install_plugin_skips_recorded_migration(tmp_path: Path) -> None:
-    """校验插件安装会跳过已记录且未变化的 migration。"""
+    """
+    校验插件安装会跳过已记录且未变化的 migration。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -450,7 +738,15 @@ backend:
 
 
 def test_plugin_runtime_install_dry_run_reports_changed_recorded_migration(tmp_path: Path) -> None:
-    """校验插件安装 dry-run 会提前报告已执行 migration 内容变更。"""
+    """
+    校验插件安装 dry-run 会提前报告已执行 migration 内容变更。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -484,7 +780,15 @@ backend:
 
 
 def test_plugin_runtime_lifecycle_precheck_uses_migration_history_gateway(tmp_path: Path) -> None:
-    """校验生命周期脚本预检通过 migration 历史窄端口读取历史，不再回退到 fat state gateway。"""
+    """
+    校验生命周期脚本预检通过 migration 历史窄端口读取历史，不再回退到 fat state gateway。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -504,16 +808,30 @@ backend:
     (plugin_root / 'migrations' / '001_demo.sql').write_text('select 1;\n', encoding='utf-8')
 
     class NoFatStateGateway(FakePluginRuntimeGateway):
-        """
-        禁止生命周期预检读取 fat state gateway 的测试适配器。
-        """
+        """禁止生命周期预检读取 fat state gateway 的测试适配器。"""
 
         def get_async_session_local(self) -> object:
-            """禁止通过 state gateway 打开数据库会话。"""
+            """
+            禁止通过 state gateway 打开数据库会话。
+
+            Returns:
+                object: 查询或读取的结果。
+
+            Raises:
+                AssertionError: 生命周期脚本预检不应通过 state gateway 打开数据库会话
+            """
             raise AssertionError('生命周期脚本预检不应通过 state gateway 打开数据库会话')
 
         def get_plugin_service(self) -> object:
-            """禁止通过 state gateway 获取管理服务。"""
+            """
+            禁止通过 state gateway 获取管理服务。
+
+            Returns:
+                object: 查询或读取的结果。
+
+            Raises:
+                AssertionError: 生命周期脚本预检不应通过 state gateway 获取管理服务
+            """
             raise AssertionError('生命周期脚本预检不应通过 state gateway 获取管理服务')
 
     gateway = NoFatStateGateway()
@@ -526,7 +844,15 @@ backend:
 
 
 def test_plugin_runtime_install_plugin_accepts_namespaced_permissions_across_plugins(tmp_path: Path) -> None:
-    """校验插件安装接受不同插件使用各自权限命名空间。"""
+    """
+    校验插件安装接受不同插件使用各自权限命名空间。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     demo_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -587,7 +913,15 @@ permissions:
 
 
 def test_plugin_runtime_install_plugin_stops_when_database_menu_conflict_exists(tmp_path: Path) -> None:
-    """校验插件安装遇到数据库已安装菜单冲突时中止且不写插件状态。"""
+    """
+    校验插件安装遇到数据库已安装菜单冲突时中止且不写插件状态。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -634,7 +968,15 @@ permissions:
 
 
 def test_plugin_runtime_install_plugin_persists_plugin_and_menus(tmp_path: Path) -> None:
-    """校验插件安装会写入插件状态和菜单。"""
+    """
+    校验插件安装会写入插件状态和菜单。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -665,7 +1007,15 @@ backend:
 
 
 def test_plugin_runtime_install_plugin_blocks_when_dependencies_are_missing(tmp_path: Path) -> None:
-    """校验插件安装只生成缺失依赖安装计划，不自动执行依赖安装。"""
+    """
+    校验插件安装只生成缺失依赖安装计划，不自动执行依赖安装。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -719,7 +1069,15 @@ dependencies:
 
 
 def test_plugin_runtime_install_plugin_does_not_execute_dependency_install_commands(tmp_path: Path) -> None:
-    """校验插件安装依赖缺失时不会执行依赖安装命令。"""
+    """
+    校验插件安装依赖缺失时不会执行依赖安装命令。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -751,7 +1109,15 @@ dependencies:
 
 
 def test_plugin_runtime_get_and_set_plugin_config(tmp_path: Path) -> None:
-    """校验插件运行时可以读取和更新插件配置。"""
+    """
+    校验插件运行时可以读取和更新插件配置。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -802,7 +1168,16 @@ def test_plugin_runtime_set_plugin_config_keeps_audit_and_update_atomic(
     tmp_path: Path,
     monkeypatch: MonkeyPatch,
 ) -> None:
-    """校验插件配置更新和审计日志写入保持同一事务边界。"""
+    """
+    校验插件配置更新和审计日志写入保持同一事务边界。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -828,7 +1203,21 @@ config:
         dry_run: bool,
         continue_on_error: bool,
     ) -> None:
-        """模拟管理服务审计日志写入失败。"""
+        """
+        模拟管理服务审计日志写入失败。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            payload (dict[str, object]): 输入数据。
+            dry_run (bool): 是否仅预览操作结果。
+            continue_on_error (bool): Continue on error 参数。
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            RuntimeError: audit failed
+        """
         raise RuntimeError('audit failed')
 
     gateway = FakePluginRuntimeGateway()
@@ -848,7 +1237,15 @@ config:
 
 
 def test_plugin_runtime_config_uses_config_port_without_fat_service_fallback(tmp_path: Path) -> None:
-    """校验插件配置读写只依赖配置窄端口且不回退管理服务胖接口。"""
+    """
+    校验插件配置读写只依赖配置窄端口且不回退管理服务胖接口。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -886,7 +1283,15 @@ config:
 
 
 def test_plugin_runtime_export_plugin_config_masks_secret_by_default(tmp_path: Path) -> None:
-    """校验插件配置导出默认脱敏敏感配置，并可显式导出明文。"""
+    """
+    校验插件配置导出默认脱敏敏感配置，并可显式导出明文。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -924,7 +1329,15 @@ config:
 
 
 def test_plugin_runtime_import_plugin_config_updates_values(tmp_path: Path) -> None:
-    """校验插件配置导入会复用配置更新能力。"""
+    """
+    校验插件配置导入会复用配置更新能力。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -958,7 +1371,15 @@ config:
 
 
 def test_plugin_runtime_diagnose_plugin_returns_masked_snapshot(tmp_path: Path) -> None:
-    """校验插件诊断包会聚合检查结果和脱敏配置快照。"""
+    """
+    校验插件诊断包会聚合检查结果和脱敏配置快照。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -1044,7 +1465,15 @@ config:
 
 
 def test_plugin_runtime_diagnose_plugin_uses_audit_gateway_for_snapshot(tmp_path: Path) -> None:
-    """校验插件诊断包通过审计窄端口读取最近审计快照，不再回退到 fat state gateway。"""
+    """
+    校验插件诊断包通过审计窄端口读取最近审计快照，不再回退到 fat state gateway。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -1086,16 +1515,30 @@ config:
     ]
 
     class NoFatStateGateway(FakePluginRuntimeGateway):
-        """
-        禁止诊断审计快照读取 fat state gateway 的测试适配器。
-        """
+        """禁止诊断审计快照读取 fat state gateway 的测试适配器。"""
 
         def get_async_session_local(self) -> object:
-            """禁止通过 state gateway 打开数据库会话。"""
+            """
+            禁止通过 state gateway 打开数据库会话。
+
+            Returns:
+                object: 查询或读取的结果。
+
+            Raises:
+                AssertionError: 诊断审计快照不应通过 state gateway 打开数据库会话
+            """
             raise AssertionError('诊断审计快照不应通过 state gateway 打开数据库会话')
 
         def get_plugin_service(self) -> object:
-            """禁止通过 state gateway 获取管理服务。"""
+            """
+            禁止通过 state gateway 获取管理服务。
+
+            Returns:
+                object: 查询或读取的结果。
+
+            Raises:
+                AssertionError: 诊断审计快照不应通过 state gateway 获取管理服务
+            """
             raise AssertionError('诊断审计快照不应通过 state gateway 获取管理服务')
 
     result = asyncio.run(build_runtime_with_gateway(backend_root, NoFatStateGateway()).diagnose_plugin('demo'))
@@ -1107,7 +1550,15 @@ config:
 
 
 def test_plugin_runtime_health_plugin_returns_checker_result(tmp_path: Path) -> None:
-    """校验插件运行时可以执行健康检查。"""
+    """
+    校验插件运行时可以执行健康检查。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(
@@ -1138,7 +1589,15 @@ backend:
 
 
 def test_plugin_runtime_health_plugin_reports_missing_plugin(tmp_path: Path) -> None:
-    """校验插件健康检查会报告不存在的插件。"""
+    """
+    校验插件健康检查会报告不存在的插件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     result = asyncio.run(build_runtime(tmp_path / 'backend').health_plugin('missing'))
 
     assert result['ok'] is False
@@ -1146,7 +1605,15 @@ def test_plugin_runtime_health_plugin_reports_missing_plugin(tmp_path: Path) -> 
 
 
 def test_plugin_runtime_install_plugin_runs_seed_files(tmp_path: Path) -> None:
-    """校验插件安装会执行 manifest 声明的 seed 文件。"""
+    """
+    校验插件安装会执行 manifest 声明的 seed 文件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     write_manifest(

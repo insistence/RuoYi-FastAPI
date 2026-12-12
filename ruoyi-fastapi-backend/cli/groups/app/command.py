@@ -1,10 +1,28 @@
-from typing import Annotated, Literal
+"""
+命令行工具模块：command。
+
+公开接口（按定义顺序）:
+    run_app: 启动当前 FastAPI 应用。
+    doctor: 执行应用启动前检查。
+    app_config: 输出当前应用配置快照。
+    app_env: 输出当前 CLI 解析到的应用环境信息。
+    routes: 输出当前应用注册路由清单。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated, Literal  # noqa: I001
 
 import typer
 
 from cli.context import EnvOption, OutputOption
 
 from .controller import AppCommandController
+
 
 app = typer.Typer(
     help='应用相关命令',
@@ -21,8 +39,11 @@ def run_app(
     """
     启动当前 FastAPI 应用。
 
-    :param env: 当前命令运行环境
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+
+    Returns:
+        None: None
     """
     _APP_COMMAND_CONTROLLER.run_app(env)
 
@@ -35,9 +56,12 @@ def doctor(
     """
     执行应用启动前检查。
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+
+    Returns:
+        None: None
     """
     _APP_COMMAND_CONTROLLER.doctor(env, output)
 
@@ -50,9 +74,12 @@ def app_config(
     """
     输出当前应用配置快照。
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+
+    Returns:
+        None: None
     """
     _APP_COMMAND_CONTROLLER.show_config(env, output)
 
@@ -65,9 +92,12 @@ def app_env(
     """
     输出当前 CLI 解析到的应用环境信息。
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+
+    Returns:
+        None: None
     """
     _APP_COMMAND_CONTROLLER.show_env(env, output)
 
@@ -84,13 +114,17 @@ def routes(
     """
     输出当前应用注册路由清单。
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :param path_prefix: 路由前缀过滤条件
-    :param method: 请求方法过滤条件
-    :param group_by: 路由分组方式
-    :param include_hidden: 是否包含隐藏路由
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+        path_prefix (Annotated[str, typer.Option('--path-prefix', help='按路由前缀过滤')]): 路由前缀过滤条件
+        method (Annotated[str, typer.Option('--method', help='按请求方法过滤，如 GET、POST')]): 请求方法过滤条件
+        group_by (Annotated[Literal['none', 'tag'], typer.Option('--group-by', help='路由分组方式')]): 路由分组方式
+        include_hidden (Annotated[bool, typer.Option('--include-hidden', help='包含未出现在 OpenAPI 中的路由')]):
+            是否包含隐藏路由
+
+    Returns:
+        None: None
     """
     _APP_COMMAND_CONTROLLER.show_routes(
         env,

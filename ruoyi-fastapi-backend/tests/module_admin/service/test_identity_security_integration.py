@@ -1,3 +1,20 @@
+"""
+自动化测试：identity security integration。
+
+公开接口（按定义顺序）:
+    test_add_user_creates_subject_before_commit: 新增用户必须在同一会话提交前建立稳定 Subject。
+    test_password_security_failure_rolls_back_user_change: 密码安全失效失败时不得提交已写入的新密码。
+    test_disabling_role_invalidates_members_before_commit: 角色停用必须在角色更新事务中处理受影响用户。
+    test_changing_role_key_invalidates_external_role_claims: 角色标识变化必须让成员的旧外部角色声明失效。
+    test_changing_role_menu_invalidates_external_claims: 角色菜单授权变化必须让成员的旧外部声明失效。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -14,7 +31,15 @@ from module_identity.service.identity_service import IdentitySecurityEventServic
 
 @pytest.mark.asyncio
 async def test_add_user_creates_subject_before_commit(monkeypatch: pytest.MonkeyPatch) -> None:
-    """新增用户必须在同一会话提交前建立稳定 Subject。"""
+    """
+    新增用户必须在同一会话提交前建立稳定 Subject。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     db = SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
     monkeypatch.setattr(UserService, 'check_user_name_unique_services', AsyncMock(return_value=True))
     monkeypatch.setattr(UserDao, 'add_user_dao', AsyncMock(return_value=SimpleNamespace(user_id=7)))
@@ -31,7 +56,15 @@ async def test_add_user_creates_subject_before_commit(monkeypatch: pytest.Monkey
 
 @pytest.mark.asyncio
 async def test_password_security_failure_rolls_back_user_change(monkeypatch: pytest.MonkeyPatch) -> None:
-    """密码安全失效失败时不得提交已写入的新密码。"""
+    """
+    密码安全失效失败时不得提交已写入的新密码。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     db = SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
     monkeypatch.setattr(UserDao, 'edit_user_dao', AsyncMock())
     monkeypatch.setattr('module_admin.service.user_service.PwdUtil.get_password_hash', lambda value: f'hash:{value}')
@@ -49,7 +82,15 @@ async def test_password_security_failure_rolls_back_user_change(monkeypatch: pyt
 
 @pytest.mark.asyncio
 async def test_disabling_role_invalidates_members_before_commit(monkeypatch: pytest.MonkeyPatch) -> None:
-    """角色停用必须在角色更新事务中处理受影响用户。"""
+    """
+    角色停用必须在角色更新事务中处理受影响用户。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     db = SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
     monkeypatch.setattr(
         RoleService,
@@ -78,7 +119,15 @@ async def test_disabling_role_invalidates_members_before_commit(monkeypatch: pyt
 
 @pytest.mark.asyncio
 async def test_changing_role_key_invalidates_external_role_claims(monkeypatch: pytest.MonkeyPatch) -> None:
-    """角色标识变化必须让成员的旧外部角色声明失效。"""
+    """
+    角色标识变化必须让成员的旧外部角色声明失效。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     db = SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
     monkeypatch.setattr(
         RoleService,
@@ -112,7 +161,15 @@ async def test_changing_role_key_invalidates_external_role_claims(monkeypatch: p
 
 @pytest.mark.asyncio
 async def test_changing_role_menu_invalidates_external_claims(monkeypatch: pytest.MonkeyPatch) -> None:
-    """角色菜单授权变化必须让成员的旧外部声明失效。"""
+    """
+    角色菜单授权变化必须让成员的旧外部声明失效。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     db = SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
     role = AddRoleModel(roleId=5, roleName='普通角色', roleKey='reader', roleSort=1, status='0')
     monkeypatch.setattr(RoleService, 'role_detail_services', AsyncMock(return_value=role))

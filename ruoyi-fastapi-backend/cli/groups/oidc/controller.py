@@ -1,3 +1,17 @@
+"""
+命令行工具模块：controller。
+
+公开接口（按定义顺序）:
+    OidcCommandController: OIDC 命令控制器
+        bootstrap_key: 执行幂等首把 OIDC 签名密钥初始化
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from cli.core import DEFAULT_CORE_SERVICES, CliContextFactory, CliExecutionService
 from cli.runtime.oidc import OIDC_RUNTIME, OidcRuntimeCliService
 
@@ -20,10 +34,13 @@ class OidcCommandController:
         """
         初始化 OIDC 命令控制器
 
-        :param context_factory: CLI 上下文工厂
-        :param execution_service: CLI 执行服务
-        :param runtime_service: OIDC CLI 运行时服务
-        :return: None
+        Args:
+            context_factory (CliContextFactory | None): CLI 上下文工厂
+            execution_service (CliExecutionService | None): CLI 执行服务
+            runtime_service (OidcRuntimeCliService | None): OIDC CLI 运行时服务
+
+        Returns:
+            None: None
         """
         self.context_factory = context_factory or DEFAULT_CORE_SERVICES.context_factory
         self.execution_service = execution_service or DEFAULT_CORE_SERVICES.execution_service
@@ -43,14 +60,17 @@ class OidcCommandController:
         """
         执行幂等首把 OIDC 签名密钥初始化
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否只执行预演
-        :param kid: 首把签名密钥标识
-        :param actor: 部署操作人标识
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            dry_run (bool): 是否只执行预演
+            kid (str): 首把签名密钥标识
+            actor (str): 部署操作人标识
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,

@@ -1,4 +1,19 @@
-import asyncio
+"""
+命令行工具模块：execution。
+
+公开接口（按定义顺序）:
+    TuiActionExecutionService: TUI 动作执行服务。
+        execute: 执行指定 TUI 动作。
+        build_result_lines: 构建动作结果详情文本。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -17,6 +32,7 @@ from cli.tui.actions.models import TuiActionResult, TuiActionSpec
 from cli.tui.copy import TUI_COPY
 from cli.utils import SHELL_TEXT_FORMATTER
 from utils.time_util import TimezoneUtil
+
 
 TUI_ACTION_TIMEOUT_SECONDS = 30.0
 
@@ -40,13 +56,20 @@ class TuiActionExecutionService:
     completion_installer: CompletionInstallerService = field(default_factory=lambda: COMPLETION_INSTALLER)
     application_builder: CliApplicationBuilder = field(default_factory=lambda: CLI_APPLICATION_BUILDER)
 
-    async def execute(self, spec: TuiActionSpec, env: str) -> TuiActionResult:
+    async def execute(
+        self,
+        spec: TuiActionSpec,
+        env: str,
+    ) -> TuiActionResult:
         """
         执行指定 TUI 动作。
 
-        :param spec: 动作定义
-        :param env: 当前运行环境
-        :return: 动作执行结果
+        Args:
+            spec (TuiActionSpec): 动作定义
+            env (str): 当前运行环境
+
+        Returns:
+            TuiActionResult: 动作执行结果
         """
         try:
             payload = await asyncio.wait_for(
@@ -73,13 +96,20 @@ class TuiActionExecutionService:
             payload.setdefault('env', env)
         return TuiActionResult(spec=spec, payload=payload)
 
-    async def _dispatch(self, spec: TuiActionSpec, env: str) -> dict[str, Any]:
+    async def _dispatch(
+        self,
+        spec: TuiActionSpec,
+        env: str,
+    ) -> dict[str, Any]:
         """
         将动作标识分发到对应 runtime。
 
-        :param spec: 动作定义
-        :param env: 当前运行环境
-        :return: 标准动作结果负载
+        Args:
+            spec (TuiActionSpec): 动作定义
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, Any]: 标准动作结果负载
         """
         action_id = spec.action_id
         parameters = spec.parameters
@@ -107,8 +137,21 @@ class TuiActionExecutionService:
             payload = self._unsupported_action(action_id)
         return payload
 
-    async def _dispatch_job(self, action_id: str, parameters: dict[str, object]) -> dict[str, Any]:
-        """执行任务领域动作。"""
+    async def _dispatch_job(
+        self,
+        action_id: str,
+        parameters: dict[str, object],
+    ) -> dict[str, Any]:
+        """
+        执行任务领域动作。
+
+        Args:
+            action_id (str): action 标识。
+            parameters (dict[str, object]): Parameters 参数。
+
+        Returns:
+            dict[str, Any]: 处理结果。
+        """
         job_id = int(parameters.get('job_id') or 0)
         if action_id == 'job-run-once':
             return await self.job_runtime.run_job_once(job_id)
@@ -120,8 +163,21 @@ class TuiActionExecutionService:
             return await self.operations_runtime.sync_jobs()
         return self._unsupported_action(action_id)
 
-    async def _dispatch_cache(self, action_id: str, parameters: dict[str, object]) -> dict[str, Any]:
-        """执行缓存领域动作。"""
+    async def _dispatch_cache(
+        self,
+        action_id: str,
+        parameters: dict[str, object],
+    ) -> dict[str, Any]:
+        """
+        执行缓存领域动作。
+
+        Args:
+            action_id (str): action 标识。
+            parameters (dict[str, object]): Parameters 参数。
+
+        Returns:
+            dict[str, Any]: 处理结果。
+        """
         if action_id == 'cache-warmup':
             return await self.cache_runtime.warmup_cache()
         if action_id == 'cache-clear-dry-run':
@@ -131,8 +187,21 @@ class TuiActionExecutionService:
             )
         return self._unsupported_action(action_id)
 
-    async def _dispatch_gen(self, action_id: str, parameters: dict[str, object]) -> dict[str, Any]:
-        """执行代码生成领域动作。"""
+    async def _dispatch_gen(
+        self,
+        action_id: str,
+        parameters: dict[str, object],
+    ) -> dict[str, Any]:
+        """
+        执行代码生成领域动作。
+
+        Args:
+            action_id (str): action 标识。
+            parameters (dict[str, object]): Parameters 参数。
+
+        Returns:
+            dict[str, Any]: 处理结果。
+        """
         table_name = str(parameters.get('table_name') or '')
         if action_id == 'gen-export-dry-run':
             return await self.gen_runtime.export_code([table_name], mode='zip', dry_run=True)
@@ -140,8 +209,21 @@ class TuiActionExecutionService:
             return await self.gen_runtime.sync_gen_table_from_db(table_name)
         return self._unsupported_action(action_id)
 
-    async def _dispatch_database(self, action_id: str, parameters: dict[str, object]) -> dict[str, Any]:
-        """执行数据库领域动作。"""
+    async def _dispatch_database(
+        self,
+        action_id: str,
+        parameters: dict[str, object],
+    ) -> dict[str, Any]:
+        """
+        执行数据库领域动作。
+
+        Args:
+            action_id (str): action 标识。
+            parameters (dict[str, object]): Parameters 参数。
+
+        Returns:
+            dict[str, Any]: 处理结果。
+        """
         if action_id == 'db-upgrade-dry-run':
             return await asyncio.to_thread(
                 self.database_runtime.upgrade_database,
@@ -153,7 +235,15 @@ class TuiActionExecutionService:
         return self._unsupported_action(action_id)
 
     async def _dispatch_ops(self, action_id: str) -> dict[str, Any]:
-        """执行运维探活动作。"""
+        """
+        执行运维探活动作。
+
+        Args:
+            action_id (str): action 标识。
+
+        Returns:
+            dict[str, Any]: 处理结果。
+        """
         if action_id == 'ops-ping-db':
             return await self.database_runtime.ping_database()
         if action_id == 'ops-ping-redis':
@@ -161,7 +251,15 @@ class TuiActionExecutionService:
         return self._unsupported_action(action_id)
 
     async def _run_precheck(self, label: str) -> dict[str, Any]:
-        """并发执行启动前综合检查。"""
+        """
+        并发执行启动前综合检查。
+
+        Args:
+            label (str): Label 参数。
+
+        Returns:
+            dict[str, Any]: 处理结果。
+        """
         database, redis, crypto, config = await asyncio.gather(
             self.database_runtime.ping_database(),
             self.operations_runtime.ping_redis(),
@@ -180,7 +278,12 @@ class TuiActionExecutionService:
         }
 
     async def _install_completion(self) -> dict[str, Any]:
-        """在当前进程内安装 shell completion。"""
+        """
+        在当前进程内安装 shell completion。
+
+        Returns:
+            dict[str, Any]: 处理结果。
+        """
         return await asyncio.to_thread(
             self.completion_installer.install_completion_script,
             self.application_builder.build(),
@@ -188,8 +291,21 @@ class TuiActionExecutionService:
             activate=True,
         )
 
-    async def _dispatch_crypto(self, action_id: str, parameters: dict[str, object]) -> dict[str, Any]:
-        """执行传输加密领域动作。"""
+    async def _dispatch_crypto(
+        self,
+        action_id: str,
+        parameters: dict[str, object],
+    ) -> dict[str, Any]:
+        """
+        执行传输加密领域动作。
+
+        Args:
+            action_id (str): action 标识。
+            parameters (dict[str, object]): Parameters 参数。
+
+        Returns:
+            dict[str, Any]: 处理结果。
+        """
         timestamp = TimezoneUtil.to_business_time(TimezoneUtil.utc_now()).strftime('%Y%m%d%H%M%S')
         key_size = int(parameters.get('key_size') or 2048)
         if action_id == 'crypto-keygen':
@@ -208,7 +324,15 @@ class TuiActionExecutionService:
 
     @staticmethod
     def _unsupported_action(action_id: str) -> dict[str, Any]:
-        """构建未知动作的失败结果，禁止隐式回退到其他操作。"""
+        """
+        构建未知动作的失败结果，禁止隐式回退到其他操作。
+
+        Args:
+            action_id (str): action 标识。
+
+        Returns:
+            dict[str, Any]: 处理结果。
+        """
         return {
             'ok': False,
             'message': f'不支持的 TUI 动作：{action_id}',
@@ -219,8 +343,11 @@ class TuiActionExecutionService:
         """
         构建动作结果详情文本。
 
-        :param result: 动作执行结果
-        :return: 结果文本行
+        Args:
+            result (TuiActionResult): 动作执行结果
+
+        Returns:
+            list[str]: 结果文本行
         """
         payload = result.payload if isinstance(result.payload, dict) else {}
         lines = [

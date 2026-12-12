@@ -1,3 +1,19 @@
+"""
+命令行工具模块：summary。
+
+公开接口（按定义顺序）:
+    StatusCarrier: 状态载体协议。
+    StatusSummary: 状态摘要统计结果。
+    StatusSummaryBuilder: 状态摘要构建器。
+        build: 统计状态摘要。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Protocol
@@ -19,10 +35,11 @@ class StatusSummary:
     """
     状态摘要统计结果。
 
-    :param total_count: 总数量
-    :param ok_count: 正常数量
-    :param warn_count: 警告数量
-    :param fail_count: 失败数量
+    Attributes:
+        total_count: 总数量
+        ok_count: 正常数量
+        warn_count: 警告数量
+        fail_count: 失败数量
     """
 
     total_count: int
@@ -44,8 +61,11 @@ class StatusSummaryBuilder:
         """
         统计状态摘要。
 
-        :param items: 待统计对象集合
-        :return: 状态摘要
+        Args:
+            items (Iterable[StatusCarrier]): 待统计对象集合
+
+        Returns:
+            StatusSummary: 状态摘要
         """
         materialized = list(items)
         return StatusSummary(

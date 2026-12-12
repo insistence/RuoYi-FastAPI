@@ -1,3 +1,20 @@
+"""
+命令行工具模块：presenter。
+
+公开接口（按定义顺序）:
+    AppCommandPresenter: 应用命令文本渲染器。
+        build_routes_text: 将路由列表结果渲染为文本摘要。
+        build_app_config_text: 将应用配置快照渲染为文本摘要。
+        build_app_env_text: 将应用环境解析结果渲染为文本摘要。
+        build_doctor_text: 将应用启动前检查结果渲染为文本摘要。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 from cli.utils import SHELL_TEXT_FORMATTER
@@ -15,8 +32,11 @@ class AppCommandPresenter:
         """
         将路由列表结果渲染为文本摘要。
 
-        :param payload: 路由列表结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, Any]): 路由列表结果字典
+
+        Returns:
+            str: 文本摘要
         """
         lines = [
             f'ok: {str(payload.get("ok", False)).lower()}',
@@ -47,8 +67,11 @@ class AppCommandPresenter:
         """
         将应用配置快照渲染为文本摘要。
 
-        :param payload: 应用配置结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, Any]): 应用配置结果字典
+
+        Returns:
+            str: 文本摘要
         """
         config = payload.get('config')
         if not isinstance(config, dict):
@@ -89,8 +112,11 @@ class AppCommandPresenter:
         """
         将应用环境解析结果渲染为文本摘要。
 
-        :param payload: 应用环境结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, Any]): 应用环境结果字典
+
+        Returns:
+            str: 文本摘要
         """
         runtime = payload.get('runtime')
         if not isinstance(runtime, dict):
@@ -121,8 +147,11 @@ class AppCommandPresenter:
         """
         将应用启动前检查结果渲染为文本摘要。
 
-        :param payload: 启动前检查结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, Any]): 启动前检查结果字典
+
+        Returns:
+            str: 文本摘要
         """
         return '\n'.join(
             [
@@ -141,8 +170,11 @@ class AppCommandPresenter:
         """
         构建路由过滤条件文本行。
 
-        :param filters: 过滤条件字典
-        :return: 过滤条件文本行列表
+        Args:
+            filters (dict[str, object]): 过滤条件字典
+
+        Returns:
+            list[str]: 过滤条件文本行列表
         """
         active_filters = []
         for key, value in filters.items():
@@ -158,8 +190,11 @@ class AppCommandPresenter:
         """
         构建单条路由记录的文本行。
 
-        :param route_item: 单条路由记录
-        :return: 文本行列表
+        Args:
+            route_item (dict[str, Any]): 单条路由记录
+
+        Returns:
+            list[str]: 文本行列表
         """
         methods = ','.join(route_item.get('methods', [])) or '-'
         path = SHELL_TEXT_FORMATTER.truncate_text(route_item.get('path', ''), 72)
@@ -176,8 +211,11 @@ class AppCommandPresenter:
         """
         将按标签分组后的路由结果渲染为文本行。
 
-        :param grouped_routes: 按标签分组后的路由映射
-        :return: 文本行列表
+        Args:
+            grouped_routes (dict[str, Any]): 按标签分组后的路由映射
+
+        Returns:
+            list[str]: 文本行列表
         """
         if not grouped_routes:
             return ['groups: none']
@@ -196,9 +234,12 @@ class AppCommandPresenter:
         """
         构建单项检查结果摘要行。
 
-        :param name: 检查项名称
-        :param status_payload: 检查结果字典
-        :return: 摘要行文本
+        Args:
+            name (str): 检查项名称
+            status_payload (dict[str, Any] | None): 检查结果字典
+
+        Returns:
+            str: 摘要行文本
         """
         if not isinstance(status_payload, dict):
             return f'  {name}: unknown'

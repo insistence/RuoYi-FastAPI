@@ -1,3 +1,23 @@
+"""
+命令行工具模块：support。
+
+公开接口（按定义顺序）:
+    OperationsDependencySpec: 运维依赖检查项定义。
+    OperationsDependencyInspector: 运维依赖检查器。
+        read_package_version: 读取指定 Python 包的已安装版本号。
+        build_dependency_specs: 构建当前依赖检查项列表。
+        inspect: 读取 CLI 和后端运行所依赖的核心 Python 包版本。
+    OperationsServerInfoSupport: 运维服务器信息支持对象。
+        resolve_server_ip: 解析服务器 IP，优先使用主机名解析，失败时回退到网卡地址。
+        build_server_info_fallback: 构建 CLI 使用的服务器运行信息兜底数据。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import os
 import platform
 import socket
@@ -18,10 +38,11 @@ class OperationsDependencySpec:
     """
     运维依赖检查项定义。
 
-    :param package_name: CLI 展示用包名
-    :param distribution: Python 分发名称
-    :param required: 是否为必需依赖
-    :param version: 显式版本，存在时跳过环境读取
+    Attributes:
+        package_name: CLI 展示用包名
+        distribution: Python 分发名称
+        required: 是否为必需依赖
+        version: 显式版本，存在时跳过环境读取
     """
 
     package_name: str
@@ -43,8 +64,11 @@ class OperationsDependencyInspector:
         """
         读取指定 Python 包的已安装版本号。
 
-        :param distribution_name: Python 包分发名称
-        :return: 已安装版本号，未安装时返回 `None`
+        Args:
+            distribution_name (str): Python 包分发名称
+
+        Returns:
+            str | None: 已安装版本号，未安装时返回 `None`
         """
         try:
             return metadata.version(distribution_name)
@@ -56,8 +80,11 @@ class OperationsDependencyInspector:
         """
         构建当前依赖检查项列表。
 
-        :param include_dev: 是否附带开发阶段依赖
-        :return: 依赖检查项列表
+        Args:
+            include_dev (bool): 是否附带开发阶段依赖
+
+        Returns:
+            list[OperationsDependencySpec]: 依赖检查项列表
         """
         dependency_specs = [
             OperationsDependencySpec('python', '', True, platform.python_version()),
@@ -83,8 +110,11 @@ class OperationsDependencyInspector:
         """
         读取 CLI 和后端运行所依赖的核心 Python 包版本。
 
-        :param include_dev: 是否附带开发阶段依赖
-        :return: 依赖检查结果
+        Args:
+            include_dev (bool): 是否附带开发阶段依赖
+
+        Returns:
+            dict[str, Any]: 依赖检查结果
         """
         packages: dict[str, dict[str, Any]] = {}
         missing_required: list[str] = []
@@ -128,15 +158,19 @@ class OperationsServerInfoSupport:
     该对象负责 CLI 兜底服务器信息构建与 IP 解析逻辑，
     避免主运行时服务继续承载大量平台采集细节。
 
-    :param infrastructure_gateway: 运维基础设施网关
+    Attributes:
+        infrastructure_gateway: 运维基础设施网关
     """
 
     def __init__(self, infrastructure_gateway: OperationsInfrastructureGateway) -> None:
         """
         初始化服务器信息支持对象。
 
-        :param infrastructure_gateway: 运维基础设施网关
-        :return: None
+        Args:
+            infrastructure_gateway (OperationsInfrastructureGateway): 运维基础设施网关
+
+        Returns:
+            None: None
         """
         self.infrastructure_gateway = infrastructure_gateway
 
@@ -144,8 +178,11 @@ class OperationsServerInfoSupport:
         """
         解析服务器 IP，优先使用主机名解析，失败时回退到网卡地址。
 
-        :param hostname: 当前主机名
-        :return: 可用的 IPv4 地址
+        Args:
+            hostname (str): 当前主机名
+
+        Returns:
+            str: 可用的 IPv4 地址
         """
         psutil = self.infrastructure_gateway.get_psutil_module()
         try:
@@ -170,7 +207,8 @@ class OperationsServerInfoSupport:
         """
         构建 CLI 使用的服务器运行信息兜底数据。
 
-        :return: 与原服务输出结构兼容的服务器运行信息字典
+        Returns:
+            dict[str, Any]: 与原服务输出结构兼容的服务器运行信息字典
         """
         psutil = self.infrastructure_gateway.get_psutil_module()
         bytes2human = self.infrastructure_gateway.get_bytes2human()

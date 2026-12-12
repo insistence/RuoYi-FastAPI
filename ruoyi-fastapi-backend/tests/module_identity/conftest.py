@@ -1,6 +1,21 @@
-import json
+"""
+自动化测试：conftest。
+
+公开接口（按定义顺序）:
+    data_session: 创建只包含认证模块表的独立内存 SQLite 异步会话。
+    interaction_page_metadata: 提供当前已登记的页面元数据，管理备注必须保持私有。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 import os
 from unittest.mock import AsyncMock
+
 
 os.environ.setdefault(
     'DB_SOURCES',
@@ -41,14 +56,33 @@ from module_identity.entity.do.oauth_resource_do import SysOAuthScope
 
 
 @compiles(TINYINT, 'sqlite')
-def _compile_mysql_tinyint_for_sqlite(_type: TINYINT, _compiler: object, **_kwargs: object) -> str:
-    """让现有 MySQL 布尔列可在认证模块的 SQLite 测试库中建表。"""
+def _compile_mysql_tinyint_for_sqlite(
+    _type: TINYINT,
+    _compiler: object,
+    **_kwargs: object,
+) -> str:
+    """
+    让现有 MySQL 布尔列可在认证模块的 SQLite 测试库中建表。
+
+    Args:
+        _type (TINYINT): Type 参数。
+        _compiler (object): Compiler 参数。
+        **_kwargs (object): Kwargs 参数。
+
+    Returns:
+        str: 处理结果。
+    """
     return 'SMALLINT'
 
 
 @pytest_asyncio.fixture
 async def data_session() -> AsyncSession:
-    """创建只包含认证模块表的独立内存 SQLite 异步会话。"""
+    """
+    创建只包含认证模块表的独立内存 SQLite 异步会话。
+
+    Yields:
+        AsyncSession: 处理结果。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     identity_tables = [
         table
@@ -69,7 +103,15 @@ async def data_session() -> AsyncSession:
 def interaction_page_metadata(
     monkeypatch: pytest.MonkeyPatch,
 ) -> tuple[SysOAuthClient, list[SysOAuthScope]]:
-    """提供当前已登记的页面元数据，管理备注必须保持私有。"""
+    """
+    提供当前已登记的页面元数据，管理备注必须保持私有。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        tuple[SysOAuthClient, list[SysOAuthScope]]: 处理结果。
+    """
     client = SysOAuthClient(
         client_pk=1001,
         client_id='portal-client',

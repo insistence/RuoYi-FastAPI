@@ -1,14 +1,38 @@
-import json
+"""
+自动化测试：bootstrap。
+
+公开接口（按定义顺序）:
+    test_config_env_loads_app_env_from_selected_run_env: 校验 run_env 只负责选文件，APP_ENV 使用文件内声明值。
+    test_bootstrap_import_does_not_eagerly_load_heavy_runtime_modules: 校验导入 `cli.bootstrap`
+        时不会提前加载重依赖模块。
+    test_build_cli_does_not_eagerly_load_heavy_runtime_dependencies: 校验构建 CLI 根应用时不会提前加载
+        DB、Redis、Scheduler 和业务服务依赖。
+    test_build_wizard_app_does_not_eagerly_load_flow_modules: 校验构建 `wizard` 子应用时不会提前加载各个 flow 模块。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 import os
 import subprocess
 import sys
 from pathlib import Path
 
+
 BACKEND_DIR = Path(__file__).resolve().parents[3]
 
 
 def test_config_env_loads_app_env_from_selected_run_env() -> None:
-    """校验 run_env 只负责选文件，APP_ENV 使用文件内声明值。"""
+    """
+    校验 run_env 只负责选文件，APP_ENV 使用文件内声明值。
+
+    Returns:
+        None: 无返回值。
+    """
     script = """
 import json
 import os
@@ -45,7 +69,8 @@ def test_bootstrap_import_does_not_eagerly_load_heavy_runtime_modules() -> None:
     """
     校验导入 `cli.bootstrap` 时不会提前加载重依赖模块。
 
-    :return: None
+    Returns:
+        None: None
     """
     script = """
 import json
@@ -96,7 +121,8 @@ def test_build_cli_does_not_eagerly_load_heavy_runtime_dependencies() -> None:
     """
     校验构建 CLI 根应用时不会提前加载 DB、Redis、Scheduler 和业务服务依赖。
 
-    :return: None
+    Returns:
+        None: None
     """
     script = """
 import json
@@ -167,7 +193,8 @@ def test_build_wizard_app_does_not_eagerly_load_flow_modules() -> None:
     """
     校验构建 `wizard` 子应用时不会提前加载各个 flow 模块。
 
-    :return: None
+    Returns:
+        None: None
     """
     script = """
 import json

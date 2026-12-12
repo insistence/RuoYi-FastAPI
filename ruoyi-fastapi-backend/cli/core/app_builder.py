@@ -1,3 +1,38 @@
+"""
+命令行工具模块：app builder。
+
+公开接口（按定义顺序）:
+    ProjectRuntimeLocator: CLI 项目运行时定位器。
+        is_backend_project_dir: 判断给定目录是否为后端项目根目录。
+        ensure_backend_dir_on_sys_path: 将当前后端项目根目录加入 `sys.path` 首位。
+        extract_import_argv: 提取供配置模块导入阶段使用的最小参数集。
+    CliCommandGroupRegistry: CLI 命令组注册表。
+    CliExtensionRegistration: CLI 扩展入口注册描述。
+    CliExtensionRegistry: CLI 扩展入口注册表。
+    CliCommandGroupRegistrar: CLI 命令组注册器。
+        register: 向根应用注册业务命令组。
+    CliExtensionMountSupport: CLI 扩展入口挂载支持对象。
+        attach_completion: 挂载 completion 扩展入口。
+        attach_wizard: 挂载 wizard 扩展入口。
+        attach_tui: 挂载 TUI 扩展入口。
+    CliExtensionRegistrar: CLI 扩展入口注册器。
+        register: 向根应用注册扩展入口。
+    CliRootOptionInitializer: CLI 根级选项初始化器。
+        initialize: 初始化根级输出选项。
+    CliRootCallbackRegistrar: CLI 根回调注册器。
+        register: 向根应用注册回调。
+    CliModuleLoader: CLI 模块加载服务。
+        load: 按模块路径加载模块对象。
+    CliApplicationBuilder: CLI 根应用构建器。
+        build: 构建 Typer 根应用并注册全部命令组。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import importlib
 import sys
 from collections.abc import Callable
@@ -24,8 +59,11 @@ class ProjectRuntimeLocator:
         """
         判断给定目录是否为后端项目根目录。
 
-        :param project_dir: 待检查目录
-        :return: 是否为后端项目根目录
+        Args:
+            project_dir (Path): 待检查目录
+
+        Returns:
+            bool: 是否为后端项目根目录
         """
         return RUNTIME_ENVIRONMENT.is_backend_project_dir(project_dir)
 
@@ -33,8 +71,11 @@ class ProjectRuntimeLocator:
         """
         将当前后端项目根目录加入 `sys.path` 首位。
 
-        :return: 当前后端项目根目录
-        :raises typer.Exit: 当前目录不是后端项目根目录时退出命令
+        Returns:
+            Path: 当前后端项目根目录
+
+        Raises:
+            typer.Exit: 当前目录不是后端项目根目录时退出命令
         """
         project_dir = Path.cwd().resolve()
         if not self.is_backend_project_dir(project_dir):
@@ -52,8 +93,11 @@ class ProjectRuntimeLocator:
         """
         提取供配置模块导入阶段使用的最小参数集。
 
-        :param argv: 原始命令行参数列表
-        :return: 仅保留程序名和 `--env` 的参数列表
+        Args:
+            argv (list[str] | None): 原始命令行参数列表
+
+        Returns:
+            list[str]: 仅保留程序名和 `--env` 的参数列表
         """
         current_argv = argv or sys.argv
         program_name = current_argv[0] if current_argv else 'ruoyi'
@@ -81,7 +125,8 @@ class CliCommandGroupRegistry:
     该注册表集中维护根 CLI 需要挂载的业务命令组模块路径，
     避免命令组声明散落在应用构建器主体中。
 
-    :param command_modules: 命令组到模块路径的映射
+    Attributes:
+        command_modules: 命令组到模块路径的映射
     """
 
     command_modules: dict[str, str]
@@ -92,8 +137,9 @@ class CliExtensionRegistration:
     """
     CLI 扩展入口注册描述。
 
-    :param module_path: 扩展模块导入路径
-    :param attach: 已加载模块挂载到根 CLI 的函数
+    Attributes:
+        module_path: 扩展模块导入路径
+        attach: 已加载模块挂载到根 CLI 的函数
     """
 
     module_path: str
@@ -108,7 +154,8 @@ class CliExtensionRegistry:
     该注册表集中维护 completion、wizard、TUI 等扩展入口的模块路径与
     挂载方式，避免这些规则继续散落在注册器主体中。
 
-    :param registrations: 扩展注册描述列表
+    Attributes:
+        registrations: 扩展注册描述列表
     """
 
     registrations: tuple[CliExtensionRegistration, ...]
@@ -121,7 +168,8 @@ class CliCommandGroupRegistrar:
 
     该对象负责根据命令组注册表向根 Typer 应用挂载业务命令组。
 
-    :param command_group_registry: CLI 命令组注册表
+    Attributes:
+        command_group_registry: CLI 命令组注册表
     """
 
     command_group_registry: CliCommandGroupRegistry
@@ -131,8 +179,11 @@ class CliCommandGroupRegistrar:
         """
         向根应用注册业务命令组。
 
-        :param cli: 根 Typer 应用
-        :return: None
+        Args:
+            cli (typer.Typer): 根 Typer 应用
+
+        Returns:
+            None: None
         """
         for command_name, module_path in self.command_group_registry.command_modules.items():
             command_module = self.module_loader.load(module_path)
@@ -152,9 +203,12 @@ class CliExtensionMountSupport:
         """
         挂载 completion 扩展入口。
 
-        :param cli: 根 Typer 应用
-        :param module: 已加载模块
-        :return: None
+        Args:
+            cli (typer.Typer): 根 Typer 应用
+            module (object): 已加载模块
+
+        Returns:
+            None: None
         """
         cli.add_typer(module.COMPLETION_COMMAND_BUILDER.build(cli), name='completion')
 
@@ -163,9 +217,12 @@ class CliExtensionMountSupport:
         """
         挂载 wizard 扩展入口。
 
-        :param cli: 根 Typer 应用
-        :param module: 已加载模块
-        :return: None
+        Args:
+            cli (typer.Typer): 根 Typer 应用
+            module (object): 已加载模块
+
+        Returns:
+            None: None
         """
         cli.add_typer(module.WIZARD_COMMAND_BUILDER.build(), name='wizard')
 
@@ -174,9 +231,12 @@ class CliExtensionMountSupport:
         """
         挂载 TUI 扩展入口。
 
-        :param cli: 根 Typer 应用
-        :param module: 已加载模块
-        :return: None
+        Args:
+            cli (typer.Typer): 根 Typer 应用
+            module (object): 已加载模块
+
+        Returns:
+            None: None
         """
         module.TUI_COMMAND_REGISTRATION.register(cli)
 
@@ -197,8 +257,11 @@ class CliExtensionRegistrar:
         """
         向根应用注册扩展入口。
 
-        :param cli: 根 Typer 应用
-        :return: None
+        Args:
+            cli (typer.Typer): 根 Typer 应用
+
+        Returns:
+            None: None
         """
         for registration in self.extension_registry.registrations:
             extension_module = self.module_loader.load(registration.module_path)
@@ -213,18 +276,27 @@ class CliRootOptionInitializer:
     该对象负责将根级 `--color`、`--icon` 选项映射到共享输出渲染器，
     避免根回调继续内联输出配置逻辑。
 
-    :param output_renderer: 根命令共享的输出渲染器
+    Attributes:
+        output_renderer: 根命令共享的输出渲染器
     """
 
     output_renderer: OutputRenderer
 
-    def initialize(self, *, color: str, icon: str) -> None:
+    def initialize(
+        self,
+        *,
+        color: str,
+        icon: str,
+    ) -> None:
         """
         初始化根级输出选项。
 
-        :param color: 文本输出颜色模式
-        :param icon: 文本输出图标模式
-        :return: None
+        Args:
+            color (str): 文本输出颜色模式
+            icon (str): 文本输出图标模式
+
+        Returns:
+            None: None
         """
         self.output_renderer.set_color_mode(color)
         self.output_renderer.set_icon_mode(icon)
@@ -238,7 +310,8 @@ class CliRootCallbackRegistrar:
     该对象负责把根级 `--color`、`--icon` 选项回调挂载到 Typer 根应用，
     让 `CliApplicationBuilder` 更专注于整体装配流程。
 
-    :param root_option_initializer: 根级选项初始化器
+    Attributes:
+        root_option_initializer: 根级选项初始化器
     """
 
     root_option_initializer: CliRootOptionInitializer
@@ -247,8 +320,11 @@ class CliRootCallbackRegistrar:
         """
         向根应用注册回调。
 
-        :param cli: 根 Typer 应用
-        :return: None
+        Args:
+            cli (typer.Typer): 根 Typer 应用
+
+        Returns:
+            None: None
         """
 
         @cli.callback()
@@ -265,9 +341,14 @@ class CliRootCallbackRegistrar:
             """
             初始化 CLI 根级运行参数。
 
-            :param color: 文本输出颜色模式
-            :param icon: 文本输出图标模式
-            :return: None
+            Args:
+                color (Annotated[Literal['auto', 'always', 'never'], typer.Option('--color', help='文本输出颜色模式')]):
+                    文本输出颜色模式
+                icon (Annotated[Literal['emoji', 'ascii', 'none'], typer.Option('--icon', help='文本输出图标模式')]):
+                    文本输出图标模式
+
+            Returns:
+                None: None
             """
             self.root_option_initializer.initialize(color=color, icon=icon)
 
@@ -286,8 +367,11 @@ class CliModuleLoader:
         """
         按模块路径加载模块对象。
 
-        :param module_path: 模块导入路径
-        :return: 已加载模块
+        Args:
+            module_path (str): 模块导入路径
+
+        Returns:
+            object: 已加载模块
         """
         return importlib.import_module(module_path)
 
@@ -297,9 +381,10 @@ class CliApplicationBuilder:
     """
     CLI 根应用构建器。
 
-    :param output_renderer: 根命令共享的输出渲染器
-    :param command_group_registrar: CLI 命令组注册器
-    :param extension_registrar: CLI 扩展入口注册器
+    Attributes:
+        output_renderer: 根命令共享的输出渲染器
+        command_group_registrar: CLI 命令组注册器
+        extension_registrar: CLI 扩展入口注册器
     """
 
     output_renderer: OutputRenderer
@@ -316,7 +401,8 @@ class CliApplicationBuilder:
         """
         初始化根应用构建器依赖。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.root_option_initializer = CliRootOptionInitializer(self.output_renderer)
         self.root_callback_registrar = CliRootCallbackRegistrar(self.root_option_initializer)
@@ -325,7 +411,8 @@ class CliApplicationBuilder:
         """
         构建 Typer 根应用并注册全部命令组。
 
-        :return: Typer 根应用
+        Returns:
+            typer.Typer: Typer 根应用
         """
         cli = typer.Typer(
             name='ruoyi',

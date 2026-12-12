@@ -1,3 +1,16 @@
+"""
+应用配置模块：lifecycle。
+
+公开接口（按定义顺序）:
+    init_create_table: 在默认数据源中初始化平台数据库元数据
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Literal
 
 from config.database import Base, DataSourceRegistry
@@ -12,9 +25,12 @@ async def init_create_table(
     """
     在默认数据源中初始化平台数据库元数据
 
-    :param stage: 建表阶段
-    :param log_success_enabled: 是否输出阶段成功摘要
-    :return: None
+    Args:
+        stage (Literal['platform', 'plugin_entities']): 建表阶段
+        log_success_enabled (bool): 是否输出阶段成功摘要
+
+    Returns:
+        None: None
     """
     if log_success_enabled:
         message = '🔎 初始化平台数据库元数据...' if stage == 'platform' else '🔎 同步插件实体表...'

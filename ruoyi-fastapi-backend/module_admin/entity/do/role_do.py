@@ -1,3 +1,18 @@
+"""
+系统管理模块：role do。
+
+公开接口（按定义顺序）:
+    SysRole: 角色信息表
+    SysRoleDept: 角色和部门关联表
+    SysRoleMenu: 角色和菜单关联表
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import CHAR, BigInteger, Column, Integer, SmallInteger, String
 from sqlalchemy.dialects import mysql
 
@@ -8,9 +23,7 @@ from utils.common_util import SqlalchemyUtil
 
 
 class SysRole(AuditTimeMixin, Base):
-    """
-    角色信息表
-    """
+    """角色信息表"""
 
     __tablename__ = 'sys_role'
     __table_args__ = {'comment': '角色信息表'}
@@ -50,9 +63,7 @@ class SysRole(AuditTimeMixin, Base):
 
 
 class SysRoleDept(Base):
-    """
-    角色和部门关联表
-    """
+    """角色和部门关联表"""
 
     __tablename__ = 'sys_role_dept'
     __table_args__ = {'comment': '角色和部门关联表'}
@@ -62,9 +73,7 @@ class SysRoleDept(Base):
 
 
 class SysRoleMenu(Base):
-    """
-    角色和菜单关联表
-    """
+    """角色和菜单关联表"""
 
     __tablename__ = 'sys_role_menu'
     __table_args__ = {'comment': '角色和菜单关联表'}

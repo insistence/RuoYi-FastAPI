@@ -1,3 +1,24 @@
+"""
+自动化测试：oauth session controller。
+
+公开接口（按定义顺序）:
+    test_session_and_grant_routes_have_pre_auth_and_exact_permissions: Session/Grant 路由必须使用规范权限。
+    test_batch_revoke_is_atomic_and_reason_does_not_leak: 批量撤销失败时回滚且不回显内部敏感字段。
+    test_session_controller_injects_redis_without_passing_request_to_service: Session 管理 Controller 向 Service
+        传入精确 Redis
+        依赖，而非 FastAPI Request。
+    test_grant_detail_never_returns_refresh_hash: Grant 详情只返回安全 DTO。
+    test_grant_revoke_runs_rate_limit_and_operation_log: HTTP 撤销请求经过完整装饰器链并记录实际请求和撤销结果。
+    test_access_policy_runs_rate_limit_and_operation_log: 禁止及解除访问通过真实 HTTP
+        装饰器链，准确传递用户、应用和原因。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 from http import HTTPStatus
 from types import SimpleNamespace
@@ -34,22 +55,50 @@ class _Session:
         self.rollbacks = 0
 
     async def commit(self) -> None:
+        """
+        Commit.
+
+        Returns:
+            None: 无返回值。
+        """
         self.commits += 1
 
     async def rollback(self) -> None:
+        """
+        Rollback.
+
+        Returns:
+            None: 无返回值。
+        """
         self.rollbacks += 1
 
 
 def _user() -> SimpleNamespace:
-    """构造最小管理用户。"""
+    """
+    构造最小管理用户。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(user=SimpleNamespace(user_name='admin', user_id=1, dept=None))
 
 
 def _request() -> Request:
-    """构造含最小 Redis 状态的管理请求。"""
+    """
+    构造含最小 Redis 状态的管理请求。
+
+    Returns:
+        Request: 处理结果。
+    """
     app = SimpleNamespace(state=SimpleNamespace(redis=SimpleNamespace()))
 
     async def receive() -> dict[str, object]:
+        """
+        Receive.
+
+        Returns:
+            dict[str, object]: 处理结果。
+        """
         return {'type': 'http.request', 'body': b'', 'more_body': False}
 
     return Request(
@@ -58,7 +107,15 @@ def _request() -> Request:
 
 
 def _route_map(router: object) -> dict[tuple[str, str], APIRoute]:
-    """索引路由路径、方法。"""
+    """
+    索引路由路径、方法。
+
+    Args:
+        router (object): Router 参数。
+
+    Returns:
+        dict[tuple[str, str], APIRoute]: 处理结果。
+    """
     return {
         (route.path, method): route
         for route in router.routes
@@ -68,7 +125,12 @@ def _route_map(router: object) -> dict[tuple[str, str], APIRoute]:
 
 
 def test_session_and_grant_routes_have_pre_auth_and_exact_permissions() -> None:
-    """Session/Grant 路由必须使用规范权限。"""
+    """
+    Session/Grant 路由必须使用规范权限。
+
+    Returns:
+        None: 无返回值。
+    """
     expected = {
         ('/system/oauth/session/list', 'GET'): 'system:oauthSession:list',
         ('/system/oauth/session/{sid}', 'GET'): 'system:oauthSession:list',
@@ -93,20 +155,61 @@ def test_session_and_grant_routes_have_pre_auth_and_exact_permissions() -> None:
 
 @pytest.mark.asyncio
 async def test_batch_revoke_is_atomic_and_reason_does_not_leak(monkeypatch: pytest.MonkeyPatch) -> None:
-    """批量撤销失败时回滚且不回显内部敏感字段。"""
+    """
+    批量撤销失败时回滚且不回显内部敏感字段。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     db = _Session()
 
     async def audit(*args: object, **kwargs: object) -> None:
-        return None
+        """
+        Audit.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            None: 无返回值。
+        """
+        return None  # noqa: RET501
 
     monkeypatch.setattr(AuditService, 'record', audit)
 
     async def enqueue(*args: object, **kwargs: object) -> None:
-        return None
+        """
+        Enqueue.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            None: 无返回值。
+        """
+        return None  # noqa: RET501
 
     monkeypatch.setattr(LogQueueService, 'enqueue_operation_log', enqueue)
 
     async def revoke(*args: object, **kwargs: object) -> bool:
+        """
+        Revoke.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            bool: 判断结果。
+
+        Raises:
+            ValueError: refresh_token_hash=do-not-leak
+        """
         if args[2] == 'bad':
             raise ValueError('refresh_token_hash=do-not-leak')
         return True
@@ -124,6 +227,16 @@ async def test_batch_revoke_is_atomic_and_reason_does_not_leak(monkeypatch: pyte
     assert db.commits == 0 and db.rollbacks == 1
 
     async def grant_revoke(*args: object, **kwargs: object) -> bool:
+        """
+        Grant revoke.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            bool: 判断结果。
+        """
         return True
 
     monkeypatch.setattr(OAuthGrantDao, 'targets', AsyncMock(return_value=[(2, 1)]))
@@ -145,12 +258,30 @@ async def test_batch_revoke_is_atomic_and_reason_does_not_leak(monkeypatch: pyte
 async def test_session_controller_injects_redis_without_passing_request_to_service(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Session 管理 Controller 向 Service 传入精确 Redis 依赖，而非 FastAPI Request。"""
+    """
+    Session 管理 Controller 向 Service 传入精确 Redis 依赖，而非 FastAPI Request。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     db = _Session()
     request = _request()
     captured: dict[str, object] = {}
 
     async def revoke_sessions(*args: object, **kwargs: object) -> int:
+        """
+        Revoke sessions.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            int: 处理结果。
+        """
         captured['args'] = args
         captured['kwargs'] = kwargs
         return 1
@@ -158,7 +289,17 @@ async def test_session_controller_injects_redis_without_passing_request_to_servi
     monkeypatch.setattr(OAuthSessionManagementService, 'revoke_sessions', revoke_sessions)
 
     async def enqueue_operation_log(*args: object, **kwargs: object) -> None:
-        return None
+        """
+        Enqueue operation log.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            None: 无返回值。
+        """
+        return None  # noqa: RET501
 
     monkeypatch.setattr(LogQueueService, 'enqueue_operation_log', enqueue_operation_log)
     token = RequestContext.set_current_user(_user())
@@ -175,7 +316,15 @@ async def test_session_controller_injects_redis_without_passing_request_to_servi
 
 @pytest.mark.asyncio
 async def test_grant_detail_never_returns_refresh_hash(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Grant 详情只返回安全 DTO。"""
+    """
+    Grant 详情只返回安全 DTO。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     row = SimpleNamespace(
         grant_id='g1',
         user_id=1,
@@ -190,14 +339,44 @@ async def test_grant_detail_never_returns_refresh_hash(monkeypatch: pytest.Monke
     )
 
     async def get_grant(*args: object, **kwargs: object) -> object:
+        """
+        Get grant.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            object: 查询或读取的结果。
+        """
         return row
 
     async def execute(*args: object, **kwargs: object) -> object:
+        """
+        Execute.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            object: 处理结果。
+        """
         return SimpleNamespace(all=list, scalars=lambda: SimpleNamespace(all=list, first=lambda: None))
 
     monkeypatch.setattr(OAuthGrantDao, 'get_by_grant_id', get_grant)
 
     async def client_id(*args: object, **kwargs: object) -> str:
+        """
+        Client id.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            str: 处理结果。
+        """
         return 'client-2'
 
     monkeypatch.setattr(OAuthClientDao, 'id_for_pk', client_id)
@@ -210,7 +389,16 @@ async def test_grant_detail_never_returns_refresh_hash(monkeypatch: pytest.Monke
 @pytest.mark.asyncio
 @pytest.mark.parametrize('grant_ids', ['grant-1', 'grant-1,grant-2'])
 async def test_grant_revoke_runs_rate_limit_and_operation_log(monkeypatch: pytest.MonkeyPatch, grant_ids: str) -> None:
-    """HTTP 撤销请求经过完整装饰器链并记录实际请求和撤销结果。"""
+    """
+    HTTP 撤销请求经过完整装饰器链并记录实际请求和撤销结果。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        grant_ids (str): grant 标识集合。
+
+    Returns:
+        None: 无返回值。
+    """
 
     db = _Session()
     user = _user()
@@ -264,7 +452,16 @@ async def test_grant_revoke_runs_rate_limit_and_operation_log(monkeypatch: pytes
 @pytest.mark.asyncio
 @pytest.mark.parametrize('blocked', [True, False])
 async def test_access_policy_runs_rate_limit_and_operation_log(monkeypatch: pytest.MonkeyPatch, blocked: bool) -> None:
-    """禁止及解除访问通过真实 HTTP 装饰器链，准确传递用户、应用和原因。"""
+    """
+    禁止及解除访问通过真实 HTTP 装饰器链，准确传递用户、应用和原因。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        blocked (bool): Blocked 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     db, user = _Session(), _user()
     path = '/system/oauth/grant/user/7/client/business-app/access'

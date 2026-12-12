@@ -1,4 +1,45 @@
-from datetime import datetime, timedelta, timezone
+"""
+自动化测试：key service。
+
+公开接口（按定义顺序）:
+    data_session: 仅创建密钥和审计表，隔离项目其他 ORM 的 SQLite 方言差异。
+    test_key_lifecycle_rejects_unsafe_kid_before_database_access: 激活、退役和删除入口统一拒绝无法安全放入路径的 kid。
+    test_activate_due_processes_only_scheduled_keys_and_rolls_back_failures: 后台只处理到期
+        pending，并在单项失败时回滚该项事务。
+    test_activate_due_audits_first_failure_and_continues_next_key: 首把激活失败必须独立审计，且不得阻断后续到期密钥。
+    test_activate_due_continues_when_failure_audit_writer_fails: 独立失败审计异常只能记录安全日志，不能阻断后续密钥。
+    test_list_due_pending_filters_schedule_and_algorithm: 到期查询只返回 RS256、pending 且两个时间点均已到达的密钥。
+    test_rotation_lock_is_cross_instance_exclusive_and_releases_atomically: 轮换锁在 Redis
+        中互斥，并只允许持有者删除自己的锁。
+    test_private_key_must_match_public_jwk: 公私钥不匹配时启动加载必须失败。
+    test_private_key_requires_active_signing_window: pending 或已停止签名的密钥不能用于签名。
+    test_imported_database_kid_is_validated_before_jwks_and_signing: 历史或导入记录中的非法 kid 不得进入 JWKS
+        或签名加载。
+    test_management_key_bootstrap_is_available_when_oidc_disabled: OIDC 协议关闭时仍可用独立加密材料完成密钥管理引导。
+    test_pending_key_times_are_stored_and_returned_in_utc: 轮换时间持久化后仍保持 UTC，并按毫秒精度返回。
+    test_management_bootstrap_is_idempotent_and_activates_first_key: 部署初始化重复执行时只保留一把 active 密钥。
+    test_runtime_active_key_uses_database_state_not_bootstrap_kid: 在线轮换后静态旧 OIDC_ACTIVE_KID 不应阻断新 active
+        key。
+    test_real_session_rotation_persists_state_and_injected_time: 真实 AsyncSession 轮换后恰有一个 active
+        且窗口和时间准确。
+    test_manual_activation_can_override_future_signing_schedule: 管理员明确确认后可提前启用已公开的 pending 密钥。
+    test_real_session_rotation_rolls_back_on_key_mismatch: 候选私钥失败时真实事务回滚，旧 active 状态保持不变。
+    test_jwks_filters_private_jwk_fields: JWKS 始终只输出公开字段，即使数据库 JSON 被污染。
+    test_jwks_excludes_keys_outside_publish_window: JWKS 不发布尚未到 publish_at 或已过 remove_from_jwks_at 的密钥。
+    test_jwks_rejects_malformed_rsa_jwk: 非法 RSA n/e 不能污染 JWKS，服务选择 fail-closed。
+    test_activation_validates_pending_private_key_before_state_change: 候选密钥公私钥不匹配时不得调用状态切换。
+    test_activation_retains_old_key_for_max_overlap_window: 轮换将旧 active 置为 retiring，并覆盖 overlap 与 Token
+        安全窗口的较大值。
+    test_etag_is_stable_and_private_fields_are_not_serialized: ETag 对字段顺序稳定，公开结果不含私钥字段。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from datetime import datetime, timedelta, timezone  # noqa: I001
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -20,12 +61,18 @@ from module_identity.entity.do.oidc_key_do import SysOidcSigningKey
 from module_identity.service.key_service import KeyService, KeyServiceError, OidcKeyManagementService
 from utils.oidc_util import OidcUtil
 
+
 _MIN_TEST_RSA_BITS = 2048
 
 
 @pytest_asyncio.fixture
 async def data_session() -> AsyncSession:
-    """仅创建密钥和审计表，隔离项目其他 ORM 的 SQLite 方言差异。"""
+    """
+    仅创建密钥和审计表，隔离项目其他 ORM 的 SQLite 方言差异。
+
+    Yields:
+        AsyncSession: 处理结果。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     tables = [SysOidcSigningKey.__table__, SysOAuthAuditLog.__table__]
     async with engine.begin() as connection:
@@ -38,7 +85,15 @@ async def data_session() -> AsyncSession:
 
 @pytest.fixture(autouse=True)
 def _configure_oidc(monkeypatch: pytest.MonkeyPatch) -> None:
-    """将全局 OIDC 配置固定为密钥服务测试所需的基线。"""
+    """
+    将全局 OIDC 配置固定为密钥服务测试所需的基线。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     values = {
         'oidc_enabled': True,
@@ -58,13 +113,33 @@ def _configure_oidc(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _config() -> OidcConfig:
-    """返回当前测试使用的全局 OIDC 配置。"""
+    """
+    返回当前测试使用的全局 OIDC 配置。
+
+    Returns:
+        OidcConfig: 处理结果。
+    """
 
     return OidcConfig
 
 
-def _record(tmp_path: Path, *, status: str = 'active', matching: bool = True) -> SimpleNamespace:
-    """生成带文件私钥和公开 JWK 的内存记录。"""
+def _record(
+    tmp_path: Path,
+    *,
+    status: str = 'active',
+    matching: bool = True,
+) -> SimpleNamespace:
+    """
+    生成带文件私钥和公开 JWK 的内存记录。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        status (str): 目标状态。
+        matching (bool): Matching 参数。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     numbers = key.public_key().public_numbers()
     n = base64url_encode(numbers.n.to_bytes((numbers.n.bit_length() + 7) // 8, 'big')).decode()
@@ -96,7 +171,15 @@ def _record(tmp_path: Path, *, status: str = 'active', matching: bool = True) ->
 @pytest.mark.asyncio
 @pytest.mark.parametrize('kid', ['../key', 'key/name', r'key\\name', 'key%2Fname', 'key name', '密钥'])
 async def test_key_lifecycle_rejects_unsafe_kid_before_database_access(kid: str) -> None:
-    """激活、退役和删除入口统一拒绝无法安全放入路径的 kid。"""
+    """
+    激活、退役和删除入口统一拒绝无法安全放入路径的 kid。
+
+    Args:
+        kid (str): 密钥标识。
+
+    Returns:
+        None: 无返回值。
+    """
     for operation in (KeyService.activate_key, KeyService.retire_key, KeyService.delete_key):
         with pytest.raises(KeyServiceError, match='包含不允许的字符'):
             await operation(object(), kid)
@@ -106,16 +189,38 @@ async def test_key_lifecycle_rejects_unsafe_kid_before_database_access(kid: str)
 async def test_activate_due_processes_only_scheduled_keys_and_rolls_back_failures(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """后台只处理到期 pending，并在单项失败时回滚该项事务。"""
+    """
+    后台只处理到期 pending，并在单项失败时回滚该项事务。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     class _Session:
+        """Session test helper."""
+
         commits = 0
         rollbacks = 0
 
         async def commit(self) -> None:
+            """
+            Commit.
+
+            Returns:
+                None: 无返回值。
+            """
             self.commits += 1
 
         async def rollback(self) -> None:
+            """
+            Rollback.
+
+            Returns:
+                None: 无返回值。
+            """
             self.rollbacks += 1
 
     session = _Session()
@@ -123,9 +228,29 @@ async def test_activate_due_processes_only_scheduled_keys_and_rolls_back_failure
     scheduled: list[str] = []
 
     async def due_keys(*args: object, **kwargs: object) -> list[SimpleNamespace]:
+        """
+        Due keys.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            list[SimpleNamespace]: 处理结果。
+        """
         return [due]
 
     async def activate(*args: object, **kwargs: object) -> bool:
+        """
+        Activate.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            bool: 判断结果。
+        """
         scheduled.append(args[1])
         return True
 
@@ -137,11 +262,34 @@ async def test_activate_due_processes_only_scheduled_keys_and_rolls_back_failure
     assert session.rollbacks == 0
 
     async def fail(*args: object, **kwargs: object) -> bool:
+        """
+        Fail.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            bool: 判断结果。
+
+        Raises:
+            KeyServiceError: private key does not match public JWK
+        """
         raise KeyServiceError('private key does not match public JWK')
 
     audit_events: list[tuple[object, ...]] = []
 
     async def audit_writer(*args: object, **kwargs: object) -> None:
+        """
+        Audit writer.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            None: 无返回值。
+        """
         audit_events.append(args)
 
     monkeypatch.setattr(KeyService, 'activate_key', fail)
@@ -152,16 +300,38 @@ async def test_activate_due_processes_only_scheduled_keys_and_rolls_back_failure
 
 @pytest.mark.asyncio
 async def test_activate_due_audits_first_failure_and_continues_next_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    """首把激活失败必须独立审计，且不得阻断后续到期密钥。"""
+    """
+    首把激活失败必须独立审计，且不得阻断后续到期密钥。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     class _Session:
+        """Session test helper."""
+
         commits = 0
         rollbacks = 0
 
         async def commit(self) -> None:
+            """
+            Commit.
+
+            Returns:
+                None: 无返回值。
+            """
             self.commits += 1
 
         async def rollback(self) -> None:
+            """
+            Rollback.
+
+            Returns:
+                None: 无返回值。
+            """
             self.rollbacks += 1
 
     session = _Session()
@@ -169,14 +339,52 @@ async def test_activate_due_audits_first_failure_and_continues_next_key(monkeypa
     audit_events: list[dict[str, object]] = []
 
     async def due_keys(*args: object, **kwargs: object) -> list[SimpleNamespace]:
+        """
+        Due keys.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            list[SimpleNamespace]: 处理结果。
+        """
         return pending
 
-    async def activate(db: object, kid: str, **kwargs: object) -> bool:
+    async def activate(
+        db: object,
+        kid: str,
+        **kwargs: object,
+    ) -> bool:
+        """
+        Activate.
+
+        Args:
+            db (object): 数据库会话。
+            kid (str): 密钥标识。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            bool: 判断结果。
+
+        Raises:
+            KeyServiceError: private key does not match public JWK
+        """
         if kid == 'first':
             raise KeyServiceError('private key does not match public JWK')
         return True
 
     async def audit_writer(*args: object, **kwargs: object) -> None:
+        """
+        Audit writer.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            None: 无返回值。
+        """
         audit_events.append(kwargs)
 
     monkeypatch.setattr('module_identity.service.key_service.OidcKeyDao.list_due_pending', due_keys)
@@ -188,27 +396,90 @@ async def test_activate_due_audits_first_failure_and_continues_next_key(monkeypa
 
 @pytest.mark.asyncio
 async def test_activate_due_continues_when_failure_audit_writer_fails(monkeypatch: pytest.MonkeyPatch) -> None:
-    """独立失败审计异常只能记录安全日志，不能阻断后续密钥。"""
+    """
+    独立失败审计异常只能记录安全日志，不能阻断后续密钥。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     pending = [SimpleNamespace(kid='first'), SimpleNamespace(kid='second')]
     activated: list[str] = []
 
     class _Session:
+        """Session test helper."""
+
         async def commit(self) -> None:
-            pass
+            """
+            Commit.
+
+            Returns:
+                None: 无返回值。
+            """
+            pass  # noqa: PIE790
 
         async def rollback(self) -> None:
-            pass
+            """
+            Rollback.
+
+            Returns:
+                None: 无返回值。
+            """
+            pass  # noqa: PIE790
 
     async def due_keys(*args: object, **kwargs: object) -> list[SimpleNamespace]:
+        """
+        Due keys.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            list[SimpleNamespace]: 处理结果。
+        """
         return pending
 
-    async def activate(db: object, kid: str, **kwargs: object) -> bool:
+    async def activate(
+        db: object,
+        kid: str,
+        **kwargs: object,
+    ) -> bool:
+        """
+        Activate.
+
+        Args:
+            db (object): 数据库会话。
+            kid (str): 密钥标识。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            bool: 判断结果。
+
+        Raises:
+            KeyServiceError: activation failed
+        """
         if kid == 'first':
             raise KeyServiceError('activation failed')
         activated.append(kid)
         return True
 
     async def failed_audit(*args: object, **kwargs: object) -> None:
+        """
+        Failed audit.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            RuntimeError: audit database unavailable
+        """
         raise RuntimeError('audit database unavailable')
 
     warnings: list[str] = []
@@ -228,7 +499,15 @@ async def test_activate_due_continues_when_failure_audit_writer_fails(monkeypatc
 
 @pytest.mark.asyncio
 async def test_list_due_pending_filters_schedule_and_algorithm(data_session: AsyncSession) -> None:
-    """到期查询只返回 RS256、pending 且两个时间点均已到达的密钥。"""
+    """
+    到期查询只返回 RS256、pending 且两个时间点均已到达的密钥。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     now = datetime(2026, 1, 1, tzinfo=timezone.utc)
     rows = [
         SysOidcSigningKey(
@@ -290,18 +569,62 @@ async def test_list_due_pending_filters_schedule_and_algorithm(data_session: Asy
 
 @pytest.mark.asyncio
 async def test_rotation_lock_is_cross_instance_exclusive_and_releases_atomically() -> None:
-    """轮换锁在 Redis 中互斥，并只允许持有者删除自己的锁。"""
+    """
+    轮换锁在 Redis 中互斥，并只允许持有者删除自己的锁。
+
+    Returns:
+        None: 无返回值。
+    """
 
     class _Redis:
+        """Redis test helper."""
+
         value: str | None = None
 
-        async def set(self, key: str, value: str, *, nx: bool, ex: int) -> bool:
+        async def set(
+            self,
+            key: str,
+            value: str,
+            *,
+            nx: bool,
+            ex: int,
+        ) -> bool:
+            """
+            Set.
+
+            Args:
+                key (str): 目标键名。
+                value (str): 待处理的值。
+                nx (bool): Nx 参数。
+                ex (int): 过期时间，单位为秒。
+
+            Returns:
+                bool: 判断结果。
+            """
             if nx and self.value is not None:
                 return False
             self.value = value
             return True
 
-        async def eval(self, script: str, count: int, key: str, token: str) -> int:
+        async def eval(
+            self,
+            script: str,
+            count: int,
+            key: str,
+            token: str,
+        ) -> int:
+            """
+            Eval.
+
+            Args:
+                script (str): 待执行的脚本。
+                count (int): Count 参数。
+                key (str): 目标键名。
+                token (str): 请求令牌。
+
+            Returns:
+                int: 处理结果。
+            """
             if self.value == token:
                 self.value = None
                 return 1
@@ -319,14 +642,30 @@ async def test_rotation_lock_is_cross_instance_exclusive_and_releases_atomically
 
 @pytest.mark.asyncio
 async def test_private_key_must_match_public_jwk(tmp_path: Path) -> None:
-    """公私钥不匹配时启动加载必须失败。"""
+    """
+    公私钥不匹配时启动加载必须失败。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(KeyServiceError, match='不匹配'):
         await KeyService.load_private_key_async(_record(tmp_path, matching=False))
 
 
 @pytest.mark.asyncio
 async def test_private_key_requires_active_signing_window(tmp_path: Path) -> None:
-    """pending 或已停止签名的密钥不能用于签名。"""
+    """
+    pending 或已停止签名的密钥不能用于签名。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(KeyServiceError, match='预期状态为 active'):
         await KeyService.load_private_key_async(_record(tmp_path, status='pending'))
 
@@ -335,7 +674,16 @@ async def test_private_key_requires_active_signing_window(tmp_path: Path) -> Non
 async def test_imported_database_kid_is_validated_before_jwks_and_signing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """历史或导入记录中的非法 kid 不得进入 JWKS 或签名加载。"""
+    """
+    历史或导入记录中的非法 kid 不得进入 JWKS 或签名加载。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     record = _record(tmp_path)
     record.kid = 'bad/key'
     record.public_jwk['kid'] = 'bad/key'
@@ -346,6 +694,16 @@ async def test_imported_database_kid_is_validated_before_jwks_and_signing(
         OidcUtil.normalize_public_jwk(record)
 
     async def published(*args: object, **kwargs: object) -> list[SimpleNamespace]:
+        """
+        Published.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            list[SimpleNamespace]: 处理结果。
+        """
         return [record]
 
     monkeypatch.setattr('module_identity.service.key_service.OidcKeyDao.list_published', published)
@@ -355,7 +713,15 @@ async def test_imported_database_kid_is_validated_before_jwks_and_signing(
 
 @pytest.mark.asyncio
 async def test_management_key_bootstrap_is_available_when_oidc_disabled(data_session: AsyncSession) -> None:
-    """OIDC 协议关闭时仍可用独立加密材料完成密钥管理引导。"""
+    """
+    OIDC 协议关闭时仍可用独立加密材料完成密钥管理引导。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     config = _config()
     config.oidc_enabled = False
     config.oidc_signing_key_encryption_key = 'e' * 32
@@ -371,7 +737,15 @@ async def test_management_key_bootstrap_is_available_when_oidc_disabled(data_ses
 
 @pytest.mark.asyncio
 async def test_pending_key_times_are_stored_and_returned_in_utc(data_session: AsyncSession) -> None:
-    """轮换时间持久化后仍保持 UTC，并按毫秒精度返回。"""
+    """
+    轮换时间持久化后仍保持 UTC，并按毫秒精度返回。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     config = _config()
     config.oidc_signing_key_encryption_key = 'e' * 32
     await KeyService.create_pending_key(
@@ -395,7 +769,15 @@ async def test_pending_key_times_are_stored_and_returned_in_utc(data_session: As
 
 @pytest.mark.asyncio
 async def test_management_bootstrap_is_idempotent_and_activates_first_key(data_session: AsyncSession) -> None:
-    """部署初始化重复执行时只保留一把 active 密钥。"""
+    """
+    部署初始化重复执行时只保留一把 active 密钥。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     config = _config()
     config.oidc_enabled = False
     config.oidc_signing_key_encryption_key = 'e' * 32
@@ -426,7 +808,15 @@ async def test_management_bootstrap_is_idempotent_and_activates_first_key(data_s
 
 @pytest.mark.asyncio
 async def test_runtime_active_key_uses_database_state_not_bootstrap_kid(tmp_path: Path) -> None:
-    """在线轮换后静态旧 OIDC_ACTIVE_KID 不应阻断新 active key。"""
+    """
+    在线轮换后静态旧 OIDC_ACTIVE_KID 不应阻断新 active key。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     record = _record(tmp_path)
     record.kid = 'new'
     record.public_jwk['kid'] = 'new'
@@ -436,7 +826,16 @@ async def test_runtime_active_key_uses_database_state_not_bootstrap_kid(tmp_path
 
 
 def _orm_key(record: SimpleNamespace, status: str) -> SysOidcSigningKey:
-    """把内存密钥记录转换为真实 ORM 密钥。"""
+    """
+    把内存密钥记录转换为真实 ORM 密钥。
+
+    Args:
+        record (SimpleNamespace): Record 参数。
+        status (str): 目标状态。
+
+    Returns:
+        SysOidcSigningKey: 处理结果。
+    """
     return SysOidcSigningKey(
         kid=record.kid,
         alg=record.alg,
@@ -456,7 +855,16 @@ def _orm_key(record: SimpleNamespace, status: str) -> SysOidcSigningKey:
 async def test_real_session_rotation_persists_state_and_injected_time(
     data_session: AsyncSession, tmp_path: Path
 ) -> None:
-    """真实 AsyncSession 轮换后恰有一个 active 且窗口和时间准确。"""
+    """
+    真实 AsyncSession 轮换后恰有一个 active 且窗口和时间准确。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     now = datetime(2026, 1, 1, tzinfo=timezone.utc)
     old = _record(tmp_path)
     new = _record(tmp_path)
@@ -491,7 +899,16 @@ async def test_real_session_rotation_persists_state_and_injected_time(
 async def test_manual_activation_can_override_future_signing_schedule(
     data_session: AsyncSession, tmp_path: Path
 ) -> None:
-    """管理员明确确认后可提前启用已公开的 pending 密钥。"""
+    """
+    管理员明确确认后可提前启用已公开的 pending 密钥。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     now = datetime.now(tz=timezone.utc)
     target = _record(tmp_path, status='pending')
     target.publish_at = now - timedelta(minutes=5)
@@ -509,7 +926,16 @@ async def test_manual_activation_can_override_future_signing_schedule(
 
 @pytest.mark.asyncio
 async def test_real_session_rotation_rolls_back_on_key_mismatch(data_session: AsyncSession, tmp_path: Path) -> None:
-    """候选私钥失败时真实事务回滚，旧 active 状态保持不变。"""
+    """
+    候选私钥失败时真实事务回滚，旧 active 状态保持不变。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     now = datetime(2026, 1, 1, tzinfo=timezone.utc)
     old = _record(tmp_path)
     new = _record(tmp_path, matching=False)
@@ -533,13 +959,32 @@ async def test_real_session_rotation_rolls_back_on_key_mismatch(data_session: As
 
 @pytest.mark.asyncio
 async def test_jwks_filters_private_jwk_fields(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """JWKS 始终只输出公开字段，即使数据库 JSON 被污染。"""
+    """
+    JWKS 始终只输出公开字段，即使数据库 JSON 被污染。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     now = datetime.now(timezone.utc)
     record = _record(tmp_path)
     record.publish_at = now - timedelta(seconds=1)
     record.public_jwk['d'] = 'secret'
 
     async def published(*args: object, **kwargs: object) -> list[SimpleNamespace]:
+        """
+        Published.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            list[SimpleNamespace]: 处理结果。
+        """
         return [record]
 
     monkeypatch.setattr('module_identity.service.key_service.OidcKeyDao.list_published', published)
@@ -561,7 +1006,15 @@ async def test_jwks_filters_private_jwk_fields(monkeypatch: pytest.MonkeyPatch, 
 
 @pytest.mark.asyncio
 async def test_jwks_excludes_keys_outside_publish_window(monkeypatch: pytest.MonkeyPatch) -> None:
-    """JWKS 不发布尚未到 publish_at 或已过 remove_from_jwks_at 的密钥。"""
+    """
+    JWKS 不发布尚未到 publish_at 或已过 remove_from_jwks_at 的密钥。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     now = datetime.now(timezone.utc)
     base = {
         'kty': 'RSA',
@@ -592,6 +1045,16 @@ async def test_jwks_excludes_keys_outside_publish_window(monkeypatch: pytest.Mon
     ]
 
     async def published(*args: object, **kwargs: object) -> list[SimpleNamespace]:
+        """
+        Published.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            list[SimpleNamespace]: 处理结果。
+        """
         return records
 
     monkeypatch.setattr('module_identity.service.key_service.OidcKeyDao.list_published', published)
@@ -600,13 +1063,32 @@ async def test_jwks_excludes_keys_outside_publish_window(monkeypatch: pytest.Mon
 
 @pytest.mark.asyncio
 async def test_jwks_rejects_malformed_rsa_jwk(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """非法 RSA n/e 不能污染 JWKS，服务选择 fail-closed。"""
+    """
+    非法 RSA n/e 不能污染 JWKS，服务选择 fail-closed。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     now = datetime.now(timezone.utc)
     record = _record(tmp_path)
     record.publish_at = now - timedelta(seconds=1)
     record.public_jwk['n'] = 'not-a-rsa-modulus'
 
     async def published(*args: object, **kwargs: object) -> list[SimpleNamespace]:
+        """
+        Published.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            list[SimpleNamespace]: 处理结果。
+        """
         return [record]
 
     monkeypatch.setattr('module_identity.service.key_service.OidcKeyDao.list_published', published)
@@ -618,22 +1100,71 @@ async def test_jwks_rejects_malformed_rsa_jwk(monkeypatch: pytest.MonkeyPatch, t
 async def test_activation_validates_pending_private_key_before_state_change(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """候选密钥公私钥不匹配时不得调用状态切换。"""
+    """
+    候选密钥公私钥不匹配时不得调用状态切换。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     target = _record(tmp_path, status='pending', matching=False)
     target.publish_at = datetime.now(timezone.utc) - timedelta(seconds=1)
     old = SimpleNamespace(kid='old', status='active')
     changed = False
 
     async def lock_algorithm(*args: object, **kwargs: object) -> list[SimpleNamespace]:
+        """
+        Lock algorithm.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            list[SimpleNamespace]: 处理结果。
+        """
         return [old, target]
 
     async def get_target(*args: object, **kwargs: object) -> SimpleNamespace:
+        """
+        获取目标。
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            SimpleNamespace: 查询或读取的结果。
+        """
         return target
 
     async def get_old(*args: object, **kwargs: object) -> SimpleNamespace:
+        """
+        Get old.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            SimpleNamespace: 查询或读取的结果。
+        """
         return old
 
     async def activate(*args: object, **kwargs: object) -> bool:
+        """
+        Activate.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            bool: 判断结果。
+        """
         nonlocal changed
         changed = True
         return True
@@ -651,7 +1182,16 @@ async def test_activation_validates_pending_private_key_before_state_change(
 async def test_activation_retains_old_key_for_max_overlap_window(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """轮换将旧 active 置为 retiring，并覆盖 overlap 与 Token 安全窗口的较大值。"""
+    """
+    轮换将旧 active 置为 retiring，并覆盖 overlap 与 Token 安全窗口的较大值。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     now = datetime.now(tz=timezone.utc)
     target = _record(tmp_path, status='pending')
     target.publish_at = now - timedelta(seconds=1)
@@ -662,20 +1202,70 @@ async def test_activation_retains_old_key_for_max_overlap_window(
     config.oidc_allowed_clock_skew_seconds = 60
 
     async def audit(*args: object, **kwargs: object) -> None:
-        return None
+        """
+        Audit.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            None: 无返回值。
+        """
+        return None  # noqa: RET501
 
     monkeypatch.setattr('module_identity.service.key_service.AuditService.record', audit)
 
     async def lock_algorithm(*args: object, **kwargs: object) -> list[SimpleNamespace]:
+        """
+        Lock algorithm.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            list[SimpleNamespace]: 处理结果。
+        """
         return [old, target]
 
     async def get_target(*args: object, **kwargs: object) -> SimpleNamespace:
+        """
+        获取目标。
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            SimpleNamespace: 查询或读取的结果。
+        """
         return target
 
     async def get_old(*args: object, **kwargs: object) -> SimpleNamespace:
+        """
+        Get old.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            SimpleNamespace: 查询或读取的结果。
+        """
         return old
 
     async def activate(*args: object, **kwargs: object) -> bool:
+        """
+        Activate.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            bool: 判断结果。
+        """
         return True
 
     monkeypatch.setattr('module_identity.service.key_service.OidcKeyDao.lock_algorithm_for_update', lock_algorithm)
@@ -690,7 +1280,12 @@ async def test_activation_retains_old_key_for_max_overlap_window(
 
 
 def test_etag_is_stable_and_private_fields_are_not_serialized() -> None:
-    """ETag 对字段顺序稳定，公开结果不含私钥字段。"""
+    """
+    ETag 对字段顺序稳定，公开结果不含私钥字段。
+
+    Returns:
+        None: 无返回值。
+    """
     first = {'keys': [{'kid': 'k1', 'n': 'n', 'e': 'AQAB'}]}
     second = {'keys': [{'e': 'AQAB', 'n': 'n', 'kid': 'k1'}]}
     assert OidcUtil.json_etag(first) == OidcUtil.json_etag(second)

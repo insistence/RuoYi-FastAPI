@@ -1,3 +1,43 @@
+"""
+自动化测试：migration。
+
+公开接口（按定义顺序）:
+    FakeManagedMigrationSession: 测试用托管 migration 执行 session。
+        commit: 记录提交动作。
+        rollback: 记录回滚动作。
+    FakeMigrationHistoryStore: 测试用 migration 历史存储。
+        get_record: 获取已执行 migration 记录。
+        record_running: 记录 migration 开始执行。
+        record_success: 记录 migration 成功执行历史。
+        record_failure: 记录 migration 失败历史。
+    write_plugin_with_migration: 写入带 migration 的测试插件。
+    write_plugin_with_database_migrations: 写入带数据库方言 migration 的测试插件。
+    test_plugin_migration_runner_executes_async_migration: 校验 migration 运行器可以执行异步 Python migration。
+    test_plugin_migration_runner_rejects_missing_run_function: 校验 migration 缺少 run 函数时会失败。
+    test_plugin_migration_runner_executes_sql_migration: 校验 migration 运行器可以执行 SQL migration。
+    test_plugin_migration_runner_filters_database_dialect_migrations: 校验 migration 运行器只执行当前数据库方言目录下的
+        migration。
+    test_plugin_migration_runner_records_success_history: 校验 migration 执行成功后会记录历史。
+    test_plugin_migration_runner_commits_managed_execution_transaction: 校验托管执行事务模式会在记录 success 前提交
+        migration 执行 session。
+    test_plugin_migration_runner_reports_recovery_when_success_history_write_fails: 校验 migration 执行事务已提交但
+        success
+        历史写入失败时返回 running 恢复建议。
+    test_plugin_migration_runner_skips_existing_history: 校验已执行且校验值一致的 migration 会跳过。
+    test_plugin_migration_runner_records_failure_history: 校验 migration 执行失败后会记录失败历史并继续抛出原错误。
+    test_plugin_migration_runner_rolls_back_managed_execution_transaction: 校验托管执行事务模式会在 migration
+        失败时回滚执行 session。
+    test_plugin_migration_runner_rejects_checksum_drift: 校验已执行 migration 内容发生变化时会失败。
+    test_plugin_migration_runner_rejects_running_history: 校验 running 状态的 migration 不会被自动重跑。
+    test_plugin_migration_runner_retries_failed_history: 校验 failed 状态的 migration 允许修复后重试。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 
 import pytest
@@ -14,36 +54,56 @@ from plugins.core.lifecycle.migration import (
 
 
 class FakeManagedMigrationSession(list):
-    """
-    测试用托管 migration 执行 session。
-    """
+    """测试用托管 migration 执行 session。"""
 
     def __init__(self) -> None:
-        """初始化测试用托管 migration 执行 session。"""
+        """
+        初始化测试用托管 migration 执行 session。
+
+        Returns:
+            None: 无返回值。
+        """
         super().__init__()
         self.committed = False
         self.rolled_back = False
 
     async def commit(self) -> None:
-        """记录提交动作。"""
+        """
+        记录提交动作。
+
+        Returns:
+            None: 无返回值。
+        """
         self.committed = True
 
     async def rollback(self) -> None:
-        """记录回滚动作。"""
+        """
+        记录回滚动作。
+
+        Returns:
+            None: 无返回值。
+        """
         self.rolled_back = True
 
 
 class FakeMigrationHistoryStore(PluginMigrationHistoryStore):
-    """
-    测试用 migration 历史存储。
-    """
+    """测试用 migration 历史存储。"""
 
     def __init__(
         self,
         checksums: dict[tuple[str, str], str] | None = None,
         records: dict[tuple[str, str], PluginMigrationHistoryRecord] | None = None,
     ) -> None:
-        """初始化测试用 migration 历史存储。"""
+        """
+        初始化测试用 migration 历史存储。
+
+        Args:
+            checksums (dict[tuple[str, str], str] | None): Checksums 参数。
+            records (dict[tuple[str, str], PluginMigrationHistoryRecord] | None): Records 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         self.history_records = records or {
             key: PluginMigrationHistoryRecord(checksum=value) for key, value in (checksums or {}).items()
         }
@@ -57,7 +117,17 @@ class FakeMigrationHistoryStore(PluginMigrationHistoryStore):
         plugin_id: str,
         migration_path: str,
     ) -> PluginMigrationHistoryRecord | None:
-        """获取已执行 migration 记录。"""
+        """
+        获取已执行 migration 记录。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_id (str): 插件唯一标识。
+            migration_path (str): Migration path 参数。
+
+        Returns:
+            PluginMigrationHistoryRecord | None: 查询或读取的结果。
+        """
         return self.history_records.get((plugin_id, migration_path))
 
     async def record_running(
@@ -69,7 +139,20 @@ class FakeMigrationHistoryStore(PluginMigrationHistoryStore):
         version: str,
         statement_count: int,
     ) -> None:
-        """记录 migration 开始执行。"""
+        """
+        记录 migration 开始执行。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_id (str): 插件唯一标识。
+            migration_path (str): Migration path 参数。
+            checksum (str): Checksum 参数。
+            version (str): Version 参数。
+            statement_count (int): Statement count 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         self.running_records.append((plugin_id, migration_path, checksum, version, statement_count))
 
     async def record_success(
@@ -81,7 +164,20 @@ class FakeMigrationHistoryStore(PluginMigrationHistoryStore):
         version: str,
         statement_count: int,
     ) -> None:
-        """记录 migration 成功执行历史。"""
+        """
+        记录 migration 成功执行历史。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_id (str): 插件唯一标识。
+            migration_path (str): Migration path 参数。
+            checksum (str): Checksum 参数。
+            version (str): Version 参数。
+            statement_count (int): Statement count 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         self.records.append((plugin_id, migration_path, checksum, version, statement_count))
 
     async def record_failure(
@@ -94,7 +190,21 @@ class FakeMigrationHistoryStore(PluginMigrationHistoryStore):
         statement_count: int,
         error_message: str,
     ) -> None:
-        """记录 migration 失败历史。"""
+        """
+        记录 migration 失败历史。
+
+        Args:
+            query_db (object): 当前请求使用的异步数据库会话。
+            plugin_id (str): 插件唯一标识。
+            migration_path (str): Migration path 参数。
+            checksum (str): Checksum 参数。
+            version (str): Version 参数。
+            statement_count (int): Statement count 参数。
+            error_message (str): Error message 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         self.failure_records.append((plugin_id, migration_path, checksum, version, statement_count, error_message))
 
 
@@ -103,7 +213,17 @@ def write_plugin_with_migration(
     migration_content: str,
     migration_name: str = '001_demo.py',
 ) -> None:
-    """写入带 migration 的测试插件。"""
+    """
+    写入带 migration 的测试插件。
+
+    Args:
+        plugin_root (Path): Plugin root 参数。
+        migration_content (str): Migration content 参数。
+        migration_name (str): Migration name 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     (plugin_root / 'migrations').mkdir(parents=True)
     (plugin_root / 'migrations' / migration_name).write_text(migration_content, encoding='utf-8')
     (plugin_root / 'plugin.yaml').write_text(
@@ -121,7 +241,15 @@ backend:
 
 
 def write_plugin_with_database_migrations(plugin_root: Path) -> None:
-    """写入带数据库方言 migration 的测试插件。"""
+    """
+    写入带数据库方言 migration 的测试插件。
+
+    Args:
+        plugin_root (Path): Plugin root 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     (plugin_root / 'migrations' / 'mysql').mkdir(parents=True)
     (plugin_root / 'migrations' / 'postgresql').mkdir(parents=True)
     (plugin_root / 'migrations' / 'mysql' / '001_demo.sql').write_text(
@@ -149,7 +277,15 @@ backend:
 
 @pytest.mark.asyncio
 async def test_plugin_migration_runner_executes_async_migration(tmp_path: Path) -> None:
-    """校验 migration 运行器可以执行异步 Python migration。"""
+    """
+    校验 migration 运行器可以执行异步 Python migration。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_migration'
     write_plugin_with_migration(plugin_root, 'async def run(query_db):\n    query_db.append("async_migration")\n')
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')
@@ -165,7 +301,15 @@ async def test_plugin_migration_runner_executes_async_migration(tmp_path: Path) 
 
 @pytest.mark.asyncio
 async def test_plugin_migration_runner_rejects_missing_run_function(tmp_path: Path) -> None:
-    """校验 migration 缺少 run 函数时会失败。"""
+    """
+    校验 migration 缺少 run 函数时会失败。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_migration'
     write_plugin_with_migration(plugin_root, 'VALUE = 1\n')
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')
@@ -176,7 +320,15 @@ async def test_plugin_migration_runner_rejects_missing_run_function(tmp_path: Pa
 
 @pytest.mark.asyncio
 async def test_plugin_migration_runner_executes_sql_migration(tmp_path: Path) -> None:
-    """校验 migration 运行器可以执行 SQL migration。"""
+    """
+    校验 migration 运行器可以执行 SQL migration。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_migration'
     write_plugin_with_migration(
         plugin_root,
@@ -209,7 +361,16 @@ async def test_plugin_migration_runner_filters_database_dialect_migrations(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """校验 migration 运行器只执行当前数据库方言目录下的 migration。"""
+    """
+    校验 migration 运行器只执行当前数据库方言目录下的 migration。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_migration'
     write_plugin_with_database_migrations(plugin_root)
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')
@@ -236,7 +397,15 @@ async def test_plugin_migration_runner_filters_database_dialect_migrations(
 
 @pytest.mark.asyncio
 async def test_plugin_migration_runner_records_success_history(tmp_path: Path) -> None:
-    """校验 migration 执行成功后会记录历史。"""
+    """
+    校验 migration 执行成功后会记录历史。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_migration'
     write_plugin_with_migration(plugin_root, 'async def run(query_db):\n    query_db.append("history")\n')
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')
@@ -262,7 +431,15 @@ async def test_plugin_migration_runner_records_success_history(tmp_path: Path) -
 
 @pytest.mark.asyncio
 async def test_plugin_migration_runner_commits_managed_execution_transaction(tmp_path: Path) -> None:
-    """校验托管执行事务模式会在记录 success 前提交 migration 执行 session。"""
+    """
+    校验托管执行事务模式会在记录 success 前提交 migration 执行 session。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_migration'
     write_plugin_with_migration(plugin_root, 'async def run(query_db):\n    query_db.append("managed")\n')
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')
@@ -284,7 +461,15 @@ async def test_plugin_migration_runner_commits_managed_execution_transaction(tmp
 
 @pytest.mark.asyncio
 async def test_plugin_migration_runner_reports_recovery_when_success_history_write_fails(tmp_path: Path) -> None:
-    """校验 migration 执行事务已提交但 success 历史写入失败时返回 running 恢复建议。"""
+    """
+    校验 migration 执行事务已提交但 success 历史写入失败时返回 running 恢复建议。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_migration'
     write_plugin_with_migration(plugin_root, 'async def run(query_db):\n    query_db.append("managed")\n')
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')
@@ -292,7 +477,19 @@ async def test_plugin_migration_runner_reports_recovery_when_success_history_wri
     query_db = FakeManagedMigrationSession()
 
     async def fail_record_success(*_args: object, **_kwargs: object) -> None:
-        """模拟 success 历史写入失败。"""
+        """
+        模拟 success 历史写入失败。
+
+        Args:
+            *_args (object): Args 参数。
+            **_kwargs (object): Kwargs 参数。
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            RuntimeError: history down
+        """
         raise RuntimeError('history down')
 
     history_store.record_success = fail_record_success  # type: ignore[method-assign]
@@ -316,7 +513,15 @@ async def test_plugin_migration_runner_reports_recovery_when_success_history_wri
 
 @pytest.mark.asyncio
 async def test_plugin_migration_runner_skips_existing_history(tmp_path: Path) -> None:
-    """校验已执行且校验值一致的 migration 会跳过。"""
+    """
+    校验已执行且校验值一致的 migration 会跳过。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_migration'
     write_plugin_with_migration(plugin_root, 'async def run(query_db):\n    query_db.append("should_not_run")\n')
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')
@@ -338,7 +543,15 @@ async def test_plugin_migration_runner_skips_existing_history(tmp_path: Path) ->
 
 @pytest.mark.asyncio
 async def test_plugin_migration_runner_records_failure_history(tmp_path: Path) -> None:
-    """校验 migration 执行失败后会记录失败历史并继续抛出原错误。"""
+    """
+    校验 migration 执行失败后会记录失败历史并继续抛出原错误。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_migration'
     write_plugin_with_migration(plugin_root, 'def run(query_db):\n    raise RuntimeError("boom")\n')
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')
@@ -362,7 +575,15 @@ async def test_plugin_migration_runner_records_failure_history(tmp_path: Path) -
 
 @pytest.mark.asyncio
 async def test_plugin_migration_runner_rolls_back_managed_execution_transaction(tmp_path: Path) -> None:
-    """校验托管执行事务模式会在 migration 失败时回滚执行 session。"""
+    """
+    校验托管执行事务模式会在 migration 失败时回滚执行 session。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_migration'
     write_plugin_with_migration(plugin_root, 'def run(query_db):\n    raise RuntimeError("boom")\n')
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')
@@ -383,7 +604,15 @@ async def test_plugin_migration_runner_rolls_back_managed_execution_transaction(
 
 @pytest.mark.asyncio
 async def test_plugin_migration_runner_rejects_checksum_drift(tmp_path: Path) -> None:
-    """校验已执行 migration 内容发生变化时会失败。"""
+    """
+    校验已执行 migration 内容发生变化时会失败。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_migration'
     write_plugin_with_migration(plugin_root, 'async def run(query_db):\n    query_db.append("changed")\n')
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')
@@ -398,7 +627,15 @@ async def test_plugin_migration_runner_rejects_checksum_drift(tmp_path: Path) ->
 
 @pytest.mark.asyncio
 async def test_plugin_migration_runner_rejects_running_history(tmp_path: Path) -> None:
-    """校验 running 状态的 migration 不会被自动重跑。"""
+    """
+    校验 running 状态的 migration 不会被自动重跑。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_migration'
     write_plugin_with_migration(plugin_root, 'async def run(query_db):\n    query_db.append("should_not_run")\n')
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')
@@ -426,7 +663,15 @@ async def test_plugin_migration_runner_rejects_running_history(tmp_path: Path) -
 
 @pytest.mark.asyncio
 async def test_plugin_migration_runner_retries_failed_history(tmp_path: Path) -> None:
-    """校验 failed 状态的 migration 允许修复后重试。"""
+    """
+    校验 failed 状态的 migration 允许修复后重试。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_migration'
     write_plugin_with_migration(plugin_root, 'async def run(query_db):\n    query_db.append("retry")\n')
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')

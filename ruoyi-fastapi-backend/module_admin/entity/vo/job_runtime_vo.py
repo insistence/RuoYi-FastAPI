@@ -1,3 +1,20 @@
+"""
+系统管理模块：job runtime vo。
+
+公开接口（按定义顺序）:
+    JobExecutionModel: 可供管理界面查询的执行状态，不包含执行占用凭据
+    JobExecutionQueryModel: 执行记录分页查询条件
+    JobSyncModel: 单任务配置版本和实际应用状态
+    JobSyncQueryModel: 包含删除记录的同步状态分页查询条件
+    JobMutationResult: 业务修改已保存与调度配置已生效分开表达的响应数据
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -7,9 +24,7 @@ from common.types import ApiUtcDateTime
 
 
 class JobExecutionModel(BaseModel):
-    """
-    可供管理界面查询的执行状态，不包含执行占用凭据
-    """
+    """可供管理界面查询的执行状态，不包含执行占用凭据"""
 
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
 
@@ -30,9 +45,7 @@ class JobExecutionModel(BaseModel):
 
 
 class JobExecutionQueryModel(BaseModel):
-    """
-    执行记录分页查询条件
-    """
+    """执行记录分页查询条件"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -47,9 +60,7 @@ class JobExecutionQueryModel(BaseModel):
 
 
 class JobSyncModel(BaseModel):
-    """
-    单任务配置版本和实际应用状态
-    """
+    """单任务配置版本和实际应用状态"""
 
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
 
@@ -68,9 +79,7 @@ class JobSyncModel(BaseModel):
 
 
 class JobSyncQueryModel(BaseModel):
-    """
-    包含删除记录的同步状态分页查询条件
-    """
+    """包含删除记录的同步状态分页查询条件"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -83,9 +92,7 @@ class JobSyncQueryModel(BaseModel):
 
 
 class JobMutationResult(BaseModel):
-    """
-    业务修改已保存与调度配置已生效分开表达的响应数据
-    """
+    """业务修改已保存与调度配置已生效分开表达的响应数据"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 

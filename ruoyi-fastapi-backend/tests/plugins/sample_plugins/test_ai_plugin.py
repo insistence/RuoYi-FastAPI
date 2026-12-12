@@ -1,4 +1,28 @@
-from pathlib import Path
+"""
+自动化测试：ai plugin。
+
+公开接口（按定义顺序）:
+    test_ai_plugin_template_can_be_discovered: 校验仓库内 AI 插件可以被插件扫描器读取。
+    test_ai_plugin_vue2_frontend_dependencies: 校验 Vue 2 项目的 AI 插件声明 Vue 2 专属前端依赖。
+    test_ai_plugin_vue3_frontend_dependencies: 校验 Vue 3 项目的 AI 插件声明 Vue 3 专属前端依赖。
+    test_ai_plugin_runtime_paths_exist: 校验 AI 插件后端和前端运行路径存在。
+    test_ai_plugin_structure_check_passes: 校验 AI 插件目录满足插件结构检查。
+    test_ai_chat_config_detail_returns_vo_when_config_missing: 校验 AI 对话配置不存在时服务返回 VO 默认模型，而不是 DO
+        对象。
+    test_ai_chat_services_rejects_missing_model: 校验 AI 对话在模型不存在时直接返回明确业务异常。
+    test_ai_chat_services_rejects_disabled_model: 校验 AI 对话不能使用已停用模型。
+    test_ai_model_factory_rejects_unknown_provider: 校验未知 AI provider 不会静默回退到 OpenAI。
+    test_ai_model_factory_validates_base_url_boundary: 校验 AI 模型工厂限制基础 URL 的信任边界。
+    test_ai_plugin_sql_assets_own_ai_schema_and_seed_data: 校验 AI 插件通过 SQL migration 和 seed 管理自身数据。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from pathlib import Path  # noqa: I001
 
 import pytest
 
@@ -13,6 +37,7 @@ from plugins.core.discovery.registry import PluginRegistry
 from plugins.core.discovery.scanner import PluginScanner
 from plugins.core.management.entity.vo.schemas import PluginModel
 from plugins.core.validation.structure import PluginStructureChecker
+
 
 BACKEND_ROOT = Path(__file__).resolve().parents[3]
 PROJECT_ROOT = BACKEND_ROOT.parent
@@ -67,7 +92,12 @@ EXPECTED_DEFAULT_NUM_HISTORY_RUNS = 3
 
 
 def test_ai_plugin_template_can_be_discovered() -> None:
-    """校验仓库内 AI 插件可以被插件扫描器读取。"""
+    """
+    校验仓库内 AI 插件可以被插件扫描器读取。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin = PluginScanner(BACKEND_ROOT / 'plugins').load_manifest(BACKEND_ROOT / 'plugins' / 'ai' / 'plugin.yaml')
 
     assert plugin.manifest.id == 'ai'
@@ -90,7 +120,12 @@ def test_ai_plugin_template_can_be_discovered() -> None:
 
 @pytest.mark.skipif(FRONTEND_VERSION != 'vue2', reason='当前项目不是 Vue 2 前端')
 def test_ai_plugin_vue2_frontend_dependencies() -> None:
-    """校验 Vue 2 项目的 AI 插件声明 Vue 2 专属前端依赖。"""
+    """
+    校验 Vue 2 项目的 AI 插件声明 Vue 2 专属前端依赖。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin = PluginScanner(BACKEND_ROOT / 'plugins').load_manifest(BACKEND_ROOT / 'plugins' / 'ai' / 'plugin.yaml')
 
     assert plugin.manifest.dependencies.npm == EXPECTED_AI_VUE2_NPM_DEPENDENCIES
@@ -99,7 +134,12 @@ def test_ai_plugin_vue2_frontend_dependencies() -> None:
 
 @pytest.mark.skipif(FRONTEND_VERSION != 'vue3', reason='当前项目不是 Vue 3 前端')
 def test_ai_plugin_vue3_frontend_dependencies() -> None:
-    """校验 Vue 3 项目的 AI 插件声明 Vue 3 专属前端依赖。"""
+    """
+    校验 Vue 3 项目的 AI 插件声明 Vue 3 专属前端依赖。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin = PluginScanner(BACKEND_ROOT / 'plugins').load_manifest(BACKEND_ROOT / 'plugins' / 'ai' / 'plugin.yaml')
 
     assert plugin.manifest.dependencies.npm == EXPECTED_AI_VUE3_NPM_DEPENDENCIES
@@ -107,7 +147,12 @@ def test_ai_plugin_vue3_frontend_dependencies() -> None:
 
 
 def test_ai_plugin_runtime_paths_exist() -> None:
-    """校验 AI 插件后端和前端运行路径存在。"""
+    """
+    校验 AI 插件后端和前端运行路径存在。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin = PluginScanner(BACKEND_ROOT / 'plugins').load_manifest(BACKEND_ROOT / 'plugins' / 'ai' / 'plugin.yaml')
     registry = PluginRegistry.build(
         [plugin],
@@ -134,7 +179,12 @@ def test_ai_plugin_runtime_paths_exist() -> None:
 
 
 def test_ai_plugin_structure_check_passes() -> None:
-    """校验 AI 插件目录满足插件结构检查。"""
+    """
+    校验 AI 插件目录满足插件结构检查。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin = PluginScanner(BACKEND_ROOT / 'plugins').load_manifest(BACKEND_ROOT / 'plugins' / 'ai' / 'plugin.yaml')
     result = PluginStructureChecker(BACKEND_ROOT).check(plugin)
 
@@ -144,10 +194,27 @@ def test_ai_plugin_structure_check_passes() -> None:
 
 @pytest.mark.asyncio
 async def test_ai_chat_config_detail_returns_vo_when_config_missing(monkeypatch: pytest.MonkeyPatch) -> None:
-    """校验 AI 对话配置不存在时服务返回 VO 默认模型，而不是 DO 对象。"""
+    """
+    校验 AI 对话配置不存在时服务返回 VO 默认模型，而不是 DO 对象。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     async def fake_get_chat_config_detail_by_user_id(*_args: object, **_kwargs: object) -> None:
-        """返回测试用 AI 聊天配置。"""
+        """
+        返回测试用 AI 聊天配置。
+
+        Args:
+            *_args (object): Args 参数。
+            **_kwargs (object): Kwargs 参数。
+
+        Returns:
+            None: 无返回值。
+        """
 
     monkeypatch.setattr(
         AiChatConfigDao,
@@ -163,10 +230,27 @@ async def test_ai_chat_config_detail_returns_vo_when_config_missing(monkeypatch:
 
 @pytest.mark.asyncio
 async def test_ai_chat_services_rejects_missing_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    """校验 AI 对话在模型不存在时直接返回明确业务异常。"""
+    """
+    校验 AI 对话在模型不存在时直接返回明确业务异常。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     async def fake_get_ai_model_detail_by_id(*_args: object, **_kwargs: object) -> None:
-        """返回测试用 AI 模型配置。"""
+        """
+        返回测试用 AI 模型配置。
+
+        Args:
+            *_args (object): Args 参数。
+            **_kwargs (object): Kwargs 参数。
+
+        Returns:
+            None: 无返回值。
+        """
 
     monkeypatch.setattr(AiModelDao, 'get_ai_model_detail_by_id', fake_get_ai_model_detail_by_id)
 
@@ -183,10 +267,27 @@ async def test_ai_chat_services_rejects_missing_model(monkeypatch: pytest.Monkey
 
 @pytest.mark.asyncio
 async def test_ai_chat_services_rejects_disabled_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    """校验 AI 对话不能使用已停用模型。"""
+    """
+    校验 AI 对话不能使用已停用模型。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     async def fake_get_ai_model_detail_by_id(*_args: object, **_kwargs: object) -> dict[str, object]:
-        """返回测试用 AI 模型配置。"""
+        """
+        返回测试用 AI 模型配置。
+
+        Args:
+            *_args (object): Args 参数。
+            **_kwargs (object): Kwargs 参数。
+
+        Returns:
+            dict[str, object]: 处理结果。
+        """
         return {
             'model_id': 1,
             'model_code': 'gpt-4o-mini',
@@ -212,19 +313,41 @@ async def test_ai_chat_services_rejects_disabled_model(monkeypatch: pytest.Monke
 
 
 def test_ai_model_factory_rejects_unknown_provider(monkeypatch: pytest.MonkeyPatch) -> None:
-    """校验未知 AI provider 不会静默回退到 OpenAI。"""
+    """
+    校验未知 AI provider 不会静默回退到 OpenAI。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     class FakeModel:
-        """
-        测试用模型类。
-        """
+        """测试用模型类。"""
 
         def __init__(self, **kwargs: object) -> None:
-            """初始化测试用 AI 模型提供者。"""
+            """
+            初始化测试用 AI 模型提供者。
+
+            Args:
+                **kwargs (object): 传入的关键字参数。
+
+            Returns:
+                None: 无返回值。
+            """
             self.kwargs = kwargs
 
     def fake_resolve_provider_class(cls: type[AiUtil], provider: str) -> type[FakeModel] | None:
-        """返回测试用 AI 模型提供者类。"""
+        """
+        返回测试用 AI 模型提供者类。
+
+        Args:
+            provider (str): Provider 参数。
+
+        Returns:
+            type[FakeModel] | None: 处理结果。
+        """
         return FakeModel if provider == 'OpenAI' else None
 
     monkeypatch.setattr(AiUtil, '_resolve_provider_class', classmethod(fake_resolve_provider_class))
@@ -239,7 +362,12 @@ def test_ai_model_factory_rejects_unknown_provider(monkeypatch: pytest.MonkeyPat
 
 
 def test_ai_model_factory_validates_base_url_boundary() -> None:
-    """校验 AI 模型工厂限制基础 URL 的信任边界。"""
+    """
+    校验 AI 模型工厂限制基础 URL 的信任边界。
+
+    Returns:
+        None: 无返回值。
+    """
     assert AiUtil._validate_base_url('https://api.example.com/v1') == 'https://api.example.com/v1'
 
     blocked_urls = (
@@ -254,7 +382,12 @@ def test_ai_model_factory_validates_base_url_boundary() -> None:
 
 
 def test_ai_plugin_sql_assets_own_ai_schema_and_seed_data() -> None:
-    """校验 AI 插件通过 SQL migration 和 seed 管理自身数据。"""
+    """
+    校验 AI 插件通过 SQL migration 和 seed 管理自身数据。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = BACKEND_ROOT / 'plugins' / 'ai'
     mysql_migration = (plugin_root / 'migrations' / 'mysql' / '001_init.sql').read_text(encoding='utf-8')
     postgres_migration = (plugin_root / 'migrations' / 'postgresql' / '001_init.sql').read_text(encoding='utf-8')

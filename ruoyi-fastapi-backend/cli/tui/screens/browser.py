@@ -1,3 +1,40 @@
+"""
+命令行工具模块：browser。
+
+公开接口（按定义顺序）:
+    BrowserScreenSupport: 浏览页屏幕支持对象。
+        build_summary_text: 构建浏览页摘要文本。
+        build_filter_bar_text: 构建当前浏览页筛选条文本。
+        current_search_query: 读取当前浏览页搜索词。
+        resolve_action: 解析当前页面指定槽位对应的动作。
+        build_record_action_lines: 构建当前记录动作面板文本。
+        build_empty_record: 构建浏览页空态兜底记录。
+        build_loading_section: 构建详情加载中的占位分区。
+        build_detail_load_failure_sections: 构建详情加载失败时的兜底分区。
+        build_empty_section: 构建浏览页详情空态兜底分区。
+    BrowserScreenFocusService: 浏览页焦点服务。
+        get_focus_order: 定义浏览页可通过左右键切换的焦点顺序。
+        get_default_scroll_target: 返回浏览页默认滚动容器。
+    BrowserScreen: TUI 浏览型页面。
+        on_mount: 浏览页挂载后默认将焦点停留在左侧导航。
+        on_unmount: 浏览页卸载时取消尚未完成的后台任务。
+        action_apply_filter_1: 应用第一个浏览页筛选条件。
+        action_apply_filter_2: 应用第二个浏览页筛选条件。
+        action_apply_filter_3: 应用第三个浏览页筛选条件。
+        action_apply_filter_4: 应用第四个浏览页筛选条件。
+        on_sidebar_selected: 响应左侧导航选中事件并切换视图。
+        on_sidebar_highlighted: 响应左侧导航高亮变更并立即切换视图。
+        compose: 构建浏览页界面结构。
+        on_record_changed: 响应记录导航高亮变更并更新详情内容。
+        on_section_changed: 响应记录详情分区高亮变更并更新最右侧详情内容。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 
 from textual import on
@@ -45,9 +82,12 @@ class BrowserScreenSupport:
         """
         构建浏览页摘要文本。
 
-        :param snapshot: 浏览页快照
-        :param active_view: 当前激活视图
-        :return: 摘要文本
+        Args:
+            snapshot (BrowserPageSnapshot): 浏览页快照
+            active_view (str): 当前激活视图
+
+        Returns:
+            str: 摘要文本
         """
         summary = STATUS_SUMMARY_BUILDER.build(snapshot.records)
         return TUI_COPY.build_browser_summary_text(
@@ -63,8 +103,11 @@ class BrowserScreenSupport:
         """
         构建当前浏览页筛选条文本。
 
-        :param snapshot: 浏览页快照
-        :return: 筛选条文本
+        Args:
+            snapshot (BrowserPageSnapshot): 浏览页快照
+
+        Returns:
+            str: 筛选条文本
         """
         search_context = snapshot.search
         return TUI_SEARCH_SERVICE.build_filter_bar_text(
@@ -80,8 +123,11 @@ class BrowserScreenSupport:
         """
         读取当前浏览页搜索词。
 
-        :param snapshot: 浏览页快照
-        :return: 搜索词
+        Args:
+            snapshot (BrowserPageSnapshot): 浏览页快照
+
+        Returns:
+            str: 搜索词
         """
         search_context = snapshot.search
         return search_context.query if search_context is not None else ''
@@ -97,11 +143,14 @@ class BrowserScreenSupport:
         """
         解析当前页面指定槽位对应的动作。
 
-        :param active_view: 当前激活视图
-        :param slot: 动作槽位
-        :param record: 当前选中记录
-        :param env: 当前运行环境
-        :return: 动作定义
+        Args:
+            active_view (str): 当前激活视图
+            slot (str): 动作槽位
+            record (BrowserRecordSnapshot): 当前选中记录
+            env (str): 当前运行环境
+
+        Returns:
+            TuiActionSpec | None: 动作定义
         """
         return TUI_ACTION_REGISTRY.resolve_browser_action(
             view_key=active_view,
@@ -121,11 +170,14 @@ class BrowserScreenSupport:
         """
         构建当前记录动作面板文本。
 
-        :param active_view: 当前激活视图
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :param feedback_lines: 最近动作反馈文本
-        :return: 动作面板文本
+        Args:
+            active_view (str): 当前激活视图
+            record (BrowserRecordSnapshot): 当前记录
+            env (str): 当前运行环境
+            feedback_lines (list[str]): 最近动作反馈文本
+
+        Returns:
+            list[str]: 动作面板文本
         """
         action_lines = TUI_ACTION_PRESENTATION_SERVICE.build_browser_action_lines(
             view_key=active_view,
@@ -139,7 +191,8 @@ class BrowserScreenSupport:
         """
         构建浏览页空态兜底记录。
 
-        :return: 记录快照
+        Returns:
+            BrowserRecordSnapshot: 记录快照
         """
         return BrowserRecordSnapshot(
             key='empty',
@@ -165,7 +218,8 @@ class BrowserScreenSupport:
         """
         构建详情加载中的占位分区。
 
-        :return: 占位分区
+        Returns:
+            DetailSectionSnapshot: 占位分区
         """
         return DetailSectionSnapshot(
             title=TUI_COPY.build_browser_loading_copy('title'),
@@ -182,9 +236,12 @@ class BrowserScreenSupport:
         """
         构建详情加载失败时的兜底分区。
 
-        :param error: 后台加载异常
-        :param resource_name: 资源名称
-        :return: 失败分区列表
+        Args:
+            error (Exception): 后台加载异常
+            resource_name (str): 资源名称
+
+        Returns:
+            list[DetailSectionSnapshot]: 失败分区列表
         """
         return [
             DetailSectionSnapshot(
@@ -207,7 +264,8 @@ class BrowserScreenSupport:
         """
         构建浏览页详情空态兜底分区。
 
-        :return: 分区快照
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         return DetailSectionSnapshot(
             title=TUI_COPY.build_detail_empty_section_copy('title'),
@@ -235,8 +293,12 @@ class BrowserScreenFocusService(BaseScreenFocusService):
         """
         定义浏览页可通过左右键切换的焦点顺序。
 
-        :param screen: 当前浏览页屏幕
-        :return: 焦点顺序列表
+        Args:
+            screen (BrowserScreen): 当前浏览页屏幕
+
+        Returns:
+            list[WorkspaceSidebar | RecordNavigator | SectionNavigator | RecordSummaryView | SectionDetailView]:
+                焦点顺序列表
         """
         return [
             screen.query_one(WorkspaceSidebar),
@@ -253,8 +315,11 @@ class BrowserScreenFocusService(BaseScreenFocusService):
         """
         返回浏览页默认滚动容器。
 
-        :param screen: 当前浏览页屏幕
-        :return: 主工作区滚动容器
+        Args:
+            screen (BrowserScreen): 当前浏览页屏幕
+
+        Returns:
+            ScrollableContainer: 主工作区滚动容器
         """
         return screen.query_one('#workspace-main', ScrollableContainer)
 
@@ -263,11 +328,12 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
     """
     TUI 浏览型页面。
 
-    :param snapshot: 浏览页快照
-    :param env: 当前运行环境
-    :param active_view: 当前激活视图
-    :param navigation_items: 导航项列表
-    :param refreshed_at: 本次刷新时间
+    Attributes:
+        snapshot: 浏览页快照
+        env: 当前运行环境
+        active_view: 当前激活视图
+        navigation_items: 导航项列表
+        refreshed_at: 本次刷新时间
     """
 
     BINDINGS = [
@@ -305,15 +371,18 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         初始化浏览型页面。
 
-        :param snapshot: 浏览页快照
-        :param env: 当前运行环境
-        :param active_view: 当前激活视图
-        :param navigation_items: 导航项列表
-        :param refreshed_at: 本次刷新时间
-        :param action_feedback_lines: 最近动作反馈文本
-        :param support: 浏览页屏幕支持对象
-        :param focus_service: 浏览页焦点服务
-        :return: None
+        Args:
+            snapshot (BrowserPageSnapshot): 浏览页快照
+            env (str): 当前运行环境
+            active_view (str): 当前激活视图
+            navigation_items (list[NavigationItem]): 导航项列表
+            refreshed_at (str): 本次刷新时间
+            action_feedback_lines (list[str] | None): 最近动作反馈文本
+            support (BrowserScreenSupport | None): 浏览页屏幕支持对象
+            focus_service (BrowserScreenFocusService | None): 浏览页焦点服务
+
+        Returns:
+            None: None
         """
         self.snapshot = snapshot
         self.env = env
@@ -336,7 +405,8 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         构建浏览页摘要文本。
 
-        :return: 摘要文本
+        Returns:
+            str: 摘要文本
         """
         return self.support.build_summary_text(self.snapshot, self.active_view)
 
@@ -344,7 +414,8 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         构建当前浏览页筛选条文本。
 
-        :return: 筛选条文本
+        Returns:
+            str: 筛选条文本
         """
         return self.support.build_filter_bar_text(self.snapshot)
 
@@ -355,8 +426,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         按快捷键切换当前浏览页筛选条件。
 
-        :param shortcut: 筛选快捷键
-        :return: None
+        Args:
+            shortcut (str): 筛选快捷键
+
+        Returns:
+            None: None
         """
         if not self.snapshot.filters:
             return
@@ -372,7 +446,8 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         打开当前浏览页搜索输入弹窗。
 
-        :return: None
+        Returns:
+            None: None
         """
         TUI_SCREEN_INTERACTION_SERVICE.open_search_dialog(
             self,
@@ -384,8 +459,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         处理页内搜索输入结果。
 
-        :param query: 搜索词
-        :return: None
+        Args:
+            query (str | None): 搜索词
+
+        Returns:
+            None: None
         """
         TUI_SCREEN_INTERACTION_SERVICE.remember_query_and_refresh(self, self.active_view, query)
 
@@ -393,7 +471,8 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         清空当前浏览页搜索词。
 
-        :return: None
+        Returns:
+            None: None
         """
         TUI_SCREEN_INTERACTION_SERVICE.clear_query_and_refresh(
             self,
@@ -405,8 +484,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         解析当前页面指定槽位对应的动作。
 
-        :param slot: 动作槽位
-        :return: 动作定义
+        Args:
+            slot (str): 动作槽位
+
+        Returns:
+            TuiActionSpec | None: 动作定义
         """
         return self.support.resolve_action(
             active_view=self.active_view,
@@ -419,8 +501,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         构建当前记录动作面板文本。
 
-        :param record: 当前记录
-        :return: 动作面板文本
+        Args:
+            record (BrowserRecordSnapshot): 当前记录
+
+        Returns:
+            list[str]: 动作面板文本
         """
         return self.support.build_record_action_lines(
             active_view=self.active_view,
@@ -433,8 +518,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         打开指定槽位动作的确认弹窗。
 
-        :param slot: 动作槽位
-        :return: None
+        Args:
+            slot (str): 动作槽位
+
+        Returns:
+            None: None
         """
         self._action_task = TUI_SCREEN_INTERACTION_SERVICE.confirm_and_schedule_action(
             self,
@@ -447,8 +535,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         执行低风险动作并在结束后通知与刷新页面。
 
-        :param action: 动作定义
-        :return: None
+        Args:
+            action (TuiActionSpec): 动作定义
+
+        Returns:
+            None: None
         """
 
         async def _handle_result(result: TuiActionResult, feedback_lines: list[str]) -> None:
@@ -468,8 +559,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         获取指定索引的记录快照，缺失时返回兜底记录。
 
-        :param index: 记录索引
-        :return: 记录快照
+        Args:
+            index (int): 记录索引
+
+        Returns:
+            BrowserRecordSnapshot: 记录快照
         """
         if 0 <= index < len(self.snapshot.records):
             return self.snapshot.records[index]
@@ -479,7 +573,8 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         构建详情加载中的占位分区。
 
-        :return: 占位分区
+        Returns:
+            DetailSectionSnapshot: 占位分区
         """
         return self.support.build_loading_section()
 
@@ -487,8 +582,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         构建详情加载失败时的兜底分区。
 
-        :param error: 后台加载异常
-        :return: 失败分区列表
+        Args:
+            error (Exception): 后台加载异常
+
+        Returns:
+            list[DetailSectionSnapshot]: 失败分区列表
         """
         resource_name = self.snapshot.title if '详情' in self.snapshot.title else f'{self.snapshot.title}详情'
         return self.support.build_detail_load_failure_sections(error, resource_name)
@@ -498,8 +596,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         取消指定后台任务。
 
-        :param task: 待取消任务
-        :return: None
+        Args:
+            task (asyncio.Task[None] | None): 待取消任务
+
+        Returns:
+            None: None
         """
         if task is None or task.done():
             return
@@ -509,7 +610,8 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         取消当前屏幕持有的后台任务。
 
-        :return: None
+        Returns:
+            None: None
         """
         self._record_detail_request_id += 1
         self._cancel_task(self._record_detail_task)
@@ -519,8 +621,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         获取指定记录对应的详情分区列表。
 
-        :param index: 记录索引
-        :return: 详情分区列表
+        Args:
+            index (int): 记录索引
+
+        Returns:
+            list[DetailSectionSnapshot]: 详情分区列表
         """
         record = self._get_record_or_fallback(index)
         if record.detail_sections:
@@ -533,13 +638,20 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
             detail_sections = []
         return [*detail_sections, *self.snapshot.shared_sections]
 
-    def _get_section_or_fallback(self, record_index: int, section_index: int) -> DetailSectionSnapshot:
+    def _get_section_or_fallback(
+        self,
+        record_index: int,
+        section_index: int,
+    ) -> DetailSectionSnapshot:
         """
         获取指定记录下的分区快照，缺失时返回兜底分区。
 
-        :param record_index: 记录索引
-        :param section_index: 分区索引
-        :return: 分区快照
+        Args:
+            record_index (int): 记录索引
+            section_index (int): 分区索引
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         sections = self._get_sections_for_record(record_index)
         if 0 <= section_index < len(sections):
@@ -550,7 +662,8 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         根据当前选中记录刷新右侧详情区域。
 
-        :return: None
+        Returns:
+            None: None
         """
         record = self._get_record_or_fallback(self.selected_record_index)
         sections = self._get_sections_for_record(self.selected_record_index)
@@ -579,21 +692,31 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         依据当前分区状态同步右侧详情容器样式。
 
-        :param section: 当前分区快照
-        :return: None
+        Args:
+            section (DetailSectionSnapshot): 当前分区快照
+
+        Returns:
+            None: None
         """
         detail_pane = self.query_one('#browser-detail-pane', Vertical)
         detail_pane.remove_class('is-ok', 'is-fail', 'is-warn', 'is-info')
         normalized = section.status if section.status in {'ok', 'fail', 'warn'} else 'info'
         detail_pane.add_class(f'is-{normalized}')
 
-    async def _load_record_detail_async(self, index: int, request_id: int) -> None:
+    async def _load_record_detail_async(
+        self,
+        index: int,
+        request_id: int,
+    ) -> None:
         """
         异步加载指定记录的详情，并在仍为当前选中记录时回填界面。
 
-        :param index: 记录索引
-        :param request_id: 当前加载请求编号
-        :return: None
+        Args:
+            index (int): 记录索引
+            request_id (int): 当前加载请求编号
+
+        Returns:
+            None: None
         """
         record = self._get_record_or_fallback(index)
         try:
@@ -611,8 +734,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         为当前选中记录安排一次后台详情加载。
 
-        :param index: 记录索引
-        :return: None
+        Args:
+            index (int): 记录索引
+
+        Returns:
+            None: None
         """
         record = self._get_record_or_fallback(index)
         if record.detail_loader is None:
@@ -629,8 +755,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         更新当前选中记录，并同步右侧详情视图。
 
-        :param index: 待选中的记录索引
-        :return: None
+        Args:
+            index (int): 待选中的记录索引
+
+        Returns:
+            None: None
         """
         if not self.snapshot.records:
             self.selected_record_index = 0
@@ -650,8 +779,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         更新当前选中分区，并同步最右侧详情内容。
 
-        :param index: 分区索引
-        :return: None
+        Args:
+            index (int): 分区索引
+
+        Returns:
+            None: None
         """
         if self._is_syncing_sections:
             return
@@ -690,7 +822,8 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         浏览页挂载后默认将焦点停留在左侧导航。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.call_after_refresh(self.query_one(WorkspaceSidebar).focus)
         self._schedule_record_detail_load(self.selected_record_index)
@@ -699,7 +832,8 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         浏览页卸载时取消尚未完成的后台任务。
 
-        :return: None
+        Returns:
+            None: None
         """
         self._cancel_background_tasks()
 
@@ -707,7 +841,8 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         应用第一个浏览页筛选条件。
 
-        :return: None
+        Returns:
+            None: None
         """
         self._apply_filter_shortcut('1')
 
@@ -715,7 +850,8 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         应用第二个浏览页筛选条件。
 
-        :return: None
+        Returns:
+            None: None
         """
         self._apply_filter_shortcut('2')
 
@@ -723,7 +859,8 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         应用第三个浏览页筛选条件。
 
-        :return: None
+        Returns:
+            None: None
         """
         self._apply_filter_shortcut('3')
 
@@ -731,7 +868,8 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         应用第四个浏览页筛选条件。
 
-        :return: None
+        Returns:
+            None: None
         """
         self._apply_filter_shortcut('4')
 
@@ -739,8 +877,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         根据侧边栏事件打开对应视图，并避免重复打开当前页面。
 
-        :param event: 侧边栏高亮或选中事件
-        :return: None
+        Args:
+            event (WorkspaceSidebar.Highlighted | WorkspaceSidebar.Selected): 侧边栏高亮或选中事件
+
+        Returns:
+            None: None
         """
         item = getattr(event.item, 'item', None)
         if not isinstance(item, NavigationItem):
@@ -756,8 +897,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         响应左侧导航选中事件并切换视图。
 
-        :param event: 导航选中事件
-        :return: None
+        Args:
+            event (WorkspaceSidebar.Selected): 导航选中事件
+
+        Returns:
+            None: None
         """
         self._open_sidebar_item(event)
 
@@ -766,8 +910,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         响应左侧导航高亮变更并立即切换视图。
 
-        :param event: 导航高亮事件
-        :return: None
+        Args:
+            event (WorkspaceSidebar.Highlighted): 导航高亮事件
+
+        Returns:
+            None: None
         """
         self._open_sidebar_item(event)
 
@@ -775,7 +922,8 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         构建浏览页界面结构。
 
-        :return: Textual 组件结果
+        Returns:
+            ComposeResult: Textual 组件结果
         """
         yield WorkspaceHeader(self.env, self.active_view)
         with Horizontal(id='workspace-shell'):
@@ -819,8 +967,11 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         响应记录导航高亮变更并更新详情内容。
 
-        :param event: 记录导航高亮事件
-        :return: None
+        Args:
+            event (RecordNavigator.Changed): 记录导航高亮事件
+
+        Returns:
+            None: None
         """
         await self._update_selected_record(event.index)
 
@@ -829,7 +980,10 @@ class BrowserScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scre
         """
         响应记录详情分区高亮变更并更新最右侧详情内容。
 
-        :param event: 分区导航高亮事件
-        :return: None
+        Args:
+            event (SectionNavigator.Changed): 分区导航高亮事件
+
+        Returns:
+            None: None
         """
         self._update_selected_section(event.index)

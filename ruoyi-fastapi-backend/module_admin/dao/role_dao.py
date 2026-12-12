@@ -1,3 +1,33 @@
+"""
+系统管理模块：role dao。
+
+公开接口（按定义顺序）:
+    RoleDao: 角色管理模块数据库操作层
+        get_role_by_name: 根据角色名获取在用角色信息
+        get_role_by_info: 根据角色参数获取角色信息
+        get_role_by_id: 根据角色id获取在用角色信息
+        get_role_detail_by_id: 根据role_id获取角色详细信息
+        get_role_select_option_dao: 获取编辑页面对应的在用角色列表信息
+        get_role_list: 根据查询参数获取角色列表信息
+        add_role_dao: 新增角色数据库操作
+        edit_role_dao: 编辑角色数据库操作
+        delete_role_dao: 删除角色数据库操作
+        get_role_menu_dao: 根据角色id获取角色菜单关联列表信息
+        list_role_menu_ids: 查询角色完整菜单关联编号
+        add_role_menu_dao: 新增角色菜单关联信息数据库操作
+        delete_role_menu_dao: 删除角色菜单关联信息数据库操作
+        get_role_dept_dao: 根据角色id获取角色部门关联列表信息
+        add_role_dept_dao: 新增角色部门关联信息数据库操作
+        delete_role_dept_dao: 删除角色部门关联信息数据库操作
+        count_user_role_dao: 根据角色id查询角色关联用户数量
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Sequence
 from typing import Any
 
@@ -15,18 +45,23 @@ from utils.time_util import TimezoneUtil
 
 
 class RoleDao:
-    """
-    角色管理模块数据库操作层
-    """
+    """角色管理模块数据库操作层"""
 
     @classmethod
-    async def get_role_by_name(cls, db: AsyncSession, role_name: str) -> SysRole | None:
+    async def get_role_by_name(
+        cls,
+        db: AsyncSession,
+        role_name: str,
+    ) -> SysRole | None:
         """
         根据角色名获取在用角色信息
 
-        :param db: orm对象
-        :param role_name: 角色名
-        :return: 当前角色名的角色信息对象
+        Args:
+            db (AsyncSession): orm对象
+            role_name (str): 角色名
+
+        Returns:
+            SysRole | None: 当前角色名的角色信息对象
         """
         query_role_info = (
             (
@@ -44,13 +79,20 @@ class RoleDao:
         return query_role_info
 
     @classmethod
-    async def get_role_by_info(cls, db: AsyncSession, role: RoleModel) -> SysRole | None:
+    async def get_role_by_info(
+        cls,
+        db: AsyncSession,
+        role: RoleModel,
+    ) -> SysRole | None:
         """
         根据角色参数获取角色信息
 
-        :param db: orm对象
-        :param role: 角色参数
-        :return: 当前角色参数的角色信息对象
+        Args:
+            db (AsyncSession): orm对象
+            role (RoleModel): 角色参数
+
+        Returns:
+            SysRole | None: 当前角色参数的角色信息对象
         """
         query_role_info = (
             (
@@ -72,13 +114,20 @@ class RoleDao:
         return query_role_info
 
     @classmethod
-    async def get_role_by_id(cls, db: AsyncSession, role_id: int) -> SysRole | None:
+    async def get_role_by_id(
+        cls,
+        db: AsyncSession,
+        role_id: int,
+    ) -> SysRole | None:
         """
         根据角色id获取在用角色信息
 
-        :param db: orm对象
-        :param role_id: 角色id
-        :return: 当前角色id的角色信息对象
+        Args:
+            db (AsyncSession): orm对象
+            role_id (int): 角色id
+
+        Returns:
+            SysRole | None: 当前角色id的角色信息对象
         """
         role_info = (
             (
@@ -93,13 +142,20 @@ class RoleDao:
         return role_info
 
     @classmethod
-    async def get_role_detail_by_id(cls, db: AsyncSession, role_id: int) -> SysRole | None:
+    async def get_role_detail_by_id(
+        cls,
+        db: AsyncSession,
+        role_id: int,
+    ) -> SysRole | None:
         """
         根据role_id获取角色详细信息
 
-        :param db: orm对象
-        :param role_id: 角色id
-        :return: 当前role_id的角色信息对象
+        Args:
+            db (AsyncSession): orm对象
+            role_id (int): 角色id
+
+        Returns:
+            SysRole | None: 当前role_id的角色信息对象
         """
         query_role_info = (
             (await db.execute(select(SysRole).where(SysRole.del_flag == '0', SysRole.role_id == role_id).distinct()))
@@ -114,8 +170,11 @@ class RoleDao:
         """
         获取编辑页面对应的在用角色列表信息
 
-        :param db: orm对象
-        :return: 角色列表信息
+        Args:
+            db (AsyncSession): orm对象
+
+        Returns:
+            Sequence[SysRole]: 角色列表信息
         """
         role_info = (
             (
@@ -131,16 +190,23 @@ class RoleDao:
 
     @classmethod
     async def get_role_list(
-        cls, db: AsyncSession, query_object: RolePageQueryModel, data_scope_sql: ColumnElement, is_page: bool = False
+        cls,
+        db: AsyncSession,
+        query_object: RolePageQueryModel,
+        data_scope_sql: ColumnElement,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         根据查询参数获取角色列表信息
 
-        :param db: orm对象
-        :param query_object: 查询参数对象
-        :param data_scope_sql: 数据权限对应的查询sql语句
-        :param is_page: 是否开启分页
-        :return: 角色列表信息对象
+        Args:
+            db (AsyncSession): orm对象
+            query_object (RolePageQueryModel): 查询参数对象
+            data_scope_sql (ColumnElement): 数据权限对应的查询sql语句
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 角色列表信息对象
         """
         time_range = TimezoneUtil.local_date_strings_to_utc(
             query_object.begin_time, query_object.end_time, timezone_name=TimezoneUtil.get_request_timezone()
@@ -170,13 +236,20 @@ class RoleDao:
         return role_list
 
     @classmethod
-    async def add_role_dao(cls, db: AsyncSession, role: RoleModel) -> SysRole:
+    async def add_role_dao(
+        cls,
+        db: AsyncSession,
+        role: RoleModel,
+    ) -> SysRole:
         """
         新增角色数据库操作
 
-        :param db: orm对象
-        :param role: 角色对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            role (RoleModel): 角色对象
+
+        Returns:
+            SysRole:
         """
         db_role = SysRole(**role.model_dump(exclude={'admin', 'create_time', 'update_time'}))
         db.add(db_role)
@@ -185,13 +258,20 @@ class RoleDao:
         return db_role
 
     @classmethod
-    async def edit_role_dao(cls, db: AsyncSession, role: dict) -> None:
+    async def edit_role_dao(
+        cls,
+        db: AsyncSession,
+        role: dict,
+    ) -> None:
         """
         编辑角色数据库操作
 
-        :param db: orm对象
-        :param role: 需要更新的角色字典
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            role (dict): 需要更新的角色字典
+
+        Returns:
+            None:
         """
         await db.execute(
             update(SysRole),
@@ -199,26 +279,40 @@ class RoleDao:
         )
 
     @classmethod
-    async def delete_role_dao(cls, db: AsyncSession, role: RoleModel) -> None:
+    async def delete_role_dao(
+        cls,
+        db: AsyncSession,
+        role: RoleModel,
+    ) -> None:
         """
         删除角色数据库操作
 
-        :param db: orm对象
-        :param role: 角色对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            role (RoleModel): 角色对象
+
+        Returns:
+            None:
         """
         await db.execute(
             update(SysRole).where(SysRole.role_id == role.role_id).values(del_flag='2', update_by=role.update_by)
         )
 
     @classmethod
-    async def get_role_menu_dao(cls, db: AsyncSession, role: RoleModel) -> Sequence[SysMenu]:
+    async def get_role_menu_dao(
+        cls,
+        db: AsyncSession,
+        role: RoleModel,
+    ) -> Sequence[SysMenu]:
         """
         根据角色id获取角色菜单关联列表信息
 
-        :param db: orm对象
-        :param role: 角色对象
-        :return: 角色菜单关联列表信息
+        Args:
+            db (AsyncSession): orm对象
+            role (RoleModel): 角色对象
+
+        Returns:
+            Sequence[SysMenu]: 角色菜单关联列表信息
         """
         role_menu_query_all = (
             (
@@ -248,48 +342,76 @@ class RoleDao:
         return role_menu_query_all
 
     @classmethod
-    async def list_role_menu_ids(cls, db: AsyncSession, role_id: int) -> Sequence[int]:
+    async def list_role_menu_ids(
+        cls,
+        db: AsyncSession,
+        role_id: int,
+    ) -> Sequence[int]:
         """
         查询角色完整菜单关联编号
 
-        :param db: 异步数据库会话
-        :param role_id: 角色编号
-        :return: 角色已关联的菜单编号序列
+        Args:
+            db (AsyncSession): 异步数据库会话
+            role_id (int): 角色编号
+
+        Returns:
+            Sequence[int]: 角色已关联的菜单编号序列
         """
         result = await db.execute(select(SysRoleMenu.menu_id).where(SysRoleMenu.role_id == role_id))
         return result.scalars().all()
 
     @classmethod
-    async def add_role_menu_dao(cls, db: AsyncSession, role_menu: RoleMenuModel) -> None:
+    async def add_role_menu_dao(
+        cls,
+        db: AsyncSession,
+        role_menu: RoleMenuModel,
+    ) -> None:
         """
         新增角色菜单关联信息数据库操作
 
-        :param db: orm对象
-        :param role_menu: 用户角色菜单关联对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            role_menu (RoleMenuModel): 用户角色菜单关联对象
+
+        Returns:
+            None:
         """
         db_role_menu = SysRoleMenu(**role_menu.model_dump())
         db.add(db_role_menu)
 
     @classmethod
-    async def delete_role_menu_dao(cls, db: AsyncSession, role_menu: RoleMenuModel) -> None:
+    async def delete_role_menu_dao(
+        cls,
+        db: AsyncSession,
+        role_menu: RoleMenuModel,
+    ) -> None:
         """
         删除角色菜单关联信息数据库操作
 
-        :param db: orm对象
-        :param role_menu: 角色菜单关联对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            role_menu (RoleMenuModel): 角色菜单关联对象
+
+        Returns:
+            None:
         """
         await db.execute(delete(SysRoleMenu).where(SysRoleMenu.role_id.in_([role_menu.role_id])))
 
     @classmethod
-    async def get_role_dept_dao(cls, db: AsyncSession, role: RoleModel) -> Sequence[SysDept]:
+    async def get_role_dept_dao(
+        cls,
+        db: AsyncSession,
+        role: RoleModel,
+    ) -> Sequence[SysDept]:
         """
         根据角色id获取角色部门关联列表信息
 
-        :param db: orm对象
-        :param role: 角色对象
-        :return: 角色部门关联列表信息
+        Args:
+            db (AsyncSession): orm对象
+            role (RoleModel): 角色对象
+
+        Returns:
+            Sequence[SysDept]: 角色部门关联列表信息
         """
         role_dept_query_all = (
             (
@@ -319,36 +441,57 @@ class RoleDao:
         return role_dept_query_all
 
     @classmethod
-    async def add_role_dept_dao(cls, db: AsyncSession, role_dept: RoleDeptModel) -> None:
+    async def add_role_dept_dao(
+        cls,
+        db: AsyncSession,
+        role_dept: RoleDeptModel,
+    ) -> None:
         """
         新增角色部门关联信息数据库操作
 
-        :param db: orm对象
-        :param role_dept: 用户角色部门关联对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            role_dept (RoleDeptModel): 用户角色部门关联对象
+
+        Returns:
+            None:
         """
         db_role_dept = SysRoleDept(**role_dept.dict())
         db.add(db_role_dept)
 
     @classmethod
-    async def delete_role_dept_dao(cls, db: AsyncSession, role_dept: RoleDeptModel) -> None:
+    async def delete_role_dept_dao(
+        cls,
+        db: AsyncSession,
+        role_dept: RoleDeptModel,
+    ) -> None:
         """
         删除角色部门关联信息数据库操作
 
-        :param db: orm对象
-        :param role_dept: 角色部门关联对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            role_dept (RoleDeptModel): 角色部门关联对象
+
+        Returns:
+            None:
         """
         await db.execute(delete(SysRoleDept).where(SysRoleDept.role_id.in_([role_dept.role_id])))
 
     @classmethod
-    async def count_user_role_dao(cls, db: AsyncSession, role_id: int) -> int | None:
+    async def count_user_role_dao(
+        cls,
+        db: AsyncSession,
+        role_id: int,
+    ) -> int | None:
         """
         根据角色id查询角色关联用户数量
 
-        :param db: orm对象
-        :param role_id: 角色id
-        :return: 角色关联用户数量
+        Args:
+            db (AsyncSession): orm对象
+            role_id (int): 角色id
+
+        Returns:
+            int | None: 角色关联用户数量
         """
         user_count = (
             await db.execute(select(func.count('*')).select_from(SysUserRole).where(SysUserRole.role_id == role_id))

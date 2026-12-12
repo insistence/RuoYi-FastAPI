@@ -1,3 +1,34 @@
+"""
+命令行工具模块：cache。
+
+公开接口（按定义顺序）:
+    CacheRowExtractor: 缓存浏览行提取器。
+        extract_cache_name_rows: 从缓存统计结果中提取缓存名称列表。
+    CacheSectionBuilder: 缓存浏览页分区构建器。
+        build_overview_section: 构建缓存总览共享分区。
+        build_overview_judgement_section: 构建缓存页总览判断共享分区。
+        build_top_commands_section: 构建缓存命令统计共享分区。
+        build_cache_clear_entry_section: 构建缓存清理向导入口分区。
+        build_keys_summary_section: 构建缓存键摘要分区。
+        build_keys_section: 构建缓存键列表分区。
+        render_ttl_text: 渲染缓存 TTL 文本。
+        build_key_detail_sections: 构建按缓存键展开的详情分区。
+        load_cache_detail_sections: 按需加载单个缓存名称的详情分区。
+        build_shared_sections: 构建缓存浏览页共享分区。
+    CacheRecordBuilder: 缓存浏览记录构建器。
+        build_record: 构建单条缓存浏览记录。
+        build_failure_record: 构建缓存页失败兜底记录。
+    CacheBrowserAdapter: 缓存浏览页适配器。
+        apply_cache_query: 按缓存名或备注查询词过滤缓存行数据。
+        collect_snapshot: 采集缓存浏览页只读快照。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from typing import Any
 
@@ -27,8 +58,11 @@ class CacheRowExtractor:
         """
         从缓存统计结果中提取缓存名称列表。
 
-        :param payload: `cache stats` JSON 负载
-        :return: 缓存名称行列表
+        Args:
+            payload (dict[str, Any] | None): `cache stats` JSON 负载
+
+        Returns:
+            list[dict[str, Any]]: 缓存名称行列表
         """
         if not isinstance(payload, dict):
             return []
@@ -52,8 +86,9 @@ class CacheSectionBuilder:
     该构建器负责构建缓存浏览页共享分区，以及单个缓存名前缀下的键摘要、
     键列表和键详情分区。
 
-    :param page_adapter: 缓存浏览页适配器
-    :param row_extractor: 缓存浏览行提取器
+    Attributes:
+        page_adapter: 缓存浏览页适配器
+        row_extractor: 缓存浏览行提取器
     """
 
     def __init__(
@@ -65,9 +100,12 @@ class CacheSectionBuilder:
         """
         初始化缓存浏览页分区构建器。
 
-        :param page_adapter: 缓存浏览页适配器
-        :param row_extractor: 缓存浏览行提取器
-        :return: None
+        Args:
+            page_adapter (BaseBrowserAdapter): 缓存浏览页适配器
+            row_extractor (CacheRowExtractor | None): 缓存浏览行提取器
+
+        Returns:
+            None: None
         """
         self.page_adapter = page_adapter
         self.row_extractor = row_extractor or CacheRowExtractor()
@@ -77,8 +115,11 @@ class CacheSectionBuilder:
         """
         构建缓存总览共享分区。
 
-        :param payload: `cache stats` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `cache stats` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         info = payload.get('info') if isinstance(payload, dict) and isinstance(payload.get('info'), dict) else {}
         cache_rows = self.row_extractor.extract_cache_name_rows(payload)
@@ -105,9 +146,12 @@ class CacheSectionBuilder:
         """
         构建缓存页总览判断共享分区。
 
-        :param payload: `cache stats` JSON 负载
-        :param filtered_rows: 当前筛选后的缓存名列表
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `cache stats` JSON 负载
+            filtered_rows (list[dict[str, Any]]): 当前筛选后的缓存名列表
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         info = payload.get('info') if isinstance(payload, dict) and isinstance(payload.get('info'), dict) else {}
         cache_rows = self.row_extractor.extract_cache_name_rows(payload)
@@ -151,8 +195,11 @@ class CacheSectionBuilder:
         """
         构建缓存命令统计共享分区。
 
-        :param payload: `cache stats` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `cache stats` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         command_stats = payload.get('commandStats') if isinstance(payload, dict) else None
         lines = TUI_ADAPTER_MODEL_RENDERER.build_empty_lines(
@@ -179,7 +226,8 @@ class CacheSectionBuilder:
         """
         构建缓存清理向导入口分区。
 
-        :return: 分区快照
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         return DetailSectionSnapshot(
             title='缓存清理入口',
@@ -195,8 +243,11 @@ class CacheSectionBuilder:
         """
         构建缓存键摘要分区。
 
-        :param payload: `cache keys` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `cache keys` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -229,8 +280,11 @@ class CacheSectionBuilder:
         """
         构建缓存键列表分区。
 
-        :param payload: `cache keys` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `cache keys` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -258,8 +312,11 @@ class CacheSectionBuilder:
         """
         渲染缓存 TTL 文本。
 
-        :param payload: `cache ttl` JSON 负载
-        :return: TTL 文本
+        Args:
+            payload (dict[str, Any] | None): `cache ttl` JSON 负载
+
+        Returns:
+            str: TTL 文本
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return SHELL_TEXT_FORMATTER.truncate_text(self.page_adapter.extract_payload_message(payload), 56)
@@ -279,10 +336,13 @@ class CacheSectionBuilder:
         """
         构建按缓存键展开的详情分区。
 
-        :param cache_name: 缓存名称
-        :param key_items: 缓存键列表
-        :param env: 当前运行环境
-        :return: 分区快照列表
+        Args:
+            cache_name (str): 缓存名称
+            key_items (list[str]): 缓存键列表
+            env (str): 当前运行环境
+
+        Returns:
+            list[DetailSectionSnapshot]: 分区快照列表
         """
         if not key_items:
             return []
@@ -324,14 +384,24 @@ class CacheSectionBuilder:
                 )
             else:
                 lines.append(
-                    f'> {SHELL_TEXT_FORMATTER.truncate_text(self.page_adapter.extract_payload_message(value_payload), 72)}'
+                    '> '
+                    f"""{
+                        SHELL_TEXT_FORMATTER.truncate_text(self.page_adapter.extract_payload_message(value_payload), 72)
+                    }"""
                 )
             if not ttl_ok:
                 lines.extend(
                     [
                         '',
                         '## TTL 结果',
-                        f'> {SHELL_TEXT_FORMATTER.truncate_text(self.page_adapter.extract_payload_message(ttl_payload), 72)}',
+                        (
+                            '> '
+                            f"""{
+                                SHELL_TEXT_FORMATTER.truncate_text(
+                                    self.page_adapter.extract_payload_message(ttl_payload), 72
+                                )
+                            }"""
+                        ),
                     ]
                 )
             sections.append(
@@ -351,9 +421,12 @@ class CacheSectionBuilder:
         """
         按需加载单个缓存名称的详情分区。
 
-        :param cache_row: 缓存名称行数据
-        :param env: 当前运行环境
-        :return: 详情分区列表
+        Args:
+            cache_row (dict[str, Any]): 缓存名称行数据
+            env (str): 当前运行环境
+
+        Returns:
+            list[DetailSectionSnapshot]: 详情分区列表
         """
         cache_name = str(cache_row.get('cacheName', '-') or '-')
         keys_payload = await self.query_service.get_cache_keys(cache_name)
@@ -375,9 +448,12 @@ class CacheSectionBuilder:
         """
         构建缓存浏览页共享分区。
 
-        :param payload: `cache stats` 结果负载
-        :param filtered_rows: 当前筛选后的缓存名列表
-        :return: 共享分区列表
+        Args:
+            payload (dict[str, Any] | None): `cache stats` 结果负载
+            filtered_rows (list[dict[str, Any]]): 当前筛选后的缓存名列表
+
+        Returns:
+            list[DetailSectionSnapshot]: 共享分区列表
         """
         return [
             self.build_overview_judgement_section(payload, filtered_rows),
@@ -393,8 +469,9 @@ class CacheRecordBuilder:
 
     该对象负责构建缓存页单条浏览记录与失败兜底记录。
 
-    :param page_adapter: 缓存浏览页适配器
-    :param section_builder: 缓存浏览页分区构建器
+    Attributes:
+        page_adapter: 缓存浏览页适配器
+        section_builder: 缓存浏览页分区构建器
     """
 
     def __init__(
@@ -405,20 +482,30 @@ class CacheRecordBuilder:
         """
         初始化缓存浏览记录构建器。
 
-        :param page_adapter: 缓存浏览页适配器
-        :param section_builder: 缓存浏览页分区构建器
-        :return: None
+        Args:
+            page_adapter (BaseBrowserAdapter): 缓存浏览页适配器
+            section_builder (CacheSectionBuilder): 缓存浏览页分区构建器
+
+        Returns:
+            None: None
         """
         self.page_adapter = page_adapter
         self.section_builder = section_builder
 
-    def build_record(self, cache_row: dict[str, Any], env: str) -> BrowserRecordSnapshot:
+    def build_record(
+        self,
+        cache_row: dict[str, Any],
+        env: str,
+    ) -> BrowserRecordSnapshot:
         """
         构建单条缓存浏览记录。
 
-        :param cache_row: 缓存名称行数据
-        :param env: 当前运行环境
-        :return: 浏览记录快照
+        Args:
+            cache_row (dict[str, Any]): 缓存名称行数据
+            env (str): 当前运行环境
+
+        Returns:
+            BrowserRecordSnapshot: 浏览记录快照
         """
         cache_name = str(cache_row.get('cacheName', '-') or '-')
         remark = str(cache_row.get('remark', '') or '').strip()
@@ -442,8 +529,11 @@ class CacheRecordBuilder:
         """
         构建缓存页失败兜底记录。
 
-        :param payload: 失败结果负载
-        :return: 浏览记录快照
+        Args:
+            payload (dict[str, Any] | None): 失败结果负载
+
+        Returns:
+            BrowserRecordSnapshot: 浏览记录快照
         """
         return self.page_adapter.build_failure_record(
             key='cache:unavailable',
@@ -471,10 +561,13 @@ class CacheBrowserAdapter(BaseBrowserAdapter):
         """
         初始化缓存浏览页适配器。
 
-        :param row_extractor: 缓存浏览行提取器
-        :param section_builder: 缓存浏览页分区构建器
-        :param record_builder: 缓存浏览记录构建器
-        :return: None
+        Args:
+            row_extractor (CacheRowExtractor | None): 缓存浏览行提取器
+            section_builder (CacheSectionBuilder | None): 缓存浏览页分区构建器
+            record_builder (CacheRecordBuilder | None): 缓存浏览记录构建器
+
+        Returns:
+            None: None
         """
         super().__init__(
             page_title='缓存',
@@ -495,9 +588,12 @@ class CacheBrowserAdapter(BaseBrowserAdapter):
         """
         按缓存名或备注查询词过滤缓存行数据。
 
-        :param rows: 原始缓存行列表
-        :param query: 当前搜索词
-        :return: 过滤后的缓存行列表
+        Args:
+            rows (list[dict[str, Any]]): 原始缓存行列表
+            query (str): 当前搜索词
+
+        Returns:
+            list[dict[str, Any]]: 过滤后的缓存行列表
         """
         normalized_query = str(query).strip().lower()
         if not normalized_query:
@@ -509,13 +605,20 @@ class CacheBrowserAdapter(BaseBrowserAdapter):
             or normalized_query in str(row.get('remark', '') or '').strip().lower()
         ]
 
-    async def collect_snapshot(self, env: str, query: str = '') -> BrowserPageSnapshot:
+    async def collect_snapshot(
+        self,
+        env: str,
+        query: str = '',
+    ) -> BrowserPageSnapshot:
         """
         采集缓存浏览页只读快照。
 
-        :param env: 当前运行环境
-        :param query: 当前搜索词
-        :return: 浏览页快照
+        Args:
+            env (str): 当前运行环境
+            query (str): 当前搜索词
+
+        Returns:
+            BrowserPageSnapshot: 浏览页快照
         """
         search_context = self.resolve_search_context(query)
         payload = await self.query_service.get_cache_stats()

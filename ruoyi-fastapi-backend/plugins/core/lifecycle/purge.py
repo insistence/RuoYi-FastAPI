@@ -1,3 +1,21 @@
+"""
+插件模块：purge。
+
+公开接口（按定义顺序）:
+    PluginPurgePlanItem: 插件物理清理计划项。
+    PluginPurgePlan: 插件物理清理计划。
+        destructive_count: 获取破坏性清理项数量。
+    PluginPurgePlanner: 插件物理清理计划生成器。
+        build_plan: 构建插件物理清理计划。
+        build_metadata_plan: 为源码已经缺失的孤儿插件构建平台元数据清理计划。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 
 from plugins.core.discovery.scanner import DiscoveredPlugin
@@ -8,12 +26,13 @@ class PluginPurgePlanItem:
     """
     插件物理清理计划项。
 
-    :param name: 计划项名称
-    :param label: 计划项展示名称
-    :param enabled: 是否启用该计划项
-    :param destructive: 是否为破坏性操作
-    :param count: 计划项数量
-    :param target: 计划项目标
+    Attributes:
+        name: 计划项名称
+        label: 计划项展示名称
+        enabled: 是否启用该计划项
+        destructive: 是否为破坏性操作
+        count: 计划项数量
+        target: 计划项目标
     """
 
     name: str
@@ -29,10 +48,11 @@ class PluginPurgePlan:
     """
     插件物理清理计划。
 
-    :param plugin_id: 插件ID
-    :param items: 清理计划项列表
-    :param removes_source: 是否删除源码目录
-    :param requires_hook: 是否需要执行清理钩子
+    Attributes:
+        plugin_id: 插件ID
+        items: 清理计划项列表
+        removes_source: 是否删除源码目录
+        requires_hook: 是否需要执行清理钩子
     """
 
     plugin_id: str
@@ -45,7 +65,8 @@ class PluginPurgePlan:
         """
         获取破坏性清理项数量。
 
-        :return: 破坏性清理项数量
+        Returns:
+            int: 破坏性清理项数量
         """
         return len([item for item in self.items if item.enabled and item.destructive])
 
@@ -70,12 +91,15 @@ class PluginPurgePlanner:
         """
         构建插件物理清理计划。
 
-        :param discovered_plugin: 已发现插件对象
-        :param menu_count: 插件菜单数量
-        :param config_count: 插件配置数量
-        :param migration_count: 插件 migration 历史数量
-        :param job_count: 插件任务数量
-        :return: 插件物理清理计划
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            menu_count (int): 插件菜单数量
+            config_count (int): 插件配置数量
+            migration_count (int): 插件 migration 历史数量
+            job_count (int): 插件任务数量
+
+        Returns:
+            PluginPurgePlan: 插件物理清理计划
         """
         manifest = discovered_plugin.manifest
         items = [
@@ -162,13 +186,16 @@ class PluginPurgePlanner:
         metadata-only 清理无法推断业务表和文件资源，也不会伪装执行 onPurge；
         计划只包含平台能够按插件 ID 明确归属的资源。
 
-        :param plugin_id: 插件ID
-        :param state_count: 插件状态记录数量
-        :param menu_count: 插件菜单数量
-        :param config_count: 插件配置数量
-        :param migration_count: 插件 migration 历史数量
-        :param job_count: 插件任务数量
-        :return: 插件物理清理计划
+        Args:
+            plugin_id (str): 插件ID
+            state_count (int): 插件状态记录数量
+            menu_count (int): 插件菜单数量
+            config_count (int): 插件配置数量
+            migration_count (int): 插件 migration 历史数量
+            job_count (int): 插件任务数量
+
+        Returns:
+            PluginPurgePlan: 插件物理清理计划
         """
         items = [
             PluginPurgePlanItem(
@@ -233,8 +260,11 @@ class PluginPurgePlanner:
         """
         构建插件声明资源的清理提示项。
 
-        :param manifest: 插件 manifest
-        :return: 插件资源清理提示项列表
+        Args:
+            manifest (object): 插件 manifest
+
+        Returns:
+            list[PluginPurgePlanItem]: 插件资源清理提示项列表
         """
         resources = getattr(manifest, 'resources', None)
         if resources is None:

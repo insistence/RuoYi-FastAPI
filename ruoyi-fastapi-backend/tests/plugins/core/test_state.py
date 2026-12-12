@@ -1,10 +1,32 @@
+"""
+自动化测试：state。
+
+公开接口（按定义顺序）:
+    test_state_resolver_covers_lifecycle_states: 校验插件状态解析器覆盖全部生命周期状态。
+    test_state_resolver_enables_only_installed_healthy_database_plugins: 校验状态解析器只启用已安装且健康的数据库插件。
+    test_database_enabled_state_respects_error_status: 校验数据库启用状态不会覆盖插件错误状态。
+    test_state_transition_table_covers_supported_and_rejected_operations: 校验状态转换表覆盖支持与拒绝的操作。
+    test_state_resolver_and_transition_table_remain_consistent: 校验状态解析器与转换表保持一致。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from types import SimpleNamespace
 
 from plugins.core.state import PluginStateResolver, PluginStateSnapshot, PluginStateTransitionTable
 
 
 def test_state_resolver_covers_lifecycle_states() -> None:
-    """校验插件状态解析器覆盖全部生命周期状态。"""
+    """
+    校验插件状态解析器覆盖全部生命周期状态。
+
+    Returns:
+        None: 无返回值。
+    """
     cases = [
         (PluginStateSnapshot(source_version='1.0.0', installed_version=None, enabled=True), 'discovered'),
         (PluginStateSnapshot(source_version='1.0.0', installed_version='1.0.0', enabled=False), 'installed'),
@@ -26,7 +48,12 @@ def test_state_resolver_covers_lifecycle_states() -> None:
 
 
 def test_state_resolver_enables_only_installed_healthy_database_plugins() -> None:
-    """校验状态解析器只启用已安装且健康的数据库插件。"""
+    """
+    校验状态解析器只启用已安装且健康的数据库插件。
+
+    Returns:
+        None: 无返回值。
+    """
     cases = [
         (SimpleNamespace(enabled='0', status='installed', installed_version='1.0.0'), True),
         (SimpleNamespace(enabled='1', status='installed', installed_version='1.0.0'), False),
@@ -40,7 +67,12 @@ def test_state_resolver_enables_only_installed_healthy_database_plugins() -> Non
 
 
 def test_database_enabled_state_respects_error_status() -> None:
-    """校验数据库启用状态不会覆盖插件错误状态。"""
+    """
+    校验数据库启用状态不会覆盖插件错误状态。
+
+    Returns:
+        None: 无返回值。
+    """
     cases = [
         (SimpleNamespace(enabled='0', status='installed'), True),
         (SimpleNamespace(enabled='0', status='error'), False),
@@ -52,7 +84,12 @@ def test_database_enabled_state_respects_error_status() -> None:
 
 
 def test_state_transition_table_covers_supported_and_rejected_operations() -> None:
-    """校验状态转换表覆盖支持与拒绝的操作。"""
+    """
+    校验状态转换表覆盖支持与拒绝的操作。
+
+    Returns:
+        None: 无返回值。
+    """
     supported_cases = [
         ('discovered', 'install', 'installed'),
         ('discovered', 'disable', 'discovered'),
@@ -68,7 +105,12 @@ def test_state_transition_table_covers_supported_and_rejected_operations() -> No
 
 
 def test_state_resolver_and_transition_table_remain_consistent() -> None:
-    """校验状态解析器与转换表保持一致。"""
+    """
+    校验状态解析器与转换表保持一致。
+
+    Returns:
+        None: 无返回值。
+    """
     cases = [
         (None, 'discover', PluginStateSnapshot(source_version='1.0.0', installed_version=None, enabled=True)),
         (

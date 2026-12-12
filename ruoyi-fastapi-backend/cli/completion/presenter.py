@@ -1,3 +1,18 @@
+"""
+命令行工具模块：presenter。
+
+公开接口（按定义顺序）:
+    CompletionCommandPresenter: completion 命令文本渲染器。
+        build_completion_doctor_text: 将 completion 诊断结果渲染为文本摘要。
+        build_completion_install_text: 将 completion 安装结果渲染为文本摘要。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 
@@ -13,8 +28,11 @@ class CompletionCommandPresenter:
         """
         将 completion 诊断结果渲染为文本摘要。
 
-        :param payload: completion 诊断结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, Any]): completion 诊断结果字典
+
+        Returns:
+            str: 文本摘要
         """
         lines = [
             f'ok: {str(payload.get("ok", False)).lower()}',
@@ -56,8 +74,11 @@ class CompletionCommandPresenter:
         """
         将 completion 安装结果渲染为文本摘要。
 
-        :param payload: completion 安装结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, Any]): completion 安装结果字典
+
+        Returns:
+            str: 文本摘要
         """
         lines = [
             f'ok: {str(payload.get("ok", False)).lower()}',

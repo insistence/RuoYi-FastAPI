@@ -1,3 +1,17 @@
+"""
+中间件模块：transport crypto middleware。
+
+公开接口（按定义顺序）:
+    TransportCryptoMiddleware: 传输层请求解密与响应加密中间件
+    add_transport_crypto_middleware: 添加传输层加解密中间件
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 from collections.abc import Awaitable, Callable
 from urllib.parse import parse_qs, urlencode
@@ -18,9 +32,7 @@ from utils.transport_crypto_util import (
 
 
 class TransportCryptoMiddleware:
-    """
-    传输层请求解密与响应加密中间件
-    """
+    """传输层请求解密与响应加密中间件"""
 
     # 标准 OAuth/OIDC 客户端无法理解项目自定义传输信封，协议路径始终旁路，
     # 即使运行时通过环境变量覆盖普通排除列表也不得重新启用加密。
@@ -49,19 +61,30 @@ class TransportCryptoMiddleware:
         """
         初始化传输层加解密中间件
 
-        :param app: FastAPI/Starlette应用对象
-        :return: None
+        Args:
+            app (ASGIApp): FastAPI/Starlette应用对象
+
+        Returns:
+            None: None
         """
         self.app = app
 
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+    async def __call__(
+        self,
+        scope: Scope,
+        receive: Receive,
+        send: Send,
+    ) -> None:
         """
         拦截HTTP请求，按配置执行请求解密与响应加密
 
-        :param scope: 当前ASGI请求作用域
-        :param receive: ASGI receive函数
-        :param send: ASGI send函数
-        :return: None
+        Args:
+            scope (Scope): 当前ASGI请求作用域
+            receive (Receive): ASGI receive函数
+            send (Send): ASGI send函数
+
+        Returns:
+            None: None
         """
         if scope['type'] != 'http' or not TransportCryptoConfig.transport_crypto_enabled:
             await self.app(scope, receive, send)
@@ -153,6 +176,15 @@ class TransportCryptoMiddleware:
             return
 
         async def send_wrapper(message: Message) -> None:
+            """
+            处理待发送的 ASGI 响应消息。
+
+            Args:
+                message (Message): Message 参数。
+
+            Returns:
+                None: 无返回值。
+            """
             await response_encryptor(message)
 
         response_encryptor = self._build_response_encryptor(
@@ -173,11 +205,17 @@ class TransportCryptoMiddleware:
         """
         解密请求并回写解密后的headers、query和body
 
-        :param scope: 当前ASGI请求作用域
-        :param request: FastAPI请求对象
-        :param headers: 当前请求头对象
-        :param body: 原始请求体字节串
-        :return: 解密后的scope、请求体与加密上下文
+        Args:
+            scope (Scope): 当前ASGI请求作用域
+            request (Request): FastAPI请求对象
+            headers (Headers): 当前请求头对象
+            body (bytes): 原始请求体字节串
+
+        Returns:
+            tuple[Scope, bytes, dict[str, str | bytes | bool]]: 解密后的scope、请求体与加密上下文
+
+        Raises:
+            ValueError: 未找到可解密的请求载荷
         """
         new_scope = dict(scope)
         new_scope['state'] = dict(scope.get('state', {}))
@@ -231,10 +269,13 @@ class TransportCryptoMiddleware:
         """
         解密单个请求信封并执行时间窗、防重放校验
 
-        :param request: 当前请求对象
-        :param scope: 当前ASGI请求作用域
-        :param envelope: 请求信封字典
-        :return: 解密后的请求信封对象
+        Args:
+            request (Request): 当前请求对象
+            scope (Scope): 当前ASGI请求作用域
+            envelope (dict[str, str]): 请求信封字典
+
+        Returns:
+            DecryptedTransportEnvelope: 解密后的请求信封对象
         """
         decrypted_payload = TransportCryptoUtil.decrypt_envelope(
             envelope,
@@ -249,8 +290,11 @@ class TransportCryptoMiddleware:
         """
         从查询参数中提取加密信封
 
-        :param scope: 当前ASGI请求作用域
-        :return: 查询参数中的信封字典，不存在时返回None
+        Args:
+            scope (Scope): 当前ASGI请求作用域
+
+        Returns:
+            dict[str, str] | None: 查询参数中的信封字典，不存在时返回None
         """
         query_params = QueryParams(scope.get('query_string', b'').decode('utf-8'))
         encrypted_query = query_params.get('__enc')
@@ -258,13 +302,23 @@ class TransportCryptoMiddleware:
             return None
         return TransportCryptoUtil.decode_query_envelope(encrypted_query)
 
-    def _extract_body_envelope(self, content_type: str, body: bytes) -> dict[str, str] | None:
+    def _extract_body_envelope(
+        self,
+        content_type: str,
+        body: bytes,
+    ) -> dict[str, str] | None:
         """
         根据内容类型从请求体中提取加密信封
 
-        :param content_type: 当前请求内容类型
-        :param body: 原始请求体字节串
-        :return: 请求体中的信封字典，不存在时返回None
+        Args:
+            content_type (str): 当前请求内容类型
+            body (bytes): 原始请求体字节串
+
+        Returns:
+            dict[str, str] | None: 请求体中的信封字典，不存在时返回None
+
+        Raises:
+            ValueError: 加密请求体格式不合法
         """
         if not body or 'multipart/form-data' in content_type:
             return None
@@ -302,10 +356,13 @@ class TransportCryptoMiddleware:
         """
         构建响应加密发送器，仅对JSON响应执行加密
 
-        :param scope: 当前ASGI请求作用域
-        :param send: ASGI send函数
-        :param crypto_context: 当前请求加密上下文
-        :return: 包装后的ASGI send函数
+        Args:
+            scope (Scope): 当前ASGI请求作用域
+            send (Send): ASGI send函数
+            crypto_context (dict[str, str | bytes | bool]): 当前请求加密上下文
+
+        Returns:
+            Callable[[Message], Awaitable[None]]: 包装后的ASGI send函数
         """
         response_start_message: Message | None = None
         buffered_json_body: list[bytes] = []
@@ -401,11 +458,14 @@ class TransportCryptoMiddleware:
         """
         构建明文响应观察器，为响应追加监控诊断头
 
-        :param send: ASGI send函数
-        :param request_mode: 请求传输模式
-        :param crypto_status: 当前传输层处理状态
-        :param kid: 可选的密钥版本
-        :return: 包装后的ASGI send函数
+        Args:
+            send (Send): ASGI send函数
+            request_mode (str): 请求传输模式
+            crypto_status (str): 当前传输层处理状态
+            kid (str | None): 可选的密钥版本
+
+        Returns:
+            Callable[[Message], Awaitable[None]]: 包装后的ASGI send函数
         """
         has_recorded_response = False
 
@@ -440,8 +500,11 @@ class TransportCryptoMiddleware:
         """
         从解密结果构建请求生命周期内的加密上下文
 
-        :param decrypted_payload: 解密后的请求信封对象
-        :return: 请求加密上下文字典
+        Args:
+            decrypted_payload (DecryptedTransportEnvelope): 解密后的请求信封对象
+
+        Returns:
+            dict[str, str | bytes | bool]: 请求加密上下文字典
         """
         return {
             'active': True,
@@ -458,10 +521,13 @@ class TransportCryptoMiddleware:
         """
         尝试在解密失败场景下提取AES会话密钥，以便返回加密错误响应
 
-        :param scope: 当前ASGI请求作用域
-        :param headers: 当前请求头对象
-        :param body: 原始请求体字节串
-        :return: 可用于构造加密错误响应的上下文字典，失败时返回None
+        Args:
+            scope (Scope): 当前ASGI请求作用域
+            headers (Headers): 当前请求头对象
+            body (bytes): 原始请求体字节串
+
+        Returns:
+            dict[str, str | bytes | bool] | None: 可用于构造加密错误响应的上下文字典，失败时返回None
         """
         content_type = headers.get('content-type', '')
         try:
@@ -483,14 +549,22 @@ class TransportCryptoMiddleware:
         except Exception:
             return None
 
-    def _extract_request_kid(self, scope: Scope, headers: Headers, body: bytes) -> str | None:
+    def _extract_request_kid(
+        self,
+        scope: Scope,
+        headers: Headers,
+        body: bytes,
+    ) -> str | None:
         """
         尝试从原始请求信封中提取密钥版本
 
-        :param scope: 当前ASGI请求作用域
-        :param headers: 当前请求头对象
-        :param body: 原始请求体字节串
-        :return: 密钥版本，不存在时返回None
+        Args:
+            scope (Scope): 当前ASGI请求作用域
+            headers (Headers): 当前请求头对象
+            body (bytes): 原始请求体字节串
+
+        Returns:
+            str | None: 密钥版本，不存在时返回None
         """
         content_type = headers.get('content-type', '')
         try:
@@ -508,8 +582,14 @@ class TransportCryptoMiddleware:
         """
         将JSON字符串解析为字典，并限制结果必须为JSON对象
 
-        :param payload: JSON字符串
-        :return: 解析后的字典对象
+        Args:
+            payload (str): JSON字符串
+
+        Returns:
+            dict: 解析后的字典对象
+
+        Raises:
+            ValueError: 解密后的请求载荷必须为JSON对象
         """
         json_payload = json.loads(payload)
         if not isinstance(json_payload, dict):
@@ -521,8 +601,11 @@ class TransportCryptoMiddleware:
         """
         从ASGI receive中读取完整请求体
 
-        :param receive: ASGI receive函数
-        :return: 完整请求体字节串
+        Args:
+            receive (Receive): ASGI receive函数
+
+        Returns:
+            bytes: 完整请求体字节串
         """
         body_chunks: list[bytes] = []
         more_body = True
@@ -539,8 +622,11 @@ class TransportCryptoMiddleware:
         """
         根据指定请求体重建一次性可消费的ASGI receive函数
 
-        :param body: 需要回放的请求体字节串
-        :return: 重建后的ASGI receive函数
+        Args:
+            body (bytes): 需要回放的请求体字节串
+
+        Returns:
+            Receive: 重建后的ASGI receive函数
         """
         has_been_called = False
 
@@ -554,14 +640,21 @@ class TransportCryptoMiddleware:
         return _receive
 
     @staticmethod
-    def _replace_header(headers: list[tuple[bytes, bytes]], key: bytes, value: bytes) -> list[tuple[bytes, bytes]]:
+    def _replace_header(
+        headers: list[tuple[bytes, bytes]],
+        key: bytes,
+        value: bytes,
+    ) -> list[tuple[bytes, bytes]]:
         """
         替换或新增指定响应头
 
-        :param headers: 原始请求/响应头列表
-        :param key: 头名称
-        :param value: 头值
-        :return: 替换后的头列表
+        Args:
+            headers (list[tuple[bytes, bytes]]): 原始请求/响应头列表
+            key (bytes): 头名称
+            value (bytes): 头值
+
+        Returns:
+            list[tuple[bytes, bytes]]: 替换后的头列表
         """
         normalized_key = key.lower()
         filtered_headers = [
@@ -575,9 +668,12 @@ class TransportCryptoMiddleware:
         """
         删除指定请求头
 
-        :param headers: 原始请求头列表
-        :param key: 头名称
-        :return: 删除后的头列表
+        Args:
+            headers (list[tuple[bytes, bytes]]): 原始请求头列表
+            key (bytes): 头名称
+
+        Returns:
+            list[tuple[bytes, bytes]]: 删除后的头列表
         """
         normalized_key = key.lower()
         return [
@@ -589,8 +685,11 @@ class TransportCryptoMiddleware:
         """
         标准化请求路径，剥离应用根路径前缀
 
-        :param path: 原始请求路径
-        :return: 标准化后的业务路径
+        Args:
+            path (str): 原始请求路径
+
+        Returns:
+            str: 标准化后的业务路径
         """
         app_root_path = AppConfig.app_root_path
         if app_root_path and path.startswith(app_root_path):
@@ -607,9 +706,12 @@ class TransportCryptoMiddleware:
         """
         将字符串响应头批量写回到原始headers列表
 
-        :param headers: 原始请求/响应头列表
-        :param extra_headers: 需要追加的响应头
-        :return: 合并后的响应头列表
+        Args:
+            headers (list[tuple[bytes, bytes]]): 原始请求/响应头列表
+            extra_headers (dict[str, str]): 需要追加的响应头
+
+        Returns:
+            list[tuple[bytes, bytes]]: 合并后的响应头列表
         """
         merged_headers = headers
         for header_key, header_value in extra_headers.items():
@@ -629,11 +731,14 @@ class TransportCryptoMiddleware:
         """
         构建传输层加解密监控响应头
 
-        :param request_mode: 请求传输模式
-        :param response_mode: 响应传输模式
-        :param crypto_status: 当前传输层处理状态
-        :param kid: 可选的密钥版本
-        :return: 监控响应头字典
+        Args:
+            request_mode (str): 请求传输模式
+            response_mode (str): 响应传输模式
+            crypto_status (str): 当前传输层处理状态
+            kid (str | None): 可选的密钥版本
+
+        Returns:
+            dict[str, str]: 监控响应头字典
         """
         headers = {
             cls._MONITOR_REQUEST_MODE_HEADER: request_mode,
@@ -657,13 +762,16 @@ class TransportCryptoMiddleware:
         """
         发送错误响应，在存在AES会话密钥时优先返回加密错误响应
 
-        :param scope: 当前ASGI请求作用域
-        :param receive: ASGI receive函数
-        :param send: ASGI send函数
-        :param message: 错误信息
-        :param crypto_context: 可选的请求加密上下文
-        :param headers: 需要追加的诊断响应头
-        :return: None
+        Args:
+            scope (Scope): 当前ASGI请求作用域
+            receive (Receive): ASGI receive函数
+            send (Send): ASGI send函数
+            message (str): 错误信息
+            crypto_context (dict[str, str | bytes | bool] | None): 可选的请求加密上下文
+            headers (dict[str, str] | None): 需要追加的诊断响应头
+
+        Returns:
+            None: None
         """
         response_content = {'code': HttpStatusConstant.BAD_REQUEST, 'msg': message, 'success': False}
         response = JSONResponse(status_code=HttpStatusConstant.BAD_REQUEST, content=response_content)
@@ -689,8 +797,11 @@ class TransportCryptoMiddleware:
         """
         根据异常信息归类传输层失败原因
 
-        :param message: 原始异常信息
-        :return: 失败原因分类编码
+        Args:
+            message (str): 原始异常信息
+
+        Returns:
+            str: 失败原因分类编码
         """
         if not message or message == '加密请求解析失败':
             return 'decrypt_failed'
@@ -716,8 +827,11 @@ class TransportCryptoMiddleware:
         """
         判断当前路径是否在传输加密排除列表内
 
-        :param path: 当前请求路径
-        :return: 是否命中排除列表
+        Args:
+            path (str): 当前请求路径
+
+        Returns:
+            bool: 是否命中排除列表
         """
         excluded_paths = [
             excluded_path.strip()
@@ -732,8 +846,11 @@ class TransportCryptoMiddleware:
         """
         判断当前路径是否在强制加密列表内
 
-        :param path: 当前请求路径
-        :return: 是否命中强制加密列表
+        Args:
+            path (str): 当前请求路径
+
+        Returns:
+            bool: 是否命中强制加密列表
         """
         required_paths = [
             required_path.strip()
@@ -749,8 +866,11 @@ class TransportCryptoMiddleware:
         """
         判断当前路径是否在启用传输加密的列表内
 
-        :param path: 当前请求路径
-        :return: 当前路径是否启用传输加密
+        Args:
+            path (str): 当前请求路径
+
+        Returns:
+            bool: 当前路径是否启用传输加密
         """
         enabled_paths = [
             enabled_path.strip()
@@ -766,7 +886,10 @@ def add_transport_crypto_middleware(app: ASGIApp) -> None:
     """
     添加传输层加解密中间件
 
-    :param app: FastAPI/Starlette应用对象
-    :return: None
+    Args:
+        app (ASGIApp): FastAPI/Starlette应用对象
+
+    Returns:
+        None: None
     """
     app.add_middleware(TransportCryptoMiddleware)

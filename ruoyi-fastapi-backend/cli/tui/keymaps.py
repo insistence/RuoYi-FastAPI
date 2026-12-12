@@ -1,3 +1,30 @@
+"""
+命令行工具模块：keymaps。
+
+公开接口（按定义顺序）:
+    TuiKeymapRegistry: TUI 键位注册表。
+        normalize_view_key: 规范化页面标识。
+        get_navigation_shortcut: 获取指定页面的导航快捷键。
+        navigation_shortcut_hint: 构建页面导航快捷键总提示。
+        sidebar_shortcut_hint: 获取侧栏快捷键提示。
+        refresh_shortcut_hint: 获取刷新快捷键提示。
+        quit_shortcut_hint: 获取退出快捷键提示。
+        focus_shortcut_hint: 获取焦点切换快捷键提示。
+        region_switch_shortcut_hint: 获取区域切换快捷键提示。
+        scroll_shortcut_hint: 获取滚动快捷键提示。
+        page_scroll_shortcut_hint: 获取翻页快捷键提示。
+        home_end_shortcut_hint: 获取首尾跳转快捷键提示。
+        browser_interaction_hint: 构建浏览页交互提示。
+        global_shortcut_hint: 构建全局快捷键提示。
+        hero_shortcut_hint: 构建首页英雄区快捷键提示。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass, field
 
 
@@ -9,7 +36,8 @@ class TuiKeymapRegistry:
     该对象集中维护页面切换快捷键和派生提示文案，避免模块级
     常量散落并在后续扩展时继续增长。
 
-    :param navigation_shortcuts: 页面导航快捷键映射
+    Attributes:
+        navigation_shortcuts: 页面导航快捷键映射
     """
 
     navigation_shortcuts: dict[str, str] = field(default_factory=dict)
@@ -19,8 +47,11 @@ class TuiKeymapRegistry:
         """
         规范化页面标识。
 
-        :param view_key: 原始页面标识
-        :return: 规范化后的页面标识
+        Args:
+            view_key (str): 原始页面标识
+
+        Returns:
+            str: 规范化后的页面标识
         """
         return str(view_key).strip().lower()
 
@@ -28,8 +59,11 @@ class TuiKeymapRegistry:
         """
         获取指定页面的导航快捷键。
 
-        :param view_key: 页面标识
-        :return: 快捷键文本
+        Args:
+            view_key (str): 页面标识
+
+        Returns:
+            str: 快捷键文本
         """
         normalized_view_key = self.normalize_view_key(view_key)
         return self.navigation_shortcuts.get(normalized_view_key, '')
@@ -39,7 +73,8 @@ class TuiKeymapRegistry:
         """
         构建页面导航快捷键总提示。
 
-        :return: 快捷键提示
+        Returns:
+            str: 快捷键提示
         """
         ordered_keys = ['dashboard', 'app', 'ops', 'database', 'cache', 'jobs', 'gen', 'configs', 'crypto']
         shortcuts = [
@@ -54,7 +89,8 @@ class TuiKeymapRegistry:
         """
         获取侧栏快捷键提示。
 
-        :return: 提示文本
+        Returns:
+            str: 提示文本
         """
         return '[S] 侧栏'
 
@@ -63,7 +99,8 @@ class TuiKeymapRegistry:
         """
         获取刷新快捷键提示。
 
-        :return: 提示文本
+        Returns:
+            str: 提示文本
         """
         return '[R] 刷新'
 
@@ -72,7 +109,8 @@ class TuiKeymapRegistry:
         """
         获取退出快捷键提示。
 
-        :return: 提示文本
+        Returns:
+            str: 提示文本
         """
         return '[Q] 退出'
 
@@ -81,7 +119,8 @@ class TuiKeymapRegistry:
         """
         获取焦点切换快捷键提示。
 
-        :return: 提示文本
+        Returns:
+            str: 提示文本
         """
         return '[←/→] 切换焦点'
 
@@ -90,7 +129,8 @@ class TuiKeymapRegistry:
         """
         获取区域切换快捷键提示。
 
-        :return: 提示文本
+        Returns:
+            str: 提示文本
         """
         return '[←/→] 切换区域'
 
@@ -99,7 +139,8 @@ class TuiKeymapRegistry:
         """
         获取滚动快捷键提示。
 
-        :return: 提示文本
+        Returns:
+            str: 提示文本
         """
         return '[J/K] 滚动'
 
@@ -108,7 +149,8 @@ class TuiKeymapRegistry:
         """
         获取翻页快捷键提示。
 
-        :return: 提示文本
+        Returns:
+            str: 提示文本
         """
         return '[PgUp/PgDn] 翻页'
 
@@ -117,7 +159,8 @@ class TuiKeymapRegistry:
         """
         获取首尾跳转快捷键提示。
 
-        :return: 提示文本
+        Returns:
+            str: 提示文本
         """
         return '[Home/End] 首尾'
 
@@ -126,7 +169,8 @@ class TuiKeymapRegistry:
         """
         构建浏览页交互提示。
 
-        :return: 提示文本
+        Returns:
+            str: 提示文本
         """
         return (
             f'浏览键：{self.focus_shortcut_hint}  {self.scroll_shortcut_hint}  '
@@ -138,7 +182,8 @@ class TuiKeymapRegistry:
         """
         构建全局快捷键提示。
 
-        :return: 提示文本
+        Returns:
+            str: 提示文本
         """
         return (
             f'页面 {self.navigation_shortcut_hint}  {self.sidebar_shortcut_hint}  '
@@ -152,7 +197,8 @@ class TuiKeymapRegistry:
         """
         构建首页英雄区快捷键提示。
 
-        :return: 提示文本
+        Returns:
+            str: 提示文本
         """
         return (
             f'页面 {self.navigation_shortcut_hint}  {self.sidebar_shortcut_hint}  '

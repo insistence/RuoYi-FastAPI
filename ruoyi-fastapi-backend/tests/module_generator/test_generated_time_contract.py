@@ -1,3 +1,24 @@
+"""
+自动化测试：generated time contract。
+
+公开接口（按定义顺序）:
+    column: Column.
+    make_table: Make table.
+    render_case: Render case.
+    test_generated_frontend_contains_business_files_and_reuses_project_time_modules: Verify generated frontend contains
+        business files and reuses project time modules.
+    import_generated: Import generated.
+    test_generated_import_crud_and_query: Verify generated import crud and query.
+    test_rejects_postgres_ambiguous_timestamp: Verify rejects postgres ambiguous timestamp.
+    test_mysql_time_requires_explicit_time_of_day_control: Verify mysql time requires explicit time of day control.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import importlib.util
 import json
 import sys
@@ -20,8 +41,26 @@ from utils.template_util import TemplateInitializer, TemplateUtils
 
 
 def column(
-    name: str, sql_type: str, python_type: str, *, pk: bool = False, query_type: str = 'EQ'
+    name: str,
+    sql_type: str,
+    python_type: str,
+    *,
+    pk: bool = False,
+    query_type: str = 'EQ',
 ) -> GenTableColumnModel:
+    """
+    Column.
+
+    Args:
+        name (str): Name 参数。
+        sql_type (str): Sql type 参数。
+        python_type (str): Python type 参数。
+        pk (bool): Pk 参数。
+        query_type (str): Query type 参数。
+
+    Returns:
+        GenTableColumnModel: 处理结果。
+    """
     return GenTableColumnModel(
         columnName=name,
         columnComment=name,
@@ -38,7 +77,22 @@ def column(
     )
 
 
-def make_table(db_type: str, category: str, web_type: str) -> GenTableModel:
+def make_table(
+    db_type: str,
+    category: str,
+    web_type: str,
+) -> GenTableModel:
+    """
+    Make table.
+
+    Args:
+        db_type (str): 数据库类型。
+        category (str): Category 参数。
+        web_type (str): Web type 参数。
+
+    Returns:
+        GenTableModel: 处理结果。
+    """
     instant = 'timestamp(3)' if db_type == 'mysql' else 'timestamp(3) with time zone'
     columns = [
         column('item_id', 'bigint', 'int', pk=True),
@@ -97,7 +151,22 @@ def make_table(db_type: str, category: str, web_type: str) -> GenTableModel:
     return table
 
 
-def render_case(db_type: str, category: str, web_type: str) -> dict[str, str]:
+def render_case(
+    db_type: str,
+    category: str,
+    web_type: str,
+) -> dict[str, str]:
+    """
+    Render case.
+
+    Args:
+        db_type (str): 数据库类型。
+        category (str): Category 参数。
+        web_type (str): Web type 参数。
+
+    Returns:
+        dict[str, str]: 处理结果。
+    """
     with patch.object(type(database.DataBaseConfig), 'get_source', return_value=SimpleNamespace(db_type=db_type)):
         table = make_table(db_type, category, web_type)
         context = TemplateUtils.prepare_context(table)
@@ -112,6 +181,16 @@ def render_case(db_type: str, category: str, web_type: str) -> dict[str, str]:
 def test_generated_frontend_contains_business_files_and_reuses_project_time_modules(
     category: str, web_type: str
 ) -> None:
+    """
+    Verify generated frontend contains business files and reuses project time modules.
+
+    Args:
+        category (str): Category 参数。
+        web_type (str): Web type 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     table = make_table('mysql', category, web_type)
     rendered = render_case('mysql', category, web_type)
     files = {TemplateUtils.get_file_name(name, table): content for name, content in rendered.items()}
@@ -130,9 +209,27 @@ def test_generated_frontend_contains_business_files_and_reuses_project_time_modu
     assert '@/api/login' not in page
 
 
-def import_generated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rendered: dict[str, str]) -> tuple:
+def import_generated(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    rendered: dict[str, str],
+) -> tuple:
+    """
+    Import generated.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        rendered (dict[str, str]): Rendered 参数。
+
+    Returns:
+        tuple: 处理结果。
+    """
+
     class TestBase(DeclarativeBase):
-        pass
+        """Test base 对象。"""
+
+        pass  # noqa: PIE790
 
     monkeypatch.setattr(database, 'Base', TestBase)
     monkeypatch.setattr(common_util, 'Base', TestBase)
@@ -163,8 +260,23 @@ def import_generated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rendered: 
 @pytest.mark.parametrize('category', ['crud', 'tree', 'sub'])
 @pytest.mark.asyncio
 async def test_generated_import_crud_and_query(
-    db_type: str, category: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    db_type: str,
+    category: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """
+    Verify generated import crud and query.
+
+    Args:
+        db_type (str): 数据库类型。
+        category (str): Category 参数。
+        tmp_path (Path): 当前测试独立的临时目录。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     base, _do, vo, dao = import_generated(tmp_path, monkeypatch, render_case(db_type, category, 'element-plus'))
     monkeypatch.setattr(AppConfig, 'app_timezone', 'America/New_York')
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
@@ -227,6 +339,15 @@ async def test_generated_import_crud_and_query(
 
 @pytest.mark.parametrize('column_type', ['timestamp(3) without time zone', 'timestamp', 'TIMESTAMP(6)'])
 def test_rejects_postgres_ambiguous_timestamp(column_type: str) -> None:
+    """
+    Verify rejects postgres ambiguous timestamp.
+
+    Args:
+        column_type (str): Column type 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     table = make_table('postgresql', 'crud', 'element-plus')
     table.columns[4].column_type = column_type
     with patch.object(type(database.DataBaseConfig), 'get_source', return_value=SimpleNamespace(db_type='postgresql')):
@@ -236,6 +357,12 @@ def test_rejects_postgres_ambiguous_timestamp(column_type: str) -> None:
 
 
 def test_mysql_time_requires_explicit_time_of_day_control() -> None:
+    """
+    Verify mysql time requires explicit time of day control.
+
+    Returns:
+        None: 无返回值。
+    """
     table = make_table('mysql', 'crud', 'element-plus')
     table.columns[3].html_type = 'datetime'
     with patch.object(type(database.DataBaseConfig), 'get_source', return_value=SimpleNamespace(db_type='mysql')):

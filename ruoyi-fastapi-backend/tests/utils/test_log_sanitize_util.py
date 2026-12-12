@@ -1,3 +1,78 @@
+"""
+自动化测试：log sanitize util。
+
+公开接口（按定义顺序）:
+    enable_log_mask_for_tests: Enable log mask for tests.
+    test_sanitize_nested_log_payload: Verify sanitize nested log payload.
+    test_ip_masking_can_be_enabled_by_partial_mask_field_configuration: Verify ip masking can be enabled by partial mask
+        field configuration.
+    test_sanitize_config_value_by_config_key: Verify sanitize config value by config key.
+    test_sanitize_text_message: Verify sanitize text message.
+    test_sanitize_text_masks_configured_secret_fields: Verify sanitize text masks configured secret fields.
+    test_sanitize_text_key_pattern_does_not_cross_lines: Verify sanitize text key pattern does not cross lines.
+    test_sanitize_stringified_json_preserves_newlines_after_masking: Verify sanitize stringified json preserves newlines
+        after masking.
+    test_sanitize_text_masks_configured_partial_fields: Verify sanitize text masks configured partial fields.
+    test_sanitize_text_can_enable_ip_masking_by_partial_mask_field_configuration: Verify sanitize text can enable ip
+        masking by partial mask field configuration.
+    test_sanitize_text_masks_python_repr_like_payload: Verify sanitize text masks python repr like payload.
+    test_sanitize_text_masks_alphanumeric_verification_code: Verify sanitize text masks alphanumeric verification code.
+    test_sanitize_text_returns_original_when_mask_disabled: Verify sanitize text returns original when mask disabled.
+    test_build_json_payload_sanitizes_exception_and_extra: Verify build json payload sanitizes exception and extra.
+    test_json_log_formatter_emits_valid_json_record: Verify json log formatter emits valid json record.
+    test_json_log_formatter_does_not_leak_internal_payload_between_handlers: Verify json log formatter does not leak
+        internal payload between handlers.
+    test_plain_log_formatter_sanitizes_exception_traceback: Verify plain log formatter sanitizes exception traceback.
+    test_plain_log_formatter_separates_consecutive_records: Verify plain log formatter separates consecutive records.
+    test_get_request_params_returns_structured_payload: Verify get request params returns structured payload.
+    test_get_request_params_falls_back_to_raw_body_when_json_invalid: Verify get request params falls back to raw body
+        when json invalid.
+    test_get_request_params_decodes_non_utf8_body_without_raising: Verify get request params decodes non utf8 body
+        without raising.
+    test_log_handles_missing_user_agent_without_error: Verify log handles missing user agent without error.
+    test_build_log_text_with_summary_mode: Verify build log text with summary mode.
+    test_build_log_text_with_include_mode: Verify build log text with include mode.
+    test_include_fields_support_snake_case_matching_camel_case_payload: Verify include fields support snake case
+        matching camel case payload.
+    test_include_fields_support_camel_case_matching_snake_case_payload: Verify include fields support camel case
+        matching snake case payload.
+    test_request_field_helper_builds_canonical_path: Verify request field helper builds canonical path.
+    test_code_field_masking_only_applies_to_login_like_verification_code: Verify code field masking only applies to
+        login like verification code.
+    test_build_log_text_with_exclude_mode: Verify build log text with exclude mode.
+    test_exclude_fields_support_snake_case_matching_camel_case_payload: Verify exclude fields support snake case
+        matching camel case payload.
+    test_exclude_fields_remove_multiple_list_indexes_without_shift: Verify exclude fields remove multiple list indexes
+        without shift.
+    test_collect_field_path_warnings_for_invalid_root: Verify collect field path warnings for invalid root.
+    test_collect_field_path_warnings_accepts_normalized_root: Verify collect field path warnings accepts normalized
+        root.
+    test_collect_field_path_warnings_for_missing_include_fields: Verify collect field path warnings for missing include
+        fields.
+    test_collect_field_path_warnings_for_missing_exclude_fields: Verify collect field path warnings for missing exclude
+        fields.
+    test_log_warns_when_include_fields_do_not_match_mode: Verify log warns when include fields do not match mode.
+    test_request_include_fields_invalid_root_raises_value_error: Verify request include fields invalid root raises value
+        error.
+    test_request_exclude_fields_invalid_root_raises_value_error: Verify request exclude fields invalid root raises value
+        error.
+    test_build_log_text_warns_for_missing_include_field: Verify build log text warns for missing include field.
+    test_missing_include_field_warning_only_emitted_once: Verify missing include field warning only emitted once.
+    test_include_fields_keep_explicit_none_value: Verify include fields keep explicit none value.
+    test_include_field_warning_reports_ambiguous_normalized_match: Verify include field warning reports ambiguous
+        normalized match.
+    test_build_log_text_warns_for_missing_exclude_field: Verify build log text warns for missing exclude field.
+    test_build_summary_payload_supports_message_field_fallback: Verify build summary payload supports message field
+        fallback.
+    test_log_decorator_truncates_oversized_json_result: Verify log decorator truncates oversized json result.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import json
 from collections.abc import Iterator
@@ -17,11 +92,23 @@ from utils.log_util import LoggerInitializer, LogSanitizer, _build_text_assignme
 
 @pytest.fixture(autouse=True)
 def enable_log_mask_for_tests() -> Iterator[None]:
+    """
+    Enable log mask for tests.
+
+    Yields:
+        Iterator[None]: 迭代产生的结果。
+    """
     with patch.object(LogConfig, 'log_mask_enabled', True):
         yield
 
 
 def test_sanitize_nested_log_payload() -> None:
+    """
+    Verify sanitize nested log payload.
+
+    Returns:
+        None: 无返回值。
+    """
     payload = {
         'jsonBody': {
             'password': 'plain-password',
@@ -44,6 +131,12 @@ def test_sanitize_nested_log_payload() -> None:
 
 
 def test_ip_masking_can_be_enabled_by_partial_mask_field_configuration() -> None:
+    """
+    Verify ip masking can be enabled by partial mask field configuration.
+
+    Returns:
+        None: 无返回值。
+    """
     payload = {
         'jsonBody': {
             'ipaddr': '192.168.1.10',
@@ -63,6 +156,12 @@ def test_ip_masking_can_be_enabled_by_partial_mask_field_configuration() -> None
 
 
 def test_sanitize_config_value_by_config_key() -> None:
+    """
+    Verify sanitize config value by config key.
+
+    Returns:
+        None: 无返回值。
+    """
     payload = {
         'configKey': 'sys.transport.privateKey',
         'configValue': '-----BEGIN PRIVATE KEY-----abc',
@@ -74,6 +173,12 @@ def test_sanitize_config_value_by_config_key() -> None:
 
 
 def test_sanitize_text_message() -> None:
+    """
+    Verify sanitize text message.
+
+    Returns:
+        None: 无返回值。
+    """
     text = 'Authorization=Bearer abc.def password=123456 api_key=sk-test'
     expected_mask_count = 3
 
@@ -86,6 +191,12 @@ def test_sanitize_text_message() -> None:
 
 
 def test_sanitize_text_masks_configured_secret_fields() -> None:
+    """
+    Verify sanitize text masks configured secret fields.
+
+    Returns:
+        None: 无返回值。
+    """
     text = (
         'secret_key=my-secret private_key="-----BEGIN PRIVATE KEY-----abc" '
         "credential='cred-123' credentials=cred-list"
@@ -102,6 +213,12 @@ def test_sanitize_text_masks_configured_secret_fields() -> None:
 
 
 def test_sanitize_text_key_pattern_does_not_cross_lines() -> None:
+    """
+    Verify sanitize text key pattern does not cross lines.
+
+    Returns:
+        None: 无返回值。
+    """
     text = 'header\nprivate\n    key=value\nfooter'
 
     sanitized = LogSanitizer.sanitize_text(text)
@@ -110,6 +227,12 @@ def test_sanitize_text_key_pattern_does_not_cross_lines() -> None:
 
 
 def test_sanitize_stringified_json_preserves_newlines_after_masking() -> None:
+    """
+    Verify sanitize stringified json preserves newlines after masking.
+
+    Returns:
+        None: 无返回值。
+    """
     text = '{\n  "password": "123456",\n  "userName": "admin"\n}'
 
     sanitized = LogSanitizer.sanitize_data({'operParam': text})
@@ -118,6 +241,12 @@ def test_sanitize_stringified_json_preserves_newlines_after_masking() -> None:
 
 
 def test_sanitize_text_masks_configured_partial_fields() -> None:
+    """
+    Verify sanitize text masks configured partial fields.
+
+    Returns:
+        None: 无返回值。
+    """
     text = 'email=admin@example.com phonenumber=13812345678 mobile="13812345679"'
 
     sanitized = LogSanitizer.sanitize_text(text)
@@ -131,6 +260,12 @@ def test_sanitize_text_masks_configured_partial_fields() -> None:
 
 
 def test_sanitize_text_can_enable_ip_masking_by_partial_mask_field_configuration() -> None:
+    """
+    Verify sanitize text can enable ip masking by partial mask field configuration.
+
+    Returns:
+        None: 无返回值。
+    """
     text = 'login_ip=192.168.1.10 ipaddr="192.168.1.11"'
     ip_fields = LogSanitizer._PARTIAL_MASK_FIELDS | {'ip', 'ipaddr', 'operip', 'loginip'}
     ip_key_pattern = '|'.join(
@@ -156,6 +291,12 @@ def test_sanitize_text_can_enable_ip_masking_by_partial_mask_field_configuration
 
 
 def test_sanitize_text_masks_python_repr_like_payload() -> None:
+    """
+    Verify sanitize text masks python repr like payload.
+
+    Returns:
+        None: 无返回值。
+    """
     text = "ValueError({'secret_key': 'abc', 'password': '123456', 'api_key': 'sk-123'})"
     expected_mask_count = 3
 
@@ -168,6 +309,12 @@ def test_sanitize_text_masks_python_repr_like_payload() -> None:
 
 
 def test_sanitize_text_masks_alphanumeric_verification_code() -> None:
+    """
+    Verify sanitize text masks alphanumeric verification code.
+
+    Returns:
+        None: 无返回值。
+    """
     text = '短信验证码为A1B2'
 
     sanitized = LogSanitizer.sanitize_text(text)
@@ -177,6 +324,12 @@ def test_sanitize_text_masks_alphanumeric_verification_code() -> None:
 
 
 def test_sanitize_text_returns_original_when_mask_disabled() -> None:
+    """
+    Verify sanitize text returns original when mask disabled.
+
+    Returns:
+        None: 无返回值。
+    """
     text = 'Authorization=Bearer abc.def password=123456 api_key=sk-test'
 
     with patch.object(LogConfig, 'log_mask_enabled', False):
@@ -186,6 +339,12 @@ def test_sanitize_text_returns_original_when_mask_disabled() -> None:
 
 
 def test_build_json_payload_sanitizes_exception_and_extra() -> None:
+    """
+    Verify build json payload sanitizes exception and extra.
+
+    Returns:
+        None: 无返回值。
+    """
     initializer = LoggerInitializer()
     try:
         raise ValueError('token=abc.def')
@@ -219,6 +378,12 @@ def test_build_json_payload_sanitizes_exception_and_extra() -> None:
 
 
 def test_json_log_formatter_emits_valid_json_record() -> None:
+    """
+    Verify json log formatter emits valid json record.
+
+    Returns:
+        None: 无返回值。
+    """
     initializer = LoggerInitializer()
     outputs = []
     test_logger = _logger.patch(initializer._patch_record)
@@ -238,6 +403,12 @@ def test_json_log_formatter_emits_valid_json_record() -> None:
 
 
 def test_json_log_formatter_does_not_leak_internal_payload_between_handlers() -> None:
+    """
+    Verify json log formatter does not leak internal payload between handlers.
+
+    Returns:
+        None: 无返回值。
+    """
     initializer = LoggerInitializer()
     first_outputs = []
     second_outputs = []
@@ -261,6 +432,12 @@ def test_json_log_formatter_does_not_leak_internal_payload_between_handlers() ->
 
 
 def test_plain_log_formatter_sanitizes_exception_traceback() -> None:
+    """
+    Verify plain log formatter sanitizes exception traceback.
+
+    Returns:
+        None: 无返回值。
+    """
     initializer = LoggerInitializer()
     outputs = []
     test_logger = _logger.patch(initializer._patch_record)
@@ -287,6 +464,12 @@ def test_plain_log_formatter_sanitizes_exception_traceback() -> None:
 
 
 def test_plain_log_formatter_separates_consecutive_records() -> None:
+    """
+    Verify plain log formatter separates consecutive records.
+
+    Returns:
+        None: 无返回值。
+    """
     initializer = LoggerInitializer()
     outputs = []
     expected_output_count = 2
@@ -307,7 +490,20 @@ def test_plain_log_formatter_separates_consecutive_records() -> None:
 
 
 def test_get_request_params_returns_structured_payload() -> None:
+    """
+    Verify get request params returns structured payload.
+
+    Returns:
+        None: 无返回值。
+    """
+
     async def receive() -> dict:
+        """
+        Receive.
+
+        Returns:
+            dict: 处理结果。
+        """
         return {
             'type': 'http.request',
             'body': b'{"password":"plain-password","phonenumber":"13812345678"}',
@@ -334,7 +530,20 @@ def test_get_request_params_returns_structured_payload() -> None:
 
 
 def test_get_request_params_falls_back_to_raw_body_when_json_invalid() -> None:
+    """
+    Verify get request params falls back to raw body when json invalid.
+
+    Returns:
+        None: 无返回值。
+    """
+
     async def receive() -> dict:
+        """
+        Receive.
+
+        Returns:
+            dict: 处理结果。
+        """
         return {
             'type': 'http.request',
             'body': b'{bad json',
@@ -364,7 +573,20 @@ def test_get_request_params_falls_back_to_raw_body_when_json_invalid() -> None:
 
 
 def test_get_request_params_decodes_non_utf8_body_without_raising() -> None:
+    """
+    Verify get request params decodes non utf8 body without raising.
+
+    Returns:
+        None: 无返回值。
+    """
+
     async def receive() -> dict:
+        """
+        Receive.
+
+        Returns:
+            dict: 处理结果。
+        """
         return {
             'type': 'http.request',
             'body': b'\xff\xfeabc',
@@ -391,6 +613,12 @@ def test_get_request_params_decodes_non_utf8_body_without_raising() -> None:
 
 
 def test_log_handles_missing_user_agent_without_error() -> None:
+    """
+    Verify log handles missing user agent without error.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(title='测试日志', business_type=BusinessType.OTHER, log_type='login')
 
     assert log_decorator._get_oper_type(None) == 0
@@ -410,6 +638,12 @@ def test_log_handles_missing_user_agent_without_error() -> None:
 
 
 def test_build_log_text_with_summary_mode() -> None:
+    """
+    Verify build log text with summary mode.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(
         title='测试日志',
         business_type=BusinessType.OTHER,
@@ -436,6 +670,12 @@ def test_build_log_text_with_summary_mode() -> None:
 
 
 def test_build_log_text_with_include_mode() -> None:
+    """
+    Verify build log text with include mode.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(
         title='测试日志',
         business_type=BusinessType.OTHER,
@@ -465,6 +705,12 @@ def test_build_log_text_with_include_mode() -> None:
 
 
 def test_include_fields_support_snake_case_matching_camel_case_payload() -> None:
+    """
+    Verify include fields support snake case matching camel case payload.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(title='测试日志', business_type=BusinessType.OTHER)
 
     log_text = log_decorator._build_log_text(
@@ -488,6 +734,12 @@ def test_include_fields_support_snake_case_matching_camel_case_payload() -> None
 
 
 def test_include_fields_support_camel_case_matching_snake_case_payload() -> None:
+    """
+    Verify include fields support camel case matching snake case payload.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(title='测试日志', business_type=BusinessType.OTHER)
 
     log_text = log_decorator._build_log_text(
@@ -511,11 +763,23 @@ def test_include_fields_support_camel_case_matching_snake_case_payload() -> None
 
 
 def test_request_field_helper_builds_canonical_path() -> None:
+    """
+    Verify request field helper builds canonical path.
+
+    Returns:
+        None: 无返回值。
+    """
     assert RequestLogFieldRoot.JSON_BODY.field('model_code') == 'json_body.model_code'
     assert ResponseLogFieldRoot.DATA.field('userName') == 'data.userName'
 
 
 def test_code_field_masking_only_applies_to_login_like_verification_code() -> None:
+    """
+    Verify code field masking only applies to login like verification code.
+
+    Returns:
+        None: 无返回值。
+    """
     login_payload = {
         'uuid': 'captcha-session',
         'code': 'A1B2',
@@ -534,6 +798,12 @@ def test_code_field_masking_only_applies_to_login_like_verification_code() -> No
 
 
 def test_build_log_text_with_exclude_mode() -> None:
+    """
+    Verify build log text with exclude mode.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(
         title='测试日志',
         business_type=BusinessType.OTHER,
@@ -564,6 +834,12 @@ def test_build_log_text_with_exclude_mode() -> None:
 
 
 def test_exclude_fields_support_snake_case_matching_camel_case_payload() -> None:
+    """
+    Verify exclude fields support snake case matching camel case payload.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(title='测试日志', business_type=BusinessType.OTHER)
 
     log_text = log_decorator._build_log_text(
@@ -587,6 +863,12 @@ def test_exclude_fields_support_snake_case_matching_camel_case_payload() -> None
 
 
 def test_exclude_fields_remove_multiple_list_indexes_without_shift() -> None:
+    """
+    Verify exclude fields remove multiple list indexes without shift.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(title='测试日志', business_type=BusinessType.OTHER)
 
     log_text = log_decorator._build_log_text(
@@ -610,6 +892,12 @@ def test_exclude_fields_remove_multiple_list_indexes_without_shift() -> None:
 
 
 def test_collect_field_path_warnings_for_invalid_root() -> None:
+    """
+    Verify collect field path warnings for invalid root.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(title='测试日志', business_type=BusinessType.OTHER)
 
     warnings = log_decorator._collect_field_path_warnings(
@@ -625,6 +913,12 @@ def test_collect_field_path_warnings_for_invalid_root() -> None:
 
 
 def test_collect_field_path_warnings_accepts_normalized_root() -> None:
+    """
+    Verify collect field path warnings accepts normalized root.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(title='测试日志', business_type=BusinessType.OTHER)
 
     warnings = log_decorator._collect_field_path_warnings(
@@ -638,6 +932,12 @@ def test_collect_field_path_warnings_accepts_normalized_root() -> None:
 
 
 def test_collect_field_path_warnings_for_missing_include_fields() -> None:
+    """
+    Verify collect field path warnings for missing include fields.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(title='测试日志', business_type=BusinessType.OTHER)
 
     warnings = log_decorator._collect_field_path_warnings(
@@ -653,6 +953,12 @@ def test_collect_field_path_warnings_for_missing_include_fields() -> None:
 
 
 def test_collect_field_path_warnings_for_missing_exclude_fields() -> None:
+    """
+    Verify collect field path warnings for missing exclude fields.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(title='测试日志', business_type=BusinessType.OTHER)
 
     warnings = log_decorator._collect_field_path_warnings(
@@ -668,6 +974,12 @@ def test_collect_field_path_warnings_for_missing_exclude_fields() -> None:
 
 
 def test_log_warns_when_include_fields_do_not_match_mode() -> None:
+    """
+    Verify log warns when include fields do not match mode.
+
+    Returns:
+        None: 无返回值。
+    """
     with patch('common.annotation.log_annotation.logger.warning') as mock_warning:
         Log(
             title='测试日志',
@@ -681,6 +993,12 @@ def test_log_warns_when_include_fields_do_not_match_mode() -> None:
 
 
 def test_request_include_fields_invalid_root_raises_value_error() -> None:
+    """
+    Verify request include fields invalid root raises value error.
+
+    Returns:
+        None: 无返回值。
+    """
     try:
         Log(
             title='测试日志',
@@ -695,6 +1013,12 @@ def test_request_include_fields_invalid_root_raises_value_error() -> None:
 
 
 def test_request_exclude_fields_invalid_root_raises_value_error() -> None:
+    """
+    Verify request exclude fields invalid root raises value error.
+
+    Returns:
+        None: 无返回值。
+    """
     try:
         Log(
             title='测试日志',
@@ -709,6 +1033,12 @@ def test_request_exclude_fields_invalid_root_raises_value_error() -> None:
 
 
 def test_build_log_text_warns_for_missing_include_field() -> None:
+    """
+    Verify build log text warns for missing include field.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(title='测试日志', business_type=BusinessType.OTHER)
 
     with patch('common.annotation.log_annotation.logger.warning') as mock_warning:
@@ -735,6 +1065,12 @@ def test_build_log_text_warns_for_missing_include_field() -> None:
 
 
 def test_missing_include_field_warning_only_emitted_once() -> None:
+    """
+    Verify missing include field warning only emitted once.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(title='测试日志', business_type=BusinessType.OTHER)
     payload = LogSanitizer.sanitize_data({'data': {'userName': 'admin'}})
 
@@ -758,6 +1094,12 @@ def test_missing_include_field_warning_only_emitted_once() -> None:
 
 
 def test_include_fields_keep_explicit_none_value() -> None:
+    """
+    Verify include fields keep explicit none value.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(title='测试日志', business_type=BusinessType.OTHER)
 
     with patch('common.annotation.log_annotation.logger.warning') as mock_warning:
@@ -783,6 +1125,12 @@ def test_include_fields_keep_explicit_none_value() -> None:
 
 
 def test_include_field_warning_reports_ambiguous_normalized_match() -> None:
+    """
+    Verify include field warning reports ambiguous normalized match.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(title='测试日志', business_type=BusinessType.OTHER)
 
     with patch('common.annotation.log_annotation.logger.warning') as mock_warning:
@@ -811,6 +1159,12 @@ def test_include_field_warning_reports_ambiguous_normalized_match() -> None:
 
 
 def test_build_log_text_warns_for_missing_exclude_field() -> None:
+    """
+    Verify build log text warns for missing exclude field.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(title='测试日志', business_type=BusinessType.OTHER)
 
     with patch('common.annotation.log_annotation.logger.warning') as mock_warning:
@@ -836,6 +1190,12 @@ def test_build_log_text_warns_for_missing_exclude_field() -> None:
 
 
 def test_build_summary_payload_supports_message_field_fallback() -> None:
+    """
+    Verify build summary payload supports message field fallback.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(title='测试日志', business_type=BusinessType.OTHER)
 
     summary_payload = log_decorator._build_summary_payload({'code': 200, 'message': '获取成功'}, 'response')
@@ -847,6 +1207,12 @@ def test_build_summary_payload_supports_message_field_fallback() -> None:
 
 
 def test_log_decorator_truncates_oversized_json_result() -> None:
+    """
+    Verify log decorator truncates oversized json result.
+
+    Returns:
+        None: 无返回值。
+    """
     log_decorator = Log(title='测试日志', business_type=BusinessType.OTHER)
     json_result = log_decorator._build_log_text(
         {'code': 200, 'data': {'content': 'x' * 2100}},

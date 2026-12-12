@@ -1,4 +1,19 @@
-from typing import Annotated, Any
+"""
+身份认证与授权模块：discovery controller。
+
+公开接口（按定义顺序）:
+    openid_configuration: 获取 OpenID 配置接口。
+    oauth_authorization_server_metadata: 获取 OAuth 授权服务器元数据接口。
+    jwks: 获取签名公钥接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated, Any  # noqa: I001
 
 from fastapi import Depends, Request
 from fastapi.responses import JSONResponse, Response
@@ -12,6 +27,7 @@ from module_identity.service.discovery_service import DiscoveryService
 from module_identity.service.key_service import KeyService, KeyServiceError
 from utils.oidc_util import OidcUtil
 
+
 discovery_controller = APIRouterPro(
     tags=['认证中心发现'], order_num=1, dependencies=[Depends(require_oidc_protocol_ready)]
 )
@@ -22,7 +38,8 @@ def _disabled_response() -> Response:
     """
     返回协议端点关闭时的标准 404 响应
 
-    :return: 协议端点关闭时的标准 404 响应
+    Returns:
+        Response: 协议端点关闭时的标准 404 响应
     """
 
     return JSONResponse(
@@ -34,9 +51,12 @@ def _etag_response(request: Request, payload: dict[str, Any]) -> Response:
     """
     按 If-None-Match 返回标准 JSON 或 304 响应
 
-    :param request: 当前 HTTP 请求
-    :param payload: 待返回的 JSON 数据
-    :return: 标准 JSON 响应或 304 响应
+    Args:
+        request (Request): 当前 HTTP 请求
+        payload (dict[str, Any]): 待返回的 JSON 数据
+
+    Returns:
+        Response: 标准 JSON 响应或 304 响应
     """
 
     etag = OidcUtil.json_etag(payload)
@@ -59,6 +79,16 @@ async def openid_configuration(
     request: Request,
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取 OpenID 配置接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not OidcConfig.oidc_enabled:
         return _disabled_response()
     try:
@@ -80,6 +110,16 @@ async def oauth_authorization_server_metadata(
     request: Request,
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取 OAuth 授权服务器元数据接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not OidcConfig.oidc_enabled:
         return _disabled_response()
     try:
@@ -98,6 +138,16 @@ async def oauth_authorization_server_metadata(
     include_in_schema=False,
 )
 async def jwks(request: Request, query_db: Annotated[AsyncSession, DBSessionDependency()]) -> Response:
+    """
+    获取签名公钥接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not OidcConfig.oidc_enabled:
         return _disabled_response()
     try:

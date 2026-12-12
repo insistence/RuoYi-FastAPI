@@ -1,3 +1,24 @@
+"""
+自动化测试：jobs gen snapshots。
+
+公开接口（按定义顺序）:
+    test_collect_jobs_page_snapshot_links_first_job_detail_and_logs: Verify collect jobs page snapshot links first job
+        detail and logs.
+    test_collect_jobs_page_snapshot_applies_failed_filter: Verify collect jobs page snapshot applies failed filter.
+    test_collect_jobs_page_snapshot_applies_query_filter: Verify collect jobs page snapshot applies query filter.
+    test_collect_jobs_page_snapshot_surfaces_failure_message: Verify collect jobs page snapshot surfaces failure
+        message.
+    test_collect_gen_page_snapshot_links_first_table_detail: Verify collect gen page snapshot links first table detail.
+    test_gen_browser_adapter_collect_snapshot_exposes_search_context: Verify gen browser adapter collect snapshot
+        exposes search context.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Callable
 from types import ModuleType, SimpleNamespace
 
@@ -11,9 +32,30 @@ async def test_collect_jobs_page_snapshot_links_first_job_detail_and_logs(
     jobs_adapter: ModuleType,
     install_query_service: Callable[[ModuleType, Callable[..., object]], object],
 ) -> None:
+    """
+    Verify collect jobs page snapshot links first job detail and logs.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        jobs_adapter (ModuleType): Jobs adapter 参数。
+        install_query_service (Callable[[ModuleType, Callable[..., object]], object]): Install query service 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     calls: list[tuple[str, ...]] = []
 
     def fake_run_nested_cli_command(*arguments: str, parse_json: bool = False) -> SimpleNamespace:
+        """
+        Fake run nested cli command.
+
+        Args:
+            parse_json (bool): JSON 解析测试工具。
+            *arguments (str): Arguments 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         del parse_json
         calls.append(arguments)
         if arguments[0:2] == ('job', 'list'):
@@ -127,7 +169,29 @@ async def test_collect_jobs_page_snapshot_applies_failed_filter(
     jobs_adapter: ModuleType,
     install_query_service: Callable[[ModuleType, Callable[..., object]], object],
 ) -> None:
+    """
+    Verify collect jobs page snapshot applies failed filter.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        jobs_adapter (ModuleType): Jobs adapter 参数。
+        install_query_service (Callable[[ModuleType, Callable[..., object]], object]): Install query service 参数。
+
+    Returns:
+        None: 无返回值。
+    """
+
     def fake_run_nested_cli_command(*arguments: str, parse_json: bool = False) -> SimpleNamespace:
+        """
+        Fake run nested cli command.
+
+        Args:
+            parse_json (bool): JSON 解析测试工具。
+            *arguments (str): Arguments 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         del parse_json
         if arguments[0:2] == ('job', 'list'):
             return SimpleNamespace(
@@ -200,7 +264,29 @@ async def test_collect_jobs_page_snapshot_applies_query_filter(
     jobs_adapter: ModuleType,
     install_query_service: Callable[[ModuleType, Callable[..., object]], object],
 ) -> None:
+    """
+    Verify collect jobs page snapshot applies query filter.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        jobs_adapter (ModuleType): Jobs adapter 参数。
+        install_query_service (Callable[[ModuleType, Callable[..., object]], object]): Install query service 参数。
+
+    Returns:
+        None: 无返回值。
+    """
+
     def fake_run_nested_cli_command(*arguments: str, parse_json: bool = False) -> SimpleNamespace:
+        """
+        Fake run nested cli command.
+
+        Args:
+            parse_json (bool): JSON 解析测试工具。
+            *arguments (str): Arguments 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         del parse_json
         if arguments[0:2] == ('job', 'list'):
             return SimpleNamespace(
@@ -244,7 +330,29 @@ async def test_collect_jobs_page_snapshot_surfaces_failure_message(
     jobs_adapter: ModuleType,
     install_query_service: Callable[[ModuleType, Callable[..., object]], object],
 ) -> None:
+    """
+    Verify collect jobs page snapshot surfaces failure message.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        jobs_adapter (ModuleType): Jobs adapter 参数。
+        install_query_service (Callable[[ModuleType, Callable[..., object]], object]): Install query service 参数。
+
+    Returns:
+        None: 无返回值。
+    """
+
     def fake_run_nested_cli_command(*arguments: str, parse_json: bool = False) -> SimpleNamespace:
+        """
+        Fake run nested cli command.
+
+        Args:
+            parse_json (bool): JSON 解析测试工具。
+            *arguments (str): Arguments 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         del arguments, parse_json
         return SimpleNamespace(
             payload={
@@ -270,9 +378,30 @@ async def test_collect_gen_page_snapshot_links_first_table_detail(
     gen_adapter: ModuleType,
     install_query_service: Callable[[ModuleType, Callable[..., object]], object],
 ) -> None:
+    """
+    Verify collect gen page snapshot links first table detail.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        gen_adapter (ModuleType): Gen adapter 参数。
+        install_query_service (Callable[[ModuleType, Callable[..., object]], object]): Install query service 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     calls: list[tuple[str, ...]] = []
 
     def fake_run_nested_cli_command(*arguments: str, parse_json: bool = False) -> SimpleNamespace:
+        """
+        Fake run nested cli command.
+
+        Args:
+            parse_json (bool): JSON 解析测试工具。
+            *arguments (str): Arguments 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         del parse_json
         calls.append(arguments)
         if arguments[0:2] == ('gen', 'list'):
@@ -381,9 +510,9 @@ async def test_collect_gen_page_snapshot_links_first_table_detail(
     snapshot = await gen_adapter.GEN_BROWSER_ADAPTER.collect_snapshot('dev')
 
     assert snapshot.title == '代码生成'
-    assert (
-        snapshot.subtitle
-        == '聚焦：生成前校验 / 同步预检查 / 代码预览 | 当前已匹配 1 张业务表，可导入物理表 1 张，可继续查看表定义、预检查和代码预览'
+    assert snapshot.subtitle == (
+        '聚焦：生成前校验 / 同步预检查 / 代码预览 | 当前已匹配 1 张业务表，可导入物理表 1 '
+        '张，可继续查看表定义、预检查和代码预览'
     )
     assert len(snapshot.records) == 1
     assert snapshot.records[0].title == 'sys_user'
@@ -427,7 +556,29 @@ async def test_gen_browser_adapter_collect_snapshot_exposes_search_context(
     gen_adapter: ModuleType,
     install_query_service: Callable[[ModuleType, Callable[..., object]], object],
 ) -> None:
+    """
+    Verify gen browser adapter collect snapshot exposes search context.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        gen_adapter (ModuleType): Gen adapter 参数。
+        install_query_service (Callable[[ModuleType, Callable[..., object]], object]): Install query service 参数。
+
+    Returns:
+        None: 无返回值。
+    """
+
     def fake_run_nested_cli_command(*arguments: str, parse_json: bool = False) -> SimpleNamespace:
+        """
+        Fake run nested cli command.
+
+        Args:
+            parse_json (bool): JSON 解析测试工具。
+            *arguments (str): Arguments 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         del parse_json
         if arguments[0:2] == ('gen', 'list'):
             return SimpleNamespace(

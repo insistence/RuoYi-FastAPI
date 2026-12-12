@@ -1,4 +1,55 @@
-import sys
+"""
+自动化测试：dependency policy。
+
+公开接口（按定义顺序）:
+    build_plan: 构建测试用依赖安装计划。
+    build_python_item: 构建测试用 Python 安装计划项。
+    build_npm_item: 构建测试用 npm 安装计划项。
+    test_config_env_exposes_plugin_dependency_policy_config: 校验统一配置入口暴露插件依赖策略配置。
+    test_dependency_policy_reads_unified_config_entry: 校验依赖策略从统一配置入口读取默认策略。
+    test_cli_dependency_policy_separates_channel_authorization_from_environment: 校验 CLI 授权不受生产环境 Web
+        限制配置影响。
+    test_cli_dependency_policy_still_requires_explicit_prod_authorization: 校验 CLI 生产安装仍必须显式传入 allow-prod。
+    test_dependency_policy_reads_require_lockfile_environment: 校验策略配置会读取锁文件要求环境变量。
+    test_dependency_policy_rejects_invalid_mode_from_unified_config:
+        校验依赖安装策略拒绝非法策略模式，而不是静默回退默认值。
+    test_dependency_policy_rejects_invalid_bool_from_environment:
+        校验依赖安装策略拒绝非法布尔配置，而不是把未知字符串当作 False。
+    test_dependency_policy_plan_only_blocks_real_install: 校验 plan_only 策略只允许生成计划，不允许真实安装。
+    test_dependency_policy_explicit_requires_confirmation_before_install: 校验 explicit 策略执行真实安装前必须显式确认。
+    test_dependency_policy_locked_mode_requires_matching_lockfile_and_rewrites_command: 校验 locked
+        策略要求锁文件匹配，并使用锁定版本生成安装命令。
+    test_dependency_policy_locked_mode_blocks_lockfile_mismatch: 校验 locked 策略阻断与插件依赖声明不一致的锁文件。
+    test_dependency_policy_locked_mode_blocks_resolved_version_outside_requirement: 校验 locked 策略阻断锁文件
+        resolvedVersion
+        超出插件依赖声明范围。
+    test_dependency_policy_locked_mode_uses_pep440_semantics: 校验锁定模式使用 PEP 440 语义验证 Python 版本。
+    test_dependency_policy_locked_mode_blocks_extra_lockfile_entry: 校验 locked 策略阻断锁文件中的未声明依赖。
+    test_dependency_policy_locked_mode_blocks_missing_python_hash: 校验 locked 策略阻断缺少 Python 哈希的锁文件。
+    test_dependency_policy_locked_mode_blocks_missing_npm_integrity: 校验 locked 策略阻断缺少 npm integrity 的锁文件。
+    test_dependency_policy_offline_mode_uses_local_artifact_command: 校验 offline 策略只生成本地离线制品安装命令。
+    test_dependency_policy_offline_mode_blocks_python_artifact_hash_mismatch: 校验 offline 策略阻断离线 Python
+        制品哈希不匹配。
+    test_dependency_policy_offline_mode_uses_npm_artifact_with_integrity: 校验 offline 策略校验 npm integrity
+        并生成本地 tgz 安装命令。
+    test_dependency_policy_offline_mode_blocks_npm_integrity_mismatch: 校验 offline 策略阻断 npm 离线制品 integrity
+        不匹配。
+    test_dependency_policy_allowlist_blocks_unlisted_dependency: 校验要求允许列表时阻断未命中的依赖。
+    test_dependency_policy_allowlist_accepts_contained_python_range: 校验允许列表接受完全落入允许范围的 Python
+        依赖范围。
+    test_dependency_policy_allowlist_ignores_applicable_python_marker: 校验允许列表匹配时忽略已满足的 Python 环境标记。
+    test_dependency_policy_allowlist_blocks_unbounded_python_range: 校验允许列表阻断无法证明完全落入允许范围的 Python
+        依赖范围。
+    test_dependency_policy_allowlist_accepts_npm_and_dev_ranges: 校验允许列表覆盖 npm 和 npmDev 依赖范围。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import sys  # noqa: I001
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,16 +62,33 @@ from plugins.core.validation.dependency_policy import (
     DependencyInstallPolicyEvaluator,
 )
 
+
 CONFIGURED_INSTALL_TIMEOUT_SECONDS = 42
 
 
 def build_plan(*items: DependencyInstallPlanItem) -> DependencyInstallPlan:
-    """构建测试用依赖安装计划。"""
+    """
+    构建测试用依赖安装计划。
+
+    Args:
+        *items (DependencyInstallPlanItem): Items 参数。
+
+    Returns:
+        DependencyInstallPlan: 处理结果。
+    """
     return DependencyInstallPlan(plugin_id='demo', items=list(items))
 
 
 def build_python_item(requirement: str = 'openai>=2.0.0') -> DependencyInstallPlanItem:
-    """构建测试用 Python 安装计划项。"""
+    """
+    构建测试用 Python 安装计划项。
+
+    Args:
+        requirement (str): Requirement 参数。
+
+    Returns:
+        DependencyInstallPlanItem: 处理结果。
+    """
     return DependencyInstallPlanItem(
         kind='python',
         requirement=requirement,
@@ -37,7 +105,17 @@ def build_npm_item(
     kind: str = 'npm',
     name: str = 'dayjs',
 ) -> DependencyInstallPlanItem:
-    """构建测试用 npm 安装计划项。"""
+    """
+    构建测试用 npm 安装计划项。
+
+    Args:
+        requirement (str): Requirement 参数。
+        kind (str): Kind 参数。
+        name (str): Name 参数。
+
+    Returns:
+        DependencyInstallPlanItem: 处理结果。
+    """
     return DependencyInstallPlanItem(
         kind=kind,
         requirement=requirement,
@@ -49,7 +127,12 @@ def build_npm_item(
 
 
 def test_config_env_exposes_plugin_dependency_policy_config() -> None:
-    """校验统一配置入口暴露插件依赖策略配置。"""
+    """
+    校验统一配置入口暴露插件依赖策略配置。
+
+    Returns:
+        None: 无返回值。
+    """
     config = env_config.get_config.get_plugin_dependency_policy_config()
 
     assert isinstance(config, env_config.PluginDependencyPolicySettings)
@@ -57,7 +140,16 @@ def test_config_env_exposes_plugin_dependency_policy_config() -> None:
 
 
 def test_dependency_policy_reads_unified_config_entry(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """校验依赖策略从统一配置入口读取默认策略。"""
+    """
+    校验依赖策略从统一配置入口读取默认策略。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     lockfile_path = tmp_path / 'plugin.lock.yaml'
     allowlist_path = tmp_path / 'allowlist.yaml'
     offline_dir = tmp_path / 'artifacts'
@@ -95,7 +187,16 @@ def test_cli_dependency_policy_separates_channel_authorization_from_environment(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """校验 CLI 授权不受生产环境 Web 限制配置影响。"""
+    """
+    校验 CLI 授权不受生产环境 Web 限制配置影响。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     lockfile_path = tmp_path / 'plugin.lock.yaml'
     allowlist_path = tmp_path / 'allowlist.yaml'
     config = SimpleNamespace(
@@ -134,7 +235,12 @@ def test_cli_dependency_policy_separates_channel_authorization_from_environment(
 
 
 def test_cli_dependency_policy_still_requires_explicit_prod_authorization() -> None:
-    """校验 CLI 生产安装仍必须显式传入 allow-prod。"""
+    """
+    校验 CLI 生产安装仍必须显式传入 allow-prod。
+
+    Returns:
+        None: 无返回值。
+    """
     policy_config = DependencyInstallPolicyConfig.from_cli_environment(
         env='prod',
         allow_unlisted=True,
@@ -148,7 +254,15 @@ def test_cli_dependency_policy_still_requires_explicit_prod_authorization() -> N
 
 
 def test_dependency_policy_reads_require_lockfile_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    """校验策略配置会读取锁文件要求环境变量。"""
+    """
+    校验策略配置会读取锁文件要求环境变量。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setenv('PLUGIN_DEPENDENCY_REQUIRE_LOCKFILE', 'true')
 
     config = DependencyInstallPolicyConfig.from_environment(env='dev')
@@ -158,7 +272,15 @@ def test_dependency_policy_reads_require_lockfile_environment(monkeypatch: pytes
 
 
 def test_dependency_policy_rejects_invalid_mode_from_unified_config(monkeypatch: pytest.MonkeyPatch) -> None:
-    """校验依赖安装策略拒绝非法策略模式，而不是静默回退默认值。"""
+    """
+    校验依赖安装策略拒绝非法策略模式，而不是静默回退默认值。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     config = SimpleNamespace(
         plugin_dependency_policy_mode='prod=lockd',
         plugin_dependency_allow_prod_install=False,
@@ -179,7 +301,15 @@ def test_dependency_policy_rejects_invalid_mode_from_unified_config(monkeypatch:
 
 
 def test_dependency_policy_rejects_invalid_bool_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    """校验依赖安装策略拒绝非法布尔配置，而不是把未知字符串当作 False。"""
+    """
+    校验依赖安装策略拒绝非法布尔配置，而不是把未知字符串当作 False。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setenv('PLUGIN_DEPENDENCY_REQUIRE_LOCKFILE', 'fales')
 
     with pytest.raises(ValueError, match='非法插件依赖策略布尔配置'):
@@ -187,7 +317,12 @@ def test_dependency_policy_rejects_invalid_bool_from_environment(monkeypatch: py
 
 
 def test_dependency_policy_plan_only_blocks_real_install() -> None:
-    """校验 plan_only 策略只允许生成计划，不允许真实安装。"""
+    """
+    校验 plan_only 策略只允许生成计划，不允许真实安装。
+
+    Returns:
+        None: 无返回值。
+    """
     decision = DependencyInstallPolicyEvaluator(DependencyInstallPolicyConfig(mode='plan_only', env='dev')).evaluate(
         build_plan(build_python_item()), confirmed=True
     )
@@ -199,7 +334,12 @@ def test_dependency_policy_plan_only_blocks_real_install() -> None:
 
 
 def test_dependency_policy_explicit_requires_confirmation_before_install() -> None:
-    """校验 explicit 策略执行真实安装前必须显式确认。"""
+    """
+    校验 explicit 策略执行真实安装前必须显式确认。
+
+    Returns:
+        None: 无返回值。
+    """
     evaluator = DependencyInstallPolicyEvaluator(DependencyInstallPolicyConfig(mode='explicit', env='dev'))
 
     blocked = evaluator.evaluate(build_plan(build_python_item()), confirmed=False)
@@ -212,7 +352,15 @@ def test_dependency_policy_explicit_requires_confirmation_before_install() -> No
 
 
 def test_dependency_policy_locked_mode_requires_matching_lockfile_and_rewrites_command(tmp_path: Path) -> None:
-    """校验 locked 策略要求锁文件匹配，并使用锁定版本生成安装命令。"""
+    """
+    校验 locked 策略要求锁文件匹配，并使用锁定版本生成安装命令。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     lockfile_path = tmp_path / 'plugin.lock.yaml'
     lockfile_path.write_text(
         """
@@ -245,7 +393,15 @@ npmDev: []
 
 
 def test_dependency_policy_locked_mode_blocks_lockfile_mismatch(tmp_path: Path) -> None:
-    """校验 locked 策略阻断与插件依赖声明不一致的锁文件。"""
+    """
+    校验 locked 策略阻断与插件依赖声明不一致的锁文件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     lockfile_path = tmp_path / 'plugin.lock.yaml'
     lockfile_path.write_text(
         """
@@ -277,7 +433,15 @@ npmDev: []
 
 
 def test_dependency_policy_locked_mode_blocks_resolved_version_outside_requirement(tmp_path: Path) -> None:
-    """校验 locked 策略阻断锁文件 resolvedVersion 超出插件依赖声明范围。"""
+    """
+    校验 locked 策略阻断锁文件 resolvedVersion 超出插件依赖声明范围。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     lockfile_path = tmp_path / 'plugin.lock.yaml'
     lockfile_path.write_text(
         """
@@ -321,7 +485,17 @@ def test_dependency_policy_locked_mode_uses_pep440_semantics(
     requirement: str,
     resolved_version: str,
 ) -> None:
-    """校验锁定模式使用 PEP 440 语义验证 Python 版本。"""
+    """
+    校验锁定模式使用 PEP 440 语义验证 Python 版本。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        requirement (str): Requirement 参数。
+        resolved_version (str): Resolved version 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     lockfile_path = tmp_path / 'plugin.lock.yaml'
     lockfile_path.write_text(
         f"""
@@ -356,7 +530,15 @@ npmDev: []
 
 
 def test_dependency_policy_locked_mode_blocks_extra_lockfile_entry(tmp_path: Path) -> None:
-    """校验 locked 策略阻断锁文件中的未声明依赖。"""
+    """
+    校验 locked 策略阻断锁文件中的未声明依赖。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     lockfile_path = tmp_path / 'plugin.lock.yaml'
     lockfile_path.write_text(
         """
@@ -393,7 +575,15 @@ npmDev: []
 
 
 def test_dependency_policy_locked_mode_blocks_missing_python_hash(tmp_path: Path) -> None:
-    """校验 locked 策略阻断缺少 Python 哈希的锁文件。"""
+    """
+    校验 locked 策略阻断缺少 Python 哈希的锁文件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     lockfile_path = tmp_path / 'plugin.lock.yaml'
     lockfile_path.write_text(
         """
@@ -423,7 +613,15 @@ npmDev: []
 
 
 def test_dependency_policy_locked_mode_blocks_missing_npm_integrity(tmp_path: Path) -> None:
-    """校验 locked 策略阻断缺少 npm integrity 的锁文件。"""
+    """
+    校验 locked 策略阻断缺少 npm integrity 的锁文件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     lockfile_path = tmp_path / 'plugin.lock.yaml'
     lockfile_path.write_text(
         """
@@ -453,7 +651,15 @@ npmDev: []
 
 
 def test_dependency_policy_offline_mode_uses_local_artifact_command(tmp_path: Path) -> None:
-    """校验 offline 策略只生成本地离线制品安装命令。"""
+    """
+    校验 offline 策略只生成本地离线制品安装命令。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     lockfile_path = tmp_path / 'plugin.lock.yaml'
     lockfile_path.write_text(
         """
@@ -495,7 +701,15 @@ npmDev: []
 
 
 def test_dependency_policy_offline_mode_blocks_python_artifact_hash_mismatch(tmp_path: Path) -> None:
-    """校验 offline 策略阻断离线 Python 制品哈希不匹配。"""
+    """
+    校验 offline 策略阻断离线 Python 制品哈希不匹配。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     lockfile_path = tmp_path / 'plugin.lock.yaml'
     lockfile_path.write_text(
         """
@@ -533,7 +747,15 @@ npmDev: []
 
 
 def test_dependency_policy_offline_mode_uses_npm_artifact_with_integrity(tmp_path: Path) -> None:
-    """校验 offline 策略校验 npm integrity 并生成本地 tgz 安装命令。"""
+    """
+    校验 offline 策略校验 npm integrity 并生成本地 tgz 安装命令。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     lockfile_path = tmp_path / 'plugin.lock.yaml'
     lockfile_path.write_text(
         """
@@ -572,7 +794,15 @@ npmDev: []
 
 
 def test_dependency_policy_offline_mode_blocks_npm_integrity_mismatch(tmp_path: Path) -> None:
-    """校验 offline 策略阻断 npm 离线制品 integrity 不匹配。"""
+    """
+    校验 offline 策略阻断 npm 离线制品 integrity 不匹配。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     lockfile_path = tmp_path / 'plugin.lock.yaml'
     lockfile_path.write_text(
         """
@@ -609,7 +839,15 @@ npmDev: []
 
 
 def test_dependency_policy_allowlist_blocks_unlisted_dependency(tmp_path: Path) -> None:
-    """校验要求允许列表时阻断未命中的依赖。"""
+    """
+    校验要求允许列表时阻断未命中的依赖。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     allowlist_path = tmp_path / 'allowlist.yaml'
     allowlist_path.write_text(
         """
@@ -637,7 +875,15 @@ npmDev: {}
 
 
 def test_dependency_policy_allowlist_accepts_contained_python_range(tmp_path: Path) -> None:
-    """校验允许列表接受完全落入允许范围的 Python 依赖范围。"""
+    """
+    校验允许列表接受完全落入允许范围的 Python 依赖范围。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     allowlist_path = tmp_path / 'allowlist.yaml'
     allowlist_path.write_text(
         """
@@ -664,7 +910,15 @@ npmDev: {}
 
 
 def test_dependency_policy_allowlist_ignores_applicable_python_marker(tmp_path: Path) -> None:
-    """校验允许列表匹配时忽略已满足的 Python 环境标记。"""
+    """
+    校验允许列表匹配时忽略已满足的 Python 环境标记。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     allowlist_path = tmp_path / 'allowlist.yaml'
     allowlist_path.write_text(
         """
@@ -692,7 +946,15 @@ npmDev: {}
 
 
 def test_dependency_policy_allowlist_blocks_unbounded_python_range(tmp_path: Path) -> None:
-    """校验允许列表阻断无法证明完全落入允许范围的 Python 依赖范围。"""
+    """
+    校验允许列表阻断无法证明完全落入允许范围的 Python 依赖范围。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     allowlist_path = tmp_path / 'allowlist.yaml'
     allowlist_path.write_text(
         """
@@ -720,7 +982,15 @@ npmDev: {}
 
 
 def test_dependency_policy_allowlist_accepts_npm_and_dev_ranges(tmp_path: Path) -> None:
-    """校验允许列表覆盖 npm 和 npmDev 依赖范围。"""
+    """
+    校验允许列表覆盖 npm 和 npmDev 依赖范围。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     allowlist_path = tmp_path / 'allowlist.yaml'
     allowlist_path.write_text(
         """

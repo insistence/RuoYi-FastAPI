@@ -1,4 +1,48 @@
-import ipaddress
+"""
+身份认证与授权模块：oauth management service。
+
+公开接口（按定义顺序）:
+    ResourceInvalidationTargets: 保存 Resource 变更后需要撤销的 Grant 和 Refresh Token 标识
+    OAuthClientManagementError: 表示 OAuth Client 管理错误
+    OAuthManagementBaseService: OAuth 管理模块公共服务层
+    OAuthClientManagementService: OAuth Client 管理模块服务层
+        create_client: 创建 OAuth Client 及其绑定配置
+        update_client: 更新 OAuth Client 及其绑定配置
+        disable_clients: 禁用指定 OAuth Client 并撤销其凭据
+        change_client_status: 变更 OAuth Client 启用状态
+        rotate_secret: 轮换 OAuth Client Secret 并安排旧凭据退役
+        revoke_secret: 撤销指定 Client Secret
+        add_uri: 添加注册 URI
+        remove_uri: 删除注册 URI
+        detail: 查询 OAuth Client 详情
+        list_clients: 分页查询 OAuth Client
+        count_clients: 统计 OAuth Client 数量
+        list_active_cors_origins: 查询当前启用的 CORS Origin
+    OAuthResourceManagementService: OAuth Resource 和 Scope 管理模块服务层
+        create_resource: 创建 OAuth Resource 及其 Claim 配置
+        update_resource: 更新 OAuth Resource 及其 Claim 配置
+        disable_resources: 禁用指定 OAuth Resource 并失效关联授权
+        change_resource_status: 变更 OAuth Resource 启用状态
+        create_scope: 创建 OAuth Scope 及其 Resource 关联
+        update_scope: 更新 OAuth Scope 及其 Resource 关联
+        disable_scopes: 禁用指定 OAuth Scope 并失效关联授权
+        change_scope_status: 变更 OAuth Scope 启用状态
+        detail_resource: 查询 OAuth Resource 详情
+        list_resources: 分页查询 OAuth Resource
+        count_resources: 统计 OAuth Resource 数量
+        detail_scope: 查询 OAuth Scope 详情
+        list_scopes: 分页查询 OAuth Scope
+        count_scopes: 统计 OAuth Scope 数量
+        collect_resource_invalidation_targets: 收集 Resource 变更后需撤销的授权记录
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import ipaddress  # noqa: I001
 from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -41,14 +85,13 @@ from module_identity.service.audit_service import AuditService
 from utils.oidc_util import OidcUtil
 from utils.time_util import TimezoneUtil
 
+
 T = TypeVar('T')
 
 
 @dataclass(frozen=True, slots=True)
 class ResourceInvalidationTargets:
-    """
-    保存 Resource 变更后需要撤销的 Grant 和 Refresh Token 标识
-    """
+    """保存 Resource 变更后需要撤销的 Grant 和 Refresh Token 标识"""
 
     resource_id: str
     client_ids: tuple[str, ...]
@@ -57,16 +100,17 @@ class ResourceInvalidationTargets:
 
 
 class OAuthClientManagementError(ServiceException):
-    """
-    表示 OAuth Client 管理错误
-    """
+    """表示 OAuth Client 管理错误"""
 
     def __init__(self, message: str) -> None:
         """
         初始化 OAuth Client 管理异常
 
-        :param message: 错误消息
-        :return: None
+        Args:
+            message (str): 错误消息
+
+        Returns:
+            None: None
         """
 
         super().__init__(message=message)
@@ -74,9 +118,7 @@ class OAuthClientManagementError(ServiceException):
 
 
 class OAuthManagementBaseService:
-    """
-    OAuth 管理模块公共服务层
-    """
+    """OAuth 管理模块公共服务层"""
 
     @classmethod
     async def _transaction(
@@ -88,11 +130,16 @@ class OAuthManagementBaseService:
         """
         执行事务操作
 
-        :param db: 异步数据库会话
-        :param operation: 事务内的管理变更操作
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: operation 回调的返回值
-        :raises OAuthClientManagementError: 敏感凭据相关 ServiceException 被转换为安全管理异常
+        Args:
+            db (AsyncSession): 异步数据库会话
+            operation (Callable[[], Awaitable[T]]): 事务内的管理变更操作
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            T: operation 回调的返回值
+
+        Raises:
+            OAuthClientManagementError: 敏感凭据相关 ServiceException 被转换为安全管理异常
         """
 
         try:
@@ -157,15 +204,18 @@ class OAuthManagementBaseService:
         """
         记录管理审计
 
-        :param db: 异步数据库会话
-        :param event_type: 审计事件类型
-        :param actor: 操作人标识
-        :param client_id: 客户端标识
-        :param resource_id: 资源标识
-        :param sid: Session 标识
-        :param grant_id: Grant 标识
-        :param detail: 审计详情
-        :return: None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            event_type (str): 审计事件类型
+            actor (str): 操作人标识
+            client_id (str | None): 客户端标识
+            resource_id (str | None): 资源标识
+            sid (str | None): Session 标识
+            grant_id (str | None): Grant 标识
+            detail (dict[str, str] | None): 审计详情
+
+        Returns:
+            None: None
         """
 
         safe_detail = {'actor': actor[:64]}
@@ -187,9 +237,14 @@ class OAuthManagementBaseService:
         """
         将输入时间规范化为项目时间
 
-        :param value: 调用方提供的当前时间值
-        :return: 规范化后的带时区的 UTC 时间
-        :raises OAuthClientManagementError: now 不是 datetime 时抛出
+        Args:
+            value (datetime | None): 调用方提供的当前时间值
+
+        Returns:
+            datetime: 规范化后的带时区的 UTC 时间
+
+        Raises:
+            OAuthClientManagementError: now 不是 datetime 时抛出
         """
 
         if value is None:
@@ -203,9 +258,14 @@ class OAuthManagementBaseService:
         """
         校验操作人标识
 
-        :param actor: 操作人标识
-        :return: 规范化后的操作者标识
-        :raises OAuthClientManagementError: actor 为空或不是字符串时抛出
+        Args:
+            actor (str): 操作人标识
+
+        Returns:
+            str: 规范化后的操作者标识
+
+        Raises:
+            OAuthClientManagementError: actor 为空或不是字符串时抛出
         """
 
         try:
@@ -218,9 +278,14 @@ class OAuthManagementBaseService:
         """
         校验 Client 令牌时效策略
 
-        :param payload: Client 创建参数
-        :return: None
-        :raises OAuthClientManagementError: Client TTL 非正数、超出平台上限或闲置 TTL 超过绝对 TTL 时抛出
+        Args:
+            payload (ClientCreateModel): Client 创建参数
+
+        Returns:
+            None: None
+
+        Raises:
+            OAuthClientManagementError: Client TTL 非正数、超出平台上限或闲置 TTL 超过绝对 TTL 时抛出
         """
 
         access = payload.access_token_ttl_seconds or OidcConfig.oidc_access_token_ttl_seconds
@@ -243,9 +308,14 @@ class OAuthManagementBaseService:
         """
         校验 Resource Access Token 时效策略
 
-        :param payload: Resource 创建或更新参数
-        :return: None
-        :raises OAuthClientManagementError: Resource TTL 非正数或超出平台上限时抛出
+        Args:
+            payload (ResourceCreateModel): Resource 创建或更新参数
+
+        Returns:
+            None: None
+
+        Raises:
+            OAuthClientManagementError: Resource TTL 非正数或超出平台上限时抛出
         """
 
         value = payload.access_token_ttl_seconds or OidcConfig.oidc_access_token_ttl_seconds
@@ -255,14 +325,23 @@ class OAuthManagementBaseService:
             raise OAuthClientManagementError('资源访问令牌有效期超过平台上限')
 
     @classmethod
-    def _validate_uri(cls, uri_type: str, uri: str) -> str:
+    def _validate_uri(
+        cls,
+        uri_type: str,
+        uri: str,
+    ) -> str:
         """
         校验并规范化 Client 注册 URI
 
-        :param uri_type: URI 类型
-        :param uri: 回调 URI
-        :return: 校验后的完整 URI
-        :raises OAuthClientManagementError: URI 格式不合法、包含保留参数或 Back-Channel 地址不安全时抛出
+        Args:
+            uri_type (str): URI 类型
+            uri (str): 回调 URI
+
+        Returns:
+            str: 校验后的完整 URI
+
+        Raises:
+            OAuthClientManagementError: URI 格式不合法、包含保留参数或 Back-Channel 地址不安全时抛出
         """
 
         try:
@@ -291,9 +370,14 @@ class OAuthManagementBaseService:
         """
         收集并校验 Client 注册 URI
 
-        :param payload: Client 创建参数
-        :return: 按 URI 类型分组的注册地址映射
-        :raises OAuthClientManagementError: URI 重复或格式不合法时抛出
+        Args:
+            payload (ClientCreateModel): Client 创建参数
+
+        Returns:
+            dict[str, list[str]]: 按 URI 类型分组的注册地址映射
+
+        Raises:
+            OAuthClientManagementError: URI 重复或格式不合法时抛出
         """
 
         values: dict[str, list[str]] = {}
@@ -309,9 +393,14 @@ class OAuthManagementBaseService:
         """
         收集 URI 并执行 Back-Channel DNS 校验
 
-        :param payload: Client 创建参数
-        :return: 完成 DNS 校验的注册地址映射
-        :raises OAuthClientManagementError: Back-Channel URI DNS 目标不是公网地址时抛出
+        Args:
+            payload (ClientCreateModel): Client 创建参数
+
+        Returns:
+            dict[str, list[str]]: 完成 DNS 校验的注册地址映射
+
+        Raises:
+            OAuthClientManagementError: Back-Channel URI DNS 目标不是公网地址时抛出
         """
 
         values = cls._uri_values(payload)
@@ -323,15 +412,22 @@ class OAuthManagementBaseService:
 
     @classmethod
     async def _load_bindings(
-        cls, db: AsyncSession, payload: ClientCreateModel
+        cls,
+        db: AsyncSession,
+        payload: ClientCreateModel,
     ) -> tuple[list[SysOAuthScope], list[SysOAuthResource]]:
         """
         查询并校验 Client 的 Scope 与 Resource 绑定
 
-        :param db: 异步数据库会话
-        :param payload: Client 创建参数
-        :return: 已校验的 Scope ORM 列表和 Resource ORM 列表
-        :raises OAuthClientManagementError: Scope 或 Resource 不存在、未启用或绑定关系不合法时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ClientCreateModel): Client 创建参数
+
+        Returns:
+            tuple[list[SysOAuthScope], list[SysOAuthResource]]: 已校验的 Scope ORM 列表和 Resource ORM 列表
+
+        Raises:
+            OAuthClientManagementError: Scope 或 Resource 不存在、未启用或绑定关系不合法时抛出
         """
 
         try:
@@ -375,13 +471,16 @@ class OAuthManagementBaseService:
         """
         写入 Client 的 Scope、Resource 与 URI 绑定
 
-        :param db: 异步数据库会话
-        :param client_pk: 客户端主键
-        :param payload: Client 创建参数
-        :param scopes: Scope 集合
-        :param resources: Resource 集合
-        :param now: 当前时间
-        :return: None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client_pk (int): 客户端主键
+            payload (ClientCreateModel): Client 创建参数
+            scopes (Sequence[SysOAuthScope]): Scope 集合
+            resources (Sequence[SysOAuthResource]): Resource 集合
+            now (datetime): 当前时间
+
+        Returns:
+            None: None
         """
 
         uri_values = await cls._uri_values_async(payload)
@@ -401,8 +500,11 @@ class OAuthManagementBaseService:
         """
         转换 Client DTO 为 ORM 字段
 
-        :param payload: Client 创建参数
-        :return: 可写入 Client ORM 的字段映射
+        Args:
+            payload (ClientCreateModel): Client 创建参数
+
+        Returns:
+            dict[str, object]: 可写入 Client ORM 的字段映射
         """
 
         return {
@@ -424,14 +526,21 @@ class OAuthManagementBaseService:
         }
 
     @staticmethod
-    def _secret_response(client_id: str, secret: SysOAuthClientSecret, plaintext: str) -> ClientSecretResponseModel:
+    def _secret_response(
+        client_id: str,
+        secret: SysOAuthClientSecret,
+        plaintext: str,
+    ) -> ClientSecretResponseModel:
         """
         构造 Client Secret 返回模型
 
-        :param client_id: 客户端标识
-        :param secret: 已保存的 Client Secret ORM 记录
-        :param plaintext: 明文密钥
-        :return: 包含一次性明文的 ClientSecretResponseModel
+        Args:
+            client_id (str): 客户端标识
+            secret (SysOAuthClientSecret): 已保存的 Client Secret ORM 记录
+            plaintext (str): 明文密钥
+
+        Returns:
+            ClientSecretResponseModel: 包含一次性明文的 ClientSecretResponseModel
         """
 
         return ClientSecretResponseModel(
@@ -457,13 +566,16 @@ class OAuthManagementBaseService:
         """
         创建并 flush Client Secret ORM 记录
 
-        :param db: 异步数据库会话
-        :param client: Client ORM 记录
-        :param actor: 操作人标识
-        :param created_at: 创建时间
-        :param not_before: 生效时间
-        :param expires_at: 过期时间
-        :return: 已 flush 的 ClientSecretResponseModel
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client (SysOAuthClient): Client ORM 记录
+            actor (str): 操作人标识
+            created_at (datetime): 创建时间
+            not_before (datetime): 生效时间
+            expires_at (datetime | None): 过期时间
+
+        Returns:
+            ClientSecretResponseModel: 已 flush 的 ClientSecretResponseModel
         """
 
         plaintext = OidcUtil.generate_client_secret()
@@ -483,14 +595,23 @@ class OAuthManagementBaseService:
         return cls._secret_response(client.client_id, secret, plaintext)
 
     @classmethod
-    def _validate_claims(cls, values: Iterable[str], field_name: str = 'claims') -> list[str]:
+    def _validate_claims(
+        cls,
+        values: Iterable[str],
+        field_name: str = 'claims',
+    ) -> list[str]:
         """
         校验 Resource Claim 白名单
 
-        :param values: Resource Claim 名称列表
-        :param field_name: 字段名称
-        :return: 已校验的 Resource Claim 名称列表
-        :raises OAuthClientManagementError: Claim 列表不是允许的字符串列表或包含重复项时抛出
+        Args:
+            values (Iterable[str]): Resource Claim 名称列表
+            field_name (str): 字段名称
+
+        Returns:
+            list[str]: 已校验的 Resource Claim 名称列表
+
+        Raises:
+            OAuthClientManagementError: Claim 列表不是允许的字符串列表或包含重复项时抛出
         """
 
         if not isinstance(values, list) or len(values) > cls._MAX_CLAIMS:
@@ -511,8 +632,11 @@ class OAuthManagementBaseService:
         """
         转换 Resource DTO 为 ORM 字段
 
-        :param payload: Resource 创建或更新参数
-        :return: 可写入 Resource ORM 的字段映射
+        Args:
+            payload (ResourceCreateModel): Resource 创建或更新参数
+
+        Returns:
+            dict[str, object]: 可写入 Resource ORM 的字段映射
         """
 
         return {
@@ -526,14 +650,23 @@ class OAuthManagementBaseService:
         }
 
     @classmethod
-    async def _resolve_introspection_client(cls, db: AsyncSession, client_id: str | None) -> SysOAuthClient | None:
+    async def _resolve_introspection_client(
+        cls,
+        db: AsyncSession,
+        client_id: str | None,
+    ) -> SysOAuthClient | None:
         """
         解析 Resource 使用的 introspection Client
 
-        :param db: 异步数据库会话
-        :param client_id: 客户端标识
-        :return: 启用的 introspection Client ORM 记录或 None
-        :raises OAuthClientManagementError: introspection Client 不存在、未启用或不是机密 Client 时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client_id (str | None): 客户端标识
+
+        Returns:
+            SysOAuthClient | None: 启用的 introspection Client ORM 记录或 None
+
+        Raises:
+            OAuthClientManagementError: introspection Client 不存在、未启用或不是机密 Client 时抛出
         """
 
         if client_id is None:
@@ -550,9 +683,12 @@ class OAuthManagementBaseService:
         """
         转换 Resource ORM 记录为 ResourceViewModel
 
-        :param resource: Resource ORM 记录
-        :param introspection_client_id: 用于内省的客户端标识
-        :return: ResourceViewModel 管理视图
+        Args:
+            resource (SysOAuthResource): Resource ORM 记录
+            introspection_client_id (str | None): 用于内省的客户端标识
+
+        Returns:
+            ResourceViewModel: ResourceViewModel 管理视图
         """
 
         return ResourceViewModel.model_validate(
@@ -575,9 +711,12 @@ class OAuthManagementBaseService:
         """
         转换 Scope ORM 记录为 ScopeModel
 
-        :param scope: Scope ORM 记录
-        :param resource_id: 资源标识
-        :return: ScopeModel 管理视图
+        Args:
+            scope (SysOAuthScope): Scope ORM 记录
+            resource_id (str | None): 资源标识
+
+        Returns:
+            ScopeModel: ScopeModel 管理视图
         """
 
         return ScopeModel.model_validate(
@@ -595,26 +734,40 @@ class OAuthManagementBaseService:
         )
 
     @classmethod
-    async def _lock_resource_clients(cls, db: AsyncSession, resource_pk: int) -> list[SysOAuthClient]:
+    async def _lock_resource_clients(
+        cls,
+        db: AsyncSession,
+        resource_pk: int,
+    ) -> list[SysOAuthClient]:
         """
         锁定关联 Resource 的 Client 记录
 
-        :param db: 异步数据库会话
-        :param resource_pk: 资源主键
-        :return: 已锁定的 Client ORM 记录列表
+        Args:
+            db (AsyncSession): 异步数据库会话
+            resource_pk (int): 资源主键
+
+        Returns:
+            list[SysOAuthClient]: 已锁定的 Client ORM 记录列表
         """
 
         return list(await OAuthClientDao.lock_clients_for_resource(db, resource_pk))
 
     @staticmethod
-    def _bump_clients(clients: Iterable[SysOAuthClient], actor: str, now: datetime) -> None:
+    def _bump_clients(
+        clients: Iterable[SysOAuthClient],
+        actor: str,
+        now: datetime,
+    ) -> None:
         """
         递增 Client 策略版本并记录操作者
 
-        :param clients: 需要递增策略版本的客户端集合
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :return: None
+        Args:
+            clients (Iterable[SysOAuthClient]): 需要递增策略版本的客户端集合
+            actor (str): 操作人标识
+            now (datetime): 当前时间
+
+        Returns:
+            None: None
         """
 
         for client in clients:
@@ -622,23 +775,28 @@ class OAuthManagementBaseService:
             client.update_by, client.update_time = actor, now
 
     @staticmethod
-    async def _revoke_client_credentials(db: AsyncSession, client_pk: int, now: datetime) -> None:
+    async def _revoke_client_credentials(
+        db: AsyncSession,
+        client_pk: int,
+        now: datetime,
+    ) -> None:
         """
         撤销 Client 的 Grant 与 Refresh Token
 
-        :param db: 异步数据库会话
-        :param client_pk: 客户端主键
-        :param now: 当前时间
-        :return: None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client_pk (int): 客户端主键
+            now (datetime): 当前时间
+
+        Returns:
+            None: None
         """
 
         await OAuthClientDao.revoke_client_credentials(db, client_pk, now)
 
 
 class OAuthClientManagementService(OAuthManagementBaseService):
-    """
-    OAuth Client 管理模块服务层
-    """
+    """OAuth Client 管理模块服务层"""
 
     @classmethod
     async def create_client(
@@ -653,12 +811,15 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         """
         创建 OAuth Client 及其绑定配置
 
-        :param db: 异步数据库会话
-        :param payload: Client 创建参数
-        :param actor: 操作者标识
-        :param now: 当前时间
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: 创建后的 Client 详情
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ClientCreateModel): Client 创建参数
+            actor (str): 操作者标识
+            now (datetime | None): 当前时间
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            ClientViewModel: 创建后的 Client 详情
         """
 
         return await cls._transaction(db, lambda: cls._create_client(db, payload, actor=actor, now=now), after_commit)
@@ -676,12 +837,15 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         """
         更新 OAuth Client 及其绑定配置
 
-        :param db: 异步数据库会话
-        :param payload: Client 更新参数
-        :param actor: 操作者标识
-        :param now: 当前时间
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: 更新后的 Client 详情
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ClientUpdateModel): Client 更新参数
+            actor (str): 操作者标识
+            now (datetime | None): 当前时间
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            ClientViewModel: 更新后的 Client 详情
         """
 
         return await cls._transaction(db, lambda: cls._update_client(db, payload, actor=actor, now=now), after_commit)
@@ -698,18 +862,22 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         """
         禁用指定 OAuth Client 并撤销其凭据
 
-        :param db: 异步数据库会话
-        :param identifiers: Client 公开标识列表
-        :param actor: 操作者标识
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            identifiers (list[str]): Client 公开标识列表
+            actor (str): 操作者标识
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            None: None
         """
 
         async def operation() -> None:
             """
             在同一事务中批量禁用指定 Client
 
-            :return: None
+            Returns:
+                None: None
             """
 
             for identifier in identifiers:
@@ -729,11 +897,14 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         """
         变更 OAuth Client 启用状态
 
-        :param db: 异步数据库会话
-        :param payload: Client 状态变更参数
-        :param actor: 操作者标识
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: 更新后的 Client 详情
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ClientStatusModel): Client 状态变更参数
+            actor (str): 操作者标识
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            ClientViewModel: 更新后的 Client 详情
         """
 
         return await cls._transaction(db, lambda: cls._change_status(db, payload, actor=actor), after_commit)
@@ -754,15 +925,18 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         """
         轮换 OAuth Client Secret 并安排旧凭据退役
 
-        :param db: 异步数据库会话
-        :param client_id: Client 公开标识
-        :param actor: 操作者标识
-        :param not_before: 生效时间
-        :param expires_at: 过期时间
-        :param retirement_seconds: 退役等待秒数
-        :param now: 当前时间
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: 只包含一次性明文的 Secret 响应
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client_id (str): Client 公开标识
+            actor (str): 操作者标识
+            not_before (datetime | None): 生效时间
+            expires_at (datetime | None): 过期时间
+            retirement_seconds (int | None): 退役等待秒数
+            now (datetime | None): 当前时间
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            ClientSecretResponseModel: 只包含一次性明文的 Secret 响应
         """
 
         return await cls._transaction(
@@ -793,13 +967,16 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         """
         撤销指定 Client Secret
 
-        :param db: 异步数据库会话
-        :param client_id: Client 公开标识
-        :param secret_id: Secret 标识
-        :param actor: 操作者标识
-        :param now: 当前时间
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: 本次是否发生状态变更
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client_id (str): Client 公开标识
+            secret_id (str): Secret 标识
+            actor (str): 操作者标识
+            now (datetime | None): 当前时间
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            bool: 本次是否发生状态变更
         """
 
         return await cls._transaction(
@@ -820,13 +997,16 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         """
         添加注册 URI
 
-        :param db: 异步数据库会话
-        :param client_id: Client 公开标识
-        :param payload: URI 注册参数
-        :param actor: 操作者标识
-        :param now: 当前时间
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: 新增 URI 的内部标识
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client_id (str): Client 公开标识
+            payload (ClientUriModel): URI 注册参数
+            actor (str): 操作者标识
+            now (datetime | None): 当前时间
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            int: 新增 URI 的内部标识
         """
 
         return await cls._transaction(
@@ -847,13 +1027,16 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         """
         删除注册 URI
 
-        :param db: 异步数据库会话
-        :param client_id: Client 公开标识
-        :param uri_id: URI 内部标识
-        :param actor: 操作者标识
-        :param now: 当前时间
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: 本次是否发生状态变更
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client_id (str): Client 公开标识
+            uri_id (int): URI 内部标识
+            actor (str): 操作者标识
+            now (datetime | None): 当前时间
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            bool: 本次是否发生状态变更
         """
 
         return await cls._transaction(
@@ -872,12 +1055,17 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         """
         在事务中创建 Client ORM 记录及关联配置
 
-        :param db: 异步数据库会话
-        :param payload: Client 创建参数
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :return: ClientViewModel 详情
-        :raises OAuthClientManagementError: Client DTO 校验失败或公开标识已存在时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ClientCreateModel): Client 创建参数
+            actor (str): 操作人标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            ClientViewModel: ClientViewModel 详情
+
+        Raises:
+            OAuthClientManagementError: Client DTO 校验失败或公开标识已存在时抛出
         """
 
         if not isinstance(payload, ClientCreateModel) or isinstance(payload, ClientUpdateModel):
@@ -914,12 +1102,17 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         """
         在事务中更新 Client ORM 记录及关联配置
 
-        :param db: 异步数据库会话
-        :param payload: Client 更新参数
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :return: ClientViewModel 详情
-        :raises OAuthClientManagementError: Client 不存在、DTO 校验失败或策略绑定不合法时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ClientUpdateModel): Client 更新参数
+            actor (str): 操作人标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            ClientViewModel: ClientViewModel 详情
+
+        Raises:
+            OAuthClientManagementError: Client 不存在、DTO 校验失败或策略绑定不合法时抛出
         """
 
         if not isinstance(payload, ClientUpdateModel):
@@ -958,9 +1151,12 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         """
         比较 Client 授权与令牌策略是否变化
 
-        :param current: 当前客户端 ORM 记录
-        :param payload: Client 更新参数
-        :return: Client 授权或令牌策略是否发生变化
+        Args:
+            current (ClientViewModel): 当前客户端 ORM 记录
+            payload (ClientUpdateModel): Client 更新参数
+
+        Returns:
+            bool: Client 授权或令牌策略是否发生变化
         """
 
         scalar_fields = (
@@ -995,14 +1191,23 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         return any(tuple(getattr(current, field)) != tuple(getattr(payload, field)) for field in ordered_fields)
 
     @classmethod
-    async def detail(cls, db: AsyncSession, client_id: str) -> ClientViewModel:
+    async def detail(
+        cls,
+        db: AsyncSession,
+        client_id: str,
+    ) -> ClientViewModel:
         """
         查询 OAuth Client 详情
 
-        :param db: 异步数据库会话
-        :param client_id: 客户端标识
-        :return: ClientViewModel 详情
-        :raises OAuthClientManagementError: Client 不存在时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client_id (str): 客户端标识
+
+        Returns:
+            ClientViewModel: ClientViewModel 详情
+
+        Raises:
+            OAuthClientManagementError: Client 不存在时抛出
         """
 
         detail_rows = await OAuthClientDao.get_client_detail_rows(db, client_id)
@@ -1070,13 +1275,18 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         """
         添加 Client 注册 URI
 
-        :param db: 异步数据库会话
-        :param client_id: 客户端标识
-        :param payload: URI 注册参数
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :return: 新增 URI 的内部主键
-        :raises OAuthClientManagementError: Client 不存在或 URI 已注册时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client_id (str): 客户端标识
+            payload (ClientUriModel): URI 注册参数
+            actor (str): 操作人标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            int: 新增 URI 的内部主键
+
+        Raises:
+            OAuthClientManagementError: Client 不存在或 URI 已注册时抛出
         """
 
         actor_value, current = cls._actor(actor), cls._now(now)
@@ -1114,18 +1324,29 @@ class OAuthClientManagementService(OAuthManagementBaseService):
 
     @classmethod
     async def _remove_uri(
-        cls, db: AsyncSession, client_id: str, uri_id: int, *, actor: str, now: datetime | None = None
+        cls,
+        db: AsyncSession,
+        client_id: str,
+        uri_id: int,
+        *,
+        actor: str,
+        now: datetime | None = None,
     ) -> bool:
         """
         删除 Client 注册 URI
 
-        :param db: 异步数据库会话
-        :param client_id: 客户端标识
-        :param uri_id: 待删除的 URI 主键
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :return: 本次是否停用注册 URI
-        :raises OAuthClientManagementError: Client 不存在或注册 URI 不存在
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client_id (str): 客户端标识
+            uri_id (int): 待删除的 URI 主键
+            actor (str): 操作人标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            bool: 本次是否停用注册 URI
+
+        Raises:
+            OAuthClientManagementError: Client 不存在或注册 URI 不存在
         """
 
         actor_value, current = cls._actor(actor), cls._now(now)
@@ -1154,13 +1375,20 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         return True
 
     @classmethod
-    async def list_clients(cls, db: AsyncSession, query: ClientPageQueryModel | None = None) -> list[ClientViewModel]:
+    async def list_clients(
+        cls,
+        db: AsyncSession,
+        query: ClientPageQueryModel | None = None,
+    ) -> list[ClientViewModel]:
         """
         分页查询 OAuth Client
 
-        :param db: 异步数据库会话
-        :param query: Client 分页查询参数
-        :return: ClientViewModel 列表
+        Args:
+            db (AsyncSession): 异步数据库会话
+            query (ClientPageQueryModel | None): Client 分页查询参数
+
+        Returns:
+            list[ClientViewModel]: ClientViewModel 列表
         """
 
         page = query or ClientPageQueryModel()
@@ -1169,13 +1397,20 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         return [await cls.detail(db, item.client_id) for item in rows]
 
     @classmethod
-    async def count_clients(cls, db: AsyncSession, query: ClientPageQueryModel | None = None) -> int:
+    async def count_clients(
+        cls,
+        db: AsyncSession,
+        query: ClientPageQueryModel | None = None,
+    ) -> int:
         """
         统计 OAuth Client 数量
 
-        :param db: 异步数据库会话
-        :param query: Client 分页统计参数
-        :return: Client 数量
+        Args:
+            db (AsyncSession): 异步数据库会话
+            query (ClientPageQueryModel | None): Client 分页统计参数
+
+        Returns:
+            int: Client 数量
         """
 
         page = query or ClientPageQueryModel()
@@ -1184,17 +1419,27 @@ class OAuthClientManagementService(OAuthManagementBaseService):
 
     @classmethod
     async def _change_status(
-        cls, db: AsyncSession, payload: ClientStatusModel, *, actor: str, now: datetime | None = None
+        cls,
+        db: AsyncSession,
+        payload: ClientStatusModel,
+        *,
+        actor: str,
+        now: datetime | None = None,
     ) -> ClientViewModel:
         """
         在事务中变更 Client 状态
 
-        :param db: 异步数据库会话
-        :param payload: Client 状态变更参数
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :return: ClientViewModel 详情
-        :raises OAuthClientManagementError: Client 不存在或状态值不合法时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ClientStatusModel): Client 状态变更参数
+            actor (str): 操作人标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            ClientViewModel: ClientViewModel 详情
+
+        Raises:
+            OAuthClientManagementError: Client 不存在或状态值不合法时抛出
         """
 
         actor_value, current = cls._actor(actor), cls._now(now)
@@ -1219,16 +1464,24 @@ class OAuthClientManagementService(OAuthManagementBaseService):
 
     @classmethod
     async def _soft_disable(
-        cls, db: AsyncSession, client_id: str, *, actor: str, now: datetime | None = None
+        cls,
+        db: AsyncSession,
+        client_id: str,
+        *,
+        actor: str,
+        now: datetime | None = None,
     ) -> ClientViewModel:
         """
         在事务中禁用 Client 并撤销凭据
 
-        :param db: 异步数据库会话
-        :param client_id: 客户端标识
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :return: ClientViewModel 详情
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client_id (str): 客户端标识
+            actor (str): 操作人标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            ClientViewModel: ClientViewModel 详情
         """
 
         return await cls._change_status(db, ClientStatusModel(client_id=client_id, status='1'), actor=actor, now=now)
@@ -1248,15 +1501,20 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         """
         在事务中创建新的 Client Secret
 
-        :param db: 异步数据库会话
-        :param client_id: 客户端标识
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :param not_before: 生效时间
-        :param expires_at: 过期时间
-        :param retirement_seconds: 退役等待秒数
-        :return: ClientSecretResponseModel（含一次性明文）
-        :raises OAuthClientManagementError: Client 不存在或 Secret 时效不合法时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client_id (str): 客户端标识
+            actor (str): 操作人标识
+            now (datetime | None): 当前时间
+            not_before (datetime | None): 生效时间
+            expires_at (datetime | None): 过期时间
+            retirement_seconds (int | None): 退役等待秒数
+
+        Returns:
+            ClientSecretResponseModel: ClientSecretResponseModel（含一次性明文）
+
+        Raises:
+            OAuthClientManagementError: Client 不存在或 Secret 时效不合法时抛出
         """
 
         actor_value, current = cls._actor(actor), cls._now(now)
@@ -1299,18 +1557,29 @@ class OAuthClientManagementService(OAuthManagementBaseService):
 
     @classmethod
     async def _revoke_secret(
-        cls, db: AsyncSession, client_id: str, secret_id: str, *, actor: str, now: datetime | None = None
+        cls,
+        db: AsyncSession,
+        client_id: str,
+        secret_id: str,
+        *,
+        actor: str,
+        now: datetime | None = None,
     ) -> bool:
         """
         在事务中撤销 Client Secret
 
-        :param db: 异步数据库会话
-        :param client_id: 客户端标识
-        :param secret_id: 待撤销的 Secret 主键
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :return: 本次是否撤销 Client Secret
-        :raises OAuthClientManagementError: Client Secret 不存在或已经撤销时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client_id (str): 客户端标识
+            secret_id (str): 待撤销的 Secret 主键
+            actor (str): 操作人标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            bool: 本次是否撤销 Client Secret
+
+        Raises:
+            OAuthClientManagementError: Client Secret 不存在或已经撤销时抛出
         """
 
         actor_value, current = cls._actor(actor), cls._now(now)
@@ -1343,17 +1612,18 @@ class OAuthClientManagementService(OAuthManagementBaseService):
         """
         查询当前启用的 CORS Origin
 
-        :param db: 异步数据库会话
-        :return: 启用的 CORS Origin 元组
+        Args:
+            db (AsyncSession): 异步数据库会话
+
+        Returns:
+            tuple[str, ...]: 启用的 CORS Origin 元组
         """
 
         return await OAuthClientDao.list_cors_origins(db)
 
 
 class OAuthResourceManagementService(OAuthManagementBaseService):
-    """
-    OAuth Resource 和 Scope 管理模块服务层
-    """
+    """OAuth Resource 和 Scope 管理模块服务层"""
 
     @classmethod
     async def create_resource(
@@ -1368,12 +1638,15 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
         """
         创建 OAuth Resource 及其 Claim 配置
 
-        :param db: 异步数据库会话
-        :param payload: Resource 创建参数
-        :param actor: 操作者标识
-        :param now: 当前时间
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: 创建后的 Resource 详情
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ResourceCreateModel): Resource 创建参数
+            actor (str): 操作者标识
+            now (datetime | None): 当前时间
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            ResourceViewModel: 创建后的 Resource 详情
         """
 
         return await cls._transaction(
@@ -1395,12 +1668,15 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
         """
         更新 OAuth Resource 及其 Claim 配置
 
-        :param db: 异步数据库会话
-        :param payload: Resource 更新参数
-        :param actor: 操作者标识
-        :param now: 当前时间
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: 更新后的 Resource 详情
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ResourceUpdateModel): Resource 更新参数
+            actor (str): 操作者标识
+            now (datetime | None): 当前时间
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            ResourceViewModel: 更新后的 Resource 详情
         """
 
         return await cls._transaction(
@@ -1421,18 +1697,22 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
         """
         禁用指定 OAuth Resource 并失效关联授权
 
-        :param db: 异步数据库会话
-        :param identifiers: Resource 公开标识列表
-        :param actor: 操作者标识
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            identifiers (list[str]): Resource 公开标识列表
+            actor (str): 操作者标识
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            None: None
         """
 
         async def operation() -> None:
             """
             在同一事务中批量禁用指定 Resource
 
-            :return: None
+            Returns:
+                None: None
             """
 
             for identifier in identifiers:
@@ -1453,12 +1733,15 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
         """
         变更 OAuth Resource 启用状态
 
-        :param db: 异步数据库会话
-        :param payload: Resource 状态变更参数
-        :param actor: 操作者标识
-        :param now: 当前时间
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: 更新后的 Resource 详情
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ResourceStatusModel): Resource 状态变更参数
+            actor (str): 操作者标识
+            now (datetime | None): 当前时间
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            ResourceViewModel: 更新后的 Resource 详情
         """
 
         return await cls._transaction(
@@ -1478,12 +1761,15 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
         """
         创建 OAuth Scope 及其 Resource 关联
 
-        :param db: 异步数据库会话
-        :param payload: Scope 创建参数
-        :param actor: 操作者标识
-        :param now: 当前时间
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: 创建后的 Scope 详情
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ScopeModel): Scope 创建参数
+            actor (str): 操作者标识
+            now (datetime | None): 当前时间
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            ScopeModel: 创建后的 Scope 详情
         """
 
         return await cls._transaction(db, lambda: cls._create_scope(db, payload, actor=actor, now=now), after_commit)
@@ -1501,12 +1787,15 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
         """
         更新 OAuth Scope 及其 Resource 关联
 
-        :param db: 异步数据库会话
-        :param payload: Scope 更新参数
-        :param actor: 操作者标识
-        :param now: 当前时间
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: 更新后的 Scope 详情
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ScopeModel): Scope 更新参数
+            actor (str): 操作者标识
+            now (datetime | None): 当前时间
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            ScopeModel: 更新后的 Scope 详情
         """
 
         return await cls._transaction(db, lambda: cls._update_scope(db, payload, actor=actor, now=now), after_commit)
@@ -1523,18 +1812,22 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
         """
         禁用指定 OAuth Scope 并失效关联授权
 
-        :param db: 异步数据库会话
-        :param identifiers: Scope 编码列表
-        :param actor: 操作者标识
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            identifiers (list[str]): Scope 编码列表
+            actor (str): 操作者标识
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            None: None
         """
 
         async def operation() -> None:
             """
             在同一事务中批量禁用指定 Scope
 
-            :return: None
+            Returns:
+                None: None
             """
 
             for identifier in identifiers:
@@ -1555,12 +1848,15 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
         """
         变更 OAuth Scope 启用状态
 
-        :param db: 异步数据库会话
-        :param payload: Scope 状态变更参数
-        :param actor: 操作者标识
-        :param now: 当前时间
-        :param after_commit: 事务提交成功后执行的异步回调
-        :return: 更新后的 Scope 详情
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ScopeStatusModel): Scope 状态变更参数
+            actor (str): 操作者标识
+            now (datetime | None): 当前时间
+            after_commit (Callable[[], Awaitable[None]] | None): 事务提交成功后执行的异步回调
+
+        Returns:
+            ScopeModel: 更新后的 Scope 详情
         """
 
         return await cls._transaction(
@@ -1579,12 +1875,17 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
         """
         在事务中创建 Resource ORM 记录
 
-        :param db: 异步数据库会话
-        :param payload: Resource 创建参数
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :return: ResourceViewModel 详情
-        :raises OAuthClientManagementError: Resource DTO 校验失败或 resource_id/audience 已存在时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ResourceCreateModel): Resource 创建参数
+            actor (str): 操作人标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            ResourceViewModel: ResourceViewModel 详情
+
+        Raises:
+            OAuthClientManagementError: Resource DTO 校验失败或 resource_id/audience 已存在时抛出
         """
 
         if not isinstance(payload, ResourceCreateModel) or isinstance(payload, ResourceUpdateModel):
@@ -1632,12 +1933,17 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
         """
         在事务中更新 Resource ORM 记录
 
-        :param db: 异步数据库会话
-        :param payload: Resource 更新参数
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :return: ResourceViewModel 详情
-        :raises OAuthClientManagementError: Resource 不存在、DTO 校验失败或关联 Client 不存在时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ResourceUpdateModel): Resource 更新参数
+            actor (str): 操作人标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            ResourceViewModel: ResourceViewModel 详情
+
+        Raises:
+            OAuthClientManagementError: Resource 不存在、DTO 校验失败或关联 Client 不存在时抛出
         """
 
         if not isinstance(payload, ResourceUpdateModel):
@@ -1687,14 +1993,23 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
         return cls._resource_view(resource, payload.introspection_client_id)
 
     @classmethod
-    async def detail_resource(cls, db: AsyncSession, resource_id: str) -> ResourceViewModel:
+    async def detail_resource(
+        cls,
+        db: AsyncSession,
+        resource_id: str,
+    ) -> ResourceViewModel:
         """
         查询 OAuth Resource 详情
 
-        :param db: 异步数据库会话
-        :param resource_id: 资源标识
-        :return: ResourceViewModel 详情
-        :raises OAuthClientManagementError: Resource 不存在时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            resource_id (str): 资源标识
+
+        Returns:
+            ResourceViewModel: ResourceViewModel 详情
+
+        Raises:
+            OAuthClientManagementError: Resource 不存在时抛出
         """
 
         resource = await OAuthResourceDao.get_resource(db, resource_id)
@@ -1709,14 +2024,19 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
 
     @classmethod
     async def list_resources(
-        cls, db: AsyncSession, query: ResourcePageQueryModel | None = None
+        cls,
+        db: AsyncSession,
+        query: ResourcePageQueryModel | None = None,
     ) -> list[ResourceViewModel]:
         """
         分页查询 OAuth Resource
 
-        :param db: 异步数据库会话
-        :param query: Resource 分页查询参数
-        :return: ResourceViewModel 列表
+        Args:
+            db (AsyncSession): 异步数据库会话
+            query (ResourcePageQueryModel | None): Resource 分页查询参数
+
+        Returns:
+            list[ResourceViewModel]: ResourceViewModel 列表
         """
 
         page = query or ResourcePageQueryModel()
@@ -1725,13 +2045,20 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
         return [await cls.detail_resource(db, row.resource_id) for row in rows]
 
     @classmethod
-    async def count_resources(cls, db: AsyncSession, query: ResourcePageQueryModel | None = None) -> int:
+    async def count_resources(
+        cls,
+        db: AsyncSession,
+        query: ResourcePageQueryModel | None = None,
+    ) -> int:
         """
         统计 OAuth Resource 数量
 
-        :param db: 异步数据库会话
-        :param query: Resource 分页统计参数
-        :return: Resource 数量
+        Args:
+            db (AsyncSession): 异步数据库会话
+            query (ResourcePageQueryModel | None): Resource 分页统计参数
+
+        Returns:
+            int: Resource 数量
         """
 
         page = query or ResourcePageQueryModel()
@@ -1740,17 +2067,27 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
 
     @classmethod
     async def _change_resource_status(
-        cls, db: AsyncSession, payload: ResourceStatusModel, *, actor: str, now: datetime | None = None
+        cls,
+        db: AsyncSession,
+        payload: ResourceStatusModel,
+        *,
+        actor: str,
+        now: datetime | None = None,
     ) -> ResourceViewModel:
         """
         在事务中变更 Resource 状态
 
-        :param db: 异步数据库会话
-        :param payload: Resource 状态变更参数
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :return: ResourceViewModel 详情
-        :raises OAuthClientManagementError: Resource 不存在或状态值不合法时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ResourceStatusModel): Resource 状态变更参数
+            actor (str): 操作人标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            ResourceViewModel: ResourceViewModel 详情
+
+        Raises:
+            OAuthClientManagementError: Resource 不存在或状态值不合法时抛出
         """
 
         actor_value, current = cls._actor(actor), cls._now(now)
@@ -1774,16 +2111,24 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
 
     @classmethod
     async def _soft_disable_resource(
-        cls, db: AsyncSession, resource_id: str, *, actor: str, now: datetime | None = None
+        cls,
+        db: AsyncSession,
+        resource_id: str,
+        *,
+        actor: str,
+        now: datetime | None = None,
     ) -> ResourceViewModel:
         """
         在事务中禁用 Resource 并失效关联授权
 
-        :param db: 异步数据库会话
-        :param resource_id: 资源标识
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :return: ResourceViewModel 详情
+        Args:
+            db (AsyncSession): 异步数据库会话
+            resource_id (str): 资源标识
+            actor (str): 操作人标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            ResourceViewModel: ResourceViewModel 详情
         """
 
         return await cls._change_resource_status(
@@ -1792,17 +2137,27 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
 
     @classmethod
     async def _create_scope(
-        cls, db: AsyncSession, payload: ScopeModel, *, actor: str, now: datetime | None = None
+        cls,
+        db: AsyncSession,
+        payload: ScopeModel,
+        *,
+        actor: str,
+        now: datetime | None = None,
     ) -> ScopeModel:
         """
         在事务中创建 Scope ORM 记录
 
-        :param db: 异步数据库会话
-        :param payload: Scope 创建参数
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :return: ScopeModel 详情
-        :raises OAuthClientManagementError: Scope DTO 校验失败、编码重复或关联 Resource 不存在时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ScopeModel): Scope 创建参数
+            actor (str): 操作人标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            ScopeModel: ScopeModel 详情
+
+        Raises:
+            OAuthClientManagementError: Scope DTO 校验失败、编码重复或关联 Resource 不存在时抛出
         """
 
         actor_value, current = cls._actor(actor), cls._now(now)
@@ -1842,14 +2197,23 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
         return cls._scope_view(scope, resource.resource_id if resource else None)
 
     @classmethod
-    async def _get_active_resource(cls, db: AsyncSession, resource_id: str | None) -> SysOAuthResource:
+    async def _get_active_resource(
+        cls,
+        db: AsyncSession,
+        resource_id: str | None,
+    ) -> SysOAuthResource:
         """
         查询启用的 Resource ORM 记录
 
-        :param db: 异步数据库会话
-        :param resource_id: 资源标识
-        :return: 启用的 Resource ORM 记录
-        :raises OAuthClientManagementError: Resource 标识为空、未知或 Resource 未启用时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            resource_id (str | None): 资源标识
+
+        Returns:
+            SysOAuthResource: 启用的 Resource ORM 记录
+
+        Raises:
+            OAuthClientManagementError: Resource 标识为空、未知或 Resource 未启用时抛出
         """
 
         if not resource_id:
@@ -1861,17 +2225,27 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
 
     @classmethod
     async def _update_scope(
-        cls, db: AsyncSession, payload: ScopeModel, *, actor: str, now: datetime | None = None
+        cls,
+        db: AsyncSession,
+        payload: ScopeModel,
+        *,
+        actor: str,
+        now: datetime | None = None,
     ) -> ScopeModel:
         """
         在事务中更新 Scope ORM 记录
 
-        :param db: 异步数据库会话
-        :param payload: Scope 更新参数
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :return: ScopeModel 详情
-        :raises OAuthClientManagementError: Scope 不存在、DTO 校验失败或关联 Resource 不存在时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ScopeModel): Scope 更新参数
+            actor (str): 操作人标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            ScopeModel: ScopeModel 详情
+
+        Raises:
+            OAuthClientManagementError: Scope 不存在、DTO 校验失败或关联 Resource 不存在时抛出
         """
 
         actor_value, current = cls._actor(actor), cls._now(now)
@@ -1918,26 +2292,42 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
         return cls._scope_view(scope, resource.resource_id if resource else None)
 
     @classmethod
-    async def _lock_scope_clients(cls, db: AsyncSession, scope_pk: int) -> list[SysOAuthClient]:
+    async def _lock_scope_clients(
+        cls,
+        db: AsyncSession,
+        scope_pk: int,
+    ) -> list[SysOAuthClient]:
         """
         锁定关联 Scope 的 Client 记录
 
-        :param db: 异步数据库会话
-        :param scope_pk: Scope 主键
-        :return: 已锁定的 Client ORM 记录列表
+        Args:
+            db (AsyncSession): 异步数据库会话
+            scope_pk (int): Scope 主键
+
+        Returns:
+            list[SysOAuthClient]: 已锁定的 Client ORM 记录列表
         """
 
         return list(await OAuthResourceDao.lock_scope_clients(db, scope_pk))
 
     @classmethod
-    async def detail_scope(cls, db: AsyncSession, scope_code: str) -> ScopeModel:
+    async def detail_scope(
+        cls,
+        db: AsyncSession,
+        scope_code: str,
+    ) -> ScopeModel:
         """
         查询 OAuth Scope 详情
 
-        :param db: 异步数据库会话
-        :param scope_code: Scope 编码
-        :return: ScopeModel 详情
-        :raises OAuthClientManagementError: Scope 不存在时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            scope_code (str): Scope 编码
+
+        Returns:
+            ScopeModel: ScopeModel 详情
+
+        Raises:
+            OAuthClientManagementError: Scope 不存在时抛出
         """
 
         scope = await OAuthResourceDao.get_scope(db, scope_code)
@@ -1949,13 +2339,20 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
         return cls._scope_view(scope, resource_id)
 
     @classmethod
-    async def list_scopes(cls, db: AsyncSession, query: ScopePageQueryModel | None = None) -> list[ScopeModel]:
+    async def list_scopes(
+        cls,
+        db: AsyncSession,
+        query: ScopePageQueryModel | None = None,
+    ) -> list[ScopeModel]:
         """
         分页查询 OAuth Scope
 
-        :param db: 异步数据库会话
-        :param query: Scope 分页查询参数
-        :return: ScopeModel 列表
+        Args:
+            db (AsyncSession): 异步数据库会话
+            query (ScopePageQueryModel | None): Scope 分页查询参数
+
+        Returns:
+            list[ScopeModel]: ScopeModel 列表
         """
 
         page = query or ScopePageQueryModel()
@@ -1964,13 +2361,20 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
         return [await cls.detail_scope(db, row.scope_code) for row in rows]
 
     @classmethod
-    async def count_scopes(cls, db: AsyncSession, query: ScopePageQueryModel | None = None) -> int:
+    async def count_scopes(
+        cls,
+        db: AsyncSession,
+        query: ScopePageQueryModel | None = None,
+    ) -> int:
         """
         统计 OAuth Scope 数量
 
-        :param db: 异步数据库会话
-        :param query: Scope 分页统计参数
-        :return: Scope 数量
+        Args:
+            db (AsyncSession): 异步数据库会话
+            query (ScopePageQueryModel | None): Scope 分页统计参数
+
+        Returns:
+            int: Scope 数量
         """
 
         page = query or ScopePageQueryModel()
@@ -1979,17 +2383,27 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
 
     @classmethod
     async def _change_scope_status(
-        cls, db: AsyncSession, payload: ScopeStatusModel, *, actor: str, now: datetime | None = None
+        cls,
+        db: AsyncSession,
+        payload: ScopeStatusModel,
+        *,
+        actor: str,
+        now: datetime | None = None,
     ) -> ScopeModel:
         """
         在事务中变更 Scope 状态
 
-        :param db: 异步数据库会话
-        :param payload: Scope 状态变更参数
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :return: ScopeModel 详情
-        :raises OAuthClientManagementError: Scope 不存在或状态值不合法时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (ScopeStatusModel): Scope 状态变更参数
+            actor (str): 操作人标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            ScopeModel: ScopeModel 详情
+
+        Raises:
+            OAuthClientManagementError: Scope 不存在或状态值不合法时抛出
         """
 
         actor_value, current = cls._actor(actor), cls._now(now)
@@ -2011,16 +2425,24 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
 
     @classmethod
     async def _soft_disable_scope(
-        cls, db: AsyncSession, scope_code: str, *, actor: str, now: datetime | None = None
+        cls,
+        db: AsyncSession,
+        scope_code: str,
+        *,
+        actor: str,
+        now: datetime | None = None,
     ) -> ScopeModel:
         """
         在事务中禁用 Scope 并失效关联授权
 
-        :param db: 异步数据库会话
-        :param scope_code: Scope 编码
-        :param actor: 操作人标识
-        :param now: 当前时间
-        :return: ScopeModel 详情
+        Args:
+            db (AsyncSession): 异步数据库会话
+            scope_code (str): Scope 编码
+            actor (str): 操作人标识
+            now (datetime | None): 当前时间
+
+        Returns:
+            ScopeModel: ScopeModel 详情
         """
 
         return await cls._change_scope_status(
@@ -2029,15 +2451,22 @@ class OAuthResourceManagementService(OAuthManagementBaseService):
 
     @classmethod
     async def collect_resource_invalidation_targets(
-        cls, db: AsyncSession, resource_id: str
+        cls,
+        db: AsyncSession,
+        resource_id: str,
     ) -> ResourceInvalidationTargets:
         """
         收集 Resource 变更后需撤销的授权记录
 
-        :param db: 异步数据库会话
-        :param resource_id: 资源标识
-        :return: Resource 失效目标集合
-        :raises OAuthClientManagementError: Resource 不存在时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            resource_id (str): 资源标识
+
+        Returns:
+            ResourceInvalidationTargets: Resource 失效目标集合
+
+        Raises:
+            OAuthClientManagementError: Resource 不存在时抛出
         """
 
         resource = await OAuthResourceDao.get_resource(db, resource_id)

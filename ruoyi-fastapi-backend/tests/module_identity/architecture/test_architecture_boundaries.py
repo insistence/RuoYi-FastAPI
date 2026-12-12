@@ -1,5 +1,39 @@
-import ast
+"""
+自动化测试：architecture boundaries。
+
+公开接口（按定义顺序）:
+    test_controllers_do_not_depend_on_dao_or_database_models: Controller 只能依赖 DTO 和 Service，不得越层访问 DAO 或
+        DO。
+    test_services_do_not_construct_or_execute_database_statements: Service 负责编排事务，SQL 构造和数据库执行必须位于
+        DAO。
+    test_services_do_not_contain_controller_dependencies: Service 不得包含路由注册器或数据库依赖注入声明。
+    test_controller_dependencies_use_annotated_style: Controller 依赖必须使用项目统一的 ``Annotated`` 声明。
+    test_identity_packages_do_not_reexport_implementation_details: 包入口保持空白，调用方必须从职责明确的模块显式导入。
+    test_removed_facades_and_merged_modules_do_not_return: 禁止重新引入旧 Facade 或已经合并的薄模块。
+    test_oidc_utility_does_not_depend_on_application_or_protocol_services:
+        公共工具只处理传入的数据，不能反向加载配置、持久化、HTTP 或业务异常。
+    test_protocol_and_interaction_services_do_not_import_fastapi_http_types: 协议与交互核心 Service
+        只接收领域数据，不得依赖 FastAPI HTTP
+        类型。
+    test_dependencies_delegate_database_access_to_daos: 协议依赖不得自行拼 SQL 或依赖 ORM DO，只能调用明确的 DAO。
+    test_logout_service_has_no_direct_http_client_or_socket_dependency: Logout Service 的协议编排不得携带 HTTP 客户端和
+        Socket 实现依赖。
+    test_admin_user_dao_and_identity_services_keep_identity_queries_in_identity_layer: Admin UserDao
+        不得出现身份专用查询名，身份
+        Service 也不得反向依赖它。
+    test_protocol_controllers_do_not_manage_database_transactions: 协议与交互 Controller 只适配 HTTP，事务必须由核心
+        Service 完成。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import ast  # noqa: I001
 from pathlib import Path
+
 
 _BACKEND_ROOT = Path(__file__).resolve().parents[3]
 _IDENTITY_ROOT = _BACKEND_ROOT / 'module_identity'
@@ -9,17 +43,41 @@ _HTTP_ROUTE_METHODS = {'api_route', 'delete', 'get', 'head', 'options', 'patch',
 
 
 def _python_files(directory: str) -> list[Path]:
-    """返回指定认证模块目录下的生产 Python 文件。"""
+    """
+    返回指定认证模块目录下的生产 Python 文件。
+
+    Args:
+        directory (str): Directory 参数。
+
+    Returns:
+        list[Path]: 处理结果。
+    """
     return sorted((_IDENTITY_ROOT / directory).glob('*.py'))
 
 
 def _parse(path: Path) -> ast.Module:
-    """将生产文件解析为抽象语法树。"""
+    """
+    将生产文件解析为抽象语法树。
+
+    Args:
+        path (Path): Path 参数。
+
+    Returns:
+        ast.Module: 处理结果。
+    """
     return ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
 
 
 def _imported_modules(tree: ast.Module) -> set[str]:
-    """收集语法树中的完整导入模块路径。"""
+    """
+    收集语法树中的完整导入模块路径。
+
+    Args:
+        tree (ast.Module): Tree 参数。
+
+    Returns:
+        set[str]: 处理结果。
+    """
     modules: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -30,7 +88,12 @@ def _imported_modules(tree: ast.Module) -> set[str]:
 
 
 def test_controllers_do_not_depend_on_dao_or_database_models() -> None:
-    """Controller 只能依赖 DTO 和 Service，不得越层访问 DAO 或 DO。"""
+    """
+    Controller 只能依赖 DTO 和 Service，不得越层访问 DAO 或 DO。
+
+    Returns:
+        None: 无返回值。
+    """
     violations: list[str] = []
     for path in _python_files('controller'):
         modules = _imported_modules(_parse(path))
@@ -43,7 +106,12 @@ def test_controllers_do_not_depend_on_dao_or_database_models() -> None:
 
 
 def test_services_do_not_construct_or_execute_database_statements() -> None:
-    """Service 负责编排事务，SQL 构造和数据库执行必须位于 DAO。"""
+    """
+    Service 负责编排事务，SQL 构造和数据库执行必须位于 DAO。
+
+    Returns:
+        None: 无返回值。
+    """
     violations: list[str] = []
     for path in _python_files('service'):
         tree = _parse(path)
@@ -63,7 +131,12 @@ def test_services_do_not_construct_or_execute_database_statements() -> None:
 
 
 def test_services_do_not_contain_controller_dependencies() -> None:
-    """Service 不得包含路由注册器或数据库依赖注入声明。"""
+    """
+    Service 不得包含路由注册器或数据库依赖注入声明。
+
+    Returns:
+        None: 无返回值。
+    """
     violations: list[str] = []
     for path in _python_files('service'):
         tree = _parse(path)
@@ -77,7 +150,12 @@ def test_services_do_not_contain_controller_dependencies() -> None:
 
 
 def test_controller_dependencies_use_annotated_style() -> None:
-    """Controller 依赖必须使用项目统一的 ``Annotated`` 声明。"""
+    """
+    Controller 依赖必须使用项目统一的 ``Annotated`` 声明。
+
+    Returns:
+        None: 无返回值。
+    """
     violations: list[str] = []
     for path in _python_files('controller'):
         for node in ast.walk(_parse(path)):
@@ -95,7 +173,15 @@ def test_controller_dependencies_use_annotated_style() -> None:
 
 
 def _route_decorators(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.Call]:
-    """返回函数上的 HTTP 路由装饰器。"""
+    """
+    返回函数上的 HTTP 路由装饰器。
+
+    Args:
+        node (ast.FunctionDef | ast.AsyncFunctionDef): Node 参数。
+
+    Returns:
+        list[ast.Call]: 处理结果。
+    """
     return [
         decorator
         for decorator in node.decorator_list
@@ -106,7 +192,15 @@ def _route_decorators(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.
 
 
 def _doc_param_names(docstring: str) -> set[str]:
-    """提取 Sphinx 文档字符串中的参数名称。"""
+    """
+    提取 Sphinx 文档字符串中的参数名称。
+
+    Args:
+        docstring (str): Docstring 参数。
+
+    Returns:
+        set[str]: 处理结果。
+    """
     return {
         line.removeprefix(':param ').split(':', 1)[0].strip()
         for line in docstring.splitlines()
@@ -115,7 +209,16 @@ def _doc_param_names(docstring: str) -> set[str]:
 
 
 def _block_docstring(path: Path, node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
-    """检查函数文档字符串是否采用项目统一的独占行格式。"""
+    """
+    检查函数文档字符串是否采用项目统一的独占行格式。
+
+    Args:
+        path (Path): Path 参数。
+        node (ast.FunctionDef | ast.AsyncFunctionDef): Node 参数。
+
+    Returns:
+        bool: 判断结果。
+    """
     if not node.body or not isinstance(node.body[0], ast.Expr):
         return False
     expression = node.body[0].value
@@ -136,7 +239,17 @@ def _internal_doc_violations(
     node: ast.FunctionDef | ast.AsyncFunctionDef,
     first_route_lineno: int | None,
 ) -> list[str]:
-    """返回内部函数的顺序和文档违规信息。"""
+    """
+    返回内部函数的顺序和文档违规信息。
+
+    Args:
+        path (Path): Path 参数。
+        node (ast.FunctionDef | ast.AsyncFunctionDef): Node 参数。
+        first_route_lineno (int | None): First route lineno 参数。
+
+    Returns:
+        list[str]: 处理结果。
+    """
     violations: list[str] = []
     docstring = ast.get_docstring(node)
     if node.col_offset != 0:
@@ -167,7 +280,17 @@ def _route_doc_violations(
     node: ast.FunctionDef | ast.AsyncFunctionDef,
     route_decorators: list[ast.Call],
 ) -> list[str]:
-    """返回路由函数文档和 OpenAPI 文案违规信息。"""
+    """
+    返回路由函数文档和 OpenAPI 文案违规信息。
+
+    Args:
+        path (Path): Path 参数。
+        node (ast.FunctionDef | ast.AsyncFunctionDef): Node 参数。
+        route_decorators (list[ast.Call]): Route decorators 参数。
+
+    Returns:
+        list[str]: 处理结果。
+    """
     violations: list[str] = []
     if ast.get_docstring(node) is not None:
         violations.append(f'{path.name}:{node.lineno}: 路由函数不得使用 docstring')
@@ -191,7 +314,12 @@ def _route_doc_violations(
 
 
 def test_identity_packages_do_not_reexport_implementation_details() -> None:
-    """包入口保持空白，调用方必须从职责明确的模块显式导入。"""
+    """
+    包入口保持空白，调用方必须从职责明确的模块显式导入。
+
+    Returns:
+        None: 无返回值。
+    """
     violations = [
         str(path.relative_to(_BACKEND_ROOT))
         for path in sorted(_IDENTITY_ROOT.rglob('__init__.py'))
@@ -201,7 +329,12 @@ def test_identity_packages_do_not_reexport_implementation_details() -> None:
 
 
 def test_removed_facades_and_merged_modules_do_not_return() -> None:
-    """禁止重新引入旧 Facade 或已经合并的薄模块。"""
+    """
+    禁止重新引入旧 Facade 或已经合并的薄模块。
+
+    Returns:
+        None: 无返回值。
+    """
     removed_paths = [
         _IDENTITY_ROOT / 'exceptions.py',
         _IDENTITY_ROOT / 'controller' / 'logout_controller.py',
@@ -244,7 +377,12 @@ def test_removed_facades_and_merged_modules_do_not_return() -> None:
 
 
 def test_oidc_utility_does_not_depend_on_application_or_protocol_services() -> None:
-    """公共工具只处理传入的数据，不能反向加载配置、持久化、HTTP 或业务异常。"""
+    """
+    公共工具只处理传入的数据，不能反向加载配置、持久化、HTTP 或业务异常。
+
+    Returns:
+        None: 无返回值。
+    """
     path = _BACKEND_ROOT / 'utils' / 'oidc_util.py'
     modules = _imported_modules(_parse(path))
     forbidden = {
@@ -261,7 +399,12 @@ def test_oidc_utility_does_not_depend_on_application_or_protocol_services() -> N
 
 
 def test_protocol_and_interaction_services_do_not_import_fastapi_http_types() -> None:
-    """协议与交互核心 Service 只接收领域数据，不得依赖 FastAPI HTTP 类型。"""
+    """
+    协议与交互核心 Service 只接收领域数据，不得依赖 FastAPI HTTP 类型。
+
+    Returns:
+        None: 无返回值。
+    """
     names = {
         'authorization_service.py',
         'consent_service.py',
@@ -291,7 +434,12 @@ def test_protocol_and_interaction_services_do_not_import_fastapi_http_types() ->
 
 
 def test_dependencies_delegate_database_access_to_daos() -> None:
-    """协议依赖不得自行拼 SQL 或依赖 ORM DO，只能调用明确的 DAO。"""
+    """
+    协议依赖不得自行拼 SQL 或依赖 ORM DO，只能调用明确的 DAO。
+
+    Returns:
+        None: 无返回值。
+    """
     path = _IDENTITY_ROOT / 'dependencies.py'
     tree = _parse(path)
     imported_modules = _imported_modules(tree)
@@ -328,7 +476,12 @@ def test_dependencies_delegate_database_access_to_daos() -> None:
 
 
 def test_logout_service_has_no_direct_http_client_or_socket_dependency() -> None:
-    """Logout Service 的协议编排不得携带 HTTP 客户端和 Socket 实现依赖。"""
+    """
+    Logout Service 的协议编排不得携带 HTTP 客户端和 Socket 实现依赖。
+
+    Returns:
+        None: 无返回值。
+    """
     path = _IDENTITY_ROOT / 'service' / 'session_service.py'
     imported_modules = _imported_modules(_parse(path))
     forbidden = sorted(
@@ -340,7 +493,12 @@ def test_logout_service_has_no_direct_http_client_or_socket_dependency() -> None
 
 
 def test_admin_user_dao_and_identity_services_keep_identity_queries_in_identity_layer() -> None:
-    """Admin UserDao 不得出现身份专用查询名，身份 Service 也不得反向依赖它。"""
+    """
+    Admin UserDao 不得出现身份专用查询名，身份 Service 也不得反向依赖它。
+
+    Returns:
+        None: 无返回值。
+    """
     user_dao = _BACKEND_ROOT / 'module_admin' / 'dao' / 'user_dao.py'
     source = user_dao.read_text(encoding='utf-8').lower()
     forbidden_terms = ('identity', 'subject', 'auth_version', 'sso_session')
@@ -362,7 +520,12 @@ def test_admin_user_dao_and_identity_services_keep_identity_queries_in_identity_
 
 
 def test_protocol_controllers_do_not_manage_database_transactions() -> None:
-    """协议与交互 Controller 只适配 HTTP，事务必须由核心 Service 完成。"""
+    """
+    协议与交互 Controller 只适配 HTTP，事务必须由核心 Service 完成。
+
+    Returns:
+        None: 无返回值。
+    """
     violations: list[str] = []
     for path in (
         _IDENTITY_ROOT / 'controller' / 'authorization_controller.py',

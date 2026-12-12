@@ -1,3 +1,20 @@
+"""
+插件模块：enable。
+
+公开接口（按定义顺序）:
+    PluginEnabledLifecycleContext: 插件启停声明式生命周期上下文。
+    PluginUninstallLifecycleContext: 插件卸载声明式生命周期上下文。
+    PluginEnableUseCase: 插件启停和安全卸载 use case。
+        set_plugin_enabled: 更新插件启停状态并按需记录审计日志。
+        uninstall_plugin: 安全卸载插件。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
@@ -23,9 +40,7 @@ from .runner import PluginLifecycleStep, PluginLifecycleStepFailed, PluginLifecy
 
 @dataclass(slots=True)
 class PluginEnabledLifecycleContext:
-    """
-    插件启停声明式生命周期上下文。
-    """
+    """插件启停声明式生命周期上下文。"""
 
     plugin_id: str
     enabled: bool
@@ -45,9 +60,7 @@ class PluginEnabledLifecycleContext:
 
 @dataclass(slots=True)
 class PluginUninstallLifecycleContext:
-    """
-    插件卸载声明式生命周期上下文。
-    """
+    """插件卸载声明式生命周期上下文。"""
 
     plugin_id: str
     dry_run: bool
@@ -64,9 +77,7 @@ class PluginUninstallLifecycleContext:
 
 
 class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
-    """
-    插件启停和安全卸载 use case。
-    """
+    """插件启停和安全卸载 use case。"""
 
     def __init__(
         self,
@@ -77,9 +88,13 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         初始化插件启停 use case。
 
-        :param dependencies: 插件运行时依赖容器
-        :param runtime_operations: 生命周期工作流所需的运行时协作能力
-        :param context: 插件运行时上下文服务
+        Args:
+            dependencies (PluginRuntimeDependencies): 插件运行时依赖容器
+            runtime_operations (PluginLifecycleRuntimeOperations): 生命周期工作流所需的运行时协作能力
+            context (PluginRuntimeContextService): 插件运行时上下文服务
+
+        Returns:
+            None: 无返回值。
         """
         self.dependencies = dependencies
         self.runtime_operations = runtime_operations
@@ -93,9 +108,12 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         构建已启用依赖方检查负载。
 
-        :param plugin_id: 被停用或卸载的插件ID
-        :param discovered_plugins: 已发现插件列表
-        :return: 依赖方检查负载
+        Args:
+            plugin_id (str): 被停用或卸载的插件ID
+            discovered_plugins (list[DiscoveredPlugin]): 已发现插件列表
+
+        Returns:
+            dict[str, object]: 依赖方检查负载
         """
         dependent_result = await self.context.check_enabled_plugin_dependents(plugin_id, discovered_plugins)
         return cast('dict[str, object]', PluginEnablePayloadBuilder.build_dependency_payload(dependent_result))
@@ -111,11 +129,14 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         停用插件并在写库前检查已启用依赖方。
 
-        :param plugin_id: 插件ID
-        :param discovered_plugin: 已发现插件
-        :param discovered_plugins: 已发现插件列表
-        :param dry_run: 是否仅预演
-        :return: 插件停用结果负载
+        Args:
+            plugin_id (str): 插件ID
+            discovered_plugin (DiscoveredPlugin | None): 已发现插件
+            discovered_plugins (list[DiscoveredPlugin]): 已发现插件列表
+            dry_run (bool): 是否仅预演
+
+        Returns:
+            PluginLifecycleResponse: 插件停用结果负载
         """
         context = PluginEnabledLifecycleContext(
             plugin_id=plugin_id,
@@ -152,7 +173,8 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         构建插件停用声明式生命周期步骤。
 
-        :return: 插件停用步骤列表
+        Returns:
+            list[PluginLifecycleStep[PluginEnabledLifecycleContext]]: 插件停用步骤列表
         """
         return [
             PluginLifecycleStep('check_enabled_dependents', self._enabled_step_check_enabled_dependents),
@@ -170,11 +192,14 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         更新插件启停状态并按需记录审计日志。
 
-        :param plugin_id: 插件ID
-        :param enabled: 是否启用
-        :param dry_run: 是否仅预演
-        :param record_operation_log: 是否记录插件操作审计日志
-        :return: 插件启停结果负载
+        Args:
+            plugin_id (str): 插件ID
+            enabled (bool): 是否启用
+            dry_run (bool): 是否仅预演
+            record_operation_log (bool): 是否记录插件操作审计日志
+
+        Returns:
+            PluginLifecycleResponse: 插件启停结果负载
         """
         payload = await self._set_plugin_enabled(plugin_id, enabled=enabled, dry_run=dry_run)
         payload_view = cast('dict[str, object]', payload)
@@ -191,15 +216,22 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         return payload
 
     async def _set_plugin_enabled(
-        self, plugin_id: str, *, enabled: bool, dry_run: bool = False
+        self,
+        plugin_id: str,
+        *,
+        enabled: bool,
+        dry_run: bool = False,
     ) -> PluginLifecycleResponse:
         """
         更新插件启停状态。
 
-        :param plugin_id: 插件ID
-        :param enabled: 是否启用
-        :param dry_run: 是否仅预演
-        :return: 插件启停结果负载
+        Args:
+            plugin_id (str): 插件ID
+            enabled (bool): 是否启用
+            dry_run (bool): 是否仅预演
+
+        Returns:
+            PluginLifecycleResponse: 插件启停结果负载
         """
         operation = 'enable' if enabled else 'disable'
         context = PluginEnabledLifecycleContext(
@@ -242,8 +274,11 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         构建插件启停声明式生命周期步骤。
 
-        :param enabled: 是否启用
-        :return: 插件启停步骤列表
+        Args:
+            enabled (bool): 是否启用
+
+        Returns:
+            list[PluginLifecycleStep[PluginEnabledLifecycleContext]]: 插件启停步骤列表
         """
         steps = [PluginLifecycleStep('discover_plugin', self._enabled_step_discover_plugin)]
         if enabled:
@@ -263,8 +298,11 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         发现插件并检查运行模式阻断。
 
-        :param context: 插件启停上下文
-        :return: 阻断 payload 或 None
+        Args:
+            context (PluginEnabledLifecycleContext): 插件启停上下文
+
+        Returns:
+            PluginLifecycleResponse | None: 阻断 payload 或 None
         """
         context.backend_root = Path(self.dependencies.runtime_environment.get_backend_dir())
         context.discovered_plugins = self._discover_plugins(context.backend_root)
@@ -295,8 +333,11 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         构建启用预检。
 
-        :param context: 插件启停上下文
-        :return: dry-run 或阻断 payload
+        Args:
+            context (PluginEnabledLifecycleContext): 插件启停上下文
+
+        Returns:
+            PluginLifecycleResponse | None: dry-run 或阻断 payload
         """
         context.precheck = await self._build_precheck_context(
             cast('Path', context.backend_root),
@@ -340,8 +381,11 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         检查已启用依赖方。
 
-        :param context: 插件启停上下文
-        :return: dry-run 或依赖阻断 payload
+        Args:
+            context (PluginEnabledLifecycleContext): 插件启停上下文
+
+        Returns:
+            PluginLifecycleResponse | None: dry-run 或依赖阻断 payload
         """
         context.dependency_payload = await self._build_enabled_dependents_payload(
             context.plugin_id,
@@ -373,8 +417,11 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         更新插件启用状态。
 
-        :param context: 插件启停上下文
-        :return: 更新失败 payload 或 None
+        Args:
+            context (PluginEnabledLifecycleContext): 插件启停上下文
+
+        Returns:
+            PluginLifecycleResponse | None: 更新失败 payload 或 None
         """
         context.response = await self.dependencies.lifecycle_state_gateway.set_plugin_enabled_state(
             context.plugin_id,
@@ -398,8 +445,11 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         构建插件启停成功负载。
 
-        :param context: 插件启停上下文
-        :return: 插件启停成功负载
+        Args:
+            context (PluginEnabledLifecycleContext): 插件启停上下文
+
+        Returns:
+            PluginLifecycleResponse: 插件启停成功负载
         """
         payload = PluginEnablePayloadBuilder.build_success_payload(
             context.plugin_id,
@@ -414,8 +464,11 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         关闭插件启停数据库会话。
 
-        :param context: 插件启停上下文
-        :return: None
+        Args:
+            context (PluginEnabledLifecycleContext): 插件启停上下文
+
+        Returns:
+            None: None
         """
         await self._close_lifecycle_session(context)
 
@@ -432,11 +485,14 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
 
         卸载不删除源码和业务数据，但会移除插件菜单及平台菜单归属数据。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :param record_operation_log: 是否记录插件操作审计日志
-        :param operated_by: 操作者用户名，非预演时写入审计日志
-        :return: 插件卸载结果负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+            record_operation_log (bool): 是否记录插件操作审计日志
+            operated_by (str | None): 操作者用户名，非预演时写入审计日志
+
+        Returns:
+            PluginLifecycleResponse: 插件卸载结果负载
         """
         result = await self._uninstall_plugin(plugin_id, dry_run=dry_run)
         result = PluginEnablePayloadBuilder.build_uninstall_payload(cast('dict[str, object]', result), dry_run=dry_run)
@@ -452,13 +508,21 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
 
         return result
 
-    async def _uninstall_plugin(self, plugin_id: str, *, dry_run: bool = False) -> PluginLifecycleResponse:
+    async def _uninstall_plugin(
+        self,
+        plugin_id: str,
+        *,
+        dry_run: bool = False,
+    ) -> PluginLifecycleResponse:
         """
         标记插件卸载并停用关联运行资源。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :return: 插件卸载结果负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+
+        Returns:
+            PluginLifecycleResponse: 插件卸载结果负载
         """
         context = PluginUninstallLifecycleContext(plugin_id=plugin_id, dry_run=dry_run)
         try:
@@ -488,7 +552,8 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         构建插件卸载声明式生命周期步骤。
 
-        :return: 插件卸载步骤列表
+        Returns:
+            list[PluginLifecycleStep[PluginUninstallLifecycleContext]]: 插件卸载步骤列表
         """
         return [
             PluginLifecycleStep('discover_plugin', self._uninstall_step_discover_plugin),
@@ -504,8 +569,11 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         发现卸载目标插件。
 
-        :param context: 插件卸载上下文
-        :return: 阻断 payload 或 None
+        Args:
+            context (PluginUninstallLifecycleContext): 插件卸载上下文
+
+        Returns:
+            PluginLifecycleResponse | None: 阻断 payload 或 None
         """
         context.backend_root = Path(self.dependencies.runtime_environment.get_backend_dir())
         context.discovered_plugins = self._discover_plugins(context.backend_root)
@@ -529,8 +597,11 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         检查卸载目标的已启用依赖方。
 
-        :param context: 插件卸载上下文
-        :return: dry-run 或依赖阻断 payload
+        Args:
+            context (PluginUninstallLifecycleContext): 插件卸载上下文
+
+        Returns:
+            PluginLifecycleResponse | None: dry-run 或依赖阻断 payload
         """
         context.dependency_payload = await self._build_enabled_dependents_payload(
             context.plugin_id,
@@ -562,8 +633,11 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         构建卸载预检。
 
-        :param context: 插件卸载上下文
-        :return: dry-run payload 或 None
+        Args:
+            context (PluginUninstallLifecycleContext): 插件卸载上下文
+
+        Returns:
+            PluginLifecycleResponse | None: dry-run payload 或 None
         """
         if not context.discovered_plugin:
             return None
@@ -598,8 +672,11 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         标记插件卸载。
 
-        :param context: 插件卸载上下文
-        :return: 更新失败 payload 或 None
+        Args:
+            context (PluginUninstallLifecycleContext): 插件卸载上下文
+
+        Returns:
+            PluginLifecycleResponse | None: 更新失败 payload 或 None
         """
         context.response = await self.dependencies.lifecycle_state_gateway.mark_plugin_uninstalled_state(
             context.plugin_id,
@@ -621,8 +698,11 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         构建插件卸载成功负载。
 
-        :param context: 插件卸载上下文
-        :return: 插件卸载成功负载
+        Args:
+            context (PluginUninstallLifecycleContext): 插件卸载上下文
+
+        Returns:
+            PluginLifecycleResponse: 插件卸载成功负载
         """
         payload = PluginEnablePayloadBuilder.build_success_payload(
             context.plugin_id,
@@ -637,7 +717,10 @@ class PluginEnableUseCase(PluginLifecycleUseCaseSupport):
         """
         关闭插件卸载数据库会话。
 
-        :param context: 插件卸载上下文
-        :return: None
+        Args:
+            context (PluginUninstallLifecycleContext): 插件卸载上下文
+
+        Returns:
+            None: None
         """
         await self._close_lifecycle_session(context)

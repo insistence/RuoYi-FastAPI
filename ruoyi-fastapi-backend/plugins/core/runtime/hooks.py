@@ -1,3 +1,19 @@
+"""
+插件模块：hooks。
+
+公开接口（按定义顺序）:
+    PluginHookContext: 插件生命周期钩子上下文。
+    PluginHookResult: 插件生命周期钩子执行结果。
+    PluginHookRunner: 插件生命周期钩子运行器。
+        run: 执行指定生命周期钩子。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import inspect
 from dataclasses import dataclass
@@ -14,14 +30,15 @@ class PluginHookContext:
     """
     插件生命周期钩子上下文。
 
-    :param plugin_id: 插件 ID
-    :param hook_name: 钩子名称
-    :param discovered_plugin: 已发现插件对象
-    :param app: FastAPI 应用对象
-    :param query_db: orm对象
-    :param startup_write_enabled: 当前 worker 是否允许执行启动期全局写入
-    :param startup_generation: 插件启动代际
-    :param plugin_startup_role_at_creation: Hook 创建时的插件启动角色
+    Attributes:
+        plugin_id: 插件 ID
+        hook_name: 钩子名称
+        discovered_plugin: 已发现插件对象
+        app: FastAPI 应用对象
+        query_db: orm对象
+        startup_write_enabled: 当前 worker 是否允许执行启动期全局写入
+        startup_generation: 插件启动代际
+        plugin_startup_role_at_creation: Hook 创建时的插件启动角色
     """
 
     plugin_id: str
@@ -39,9 +56,10 @@ class PluginHookResult:
     """
     插件生命周期钩子执行结果。
 
-    :param hook_name: 钩子名称
-    :param hook_path: 钩子声明路径
-    :param module_name: 钩子模块名
+    Attributes:
+        hook_name: 钩子名称
+        hook_path: 钩子声明路径
+        module_name: 钩子模块名
     """
 
     hook_name: str
@@ -69,8 +87,12 @@ class PluginHookRunner:
         """
         初始化插件生命周期钩子运行器。
 
-        :param discovered_plugin: 已发现插件对象
-        :param timeout_seconds: 钩子执行超时时间
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            timeout_seconds (float | None): 钩子执行超时时间
+
+        Returns:
+            None: 无返回值。
         """
         self.discovered_plugin = discovered_plugin
         self.timeout_seconds = timeout_seconds or PluginRuntimeConstant.PLUGIN_HOOK_TIMEOUT_SECONDS
@@ -86,11 +108,17 @@ class PluginHookRunner:
         """
         执行指定生命周期钩子。
 
-        :param hook_name: 钩子名称，例如 `on_install`
-        :param app: FastAPI 应用对象
-        :param query_db: orm对象
-        :param startup_write_enabled: 当前 worker 是否允许执行启动期全局写入
-        :return: 钩子执行结果，未声明时返回 None
+        Args:
+            hook_name (str): 钩子名称，例如 `on_install`
+            app (Any | None): FastAPI 应用对象
+            query_db (Any | None): orm对象
+            startup_write_enabled (bool): 当前 worker 是否允许执行启动期全局写入
+
+        Returns:
+            PluginHookResult | None: 钩子执行结果，未声明时返回 None
+
+        Raises:
+            TimeoutError: 未满足当前函数显式校验的约束时抛出。
         """
         hook_path = getattr(self.discovered_plugin.manifest.backend.hooks, hook_name, None)
         if not hook_path:
@@ -133,8 +161,11 @@ class PluginHookRunner:
         """
         加载生命周期钩子函数。
 
-        :param hook_path: 钩子声明路径
-        :return: 已加载的生命周期钩子函数
+        Args:
+            hook_path (str): 钩子声明路径
+
+        Returns:
+            LoadedPluginCallable: 已加载的生命周期钩子函数
         """
         return PluginCallableLoader(self.discovered_plugin, label='生命周期钩子').load(hook_path)
 
@@ -146,9 +177,15 @@ class PluginHookRunner:
         """
         在超时约束内执行生命周期钩子。
 
-        :param hook_callable: 已加载的钩子函数
-        :param context: 钩子上下文
-        :return: None
+        Args:
+            hook_callable (LoadedPluginCallable): 已加载的钩子函数
+            context (PluginHookContext): 钩子上下文
+
+        Returns:
+            None: None
+
+        Raises:
+            TypeError: 生命周期钩子必须使用 async def 声明，平台不会在线程中执行不可终止的同步钩子
         """
         callable_object = hook_callable.callable_object
         if not inspect.iscoroutinefunction(callable_object):
@@ -162,9 +199,12 @@ class PluginHookRunner:
         """
         调用生命周期钩子函数。
 
-        :param hook_callable: 已加载的钩子函数
-        :param context: 钩子上下文
-        :return: 钩子函数返回值
+        Args:
+            hook_callable (LoadedPluginCallable): 已加载的钩子函数
+            context (PluginHookContext): 钩子上下文
+
+        Returns:
+            object: 钩子函数返回值
         """
         callable_object = hook_callable.callable_object
         signature = inspect.signature(callable_object)

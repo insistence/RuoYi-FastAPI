@@ -1,4 +1,35 @@
-import base64
+"""
+自动化测试：review completion。
+
+公开接口（按定义顺序）:
+    test_revoke_user_terminates_expired_offline_sessions: 自然过期不影响离线续期，但管理员按用户撤销必须终止该能力。
+    test_secret_rotation_and_revocation_preserve_existing_authorization:
+        凭据轮换只改变客户端认证，旧授权可通过新凭据继续续期。
+    test_token_hint_does_not_override_real_token_type: 内省和撤销均忽略不匹配或未知的可选令牌类型提示。
+    test_effective_expiry_matches_list_count_detail_without_mutating_state:
+        列表筛选、总数和详情采用相同有效状态，读取不改变离线凭据语义。
+    test_online_authorization_records_exact_session_participation:
+        没有刷新令牌的授权也记录应用，其他设备的参与应用不混入当前登出。
+    test_legacy_refresh_binding_is_an_exact_session_fallback:
+        升级前的离线凭据仍可恢复精确会话参与者，不依赖同用户授权时间推断。
+    test_failed_token_transaction_rolls_back_session_participation: 令牌签发事务失败时不能残留成功登录关联记录。
+    test_access_policy_without_grant_is_queryable_and_unblocking_does_not_create_grant:
+        首次授权前的禁止策略独立可见，解除后也不凭空恢复授权。
+    test_authorize_accepts_query_response_mode_on_both_methods: 标准授权方法均进入真实交互流程，未登录时保持
+        prompt=none 的标准错误。
+    test_authorize_post_rejects_ambiguous_or_invalid_forms: 支持 POST 不放宽重复参数、编码、媒体类型和体积限制。
+    test_unsupported_response_mode_is_only_redirected_to_verified_client: 不支持的响应模式只能向已登记回调返回错误。
+    test_access_policy_list_route_returns_camel_case_without_grants:
+        独立策略列表路由返回规范字段，不被授权详情路径截获。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import base64  # noqa: I001
 from datetime import timedelta
 from http import HTTPStatus
 from types import SimpleNamespace
@@ -45,18 +76,36 @@ from tests.module_identity.services.test_authentication_regressions import (
     auth_flow as _auth_flow_fixture,
 )
 
+
 # 复用真实认证夹具，避免不同回归场景使用不一致的授权配置。
 auth_flow = _auth_flow_fixture
 
 
 def _basic(client_id: str, secret: str) -> str:
-    """生成符合协议编码要求的机密客户端认证头。"""
+    """
+    生成符合协议编码要求的机密客户端认证头。
+
+    Args:
+        client_id (str): 客户端唯一标识。
+        secret (str): Secret 参数。
+
+    Returns:
+        str: 处理结果。
+    """
 
     return 'Basic ' + base64.b64encode(f'{quote_plus(client_id)}:{quote_plus(secret)}'.encode()).decode()
 
 
 async def _confidential_token(flow: SimpleNamespace) -> tuple:
-    """通过机密客户端的真实授权码流程签发离线令牌。"""
+    """
+    通过机密客户端的真实授权码流程签发离线令牌。
+
+    Args:
+        flow (SimpleNamespace): Flow 参数。
+
+    Returns:
+        tuple: 处理结果。
+    """
 
     flow.app.client_type = 'confidential'
     flow.app.token_endpoint_auth_method = 'client_secret_basic'
@@ -112,7 +161,16 @@ async def _confidential_token(flow: SimpleNamespace) -> tuple:
 @pytest.mark.asyncio
 @pytest.mark.parametrize('stored_status', ['active', 'expired'])
 async def test_revoke_user_terminates_expired_offline_sessions(auth_flow: SimpleNamespace, stored_status: str) -> None:
-    """自然过期不影响离线续期，但管理员按用户撤销必须终止该能力。"""
+    """
+    自然过期不影响离线续期，但管理员按用户撤销必须终止该能力。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        stored_status (str): Stored status 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     token, _ = await _user_token(flow, offline=True)
@@ -145,7 +203,15 @@ async def test_revoke_user_terminates_expired_offline_sessions(auth_flow: Simple
 
 @pytest.mark.asyncio
 async def test_secret_rotation_and_revocation_preserve_existing_authorization(auth_flow: SimpleNamespace) -> None:
-    """凭据轮换只改变客户端认证，旧授权可通过新凭据继续续期。"""
+    """
+    凭据轮换只改变客户端认证，旧授权可通过新凭据继续续期。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     token, old_secret, old_header = await _confidential_token(flow)
@@ -190,9 +256,21 @@ async def test_secret_rotation_and_revocation_preserve_existing_authorization(au
 @pytest.mark.parametrize('kind', ['access_token', 'refresh_token'])
 @pytest.mark.parametrize('hint', [None, 'access_token', 'refresh_token', 'unknown_hint'])
 async def test_token_hint_does_not_override_real_token_type(
-    auth_flow: SimpleNamespace, kind: str, hint: str | None
+    auth_flow: SimpleNamespace,
+    kind: str,
+    hint: str | None,
 ) -> None:
-    """内省和撤销均忽略不匹配或未知的可选令牌类型提示。"""
+    """
+    内省和撤销均忽略不匹配或未知的可选令牌类型提示。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        kind (str): Kind 参数。
+        hint (str | None): Hint 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     token, _ = await _user_token(flow, offline=True)
@@ -223,7 +301,16 @@ async def test_token_hint_does_not_override_real_token_type(
 async def test_effective_expiry_matches_list_count_detail_without_mutating_state(
     auth_flow: SimpleNamespace, expiry: str
 ) -> None:
-    """列表筛选、总数和详情采用相同有效状态，读取不改变离线凭据语义。"""
+    """
+    列表筛选、总数和详情采用相同有效状态，读取不改变离线凭据语义。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        expiry (str): Expiry 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     _, grant = await _user_token(flow)
@@ -257,7 +344,16 @@ async def test_effective_expiry_matches_list_count_detail_without_mutating_state
 async def test_online_authorization_records_exact_session_participation(
     auth_flow: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """没有刷新令牌的授权也记录应用，其他设备的参与应用不混入当前登出。"""
+    """
+    没有刷新令牌的授权也记录应用，其他设备的参与应用不混入当前登出。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     token, _ = await _user_token(flow)
@@ -300,7 +396,15 @@ async def test_online_authorization_records_exact_session_participation(
 
 @pytest.mark.asyncio
 async def test_legacy_refresh_binding_is_an_exact_session_fallback(auth_flow: SimpleNamespace) -> None:
-    """升级前的离线凭据仍可恢复精确会话参与者，不依赖同用户授权时间推断。"""
+    """
+    升级前的离线凭据仍可恢复精确会话参与者，不依赖同用户授权时间推断。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     await _user_token(flow, offline=True)
@@ -313,11 +417,40 @@ async def test_legacy_refresh_binding_is_an_exact_session_fallback(auth_flow: Si
 async def test_failed_token_transaction_rolls_back_session_participation(
     auth_flow: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """令牌签发事务失败时不能残留成功登录关联记录。"""
+    """
+    令牌签发事务失败时不能残留成功登录关联记录。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     record = AuditService.record
 
-    async def fail_token_audit(db: AsyncSession, event_type: str, *args: object, **kwargs: object) -> object:
+    async def fail_token_audit(
+        db: AsyncSession,
+        event_type: str,
+        *args: object,
+        **kwargs: object,
+    ) -> object:
+        """
+        Fail token audit.
+
+        Args:
+            db (AsyncSession): 数据库会话。
+            event_type (str): Event type 参数。
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            object: 处理结果。
+
+        Raises:
+            RuntimeError: audit unavailable
+        """
         if event_type == OidcAuditEvent.TOKEN_ISSUED:
             raise RuntimeError('audit unavailable')
         return await record(db, event_type, *args, **kwargs)
@@ -332,7 +465,15 @@ async def test_failed_token_transaction_rolls_back_session_participation(
 async def test_access_policy_without_grant_is_queryable_and_unblocking_does_not_create_grant(
     auth_flow: SimpleNamespace,
 ) -> None:
-    """首次授权前的禁止策略独立可见，解除后也不凭空恢复授权。"""
+    """
+    首次授权前的禁止策略独立可见，解除后也不凭空恢复授权。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     await OAuthSessionManagementService.set_access(
@@ -359,7 +500,16 @@ async def test_access_policy_without_grant_is_queryable_and_unblocking_does_not_
 
 
 def _http_app(flow: SimpleNamespace, router: APIRouter) -> FastAPI:
-    """挂载真实路由并将数据库依赖定向到隔离测试库。"""
+    """
+    挂载真实路由并将数据库依赖定向到隔离测试库。
+
+    Args:
+        flow (SimpleNamespace): Flow 参数。
+        router (APIRouter): Router 参数。
+
+    Returns:
+        FastAPI: 处理结果。
+    """
 
     app = FastAPI()
     app.state.redis = flow.redis
@@ -378,9 +528,21 @@ def _http_app(flow: SimpleNamespace, router: APIRouter) -> FastAPI:
 @pytest.mark.asyncio
 @pytest.mark.parametrize('method', ['GET', 'POST'])
 async def test_authorize_accepts_query_response_mode_on_both_methods(
-    auth_flow: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, method: str
+    auth_flow: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    method: str,
 ) -> None:
-    """标准授权方法均进入真实交互流程，未登录时保持 prompt=none 的标准错误。"""
+    """
+    标准授权方法均进入真实交互流程，未登录时保持 prompt=none 的标准错误。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        method (str): Method 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     monkeypatch.setattr(OidcRateLimiter, 'enforce', AsyncMock())
     values = {**_authorize_request(auth_flow), 'response_mode': 'query', 'prompt': 'none', 'state': 'test-state'}
@@ -400,7 +562,16 @@ async def test_authorize_accepts_query_response_mode_on_both_methods(
 @pytest.mark.asyncio
 @pytest.mark.parametrize('case', ['duplicate', 'query_and_body', 'json', 'bad_escape', 'oversize'])
 async def test_authorize_post_rejects_ambiguous_or_invalid_forms(auth_flow: SimpleNamespace, case: str) -> None:
-    """支持 POST 不放宽重复参数、编码、媒体类型和体积限制。"""
+    """
+    支持 POST 不放宽重复参数、编码、媒体类型和体积限制。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        case (str): Case 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     body = urlencode(_authorize_request(auth_flow))
     url = '/oauth2/authorize'
@@ -428,7 +599,15 @@ async def test_authorize_post_rejects_ambiguous_or_invalid_forms(auth_flow: Simp
 
 @pytest.mark.asyncio
 async def test_unsupported_response_mode_is_only_redirected_to_verified_client(auth_flow: SimpleNamespace) -> None:
-    """不支持的响应模式只能向已登记回调返回错误。"""
+    """
+    不支持的响应模式只能向已登记回调返回错误。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     values = {**_authorize_request(auth_flow), 'response_mode': 'fragment'}
     with pytest.raises(OAuthProtocolException) as error:
@@ -442,7 +621,15 @@ async def test_unsupported_response_mode_is_only_redirected_to_verified_client(a
 
 @pytest.mark.asyncio
 async def test_access_policy_list_route_returns_camel_case_without_grants(auth_flow: SimpleNamespace) -> None:
-    """独立策略列表路由返回规范字段，不被授权详情路径截获。"""
+    """
+    独立策略列表路由返回规范字段，不被授权详情路径截获。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     await OAuthSessionManagementService.set_access(

@@ -1,4 +1,22 @@
-from typing import Any, Generic, TypeVar
+"""
+公共组件模块：vo。
+
+公开接口（按定义顺序）:
+    CrudResponseModel: 操作响应模型
+    ResponseBaseModel: 响应模型
+    DynamicResponseModel: 动态响应模型
+    PageModel: 分页模型
+    PageResponseModel: 分页响应模型
+    DataResponseModel: 数据响应模型
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Any, Generic, TypeVar  # noqa: I001
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 from pydantic.alias_generators import to_camel
@@ -8,13 +26,12 @@ from common.constant import HttpStatusConstant
 from common.types import ApiUtcDateTime
 from utils.time_util import TimezoneUtil
 
+
 T = TypeVar('T')
 
 
 class CrudResponseModel(BaseModel):
-    """
-    操作响应模型
-    """
+    """操作响应模型"""
 
     is_success: bool = Field(description='操作是否成功')
     message: str = Field(description='响应信息')
@@ -22,9 +39,7 @@ class CrudResponseModel(BaseModel):
 
 
 class ResponseBaseModel(BaseModel):
-    """
-    响应模型
-    """
+    """响应模型"""
 
     code: int = Field(default=HttpStatusConstant.SUCCESS, description='响应码')
     msg: str = Field(default='操作成功', description='响应信息')
@@ -33,15 +48,22 @@ class ResponseBaseModel(BaseModel):
 
 
 class DynamicResponseModel(ResponseBaseModel, Generic[T]):
-    """
-    动态响应模型
-    """
+    """动态响应模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
     def __class_getitem__(cls, item: Any) -> Any | Self:
         """
         当使用 DynamicResponseModel[Item] 语法时，动态创建一个包含所有字段的新模型
+
+        Args:
+            item (Any): Item 参数。
+
+        Returns:
+            Any | Self: 处理结果。
+
+        Raises:
+            TypeError: 未满足当前函数显式校验的约束时抛出。
         """
         # 检查是否已经为该类型创建了模型
         if not hasattr(cls, '_cached_models'):
@@ -79,9 +101,7 @@ class DynamicResponseModel(ResponseBaseModel, Generic[T]):
 
 
 class PageModel(BaseModel, Generic[T]):
-    """
-    分页模型
-    """
+    """分页模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -93,14 +113,10 @@ class PageModel(BaseModel, Generic[T]):
 
 
 class PageResponseModel(PageModel, ResponseBaseModel, Generic[T]):
-    """
-    分页响应模型
-    """
+    """分页响应模型"""
 
 
 class DataResponseModel(ResponseBaseModel, Generic[T]):
-    """
-    数据响应模型
-    """
+    """数据响应模型"""
 
     data: T = Field(description='响应数据')

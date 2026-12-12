@@ -1,3 +1,22 @@
+"""
+公共组件模块：enums。
+
+公开接口（按定义顺序）:
+    HttpMethod: HTTP请求方法枚举
+    BusinessType: 业务操作类型
+    PasswordCharacterType: 密码字符范围类型
+        from_code: 根据配置值获取密码字符范围类型
+    RedisInitKeyConfig: 系统内置Redis键名
+        key: 获取当前枚举项的键。
+        remark: 获取当前枚举项的说明。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from enum import Enum
 
 
@@ -56,11 +75,14 @@ class BusinessType(Enum):
 
 
 class PasswordCharacterType(Enum):
-    """
-    密码字符范围类型
-    """
+    """密码字符范围类型"""
 
-    def __init__(self, code: str, pattern: str, message: str) -> None:
+    def __init__(
+        self,
+        code: str,
+        pattern: str,
+        message: str,
+    ) -> None:
         self.code = code
         self.pattern = pattern
         self.message = message
@@ -70,8 +92,11 @@ class PasswordCharacterType(Enum):
         """
         根据配置值获取密码字符范围类型
 
-        :param code: 密码字符范围配置值
-        :return: 密码字符范围类型
+        Args:
+            code (str | bytes | None): 密码字符范围配置值
+
+        Returns:
+            PasswordCharacterType: 密码字符范围类型
         """
         if isinstance(code, bytes):
             code = code.decode()
@@ -90,16 +115,26 @@ class PasswordCharacterType(Enum):
 
 
 class RedisInitKeyConfig(Enum):
-    """
-    系统内置Redis键名
-    """
+    """系统内置Redis键名"""
 
     @property
     def key(self) -> str | None:
+        """
+        获取当前枚举项的键。
+
+        Returns:
+            str | None: 处理结果。
+        """
         return self.value.get('key')
 
     @property
     def remark(self) -> str | None:
+        """
+        获取当前枚举项的说明。
+
+        Returns:
+            str | None: 处理结果。
+        """
         return self.value.get('remark')
 
     ACCESS_TOKEN = {'key': 'access_token', 'remark': '登录令牌信息'}

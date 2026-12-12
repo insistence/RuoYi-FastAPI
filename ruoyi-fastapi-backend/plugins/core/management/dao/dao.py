@@ -1,4 +1,60 @@
-from collections.abc import Sequence
+"""
+插件模块：dao。
+
+公开接口（按定义顺序）:
+    PluginDao: 插件系统数据库操作层。
+        get_plugin_by_id: 根据插件 ID 查询插件。
+        get_plugin_list: 查询插件列表。
+        get_plugin_page_list: 根据查询参数获取插件列表。
+        add_plugin: 新增插件。
+        dump_plugin_persistence_payload: 序列化插件数据库持久化字段。
+        update_plugin: 更新插件。
+        delete_plugin: 删除插件记录。
+        count_plugin_menus: 统计插件菜单关联数量。
+        get_plugin_menu_list: 查询插件菜单关联列表。
+        get_plugin_menu_by_key: 根据插件菜单自然键查询菜单关联。
+        add_plugin_menu: 新增插件菜单关联。
+        update_plugin_menu_by_key: 根据插件菜单自然键更新插件菜单关联。
+        update_plugin_menu_key_by_menu_id: 根据菜单 ID 更新当前插件的菜单自然键。
+        delete_plugin_menus: 删除插件菜单关联。
+        delete_plugin_menus_by_ids: 根据菜单 ID 删除指定插件的菜单 ownership 关联。
+        delete_sys_menus_by_ids: 根据菜单 ID 删除系统菜单及角色菜单关联。
+        count_plugin_migrations: 统计插件 migration 历史数量。
+        delete_plugin_migrations: 删除插件 migration 历史。
+        get_plugin_migration_by_path: 根据插件 ID 和 migration 路径查询执行历史。
+        get_plugin_migration_list: 查询插件 migration 历史列表。
+        update_plugin_migration_status: 更新插件 migration 执行历史状态。
+        add_plugin_migration: 新增插件 migration 执行历史。
+        get_plugin_config_list: 查询插件配置列表。
+        count_plugin_configs: 统计插件配置数量。
+        delete_plugin_configs: 删除插件配置。
+        delete_plugin_configs_except: 删除不再由 manifest 声明的插件配置。
+        get_plugin_config_by_key: 根据插件 ID 和配置键名查询插件配置。
+        add_plugin_config: 新增插件配置。
+        update_plugin_config: 更新插件配置。
+        add_plugin_operation_log: 新增插件批量操作审计日志。
+        get_plugin_operation_log_page_list: 根据查询参数获取插件批量操作审计日志列表。
+        get_plugin_operation_log_export_list: 根据查询参数获取插件批量操作审计日志导出列表。
+        get_plugin_operation_log_by_id: 根据操作日志 ID 查询插件批量操作审计日志。
+        count_plugin_operation_logs_before: 统计早于指定时间的插件批量操作审计日志数量。
+        delete_plugin_operation_logs_before: 删除早于指定时间的插件批量操作审计日志。
+        get_sys_menu_by_id: 根据菜单 ID 查询系统菜单。
+        get_sys_menu_by_perms: 根据权限标识查询系统菜单。
+        get_plugin_menu_by_menu_id: 根据菜单 ID 查询插件菜单关联。
+        get_sys_menu_by_route: 根据父级、路由路径和组件路径查询系统菜单。
+        get_sys_menu_by_name_path: 根据父级、菜单名称和路由路径查询系统菜单。
+        add_sys_menu: 新增系统菜单。
+        update_sys_menu: 更新系统菜单。
+        update_sys_menu_status_by_ids: 批量更新系统菜单状态。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from collections.abc import Sequence  # noqa: I001
 from datetime import datetime
 from typing import Any
 
@@ -30,6 +86,7 @@ from plugins.core.utils import escape_sql_like
 from utils.page_util import PageUtil
 from utils.time_util import TimezoneUtil
 
+
 PLUGIN_MODEL_RUNTIME_FIELDS = {
     'capability',
     'metadata',
@@ -43,18 +100,23 @@ PLUGIN_MODEL_RUNTIME_FIELDS = {
 
 
 class PluginDao:
-    """
-    插件系统数据库操作层。
-    """
+    """插件系统数据库操作层。"""
 
     @classmethod
-    async def get_plugin_by_id(cls, db: AsyncSession, plugin_id: str) -> SysPlugin | None:
+    async def get_plugin_by_id(
+        cls,
+        db: AsyncSession,
+        plugin_id: str,
+    ) -> SysPlugin | None:
         """
         根据插件 ID 查询插件。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :return: 插件信息对象
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+
+        Returns:
+            SysPlugin | None: 插件信息对象
         """
         plugin = (await db.execute(select(SysPlugin).where(SysPlugin.plugin_id == plugin_id))).scalars().first()
 
@@ -65,8 +127,11 @@ class PluginDao:
         """
         查询插件列表。
 
-        :param db: orm对象
-        :return: 插件信息列表
+        Args:
+            db (AsyncSession): orm对象
+
+        Returns:
+            Sequence[SysPlugin]: 插件信息列表
         """
         plugin_list = (await db.execute(select(SysPlugin).order_by(SysPlugin.plugin_id))).scalars().all()
 
@@ -82,10 +147,13 @@ class PluginDao:
         """
         根据查询参数获取插件列表。
 
-        :param db: orm对象
-        :param query_object: 插件查询对象
-        :param is_page: 是否开启分页
-        :return: 插件列表分页对象或插件列表
+        Args:
+            db (AsyncSession): orm对象
+            query_object (PluginPageQueryModel): 插件查询对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 插件列表分页对象或插件列表
         """
         query = (
             select(SysPlugin)
@@ -110,13 +178,20 @@ class PluginDao:
         return plugin_list
 
     @classmethod
-    async def add_plugin(cls, db: AsyncSession, plugin: PluginModel) -> SysPlugin:
+    async def add_plugin(
+        cls,
+        db: AsyncSession,
+        plugin: PluginModel,
+    ) -> SysPlugin:
         """
         新增插件。
 
-        :param db: orm对象
-        :param plugin: 插件信息对象
-        :return: 新增后的插件信息对象
+        Args:
+            db (AsyncSession): orm对象
+            plugin (PluginModel): 插件信息对象
+
+        Returns:
+            SysPlugin: 新增后的插件信息对象
         """
         db_plugin = SysPlugin(**cls.dump_plugin_persistence_payload(plugin))
         db.add(db_plugin)
@@ -129,8 +204,11 @@ class PluginDao:
         """
         序列化插件数据库持久化字段。
 
-        :param plugin: 插件信息对象
-        :return: 可写入 sys_plugin 的字段字典
+        Args:
+            plugin (PluginModel): 插件信息对象
+
+        Returns:
+            dict[str, Any]: 可写入 sys_plugin 的字段字典
         """
         return plugin.model_dump(
             exclude_unset=True,
@@ -138,13 +216,20 @@ class PluginDao:
         )
 
     @classmethod
-    async def update_plugin(cls, db: AsyncSession, plugin: dict) -> None:
+    async def update_plugin(
+        cls,
+        db: AsyncSession,
+        plugin: dict,
+    ) -> None:
         """
         更新插件。
 
-        :param db: orm对象
-        :param plugin: 插件更新字典
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            plugin (dict): 插件更新字典
+
+        Returns:
+            None: None
         """
         await db.execute(
             update(SysPlugin),
@@ -152,24 +237,38 @@ class PluginDao:
         )
 
     @classmethod
-    async def delete_plugin(cls, db: AsyncSession, plugin_id: str) -> None:
+    async def delete_plugin(
+        cls,
+        db: AsyncSession,
+        plugin_id: str,
+    ) -> None:
         """
         删除插件记录。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+
+        Returns:
+            None: None
         """
         await db.execute(delete(SysPlugin).where(SysPlugin.plugin_id == plugin_id))
 
     @classmethod
-    async def count_plugin_menus(cls, db: AsyncSession, plugin_id: str) -> int:
+    async def count_plugin_menus(
+        cls,
+        db: AsyncSession,
+        plugin_id: str,
+    ) -> int:
         """
         统计插件菜单关联数量。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :return: 插件菜单关联数量
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+
+        Returns:
+            int: 插件菜单关联数量
         """
         matched_count = (
             await db.execute(
@@ -180,13 +279,20 @@ class PluginDao:
         return int(matched_count)
 
     @classmethod
-    async def get_plugin_menu_list(cls, db: AsyncSession, plugin_id: str) -> Sequence[SysPluginMenu]:
+    async def get_plugin_menu_list(
+        cls,
+        db: AsyncSession,
+        plugin_id: str,
+    ) -> Sequence[SysPluginMenu]:
         """
         查询插件菜单关联列表。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :return: 插件菜单关联列表
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+
+        Returns:
+            Sequence[SysPluginMenu]: 插件菜单关联列表
         """
         plugin_menu_list = (
             (await db.execute(select(SysPluginMenu).where(SysPluginMenu.plugin_id == plugin_id))).scalars().all()
@@ -195,14 +301,22 @@ class PluginDao:
         return plugin_menu_list
 
     @classmethod
-    async def get_plugin_menu_by_key(cls, db: AsyncSession, plugin_id: str, menu_key: str) -> SysPluginMenu | None:
+    async def get_plugin_menu_by_key(
+        cls,
+        db: AsyncSession,
+        plugin_id: str,
+        menu_key: str,
+    ) -> SysPluginMenu | None:
         """
         根据插件菜单自然键查询菜单关联。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :param menu_key: 插件内菜单自然键
-        :return: 插件菜单关联对象
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            menu_key (str): 插件内菜单自然键
+
+        Returns:
+            SysPluginMenu | None: 插件菜单关联对象
         """
         plugin_menu = (
             (
@@ -220,13 +334,20 @@ class PluginDao:
         return plugin_menu
 
     @classmethod
-    async def add_plugin_menu(cls, db: AsyncSession, plugin_menu: PluginMenuModel) -> SysPluginMenu:
+    async def add_plugin_menu(
+        cls,
+        db: AsyncSession,
+        plugin_menu: PluginMenuModel,
+    ) -> SysPluginMenu:
         """
         新增插件菜单关联。
 
-        :param db: orm对象
-        :param plugin_menu: 插件菜单关联对象
-        :return: 新增后的插件菜单关联对象
+        Args:
+            db (AsyncSession): orm对象
+            plugin_menu (PluginMenuModel): 插件菜单关联对象
+
+        Returns:
+            SysPluginMenu: 新增后的插件菜单关联对象
         """
         db_plugin_menu = SysPluginMenu(**plugin_menu.model_dump(exclude_unset=True, exclude={'create_time'}))
         db.add(db_plugin_menu)
@@ -235,13 +356,20 @@ class PluginDao:
         return db_plugin_menu
 
     @classmethod
-    async def update_plugin_menu_by_key(cls, db: AsyncSession, plugin_menu: PluginMenuModel) -> None:
+    async def update_plugin_menu_by_key(
+        cls,
+        db: AsyncSession,
+        plugin_menu: PluginMenuModel,
+    ) -> None:
         """
         根据插件菜单自然键更新插件菜单关联。
 
-        :param db: orm对象
-        :param plugin_menu: 插件菜单关联对象
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            plugin_menu (PluginMenuModel): 插件菜单关联对象
+
+        Returns:
+            None: None
         """
         await db.execute(
             update(SysPluginMenu)
@@ -250,13 +378,20 @@ class PluginDao:
         )
 
     @classmethod
-    async def update_plugin_menu_key_by_menu_id(cls, db: AsyncSession, plugin_menu: PluginMenuModel) -> None:
+    async def update_plugin_menu_key_by_menu_id(
+        cls,
+        db: AsyncSession,
+        plugin_menu: PluginMenuModel,
+    ) -> None:
         """
         根据菜单 ID 更新当前插件的菜单自然键。
 
-        :param db: orm对象
-        :param plugin_menu: 插件菜单关联对象
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            plugin_menu (PluginMenuModel): 插件菜单关联对象
+
+        Returns:
+            None: None
         """
         await db.execute(
             update(SysPluginMenu)
@@ -268,25 +403,40 @@ class PluginDao:
         )
 
     @classmethod
-    async def delete_plugin_menus(cls, db: AsyncSession, plugin_id: str) -> None:
+    async def delete_plugin_menus(
+        cls,
+        db: AsyncSession,
+        plugin_id: str,
+    ) -> None:
         """
         删除插件菜单关联。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+
+        Returns:
+            None: None
         """
         await db.execute(delete(SysPluginMenu).where(SysPluginMenu.plugin_id == plugin_id))
 
     @classmethod
-    async def delete_plugin_menus_by_ids(cls, db: AsyncSession, plugin_id: str, menu_ids: list[int]) -> None:
+    async def delete_plugin_menus_by_ids(
+        cls,
+        db: AsyncSession,
+        plugin_id: str,
+        menu_ids: list[int],
+    ) -> None:
         """
         根据菜单 ID 删除指定插件的菜单 ownership 关联。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :param menu_ids: 菜单ID列表
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            menu_ids (list[int]): 菜单ID列表
+
+        Returns:
+            None: None
         """
         if menu_ids:
             await db.execute(
@@ -297,26 +447,40 @@ class PluginDao:
             )
 
     @classmethod
-    async def delete_sys_menus_by_ids(cls, db: AsyncSession, menu_ids: list[int]) -> None:
+    async def delete_sys_menus_by_ids(
+        cls,
+        db: AsyncSession,
+        menu_ids: list[int],
+    ) -> None:
         """
         根据菜单 ID 删除系统菜单及角色菜单关联。
 
-        :param db: orm对象
-        :param menu_ids: 菜单ID列表
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            menu_ids (list[int]): 菜单ID列表
+
+        Returns:
+            None: None
         """
         if menu_ids:
             await db.execute(delete(SysRoleMenu).where(SysRoleMenu.menu_id.in_(menu_ids)))
             await db.execute(delete(SysMenu).where(SysMenu.menu_id.in_(menu_ids)))
 
     @classmethod
-    async def count_plugin_migrations(cls, db: AsyncSession, plugin_id: str) -> int:
+    async def count_plugin_migrations(
+        cls,
+        db: AsyncSession,
+        plugin_id: str,
+    ) -> int:
         """
         统计插件 migration 历史数量。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :return: migration 历史数量
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+
+        Returns:
+            int: migration 历史数量
         """
         matched_count = (
             await db.execute(
@@ -327,13 +491,20 @@ class PluginDao:
         return int(matched_count)
 
     @classmethod
-    async def delete_plugin_migrations(cls, db: AsyncSession, plugin_id: str) -> None:
+    async def delete_plugin_migrations(
+        cls,
+        db: AsyncSession,
+        plugin_id: str,
+    ) -> None:
         """
         删除插件 migration 历史。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+
+        Returns:
+            None: None
         """
         await db.execute(delete(SysPluginMigration).where(SysPluginMigration.plugin_id == plugin_id))
 
@@ -347,10 +518,13 @@ class PluginDao:
         """
         根据插件 ID 和 migration 路径查询执行历史。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :return: migration 执行历史对象
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+
+        Returns:
+            SysPluginMigration | None: migration 执行历史对象
         """
         plugin_migration = (
             (
@@ -377,10 +551,13 @@ class PluginDao:
         """
         查询插件 migration 历史列表。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :param status: 执行状态
-        :return: migration 执行历史列表
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            status (str | None): 执行状态
+
+        Returns:
+            Sequence[SysPluginMigration]: migration 执行历史列表
         """
         migration_list = (
             (
@@ -411,12 +588,15 @@ class PluginDao:
         """
         更新插件 migration 执行历史状态。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param status: 执行状态
-        :param error_message: 失败错误信息
-        :return: 更新后的 migration 执行历史对象
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            status (str): 执行状态
+            error_message (str | None): 失败错误信息
+
+        Returns:
+            SysPluginMigration | None: 更新后的 migration 执行历史对象
         """
         existing_plugin_migration = await cls.get_plugin_migration_by_path(db, plugin_id, migration_path)
         if not existing_plugin_migration:
@@ -444,9 +624,12 @@ class PluginDao:
         """
         新增插件 migration 执行历史。
 
-        :param db: orm对象
-        :param plugin_migration: 插件 migration 执行历史对象
-        :return: 新增后的 migration 执行历史对象
+        Args:
+            db (AsyncSession): orm对象
+            plugin_migration (PluginMigrationModel): 插件 migration 执行历史对象
+
+        Returns:
+            SysPluginMigration: 新增后的 migration 执行历史对象
         """
         payload = plugin_migration.model_dump(exclude_unset=True)
         now = TimezoneUtil.utc_now()
@@ -486,10 +669,13 @@ class PluginDao:
         """
         补充 migration 状态观测字段。
 
-        :param payload: 待写入 payload
-        :param existing_plugin_migration: 已有 migration 历史
-        :param now: 当前时间
-        :return: None
+        Args:
+            payload (dict[str, Any]): 待写入 payload
+            existing_plugin_migration (SysPluginMigration | None): 已有 migration 历史
+            now (datetime): 当前时间
+
+        Returns:
+            None: None
         """
         status = payload.get('status', 'success')
         if existing_plugin_migration is None:
@@ -508,13 +694,20 @@ class PluginDao:
             payload.setdefault('finished_time', now)
 
     @classmethod
-    async def get_plugin_config_list(cls, db: AsyncSession, plugin_id: str) -> Sequence[SysPluginConfig]:
+    async def get_plugin_config_list(
+        cls,
+        db: AsyncSession,
+        plugin_id: str,
+    ) -> Sequence[SysPluginConfig]:
         """
         查询插件配置列表。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :return: 插件配置列表
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+
+        Returns:
+            Sequence[SysPluginConfig]: 插件配置列表
         """
         plugin_config_list = (
             (await db.execute(select(SysPluginConfig).where(SysPluginConfig.plugin_id == plugin_id))).scalars().all()
@@ -523,13 +716,20 @@ class PluginDao:
         return plugin_config_list
 
     @classmethod
-    async def count_plugin_configs(cls, db: AsyncSession, plugin_id: str) -> int:
+    async def count_plugin_configs(
+        cls,
+        db: AsyncSession,
+        plugin_id: str,
+    ) -> int:
         """
         统计插件配置数量。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :return: 插件配置数量
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+
+        Returns:
+            int: 插件配置数量
         """
         matched_count = (
             await db.execute(
@@ -540,25 +740,40 @@ class PluginDao:
         return int(matched_count)
 
     @classmethod
-    async def delete_plugin_configs(cls, db: AsyncSession, plugin_id: str) -> None:
+    async def delete_plugin_configs(
+        cls,
+        db: AsyncSession,
+        plugin_id: str,
+    ) -> None:
         """
         删除插件配置。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+
+        Returns:
+            None: None
         """
         await db.execute(delete(SysPluginConfig).where(SysPluginConfig.plugin_id == plugin_id))
 
     @classmethod
-    async def delete_plugin_configs_except(cls, db: AsyncSession, plugin_id: str, config_keys: set[str]) -> None:
+    async def delete_plugin_configs_except(
+        cls,
+        db: AsyncSession,
+        plugin_id: str,
+        config_keys: set[str],
+    ) -> None:
         """
         删除不再由 manifest 声明的插件配置。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :param config_keys: 当前 manifest 配置键集合
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            config_keys (set[str]): 当前 manifest 配置键集合
+
+        Returns:
+            None: None
         """
         query = delete(SysPluginConfig).where(SysPluginConfig.plugin_id == plugin_id)
         if config_keys:
@@ -575,10 +790,13 @@ class PluginDao:
         """
         根据插件 ID 和配置键名查询插件配置。
 
-        :param db: orm对象
-        :param plugin_id: 插件ID
-        :param config_key: 配置键名
-        :return: 插件配置对象
+        Args:
+            db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            config_key (str): 配置键名
+
+        Returns:
+            SysPluginConfig | None: 插件配置对象
         """
         plugin_config = (
             (
@@ -596,13 +814,20 @@ class PluginDao:
         return plugin_config
 
     @classmethod
-    async def add_plugin_config(cls, db: AsyncSession, plugin_config: PluginConfigModel) -> SysPluginConfig:
+    async def add_plugin_config(
+        cls,
+        db: AsyncSession,
+        plugin_config: PluginConfigModel,
+    ) -> SysPluginConfig:
         """
         新增插件配置。
 
-        :param db: orm对象
-        :param plugin_config: 插件配置对象
-        :return: 新增后的插件配置对象
+        Args:
+            db (AsyncSession): orm对象
+            plugin_config (PluginConfigModel): 插件配置对象
+
+        Returns:
+            SysPluginConfig: 新增后的插件配置对象
         """
         db_plugin_config = SysPluginConfig(
             **plugin_config.model_dump(exclude_unset=True, exclude={'create_time', 'update_time'})
@@ -613,13 +838,20 @@ class PluginDao:
         return db_plugin_config
 
     @classmethod
-    async def update_plugin_config(cls, db: AsyncSession, plugin_config: dict) -> None:
+    async def update_plugin_config(
+        cls,
+        db: AsyncSession,
+        plugin_config: dict,
+    ) -> None:
         """
         更新插件配置。
 
-        :param db: orm对象
-        :param plugin_config: 插件配置更新字典
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            plugin_config (dict): 插件配置更新字典
+
+        Returns:
+            None: None
         """
         await db.execute(
             update(SysPluginConfig),
@@ -635,9 +867,12 @@ class PluginDao:
         """
         新增插件批量操作审计日志。
 
-        :param db: orm对象
-        :param operation_log: 插件批量操作审计日志对象
-        :return: 新增后的插件批量操作审计日志对象
+        Args:
+            db (AsyncSession): orm对象
+            operation_log (PluginOperationLogModel): 插件批量操作审计日志对象
+
+        Returns:
+            SysPluginOperationLog: 新增后的插件批量操作审计日志对象
         """
         db_operation_log = SysPluginOperationLog(
             **operation_log.model_dump(exclude_unset=True, exclude={'create_time'})
@@ -657,10 +892,13 @@ class PluginDao:
         """
         根据查询参数获取插件批量操作审计日志列表。
 
-        :param db: orm对象
-        :param query_object: 插件批量操作审计日志查询对象
-        :param is_page: 是否开启分页
-        :return: 插件批量操作审计日志分页对象或列表
+        Args:
+            db (AsyncSession): orm对象
+            query_object (PluginOperationLogPageQueryModel): 插件批量操作审计日志查询对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 插件批量操作审计日志分页对象或列表
         """
         query = (
             cls._build_operation_log_query(query_object).order_by(SysPluginOperationLog.operation_id.desc()).distinct()
@@ -684,9 +922,12 @@ class PluginDao:
         """
         根据查询参数获取插件批量操作审计日志导出列表。
 
-        :param db: orm对象
-        :param query_object: 插件批量操作审计日志导出查询对象
-        :return: 插件批量操作审计日志导出列表
+        Args:
+            db (AsyncSession): orm对象
+            query_object (PluginOperationLogExportQueryModel): 插件批量操作审计日志导出查询对象
+
+        Returns:
+            list[dict[str, Any]]: 插件批量操作审计日志导出列表
         """
         query = (
             cls._build_operation_log_query(query_object)
@@ -706,8 +947,12 @@ class PluginDao:
         """
         构建插件操作审计日志基础查询。
 
-        :param query_object: 插件操作审计日志查询对象
-        :return: SQLAlchemy 查询对象
+        Args:
+            query_object (PluginOperationLogPageQueryModel | PluginOperationLogExportQueryModel):
+                插件操作审计日志查询对象
+
+        Returns:
+            Any: SQLAlchemy 查询对象
         """
         return select(SysPluginOperationLog).where(
             SysPluginOperationLog.operation == query_object.operation if query_object.operation else True,
@@ -721,8 +966,11 @@ class PluginDao:
         """
         构建插件 ID JSON 数组边界匹配条件。
 
-        :param plugin_id: 插件ID
-        :return: SQLAlchemy 过滤条件
+        Args:
+            plugin_id (str | None): 插件ID
+
+        Returns:
+            Any: SQLAlchemy 过滤条件
         """
         if not plugin_id:
             return True
@@ -744,8 +992,12 @@ class PluginDao:
         """
         构建插件操作审计日志时间范围条件。
 
-        :param query_object: 插件操作审计日志查询对象
-        :return: SQLAlchemy 时间范围条件或 True
+        Args:
+            query_object (PluginOperationLogPageQueryModel | PluginOperationLogExportQueryModel):
+                插件操作审计日志查询对象
+
+        Returns:
+            Any: SQLAlchemy 时间范围条件或 True
         """
         if not query_object.begin_time or not query_object.end_time:
             return True
@@ -762,9 +1014,12 @@ class PluginDao:
         """
         根据操作日志 ID 查询插件批量操作审计日志。
 
-        :param db: orm对象
-        :param operation_id: 操作日志ID
-        :return: 插件批量操作审计日志对象
+        Args:
+            db (AsyncSession): orm对象
+            operation_id (int): 操作日志ID
+
+        Returns:
+            SysPluginOperationLog | None: 插件批量操作审计日志对象
         """
         operation_log = (
             (await db.execute(select(SysPluginOperationLog).where(SysPluginOperationLog.operation_id == operation_id)))
@@ -783,9 +1038,12 @@ class PluginDao:
         """
         统计早于指定时间的插件批量操作审计日志数量。
 
-        :param db: orm对象
-        :param cutoff_time: 清理截止时间
-        :return: 插件批量操作审计日志数量
+        Args:
+            db (AsyncSession): orm对象
+            cutoff_time (datetime): 清理截止时间
+
+        Returns:
+            int: 插件批量操作审计日志数量
         """
         matched_count = (
             await db.execute(
@@ -806,9 +1064,12 @@ class PluginDao:
         """
         删除早于指定时间的插件批量操作审计日志。
 
-        :param db: orm对象
-        :param cutoff_time: 清理截止时间
-        :return: 删除的插件批量操作审计日志数量
+        Args:
+            db (AsyncSession): orm对象
+            cutoff_time (datetime): 清理截止时间
+
+        Returns:
+            int: 删除的插件批量操作审计日志数量
         """
         delete_result = await db.execute(
             delete(SysPluginOperationLog).where(SysPluginOperationLog.create_time < cutoff_time)
@@ -817,39 +1078,60 @@ class PluginDao:
         return int(delete_result.rowcount or 0)
 
     @classmethod
-    async def get_sys_menu_by_id(cls, db: AsyncSession, menu_id: int) -> SysMenu | None:
+    async def get_sys_menu_by_id(
+        cls,
+        db: AsyncSession,
+        menu_id: int,
+    ) -> SysMenu | None:
         """
         根据菜单 ID 查询系统菜单。
 
-        :param db: orm对象
-        :param menu_id: 菜单ID
-        :return: 系统菜单对象
+        Args:
+            db (AsyncSession): orm对象
+            menu_id (int): 菜单ID
+
+        Returns:
+            SysMenu | None: 系统菜单对象
         """
         menu = (await db.execute(select(SysMenu).where(SysMenu.menu_id == menu_id))).scalars().first()
 
         return menu
 
     @classmethod
-    async def get_sys_menu_by_perms(cls, db: AsyncSession, perms: str) -> SysMenu | None:
+    async def get_sys_menu_by_perms(
+        cls,
+        db: AsyncSession,
+        perms: str,
+    ) -> SysMenu | None:
         """
         根据权限标识查询系统菜单。
 
-        :param db: orm对象
-        :param perms: 权限标识
-        :return: 系统菜单对象
+        Args:
+            db (AsyncSession): orm对象
+            perms (str): 权限标识
+
+        Returns:
+            SysMenu | None: 系统菜单对象
         """
         menu = (await db.execute(select(SysMenu).where(SysMenu.perms == perms))).scalars().first()
 
         return menu
 
     @classmethod
-    async def get_plugin_menu_by_menu_id(cls, db: AsyncSession, menu_id: int) -> SysPluginMenu | None:
+    async def get_plugin_menu_by_menu_id(
+        cls,
+        db: AsyncSession,
+        menu_id: int,
+    ) -> SysPluginMenu | None:
         """
         根据菜单 ID 查询插件菜单关联。
 
-        :param db: orm对象
-        :param menu_id: 菜单ID
-        :return: 插件菜单关联对象
+        Args:
+            db (AsyncSession): orm对象
+            menu_id (int): 菜单ID
+
+        Returns:
+            SysPluginMenu | None: 插件菜单关联对象
         """
         plugin_menu = (
             (await db.execute(select(SysPluginMenu).where(SysPluginMenu.menu_id == menu_id))).scalars().first()
@@ -868,11 +1150,14 @@ class PluginDao:
         """
         根据父级、路由路径和组件路径查询系统菜单。
 
-        :param db: orm对象
-        :param parent_id: 父菜单ID
-        :param path: 路由路径
-        :param component: 组件路径
-        :return: 系统菜单对象
+        Args:
+            db (AsyncSession): orm对象
+            parent_id (int): 父菜单ID
+            path (str): 路由路径
+            component (str): 组件路径
+
+        Returns:
+            SysMenu | None: 系统菜单对象
         """
         menu = (
             (
@@ -901,11 +1186,14 @@ class PluginDao:
         """
         根据父级、菜单名称和路由路径查询系统菜单。
 
-        :param db: orm对象
-        :param parent_id: 父菜单ID
-        :param menu_name: 菜单名称
-        :param path: 路由路径
-        :return: 系统菜单对象
+        Args:
+            db (AsyncSession): orm对象
+            parent_id (int): 父菜单ID
+            menu_name (str): 菜单名称
+            path (str): 路由路径
+
+        Returns:
+            SysMenu | None: 系统菜单对象
         """
         menu = (
             (
@@ -924,13 +1212,20 @@ class PluginDao:
         return menu
 
     @classmethod
-    async def add_sys_menu(cls, db: AsyncSession, menu: MenuModel) -> SysMenu:
+    async def add_sys_menu(
+        cls,
+        db: AsyncSession,
+        menu: MenuModel,
+    ) -> SysMenu:
         """
         新增系统菜单。
 
-        :param db: orm对象
-        :param menu: 菜单对象
-        :return: 新增后的系统菜单对象
+        Args:
+            db (AsyncSession): orm对象
+            menu (MenuModel): 菜单对象
+
+        Returns:
+            SysMenu: 新增后的系统菜单对象
         """
         db_menu = SysMenu(**menu.model_dump(exclude_unset=True, exclude={'create_time', 'update_time'}))
         db.add(db_menu)
@@ -939,13 +1234,20 @@ class PluginDao:
         return db_menu
 
     @classmethod
-    async def update_sys_menu(cls, db: AsyncSession, menu: dict) -> None:
+    async def update_sys_menu(
+        cls,
+        db: AsyncSession,
+        menu: dict,
+    ) -> None:
         """
         更新系统菜单。
 
-        :param db: orm对象
-        :param menu: 菜单更新字典
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            menu (dict): 菜单更新字典
+
+        Returns:
+            None: None
         """
         await db.execute(
             update(SysMenu),
@@ -953,14 +1255,22 @@ class PluginDao:
         )
 
     @classmethod
-    async def update_sys_menu_status_by_ids(cls, db: AsyncSession, menu_ids: list[int], status: str) -> None:
+    async def update_sys_menu_status_by_ids(
+        cls,
+        db: AsyncSession,
+        menu_ids: list[int],
+        status: str,
+    ) -> None:
         """
         批量更新系统菜单状态。
 
-        :param db: orm对象
-        :param menu_ids: 菜单ID列表
-        :param status: 菜单状态
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            menu_ids (list[int]): 菜单ID列表
+            status (str): 菜单状态
+
+        Returns:
+            None: None
         """
         if menu_ids:
             await db.execute(update(SysMenu).where(SysMenu.menu_id.in_(menu_ids)).values(status=status))

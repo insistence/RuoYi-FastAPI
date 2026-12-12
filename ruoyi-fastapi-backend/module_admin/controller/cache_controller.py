@@ -1,4 +1,23 @@
-from typing import Annotated
+"""
+系统管理模块：cache controller。
+
+公开接口（按定义顺序）:
+    get_monitor_cache_info: 获取缓存监控信息接口。
+    get_monitor_cache_name: 获取缓存名称列表接口。
+    get_monitor_cache_key: 获取缓存键列表接口。
+    get_monitor_cache_value: 获取缓存值接口。
+    clear_monitor_cache_name: 清除缓存名称接口。
+    clear_monitor_cache_key: 清除缓存键接口。
+    clear_monitor_cache_all: 清除所有缓存接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated  # noqa: I001
 
 from fastapi import Path, Request, Response
 
@@ -13,6 +32,7 @@ from module_admin.service.cache_service import CacheService
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
+
 cache_controller = APIRouterPro(
     prefix='/monitor/cache', order_num=15, tags=['系统监控-缓存监控'], dependencies=[PreAuthDependency()]
 )
@@ -26,6 +46,15 @@ cache_controller = APIRouterPro(
     dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
 )
 async def get_monitor_cache_info(request: Request) -> Response:
+    """
+    获取缓存监控信息接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取全量数据
     cache_info_query_result = await CacheService.get_cache_monitor_statistical_info_services(request)
     logger.info('获取成功')
@@ -41,6 +70,15 @@ async def get_monitor_cache_info(request: Request) -> Response:
     dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
 )
 async def get_monitor_cache_name(request: Request) -> Response:
+    """
+    获取缓存名称列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取全量数据
     cache_name_list_result = await CacheService.get_cache_monitor_cache_name_services()
     logger.info('获取成功')
@@ -56,6 +94,16 @@ async def get_monitor_cache_name(request: Request) -> Response:
     dependencies=[UserInterfaceAuthDependency('monitor:cache:list')],
 )
 async def get_monitor_cache_key(request: Request, cache_name: Annotated[str, Path(description='缓存名称')]) -> Response:
+    """
+    获取缓存键列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        cache_name (Annotated[str, Path(description='缓存名称')]): 缓存名称。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取全量数据
     cache_key_list_result = await CacheService.get_cache_monitor_cache_key_services(request, cache_name)
     logger.info('获取成功')
@@ -75,6 +123,17 @@ async def get_monitor_cache_value(
     cache_name: Annotated[str, Path(description='缓存名称')],
     cache_key: Annotated[str, Path(description='缓存键')],
 ) -> Response:
+    """
+    获取缓存值接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        cache_name (Annotated[str, Path(description='缓存名称')]): 缓存名称。
+        cache_key (Annotated[str, Path(description='缓存键')]): 缓存键名。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取全量数据
     cache_value_list_result = await CacheService.get_cache_monitor_cache_value_services(request, cache_name, cache_key)
     logger.info('获取成功')
@@ -93,6 +152,16 @@ async def get_monitor_cache_value(
 async def clear_monitor_cache_name(
     request: Request, cache_name: Annotated[str, Path(description='缓存名称')]
 ) -> Response:
+    """
+    清除缓存名称接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        cache_name (Annotated[str, Path(description='缓存名称')]): 缓存名称。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     clear_cache_name_result = await CacheService.clear_cache_monitor_cache_name_services(request, cache_name)
     logger.info(clear_cache_name_result.message)
 
@@ -108,6 +177,16 @@ async def clear_monitor_cache_name(
 )
 @ApiRateLimit(namespace=ApiNamespace.MONITOR_CACHE_CLEAR_KEY, preset=ApiRateLimitPreset.USER_DESTRUCTIVE_MUTATION)
 async def clear_monitor_cache_key(request: Request, cache_key: Annotated[str, Path(description='缓存键')]) -> Response:
+    """
+    清除缓存键接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        cache_key (Annotated[str, Path(description='缓存键')]): 缓存键名。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     clear_cache_key_result = await CacheService.clear_cache_monitor_cache_key_services(request, cache_key)
     logger.info(clear_cache_key_result.message)
 
@@ -123,6 +202,15 @@ async def clear_monitor_cache_key(request: Request, cache_key: Annotated[str, Pa
 )
 @ApiRateLimit(namespace=ApiNamespace.MONITOR_CACHE_CLEAR_ALL, preset=ApiRateLimitPreset.USER_DESTRUCTIVE_MUTATION)
 async def clear_monitor_cache_all(request: Request) -> Response:
+    """
+    清除所有缓存接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     clear_cache_all_result = await CacheService.clear_cache_monitor_all_services(request)
     logger.info(clear_cache_all_result.message)
 

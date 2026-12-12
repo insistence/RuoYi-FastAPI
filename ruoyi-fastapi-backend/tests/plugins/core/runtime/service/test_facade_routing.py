@@ -1,3 +1,18 @@
+"""
+自动化测试：facade routing。
+
+公开接口（按定义顺序）:
+    test_facade_routes_lifecycle_operations_with_public_arguments: 校验运行时门面使用公开参数路由生命周期操作。
+    test_facade_routes_config_and_diagnose_operations: 校验运行时门面正确路由配置与诊断操作。
+    test_facade_routes_batch_dependency_and_audit_operations: 校验运行时门面正确路由批量、依赖与审计操作。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -9,7 +24,15 @@ from tests.plugins.core.runtime.fakes import build_runtime
 
 @pytest.mark.asyncio
 async def test_facade_routes_lifecycle_operations_with_public_arguments(tmp_path: Path) -> None:
-    """校验运行时门面使用公开参数路由生命周期操作。"""
+    """
+    校验运行时门面使用公开参数路由生命周期操作。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     runtime = build_runtime(tmp_path / 'backend')
     expected = {'ok': True}
     cases = (
@@ -52,7 +75,15 @@ async def test_facade_routes_lifecycle_operations_with_public_arguments(tmp_path
 
 @pytest.mark.asyncio
 async def test_facade_routes_config_and_diagnose_operations(tmp_path: Path) -> None:
-    """校验运行时门面正确路由配置与诊断操作。"""
+    """
+    校验运行时门面正确路由配置与诊断操作。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     runtime = build_runtime(tmp_path / 'backend')
     expected = {'ok': True}
     cases = (
@@ -80,7 +111,15 @@ async def test_facade_routes_config_and_diagnose_operations(tmp_path: Path) -> N
 
 @pytest.mark.asyncio
 async def test_facade_routes_batch_dependency_and_audit_operations(tmp_path: Path) -> None:
-    """校验运行时门面正确路由批量、依赖与审计操作。"""
+    """
+    校验运行时门面正确路由批量、依赖与审计操作。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     runtime = build_runtime(tmp_path / 'backend')
     expected = {'ok': True}
     dependency_result = object()

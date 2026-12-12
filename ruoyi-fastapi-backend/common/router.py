@@ -1,3 +1,21 @@
+"""
+公共组件模块：router。
+
+公开接口（按定义顺序）:
+    APIRouterPro: `APIRouterPro` class, inherited from the `APIRouter` class, it has all the functions of `APIRouter`
+        and provides some additional parameter settings.
+    RouterRegister: 路由注册器，用于自动注册所有controller目录下的路由
+        register_routers: 自动注册所有controller目录下的路由
+    auto_register_routers: 自动注册所有controller目录下的路由
+    auto_register_controller_files: 自动注册指定 controller 文件中的路由。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import glob
 import importlib
 import os
@@ -19,7 +37,8 @@ from typing_extensions import deprecated
 
 class APIRouterPro(APIRouter):
     """
-    `APIRouterPro` class, inherited from the `APIRouter` class, it has all the functions of `APIRouter` and provides some additional parameter settings.
+    `APIRouterPro` class, inherited from the `APIRouter` class, it has all the functions of `APIRouter` and provides
+    some additional parameter settings.
     `APIRouter` class, used to group *path operations*, for example to structure
     an app in multiple files. It would then be included in the `FastAPI` app, or
     in another `APIRouter` (ultimately included in the app).
@@ -54,54 +73,62 @@ class APIRouterPro(APIRouter):
         tags: Annotated[
             list[str | Enum] | None,
             Doc(
-                """
-                A list of tags to be applied to all the *path operations* in this
-                router.
-
-                It will be added to the generated OpenAPI (e.g. visible at `/docs`).
-
-                Read more about it in the
-                [FastAPI docs for Path Operation Configuration](https://fastapi.tiangolo.com/tutorial/path-operation-configuration/).
-                """
+                '\n'
+                '                A list of tags to be applied to all the *path operations* in this\n'
+                '                router.\n'
+                '\n'
+                '                It will be added to the generated OpenAPI (e.g. visible at `/docs`).\n'
+                '\n'
+                '                Read more about it in the\n'
+                '                [FastAPI docs for Path Operation '
+                'Configuration](https://fastapi.tiangolo.com/tutorial/path-operation-configuration/).\n'
+                '                '
             ),
         ] = None,
         dependencies: Annotated[
             Sequence[params.Depends] | None,
             Doc(
-                """
-                A list of dependencies (using `Depends()`) to be applied to all the
-                *path operations* in this router.
-
-                Read more about it in the
-                [FastAPI docs for Bigger Applications - Multiple Files](https://fastapi.tiangolo.com/tutorial/bigger-applications/#include-an-apirouter-with-a-custom-prefix-tags-responses-and-dependencies).
-                """
+                '\n'
+                '                A list of dependencies (using `Depends()`) to be applied to all the\n'
+                '                *path operations* in this router.\n'
+                '\n'
+                '                Read more about it in the\n'
+                '                [FastAPI docs for Bigger Applications - Multiple '
+                'Files](https://fastapi.tiangolo.com/tutorial/bigger-applications/#include-an-apiroute'
+                'r-with-a-custom-prefix-tags-responses-and-dependencies).\n'
+                '                '
             ),
         ] = None,
         default_response_class: Annotated[
             type[Response],
             Doc(
-                """
-                The default response class to be used.
-
-                Read more in the
-                [FastAPI docs for Custom Response - HTML, Stream, File, others](https://fastapi.tiangolo.com/advanced/custom-response/#default-response-class).
-                """
+                '\n'
+                '                The default response class to be used.\n'
+                '\n'
+                '                Read more in the\n'
+                '                [FastAPI docs for Custom Response - HTML, Stream, File, '
+                'others](https://fastapi.tiangolo.com/advanced/custom-response/#default-response-class'
+                ').\n'
+                '                '
             ),
         ] = Default(JSONResponse),
         responses: Annotated[
             dict[int | str, dict[str, Any]] | None,
             Doc(
-                """
-                Additional responses to be shown in OpenAPI.
-
-                It will be added to the generated OpenAPI (e.g. visible at `/docs`).
-
-                Read more about it in the
-                [FastAPI docs for Additional Responses in OpenAPI](https://fastapi.tiangolo.com/advanced/additional-responses/).
-
-                And in the
-                [FastAPI docs for Bigger Applications](https://fastapi.tiangolo.com/tutorial/bigger-applications/#include-an-apirouter-with-a-custom-prefix-tags-responses-and-dependencies).
-                """
+                '\n'
+                '                Additional responses to be shown in OpenAPI.\n'
+                '\n'
+                '                It will be added to the generated OpenAPI (e.g. visible at `/docs`).\n'
+                '\n'
+                '                Read more about it in the\n'
+                '                [FastAPI docs for Additional Responses in '
+                'OpenAPI](https://fastapi.tiangolo.com/advanced/additional-responses/).\n'
+                '\n'
+                '                And in the\n'
+                '                [FastAPI docs for Bigger Applications](https://fastapi.tiangolo.com/t'
+                'utorial/bigger-applications/#include-an-apirouter-with-a-custom-prefix-tags-responses'
+                '-and-dependencies).\n'
+                '                '
             ),
         ] = None,
         callbacks: Annotated[
@@ -172,12 +199,14 @@ class APIRouterPro(APIRouter):
         route_class: Annotated[
             type[APIRoute],
             Doc(
-                """
-                Custom route (*path operation*) class to be used by this router.
-
-                Read more about it in the
-                [FastAPI docs for Custom Request and APIRoute class](https://fastapi.tiangolo.com/how-to/custom-request-and-route/#custom-apiroute-class-in-a-router).
-                """
+                '\n'
+                '                Custom route (*path operation*) class to be used by this router.\n'
+                '\n'
+                '                Read more about it in the\n'
+                '                [FastAPI docs for Custom Request and APIRoute '
+                'class](https://fastapi.tiangolo.com/how-to/custom-request-and-route/#custom-apiroute-'
+                'class-in-a-router).\n'
+                '                '
             ),
         ] = APIRoute,
         on_startup: Annotated[
@@ -222,43 +251,48 @@ class APIRouterPro(APIRouter):
         deprecated: Annotated[
             bool | None,
             Doc(
-                """
-                Mark all *path operations* in this router as deprecated.
-
-                It will be added to the generated OpenAPI (e.g. visible at `/docs`).
-
-                Read more about it in the
-                [FastAPI docs for Path Operation Configuration](https://fastapi.tiangolo.com/tutorial/path-operation-configuration/).
-                """
+                '\n'
+                '                Mark all *path operations* in this router as deprecated.\n'
+                '\n'
+                '                It will be added to the generated OpenAPI (e.g. visible at `/docs`).\n'
+                '\n'
+                '                Read more about it in the\n'
+                '                [FastAPI docs for Path Operation '
+                'Configuration](https://fastapi.tiangolo.com/tutorial/path-operation-configuration/).\n'
+                '                '
             ),
         ] = None,
         include_in_schema: Annotated[
             bool,
             Doc(
-                """
-                To include (or not) all the *path operations* in this router in the
-                generated OpenAPI.
-
-                This affects the generated OpenAPI (e.g. visible at `/docs`).
-
-                Read more about it in the
-                [FastAPI docs for Query Parameters and String Validations](https://fastapi.tiangolo.com/tutorial/query-params-str-validations/#exclude-parameters-from-openapi).
-                """
+                '\n'
+                '                To include (or not) all the *path operations* in this router in the\n'
+                '                generated OpenAPI.\n'
+                '\n'
+                '                This affects the generated OpenAPI (e.g. visible at `/docs`).\n'
+                '\n'
+                '                Read more about it in the\n'
+                '                [FastAPI docs for Query Parameters and String '
+                'Validations](https://fastapi.tiangolo.com/tutorial/query-params-str-validations/#excl'
+                'ude-parameters-from-openapi).\n'
+                '                '
             ),
         ] = True,
         generate_unique_id_function: Annotated[
             Callable[[APIRoute], str],
             Doc(
-                """
-                Customize the function used to generate unique IDs for the *path
-                operations* shown in the generated OpenAPI.
-
-                This is particularly useful when automatically generating clients or
-                SDKs for your API.
-
-                Read more about it in the
-                [FastAPI docs about how to Generate Clients](https://fastapi.tiangolo.com/advanced/generate-clients/#custom-generate-unique-id-function).
-                """
+                '\n'
+                '                Customize the function used to generate unique IDs for the *path\n'
+                '                operations* shown in the generated OpenAPI.\n'
+                '\n'
+                '                This is particularly useful when automatically generating clients or\n'
+                '                SDKs for your API.\n'
+                '\n'
+                '                Read more about it in the\n'
+                '                [FastAPI docs about how to Generate '
+                'Clients](https://fastapi.tiangolo.com/advanced/generate-clients/#custom-generate-uniq'
+                'ue-id-function).\n'
+                '                '
             ),
         ] = Default(generate_unique_id),
     ) -> None:
@@ -286,15 +320,17 @@ class APIRouterPro(APIRouter):
 
 
 class RouterRegister:
-    """
-    路由注册器，用于自动注册所有controller目录下的路由
-    """
+    """路由注册器，用于自动注册所有controller目录下的路由"""
 
     def __init__(self, app: FastAPI) -> None:
         """
         初始化路由注册器
 
-        :param app: FastAPI对象
+        Args:
+            app (FastAPI): FastAPI对象
+
+        Returns:
+            None: 无返回值。
         """
         self.app = app
         # 获取项目根目录
@@ -305,7 +341,8 @@ class RouterRegister:
         """
         查找所有controller目录下的py文件
 
-        :return: py文件路径列表
+        Returns:
+            list[str]: py文件路径列表
         """
         pattern = os.path.join(self.project_root, '*', 'controller', '[!_]*.py')
         return sorted(glob.glob(pattern))
@@ -314,8 +351,11 @@ class RouterRegister:
         """
         导入模块并获取路由实例
 
-        :param controller_files: controller目录下的py文件路径列表
-        :return: 路由实例列表
+        Args:
+            controller_files (list[str]): controller目录下的py文件路径列表
+
+        Returns:
+            list[tuple[str, APIRouter]]: 路由实例列表
         """
         routers = []
         for file_path in controller_files:
@@ -340,12 +380,24 @@ class RouterRegister:
         """
         按规则排序路由
 
-        :param routers: 路由实例列表
-        :return: 排序后的路由实例列表
+        Args:
+            routers (list[tuple[str, APIRouter]]): 路由实例列表
+
+        Returns:
+            list[tuple[str, APIRouter]]: 排序后的路由实例列表
         """
 
         # 按规则排序路由
         def sort_key(item: tuple[str, APIRouter]) -> tuple[Literal[0], int, str] | tuple[Literal[1], str]:
+            """
+            构造路由排序键。
+
+            Args:
+                item (tuple[str, APIRouter]): Item 参数。
+
+            Returns:
+                tuple[Literal[0], int, str] | tuple[Literal[1], str]: 处理结果。
+            """
             attr_name, router = item
             # APIRouterPro实例按order_num排序，序号越小越靠前
             if isinstance(router, APIRouterPro):
@@ -363,9 +415,12 @@ class RouterRegister:
         """
         将路由注册到FastAPI应用
 
-        :param routers: 排序后的路由实例列表
-        :param dependencies: 注册时附加到路由上的依赖项
-        :return: None
+        Args:
+            routers (list[tuple[str, APIRouter]]): 排序后的路由实例列表
+            dependencies (Sequence[params.Depends] | None): 注册时附加到路由上的依赖项
+
+        Returns:
+            None: None
         """
         for _attr_name, router in routers:
             self.app.include_router(router=router, dependencies=dependencies)
@@ -374,7 +429,8 @@ class RouterRegister:
         """
         自动注册所有controller目录下的路由
 
-        :return: None
+        Returns:
+            None: None
         """
         # 查找所有controller目录下的py文件
         controller_files = self._find_controller_files()
@@ -388,9 +444,12 @@ class RouterRegister:
         """
         注册指定 controller 文件中的路由。
 
-        :param controller_files: controller文件路径列表
-        :param dependencies: 注册时附加到路由上的依赖项
-        :return: None
+        Args:
+            controller_files (list[str]): controller文件路径列表
+            dependencies (Sequence[params.Depends] | None): 注册时附加到路由上的依赖项
+
+        Returns:
+            None: None
         """
         # 导入模块并获取路由实例
         routers = self._import_module_and_get_routers(controller_files)
@@ -404,8 +463,11 @@ def auto_register_routers(app: FastAPI) -> None:
     """
     自动注册所有controller目录下的路由
 
-    :param app: FastAPI对象
-    :return: None
+    Args:
+        app (FastAPI): FastAPI对象
+
+    Returns:
+        None: None
     """
     # 使用路由注册器进行注册
     router_register = RouterRegister(app)
@@ -420,10 +482,13 @@ def auto_register_controller_files(
     """
     自动注册指定 controller 文件中的路由。
 
-    :param app: FastAPI对象
-    :param controller_files: controller文件路径列表
-    :param dependencies: 注册时附加到路由上的依赖项
-    :return: None
+    Args:
+        app (FastAPI): FastAPI对象
+        controller_files (Sequence[str]): controller文件路径列表
+        dependencies (Sequence[params.Depends] | None): 注册时附加到路由上的依赖项
+
+    Returns:
+        None: None
     """
     router_register = RouterRegister(app)
     router_register._register_controller_files(list(controller_files), dependencies)

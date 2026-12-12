@@ -1,4 +1,39 @@
-from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
+"""
+身份认证与授权模块：identity service。
+
+公开接口（按定义顺序）:
+    CredentialAuthenticationResult: 凭据校验成功后的稳定结果，不包含任何 Token
+    CredentialAuthenticationError: 凭据校验失败的内部分类异常
+    CredentialAuthenticationService: 凭据认证模块服务层
+        authenticate_legacy: 执行 Legacy 登录的原有凭据检查，不签发 JWT
+        authenticate_oidc: 执行 OIDC 交互的本地凭据校验，不触发 Legacy Token 流程
+    ClaimService: OIDC Claim 模块服务层
+        effective_claims: 计算请求 Scope、Client 策略和 Resource 白名单的三重交集
+        build_claims: 为用户构建经过三重授权和敏感字段过滤的 OIDC Claims
+        load_roles_and_department: 按现有 ORM DAO 使用的启用状态规则加载角色和部门
+        resolve_scope_policy: 解析 Client Scope 策略及最终 Claim 白名单
+    IdentitySubjectService: 身份主体模块服务层
+        require_by_user_id: 获取用户的稳定 Subject，缺失时拒绝继续签发
+        create_for_new_user: 在用户创建事务中建立稳定 Subject，不提交调用方事务
+        repair_missing_subject: 幂等修复单个用户的缺失 Subject
+        repair_missing_subjects: 幂等批量修复缺失 Subject，不提交调用方事务
+        increment_auth_version: 原子递增用户认证版本并返回最新主体
+        get_by_subject_id: 按稳定 Subject 查询主体关联
+    IdentitySecurityEventError: 身份安全事件缺少主体映射或输入不满足事务约束
+    IdentitySecurityEventResult: 一次身份安全失效操作的不可变结果
+    IdentitySecurityEventService: 身份安全事件模块服务层
+        handle_user_event: 处理单个用户事件，但不提交调用方事务
+        handle_users_event: 按固定锁顺序批量处理身份安全事件，不提交事务
+        handle_role_event: 查询角色当前成员并批量触发身份安全失效
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence  # noqa: I001
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Literal
@@ -27,6 +62,7 @@ from module_identity.service.audit_service import AuditService
 from utils.oidc_util import OidcUtil
 from utils.pwd_util import PwdUtil
 from utils.time_util import TimezoneUtil
+
 
 _DUMMY_PASSWORD_HASH = '$2b$12$ySHJfAWxzh49cIc7M5L21e5GlPyA7QhE2GkLn9XuUTqmKIRqhWIja'
 _LOGIN_FAILURE_TTL = timedelta(minutes=10)
@@ -69,13 +105,14 @@ class CredentialAuthenticationResult:
     """
     凭据校验成功后的稳定结果，不包含任何 Token
 
-    :param user: 已通过密码检查的本地用户对象
-    :param dept: 用户所属的部门对象或 None
-    :param acr: 密码认证上下文引用
-    :param amr: 实际使用的认证方法集合
-    :param remember_me: 后续 SSO 服务处理的记住登录选择
-    :param password_change_required: 是否必须修改初始或过期密码
-    :param password_change_reason: 修改密码原因
+    Attributes:
+        user: 已通过密码检查的本地用户对象
+        dept: 用户所属的部门对象或 None
+        acr: 密码认证上下文引用
+        amr: 实际使用的认证方法集合
+        remember_me: 后续 SSO 服务处理的记住登录选择
+        password_change_required: 是否必须修改初始或过期密码
+        password_change_reason: 修改密码原因
     """
 
     user: SysUser
@@ -91,17 +128,25 @@ class CredentialAuthenticationError(Exception):
     """
     凭据校验失败的内部分类异常
 
-    :param reason: 脱敏后的失败原因分类
-    :param legacy_message: Legacy 登录必须保持的中文错误消息
+    Attributes:
+        reason: 脱敏后的失败原因分类
+        legacy_message: Legacy 登录必须保持的中文错误消息
     """
 
-    def __init__(self, reason: CredentialReason, legacy_message: str) -> None:
+    def __init__(
+        self,
+        reason: CredentialReason,
+        legacy_message: str,
+    ) -> None:
         """
         初始化对象状态
 
-        :param reason: 凭据校验失败原因
-        :param legacy_message: Legacy 登录错误消息
-        :return: None
+        Args:
+            reason (CredentialReason): 凭据校验失败原因
+            legacy_message (str): Legacy 登录错误消息
+
+        Returns:
+            None: None
         """
 
         self.reason = reason
@@ -110,9 +155,7 @@ class CredentialAuthenticationError(Exception):
 
 
 class CredentialAuthenticationService:
-    """
-    凭据认证模块服务层
-    """
+    """凭据认证模块服务层"""
 
     ACR_PASSWORD = 'urn:ruoyi:acr:pwd'
 
@@ -129,13 +172,18 @@ class CredentialAuthenticationService:
         """
         执行 Legacy 登录的原有凭据检查，不签发 JWT
 
-        :param redis: Legacy 登录使用的 Redis 客户端
-        :param query_db: 异步数据库会话
-        :param login_user: Legacy 登录参数
-        :param client_ip: Controller 请求解析得到的客户端 IP
-        :param skip_captcha: 开发环境 API 文档登录是否跳过验证码
-        :return: 通过检查的用户和部门行
-        :raises CredentialAuthenticationError: 使用 Legacy 中文语义分类失败
+        Args:
+            redis (Redis): Legacy 登录使用的 Redis 客户端
+            query_db (AsyncSession): 异步数据库会话
+            login_user (UserLogin): Legacy 登录参数
+            client_ip (str | None): Controller 请求解析得到的客户端 IP
+            skip_captcha (bool): 开发环境 API 文档登录是否跳过验证码
+
+        Returns:
+            Row[tuple[SysUser, SysDept]]: 通过检查的用户和部门行
+
+        Raises:
+            CredentialAuthenticationError: 使用 Legacy 中文语义分类失败
         """
 
         await cls._check_ip(client_ip, redis)
@@ -179,17 +227,22 @@ class CredentialAuthenticationService:
         用户不存在和密码错误共享 ``invalid_credentials`` 分类；用户名只用于
         HMAC 计算，OIDC 错误计数与锁定键不会包含用户名原文
 
-        :param redis: OIDC 交互使用的 Redis 客户端
-        :param client_ip: Controller 请求解析得到的客户端 IP
-        :param query_db: 异步数据库会话
-        :param user_name: 用户名，仅在内存中参与查询和摘要
-        :param password: 用户密码，不写入日志或 Redis
-        :param code: 可选一次性验证码
-        :param uuid: 验证码 Redis 标识
-        :param captcha_enabled: 是否要求验证码
-        :param remember_me: 交由后续 SSO 服务处理的记住登录选项
-        :return: 凭据成功结果，不含 Token
-        :raises CredentialAuthenticationError: 脱敏分类的凭据失败
+        Args:
+            redis (Redis): OIDC 交互使用的 Redis 客户端
+            client_ip (str | None): Controller 请求解析得到的客户端 IP
+            query_db (AsyncSession): 异步数据库会话
+            user_name (str): 用户名，仅在内存中参与查询和摘要
+            password (str): 用户密码，不写入日志或 Redis
+            code (str | None): 可选一次性验证码
+            uuid (str | None): 验证码 Redis 标识
+            captcha_enabled (bool): 是否要求验证码
+            remember_me (bool): 交由后续 SSO 服务处理的记住登录选项
+
+        Returns:
+            CredentialAuthenticationResult: 凭据成功结果，不含 Token
+
+        Raises:
+            CredentialAuthenticationError: 脱敏分类的凭据失败
         """
 
         await cls._check_ip(client_ip, redis)
@@ -230,9 +283,12 @@ class CredentialAuthenticationService:
         """
         使用项目 PwdUtil 验证密码，异常哈希按失败处理
 
-        :param password: 用户密码
-        :param stored_hash: 已存储的密码摘要
-        :return: 密码是否匹配
+        Args:
+            password (str): 用户密码
+            stored_hash (str | None): 已存储的密码摘要
+
+        Returns:
+            bool: 密码是否匹配
         """
 
         try:
@@ -241,13 +297,23 @@ class CredentialAuthenticationService:
             return False
 
     @classmethod
-    async def _check_ip(cls, client_ip: str | None, redis: Redis) -> None:
+    async def _check_ip(
+        cls,
+        client_ip: str | None,
+        redis: Redis,
+    ) -> None:
         """
         拒绝系统配置黑名单中的客户端 IP
 
-        :param client_ip: 客户端 IP 地址
-        :param redis: Redis 客户端
-        :return: None
+        Args:
+            client_ip (str | None): 客户端 IP 地址
+            redis (Redis): Redis 客户端
+
+        Returns:
+            None: None
+
+        Raises:
+            CredentialAuthenticationError: ip_blocked
         """
 
         value = await redis.get(f'{RedisInitKeyConfig.SYS_CONFIG.key}:sys.login.blackIPList')
@@ -255,13 +321,23 @@ class CredentialAuthenticationService:
             raise CredentialAuthenticationError('ip_blocked', '当前IP禁止登录')
 
     @classmethod
-    async def _check_legacy_captcha(cls, redis: Redis, login_user: UserLogin) -> None:
+    async def _check_legacy_captcha(
+        cls,
+        redis: Redis,
+        login_user: UserLogin,
+    ) -> None:
         """
         按原有非消费语义校验 Legacy 验证码
 
-        :param redis: Redis 客户端
-        :param login_user: Legacy 登录请求
-        :return: None
+        Args:
+            redis (Redis): Redis 客户端
+            login_user (UserLogin): Legacy 登录请求
+
+        Returns:
+            None: None
+
+        Raises:
+            CredentialAuthenticationError: captcha_missing
         """
 
         value = await redis.get(f'{RedisInitKeyConfig.CAPTCHA_CODES.key}:{login_user.uuid}')
@@ -271,14 +347,25 @@ class CredentialAuthenticationService:
             raise CredentialAuthenticationError('captcha_invalid', '验证码错误')
 
     @classmethod
-    async def _check_oidc_captcha(cls, redis: Redis, code: str | None, uuid: str | None) -> None:
+    async def _check_oidc_captcha(
+        cls,
+        redis: Redis,
+        code: str | None,
+        uuid: str | None,
+    ) -> None:
         """
         原子消费 OIDC 验证码，阻止验证码重放
 
-        :param redis: Redis 客户端
-        :param code: OIDC 验证码
-        :param uuid: 验证码标识
-        :return: None
+        Args:
+            redis (Redis): Redis 客户端
+            code (str | None): OIDC 验证码
+            uuid (str | None): 验证码标识
+
+        Returns:
+            None: None
+
+        Raises:
+            CredentialAuthenticationError: captcha_missing
         """
 
         if not uuid:
@@ -292,13 +379,23 @@ class CredentialAuthenticationService:
             raise CredentialAuthenticationError('captcha_invalid', '验证码错误')
 
     @classmethod
-    async def _record_legacy_password_error(cls, redis: Redis, user_name: str) -> None:
+    async def _record_legacy_password_error(
+        cls,
+        redis: Redis,
+        user_name: str,
+    ) -> None:
         """
         保持 Legacy 错误计数、阈值和十分钟 TTL 完全不变
 
-        :param redis: Redis 客户端
-        :param user_name: 用户名
-        :return: None
+        Args:
+            redis (Redis): Redis 客户端
+            user_name (str): 用户名
+
+        Returns:
+            None: None
+
+        Raises:
+            CredentialAuthenticationError: account_locked
         """
 
         key = f'{RedisInitKeyConfig.PASSWORD_ERROR_COUNT.key}:{user_name}'
@@ -314,14 +411,25 @@ class CredentialAuthenticationService:
         raise CredentialAuthenticationError('invalid_credentials', '密码错误')
 
     @classmethod
-    async def _record_oidc_password_error(cls, redis: Redis, failure_key: str, lock_key: str) -> None:
+    async def _record_oidc_password_error(
+        cls,
+        redis: Redis,
+        failure_key: str,
+        lock_key: str,
+    ) -> None:
         """
         记录 OIDC 摘要命名空间错误状态，不写入用户名
 
-        :param redis: Redis 客户端
-        :param failure_key: OIDC 失败计数 Key
-        :param lock_key: OIDC 锁定 Key
-        :return: None
+        Args:
+            redis (Redis): Redis 客户端
+            failure_key (str): OIDC 失败计数 Key
+            lock_key (str): OIDC 锁定 Key
+
+        Returns:
+            None: None
+
+        Raises:
+            CredentialAuthenticationError: account_locked
         """
 
         result = await redis.eval(
@@ -336,13 +444,20 @@ class CredentialAuthenticationService:
             raise CredentialAuthenticationError('account_locked', '账号已锁定，请稍后再试')
 
     @classmethod
-    async def _password_policy(cls, redis: Redis, user: SysUser) -> tuple[bool, str | None]:
+    async def _password_policy(
+        cls,
+        redis: Redis,
+        user: SysUser,
+    ) -> tuple[bool, str | None]:
         """
         复用系统初始密码和密码有效期配置，处理 naive/aware 时间
 
-        :param redis: Redis 客户端
-        :param user: 系统用户对象
-        :return: 密码修改要求及原因
+        Args:
+            redis (Redis): Redis 客户端
+            user (SysUser): 系统用户对象
+
+        Returns:
+            tuple[bool, str | None]: 密码修改要求及原因
         """
 
         init_modify = await redis.get(f'{RedisInitKeyConfig.SYS_CONFIG.key}:sys.account.initPasswordModify')
@@ -365,9 +480,7 @@ class CredentialAuthenticationService:
 
 
 class ClaimService:
-    """
-    OIDC Claim 模块服务层
-    """
+    """OIDC Claim 模块服务层"""
 
     SCOPE_CLAIMS = {
         'openid': frozenset({'sub'}),
@@ -398,8 +511,11 @@ class ClaimService:
         """
         规范化策略或白名单中的 Claim 名称
 
-        :param value: 待规范化的 Claim 名称集合
-        :return: 规范化 Claim 集合
+        Args:
+            value (Any): 待规范化的 Claim 名称集合
+
+        Returns:
+            set[str]: 规范化 Claim 集合
         """
 
         if value is True:
@@ -413,13 +529,20 @@ class ClaimService:
         return set()
 
     @classmethod
-    def _client_claims_for_scope(cls, scope: str, policy: Any) -> set[str]:
+    def _client_claims_for_scope(
+        cls,
+        scope: str,
+        policy: Any,
+    ) -> set[str]:
         """
         取得 Client 对某一 Scope 的 Claim 策略
 
-        :param scope: 待读取策略的 Scope 名称
-        :param policy: Scope Claim 策略
-        :return: Scope 对应 Claim 集合
+        Args:
+            scope (str): 待读取策略的 Scope 名称
+            policy (Any): Scope Claim 策略
+
+        Returns:
+            set[str]: Scope 对应 Claim 集合
         """
 
         if isinstance(policy, Mapping):
@@ -446,10 +569,13 @@ class ClaimService:
         """
         计算请求 Scope、Client 策略和 Resource 白名单的三重交集
 
-        :param requested_scopes: 请求的空格分隔 Scope 或 Scope 集合
-        :param client_scope_policy: Client 的 Scope 到 Claim 策略映射
-        :param resource_allowed_claims: Resource 允许的 Claim 列表
-        :return: 可安全生成的 Claim 名称集合
+        Args:
+            requested_scopes (str | Iterable[str] | None): 请求的空格分隔 Scope 或 Scope 集合
+            client_scope_policy (Any): Client 的 Scope 到 Claim 策略映射
+            resource_allowed_claims (Any): Resource 允许的 Claim 列表
+
+        Returns:
+            set[str]: 可安全生成的 Claim 名称集合
         """
 
         requested = OidcUtil.scope_set(requested_scopes)
@@ -459,15 +585,24 @@ class ClaimService:
         return (client_claims & resource_claims) - cls.FORBIDDEN_CLAIMS
 
     @classmethod
-    def _safe_values(cls, user: Any, subject_id: str | None, roles: Any, department: Any) -> dict[str, Any]:
+    def _safe_values(
+        cls,
+        user: Any,
+        subject_id: str | None,
+        roles: Any,
+        department: Any,
+    ) -> dict[str, Any]:
         """
         抽取允许的用户属性，明确排除本地 ID 和密码
 
-        :param user: SysUser ORM 记录或用户 Claim 字段映射
-        :param subject_id: 稳定身份主体 ID
-        :param roles: 角色集合
-        :param department: 部门对象或部门映射
-        :return: 安全 Claim 字段映射
+        Args:
+            user (Any): SysUser ORM 记录或用户 Claim 字段映射
+            subject_id (str | None): 稳定身份主体 ID
+            roles (Any): 角色集合
+            department (Any): 部门对象或部门映射
+
+        Returns:
+            dict[str, Any]: 安全 Claim 字段映射
         """
 
         values = {
@@ -515,14 +650,20 @@ class ClaimService:
         """
         为用户构建经过三重授权和敏感字段过滤的 OIDC Claims
 
-        :param user: 已加载的用户 ORM 对象或安全字段映射
-        :param requested_scopes: 请求 Scope
-        :param client_scope_policy: Client Scope 到 Claim 的授权策略
-        :param resource_allowed_claims: Resource Claim 白名单
-        :param subject_id: 稳定 OIDC Subject，不能使用本地 user_id 替代
-        :param roles: 已按项目角色 DAO 查询的角色 key 集合
-        :param department: 已按项目部门 DAO 查询的部门对象或映射
-        :return: 最小 OIDC Claim 映射
+        Args:
+            user (Any): 已加载的用户 ORM 对象或安全字段映射
+            requested_scopes (str | Iterable[str] | None): 请求 Scope
+            client_scope_policy (Any): Client Scope 到 Claim 的授权策略
+            resource_allowed_claims (Any): Resource Claim 白名单
+            subject_id (str | None): 稳定 OIDC Subject，不能使用本地 user_id 替代
+            roles (Any): 已按项目角色 DAO 查询的角色 key 集合
+            department (Any): 已按项目部门 DAO 查询的部门对象或映射
+
+        Returns:
+            dict[str, Any]: 最小 OIDC Claim 映射
+
+        Raises:
+            OAuthProtocolException: server_error
         """
 
         requested = OidcUtil.scope_set(requested_scopes)
@@ -551,13 +692,20 @@ class ClaimService:
         }
 
     @classmethod
-    async def load_roles_and_department(cls, db: AsyncSession, user_id: int) -> tuple[list[str], SysDept | None]:
+    async def load_roles_and_department(
+        cls,
+        db: AsyncSession,
+        user_id: int,
+    ) -> tuple[list[str], SysDept | None]:
         """
         按现有 ORM DAO 使用的启用状态规则加载角色和部门
 
-        :param db: 异步数据库会话
-        :param user_id: 本地用户 ID，仅用于内部查询，不会进入 Claim
-        :return: 角色名称列表和部门对象
+        Args:
+            db (AsyncSession): 异步数据库会话
+            user_id (int): 本地用户 ID，仅用于内部查询，不会进入 Claim
+
+        Returns:
+            tuple[list[str], SysDept | None]: 角色名称列表和部门对象
         """
 
         return await IdentityUserDao.get_claim_attributes(db, user_id)
@@ -574,11 +722,14 @@ class ClaimService:
         """
         解析 Client Scope 策略及最终 Claim 白名单
 
-        :param db: 异步数据库会话
-        :param client_pk: Client 内部主键
-        :param scopes: 当前已授权 Scope
-        :param resource_allowed_claims: 可选 Resource Claim 白名单
-        :return: Scope 策略映射和可用 Claim 集合
+        Args:
+            db (AsyncSession): 异步数据库会话
+            client_pk (int): Client 内部主键
+            scopes (Iterable[str]): 当前已授权 Scope
+            resource_allowed_claims (Iterable[str] | None): 可选 Resource Claim 白名单
+
+        Returns:
+            tuple[dict[str, Any], set[str]]: Scope 策略映射和可用 Claim 集合
         """
 
         requested = set(scopes)
@@ -599,9 +750,7 @@ class ClaimService:
 
 
 class IdentitySubjectService:
-    """
-    身份主体模块服务层
-    """
+    """身份主体模块服务层"""
 
     @classmethod
     async def require_by_user_id(
@@ -615,14 +764,20 @@ class IdentitySubjectService:
         """
         获取用户的稳定 Subject，缺失时拒绝继续签发
 
-        :param db: 与当前业务事务相同的异步数据库会话
-        :param user_id: 本地用户 ID
-        :param audit_db: 可选独立审计会话，避免主事务回滚时丢失完整性告警
-        :param audit_writer: 可选外部审计写入器，提交边界由写入器负责
         生产签发链路必须提供其中之一；两者均省略时审计仅随当前事务 flush，
         主事务回滚会一并回滚，不能作为持久化告警
-        :return: 已存在的主体关联
-        :raises OAuthProtocolException: 主体关联缺失或用户标识无效时抛出
+
+        Args:
+            db (AsyncSession): 与当前业务事务相同的异步数据库会话
+            user_id (int): 本地用户 ID
+            audit_db (AsyncSession | None): 可选独立审计会话，避免主事务回滚时丢失完整性告警
+            audit_writer (Callable[[int], Awaitable[object]] | None): 可选外部审计写入器，提交边界由写入器负责
+
+        Returns:
+            SysIdentitySubject: 已存在的主体关联
+
+        Raises:
+            OAuthProtocolException: 主体关联缺失或用户标识无效时抛出
         """
 
         if not isinstance(user_id, int) or isinstance(user_id, bool) or user_id <= 0:
@@ -649,11 +804,14 @@ class IdentitySubjectService:
         未传入独立会话或写入器时只在调用方事务中 flush，调用方必须自行承担
         回滚丢失告警的后果；持久化安全告警应使用 ``audit_writer``
 
-        :param db: 异步数据库会话
-        :param user_id: 本地用户 ID
-        :param audit_db: 独立审计数据库会话
-        :param audit_writer: 外部审计写入器
-        :return: None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            user_id (int): 本地用户 ID
+            audit_db (AsyncSession | None): 独立审计数据库会话
+            audit_writer (Callable[[int], Awaitable[object]] | None): 外部审计写入器
+
+        Returns:
+            None: None
         """
 
         try:
@@ -685,12 +843,17 @@ class IdentitySubjectService:
         """
         在用户创建事务中建立稳定 Subject，不提交调用方事务
 
-        :param db: 用户创建事务使用的异步数据库会话
-        :param user_id: 已创建的本地用户 ID
-        :param create_by: 主体记录创建者
-        :param subject_id: 测试迁移或导入场景使用的预生成 Subject
-        :return: 已存在或新建的主体关联
-        :raises ValueError: 用户 ID 无效时抛出
+        Args:
+            db (AsyncSession): 用户创建事务使用的异步数据库会话
+            user_id (int): 已创建的本地用户 ID
+            create_by (str | None): 主体记录创建者
+            subject_id (str | None): 测试迁移或导入场景使用的预生成 Subject
+
+        Returns:
+            SysIdentitySubject: 已存在或新建的主体关联
+
+        Raises:
+            ValueError: 用户 ID 无效时抛出
         """
 
         if not isinstance(user_id, int) or isinstance(user_id, bool) or user_id <= 0:
@@ -699,16 +862,24 @@ class IdentitySubjectService:
 
     @classmethod
     async def repair_missing_subject(
-        cls, db: AsyncSession, user_id: int, create_by: str = 'identity-repair'
+        cls,
+        db: AsyncSession,
+        user_id: int,
+        create_by: str = 'identity-repair',
     ) -> SysIdentitySubject:
         """
         幂等修复单个用户的缺失 Subject
 
-        :param db: 异步数据库会话
-        :param user_id: 待修复的本地用户 ID
-        :param create_by: 回填记录的创建者标识
-        :return: 已存在或本次创建的主体关联
-        :raises ValueError: 用户 ID 无效时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            user_id (int): 待修复的本地用户 ID
+            create_by (str): 回填记录的创建者标识
+
+        Returns:
+            SysIdentitySubject: 已存在或本次创建的主体关联
+
+        Raises:
+            ValueError: 用户 ID 无效时抛出
         """
 
         if not isinstance(user_id, int) or isinstance(user_id, bool) or user_id <= 0:
@@ -731,10 +902,16 @@ class IdentitySubjectService:
         """
         幂等批量修复缺失 Subject，不提交调用方事务
 
-        :param db: 异步数据库会话
-        :param user_ids: 可选用户 ID 集合；省略时检查所有未删除用户
-        :param create_by: 回填记录的创建者标识
-        :return: 本次调用新建的主体记录集合
+        Args:
+            db (AsyncSession): 异步数据库会话
+            user_ids (Iterable[int] | None): 可选用户 ID 集合；省略时检查所有未删除用户
+            create_by (str): 回填记录的创建者标识
+
+        Returns:
+            Sequence[SysIdentitySubject]: 本次调用新建的主体记录集合
+
+        Raises:
+            ValueError: 身份用户编号 identity_user_id 必须为正整数
         """
 
         if user_ids is not None:
@@ -747,16 +924,24 @@ class IdentitySubjectService:
 
     @classmethod
     async def increment_auth_version(
-        cls, db: AsyncSession, user_id: int, expected_version: int | None = None
+        cls,
+        db: AsyncSession,
+        user_id: int,
+        expected_version: int | None = None,
     ) -> SysIdentitySubject:
         """
         原子递增用户认证版本并返回最新主体
 
-        :param db: 异步数据库会话
-        :param user_id: 本地用户 ID
-        :param expected_version: 可选的乐观锁版本
-        :return: 更新后的主体关联
-        :raises OAuthProtocolException: 主体不存在或版本竞争失败时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            user_id (int): 本地用户 ID
+            expected_version (int | None): 可选的乐观锁版本
+
+        Returns:
+            SysIdentitySubject: 更新后的主体关联
+
+        Raises:
+            OAuthProtocolException: 主体不存在或版本竞争失败时抛出
         """
 
         if not await IdentitySubjectDao.increment_auth_version(db, user_id, expected_version):
@@ -767,13 +952,20 @@ class IdentitySubjectService:
         return subject
 
     @classmethod
-    async def get_by_subject_id(cls, db: AsyncSession, subject_id: str) -> SysIdentitySubject | None:
+    async def get_by_subject_id(
+        cls,
+        db: AsyncSession,
+        subject_id: str,
+    ) -> SysIdentitySubject | None:
         """
         按稳定 Subject 查询主体关联
 
-        :param db: 异步数据库会话
-        :param subject_id: 稳定 OIDC Subject
-        :return: 主体关联，不存在时返回 None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            subject_id (str): 稳定 OIDC Subject
+
+        Returns:
+            SysIdentitySubject | None: 主体关联，不存在时返回 None
         """
 
         return await IdentitySubjectDao.get_by_subject_id(db, subject_id)
@@ -792,16 +984,12 @@ IdentitySecurityEvent = Literal[
 
 
 class IdentitySecurityEventError(ValueError):
-    """
-    身份安全事件缺少主体映射或输入不满足事务约束
-    """
+    """身份安全事件缺少主体映射或输入不满足事务约束"""
 
 
 @dataclass(frozen=True, slots=True)
 class IdentitySecurityEventResult:
-    """
-    一次身份安全失效操作的不可变结果
-    """
+    """一次身份安全失效操作的不可变结果"""
 
     affected_users: tuple[int, ...]
     revoked_sessions: int
@@ -809,9 +997,7 @@ class IdentitySecurityEventResult:
 
 
 class IdentitySecurityEventService:
-    """
-    身份安全事件模块服务层
-    """
+    """身份安全事件模块服务层"""
 
     _EVENTS = frozenset(
         {
@@ -848,14 +1034,17 @@ class IdentitySecurityEventService:
         """
         处理单个用户事件，但不提交调用方事务
 
-        :param db: 与用户或角色变更共用的数据库会话
-        :param user_id: 本地用户 ID
-        :param event: 设计文档定义的身份安全事件
-        :param actor: 可选审计操作者
-        :param exclude_sid: 修改密码时允许保留的当前交互 Session
-        :param revoke_sso_on_claim_change: Claim 变化时是否立即撤销 SSO
-        :param now: 可注入的 项目当前时间
-        :return: 版本递增及凭据撤销数量
+        Args:
+            db (AsyncSession): 与用户或角色变更共用的数据库会话
+            user_id (int): 本地用户 ID
+            event (IdentitySecurityEvent): 设计文档定义的身份安全事件
+            actor (str | None): 可选审计操作者
+            exclude_sid (str | None): 修改密码时允许保留的当前交互 Session
+            revoke_sso_on_claim_change (bool): Claim 变化时是否立即撤销 SSO
+            now (datetime | None): 可注入的 项目当前时间
+
+        Returns:
+            IdentitySecurityEventResult: 版本递增及凭据撤销数量
         """
 
         return await cls.handle_users_event(
@@ -883,15 +1072,20 @@ class IdentitySecurityEventService:
         """
         按固定锁顺序批量处理身份安全事件，不提交事务
 
-        :param db: 异步数据库会话
-        :param user_ids: 本地用户 ID 集合
-        :param event: 身份安全事件
-        :param actor: 审计操作者标识
-        :param exclude_sid: 需要排除的 Session 标识
-        :param revoke_sso_on_claim_change: Claim 变化时是否撤销 SSO
-        :param now: 当前时间
-        :return: 安全事件处理结果
-        :raises IdentitySecurityEventError: 事件、用户或主体映射不完整
+        Args:
+            db (AsyncSession): 异步数据库会话
+            user_ids (Iterable[int]): 本地用户 ID 集合
+            event (IdentitySecurityEvent): 身份安全事件
+            actor (str | None): 审计操作者标识
+            exclude_sid (str | None): 需要排除的 Session 标识
+            revoke_sso_on_claim_change (bool): Claim 变化时是否撤销 SSO
+            now (datetime | None): 当前时间
+
+        Returns:
+            IdentitySecurityEventResult: 安全事件处理结果
+
+        Raises:
+            IdentitySecurityEventError: 事件、用户或主体映射不完整
         """
 
         try:
@@ -956,13 +1150,19 @@ class IdentitySecurityEventService:
         """
         查询角色当前成员并批量触发身份安全失效
 
-        :param db: 异步数据库会话
-        :param role_id: 角色 ID
-        :param event: 身份安全事件
-        :param actor: 审计操作者标识
-        :param revoke_sso_on_claim_change: Claim 变化时是否撤销 SSO
-        :param now: 当前时间
-        :return: 安全事件处理结果
+        Args:
+            db (AsyncSession): 异步数据库会话
+            role_id (int): 角色 ID
+            event (Literal['role_claim_changed', 'role_disabled', 'role_deleted']): 身份安全事件
+            actor (str | None): 审计操作者标识
+            revoke_sso_on_claim_change (bool): Claim 变化时是否撤销 SSO
+            now (datetime | None): 当前时间
+
+        Returns:
+            IdentitySecurityEventResult: 安全事件处理结果
+
+        Raises:
+            IdentitySecurityEventError: 角色编号 role_id 必须为正整数
         """
 
         if not isinstance(role_id, int) or isinstance(role_id, bool) or role_id <= 0:

@@ -1,3 +1,22 @@
+"""
+自动化测试：dev。
+
+公开接口（按定义顺序）:
+    FakeRuntimeEnvironment: 模拟运行时环境服务。
+        get_backend_dir: 返回固定后端目录。
+        get_python_executable: 返回固定 Python 可执行文件。
+    test_development_runtime_service_returns_dependency_error_when_pytest_missing: 校验开发运行时在 pytest
+        缺失时会返回依赖错误结果。
+    test_development_runtime_service_run_lint_uses_command_support: 校验开发运行时会通过命令支持对象串联 format/check
+        执行流程。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from cli.exit_codes import DEPENDENCY_ERROR
 from cli.runtime.base import RuntimeEnvironmentService
 from cli.runtime.dev import DevelopmentRuntimeService
@@ -6,16 +25,15 @@ from cli.runtime.dev.support import DevelopmentCommandSupport, DevelopmentToolin
 
 
 class FakeRuntimeEnvironment(RuntimeEnvironmentService):
-    """
-    模拟运行时环境服务。
-    """
+    """模拟运行时环境服务。"""
 
     @staticmethod
     def get_backend_dir() -> str:
         """
         返回固定后端目录。
 
-        :return: 固定目录
+        Returns:
+            str: 固定目录
         """
         return '/tmp/ruoyi-backend'
 
@@ -24,7 +42,8 @@ class FakeRuntimeEnvironment(RuntimeEnvironmentService):
         """
         返回固定 Python 可执行文件。
 
-        :return: Python 可执行文件路径
+        Returns:
+            str: Python 可执行文件路径
         """
         return '/usr/bin/python3'
 
@@ -33,20 +52,20 @@ def test_development_runtime_service_returns_dependency_error_when_pytest_missin
     """
     校验开发运行时在 pytest 缺失时会返回依赖错误结果。
 
-    :return: None
+    Returns:
+        None: None
     """
 
     class FakeToolingSupport(DevelopmentToolingSupport):
-        """
-        模拟开发工具支持对象。
-        """
+        """模拟开发工具支持对象。"""
 
         @staticmethod
         def is_pytest_available() -> bool:
             """
             返回 pytest 不可用状态。
 
-            :return: False
+            Returns:
+                bool: False
             """
             return False
 
@@ -69,18 +88,32 @@ def test_development_runtime_service_run_lint_uses_command_support() -> None:
     """
     校验开发运行时会通过命令支持对象串联 format/check 执行流程。
 
-    :return: None
+    Returns:
+        None: None
     """
 
     class FakeCommandSupport(DevelopmentCommandSupport):
-        """
-        模拟开发命令支持对象。
-        """
+        """模拟开发命令支持对象。"""
 
         def __init__(self) -> None:
             self.recorded_commands: list[list[str]] = []
 
-        def build_format_command(self, normalized_targets: list[str], *, check_only: bool) -> list[str]:
+        def build_format_command(
+            self,
+            normalized_targets: list[str],
+            *,
+            check_only: bool,
+        ) -> list[str]:
+            """
+            Build format command.
+
+            Args:
+                normalized_targets (list[str]): Normalized targets 参数。
+                check_only (bool): Check only 参数。
+
+            Returns:
+                list[str]: 处理结果。
+            """
             assert normalized_targets == ['tests/cli']
             assert check_only is True
             return ['format-command']
@@ -93,6 +126,18 @@ def test_development_runtime_service_run_lint_uses_command_support() -> None:
             fix: bool,
             unsafe_fixes: bool,
         ) -> list[str]:
+            """
+            Build check command.
+
+            Args:
+                normalized_targets (list[str]): Normalized targets 参数。
+                check_only (bool): Check only 参数。
+                fix (bool): Fix 参数。
+                unsafe_fixes (bool): Unsafe fixes 参数。
+
+            Returns:
+                list[str]: 处理结果。
+            """
             assert normalized_targets == ['tests/cli']
             assert check_only is True
             assert fix is False
@@ -100,14 +145,21 @@ def test_development_runtime_service_run_lint_uses_command_support() -> None:
             return ['check-command']
 
     class FakeProcessGateway(DevelopmentProcessGateway):
-        """
-        模拟开发子进程执行网关。
-        """
+        """模拟开发子进程执行网关。"""
 
         def __init__(self) -> None:
             self.recorded_commands: list[list[str]] = []
 
         def run_command(self, command: list[str]) -> dict[str, object]:
+            """
+            Run command.
+
+            Args:
+                command (list[str]): Command 参数。
+
+            Returns:
+                dict[str, object]: 处理结果。
+            """
             self.recorded_commands.append(command)
             return {'ok': True, 'command': command, 'returnCode': 0}
 

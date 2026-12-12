@@ -1,3 +1,20 @@
+"""
+自动化测试：seed。
+
+公开接口（按定义顺序）:
+    write_plugin_with_seed: 写入带 seed 的测试插件。
+    test_plugin_seed_runner_executes_async_seed: 校验 seed 运行器可以执行异步 Python seed。
+    test_plugin_seed_runner_rejects_missing_run_function: 校验 seed 缺少 run 函数时会失败。
+    test_plugin_seed_runner_executes_sql_seed: 校验 seed 运行器可以执行 SQL seed。
+    test_plugin_seed_runner_filters_seed_by_database_dialect: 校验 seed 运行器只执行当前数据库方言目录下的 seed。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 
 import pytest
@@ -8,8 +25,22 @@ from plugins.core.discovery.scanner import PluginScanner
 from plugins.core.lifecycle.seed import PluginSeedRunner
 
 
-def write_plugin_with_seed(plugin_root: Path, seed_content: str, seed_name: str = 'demo_seed.py') -> None:
-    """写入带 seed 的测试插件。"""
+def write_plugin_with_seed(
+    plugin_root: Path,
+    seed_content: str,
+    seed_name: str = 'demo_seed.py',
+) -> None:
+    """
+    写入带 seed 的测试插件。
+
+    Args:
+        plugin_root (Path): Plugin root 参数。
+        seed_content (str): Seed content 参数。
+        seed_name (str): Seed name 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     (plugin_root / 'seeds').mkdir(parents=True)
     (plugin_root / 'seeds' / seed_name).write_text(seed_content, encoding='utf-8')
     (plugin_root / 'plugin.yaml').write_text(
@@ -28,7 +59,15 @@ backend:
 
 @pytest.mark.asyncio
 async def test_plugin_seed_runner_executes_async_seed(tmp_path: Path) -> None:
-    """校验 seed 运行器可以执行异步 Python seed。"""
+    """
+    校验 seed 运行器可以执行异步 Python seed。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_seed'
     write_plugin_with_seed(plugin_root, 'async def run(query_db):\n    query_db.append("async_seed")\n')
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')
@@ -42,7 +81,15 @@ async def test_plugin_seed_runner_executes_async_seed(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_plugin_seed_runner_rejects_missing_run_function(tmp_path: Path) -> None:
-    """校验 seed 缺少 run 函数时会失败。"""
+    """
+    校验 seed 缺少 run 函数时会失败。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_seed'
     write_plugin_with_seed(plugin_root, 'VALUE = 1\n')
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')
@@ -53,7 +100,15 @@ async def test_plugin_seed_runner_rejects_missing_run_function(tmp_path: Path) -
 
 @pytest.mark.asyncio
 async def test_plugin_seed_runner_executes_sql_seed(tmp_path: Path) -> None:
-    """校验 seed 运行器可以执行 SQL seed。"""
+    """
+    校验 seed 运行器可以执行 SQL seed。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_seed'
     write_plugin_with_seed(
         plugin_root,
@@ -85,7 +140,16 @@ insert into demo_seed_value (id, name) values (1, 'demo');
 async def test_plugin_seed_runner_filters_seed_by_database_dialect(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """校验 seed 运行器只执行当前数据库方言目录下的 seed。"""
+    """
+    校验 seed 运行器只执行当前数据库方言目录下的 seed。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_seed'
     (plugin_root / 'seeds' / 'mysql').mkdir(parents=True)
     (plugin_root / 'seeds' / 'postgresql').mkdir(parents=True)

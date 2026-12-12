@@ -1,9 +1,40 @@
-import re
+"""
+插件模块：versioning。
+
+公开接口（按定义顺序）:
+    PluginVersion: 插件版本值对象。
+        is_prerelease: 判断版本是否为预发布版本。
+    PluginVersionParser: 插件版本解析器。
+        parse: 解析插件版本。
+        normalize_prerelease_label: 规范化预发布标识。
+    PluginVersionComparator: 插件版本比较器。
+        compare: 比较两个插件版本。
+        compare_release: 比较版本发布号。
+        compare_prerelease: 比较版本预发布号。
+        equals: 判断两个插件版本是否等价。
+        is_upgrade_available: 判断源码版本是否高于已安装版本。
+    PluginVersionConstraintMatcher: 插件版本约束匹配器。
+        is_satisfied: 判断插件版本是否满足约束。
+        match_compatible: 匹配兼容版本约束。
+        match_text_version: 匹配非标准文本版本。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import re  # noqa: I001
 from dataclasses import dataclass
 from itertools import zip_longest
 
+
 VERSION_PATTERN = re.compile(
-    r'^v?(?P<release>\d+(?:\.\d+)*)(?:[-_\.]?(?P<prerelease>a|alpha|b|beta|rc|dev|pre|preview)(?P<prenum>\d*)?)?(?:\+.*)?$',
+    (
+        '^v?(?P<release>\\d+(?:\\.\\d+)*)(?:[-_\\.]?(?P<prerelease>a|alpha|b|beta|rc|dev|pre|previ'
+        'ew)(?P<prenum>\\d*)?)?(?:\\+.*)?$'
+    ),
     re.IGNORECASE,
 )
 
@@ -26,7 +57,8 @@ class PluginVersion:
         """
         判断版本是否为预发布版本。
 
-        :return: 是否为预发布版本
+        Returns:
+            bool: 是否为预发布版本
         """
         return self.prerelease_label is not None
 
@@ -43,8 +75,11 @@ class PluginVersionParser:
         """
         解析插件版本。
 
-        :param version: 插件版本字符串
-        :return: 插件版本值对象，非标准版本返回 None
+        Args:
+            version (str | None): 插件版本字符串
+
+        Returns:
+            PluginVersion | None: 插件版本值对象，非标准版本返回 None
         """
         if not version:
             return None
@@ -67,8 +102,11 @@ class PluginVersionParser:
         """
         规范化预发布标识。
 
-        :param label: 原始预发布标识
-        :return: 规范化后的预发布标识
+        Args:
+            label (str | None): 原始预发布标识
+
+        Returns:
+            str | None: 规范化后的预发布标识
         """
         if label is None:
             return None
@@ -97,13 +135,20 @@ class PluginVersionComparator:
     }
 
     @classmethod
-    def compare(cls, left: str | None, right: str | None) -> int | None:
+    def compare(
+        cls,
+        left: str | None,
+        right: str | None,
+    ) -> int | None:
         """
         比较两个插件版本。
 
-        :param left: 左侧版本
-        :param right: 右侧版本
-        :return: 左侧大于右侧返回 1，等于返回 0，小于返回 -1，无法解析返回 None
+        Args:
+            left (str | None): 左侧版本
+            right (str | None): 右侧版本
+
+        Returns:
+            int | None: 左侧大于右侧返回 1，等于返回 0，小于返回 -1，无法解析返回 None
         """
         left_version = PluginVersionParser.parse(left)
         right_version = PluginVersionParser.parse(right)
@@ -121,9 +166,12 @@ class PluginVersionComparator:
         """
         比较版本发布号。
 
-        :param left: 左侧发布号
-        :param right: 右侧发布号
-        :return: 左侧大于右侧返回 1，等于返回 0，小于返回 -1
+        Args:
+            left (tuple[int, ...]): 左侧发布号
+            right (tuple[int, ...]): 右侧发布号
+
+        Returns:
+            int: 左侧大于右侧返回 1，等于返回 0，小于返回 -1
         """
         for left_part, right_part in zip_longest(left, right, fillvalue=0):
             if left_part > right_part:
@@ -134,13 +182,20 @@ class PluginVersionComparator:
         return 0
 
     @classmethod
-    def compare_prerelease(cls, left: PluginVersion, right: PluginVersion) -> int:
+    def compare_prerelease(
+        cls,
+        left: PluginVersion,
+        right: PluginVersion,
+    ) -> int:
         """
         比较版本预发布号。
 
-        :param left: 左侧版本
-        :param right: 右侧版本
-        :return: 左侧大于右侧返回 1，等于返回 0，小于返回 -1
+        Args:
+            left (PluginVersion): 左侧版本
+            right (PluginVersion): 右侧版本
+
+        Returns:
+            int: 左侧大于右侧返回 1，等于返回 0，小于返回 -1
         """
         if not left.is_prerelease and not right.is_prerelease:
             return 0
@@ -158,13 +213,20 @@ class PluginVersionComparator:
         return 1 if left.prerelease_number > right.prerelease_number else -1
 
     @classmethod
-    def equals(cls, left: str | None, right: str | None) -> bool:
+    def equals(
+        cls,
+        left: str | None,
+        right: str | None,
+    ) -> bool:
         """
         判断两个插件版本是否等价。
 
-        :param left: 左侧版本
-        :param right: 右侧版本
-        :return: 是否等价
+        Args:
+            left (str | None): 左侧版本
+            right (str | None): 右侧版本
+
+        Returns:
+            bool: 是否等价
         """
         comparison = cls.compare(left, right)
         if comparison is None:
@@ -173,13 +235,20 @@ class PluginVersionComparator:
         return comparison == 0
 
     @classmethod
-    def is_upgrade_available(cls, installed_version: str | None, source_version: str | None) -> bool:
+    def is_upgrade_available(
+        cls,
+        installed_version: str | None,
+        source_version: str | None,
+    ) -> bool:
         """
         判断源码版本是否高于已安装版本。
 
-        :param installed_version: 已安装版本
-        :param source_version: 源码版本
-        :return: 是否存在可升级版本
+        Args:
+            installed_version (str | None): 已安装版本
+            source_version (str | None): 源码版本
+
+        Returns:
+            bool: 是否存在可升级版本
         """
         if not installed_version or not source_version:
             return False
@@ -198,14 +267,22 @@ class PluginVersionConstraintMatcher:
     """
 
     @classmethod
-    def is_satisfied(cls, version: str | None, operator: str | None, required_version: str | None) -> bool:
+    def is_satisfied(
+        cls,
+        version: str | None,
+        operator: str | None,
+        required_version: str | None,
+    ) -> bool:
         """
         判断插件版本是否满足约束。
 
-        :param version: 插件版本
-        :param operator: 版本操作符
-        :param required_version: 约束版本
-        :return: 是否满足
+        Args:
+            version (str | None): 插件版本
+            operator (str | None): 版本操作符
+            required_version (str | None): 约束版本
+
+        Returns:
+            bool: 是否满足
         """
         if not version:
             return False
@@ -231,14 +308,22 @@ class PluginVersionConstraintMatcher:
         return operator_matchers.get(operator, False)
 
     @classmethod
-    def match_compatible(cls, version: str, required_version: str, operator: str) -> bool:
+    def match_compatible(
+        cls,
+        version: str,
+        required_version: str,
+        operator: str,
+    ) -> bool:
         """
         匹配兼容版本约束。
 
-        :param version: 插件版本
-        :param required_version: 约束版本
-        :param operator: 兼容版本操作符
-        :return: 是否满足兼容约束
+        Args:
+            version (str): 插件版本
+            required_version (str): 约束版本
+            operator (str): 兼容版本操作符
+
+        Returns:
+            bool: 是否满足兼容约束
         """
         parsed_version = PluginVersionParser.parse(version)
         parsed_required_version = PluginVersionParser.parse(required_version)
@@ -255,14 +340,21 @@ class PluginVersionConstraintMatcher:
         return cls._major(parsed_version.release) == cls._major(parsed_required_version.release)
 
     @staticmethod
-    def match_text_version(version: str, operator: str, required_version: str) -> bool:
+    def match_text_version(
+        version: str,
+        operator: str,
+        required_version: str,
+    ) -> bool:
         """
         匹配非标准文本版本。
 
-        :param version: 插件版本
-        :param operator: 版本操作符
-        :param required_version: 约束版本
-        :return: 是否满足文本版本约束
+        Args:
+            version (str): 插件版本
+            operator (str): 版本操作符
+            required_version (str): 约束版本
+
+        Returns:
+            bool: 是否满足文本版本约束
         """
         if operator in {'==', '='}:
             return version == required_version
@@ -276,8 +368,11 @@ class PluginVersionConstraintMatcher:
         """
         获取主版本号。
 
-        :param release: 发布号
-        :return: 主版本号
+        Args:
+            release (tuple[int, ...]): 发布号
+
+        Returns:
+            int: 主版本号
         """
         return release[0] if release else 0
 
@@ -286,8 +381,11 @@ class PluginVersionConstraintMatcher:
         """
         获取发布号前缀。
 
-        :param release: 发布号
-        :param length: 前缀长度
-        :return: 发布号前缀
+        Args:
+            release (tuple[int, ...]): 发布号
+            length (int): 前缀长度
+
+        Returns:
+            tuple[int, ...]: 发布号前缀
         """
         return tuple(release[index] if index < len(release) else 0 for index in range(length))

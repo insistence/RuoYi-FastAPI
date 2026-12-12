@@ -1,4 +1,34 @@
-from datetime import datetime, timedelta, timezone
+"""
+自动化测试：introspection service。
+
+公开接口（按定义顺序）:
+    test_introspection_rejects_non_client_principal: 任意用户主体或普通对象都不能调用内省端点。
+    test_introspection_rejects_public_or_inactive_client: 内省调用方必须是数据库事实中的启用 Confidential Client。
+    test_introspection_auth_method_pair_is_exact: Introspection 仅接受数据库与 Principal 同时为 Confidential/Basic。
+    test_access_introspection_honours_revoked_jti_and_resource_owner: Access JWT 必须通过签名 Profile、撤销键和
+        Resource 内省授权。
+    test_business_client_a_is_introspected_by_independent_resource_client_b: 业务 Client A 签发的 Token 可由 Resource
+        专用 Client
+        B 内省。
+    test_independent_resource_client_b_is_rejected_for_wrong_audience: Resource 不属于调用方 B 时，即使 Token
+        签名正确也必须拒绝。
+    test_access_user_state_rejects_each_real_time_failure: 用户 Access Token 的 Subject、用户、版本、Session、Grant
+        任一失效都拒绝。
+    test_machine_access_token_uses_client_binding_without_user_state: client_credentials Token 校验机器 Subject/Grant
+        能力，不读取用户状态。
+    test_invalid_refresh_shape_is_inactive: Refresh Token 内省必须验证完整 typed opaque token。
+    test_refresh_introspection_rechecks_identity_session_grant_and_resources: Refresh
+        内省成功前重新检查用户版本、Session、Grant 和
+        Resource。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from datetime import datetime, timedelta, timezone  # noqa: I001
 from types import SimpleNamespace
 
 import pytest
@@ -11,12 +41,18 @@ from module_identity.security.principal import OAuthClientPrincipal
 from module_identity.service.token_protocol_service import IntrospectionService
 from tests.module_identity.support.redis_fakes import FakeRedis
 
+
 _PEPPER = 'introspection-test-pepper-' + 'x' * 32
 _AUTH_VERSION = 3
 
 
 def _config() -> SimpleNamespace:
-    """构造内省所需的最小配置。"""
+    """
+    构造内省所需的最小配置。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
 
     return SimpleNamespace(
         oidc_issuer='https://auth.example.com',
@@ -27,7 +63,15 @@ def _config() -> SimpleNamespace:
 
 @pytest.fixture(autouse=True)
 def _configure_oidc(monkeypatch: pytest.MonkeyPatch) -> None:
-    """将全局 OIDC 配置固定为本文件测试所需的协议值。"""
+    """
+    将全局 OIDC 配置固定为本文件测试所需的协议值。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     monkeypatch.setattr(OidcConfig, 'oidc_issuer', 'https://auth.example.com')
     monkeypatch.setattr(OidcConfig, 'oidc_allowed_clock_skew_seconds', 60)
@@ -35,7 +79,15 @@ def _configure_oidc(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _client(client_type: str = 'confidential') -> SimpleNamespace:
-    """构造已启用的 Client 数据快照。"""
+    """
+    构造已启用的 Client 数据快照。
+
+    Args:
+        client_type (str): Client type 参数。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
 
     return SimpleNamespace(
         client_pk=10,
@@ -49,14 +101,30 @@ def _client(client_type: str = 'confidential') -> SimpleNamespace:
 
 
 def _principal(client_type: str = 'confidential') -> OAuthClientPrincipal:
-    """构造完成认证的 Client Principal。"""
+    """
+    构造完成认证的 Client Principal。
+
+    Args:
+        client_type (str): Client type 参数。
+
+    Returns:
+        OAuthClientPrincipal: 处理结果。
+    """
 
     return OAuthClientPrincipal('introspector', client_type, 'client_secret_basic')
 
 
 @pytest.mark.asyncio
 async def test_introspection_rejects_non_client_principal(monkeypatch: pytest.MonkeyPatch) -> None:
-    """任意用户主体或普通对象都不能调用内省端点。"""
+    """
+    任意用户主体或普通对象都不能调用内省端点。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     result = await IntrospectionService.introspect(object(), FakeRedis(), 'not-a-token', object())
 
@@ -65,9 +133,27 @@ async def test_introspection_rejects_non_client_principal(monkeypatch: pytest.Mo
 
 @pytest.mark.asyncio
 async def test_introspection_rejects_public_or_inactive_client(monkeypatch: pytest.MonkeyPatch) -> None:
-    """内省调用方必须是数据库事实中的启用 Confidential Client。"""
+    """
+    内省调用方必须是数据库事实中的启用 Confidential Client。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     async def client_lookup(*_args: object, **_kwargs: object) -> SimpleNamespace:
+        """
+        Client lookup.
+
+        Args:
+            *_args (object): Args 参数。
+            **_kwargs (object): Kwargs 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         return _client('public')
 
     monkeypatch.setattr('module_identity.service.token_protocol_service.OAuthClientDao.get_by_client_id', client_lookup)
@@ -95,7 +181,20 @@ async def test_introspection_auth_method_pair_is_exact(
     principal_method: str,
     expected: bool,
 ) -> None:
-    """Introspection 仅接受数据库与 Principal 同时为 Confidential/Basic。"""
+    """
+    Introspection 仅接受数据库与 Principal 同时为 Confidential/Basic。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        client_type (str): Client type 参数。
+        db_method (str): Db method 参数。
+        principal_type (str): Principal type 参数。
+        principal_method (str): Principal method 参数。
+        expected (bool): 预期结果。
+
+    Returns:
+        None: 无返回值。
+    """
 
     client = _client(client_type)
     client.token_endpoint_auth_method = db_method
@@ -114,11 +213,29 @@ async def test_introspection_auth_method_pair_is_exact(
 async def test_access_introspection_honours_revoked_jti_and_resource_owner(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Access JWT 必须通过签名 Profile、撤销键和 Resource 内省授权。"""
+    """
+    Access JWT 必须通过签名 Profile、撤销键和 Resource 内省授权。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     client = _client()
 
     async def client_lookup(*_args: object, **_kwargs: object) -> SimpleNamespace:
+        """
+        Client lookup.
+
+        Args:
+            *_args (object): Args 参数。
+            **_kwargs (object): Kwargs 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         return client
 
     monkeypatch.setattr('module_identity.service.token_protocol_service.OAuthClientDao.get_by_client_id', client_lookup)
@@ -154,7 +271,15 @@ async def test_access_introspection_honours_revoked_jti_and_resource_owner(
 async def test_business_client_a_is_introspected_by_independent_resource_client_b(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """业务 Client A 签发的 Token 可由 Resource 专用 Client B 内省。"""
+    """
+    业务 Client A 签发的 Token 可由 Resource 专用 Client B 内省。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     caller = _client()
     issuer = _client()
@@ -162,7 +287,22 @@ async def test_business_client_a_is_introspected_by_independent_resource_client_
     issuer.client_id = 'business-a'
     issuer.grant_types = ['authorization_code', 'refresh_token']
 
-    async def client_lookup(_db: object, client_id: str, active_only: bool = True) -> SimpleNamespace:
+    async def client_lookup(
+        _db: object,
+        client_id: str,
+        active_only: bool = True,
+    ) -> SimpleNamespace:
+        """
+        Client lookup.
+
+        Args:
+            _db (object): Db 参数。
+            client_id (str): 客户端唯一标识。
+            active_only (bool): Active only 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         return caller if client_id == 'introspector' else issuer
 
     monkeypatch.setattr('module_identity.service.token_protocol_service.OAuthClientDao.get_by_client_id', client_lookup)
@@ -197,14 +337,37 @@ async def test_business_client_a_is_introspected_by_independent_resource_client_
 async def test_independent_resource_client_b_is_rejected_for_wrong_audience(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Resource 不属于调用方 B 时，即使 Token 签名正确也必须拒绝。"""
+    """
+    Resource 不属于调用方 B 时，即使 Token 签名正确也必须拒绝。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     caller = _client()
     issuer = _client()
     issuer.client_pk = 20
     issuer.client_id = 'business-a'
 
-    async def client_lookup(_db: object, client_id: str, active_only: bool = True) -> SimpleNamespace:
+    async def client_lookup(
+        _db: object,
+        client_id: str,
+        active_only: bool = True,
+    ) -> SimpleNamespace:
+        """
+        Client lookup.
+
+        Args:
+            _db (object): Db 参数。
+            client_id (str): 客户端唯一标识。
+            active_only (bool): Active only 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         return caller if client_id == 'introspector' else issuer
 
     monkeypatch.setattr('module_identity.service.token_protocol_service.OAuthClientDao.get_by_client_id', client_lookup)
@@ -233,7 +396,16 @@ async def test_independent_resource_client_b_is_rejected_for_wrong_audience(
 async def test_access_user_state_rejects_each_real_time_failure(
     monkeypatch: pytest.MonkeyPatch, invalid_state: str
 ) -> None:
-    """用户 Access Token 的 Subject、用户、版本、Session、Grant 任一失效都拒绝。"""
+    """
+    用户 Access Token 的 Subject、用户、版本、Session、Grant 任一失效都拒绝。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        invalid_state (str): Invalid state 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     subject = SimpleNamespace(subject_id='subject-a', user_id=7, auth_version=3)
     user = SimpleNamespace(status='0', del_flag='0', user_name='alice')
@@ -269,7 +441,15 @@ async def test_access_user_state_rejects_each_real_time_failure(
 async def test_machine_access_token_uses_client_binding_without_user_state(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """client_credentials Token 校验机器 Subject/Grant 能力，不读取用户状态。"""
+    """
+    client_credentials Token 校验机器 Subject/Grant 能力，不读取用户状态。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     caller = _client()
     issuer = _client()
@@ -277,7 +457,22 @@ async def test_machine_access_token_uses_client_binding_without_user_state(
     issuer.client_id = 'machine-a'
     issuer.grant_types = ['client_credentials']
 
-    async def client_lookup(_db: object, client_id: str, active_only: bool = True) -> SimpleNamespace:
+    async def client_lookup(
+        _db: object,
+        client_id: str,
+        active_only: bool = True,
+    ) -> SimpleNamespace:
+        """
+        Client lookup.
+
+        Args:
+            _db (object): Db 参数。
+            client_id (str): 客户端唯一标识。
+            active_only (bool): Active only 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         return caller if client_id == 'introspector' else issuer
 
     monkeypatch.setattr('module_identity.service.token_protocol_service.OAuthClientDao.get_by_client_id', client_lookup)
@@ -309,9 +504,27 @@ async def test_machine_access_token_uses_client_binding_without_user_state(
 
 @pytest.mark.asyncio
 async def test_invalid_refresh_shape_is_inactive(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Refresh Token 内省必须验证完整 typed opaque token。"""
+    """
+    Refresh Token 内省必须验证完整 typed opaque token。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     async def client_lookup(*_args: object, **_kwargs: object) -> SimpleNamespace:
+        """
+        Client lookup.
+
+        Args:
+            *_args (object): Args 参数。
+            **_kwargs (object): Kwargs 参数。
+
+        Returns:
+            SimpleNamespace: 处理结果。
+        """
         return _client()
 
     monkeypatch.setattr('module_identity.service.token_protocol_service.OAuthClientDao.get_by_client_id', client_lookup)
@@ -325,7 +538,16 @@ async def test_invalid_refresh_shape_is_inactive(monkeypatch: pytest.MonkeyPatch
 async def test_refresh_introspection_rechecks_identity_session_grant_and_resources(
     monkeypatch: pytest.MonkeyPatch, session_auth_version: int
 ) -> None:
-    """Refresh 内省成功前重新检查用户版本、Session、Grant 和 Resource。"""
+    """
+    Refresh 内省成功前重新检查用户版本、Session、Grant 和 Resource。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        session_auth_version (int): Session auth version 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(OAuthAccessPolicyDao, 'is_blocked', _lookup(False))
 
     caller = _client()
@@ -398,27 +620,60 @@ async def test_refresh_introspection_rechecks_identity_session_grant_and_resourc
 
 
 def _lookup(value: object) -> object:
-    """返回固定值的异步查询桩。"""
+    """
+    返回固定值的异步查询桩。
+
+    Args:
+        value (object): 待处理的值。
+
+    Returns:
+        object: 处理结果。
+    """
 
     async def lookup(*_args: object, **_kwargs: object) -> object:
+        """
+        Lookup.
+
+        Args:
+            *_args (object): Args 参数。
+            **_kwargs (object): Kwargs 参数。
+
+        Returns:
+            object: 处理结果。
+        """
         return value
 
     return lookup
 
 
 async def _async_true() -> bool:
-    """返回异步 True，供类方法 monkeypatch 使用。"""
+    """
+    返回异步 True，供类方法 monkeypatch 使用。
+
+    Returns:
+        bool: 判断结果。
+    """
 
     return True
 
 
 async def _async_user() -> SimpleNamespace:
-    """返回带当前用户名的已验证用户快照。"""
+    """
+    返回带当前用户名的已验证用户快照。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
 
     return SimpleNamespace(user_name='alice')
 
 
 async def _async_false() -> bool:
-    """返回异步 False，供失败路径 monkeypatch 使用。"""
+    """
+    返回异步 False，供失败路径 monkeypatch 使用。
+
+    Returns:
+        bool: 判断结果。
+    """
 
     return False

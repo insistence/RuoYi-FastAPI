@@ -1,4 +1,22 @@
-import inspect
+"""
+公共组件模块：log annotation。
+
+公开接口（按定义顺序）:
+    RequestLogFieldRoot: 请求日志字段路径支持的根节点
+    ResponseLogFieldRoot: 响应日志字段路径推荐的根节点
+    Log: 日志装饰器
+    get_ip_location: 查询ip归属区域
+    get_function_parameters_name_by_type: 获取函数指定类型的参数名称
+    get_function_parameters_value_by_name: 获取函数指定参数的值
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import inspect  # noqa: I001
 import json
 import time
 from collections.abc import Awaitable, Callable
@@ -33,29 +51,29 @@ from utils.log_util import LogSanitizer, logger
 from utils.response_util import ResponseUtil
 from utils.time_util import TimezoneUtil
 
+
 P = ParamSpec('P')
 R = TypeVar('R')
 
 
 class _LogFieldRoot(str, Enum):
-    """
-    日志字段路径根节点
-    """
+    """日志字段路径根节点"""
 
     def field(self, *parts: str) -> str:
         """
         生成 include 字段路径
 
-        :param parts: 后续字段路径片段
-        :return: 完整字段路径
+        Args:
+            parts: 后续字段路径片段
+
+        Returns:
+            str: 完整字段路径
         """
         return '.'.join((self.value, *parts)) if parts else self.value
 
 
 class RequestLogFieldRoot(_LogFieldRoot):
-    """
-    请求日志字段路径支持的根节点
-    """
+    """请求日志字段路径支持的根节点"""
 
     PATH_PARAMS = 'path_params'
     QUERY_PARAMS = 'query_params'
@@ -66,9 +84,7 @@ class RequestLogFieldRoot(_LogFieldRoot):
 
 
 class ResponseLogFieldRoot(_LogFieldRoot):
-    """
-    响应日志字段路径推荐的根节点
-    """
+    """响应日志字段路径推荐的根节点"""
 
     CODE = 'code'
     MSG = 'msg'
@@ -131,16 +147,40 @@ class Log:
         """
         日志装饰器
 
-        :param title: 当前日志装饰器装饰的模块标题
-        :param business_type: 业务类型（OTHER其它 INSERT新增 UPDATE修改 DELETE删除 GRANT授权 EXPORT导出 IMPORT导入 FORCE强退 GENCODE生成代码 CLEAN清空数据）
-        :param log_type: 日志类型；`login`表示登录日志，仅落登录信息，`operation`表示操作日志，会落请求/响应摘要与操作人信息
-        :param request_log_mode: 请求日志记录模式；`full`记录脱敏后的完整请求，`none`不记录请求体，`summary`记录请求摘要，`include`仅记录request_include_fields指定的字段，`exclude`记录完整请求后排除request_exclude_fields指定的字段
-        :param response_log_mode: 响应日志记录模式；`full`记录脱敏后的完整响应，`none`不记录响应体，`summary`记录响应摘要，`include`仅记录response_include_fields指定的字段，`exclude`记录完整响应后排除response_exclude_fields指定的字段
-        :param request_include_fields: 请求日志白名单字段路径，仅在request_log_mode='include'时生效；推荐从path_params/query_params/json_body/form_data/files/raw_body开始，字段名支持 snake_case 与 camelCase 自动兼容
-        :param response_include_fields: 响应日志白名单字段路径，仅在response_log_mode='include'时生效；推荐从code/msg/data/rows/success/time开始，字段名支持 snake_case 与 camelCase 自动兼容
-        :param request_exclude_fields: 请求日志排除字段路径，仅在request_log_mode='exclude'时生效；推荐从path_params/query_params/json_body/form_data/files/raw_body开始，字段名支持 snake_case 与 camelCase 自动兼容
-        :param response_exclude_fields: 响应日志排除字段路径，仅在response_log_mode='exclude'时生效；推荐从code/msg/data/rows/success/time开始，字段名支持 snake_case 与 camelCase 自动兼容
-        :return:
+        Args:
+            title (str): 当前日志装饰器装饰的模块标题
+            business_type (BusinessType): 业务类型（OTHER其它 INSERT新增 UPDATE修改 DELETE删除 GRANT授权 EXPORT导出
+                IMPORT导入 FORCE强退
+                GENCODE生成代码 CLEAN清空数据）
+            log_type (Literal['login', 'operation'] | None):
+                日志类型；`login`表示登录日志，仅落登录信息，`operation`表示操作日志，会落请求/响应摘要与操作人信息
+            request_log_mode (Literal['full', 'none', 'summary', 'include', 'exclude']):
+                请求日志记录模式；`full`记录脱敏后的完整请求，`none
+                `不记录请求体，`summary`记录请求摘要，`include`仅记录request_include_fields指定的字段，`exclude`记录完整
+                    请求后排除request_exclude_fields
+                指定的字段
+            response_log_mode (Literal['full', 'none', 'summary', 'include', 'exclude']):
+                响应日志记录模式；`full`记录脱敏后的完整响应，`non
+                e`不记录响应体，`summary`记录响应摘要，`include`仅记录response_include_fields指定的字段，`exclude`记录完
+                    整响应后排除response_exclude_fie
+                lds指定的字段
+            request_include_fields (tuple[str, ...] | None):
+                请求日志白名单字段路径，仅在request_log_mode='include'时生效；推荐从path_params/
+                query_params/json_body/form_data/files/raw_body开始，字段名支持 snake_case 与 camelCase 自动兼容
+            response_include_fields (tuple[str, ...] | None):
+                响应日志白名单字段路径，仅在response_log_mode='include'时生效；推荐从code/msg/data/rows/success/time开始
+                    ，字段名支持 snake_case 与
+                camelCase 自动兼容
+            request_exclude_fields (tuple[str, ...] | None):
+                请求日志排除字段路径，仅在request_log_mode='exclude'时生效；推荐从path_params/q
+                uery_params/json_body/form_data/files/raw_body开始，字段名支持 snake_case 与 camelCase 自动兼容
+            response_exclude_fields (tuple[str, ...] | None):
+                响应日志排除字段路径，仅在response_log_mode='exclude'时生效；推荐从code/msg/data/rows/success/time开始，
+                    字段名支持 snake_case 与
+                camelCase 自动兼容
+
+        Returns:
+            None:
         """
         self.title = title
         self.business_type = business_type.value
@@ -157,9 +197,19 @@ class Log:
         self._validate_request_field_paths_strict()
         self._warn_invalid_field_path_config()
 
-    def __call__(self, func: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]:
+    def __call__(self, func: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]:  # noqa: PLR0915
         @wraps(func)
         async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            """
+            执行装饰器包装后的调用。
+
+            Args:
+                *args (P.args): 传入的位置参数。
+                **kwargs (P.kwargs): 传入的关键字参数。
+
+            Returns:
+                R: 处理结果。
+            """
             start_time = time.perf_counter()
             # 获取当前被装饰函数所在路径
             func_path = self._get_decorator_func_path(func)
@@ -275,8 +325,11 @@ class Log:
         """
         获取被装饰函数所在路径
 
-        :param func: 被装饰函数
-        :return: 被装饰函数所在路径
+        Args:
+            func (Callable): 被装饰函数
+
+        Returns:
+            str: 被装饰函数所在路径
         """
         # 获取被装饰函数所在的模块
         module = inspect.getmodule(func)
@@ -288,14 +341,21 @@ class Log:
         return func_path
 
     @staticmethod
-    def _limit_log_text(log_text: str, max_length: int, overflow_text: str) -> str:
+    def _limit_log_text(
+        log_text: str,
+        max_length: int,
+        overflow_text: str,
+    ) -> str:
         """
         限制日志文本长度，避免超过日志表字段长度
 
-        :param log_text: 原始日志文本
-        :param max_length: 最大长度
-        :param overflow_text: 超长时替代文本
-        :return: 处理后的日志文本
+        Args:
+            log_text (str): 原始日志文本
+            max_length (int): 最大长度
+            overflow_text (str): 超长时替代文本
+
+        Returns:
+            str: 处理后的日志文本
         """
         return overflow_text if len(log_text) > max_length else log_text
 
@@ -303,8 +363,11 @@ class Log:
         """
         获取操作类型
 
-        :param user_agent: 用户代理字符串
-        :return: 操作类型
+        Args:
+            user_agent (Any): 用户代理字符串
+
+        Returns:
+            int: 操作类型
         """
         user_agent_text = user_agent or ''
         operator_type = 0
@@ -319,8 +382,11 @@ class Log:
         """
         获取请求IP归属区域
 
-        :param oper_ip: 请求IP
-        :return: 请求IP归属区域
+        Args:
+            oper_ip (str): 请求IP
+
+        Returns:
+            str: 请求IP归属区域
         """
         oper_location = '内网IP'
         if AppConfig.app_ip_location_query:
@@ -332,8 +398,11 @@ class Log:
         """
         获取请求参数
 
-        :param request: Request对象
-        :return: 结构化请求参数
+        Args:
+            request (Request): Request对象
+
+        Returns:
+            dict[str, Any]: 结构化请求参数
         """
         params = {}
 
@@ -359,13 +428,20 @@ class Log:
 
         return params
 
-    async def _get_json_request_params(self, request: Request, content_type: str) -> dict[str, Any]:
+    async def _get_json_request_params(
+        self,
+        request: Request,
+        content_type: str,
+    ) -> dict[str, Any]:
         """
         获取 JSON 请求参数，解析失败时自动降级为原始文本
 
-        :param request: Request对象
-        :param content_type: 请求头中的 content-type
-        :return: 结构化请求参数
+        Args:
+            request (Request): Request对象
+            content_type (str): 请求头中的 content-type
+
+        Returns:
+            dict[str, Any]: 结构化请求参数
         """
         params = {}
         try:
@@ -383,13 +459,20 @@ class Log:
                 params['json_body'] = json_body
         return params
 
-    async def _get_form_request_params(self, request: Request, content_type: str) -> dict[str, Any]:
+    async def _get_form_request_params(
+        self,
+        request: Request,
+        content_type: str,
+    ) -> dict[str, Any]:
         """
         获取表单请求参数
 
-        :param request: Request对象
-        :param content_type: 请求头中的 content-type
-        :return: 结构化请求参数
+        Args:
+            request (Request): Request对象
+            content_type (str): 请求头中的 content-type
+
+        Returns:
+            dict[str, Any]: 结构化请求参数
         """
         params = {}
         form_data = await request.form()
@@ -422,8 +505,11 @@ class Log:
         """
         获取原始文本请求参数
 
-        :param request: Request对象
-        :return: 原始文本请求参数
+        Args:
+            request (Request): Request对象
+
+        Returns:
+            dict[str, Any]: 原始文本请求参数
         """
         body = await request.body()
         if not body:
@@ -435,8 +521,11 @@ class Log:
         """
         安全解码请求体，避免日志采集影响主流程
 
-        :param body: 原始请求体字节
-        :return: 解码后的请求体文本
+        Args:
+            body (bytes): 原始请求体字节
+
+        Returns:
+            str: 解码后的请求体文本
         """
         return body.decode('utf-8', errors='replace')
 
@@ -451,12 +540,15 @@ class Log:
         """
         根据日志策略构建日志文本
 
-        :param payload: 已完成脱敏的日志载荷
-        :param mode: 日志记录模式
-        :param include_fields: 白名单字段路径
-        :param exclude_fields: 排除字段路径
-        :param payload_kind: 载荷类型
-        :return: 日志文本
+        Args:
+            payload (Any): 已完成脱敏的日志载荷
+            mode (Literal['full', 'none', 'summary', 'include', 'exclude']): 日志记录模式
+            include_fields (tuple[str, ...]): 白名单字段路径
+            exclude_fields (tuple[str, ...]): 排除字段路径
+            payload_kind (Literal['request', 'response']): 载荷类型
+
+        Returns:
+            str: 日志文本
         """
         if mode == 'none' or not payload:
             return ''
@@ -470,13 +562,20 @@ class Log:
             log_payload = payload
         return json.dumps(log_payload, ensure_ascii=False, indent=2) if log_payload else ''
 
-    def _build_summary_payload(self, payload: Any, payload_kind: Literal['request', 'response']) -> dict[str, Any]:
+    def _build_summary_payload(
+        self,
+        payload: Any,
+        payload_kind: Literal['request', 'response'],
+    ) -> dict[str, Any]:
         """
         构建摘要日志载荷
 
-        :param payload: 原始载荷
-        :param payload_kind: 载荷类型
-        :return: 摘要日志载荷
+        Args:
+            payload (Any): 原始载荷
+            payload_kind (Literal['request', 'response']): 载荷类型
+
+        Returns:
+            dict[str, Any]: 摘要日志载荷
         """
         summary_payload: dict[str, Any] = {
             'mode': 'summary',
@@ -517,10 +616,13 @@ class Log:
         """
         提取白名单字段日志载荷
 
-        :param payload: 原始载荷
-        :param include_fields: 白名单字段路径
-        :param payload_kind: 载荷类型
-        :return: 提取后的日志载荷
+        Args:
+            payload (Any): 原始载荷
+            include_fields (tuple[str, ...]): 白名单字段路径
+            payload_kind (Literal['request', 'response']): 载荷类型
+
+        Returns:
+            dict[str, Any]: 提取后的日志载荷
         """
         selected_fields = {}
         for field_path in include_fields:
@@ -543,10 +645,13 @@ class Log:
         """
         排除指定字段后返回日志载荷
 
-        :param payload: 原始载荷
-        :param exclude_fields: 排除字段路径
-        :param payload_kind: 载荷类型
-        :return: 排除后的日志载荷
+        Args:
+            payload (Any): 原始载荷
+            exclude_fields (tuple[str, ...]): 排除字段路径
+            payload_kind (Literal['request', 'response']): 载荷类型
+
+        Returns:
+            Any: 排除后的日志载荷
         """
         if not exclude_fields or not isinstance(payload, (dict, list)):
             return payload
@@ -566,11 +671,14 @@ class Log:
         """
         记录未命中的字段路径告警，同一路径仅提示一次
 
-        :param payload: 原始载荷
-        :param field_path: 字段路径
-        :param payload_kind: 载荷类型
-        :param strategy: 当前字段路径策略
-        :return: None
+        Args:
+            payload (Any): 原始载荷
+            field_path (str): 字段路径
+            payload_kind (Literal['request', 'response']): 载荷类型
+            strategy (Literal['include', 'exclude']): 当前字段路径策略
+
+        Returns:
+            None: None
         """
         warning_key = f'{strategy}:{payload_kind}:{field_path}'
         if warning_key in self._warned_field_path_warnings:
@@ -589,13 +697,20 @@ class Log:
                 f'{reason}若该字段为可选字段，可忽略此提示。'
             )
 
-    def _describe_missing_field_path(self, payload: Any, field_path: str) -> str:
+    def _describe_missing_field_path(
+        self,
+        payload: Any,
+        field_path: str,
+    ) -> str:
         """
         描述字段路径未命中的原因
 
-        :param payload: 原始载荷
-        :param field_path: 字段路径
-        :return: 原因描述
+        Args:
+            payload (Any): 原始载荷
+            field_path (str): 字段路径
+
+        Returns:
+            str: 原因描述
         """
         current_value = payload
         traversed_parts: list[str] = []
@@ -634,7 +749,8 @@ class Log:
         """
         记录字段路径配置告警，帮助开发者发现路径误配
 
-        :return: None
+        Returns:
+            None: None
         """
         warnings = [
             *self._collect_field_path_warnings(
@@ -657,7 +773,11 @@ class Log:
         """
         严格校验请求日志字段路径根节点
 
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         field_paths = ()
         if self.request_log_mode == 'include':
@@ -684,11 +804,14 @@ class Log:
         """
         收集字段路径配置告警信息
 
-        :param mode: 日志记录模式
-        :param include_fields: 白名单字段路径列表
-        :param exclude_fields: 排除字段路径列表
-        :param payload_kind: 载荷类型
-        :return: 告警信息列表
+        Args:
+            mode (Literal['full', 'none', 'summary', 'include', 'exclude']): 日志记录模式
+            include_fields (tuple[str, ...]): 白名单字段路径列表
+            exclude_fields (tuple[str, ...]): 排除字段路径列表
+            payload_kind (Literal['request', 'response']): 载荷类型
+
+        Returns:
+            list[str]: 告警信息列表
         """
         warnings = []
         kind_text = '请求' if payload_kind == 'request' else '响应'
@@ -725,10 +848,13 @@ class Log:
         """
         校验单个字段路径
 
-        :param field_path: 字段路径
-        :param payload_kind: 载荷类型
-        :param strategy: 当前字段路径策略
-        :return: 告警信息
+        Args:
+            field_path (str): 字段路径
+            payload_kind (Literal['request', 'response']): 载荷类型
+            strategy (Literal['include', 'exclude']): 当前字段路径策略
+
+        Returns:
+            str | None: 告警信息
         """
         kind_text = '请求' if payload_kind == 'request' else '响应'
         recommended_roots = self._REQUEST_INCLUDE_ROOTS if payload_kind == 'request' else self._RESPONSE_INCLUDE_ROOTS
@@ -746,13 +872,20 @@ class Log:
             )
         return None
 
-    def _get_field_value_by_path(self, payload: Any, field_path: str) -> Any:
+    def _get_field_value_by_path(
+        self,
+        payload: Any,
+        field_path: str,
+    ) -> Any:
         """
         通过字段路径获取字段值
 
-        :param payload: 原始载荷
-        :param field_path: 字段路径
-        :return: 字段值
+        Args:
+            payload (Any): 原始载荷
+            field_path (str): 字段路径
+
+        Returns:
+            Any: 字段值
         """
         current_value = payload
         for part in field_path.split('.'):
@@ -770,13 +903,20 @@ class Log:
                 return self._MISSING
         return current_value
 
-    def _get_mapping_value_by_part(self, payload: dict[str, Any], part: str) -> Any:
+    def _get_mapping_value_by_part(
+        self,
+        payload: dict[str, Any],
+        part: str,
+    ) -> Any:
         """
         从字典中按字段片段获取值，支持 snake_case / camelCase / kebab-case 自动兼容
 
-        :param payload: 当前字典载荷
-        :param part: 当前路径片段
-        :return: 字段值
+        Args:
+            payload (dict[str, Any]): 当前字典载荷
+            part (str): 当前路径片段
+
+        Returns:
+            Any: 字段值
         """
         if part in payload:
             return payload[part]
@@ -793,8 +933,11 @@ class Log:
         """
         对 exclude 字段路径排序，优先处理更深层路径和更大的列表下标，避免列表删除时发生索引位移
 
-        :param field_paths: 原始字段路径
-        :return: 排序后的字段路径列表
+        Args:
+            field_paths (tuple[str, ...]): 原始字段路径
+
+        Returns:
+            list[str]: 排序后的字段路径列表
         """
         return sorted(field_paths, key=Log._build_exclude_sort_key, reverse=True)
 
@@ -803,8 +946,11 @@ class Log:
         """
         构建 exclude 字段路径排序键
 
-        :param field_path: 字段路径
-        :return: 排序键
+        Args:
+            field_path (str): 字段路径
+
+        Returns:
+            tuple[int, tuple[tuple[int, int | str], ...]]: 排序键
         """
         parts = field_path.split('.')
         normalized_parts: tuple[tuple[int, int | str], ...] = tuple(
@@ -812,13 +958,20 @@ class Log:
         )
         return len(parts), normalized_parts
 
-    def _remove_field_by_path(self, payload: Any, field_path: str) -> bool:
+    def _remove_field_by_path(
+        self,
+        payload: Any,
+        field_path: str,
+    ) -> bool:
         """
         按路径移除字段
 
-        :param payload: 原始载荷
-        :param field_path: 字段路径
-        :return: 是否移除成功
+        Args:
+            payload (Any): 原始载荷
+            field_path (str): 字段路径
+
+        Returns:
+            bool: 是否移除成功
         """
         if not field_path:
             return False
@@ -853,13 +1006,20 @@ class Log:
             return True
         return False
 
-    def _resolve_mapping_key_by_part(self, payload: dict[str, Any], part: str) -> str | object:
+    def _resolve_mapping_key_by_part(
+        self,
+        payload: dict[str, Any],
+        part: str,
+    ) -> str | object:
         """
         解析字段片段在字典中的真实键名
 
-        :param payload: 当前字典载荷
-        :param part: 当前路径片段
-        :return: 真实键名或哨兵值
+        Args:
+            payload (dict[str, Any]): 当前字典载荷
+            part (str): 当前路径片段
+
+        Returns:
+            str | object: 真实键名或哨兵值
         """
         if part in payload:
             return part
@@ -878,9 +1038,12 @@ class Log:
         """
         解析 include 根节点到标准写法
 
-        :param root: 原始根节点
-        :param candidates: 候选根节点
-        :return: 标准根节点
+        Args:
+            root (RequestLogFieldRoot | ResponseLogFieldRoot | str): 原始根节点
+            candidates (tuple[str, ...]): 候选根节点
+
+        Returns:
+            str | None: 标准根节点
         """
         normalized_root = Log._normalize_include_key(str(root))
         for candidate in candidates:
@@ -893,8 +1056,11 @@ class Log:
         """
         标准化 include 字段名
 
-        :param field_name: 原始字段名
-        :return: 标准化后的字段名
+        Args:
+            field_name (str): 原始字段名
+
+        Returns:
+            str: 标准化后的字段名
         """
         return ''.join(char.lower() for char in field_name if char.isalnum())
 
@@ -903,25 +1069,36 @@ class Log:
         """
         获取字典载荷的键列表
 
-        :param payload: 原始载荷
-        :return: 键列表
+        Args:
+            payload (Any): 原始载荷
+
+        Returns:
+            list[str]: 键列表
         """
         if isinstance(payload, dict):
             return list(payload.keys())
         return []
 
     def _get_login_log(
-        self, user_agent: Any, oper_ip: str, oper_location: str, oper_time: datetime, origin_kwargs: dict
+        self,
+        user_agent: Any,
+        oper_ip: str,
+        oper_location: str,
+        oper_time: datetime,
+        origin_kwargs: dict,
     ) -> dict:
         """
         获取登录日志信息
 
-        :param user_agent: 用户代理字符串
-        :param oper_ip: 操作ip
-        :param oper_location: 操作区域
-        :param oper_time: 操作时间
-        :param origin_kwargs: 原始函数参数
-        :return: 登录日志信息
+        Args:
+            user_agent (Any): 用户代理字符串
+            oper_ip (str): 操作ip
+            oper_location (str): 操作区域
+            oper_time (datetime): 操作时间
+            origin_kwargs (dict): 原始函数参数
+
+        Returns:
+            dict: 登录日志信息
         """
         login_log = {}
         if self.log_type == 'login':
@@ -943,13 +1120,20 @@ class Log:
 
         return login_log
 
-    def _set_login_data(self, login_log: dict, origin_kwargs: dict) -> None:
+    def _set_login_data(
+        self,
+        login_log: dict,
+        origin_kwargs: dict,
+    ) -> None:
         """
         设置登录日志数据
 
-        :param login_log: 登录日志信息
-        :param origin_kwargs: 原始函数参数
-        :return: None
+        Args:
+            login_log (dict): 登录日志信息
+            origin_kwargs (dict): 原始函数参数
+
+        Returns:
+            None: None
         """
         if 'form_data' in origin_kwargs:
             origin_kwargs['form_data'].login_info = login_log
@@ -958,8 +1142,11 @@ class Log:
         """
         获取操作状态和错误信息
 
-        :param result_dict: 操作结果字典
-        :return: 操作状态和错误信息元组
+        Args:
+            result_dict (dict): 操作结果字典
+
+        Returns:
+            tuple[int, str]: 操作状态和错误信息元组
         """
         status = 1
         error_msg = ''
@@ -975,8 +1162,11 @@ class Log:
         """
         获取响应结果中的消息字段，兼容 msg / message 两种写法
 
-        :param result_dict: 操作结果字典
-        :return: 消息内容
+        Args:
+            result_dict (dict[str, Any]): 操作结果字典
+
+        Returns:
+            Any: 消息内容
         """
         return result_dict.get('msg') if result_dict.get('msg') is not None else result_dict.get('message')
 
@@ -984,8 +1174,11 @@ class Log:
         """
         判断请求是否来自swagger或redoc
 
-        :param request: Request对象
-        :return: 是否来自swagger请求和是否来自redoc请求元组
+        Args:
+            request (Request): Request对象
+
+        Returns:
+            tuple[bool, bool]: 是否来自swagger请求和是否来自redoc请求元组
         """
         request_from_swagger = (
             request.headers.get('referer').endswith('docs') if request.headers.get('referer') else False
@@ -996,14 +1189,22 @@ class Log:
 
         return request_from_swagger, request_from_redoc
 
-    def _get_result_dict(self, result: Any, request_from_swagger: bool, request_from_redoc: bool) -> dict:
+    def _get_result_dict(
+        self,
+        result: Any,
+        request_from_swagger: bool,
+        request_from_redoc: bool,
+    ) -> dict:
         """
         获取操作结果字典
 
-        :param result: 操作结果
-        :param request_from_swagger: 是否来自swagger请求
-        :param request_from_redoc: 是否来自redoc请求
-        :return: 操作结果字典
+        Args:
+            result (Any): 操作结果
+            request_from_swagger (bool): 是否来自swagger请求
+            request_from_redoc (bool): 是否来自redoc请求
+
+        Returns:
+            dict: 操作结果字典
         """
         if isinstance(result, (JSONResponse, ORJSONResponse, UJSONResponse)):
             result_dict = json.loads(str(result.body, 'utf-8'))
@@ -1022,8 +1223,11 @@ async def get_ip_location(oper_ip: str) -> str:
     """
     查询ip归属区域
 
-    :param oper_ip: 需要查询的ip
-    :return: ip归属区域
+    Args:
+        oper_ip (str): 需要查询的ip
+
+    Returns:
+        str: ip归属区域
     """
     oper_location = '内网IP'
     try:
@@ -1046,9 +1250,12 @@ def get_function_parameters_name_by_type(func: Callable, param_type: Any) -> lis
     """
     获取函数指定类型的参数名称
 
-    :param func: 函数
-    :param arg_type: 参数类型
-    :return: 函数指定类型的参数名称
+    Args:
+        func (Callable): 函数
+        arg_type: 参数类型
+
+    Returns:
+        list: 函数指定类型的参数名称
     """
     # 获取函数的参数信息
     parameters = inspect.signature(func).parameters
@@ -1070,13 +1277,21 @@ def get_function_parameters_name_by_type(func: Callable, param_type: Any) -> lis
     return parameters_name_list
 
 
-def get_function_parameters_value_by_name(func: Callable, name: str, *args, **kwargs) -> Any:
+def get_function_parameters_value_by_name(
+    func: Callable,
+    name: str,
+    *args,
+    **kwargs,
+) -> Any:
     """
     获取函数指定参数的值
 
-    :param func: 函数
-    :param name: 参数名
-    :return: 参数值
+    Args:
+        func (Callable): 函数
+        name (str): 参数名
+
+    Returns:
+        Any: 参数值
     """
     # 获取参数值
     bound_parameters = inspect.signature(func).bind(*args, **kwargs)

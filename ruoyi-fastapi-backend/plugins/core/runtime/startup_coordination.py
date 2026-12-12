@@ -1,7 +1,22 @@
-from hashlib import sha256
+"""
+插件模块：startup coordination。
+
+公开接口（按定义顺序）:
+    PluginStartupGenerationResolver: 插件启动代际解析器。
+        resolve: 解析当前插件启动代际。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from hashlib import sha256  # noqa: I001
 from pathlib import Path
 
 from config.env import AppConfig
+
 
 PLUGIN_STARTUP_FINGERPRINT_SUFFIXES = frozenset({'.py', '.sql', '.yaml', '.yml'})
 
@@ -15,12 +30,21 @@ class PluginStartupGenerationResolver:
     不会复用旧版本 ready 状态。
     """
 
-    def __init__(self, backend_root: Path | str, *, release_id: str | None = None) -> None:
+    def __init__(
+        self,
+        backend_root: Path | str,
+        *,
+        release_id: str | None = None,
+    ) -> None:
         """
         初始化插件启动代际解析器。
 
-        :param backend_root: 后端项目根目录
-        :param release_id: 显式发布标识
+        Args:
+            backend_root (Path | str): 后端项目根目录
+            release_id (str | None): 显式发布标识
+
+        Returns:
+            None: 无返回值。
         """
         self.backend_root = Path(backend_root).resolve()
         self.release_id = release_id if release_id is not None else AppConfig.app_release_id
@@ -29,7 +53,8 @@ class PluginStartupGenerationResolver:
         """
         解析当前插件启动代际。
 
-        :return: 可用于 Redis key 的稳定代际摘要
+        Returns:
+            str: 可用于 Redis key 的稳定代际摘要
         """
         digest = sha256()
         explicit_release_id = self.release_id.strip()

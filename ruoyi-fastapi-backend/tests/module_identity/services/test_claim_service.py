@@ -1,3 +1,21 @@
+"""
+自动化测试：claim service。
+
+公开接口（按定义顺序）:
+    test_claims_require_requested_client_and_resource_intersection: 只有三重交集中的 Claim 才能生成。
+    test_claim_builder_does_not_leak_local_identity_or_unapproved_contact: 本地
+        user_id、密码以及未获授权的手机号不得进入 Claims。
+    test_openid_fails_closed_when_subject_or_sub_policy_is_missing: openid 请求缺少稳定 Subject 或 sub
+        策略时不得静默生成 Claims。
+    test_updated_at_is_numeric_date_and_roles_are_role_keys: 本地更新时间输出 NumericDate，角色查询语句使用 role_key。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from datetime import datetime, timezone
 
 import pytest
@@ -7,7 +25,12 @@ from module_identity.service.identity_service import ClaimService
 
 
 def test_claims_require_requested_client_and_resource_intersection() -> None:
-    """只有三重交集中的 Claim 才能生成。"""
+    """
+    只有三重交集中的 Claim 才能生成。
+
+    Returns:
+        None: 无返回值。
+    """
     allowed = ClaimService.effective_claims(
         'openid profile email phone',
         {'openid': True, 'profile': ['name'], 'email': ['email'], 'phone': ['phone_number']},
@@ -17,7 +40,12 @@ def test_claims_require_requested_client_and_resource_intersection() -> None:
 
 
 def test_claim_builder_does_not_leak_local_identity_or_unapproved_contact() -> None:
-    """本地 user_id、密码以及未获授权的手机号不得进入 Claims。"""
+    """
+    本地 user_id、密码以及未获授权的手机号不得进入 Claims。
+
+    Returns:
+        None: 无返回值。
+    """
     user = {
         'user_id': 99,
         'password': 'plain-or-hash',
@@ -54,15 +82,32 @@ def test_claim_builder_does_not_leak_local_identity_or_unapproved_contact() -> N
     ],
 )
 def test_openid_fails_closed_when_subject_or_sub_policy_is_missing(
-    user: dict[str, object], policy: dict[str, object], resource: list[str]
+    user: dict[str, object],
+    policy: dict[str, object],
+    resource: list[str],
 ) -> None:
-    """openid 请求缺少稳定 Subject 或 sub 策略时不得静默生成 Claims。"""
+    """
+    openid 请求缺少稳定 Subject 或 sub 策略时不得静默生成 Claims。
+
+    Args:
+        user (dict[str, object]): User 参数。
+        policy (dict[str, object]): Policy 参数。
+        resource (list[str]): Resource 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(OAuthProtocolException):
         ClaimService.build_claims(user, {'openid'}, policy, resource)
 
 
 def test_updated_at_is_numeric_date_and_roles_are_role_keys() -> None:
-    """本地更新时间输出 NumericDate，角色查询语句使用 role_key。"""
+    """
+    本地更新时间输出 NumericDate，角色查询语句使用 role_key。
+
+    Returns:
+        None: 无返回值。
+    """
     user = {'subject_id': 'stable-sub', 'update_time': datetime(1970, 1, 1, 0, 0, 1, tzinfo=timezone.utc)}
     claims = ClaimService.build_claims(
         user,

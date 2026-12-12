@@ -1,3 +1,31 @@
+"""
+系统管理模块：dept service。
+
+公开接口（按定义顺序）:
+    DeptService: 部门管理模块服务层
+        get_dept_tree_services: 获取部门树信息service
+        get_dept_for_edit_option_services: 获取部门编辑部门树信息service
+        get_dept_list_services: 获取部门列表信息service
+        check_dept_data_scope_services: 校验部门是否有数据权限service
+        check_dept_name_unique_services: 校验部门名称是否唯一service
+        add_dept_services: 新增部门信息service
+        edit_dept_services: 编辑部门信息service
+        update_dept_sort_services: 批量保存部门显示顺序
+        parse_dept_sort_items: 解析并校验部门排序参数
+        delete_dept_services: 删除部门信息service
+        dept_detail_services: 获取部门详细信息service
+        list_to_tree: 工具方法：根据部门列表信息生成树形嵌套数据
+        replace_first: 工具方法：替换字符串
+        update_parent_dept_status_normal: 更新父部门状态为正常
+        update_dept_children: 更新子部门信息
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Sequence
 from typing import Any
 
@@ -14,21 +42,25 @@ from utils.common_util import CamelCaseUtil
 
 
 class DeptService:
-    """
-    部门管理模块服务层
-    """
+    """部门管理模块服务层"""
 
     @classmethod
     async def get_dept_tree_services(
-        cls, query_db: AsyncSession, page_object: DeptModel, data_scope_sql: ColumnElement
+        cls,
+        query_db: AsyncSession,
+        page_object: DeptModel,
+        data_scope_sql: ColumnElement,
     ) -> list[dict[str, Any]]:
         """
         获取部门树信息service
 
-        :param query_db: orm对象
-        :param page_object: 查询参数对象
-        :param data_scope_sql: 数据权限对应的查询sql语句
-        :return: 部门树信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeptModel): 查询参数对象
+            data_scope_sql (ColumnElement): 数据权限对应的查询sql语句
+
+        Returns:
+            list[dict[str, Any]]: 部门树信息对象
         """
         dept_list_result = await DeptDao.get_dept_list_for_tree(query_db, page_object, data_scope_sql)
         dept_tree_model_result = cls.list_to_tree(dept_list_result)
@@ -38,15 +70,21 @@ class DeptService:
 
     @classmethod
     async def get_dept_for_edit_option_services(
-        cls, query_db: AsyncSession, page_object: DeptModel, data_scope_sql: ColumnElement
+        cls,
+        query_db: AsyncSession,
+        page_object: DeptModel,
+        data_scope_sql: ColumnElement,
     ) -> list[dict[str, Any]]:
         """
         获取部门编辑部门树信息service
 
-        :param query_db: orm对象
-        :param page_object: 查询参数对象
-        :param data_scope_sql: 数据权限对应的查询sql语句
-        :return: 部门树信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeptModel): 查询参数对象
+            data_scope_sql (ColumnElement): 数据权限对应的查询sql语句
+
+        Returns:
+            list[dict[str, Any]]: 部门树信息对象
         """
         dept_list_result = await DeptDao.get_dept_info_for_edit_option(query_db, page_object, data_scope_sql)
 
@@ -54,15 +92,21 @@ class DeptService:
 
     @classmethod
     async def get_dept_list_services(
-        cls, query_db: AsyncSession, page_object: DeptModel, data_scope_sql: ColumnElement
+        cls,
+        query_db: AsyncSession,
+        page_object: DeptModel,
+        data_scope_sql: ColumnElement,
     ) -> list[dict[str, Any]]:
         """
         获取部门列表信息service
 
-        :param query_db: orm对象
-        :param page_object: 分页查询参数对象
-        :param data_scope_sql: 数据权限对应的查询sql语句
-        :return: 部门列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeptModel): 分页查询参数对象
+            data_scope_sql (ColumnElement): 数据权限对应的查询sql语句
+
+        Returns:
+            list[dict[str, Any]]: 部门列表信息对象
         """
         dept_list_result = await DeptDao.get_dept_list(query_db, page_object, data_scope_sql)
 
@@ -70,15 +114,24 @@ class DeptService:
 
     @classmethod
     async def check_dept_data_scope_services(
-        cls, query_db: AsyncSession, dept_id: int, data_scope_sql: ColumnElement
+        cls,
+        query_db: AsyncSession,
+        dept_id: int,
+        data_scope_sql: ColumnElement,
     ) -> CrudResponseModel:
         """
         校验部门是否有数据权限service
 
-        :param query_db: orm对象
-        :param dept_id: 部门id
-        :param data_scope_sql: 数据权限对应的查询sql语句
-        :return: 校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            dept_id (int): 部门id
+            data_scope_sql (ColumnElement): 数据权限对应的查询sql语句
+
+        Returns:
+            CrudResponseModel: 校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         depts = await DeptDao.get_dept_list(query_db, DeptModel(deptId=dept_id), data_scope_sql)
         if depts:
@@ -86,13 +139,20 @@ class DeptService:
         raise ServiceException(message='没有权限访问部门数据')
 
     @classmethod
-    async def check_dept_name_unique_services(cls, query_db: AsyncSession, page_object: DeptModel) -> bool:
+    async def check_dept_name_unique_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: DeptModel,
+    ) -> bool:
         """
         校验部门名称是否唯一service
 
-        :param query_db: orm对象
-        :param page_object: 部门对象
-        :return: 校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeptModel): 部门对象
+
+        Returns:
+            bool: 校验结果
         """
         dept_id = -1 if page_object.dept_id is None else page_object.dept_id
         dept = await DeptDao.get_dept_detail_by_info(
@@ -103,13 +163,24 @@ class DeptService:
         return CommonConstant.UNIQUE
 
     @classmethod
-    async def add_dept_services(cls, query_db: AsyncSession, page_object: DeptModel) -> CrudResponseModel:
+    async def add_dept_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: DeptModel,
+    ) -> CrudResponseModel:
         """
         新增部门信息service
 
-        :param query_db: orm对象
-        :param page_object: 新增部门对象
-        :return: 新增部门校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeptModel): 新增部门对象
+
+        Returns:
+            CrudResponseModel: 新增部门校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         if not await cls.check_dept_name_unique_services(query_db, page_object):
             raise ServiceException(message=f'新增部门{page_object.dept_name}失败，部门名称已存在')
@@ -126,13 +197,24 @@ class DeptService:
             raise e
 
     @classmethod
-    async def edit_dept_services(cls, query_db: AsyncSession, page_object: DeptModel) -> CrudResponseModel:
+    async def edit_dept_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: DeptModel,
+    ) -> CrudResponseModel:
         """
         编辑部门信息service
 
-        :param query_db: orm对象
-        :param page_object: 编辑部门对象
-        :return: 编辑部门校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeptModel): 编辑部门对象
+
+        Returns:
+            CrudResponseModel: 编辑部门校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         if not await cls.check_dept_name_unique_services(query_db, page_object):
             raise ServiceException(message=f'修改部门{page_object.dept_name}失败，部门名称已存在')
@@ -175,10 +257,16 @@ class DeptService:
         """
         批量保存部门显示顺序
 
-        :param query_db: orm对象
-        :param page_object: 部门排序参数
-        :param data_scope_sql: 数据权限对应的查询sql语句
-        :return: 保存结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeptSortModel): 部门排序参数
+            data_scope_sql (ColumnElement | None): 数据权限对应的查询sql语句
+
+        Returns:
+            CrudResponseModel: 保存结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         dept_sort_list = cls.parse_dept_sort_items(page_object)
         try:
@@ -200,8 +288,14 @@ class DeptService:
         """
         解析并校验部门排序参数
 
-        :param page_object: 部门排序参数
-        :return: 部门id与显示顺序列表
+        Args:
+            page_object (DeptSortModel): 部门排序参数
+
+        Returns:
+            list[dict[str, int]]: 部门id与显示顺序列表
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         dept_id_values = [value.strip() for value in page_object.dept_ids.split(',') if value.strip()]
         order_num_values = [value.strip() for value in page_object.order_nums.split(',') if value.strip()]
@@ -223,13 +317,24 @@ class DeptService:
         ]
 
     @classmethod
-    async def delete_dept_services(cls, query_db: AsyncSession, page_object: DeleteDeptModel) -> CrudResponseModel:
+    async def delete_dept_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: DeleteDeptModel,
+    ) -> CrudResponseModel:
         """
         删除部门信息service
 
-        :param query_db: orm对象
-        :param page_object: 删除部门对象
-        :return: 删除部门校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeleteDeptModel): 删除部门对象
+
+        Returns:
+            CrudResponseModel: 删除部门校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if page_object.dept_ids:
             dept_id_list = page_object.dept_ids.split(',')
@@ -250,13 +355,20 @@ class DeptService:
             raise ServiceException(message='传入部门id为空')
 
     @classmethod
-    async def dept_detail_services(cls, query_db: AsyncSession, dept_id: int) -> DeptModel:
+    async def dept_detail_services(
+        cls,
+        query_db: AsyncSession,
+        dept_id: int,
+    ) -> DeptModel:
         """
         获取部门详细信息service
 
-        :param query_db: orm对象
-        :param dept_id: 部门id
-        :return: 部门id对应的信息
+        Args:
+            query_db (AsyncSession): orm对象
+            dept_id (int): 部门id
+
+        Returns:
+            DeptModel: 部门id对应的信息
         """
         dept = await DeptDao.get_dept_detail_by_id(query_db, dept_id=dept_id)
         result = DeptModel(**CamelCaseUtil.transform_result(dept)) if dept else DeptModel()
@@ -268,8 +380,11 @@ class DeptService:
         """
         工具方法：根据部门列表信息生成树形嵌套数据
 
-        :param permission_list: 部门列表信息
-        :return: 部门树形嵌套数据
+        Args:
+            permission_list (Sequence[SysDept]): 部门列表信息
+
+        Returns:
+            list[DeptTreeModel]: 部门树形嵌套数据
         """
         _permission_list = [
             DeptTreeModel(id=item.dept_id, label=item.dept_name, parentId=item.parent_id) for item in permission_list
@@ -295,43 +410,65 @@ class DeptService:
         return container
 
     @classmethod
-    async def replace_first(cls, original_str: str, old_str: str, new_str: str) -> str:
+    async def replace_first(
+        cls,
+        original_str: str,
+        old_str: str,
+        new_str: str,
+    ) -> str:
         """
         工具方法：替换字符串
 
-        :param original_str: 需要替换的原始字符串
-        :param old_str: 用于匹配的字符串
-        :param new_str: 替换的字符串
-        :return: 替换后的字符串
+        Args:
+            original_str (str): 需要替换的原始字符串
+            old_str (str): 用于匹配的字符串
+            new_str (str): 替换的字符串
+
+        Returns:
+            str: 替换后的字符串
         """
         if original_str.startswith(old_str):
             return original_str.replace(old_str, new_str, 1)
         return original_str
 
     @classmethod
-    async def update_parent_dept_status_normal(cls, query_db: AsyncSession, dept: DeptModel) -> None:
+    async def update_parent_dept_status_normal(
+        cls,
+        query_db: AsyncSession,
+        dept: DeptModel,
+    ) -> None:
         """
         更新父部门状态为正常
 
-        :param query_db: orm对象
-        :param dept: 部门对象
-        :return:
+        Args:
+            query_db (AsyncSession): orm对象
+            dept (DeptModel): 部门对象
+
+        Returns:
+            None:
         """
         dept_id_list = dept.ancestors.split(',')
         await DeptDao.update_dept_status_normal_dao(query_db, list(map(int, dept_id_list)))
 
     @classmethod
     async def update_dept_children(
-        cls, query_db: AsyncSession, dept_id: int, new_ancestors: str, old_ancestors: str
+        cls,
+        query_db: AsyncSession,
+        dept_id: int,
+        new_ancestors: str,
+        old_ancestors: str,
     ) -> None:
         """
         更新子部门信息
 
-        :param query_db: orm对象
-        :param dept_id: 部门id
-        :param new_ancestors: 新的祖先
-        :param old_ancestors: 旧的祖先
-        :return:
+        Args:
+            query_db (AsyncSession): orm对象
+            dept_id (int): 部门id
+            new_ancestors (str): 新的祖先
+            old_ancestors (str): 旧的祖先
+
+        Returns:
+            None:
         """
         children = await DeptDao.get_children_dept_dao(query_db, dept_id)
         update_children = []

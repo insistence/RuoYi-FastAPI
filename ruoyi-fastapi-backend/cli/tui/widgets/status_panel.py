@@ -1,3 +1,23 @@
+"""
+命令行工具模块：status panel。
+
+公开接口（按定义顺序）:
+    StatusPanelRenderingSupport: 状态面板渲染支持对象。
+        resolve_status_class: 根据状态值解析样式类。
+        render_structured_body: 将结构化正文文本渲染为更有层次的终端块内容。
+        build_signal_rail_text: 构建信号带渲染文本。
+    StatusPanel: TUI 状态面板组件。
+    MetricPanel: TUI 首页驾驶舱指标卡组件。
+    SignalRail: 首页信号带组件，用于展示简洁的系统态势条目。
+        on_mount: 挂载后启动轻量脉冲刷新。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from textual.widgets import Static
 
 from cli.tui.copy import TUI_COPY
@@ -19,8 +39,11 @@ class StatusPanelRenderingSupport:
         """
         根据状态值解析样式类。
 
-        :param status: 面板状态
-        :return: 状态样式类名
+        Args:
+            status (str): 面板状态
+
+        Returns:
+            str: 状态样式类名
         """
         normalized_status = str(status).strip().lower()
         if normalized_status in {'ok', 'success', 'healthy'}:
@@ -40,8 +63,11 @@ class StatusPanelRenderingSupport:
         - `> ` 开头：说明或子项
         - 空字符串：保留空行
 
-        :param body: 原始正文文本
-        :return: 渲染后的正文文本
+        Args:
+            body (str): 原始正文文本
+
+        Returns:
+            str: 渲染后的正文文本
         """
         rendered_lines: list[str] = []
         for raw_line in body.splitlines():
@@ -68,13 +94,20 @@ class StatusPanelRenderingSupport:
             rendered_lines.pop()
         return '\n'.join(rendered_lines) if rendered_lines else f'- {TUI_COPY.build_status_panel_empty_text()}'
 
-    def build_signal_rail_text(self, lines: list[str], pulse_index: int) -> str:
+    def build_signal_rail_text(
+        self,
+        lines: list[str],
+        pulse_index: int,
+    ) -> str:
         """
         构建信号带渲染文本。
 
-        :param lines: 信号文本行
-        :param pulse_index: 当前脉冲帧索引
-        :return: 渲染文本
+        Args:
+            lines (list[str]): 信号文本行
+            pulse_index (int): 当前脉冲帧索引
+
+        Returns:
+            str: 渲染文本
         """
         pulse = self.PULSE_FRAMES[pulse_index % len(self.PULSE_FRAMES)]
         body = '\n'.join(line for line in lines if line.strip())
@@ -88,9 +121,10 @@ class StatusPanel(Static):
     """
     TUI 状态面板组件。
 
-    :param title: 面板标题
-    :param status: 面板状态
-    :param body: 面板正文
+    Attributes:
+        title: 面板标题
+        status: 面板状态
+        body: 面板正文
     """
 
     DEFAULT_CSS = """
@@ -140,11 +174,14 @@ class StatusPanel(Static):
         """
         初始化状态面板。
 
-        :param title: 面板标题
-        :param status: 面板状态
-        :param body: 面板正文
-        :param rendering: 状态面板渲染支持对象
-        :return: None
+        Args:
+            title (str): 面板标题
+            status (str): 面板状态
+            body (str): 面板正文
+            rendering (StatusPanelRenderingSupport | None): 状态面板渲染支持对象
+
+        Returns:
+            None: None
         """
         self.title = title
         self.status = status
@@ -158,7 +195,8 @@ class StatusPanel(Static):
         """
         构建面板渲染文本。
 
-        :return: 渲染文本
+        Returns:
+            str: 渲染文本
         """
         rendered_body = self.rendering.render_structured_body(self.body)
         normalized_status = TUI_COPY.render_status_label(self.status)
@@ -174,10 +212,11 @@ class MetricPanel(Static):
     """
     TUI 首页驾驶舱指标卡组件。
 
-    :param title: 指标标题
-    :param value: 指标主值
-    :param status: 指标状态
-    :param hint: 指标补充说明
+    Attributes:
+        title: 指标标题
+        value: 指标主值
+        status: 指标状态
+        hint: 指标补充说明
     """
 
     DEFAULT_CSS = """
@@ -232,13 +271,16 @@ class MetricPanel(Static):
         """
         初始化指标卡。
 
-        :param title: 指标标题
-        :param value: 指标主值
-        :param status: 指标状态
-        :param hint: 指标补充说明
-        :param accent: 是否作为主指标高亮展示
-        :param rendering: 状态面板渲染支持对象
-        :return: None
+        Args:
+            title (str): 指标标题
+            value (str): 指标主值
+            status (str): 指标状态
+            hint (str): 指标补充说明
+            accent (bool): 是否作为主指标高亮展示
+            rendering (StatusPanelRenderingSupport | None): 状态面板渲染支持对象
+
+        Returns:
+            None: None
         """
         self.title = title
         self.value = value
@@ -254,7 +296,8 @@ class MetricPanel(Static):
         """
         构建指标卡渲染文本。
 
-        :return: 渲染文本
+        Returns:
+            str: 渲染文本
         """
         normalized_status = TUI_COPY.render_status_label(self.status)
         return TUI_COPY.build_metric_panel_text(
@@ -270,7 +313,8 @@ class SignalRail(Static):
     """
     首页信号带组件，用于展示简洁的系统态势条目。
 
-    :param lines: 信号文本行
+    Attributes:
+        lines: 信号文本行
     """
 
     DEFAULT_CSS = """
@@ -285,13 +329,20 @@ class SignalRail(Static):
     }
     """
 
-    def __init__(self, lines: list[str], rendering: StatusPanelRenderingSupport | None = None) -> None:
+    def __init__(
+        self,
+        lines: list[str],
+        rendering: StatusPanelRenderingSupport | None = None,
+    ) -> None:
         """
         初始化首页信号带。
 
-        :param lines: 信号文本行
-        :param rendering: 状态面板渲染支持对象
-        :return: None
+        Args:
+            lines (list[str]): 信号文本行
+            rendering (StatusPanelRenderingSupport | None): 状态面板渲染支持对象
+
+        Returns:
+            None: None
         """
         self.lines = lines
         self._pulse_index = 0
@@ -302,7 +353,8 @@ class SignalRail(Static):
         """
         挂载后启动轻量脉冲刷新。
 
-        :return: None
+        Returns:
+            None: None
         """
         if not TUI_PLATFORM_POLICY.reduced_motion:
             self.set_interval(0.8, self._advance_pulse, name='signal rail pulse')
@@ -311,7 +363,8 @@ class SignalRail(Static):
         """
         推进信号带脉冲状态。
 
-        :return: None
+        Returns:
+            None: None
         """
         self._pulse_index = (self._pulse_index + 1) % 4
         self.update(self._build_render_text())
@@ -320,6 +373,7 @@ class SignalRail(Static):
         """
         构建信号带渲染文本。
 
-        :return: 渲染文本
+        Returns:
+            str: 渲染文本
         """
         return self.rendering.build_signal_rail_text(self.lines, self._pulse_index)

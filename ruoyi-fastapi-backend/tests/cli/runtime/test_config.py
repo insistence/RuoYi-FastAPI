@@ -1,9 +1,29 @@
-import pytest
+"""
+自动化测试：config。
+
+公开接口（按定义顺序）:
+    test_config_domain_support_builds_missing_config_result: 校验参数配置领域支持对象会生成统一的缺失结果。
+    test_config_domain_support_serializes_cache_payload_with_sanitizer:
+        校验参数配置领域支持对象会对缓存配置做脱敏序列化。
+    test_config_runtime_service_builds_cli_config_model_from_orm_record: 校验 CLI 会将 ORM
+        配置记录显式映射为可序列化的配置模型。
+    test_config_runtime_service_returns_missing_db_config_result:
+        校验参数配置运行时在数据库中未找到配置时会返回统一结果。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import pytest  # noqa: I001
 
 from cli.exit_codes import RUNTIME_ERROR
 from cli.runtime.config import ConfigRuntimeService
 from cli.runtime.config.gateway import ConfigInfrastructureGateway
 from cli.runtime.config.support import ConfigDomainSupport
+
 
 MISSING_CONFIG_KEY = 'sys.demo.key'
 
@@ -12,7 +32,8 @@ def test_config_domain_support_builds_missing_config_result() -> None:
     """
     校验参数配置领域支持对象会生成统一的缺失结果。
 
-    :return: None
+    Returns:
+        None: None
     """
     support = ConfigDomainSupport(ConfigInfrastructureGateway())
 
@@ -30,21 +51,23 @@ def test_config_domain_support_serializes_cache_payload_with_sanitizer() -> None
     """
     校验参数配置领域支持对象会对缓存配置做脱敏序列化。
 
-    :return: None
+    Returns:
+        None: None
     """
 
     class FakeSanitizer:
-        """
-        模拟脱敏工具。
-        """
+        """模拟脱敏工具。"""
 
         @staticmethod
         def sanitize_data(payload: dict[str, str]) -> dict[str, str]:
             """
             返回带标记的脱敏结果。
 
-            :param payload: 原始载荷
-            :return: 脱敏结果
+            Args:
+                payload (dict[str, str]): 原始载荷
+
+            Returns:
+                dict[str, str]: 脱敏结果
             """
             return {**payload, 'sanitized': 'yes'}
 
@@ -69,13 +92,12 @@ def test_config_runtime_service_builds_cli_config_model_from_orm_record() -> Non
     """
     校验 CLI 会将 ORM 配置记录显式映射为可序列化的配置模型。
 
-    :return: None
+    Returns:
+        None: None
     """
 
     class FakeOrmConfigRecord:
-        """
-        模拟 ORM 配置记录。
-        """
+        """模拟 ORM 配置记录。"""
 
         config_id = 2
         config_name = '用户管理-账号初始密码'
@@ -89,17 +111,13 @@ def test_config_runtime_service_builds_cli_config_model_from_orm_record() -> Non
         remark = '初始化密码 123456'
 
     class FakeConfigModel:
-        """
-        模拟 VO 配置模型。
-        """
+        """模拟 VO 配置模型。"""
 
         def __init__(self, **kwargs: object) -> None:
             self.kwargs = kwargs
 
     class FakeConfigVoModule:
-        """
-        模拟配置 VO 模块。
-        """
+        """模拟配置 VO 模块。"""
 
         ConfigModel = FakeConfigModel
 
@@ -125,13 +143,12 @@ async def test_config_runtime_service_returns_missing_db_config_result() -> None
     """
     校验参数配置运行时在数据库中未找到配置时会返回统一结果。
 
-    :return: None
+    Returns:
+        None: None
     """
 
     class FakeSession:
-        """
-        模拟异步会话。
-        """
+        """模拟异步会话。"""
 
         async def __aenter__(self) -> 'FakeSession':
             return self
@@ -145,41 +162,36 @@ async def test_config_runtime_service_returns_missing_db_config_result() -> None
             del exc_type, exc, tb
 
     class FakeSessionFactory:
-        """
-        模拟异步会话工厂。
-        """
+        """模拟异步会话工厂。"""
 
         def __call__(self) -> FakeSession:
             return FakeSession()
 
     class FakeConfigModel:
-        """
-        模拟配置模型。
-        """
+        """模拟配置模型。"""
 
         def __init__(self, **kwargs: str) -> None:
             self.kwargs = kwargs
 
     class FakeConfigVoModule:
-        """
-        模拟配置 VO 模块。
-        """
+        """模拟配置 VO 模块。"""
 
         ConfigModel = FakeConfigModel
 
     class FakeConfigDao:
-        """
-        模拟配置 DAO。
-        """
+        """模拟配置 DAO。"""
 
         @staticmethod
         async def get_config_detail_by_info(session: FakeSession, config_model: FakeConfigModel) -> None:
             """
             返回空结果。
 
-            :param session: 数据库会话
-            :param config_model: 配置模型
-            :return: None
+            Args:
+                session (FakeSession): 数据库会话
+                config_model (FakeConfigModel): 配置模型
+
+            Returns:
+                None: None
             """
             assert isinstance(session, FakeSession)
             assert config_model.kwargs == {'configKey': MISSING_CONFIG_KEY}

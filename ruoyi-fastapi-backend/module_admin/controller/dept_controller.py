@@ -1,4 +1,23 @@
-from typing import Annotated
+"""
+系统管理模块：dept controller。
+
+公开接口（按定义顺序）:
+    get_system_dept_tree_for_edit_option: 获取编辑部门的下拉树接口。
+    get_system_dept_list: 获取部门列表接口。
+    add_system_dept: 新增部门接口。
+    edit_system_dept: 编辑部门接口。
+    update_system_dept_sort: 保存部门排序接口。
+    delete_system_dept: 删除部门接口。
+    query_detail_system_dept: 获取部门详情接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated  # noqa: I001
 
 from fastapi import Path, Query, Request, Response
 from pydantic_validation_decorator import ValidateFields
@@ -22,6 +41,7 @@ from module_admin.service.dept_service import DeptService
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
+
 dept_controller = APIRouterPro(
     prefix='/system/dept', order_num=6, tags=['系统管理-部门管理'], dependencies=[PreAuthDependency()]
 )
@@ -41,6 +61,18 @@ async def get_system_dept_tree_for_edit_option(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    获取编辑部门的下拉树接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        dept_id (Annotated[int, Path(description='部门id')]): 部门唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     dept_query = DeptModel(deptId=dept_id)
     dept_query_result = await DeptService.get_dept_for_edit_option_services(query_db, dept_query, data_scope_sql)
     logger.info('获取成功')
@@ -62,6 +94,18 @@ async def get_system_dept_list(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    获取部门列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        dept_query (Annotated[DeptQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     dept_query_result = await DeptService.get_dept_list_services(query_db, dept_query, data_scope_sql)
     logger.info('获取成功')
 
@@ -84,6 +128,18 @@ async def add_system_dept(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    新增部门接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        add_dept (DeptModel): Add dept 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     add_dept.create_by = current_user.user.user_name
     add_dept.update_by = current_user.user.user_name
     add_dept_result = await DeptService.add_dept_services(query_db, add_dept)
@@ -109,6 +165,19 @@ async def edit_system_dept(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    编辑部门接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        edit_dept (DeptModel): Edit dept 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not current_user.user.admin:
         await DeptService.check_dept_data_scope_services(query_db, edit_dept.dept_id, data_scope_sql)
     edit_dept.update_by = current_user.user.user_name
@@ -134,6 +203,19 @@ async def update_system_dept_sort(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    保存部门排序接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        dept_sort (DeptSortModel): Dept sort 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     update_sort_result = await DeptService.update_dept_sort_services(
         query_db,
         dept_sort,
@@ -160,6 +242,19 @@ async def delete_system_dept(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    删除部门接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        dept_ids (Annotated[str, Path(description='需要删除的部门id')]): dept 标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     dept_id_list = dept_ids.split(',') if dept_ids else []
     if dept_id_list:
         for dept_id in dept_id_list:
@@ -188,6 +283,19 @@ async def query_detail_system_dept(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    获取部门详情接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        dept_id (Annotated[int, Path(description='部门id')]): 部门唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not current_user.user.admin:
         await DeptService.check_dept_data_scope_services(query_db, dept_id, data_scope_sql)
     detail_dept_result = await DeptService.dept_detail_services(query_db, dept_id)

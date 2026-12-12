@@ -1,3 +1,30 @@
+"""
+自动化测试：logout confirmation。
+
+公开接口（按定义顺序）:
+    ConfirmationRedis: Confirmation redis 对象。
+        set: Set.
+        eval: Eval.
+    logout_client: Logout client.
+    test_standard_logout_requires_confirmation_then_redirects: Verify standard logout requires confirmation then
+        redirects.
+    test_cancel_keeps_sso_cookie_and_never_calls_revocation: Verify cancel keeps sso cookie and never calls revocation.
+    test_confirmation_rejects_wrong_origin_browser_or_expiry: Verify confirmation rejects wrong origin browser or
+        expiry.
+    test_cross_site_post_may_omit_lax_sso_cookie_until_confirmation: 跨站POST不携带Lax
+        Cookie，同源确认请求可携带会话Cookie。
+    test_changing_an_initially_bound_sso_cookie_rejects_confirmation: Verify changing an initially bound sso cookie
+        rejects confirmation.
+    test_confirmation_csp_allows_only_verified_registered_redirect: Verify confirmation csp allows only verified
+        registered redirect.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import re
 from collections.abc import AsyncIterator, Iterator
 from time import monotonic
@@ -20,22 +47,68 @@ from module_identity.service.session_service import LogoutResult, LogoutService
 
 
 class ConfirmationRedis:
+    """Confirmation redis 对象。"""
+
     def __init__(self) -> None:
         self.values: dict[str, tuple[str, float]] = {}
 
-    async def set(self, key: str, value: str, *, ex: int, nx: bool = False) -> bool:
+    async def set(
+        self,
+        key: str,
+        value: str,
+        *,
+        ex: int,
+        nx: bool = False,
+    ) -> bool:
+        """
+        Set.
+
+        Args:
+            key (str): 目标键名。
+            value (str): 待处理的值。
+            ex (int): 过期时间，单位为秒。
+            nx (bool): Nx 参数。
+
+        Returns:
+            bool: 判断结果。
+        """
         if nx and key in self.values:
             return False
         self.values[key] = (value, monotonic() + ex)
         return True
 
-    async def eval(self, _script: str, _count: int, key: str) -> str | None:
+    async def eval(
+        self,
+        _script: str,
+        _count: int,
+        key: str,
+    ) -> str | None:
+        """
+        Eval.
+
+        Args:
+            _script (str): Script 参数。
+            _count (int): Count 参数。
+            key (str): 目标键名。
+
+        Returns:
+            str | None: 处理结果。
+        """
         value, expires = self.values.pop(key, (None, 0))
         return value if expires > monotonic() else None
 
 
 @pytest.fixture
 def logout_client(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[TestClient, AsyncMock]]:
+    """
+    Logout client.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Yields:
+        Iterator[tuple[TestClient, AsyncMock]]: 迭代产生的结果。
+    """
     monkeypatch.setattr(OidcConfig, 'oidc_enabled', True)
     monkeypatch.setattr(OidcConfig, 'oidc_issuer', 'https://auth.example')
     monkeypatch.setattr(OidcConfig, 'oidc_token_hash_pepper', 'logout-confirmation-test-' + 'x' * 32)
@@ -48,6 +121,12 @@ def logout_client(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[TestClient,
     db = SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
 
     async def get_db() -> AsyncIterator[SimpleNamespace]:
+        """
+        Get db.
+
+        Yields:
+            AsyncIterator[SimpleNamespace]: 迭代产生的结果。
+        """
         yield db
 
     app.dependency_overrides[get_db_session_provider(None)] = get_db
@@ -62,6 +141,16 @@ def logout_client(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[TestClient,
 def test_standard_logout_requires_confirmation_then_redirects(
     logout_client: tuple[TestClient, AsyncMock], method: str
 ) -> None:
+    """
+    Verify standard logout requires confirmation then redirects.
+
+    Args:
+        logout_client (tuple[TestClient, AsyncMock]): Logout client 参数。
+        method (str): Method 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     client, execute = logout_client
     parameters = {
         'id_token_hint': 'private-hint',
@@ -100,6 +189,15 @@ def test_standard_logout_requires_confirmation_then_redirects(
 
 
 def test_cancel_keeps_sso_cookie_and_never_calls_revocation(logout_client: tuple[TestClient, AsyncMock]) -> None:
+    """
+    Verify cancel keeps sso cookie and never calls revocation.
+
+    Args:
+        logout_client (tuple[TestClient, AsyncMock]): Logout client 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     client, execute = logout_client
     client.cookies.set(OidcConfig.oidc_sso_cookie_name, 'current-sso', domain='auth.example', path='/')
     page = client.get('/oauth2/logout')
@@ -119,6 +217,16 @@ def test_cancel_keeps_sso_cookie_and_never_calls_revocation(logout_client: tuple
 def test_confirmation_rejects_wrong_origin_browser_or_expiry(
     logout_client: tuple[TestClient, AsyncMock], attack: str
 ) -> None:
+    """
+    Verify confirmation rejects wrong origin browser or expiry.
+
+    Args:
+        logout_client (tuple[TestClient, AsyncMock]): Logout client 参数。
+        attack (str): Attack 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     client, execute = logout_client
     page = client.get('/oauth2/logout')
     token = re.search(r'name="confirmation" value="([^"]+)"', page.text).group(1)
@@ -138,7 +246,15 @@ def test_confirmation_rejects_wrong_origin_browser_or_expiry(
 def test_cross_site_post_may_omit_lax_sso_cookie_until_confirmation(
     logout_client: tuple[TestClient, AsyncMock],
 ) -> None:
-    """跨站POST不携带Lax Cookie，同源确认请求可携带会话Cookie。"""
+    """
+    跨站POST不携带Lax Cookie，同源确认请求可携带会话Cookie。
+
+    Args:
+        logout_client (tuple[TestClient, AsyncMock]): Logout client 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     client, execute = logout_client
     page = client.post('/oauth2/logout', data={'state': 'cross-site'})
     assert page.headers['referrer-policy'] == 'strict-origin'
@@ -156,6 +272,15 @@ def test_cross_site_post_may_omit_lax_sso_cookie_until_confirmation(
 def test_changing_an_initially_bound_sso_cookie_rejects_confirmation(
     logout_client: tuple[TestClient, AsyncMock],
 ) -> None:
+    """
+    Verify changing an initially bound sso cookie rejects confirmation.
+
+    Args:
+        logout_client (tuple[TestClient, AsyncMock]): Logout client 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     client, execute = logout_client
     client.cookies.set(OidcConfig.oidc_sso_cookie_name, 'first-sso', domain='auth.example', path='/')
     page = client.get('/oauth2/logout')
@@ -175,6 +300,16 @@ def test_changing_an_initially_bound_sso_cookie_rejects_confirmation(
 async def test_confirmation_csp_allows_only_verified_registered_redirect(
     monkeypatch: pytest.MonkeyPatch, registered: bool
 ) -> None:
+    """
+    Verify confirmation csp allows only verified registered redirect.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        registered (bool): Registered 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(
         LogoutService, '_validate_id_token_hint', AsyncMock(return_value=({}, SimpleNamespace(client_pk=1)))
     )

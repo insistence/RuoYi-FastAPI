@@ -1,4 +1,28 @@
-import asyncio
+"""
+插件模块：migration。
+
+公开接口（按定义顺序）:
+    PluginMigrationError: 插件 migration 可恢复错误。
+        to_recovery_payload: 转换为恢复建议负载。
+    PluginMigrationHistoryRecord: 插件 migration 历史记录。
+    PluginMigrationResult: 插件 migration 执行结果。
+    PluginMigrationHistoryStore: 插件 migration 历史存储接口。
+        get_record: 获取 migration 执行历史。
+        get_checksum: 获取已执行 migration 的内容校验值。
+        record_running: 记录 migration 开始执行。
+        record_success: 记录 migration 成功执行历史。
+        record_failure: 记录 migration 执行失败历史。
+    PluginMigrationRunner: 插件 migration 运行器。
+        run: 执行插件清单声明的 migration。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 import hashlib
 import inspect
 import time
@@ -13,14 +37,13 @@ from config.env import DataBaseConfig
 from plugins.core.discovery.scanner import DiscoveredPlugin
 from plugins.core.lifecycle.script import PluginLifecycleScriptHelper
 
+
 SUPPORTED_MIGRATION_SUFFIXES = {'.py', '.sql'}
 MIGRATION_ERROR_MESSAGE_MAX_LENGTH = 1000
 
 
 class PluginMigrationError(RuntimeError):
-    """
-    插件 migration 可恢复错误。
-    """
+    """插件 migration 可恢复错误。"""
 
     def __init__(
         self,
@@ -33,10 +56,14 @@ class PluginMigrationError(RuntimeError):
         """
         初始化插件 migration 错误。
 
-        :param message: 错误消息
-        :param migration_path: migration 相对插件根目录路径
-        :param status: 当前 migration 状态
-        :param recovery_suggestion: 恢复建议
+        Args:
+            message (str): 错误消息
+            migration_path (str): migration 相对插件根目录路径
+            status (str): 当前 migration 状态
+            recovery_suggestion (str): 恢复建议
+
+        Returns:
+            None: 无返回值。
         """
         super().__init__(message)
         self.migration_path = migration_path
@@ -47,7 +74,8 @@ class PluginMigrationError(RuntimeError):
         """
         转换为恢复建议负载。
 
-        :return: migration 恢复建议负载
+        Returns:
+            dict[str, object]: migration 恢复建议负载
         """
         return {
             'migrationPath': self.migration_path,
@@ -61,9 +89,10 @@ class PluginMigrationHistoryRecord:
     """
     插件 migration 历史记录。
 
-    :param checksum: migration 内容校验值
-    :param status: 执行状态
-    :param error_message: 失败错误信息
+    Attributes:
+        checksum: migration 内容校验值
+        status: 执行状态
+        error_message: 失败错误信息
     """
 
     checksum: str
@@ -76,14 +105,15 @@ class PluginMigrationResult:
     """
     插件 migration 执行结果。
 
-    :param migration_path: migration 相对插件根目录路径
-    :param module_name: migration 模块名
-    :param statement_count: SQL 语句数量
-    :param checksum: migration 内容校验值
-    :param skipped: 是否跳过执行
-    :param status: 执行状态
-    :param duration_ms: 执行耗时，单位毫秒
-    :param recovery_suggestion: 恢复建议
+    Attributes:
+        migration_path: migration 相对插件根目录路径
+        module_name: migration 模块名
+        statement_count: SQL 语句数量
+        checksum: migration 内容校验值
+        skipped: 是否跳过执行
+        status: 执行状态
+        duration_ms: 执行耗时，单位毫秒
+        recovery_suggestion: 恢复建议
     """
 
     migration_path: str
@@ -97,9 +127,7 @@ class PluginMigrationResult:
 
 
 class PluginMigrationHistoryStore:
-    """
-    插件 migration 历史存储接口。
-    """
+    """插件 migration 历史存储接口。"""
 
     async def get_record(
         self,
@@ -110,21 +138,35 @@ class PluginMigrationHistoryStore:
         """
         获取 migration 执行历史。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :return: migration 执行历史，不存在时返回 None
+        Args:
+            query_db (Any): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+
+        Returns:
+            PluginMigrationHistoryRecord | None: migration 执行历史，不存在时返回 None
+
+        Raises:
+            NotImplementedError: 未满足当前函数显式校验的约束时抛出。
         """
         raise NotImplementedError
 
-    async def get_checksum(self, query_db: Any, plugin_id: str, migration_path: str) -> str | None:
+    async def get_checksum(
+        self,
+        query_db: Any,
+        plugin_id: str,
+        migration_path: str,
+    ) -> str | None:
         """
         获取已执行 migration 的内容校验值。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :return: 内容校验值，不存在时返回 None
+        Args:
+            query_db (Any): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+
+        Returns:
+            str | None: 内容校验值，不存在时返回 None
         """
         record = await self.get_record(query_db, plugin_id, migration_path)
         if not record or record.status != 'success':
@@ -143,13 +185,19 @@ class PluginMigrationHistoryStore:
         """
         记录 migration 开始执行。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param checksum: 内容校验值
-        :param version: 执行时插件版本
-        :param statement_count: SQL 语句数量
-        :return: None
+        Args:
+            query_db (Any): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            checksum (str): 内容校验值
+            version (str): 执行时插件版本
+            statement_count (int): SQL 语句数量
+
+        Returns:
+            None: None
+
+        Raises:
+            NotImplementedError: 未满足当前函数显式校验的约束时抛出。
         """
         raise NotImplementedError
 
@@ -165,13 +213,19 @@ class PluginMigrationHistoryStore:
         """
         记录 migration 成功执行历史。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param checksum: 内容校验值
-        :param version: 执行时插件版本
-        :param statement_count: SQL 语句数量
-        :return: None
+        Args:
+            query_db (Any): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            checksum (str): 内容校验值
+            version (str): 执行时插件版本
+            statement_count (int): SQL 语句数量
+
+        Returns:
+            None: None
+
+        Raises:
+            NotImplementedError: 未满足当前函数显式校验的约束时抛出。
         """
         raise NotImplementedError
 
@@ -188,14 +242,20 @@ class PluginMigrationHistoryStore:
         """
         记录 migration 执行失败历史。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param checksum: 内容校验值
-        :param version: 执行时插件版本
-        :param statement_count: 已解析 SQL 语句数量
-        :param error_message: 失败错误信息
-        :return: None
+        Args:
+            query_db (Any): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            checksum (str): 内容校验值
+            version (str): 执行时插件版本
+            statement_count (int): 已解析 SQL 语句数量
+            error_message (str): 失败错误信息
+
+        Returns:
+            None: None
+
+        Raises:
+            NotImplementedError: 未满足当前函数显式校验的约束时抛出。
         """
         raise NotImplementedError
 
@@ -218,10 +278,13 @@ class PluginMigrationRunner:
         """
         初始化插件 migration 运行器。
 
-        :param discovered_plugin: 已发现插件对象
-        :param history_store: migration 执行历史存储
-        :param manage_execution_transaction: 是否由 runner 提交或回滚执行 session
-        :return: None
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            history_store (PluginMigrationHistoryStore | None): migration 执行历史存储
+            manage_execution_transaction (bool): 是否由 runner 提交或回滚执行 session
+
+        Returns:
+            None: None
         """
         self.discovered_plugin = discovered_plugin
         self.history_store = history_store
@@ -231,8 +294,11 @@ class PluginMigrationRunner:
         """
         执行插件清单声明的 migration。
 
-        :param query_db: orm对象
-        :return: migration 执行结果列表
+        Args:
+            query_db (Any): orm对象
+
+        Returns:
+            list[PluginMigrationResult]: migration 执行结果列表
         """
         return [
             await self._run_migration(migration_path, query_db)
@@ -241,13 +307,23 @@ class PluginMigrationRunner:
             )
         ]
 
-    async def _run_migration(self, migration_path: str, query_db: Any) -> PluginMigrationResult:
+    async def _run_migration(
+        self,
+        migration_path: str,
+        query_db: Any,
+    ) -> PluginMigrationResult:
         """
         执行单个 migration。
 
-        :param migration_path: migration 相对插件根目录路径
-        :param query_db: orm对象
-        :return: migration 执行结果
+        Args:
+            migration_path (str): migration 相对插件根目录路径
+            query_db (Any): orm对象
+
+        Returns:
+            PluginMigrationResult: migration 执行结果
+
+        Raises:
+            PluginMigrationError: 未满足当前函数显式校验的约束时抛出。
         """
         migration_file = self._resolve_migration_file(migration_path)
         checksum = await asyncio.to_thread(self._calculate_checksum, migration_file)
@@ -256,7 +332,11 @@ class PluginMigrationRunner:
             if existing_record.status == 'success':
                 if existing_record.checksum != checksum:
                     raise PluginMigrationError(
-                        f'插件 migration 已执行但内容校验值变化：{migration_path}，请新增 migration 文件而不是修改历史文件',
+                        (
+                            '插件 migration 已执行但内容校验值变化：'
+                            f'{migration_path}'
+                            '，请新增 migration 文件而不是修改历史文件'
+                        ),
                         migration_path=migration_path,
                         status='success',
                         recovery_suggestion='请恢复原 migration 文件内容，或新增一个后续 migration 文件承载变更。',
@@ -337,8 +417,11 @@ class PluginMigrationRunner:
         """
         提交 migration 执行事务。
 
-        :param query_db: migration 执行 session
-        :return: None
+        Args:
+            query_db (Any): migration 执行 session
+
+        Returns:
+            None: None
         """
         if not self.manage_execution_transaction:
             return
@@ -349,21 +432,34 @@ class PluginMigrationRunner:
         """
         回滚 migration 执行事务。
 
-        :param query_db: migration 执行 session
-        :return: None
+        Args:
+            query_db (Any): migration 执行 session
+
+        Returns:
+            None: None
         """
         if not self.manage_execution_transaction:
             return
 
         await self._call_execution_transaction_method(query_db, 'rollback')
 
-    async def _call_execution_transaction_method(self, query_db: Any, method_name: str) -> None:
+    async def _call_execution_transaction_method(
+        self,
+        query_db: Any,
+        method_name: str,
+    ) -> None:
         """
         调用 migration 执行 session 的事务方法。
 
-        :param query_db: migration 执行 session
-        :param method_name: 事务方法名
-        :return: None
+        Args:
+            query_db (Any): migration 执行 session
+            method_name (str): 事务方法名
+
+        Returns:
+            None: None
+
+        Raises:
+            RuntimeError: 未满足当前函数显式校验的约束时抛出。
         """
         method = getattr(query_db, method_name, None)
         if not callable(method):
@@ -383,11 +479,17 @@ class PluginMigrationRunner:
         """
         执行 Python migration。
 
-        :param migration_path: migration 相对插件根目录路径
-        :param migration_file: migration 文件绝对路径
-        :param query_db: orm对象
-        :param checksum: migration 内容校验值
-        :return: migration 执行结果
+        Args:
+            migration_path (str): migration 相对插件根目录路径
+            migration_file (Path): migration 文件绝对路径
+            query_db (Any): orm对象
+            checksum (str): migration 内容校验值
+
+        Returns:
+            PluginMigrationResult: migration 执行结果
+
+        Raises:
+            RuntimeError: 未满足当前函数显式校验的约束时抛出。
         """
         migration_module = self._load_migration_module(migration_file)
         migration_runner = getattr(migration_module, 'run', None)
@@ -414,11 +516,14 @@ class PluginMigrationRunner:
         """
         执行 SQL migration。
 
-        :param migration_path: migration 相对插件根目录路径
-        :param migration_file: migration 文件绝对路径
-        :param query_db: orm对象
-        :param checksum: migration 内容校验值
-        :return: migration 执行结果
+        Args:
+            migration_path (str): migration 相对插件根目录路径
+            migration_file (Path): migration 文件绝对路径
+            query_db (Any): orm对象
+            checksum (str): migration 内容校验值
+
+        Returns:
+            PluginMigrationResult: migration 执行结果
         """
         statements = await asyncio.to_thread(self._load_sql_statements, migration_file)
         for statement in statements:
@@ -431,27 +536,42 @@ class PluginMigrationRunner:
             checksum=checksum,
         )
 
-    async def _get_existing_record(self, query_db: Any, migration_path: str) -> PluginMigrationHistoryRecord | None:
+    async def _get_existing_record(
+        self,
+        query_db: Any,
+        migration_path: str,
+    ) -> PluginMigrationHistoryRecord | None:
         """
         获取 migration 已有执行历史。
 
-        :param query_db: orm对象
-        :param migration_path: migration 相对路径
-        :return: migration 执行历史
+        Args:
+            query_db (Any): orm对象
+            migration_path (str): migration 相对路径
+
+        Returns:
+            PluginMigrationHistoryRecord | None: migration 执行历史
         """
         if not self.history_store:
             return None
 
         return await self.history_store.get_record(query_db, self.discovered_plugin.manifest.id, migration_path)
 
-    async def _record_running(self, query_db: Any, migration_path: str, checksum: str) -> None:
+    async def _record_running(
+        self,
+        query_db: Any,
+        migration_path: str,
+        checksum: str,
+    ) -> None:
         """
         记录 migration 开始执行。
 
-        :param query_db: orm对象
-        :param migration_path: migration 相对路径
-        :param checksum: migration 内容校验值
-        :return: None
+        Args:
+            query_db (Any): orm对象
+            migration_path (str): migration 相对路径
+            checksum (str): migration 内容校验值
+
+        Returns:
+            None: None
         """
         if not self.history_store:
             return
@@ -465,13 +585,20 @@ class PluginMigrationRunner:
             self._get_statement_count(migration_path),
         )
 
-    async def _record_success(self, query_db: Any, result: PluginMigrationResult) -> None:
+    async def _record_success(
+        self,
+        query_db: Any,
+        result: PluginMigrationResult,
+    ) -> None:
         """
         记录 migration 成功执行历史。
 
-        :param query_db: orm对象
-        :param result: migration 执行结果
-        :return: None
+        Args:
+            query_db (Any): orm对象
+            result (PluginMigrationResult): migration 执行结果
+
+        Returns:
+            None: None
         """
         if not self.history_store or not result.checksum:
             return
@@ -495,11 +622,14 @@ class PluginMigrationRunner:
         """
         记录 migration 失败历史。
 
-        :param query_db: orm对象
-        :param migration_path: migration 相对路径
-        :param checksum: migration 内容校验值
-        :param error_message: 失败错误信息
-        :return: None
+        Args:
+            query_db (Any): orm对象
+            migration_path (str): migration 相对路径
+            checksum (str): migration 内容校验值
+            error_message (str): 失败错误信息
+
+        Returns:
+            None: None
         """
         if not self.history_store:
             return
@@ -522,8 +652,11 @@ class PluginMigrationRunner:
         """
         获取 SQL migration 语句数量。
 
-        :param migration_path: migration 相对路径
-        :return: SQL 语句数量
+        Args:
+            migration_path (str): migration 相对路径
+
+        Returns:
+            int: SQL 语句数量
         """
         migration_file = self._resolve_migration_file(migration_path)
         if migration_file.suffix != '.sql':
@@ -534,8 +667,11 @@ class PluginMigrationRunner:
         """
         加载 SQL migration 语句列表。
 
-        :param migration_file: migration 文件绝对路径
-        :return: SQL 语句列表
+        Args:
+            migration_file (Path): migration 文件绝对路径
+
+        Returns:
+            list[str]: SQL 语句列表
         """
         return PluginLifecycleScriptHelper.split_sql_statements(migration_file.read_text(encoding='utf-8'))
 
@@ -543,8 +679,11 @@ class PluginMigrationRunner:
         """
         解析 migration 文件绝对路径。
 
-        :param migration_path: migration 相对插件根目录路径
-        :return: migration 文件绝对路径
+        Args:
+            migration_path (str): migration 相对插件根目录路径
+
+        Returns:
+            Path: migration 文件绝对路径
         """
         return PluginLifecycleScriptHelper.resolve_file(
             self.discovered_plugin.backend_path,
@@ -558,8 +697,11 @@ class PluginMigrationRunner:
         """
         过滤当前数据库方言不匹配的 migration。
 
-        :param migration_paths: migration 相对路径列表
-        :return: 当前数据库需要执行的 migration 列表
+        Args:
+            migration_paths (list[str]): migration 相对路径列表
+
+        Returns:
+            list[str]: 当前数据库需要执行的 migration 列表
         """
         return PluginLifecycleScriptHelper.filter_current_database_paths(
             migration_paths,
@@ -571,8 +713,11 @@ class PluginMigrationRunner:
         """
         加载 migration Python 模块。
 
-        :param migration_file: migration 文件绝对路径
-        :return: migration 模块
+        Args:
+            migration_file (Path): migration 文件绝对路径
+
+        Returns:
+            Any: migration 模块
         """
         module_name = self._build_migration_module_name(migration_file)
         return PluginLifecycleScriptHelper.load_module(module_name, migration_file, label='migration')
@@ -582,8 +727,11 @@ class PluginMigrationRunner:
         """
         计算 migration 文件内容校验值。
 
-        :param migration_file: migration 文件绝对路径
-        :return: SHA256 内容校验值
+        Args:
+            migration_file (Path): migration 文件绝对路径
+
+        Returns:
+            str: SHA256 内容校验值
         """
         return hashlib.sha256(migration_file.read_bytes()).hexdigest()
 
@@ -591,8 +739,11 @@ class PluginMigrationRunner:
         """
         构建 migration 模块名。
 
-        :param migration_file: migration 文件绝对路径
-        :return: migration 模块名
+        Args:
+            migration_file (Path): migration 文件绝对路径
+
+        Returns:
+            str: migration 模块名
         """
         return PluginLifecycleScriptHelper.build_module_name(
             self.discovered_plugin.manifest.id,

@@ -1,4 +1,21 @@
-from typing import Annotated, Literal
+"""
+身份认证与授权模块：oidc key controller。
+
+公开接口（按定义顺序）:
+    list_oidc_keys: 获取 OIDC 签名密钥分页列表接口。
+    rotate_oidc_key: 轮换 OIDC 签名密钥接口。
+    activate_oidc_key: 激活 OIDC 签名密钥接口。
+    retire_oidc_key: 退役 OIDC 签名密钥接口。
+    delete_oidc_key: 删除 OIDC 签名密钥接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated, Literal  # noqa: I001
 
 from fastapi import Path, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,6 +37,7 @@ from module_identity.service.runtime_service import OidcRuntimeService
 from utils.oidc_util import OidcUtil
 from utils.response_util import ResponseUtil
 
+
 oidc_key_controller = APIRouterPro(
     prefix='/system/oauth/key', order_num=24, tags=['系统管理-OIDC 签名密钥'], dependencies=[PreAuthDependency()]
 )
@@ -29,9 +47,14 @@ def _actor(current_user: CurrentUserModel) -> str:
     """
     提取管理操作者标识
 
-    :param current_user: 当前登录用户
-    :return: 安全截断后的用户名
-    :raises ServiceException: 当前用户不可用
+    Args:
+        current_user (CurrentUserModel): 当前登录用户
+
+    Returns:
+        str: 安全截断后的用户名
+
+    Raises:
+        ServiceException: 当前用户不可用
     """
 
     try:
@@ -55,6 +78,19 @@ async def list_oidc_keys(
     page_num: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=200)] = 10,
 ) -> Response:
+    """
+    获取 OIDC 签名密钥分页列表接口。
+
+    Args:
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        status (Annotated[Literal['pending', 'active', 'retiring', 'retired', 'compromised'] | None, Query()]):
+            目标状态。
+        page_num (Annotated[int, Query(ge=1)]): 当前页码。
+        page_size (Annotated[int, Query(ge=1, le=200)]): 每页记录数。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     rows, total = await OidcKeyManagementService.list_page(query_db, status, page_num, page_size)
     readiness = await OidcRuntimeService.inspect_readiness(query_db)
 
@@ -76,6 +112,18 @@ async def rotate_oidc_key(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    轮换 OIDC 签名密钥接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        payload (OidcKeyRotateModel): 输入数据。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await OidcKeyManagementService.rotate(query_db, payload, _actor(current_user))
 
     return ResponseUtil.success(msg='OIDC 签名密钥创建成功', data=result)
@@ -96,6 +144,18 @@ async def activate_oidc_key(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    激活 OIDC 签名密钥接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        kid (Annotated[str, Path(min_length=1, max_length=100)]): 密钥标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await OidcKeyManagementService.activate(
         query_db, kid, _actor(current_user), getattr(request.app.state, 'redis', None)
     )
@@ -119,6 +179,18 @@ async def retire_oidc_key(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    退役 OIDC 签名密钥接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        kid (Annotated[str, Path(min_length=1, max_length=100)]): 密钥标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await OidcKeyManagementService.retire(query_db, kid, _actor(current_user))
 
     return ResponseUtil.success(msg='OIDC 签名密钥已退役', data={'changed': result})
@@ -139,6 +211,18 @@ async def delete_oidc_key(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    删除 OIDC 签名密钥接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        kid (Annotated[str, Path(min_length=1, max_length=100)]): 密钥标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await OidcKeyManagementService.delete(query_db, kid, _actor(current_user))
 
     return ResponseUtil.success(msg='OIDC 签名密钥已删除', data={'changed': result})

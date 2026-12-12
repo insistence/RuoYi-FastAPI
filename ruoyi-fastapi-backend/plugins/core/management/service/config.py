@@ -1,3 +1,25 @@
+"""
+插件模块：config。
+
+公开接口（按定义顺序）:
+    PluginConfigManager: 插件配置管理器。
+        build_config_model: 根据 manifest 配置项构建数据库配置模型。
+        build_config_value: 构建面向插件管理接口和运行时负载的插件配置值。
+        migrate_config_secret_storage: 在 manifest 修改 secret 属性时迁移已有配置值的存储格式。
+        serialize_value: 序列化插件配置值。
+        serialize_config_value: 序列化插件配置值，敏感值加密落库。
+        deserialize_value: 反序列化插件配置值。
+        deserialize_config_value: 反序列化插件配置值，敏感配置必须是平台加密格式。
+        deserialize_options: 反序列化配置选项。
+        validate_update_value: 校验配置更新值。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 import re
 from typing import cast
@@ -20,13 +42,20 @@ class PluginConfigManager:
     ENCRYPTED_PREFIX = 'enc:v1:'
 
     @classmethod
-    def build_config_model(cls, plugin_id: str, item: PluginConfigItemManifest) -> PluginConfigModel:
+    def build_config_model(
+        cls,
+        plugin_id: str,
+        item: PluginConfigItemManifest,
+    ) -> PluginConfigModel:
         """
         根据 manifest 配置项构建数据库配置模型。
 
-        :param plugin_id: 插件ID
-        :param item: 插件配置项声明
-        :return: 插件配置数据库模型
+        Args:
+            plugin_id (str): 插件ID
+            item (PluginConfigItemManifest): 插件配置项声明
+
+        Returns:
+            PluginConfigModel: 插件配置数据库模型
         """
         serialized_default = cls.serialize_config_value(item.default, secret=item.secret)
 
@@ -54,10 +83,13 @@ class PluginConfigManager:
         """
         构建面向插件管理接口和运行时负载的插件配置值。
 
-        :param config: 数据库配置对象
-        :param manifest_item: manifest 配置项声明
-        :param reveal_secret: 是否展示敏感配置原值
-        :return: 插件配置值模型
+        Args:
+            config (object): 数据库配置对象
+            manifest_item (PluginConfigItemManifest | None): manifest 配置项声明
+            reveal_secret (bool): 是否展示敏感配置原值
+
+        Returns:
+            PluginConfigValueModel: 插件配置值模型
         """
         secret = getattr(config, 'secret', '1') == '0'
         raw_value = getattr(config, 'config_value', None)
@@ -97,9 +129,12 @@ class PluginConfigManager:
         """
         在 manifest 修改 secret 属性时迁移已有配置值的存储格式。
 
-        :param config: 已有数据库配置对象
-        :param item: 当前 manifest 配置声明
-        :return: 使用新 secret 策略序列化后的配置值
+        Args:
+            config (object): 已有数据库配置对象
+            item (PluginConfigItemManifest): 当前 manifest 配置声明
+
+        Returns:
+            str | None: 使用新 secret 策略序列化后的配置值
         """
         old_secret = getattr(config, 'secret', '1') == '0'
         if old_secret == item.secret:
@@ -117,8 +152,11 @@ class PluginConfigManager:
         """
         序列化插件配置值。
 
-        :param value: 原始配置值
-        :return: 字符串配置值
+        Args:
+            value (PluginConfigValue): 原始配置值
+
+        Returns:
+            str | None: 字符串配置值
         """
         if value is None:
             return None
@@ -127,13 +165,21 @@ class PluginConfigManager:
         return json.dumps(value, ensure_ascii=False)
 
     @classmethod
-    def serialize_config_value(cls, value: PluginConfigValue, *, secret: bool = False) -> str | None:
+    def serialize_config_value(
+        cls,
+        value: PluginConfigValue,
+        *,
+        secret: bool = False,
+    ) -> str | None:
         """
         序列化插件配置值，敏感值加密落库。
 
-        :param value: 原始配置值
-        :param secret: 是否敏感配置
-        :return: 可落库字符串
+        Args:
+            value (PluginConfigValue): 原始配置值
+            secret (bool): 是否敏感配置
+
+        Returns:
+            str | None: 可落库字符串
         """
         serialized_value = cls.serialize_value(value)
         if not secret or serialized_value in (None, ''):
@@ -142,13 +188,20 @@ class PluginConfigManager:
         return f'{cls.ENCRYPTED_PREFIX}{CryptoUtil.encrypt(serialized_value)}'
 
     @classmethod
-    def deserialize_value(cls, value: str | None, config_type: str = 'string') -> PluginConfigValue:
+    def deserialize_value(
+        cls,
+        value: str | None,
+        config_type: str = 'string',
+    ) -> PluginConfigValue:
         """
         反序列化插件配置值。
 
-        :param value: 字符串配置值
-        :param config_type: 配置值类型
-        :return: 反序列化后的配置值
+        Args:
+            value (str | None): 字符串配置值
+            config_type (str): 配置值类型
+
+        Returns:
+            PluginConfigValue: 反序列化后的配置值
         """
         if value is None:
             return None
@@ -177,10 +230,16 @@ class PluginConfigManager:
         """
         反序列化插件配置值，敏感配置必须是平台加密格式。
 
-        :param value: 数据库存储值
-        :param config_type: 配置类型
-        :param secret: 是否敏感配置
-        :return: 反序列化后的配置值
+        Args:
+            value (str | None): 数据库存储值
+            config_type (str): 配置类型
+            secret (bool): 是否敏感配置
+
+        Returns:
+            PluginConfigValue: 反序列化后的配置值
+
+        Raises:
+            ValueError: 敏感插件配置不是加密存储格式
         """
         raw_value = value
         if secret and raw_value not in (None, ''):
@@ -195,8 +254,11 @@ class PluginConfigManager:
         """
         反序列化配置选项。
 
-        :param value: 配置选项 JSON 字符串
-        :return: 配置选项列表
+        Args:
+            value (str | None): 配置选项 JSON 字符串
+
+        Returns:
+            list[dict[str, PluginConfigValue]]: 配置选项列表
         """
         if not value:
             return []
@@ -211,13 +273,23 @@ class PluginConfigManager:
         return cast('list[dict[str, PluginConfigValue]]', options)
 
     @classmethod
-    def validate_update_value(cls, item: PluginConfigItemManifest, value: PluginConfigValue) -> None:
+    def validate_update_value(
+        cls,
+        item: PluginConfigItemManifest,
+        value: PluginConfigValue,
+    ) -> None:
         """
         校验配置更新值。
 
-        :param item: 插件配置项声明
-        :param value: 待更新配置值
-        :return: None
+        Args:
+            item (PluginConfigItemManifest): 插件配置项声明
+            value (PluginConfigValue): 待更新配置值
+
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         if item.required and value in (None, ''):
             raise ValueError(f'配置 {item.key} 不能为空')
@@ -240,13 +312,23 @@ class PluginConfigManager:
             raise ValueError(f'配置 {item.key} 不匹配正则约束')
 
     @classmethod
-    def _validate_number_range(cls, item: PluginConfigItemManifest, value: int | float) -> None:
+    def _validate_number_range(
+        cls,
+        item: PluginConfigItemManifest,
+        value: int | float,
+    ) -> None:
         """
         校验数字配置值范围。
 
-        :param item: 插件配置项声明
-        :param value: 待更新配置值
-        :return: None
+        Args:
+            item (PluginConfigItemManifest): 插件配置项声明
+            value (int | float): 待更新配置值
+
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         if item.min_value is not None and value < item.min_value:
             raise ValueError(f'配置 {item.key} 不能小于 {item.min_value}')

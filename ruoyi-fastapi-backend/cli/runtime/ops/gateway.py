@@ -1,3 +1,22 @@
+"""
+命令行工具模块：gateway。
+
+公开接口（按定义顺序）:
+    OperationsInfrastructureGateway: 运维基础设施网关。
+        get_redis_util: 获取 Redis 工具类。
+        get_redis_error_class: 获取 Redis 异常类型。
+        get_scheduler_manager: 获取调度器管理类。
+        get_server_service: 获取服务器监控服务类。
+        get_psutil_module: 获取 `psutil` 模块。
+        get_bytes2human: 获取字节数转可读文本函数。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from importlib import import_module
 from typing import Any
 
@@ -15,7 +34,8 @@ class OperationsInfrastructureGateway:
         """
         获取 Redis 工具类。
 
-        :return: Redis 工具类
+        Returns:
+            Any: Redis 工具类
         """
         return import_module('config.get_redis').RedisUtil
 
@@ -24,7 +44,8 @@ class OperationsInfrastructureGateway:
         """
         获取 Redis 异常类型。
 
-        :return: Redis 异常类型
+        Returns:
+            type[Exception]: Redis 异常类型
         """
         return import_module('redis.exceptions').RedisError
 
@@ -33,7 +54,8 @@ class OperationsInfrastructureGateway:
         """
         获取调度器管理类。
 
-        :return: 调度器管理类
+        Returns:
+            Any: 调度器管理类
         """
         return import_module('config.scheduler.manager').SchedulerManager
 
@@ -42,7 +64,8 @@ class OperationsInfrastructureGateway:
         """
         获取服务器监控服务类。
 
-        :return: 服务器监控服务类
+        Returns:
+            Any: 服务器监控服务类
         """
         return import_module('module_admin.service.server_service').ServerService
 
@@ -51,7 +74,8 @@ class OperationsInfrastructureGateway:
         """
         获取 `psutil` 模块。
 
-        :return: `psutil` 模块
+        Returns:
+            Any: `psutil` 模块
         """
         return import_module('psutil')
 
@@ -60,6 +84,7 @@ class OperationsInfrastructureGateway:
         """
         获取字节数转可读文本函数。
 
-        :return: `bytes2human` 函数
+        Returns:
+            Any: `bytes2human` 函数
         """
         return import_module('utils.common_util').bytes2human

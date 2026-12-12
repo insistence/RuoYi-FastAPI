@@ -1,3 +1,26 @@
+"""
+自动化测试：scheduler sql logging。
+
+公开接口（按定义顺序）:
+    sql_engine: Sql engine.
+    test_dispatch_poll_suppresses_sql_parameters_and_transactions: Verify dispatch poll suppresses sql parameters and
+        transactions.
+    test_business_task_spawned_during_internal_session_keeps_sql_logging: Verify business task spawned during internal
+        session keeps sql logging.
+    test_failed_or_cancelled_internal_session_keeps_errors_and_subsequent_sql: Verify failed or cancelled internal
+        session keeps errors and subsequent sql.
+    test_execution_lease_sql_is_quiet_without_muting_shared_engine: Verify execution lease sql is quiet without muting
+        shared engine.
+    test_sql_filter_is_idempotent_and_retains_tagged_warnings: Verify sql filter is idempotent and retains tagged
+        warnings.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import logging
 from collections.abc import AsyncGenerator
@@ -22,8 +45,21 @@ def _sql_logs(caplog: pytest.LogCaptureFixture) -> str:
 
 @pytest_asyncio.fixture
 async def sql_engine(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    request: pytest.FixtureRequest,
 ) -> AsyncGenerator[AsyncEngine, None]:
+    """
+    Sql engine.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        request (pytest.FixtureRequest): 当前 HTTP 请求。
+
+    Yields:
+        AsyncGenerator[AsyncEngine, None]: 迭代产生的结果。
+    """
     engine = create_async_engine(f'sqlite+aiosqlite:///{tmp_path / "scheduler.sqlite"}', logging_name=request.node.name)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     registry = _DataSourceRegistry()
@@ -50,6 +86,18 @@ async def test_dispatch_poll_suppresses_sql_parameters_and_transactions(
     caplog: pytest.LogCaptureFixture,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    """
+    Verify dispatch poll suppresses sql parameters and transactions.
+
+    Args:
+        sql_engine (AsyncEngine): Sql engine 参数。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        caplog (pytest.LogCaptureFixture): pytest 日志捕获工具。
+        capsys (pytest.CaptureFixture[str]): pytest 标准输出与错误输出捕获工具。
+
+    Returns:
+        None: 无返回值。
+    """
     sql_engine.echo = 'debug'
     monkeypatch.setattr(SchedulerManager, '_is_leader', True)
     monkeypatch.setattr(SchedulerManager._dispatcher, 'lock', asyncio.Lock())
@@ -69,11 +117,30 @@ async def test_dispatch_poll_suppresses_sql_parameters_and_transactions(
 
 @pytest.mark.asyncio
 async def test_business_task_spawned_during_internal_session_keeps_sql_logging(
-    sql_engine: AsyncEngine, caplog: pytest.LogCaptureFixture, capsys: pytest.CaptureFixture[str]
+    sql_engine: AsyncEngine,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
+    """
+    Verify business task spawned during internal session keeps sql logging.
+
+    Args:
+        sql_engine (AsyncEngine): Sql engine 参数。
+        caplog (pytest.LogCaptureFixture): pytest 日志捕获工具。
+        capsys (pytest.CaptureFixture[str]): pytest 标准输出与错误输出捕获工具。
+
+    Returns:
+        None: 无返回值。
+    """
     sql_engine.echo = 'debug'
 
     async def business_query() -> None:
+        """
+        Business query.
+
+        Returns:
+            None: 无返回值。
+        """
         async with async_sessionmaker(sql_engine)() as db:
             assert await db.scalar(text("SELECT 'business_sql_visible'")) == 'business_sql_visible'
             await db.commit()
@@ -104,6 +171,17 @@ async def test_failed_or_cancelled_internal_session_keeps_errors_and_subsequent_
     caplog: pytest.LogCaptureFixture,
     exception_type: type[BaseException],
 ) -> None:
+    """
+    Verify failed or cancelled internal session keeps errors and subsequent sql.
+
+    Args:
+        sql_engine (AsyncEngine): Sql engine 参数。
+        caplog (pytest.LogCaptureFixture): pytest 日志捕获工具。
+        exception_type (type[BaseException]): Exception type 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     sql_engine.echo = 'debug'
     caplog.clear()
     with pytest.raises(exception_type):
@@ -135,6 +213,20 @@ def test_execution_lease_sql_is_quiet_without_muting_shared_engine(
     echo: bool | Literal['debug'],
     logging_name: str | None,
 ) -> None:
+    """
+    Verify execution lease sql is quiet without muting shared engine.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        caplog (pytest.LogCaptureFixture): pytest 日志捕获工具。
+        capsys (pytest.CaptureFixture[str]): pytest 标准输出与错误输出捕获工具。
+        echo (bool | Literal['debug']): Echo 参数。
+        logging_name (str | None): Logging name 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     logger_name = 'sqlalchemy.engine.Engine' + (f'.{logging_name}' if logging_name else '')
     engine_logger = logging.getLogger(logger_name)
     original_handlers = engine_logger.handlers[:]
@@ -165,6 +257,15 @@ def test_execution_lease_sql_is_quiet_without_muting_shared_engine(
 
 
 def test_sql_filter_is_idempotent_and_retains_tagged_warnings(caplog: pytest.LogCaptureFixture) -> None:
+    """
+    Verify sql filter is idempotent and retains tagged warnings.
+
+    Args:
+        caplog (pytest.LogCaptureFixture): pytest 日志捕获工具。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_engine('sqlite://', logging_name='quiet_filter')
     engine_logger = logging.getLogger('sqlalchemy.engine.Engine.quiet_filter')
     try:

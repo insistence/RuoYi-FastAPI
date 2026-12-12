@@ -1,4 +1,82 @@
-import asyncio
+"""
+命令行工具模块：app。
+
+公开接口（按定义顺序）:
+    TuiViewSpec: TUI 视图规格定义。
+    TuiViewDefinition: TUI 视图定义。
+    TuiViewRegistry: TUI 视图注册表。
+        normalize_view_key: 规范化视图标识。
+        resolve_view_key: 解析可用视图标识，不存在时回退到 dashboard。
+        collect_snapshot: 采集指定视图的页面快照。
+        get_navigation_index: 获取视图在导航列表中的索引。
+        get_relative_view_key: 获取相对当前视图偏移后的目标视图标识。
+    TuiBindingSpec: TUI 快捷键绑定定义。
+    TuiBindingBuilder: TUI 快捷键绑定构建器。
+        build_base_bindings: 构建应用级固定绑定。
+        build_navigation_bindings: 构建页面导航绑定。
+        build: 构建 Textual 所需的绑定元组列表。
+    TuiViewRegistryBuilder: TUI 视图注册表构建器。
+        build_navigation_items: 构建工作台导航项列表。
+        build_collector: 根据视图规格构建页面快照采集器。
+        build_definitions: 构建视图定义映射。
+        build: 构建 TUI 视图注册表。
+    TuiViewStateStore: TUI 视图状态存储。
+        create_default: 创建默认视图状态存储。
+        remember_action_feedback: 记录指定页面最近一次动作反馈。
+        get_action_feedback_lines: 读取指定页面最近一次动作反馈。
+        remember_browser_filter: 记录指定浏览页当前筛选键。
+        get_browser_filter: 读取指定浏览页当前筛选键。
+        remember_browser_query: 记录指定浏览页当前搜索词。
+        get_browser_query: 读取指定浏览页当前搜索词。
+    TuiScreenFactory: TUI 工作台页面工厂。
+        build_refresh_timestamp: 构建当前页面刷新时间文本。
+        build: 根据快照类型构建对应的工作台页面。
+    TuiScreenNavigator: TUI 工作台页面导航器。
+        show: 显示工作台页面，并兼容首屏初始化与后续切屏。
+    TuiSnapshotCache: TUI 页面快照短期缓存。
+        get: 读取仍在有效期内的页面快照。
+        put: 写入页面快照并执行容量淘汰。
+        invalidate: 删除指定缓存项。
+    TuiViewOpeningCoordinator: TUI 视图打开协调器。
+        build_failure_snapshot: 构建页面加载失败快照。
+        show: 切换并展示指定视图。
+    RuoyiTuiApp: RuoYi CLI Textual 应用。
+        build_snapshot_cache_key: 构建包含筛选与搜索状态的页面缓存键。
+        is_current_view_request: 判断异步页面加载是否仍为最新请求。
+        show_view: 切换并展示指定视图。
+        remember_action_feedback: 记录指定页面最近一次动作反馈。
+        get_action_feedback_lines: 读取指定页面最近一次动作反馈。
+        remember_browser_filter: 记录指定浏览页当前筛选键。
+        get_browser_filter: 读取指定浏览页当前筛选键。
+        remember_browser_query: 记录指定浏览页当前搜索词。
+        get_browser_query: 读取指定浏览页当前搜索词。
+        on_mount: 在应用启动时载入首页。
+        on_unmount: 应用卸载时取消页面加载任务。
+        open_view: 按视图标识打开对应页面。
+        action_focus_sidebar: 将焦点切换到左侧导航栏。
+        action_show_previous_view: 切换到前一个工作台视图。
+        action_show_next_view: 切换到后一个工作台视图。
+        action_refresh_current_view: 刷新当前视图数据。
+        action_show_dashboard: 切换到首页视图。
+        action_show_app: 切换到应用详情视图。
+        action_show_ops: 切换到运维详情视图。
+        action_show_database: 切换到数据库详情视图。
+        action_show_cache: 切换到缓存浏览视图。
+        action_show_jobs: 切换到任务浏览视图。
+        action_show_gen: 切换到代码生成浏览视图。
+        action_show_configs: 切换到配置浏览视图。
+        action_show_crypto: 切换到传输加密详情视图。
+    TuiAppRunner: TUI 应用启动器。
+        run: 启动 TUI 应用。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -21,6 +99,7 @@ from cli.tui.screens import BrowserScreen, DashboardScreen, DetailScreen
 from cli.tui.widgets import NavigationItem, WorkspaceSidebar
 from utils.time_util import TimezoneUtil
 
+
 PageSnapshot = BrowserPageSnapshot | DashboardSnapshot | DetailPageSnapshot
 SnapshotCollector = Callable[['RuoyiTuiApp'], Awaitable[PageSnapshot]]
 TUI_NAVIGATION_DEBOUNCE_SECONDS = 0.075
@@ -33,9 +112,10 @@ class TuiViewSpec:
     """
     TUI 视图规格定义。
 
-    :param view_key: 视图标识
-    :param include_query: 是否注入搜索词
-    :param include_filter: 是否注入筛选键
+    Attributes:
+        view_key: 视图标识
+        include_query: 是否注入搜索词
+        include_filter: 是否注入筛选键
     """
 
     view_key: str
@@ -48,8 +128,9 @@ class TuiViewDefinition:
     """
     TUI 视图定义。
 
-    :param view_key: 视图标识
-    :param collector: 页面快照采集器
+    Attributes:
+        view_key: 视图标识
+        collector: 页面快照采集器
     """
 
     view_key: str
@@ -64,8 +145,9 @@ class TuiViewRegistry:
     该对象集中维护视图打开、刷新与顺序导航所需的元数据，
     避免 `RuoyiTuiApp` 内继续手工维护多份视图映射。
 
-    :param definitions: 视图定义映射
-    :param navigation_items: 导航项列表
+    Attributes:
+        definitions: 视图定义映射
+        navigation_items: 导航项列表
     """
 
     definitions: dict[str, TuiViewDefinition]
@@ -76,8 +158,11 @@ class TuiViewRegistry:
         """
         规范化视图标识。
 
-        :param view_key: 原始视图标识
-        :return: 规范化后的视图标识
+        Args:
+            view_key (str): 原始视图标识
+
+        Returns:
+            str: 规范化后的视图标识
         """
         return str(view_key).strip().lower()
 
@@ -85,21 +170,31 @@ class TuiViewRegistry:
         """
         解析可用视图标识，不存在时回退到 dashboard。
 
-        :param view_key: 原始视图标识
-        :return: 可用视图标识
+        Args:
+            view_key (str): 原始视图标识
+
+        Returns:
+            str: 可用视图标识
         """
         normalized_view_key = self.normalize_view_key(view_key)
         if normalized_view_key in self.definitions:
             return normalized_view_key
         return 'dashboard'
 
-    async def collect_snapshot(self, app: 'RuoyiTuiApp', view_key: str) -> PageSnapshot:
+    async def collect_snapshot(
+        self,
+        app: 'RuoyiTuiApp',
+        view_key: str,
+    ) -> PageSnapshot:
         """
         采集指定视图的页面快照。
 
-        :param app: 当前 TUI 应用实例
-        :param view_key: 目标视图标识
-        :return: 页面快照
+        Args:
+            app (RuoyiTuiApp): 当前 TUI 应用实例
+            view_key (str): 目标视图标识
+
+        Returns:
+            PageSnapshot: 页面快照
         """
         resolved_view_key = self.resolve_view_key(view_key)
         return await self.definitions[resolved_view_key].collector(app)
@@ -108,8 +203,11 @@ class TuiViewRegistry:
         """
         获取视图在导航列表中的索引。
 
-        :param view_key: 目标视图标识
-        :return: 导航索引
+        Args:
+            view_key (str): 目标视图标识
+
+        Returns:
+            int: 导航索引
         """
         resolved_view_key = self.resolve_view_key(view_key)
         return next(
@@ -117,13 +215,20 @@ class TuiViewRegistry:
             0,
         )
 
-    def get_relative_view_key(self, view_key: str, offset: int) -> str:
+    def get_relative_view_key(
+        self,
+        view_key: str,
+        offset: int,
+    ) -> str:
         """
         获取相对当前视图偏移后的目标视图标识。
 
-        :param view_key: 当前视图标识
-        :param offset: 偏移量
-        :return: 目标视图标识
+        Args:
+            view_key (str): 当前视图标识
+            offset (int): 偏移量
+
+        Returns:
+            str: 目标视图标识
         """
         current_index = self.get_navigation_index(view_key)
         target_index = (current_index + offset) % len(self.navigation_items)
@@ -300,9 +405,10 @@ class TuiBindingSpec:
     """
     TUI 快捷键绑定定义。
 
-    :param key: 快捷键
-    :param action: 动作名称
-    :param label: 展示标签
+    Attributes:
+        key: 快捷键
+        action: 动作名称
+        label: 展示标签
     """
 
     key: str
@@ -322,7 +428,8 @@ class TuiBindingBuilder:
         """
         构建应用级固定绑定。
 
-        :return: 绑定定义列表
+        Returns:
+            list[TuiBindingSpec]: 绑定定义列表
         """
         return [
             TuiBindingSpec('q', 'quit', TUI_COPY.build_app_binding_label('quit')),
@@ -336,7 +443,8 @@ class TuiBindingBuilder:
         """
         构建页面导航绑定。
 
-        :return: 绑定定义列表
+        Returns:
+            list[TuiBindingSpec]: 绑定定义列表
         """
         return [
             TuiBindingSpec(
@@ -351,7 +459,8 @@ class TuiBindingBuilder:
         """
         构建 Textual 所需的绑定元组列表。
 
-        :return: 绑定元组列表
+        Returns:
+            list[tuple[str, str, str]]: 绑定元组列表
         """
         return [
             (binding.key, binding.action, binding.label)
@@ -375,7 +484,8 @@ class TuiViewRegistryBuilder:
         """
         构建工作台导航项列表。
 
-        :return: 导航项列表
+        Returns:
+            list[NavigationItem]: 导航项列表
         """
         return [
             NavigationItem(
@@ -391,11 +501,23 @@ class TuiViewRegistryBuilder:
         """
         根据视图规格构建页面快照采集器。
 
-        :param spec: 视图规格
-        :return: 页面快照采集器
+        Args:
+            spec (TuiViewSpec): 视图规格
+
+        Returns:
+            SnapshotCollector: 页面快照采集器
         """
 
         async def collect(app: 'RuoyiTuiApp') -> PageSnapshot:
+            """
+            Collect.
+
+            Args:
+                app (RuoyiTuiApp): App 参数。
+
+            Returns:
+                PageSnapshot: 处理结果。
+            """
             collect_kwargs: dict[str, str] = {}
             if spec.include_filter:
                 collect_kwargs['filter_key'] = app.get_browser_filter(spec.view_key)
@@ -409,7 +531,8 @@ class TuiViewRegistryBuilder:
         """
         构建视图定义映射。
 
-        :return: 视图定义映射
+        Returns:
+            dict[str, TuiViewDefinition]: 视图定义映射
         """
         return {spec.view_key: TuiViewDefinition(spec.view_key, self.build_collector(spec)) for spec in _TUI_VIEW_SPECS}
 
@@ -417,7 +540,8 @@ class TuiViewRegistryBuilder:
         """
         构建 TUI 视图注册表。
 
-        :return: 视图注册表
+        Returns:
+            TuiViewRegistry: 视图注册表
         """
         return TuiViewRegistry(
             definitions=self.build_definitions(),
@@ -433,9 +557,10 @@ class TuiViewStateStore:
     该对象集中维护页面级动作反馈、浏览页筛选键和搜索词，避免
     `RuoyiTuiApp` 本体继续直接操作多份同类字典状态。
 
-    :param action_feedback_by_view: 动作反馈映射
-    :param browser_filter_by_view: 浏览页筛选映射
-    :param browser_query_by_view: 浏览页搜索词映射
+    Attributes:
+        action_feedback_by_view: 动作反馈映射
+        browser_filter_by_view: 浏览页筛选映射
+        browser_query_by_view: 浏览页搜索词映射
     """
 
     action_feedback_by_view: dict[str, list[str]]
@@ -447,7 +572,8 @@ class TuiViewStateStore:
         """
         创建默认视图状态存储。
 
-        :return: 视图状态存储
+        Returns:
+            TuiViewStateStore: 视图状态存储
         """
         return cls(
             action_feedback_by_view={},
@@ -455,13 +581,20 @@ class TuiViewStateStore:
             browser_query_by_view={},
         )
 
-    def remember_action_feedback(self, view_key: str, lines: list[str]) -> None:
+    def remember_action_feedback(
+        self,
+        view_key: str,
+        lines: list[str],
+    ) -> None:
         """
         记录指定页面最近一次动作反馈。
 
-        :param view_key: 页面视图标识
-        :param lines: 反馈文本行
-        :return: None
+        Args:
+            view_key (str): 页面视图标识
+            lines (list[str]): 反馈文本行
+
+        Returns:
+            None: None
         """
         self.action_feedback_by_view[view_key] = list(lines)
 
@@ -469,38 +602,62 @@ class TuiViewStateStore:
         """
         读取指定页面最近一次动作反馈。
 
-        :param view_key: 页面视图标识
-        :return: 反馈文本行
+        Args:
+            view_key (str): 页面视图标识
+
+        Returns:
+            list[str]: 反馈文本行
         """
         return list(self.action_feedback_by_view.get(view_key, []))
 
-    def remember_browser_filter(self, view_key: str, filter_key: str) -> None:
+    def remember_browser_filter(
+        self,
+        view_key: str,
+        filter_key: str,
+    ) -> None:
         """
         记录指定浏览页当前筛选键。
 
-        :param view_key: 页面视图标识
-        :param filter_key: 当前筛选键
-        :return: None
+        Args:
+            view_key (str): 页面视图标识
+            filter_key (str): 当前筛选键
+
+        Returns:
+            None: None
         """
         self.browser_filter_by_view[view_key] = filter_key
 
-    def get_browser_filter(self, view_key: str, default: str = 'all') -> str:
+    def get_browser_filter(
+        self,
+        view_key: str,
+        default: str = 'all',
+    ) -> str:
         """
         读取指定浏览页当前筛选键。
 
-        :param view_key: 页面视图标识
-        :param default: 默认筛选键
-        :return: 当前筛选键
+        Args:
+            view_key (str): 页面视图标识
+            default (str): 默认筛选键
+
+        Returns:
+            str: 当前筛选键
         """
         return str(self.browser_filter_by_view.get(view_key, default) or default)
 
-    def remember_browser_query(self, view_key: str, query: str) -> None:
+    def remember_browser_query(
+        self,
+        view_key: str,
+        query: str,
+    ) -> None:
         """
         记录指定浏览页当前搜索词。
 
-        :param view_key: 页面视图标识
-        :param query: 当前搜索词
-        :return: None
+        Args:
+            view_key (str): 页面视图标识
+            query (str): 当前搜索词
+
+        Returns:
+            None: None
         """
         normalized_query = str(query or '').strip()
         if normalized_query:
@@ -508,13 +665,20 @@ class TuiViewStateStore:
             return
         self.browser_query_by_view.pop(view_key, None)
 
-    def get_browser_query(self, view_key: str, default: str = '') -> str:
+    def get_browser_query(
+        self,
+        view_key: str,
+        default: str = '',
+    ) -> str:
         """
         读取指定浏览页当前搜索词。
 
-        :param view_key: 页面视图标识
-        :param default: 默认搜索词
-        :return: 当前搜索词
+        Args:
+            view_key (str): 页面视图标识
+            default (str): 默认搜索词
+
+        Returns:
+            str: 当前搜索词
         """
         return str(self.browser_query_by_view.get(view_key, default) or default)
 
@@ -537,7 +701,8 @@ class TuiScreenFactory:
         """
         构建当前页面刷新时间文本。
 
-        :return: 格式化后的刷新时间
+        Returns:
+            str: 格式化后的刷新时间
         """
         return TimezoneUtil.to_business_time(TimezoneUtil.utc_now()).strftime('%Y-%m-%d %H:%M:%S')
 
@@ -553,12 +718,15 @@ class TuiScreenFactory:
         """
         根据快照类型构建对应的工作台页面。
 
-        :param snapshot: 页面快照
-        :param env: 当前运行环境
-        :param active_view: 当前激活视图
-        :param navigation_items: 导航项列表
-        :param action_feedback_lines: 当前视图动作反馈
-        :return: 对应的页面对象
+        Args:
+            snapshot (BrowserPageSnapshot | DashboardSnapshot | DetailPageSnapshot): 页面快照
+            env (str): 当前运行环境
+            active_view (str): 当前激活视图
+            navigation_items (list[NavigationItem]): 导航项列表
+            action_feedback_lines (list[str]): 当前视图动作反馈
+
+        Returns:
+            BrowserScreen | DashboardScreen | DetailScreen: 对应的页面对象
         """
         refreshed_at = self.build_refresh_timestamp()
         if isinstance(snapshot, DashboardSnapshot):
@@ -594,8 +762,9 @@ class TuiScreenNavigator:
 
     该对象负责处理首屏展示与后续切屏差异，让应用壳更专注于状态切换。
 
-    :param app: 当前 TUI 应用实例
-    :param initialized: 工作台屏幕是否已初始化
+    Attributes:
+        app: 当前 TUI 应用实例
+        initialized: 工作台屏幕是否已初始化
     """
 
     app: 'RuoyiTuiApp'
@@ -609,8 +778,11 @@ class TuiScreenNavigator:
         因此首次展示页面需要使用 `push_screen()` 建立活动屏，后续再改用
         `switch_screen()` 做同层页面替换。
 
-        :param screen: 待显示的页面对象
-        :return: None
+        Args:
+            screen (BrowserScreen | DashboardScreen | DetailScreen): 待显示的页面对象
+
+        Returns:
+            None: None
         """
         if not self.initialized:
             self.app.push_screen(screen)
@@ -632,15 +804,23 @@ class TuiSnapshotCache:
     max_entries: int = TUI_SNAPSHOT_CACHE_MAX_ENTRIES
 
     def __post_init__(self) -> None:
-        """初始化有序缓存容器。"""
+        """
+        初始化有序缓存容器。
+
+        Returns:
+            None: 无返回值。
+        """
         self._entries: OrderedDict[str, tuple[float, PageSnapshot]] = OrderedDict()
 
     def get(self, key: str) -> PageSnapshot | None:
         """
         读取仍在有效期内的页面快照。
 
-        :param key: 缓存键
-        :return: 页面快照或 None
+        Args:
+            key (str): 缓存键
+
+        Returns:
+            PageSnapshot | None: 页面快照或 None
         """
         cached = self._entries.get(key)
         if cached is None:
@@ -652,13 +832,20 @@ class TuiSnapshotCache:
         self._entries.move_to_end(key)
         return snapshot
 
-    def put(self, key: str, snapshot: PageSnapshot) -> None:
+    def put(
+        self,
+        key: str,
+        snapshot: PageSnapshot,
+    ) -> None:
         """
         写入页面快照并执行容量淘汰。
 
-        :param key: 缓存键
-        :param snapshot: 页面快照
-        :return: None
+        Args:
+            key (str): 缓存键
+            snapshot (PageSnapshot): 页面快照
+
+        Returns:
+            None: None
         """
         self._entries[key] = (monotonic(), snapshot)
         self._entries.move_to_end(key)
@@ -669,8 +856,11 @@ class TuiSnapshotCache:
         """
         删除指定缓存项。
 
-        :param key: 缓存键
-        :return: None
+        Args:
+            key (str): 缓存键
+
+        Returns:
+            None: None
         """
         self._entries.pop(key, None)
 
@@ -683,9 +873,10 @@ class TuiViewOpeningCoordinator:
     该对象负责串联视图解析、快照采集、screen 构建与切屏展示，
     让 `RuoyiTuiApp` 更专注于状态暴露与 Textual action 桥接。
 
-    :param view_registry: 视图注册表
-    :param screen_factory: 工作台页面工厂
-    :param navigation_items: 导航项列表
+    Attributes:
+        view_registry: 视图注册表
+        screen_factory: 工作台页面工厂
+        navigation_items: 导航项列表
     """
 
     view_registry: TuiViewRegistry
@@ -698,9 +889,12 @@ class TuiViewOpeningCoordinator:
         """
         构建页面加载失败快照。
 
-        :param view_key: 视图标识
-        :param error: 页面加载异常
-        :return: 失败页面快照
+        Args:
+            view_key (str): 视图标识
+            error (Exception): 页面加载异常
+
+        Returns:
+            DetailPageSnapshot: 失败页面快照
         """
         view_label = TUI_COPY.render_view_label(view_key)
         return DetailPageSnapshot(
@@ -732,9 +926,12 @@ class TuiViewOpeningCoordinator:
         """
         切换并展示指定视图。
 
-        :param app: 当前 TUI 应用实例
-        :param view_key: 目标视图标识
-        :return: None
+        Args:
+            app (RuoyiTuiApp): 当前 TUI 应用实例
+            view_key (str): 目标视图标识
+
+        Returns:
+            None: None
         """
         resolved_view_key = self.view_registry.resolve_view_key(view_key)
         if app.screen_navigator.initialized:
@@ -776,7 +973,8 @@ class RuoyiTuiApp(App[None]):
     """
     RuoYi CLI Textual 应用。
 
-    :param env: 当前运行环境
+    Attributes:
+        env: 当前运行环境
     """
 
     CSS = _TUI_APP_CSS
@@ -786,8 +984,11 @@ class RuoyiTuiApp(App[None]):
         """
         初始化 TUI 应用实例。
 
-        :param env: 当前运行环境
-        :return: None
+        Args:
+            env (str): 当前运行环境
+
+        Returns:
+            None: None
         """
         self.env = env
         self.current_view = 'dashboard'
@@ -809,8 +1010,11 @@ class RuoyiTuiApp(App[None]):
         """
         构建包含筛选与搜索状态的页面缓存键。
 
-        :param view_key: 视图标识
-        :return: 页面缓存键
+        Args:
+            view_key (str): 视图标识
+
+        Returns:
+            str: 页面缓存键
         """
         return '\x1f'.join(
             (
@@ -820,22 +1024,37 @@ class RuoyiTuiApp(App[None]):
             )
         )
 
-    def is_current_view_request(self, request_id: int, view_key: str) -> bool:
+    def is_current_view_request(
+        self,
+        request_id: int,
+        view_key: str,
+    ) -> bool:
         """
         判断异步页面加载是否仍为最新请求。
 
-        :param request_id: 请求编号
-        :param view_key: 视图标识
-        :return: 是否仍为最新请求
+        Args:
+            request_id (int): 请求编号
+            view_key (str): 视图标识
+
+        Returns:
+            bool: 是否仍为最新请求
         """
         return request_id == self._view_request_id and view_key == self.requested_view
 
-    def show_view(self, view_key: str, *, force_refresh: bool = False) -> None:
+    def show_view(
+        self,
+        view_key: str,
+        *,
+        force_refresh: bool = False,
+    ) -> None:
         """
         切换并展示指定视图。
 
-        :param view_key: 目标视图标识
-        :return: None
+        Args:
+            view_key (str): 目标视图标识
+
+        Returns:
+            None: None
         """
         resolved_view_key = TUI_VIEW_REGISTRY.resolve_view_key(view_key)
         self.requested_view = resolved_view_key
@@ -851,13 +1070,20 @@ class RuoyiTuiApp(App[None]):
             )
         )
 
-    def remember_action_feedback(self, view_key: str, lines: list[str]) -> None:
+    def remember_action_feedback(
+        self,
+        view_key: str,
+        lines: list[str],
+    ) -> None:
         """
         记录指定页面最近一次动作反馈。
 
-        :param view_key: 页面视图标识
-        :param lines: 反馈文本行
-        :return: None
+        Args:
+            view_key (str): 页面视图标识
+            lines (list[str]): 反馈文本行
+
+        Returns:
+            None: None
         """
         self.view_state_store.remember_action_feedback(view_key, lines)
 
@@ -865,48 +1091,79 @@ class RuoyiTuiApp(App[None]):
         """
         读取指定页面最近一次动作反馈。
 
-        :param view_key: 页面视图标识
-        :return: 反馈文本行
+        Args:
+            view_key (str): 页面视图标识
+
+        Returns:
+            list[str]: 反馈文本行
         """
         return self.view_state_store.get_action_feedback_lines(view_key)
 
-    def remember_browser_filter(self, view_key: str, filter_key: str) -> None:
+    def remember_browser_filter(
+        self,
+        view_key: str,
+        filter_key: str,
+    ) -> None:
         """
         记录指定浏览页当前筛选键。
 
-        :param view_key: 页面视图标识
-        :param filter_key: 当前筛选键
-        :return: None
+        Args:
+            view_key (str): 页面视图标识
+            filter_key (str): 当前筛选键
+
+        Returns:
+            None: None
         """
         self.view_state_store.remember_browser_filter(view_key, filter_key)
 
-    def get_browser_filter(self, view_key: str, default: str = 'all') -> str:
+    def get_browser_filter(
+        self,
+        view_key: str,
+        default: str = 'all',
+    ) -> str:
         """
         读取指定浏览页当前筛选键。
 
-        :param view_key: 页面视图标识
-        :param default: 默认筛选键
-        :return: 当前筛选键
+        Args:
+            view_key (str): 页面视图标识
+            default (str): 默认筛选键
+
+        Returns:
+            str: 当前筛选键
         """
         return self.view_state_store.get_browser_filter(view_key, default)
 
-    def remember_browser_query(self, view_key: str, query: str) -> None:
+    def remember_browser_query(
+        self,
+        view_key: str,
+        query: str,
+    ) -> None:
         """
         记录指定浏览页当前搜索词。
 
-        :param view_key: 页面视图标识
-        :param query: 当前搜索词
-        :return: None
+        Args:
+            view_key (str): 页面视图标识
+            query (str): 当前搜索词
+
+        Returns:
+            None: None
         """
         self.view_state_store.remember_browser_query(view_key, query)
 
-    def get_browser_query(self, view_key: str, default: str = '') -> str:
+    def get_browser_query(
+        self,
+        view_key: str,
+        default: str = '',
+    ) -> str:
         """
         读取指定浏览页当前搜索词。
 
-        :param view_key: 页面视图标识
-        :param default: 默认搜索词
-        :return: 当前搜索词
+        Args:
+            view_key (str): 页面视图标识
+            default (str): 默认搜索词
+
+        Returns:
+            str: 当前搜索词
         """
         return self.view_state_store.get_browser_query(view_key, default)
 
@@ -914,7 +1171,8 @@ class RuoyiTuiApp(App[None]):
         """
         在应用启动时载入首页。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.show_view('dashboard')
 
@@ -922,7 +1180,8 @@ class RuoyiTuiApp(App[None]):
         """
         应用卸载时取消页面加载任务。
 
-        :return: None
+        Returns:
+            None: None
         """
         if self._view_task is not None and not self._view_task.done():
             self._view_task.cancel()
@@ -931,8 +1190,11 @@ class RuoyiTuiApp(App[None]):
         """
         按视图标识打开对应页面。
 
-        :param view_key: 视图标识
-        :return: None
+        Args:
+            view_key (str): 视图标识
+
+        Returns:
+            None: None
         """
         self.show_view(view_key)
 
@@ -940,7 +1202,8 @@ class RuoyiTuiApp(App[None]):
         """
         将焦点切换到左侧导航栏。
 
-        :return: None
+        Returns:
+            None: None
         """
         try:
             self.screen.query_one(WorkspaceSidebar).focus()
@@ -951,7 +1214,8 @@ class RuoyiTuiApp(App[None]):
         """
         切换到前一个工作台视图。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.open_view(TUI_VIEW_REGISTRY.get_relative_view_key(self.requested_view, -1))
 
@@ -959,7 +1223,8 @@ class RuoyiTuiApp(App[None]):
         """
         切换到后一个工作台视图。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.open_view(TUI_VIEW_REGISTRY.get_relative_view_key(self.requested_view, 1))
 
@@ -967,7 +1232,8 @@ class RuoyiTuiApp(App[None]):
         """
         刷新当前视图数据。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.show_view(self.current_view, force_refresh=True)
 
@@ -975,7 +1241,8 @@ class RuoyiTuiApp(App[None]):
         """
         切换到首页视图。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.open_view('dashboard')
 
@@ -983,7 +1250,8 @@ class RuoyiTuiApp(App[None]):
         """
         切换到应用详情视图。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.open_view('app')
 
@@ -991,7 +1259,8 @@ class RuoyiTuiApp(App[None]):
         """
         切换到运维详情视图。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.open_view('ops')
 
@@ -999,7 +1268,8 @@ class RuoyiTuiApp(App[None]):
         """
         切换到数据库详情视图。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.open_view('database')
 
@@ -1007,7 +1277,8 @@ class RuoyiTuiApp(App[None]):
         """
         切换到缓存浏览视图。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.open_view('cache')
 
@@ -1015,7 +1286,8 @@ class RuoyiTuiApp(App[None]):
         """
         切换到任务浏览视图。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.open_view('jobs')
 
@@ -1023,7 +1295,8 @@ class RuoyiTuiApp(App[None]):
         """
         切换到代码生成浏览视图。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.open_view('gen')
 
@@ -1031,7 +1304,8 @@ class RuoyiTuiApp(App[None]):
         """
         切换到配置浏览视图。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.open_view('configs')
 
@@ -1039,7 +1313,8 @@ class RuoyiTuiApp(App[None]):
         """
         切换到传输加密详情视图。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.open_view('crypto')
 
@@ -1052,7 +1327,8 @@ class TuiAppRunner:
     该对象负责按环境创建并运行 Textual 应用实例，使命令入口不再依赖
     模块级启动函数。
 
-    :param app_factory: TUI 应用工厂
+    Attributes:
+        app_factory: TUI 应用工厂
     """
 
     app_factory: Callable[[str], RuoyiTuiApp]
@@ -1061,8 +1337,11 @@ class TuiAppRunner:
         """
         启动 TUI 应用。
 
-        :param env: 当前运行环境
-        :return: None
+        Args:
+            env (str): 当前运行环境
+
+        Returns:
+            None: None
         """
         self.app_factory(env).run()
 

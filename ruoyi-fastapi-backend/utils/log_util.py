@@ -1,3 +1,22 @@
+"""
+公共工具模块：log util。
+
+公开接口（按定义顺序）:
+    LogSanitizer: 日志脱敏工具
+        sanitize_data: 对日志数据进行脱敏
+        sanitize_text: 对普通文本日志进行脱敏
+    InterceptHandler: Intercept handler 对象。
+        emit: 拦截标准 logging 记录并转发到 Loguru
+    LoggerInitializer: Logger initializer 对象。
+        init_log: 初始化 Loguru 输出与标准 logging 配置
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import ast
 import json
 import logging
@@ -21,8 +40,11 @@ def _split_field_tokens(field_name: str) -> tuple[str, ...]:
     """
     拆分字段名为文本匹配用的 token
 
-    :param field_name: 原始字段名
-    :return: token 元组
+    Args:
+        field_name (str): 原始字段名
+
+    Returns:
+        tuple[str, ...]: token 元组
     """
     separated_name = re.sub(r'([a-z0-9])([A-Z])', r'\1 \2', field_name)
     normalized_name = re.sub(r'[^A-Za-z0-9]+', ' ', separated_name)
@@ -33,8 +55,11 @@ def _build_text_key_pattern(field_name: str) -> str:
     """
     构建文本日志中的字段名匹配正则，自动兼容 snake_case / camelCase / kebab-case / dot.case
 
-    :param field_name: 原始字段名
-    :return: 正则片段
+    Args:
+        field_name (str): 原始字段名
+
+    Returns:
+        str: 正则片段
     """
     tokens = _split_field_tokens(field_name)
     if not tokens:
@@ -46,8 +71,11 @@ def _build_text_assignment_patterns(key_pattern: str) -> list[re.Pattern[str]]:
     """
     构建文本日志中的键值对匹配正则
 
-    :param key_pattern: 字段名正则片段
-    :return: 正则列表
+    Args:
+        key_pattern (str): 字段名正则片段
+
+    Returns:
+        list[re.Pattern[str]]: 正则列表
     """
     if not key_pattern:
         return []
@@ -66,9 +94,7 @@ def _build_text_assignment_patterns(key_pattern: str) -> list[re.Pattern[str]]:
 
 
 class LogSanitizer:
-    """
-    日志脱敏工具
-    """
+    """日志脱敏工具"""
 
     _MASK = LogConfig.log_mask_placeholder
     _PHONE_MIN_LENGTH = 7
@@ -106,7 +132,10 @@ class LogSanitizer:
     ]
     _KV_PATTERNS = [
         re.compile(
-            r'(?P<prefix>authorization\s*[:=]\s*)(?P<quote>[\'"]?)(?P<value>bearer\s+[^\s\'",;]+|[^\s\'",;]+)(?P=quote)',
+            (
+                '(?P<prefix>authorization\\s*[:=]\\s*)(?P<quote>[\\\'"]?)(?P<value>bearer\\s+[^\\s\\\'",;]+|[^'
+                '\\s\\\'",;]+)(?P=quote)'
+            ),
             re.IGNORECASE,
         ),
         *_build_text_assignment_patterns(_TEXT_SENSITIVE_KEY_PATTERN),
@@ -116,13 +145,20 @@ class LogSanitizer:
     _LOGIN_CODE_PATTERN = re.compile(r'^[A-Za-z0-9]{4,8}$')
 
     @classmethod
-    def sanitize_data(cls, data: Any, field_name: str | None = None) -> Any:
+    def sanitize_data(
+        cls,
+        data: Any,
+        field_name: str | None = None,
+    ) -> Any:
         """
         对日志数据进行脱敏
 
-        :param data: 原始日志数据
-        :param field_name: 当前字段名
-        :return: 脱敏后的数据
+        Args:
+            data (Any): 原始日志数据
+            field_name (str | None): 当前字段名
+
+        Returns:
+            Any: 脱敏后的数据
         """
         if not LogConfig.log_mask_enabled:
             return data
@@ -145,8 +181,11 @@ class LogSanitizer:
         """
         对普通文本日志进行脱敏
 
-        :param text: 原始文本
-        :return: 脱敏后的文本
+        Args:
+            text (str): 原始文本
+
+        Returns:
+            str: 脱敏后的文本
         """
         if not LogConfig.log_mask_enabled:
             return text
@@ -160,8 +199,11 @@ class LogSanitizer:
         """
         对字典类型数据进行脱敏
 
-        :param data: 字典数据
-        :return: 脱敏后的字典
+        Args:
+            data (Mapping[Any, Any]): 字典数据
+
+        Returns:
+            dict[Any, Any]: 脱敏后的字典
         """
         sanitized: dict[Any, Any] = {}
         normalized_map = {cls._normalize_key(str(key)): value for key, value in data.items()}
@@ -185,13 +227,20 @@ class LogSanitizer:
         return sanitized
 
     @classmethod
-    def _sanitize_string(cls, value: str, field_name: str | None = None) -> Any:
+    def _sanitize_string(
+        cls,
+        value: str,
+        field_name: str | None = None,
+    ) -> Any:
         """
         对字符串数据进行脱敏
 
-        :param value: 字符串值
-        :param field_name: 当前字段名
-        :return: 脱敏后的字符串或结构化数据
+        Args:
+            value (str): 字符串值
+            field_name (str | None): 当前字段名
+
+        Returns:
+            Any: 脱敏后的字符串或结构化数据
         """
         normalized_field = cls._normalize_key(field_name or '')
         if normalized_field in cls._SENSITIVE_FIELDS:
@@ -235,8 +284,11 @@ class LogSanitizer:
         """
         替换文本中的敏感值
 
-        :param match: 正则匹配对象
-        :return: 脱敏后的文本
+        Args:
+            match (re.Match[str]): 正则匹配对象
+
+        Returns:
+            str: 脱敏后的文本
         """
         prefix = match.group('prefix')
         quote = match.groupdict().get('quote', '')
@@ -249,8 +301,11 @@ class LogSanitizer:
         """
         替换文本中的部分脱敏字段值
 
-        :param match: 正则匹配对象
-        :return: 脱敏后的文本
+        Args:
+            match (re.Match[str]): 正则匹配对象
+
+        Returns:
+            str: 脱敏后的文本
         """
         prefix = match.group('prefix')
         quote = match.groupdict().get('quote', '')
@@ -265,9 +320,12 @@ class LogSanitizer:
         """
         将脱敏后的结构化数据恢复为文本，并尽量保持原始换行风格
 
-        :param sanitized_value: 脱敏后的结构化数据
-        :param original_text: 原始文本
-        :return: 文本或原始值
+        Args:
+            sanitized_value (Any): 脱敏后的结构化数据
+            original_text (str): 原始文本
+
+        Returns:
+            Any: 文本或原始值
         """
         if isinstance(sanitized_value, (dict, list)):
             indent = 2 if '\n' in original_text or '\r' in original_text else None
@@ -276,15 +334,21 @@ class LogSanitizer:
 
     @classmethod
     def _should_fully_mask_field(
-        cls, normalized_key: str, value: Any, full_mapping: Mapping[str, Any] | None = None
+        cls,
+        normalized_key: str,
+        value: Any,
+        full_mapping: Mapping[str, Any] | None = None,
     ) -> bool:
         """
         判断字段是否需要全量脱敏
 
-        :param normalized_key: 标准化后的字段名
-        :param value: 字段值
-        :param full_mapping: 当前层级的完整字段映射
-        :return: 是否需要全量脱敏
+        Args:
+            normalized_key (str): 标准化后的字段名
+            value (Any): 字段值
+            full_mapping (Mapping[str, Any] | None): 当前层级的完整字段映射
+
+        Returns:
+            bool: 是否需要全量脱敏
         """
         if normalized_key in cls._SENSITIVE_FIELDS:
             return True
@@ -301,19 +365,29 @@ class LogSanitizer:
         """
         判断参数键是否属于敏感配置
 
-        :param config_key: 参数键
-        :return: 是否敏感
+        Args:
+            config_key (str): 参数键
+
+        Returns:
+            bool: 是否敏感
         """
         return any(pattern.search(config_key) for pattern in cls._CONFIG_SECRET_PATTERNS)
 
     @classmethod
-    def _mask_partial_value(cls, value: str, normalized_field: str) -> str:
+    def _mask_partial_value(
+        cls,
+        value: str,
+        normalized_field: str,
+    ) -> str:
         """
         对部分字段进行部分脱敏
 
-        :param value: 原始值
-        :param normalized_field: 标准化后的字段名
-        :return: 脱敏后的值
+        Args:
+            value (str): 原始值
+            normalized_field (str): 标准化后的字段名
+
+        Returns:
+            str: 脱敏后的值
         """
         if normalized_field in {'phonenumber', 'phone', 'mobile'}:
             return cls._mask_phone(value)
@@ -328,8 +402,11 @@ class LogSanitizer:
         """
         标准化字段名
 
-        :param field_name: 原始字段名
-        :return: 标准化字段名
+        Args:
+            field_name (str): 原始字段名
+
+        Returns:
+            str: 标准化字段名
         """
         return re.sub(r'[^a-z0-9]', '', field_name.lower())
 
@@ -338,8 +415,11 @@ class LogSanitizer:
         """
         手机号脱敏
 
-        :param value: 原始手机号
-        :return: 脱敏后的手机号
+        Args:
+            value (str): 原始手机号
+
+        Returns:
+            str: 脱敏后的手机号
         """
         digits = re.sub(r'\D', '', value)
         if len(digits) < cls._PHONE_MIN_LENGTH:
@@ -351,8 +431,11 @@ class LogSanitizer:
         """
         邮箱脱敏
 
-        :param value: 原始邮箱
-        :return: 脱敏后的邮箱
+        Args:
+            value (str): 原始邮箱
+
+        Returns:
+            str: 脱敏后的邮箱
         """
         if '@' not in value:
             return cls._MASK
@@ -369,8 +452,11 @@ class LogSanitizer:
         """
         IP地址脱敏
 
-        :param value: 原始IP
-        :return: 脱敏后的IP
+        Args:
+            value (str): 原始IP
+
+        Returns:
+            str: 脱敏后的IP
         """
         if '.' in value:
             parts = value.split('.')
@@ -384,14 +470,19 @@ class LogSanitizer:
 
 
 class InterceptHandler(logging.Handler):
+    """Intercept handler 对象。"""
+
     target_logger = _logger
 
     def emit(self, record: logging.LogRecord) -> None:
         """
         拦截标准 logging 记录并转发到 Loguru
 
-        :param record: 原生 logging 日志记录
-        :return: None
+        Args:
+            record (logging.LogRecord): 原生 logging 日志记录
+
+        Returns:
+            None: None
         """
         try:
             level = self.target_logger.level(record.levelname).name
@@ -405,11 +496,14 @@ class InterceptHandler(logging.Handler):
 
 
 class LoggerInitializer:
+    """Logger initializer 对象。"""
+
     def __init__(self) -> None:
         """
         初始化日志基础配置与运行时标识
 
-        :return: None
+        Returns:
+            None: None
         """
         self.worker_id = WorkerIdUtil.get_worker_id(LogConfig.log_worker_id)
         self.instance_id = LogConfig.log_instance_id
@@ -422,7 +516,8 @@ class LoggerInitializer:
         """
         确保日志目录存在
 
-        :return: None
+        Returns:
+            None: None
         """
         if not self._log_file_enabled:
             return
@@ -437,8 +532,11 @@ class LoggerInitializer:
         需要去重的应用横幅等展示日志由调用点显式判断 Application leader，
         避免静默非 leader worker 的插件日志、错误日志和后台任务日志。
 
-        :param record: Loguru 日志记录字典
-        :return: 是否允许输出日志
+        Args:
+            record (dict): Loguru 日志记录字典
+
+        Returns:
+            bool: 是否允许输出日志
         """
         record['extra']['trace_id'] = TraceCtx.get_trace_id()
         record['extra']['request_id'] = TraceCtx.get_request_id()
@@ -456,8 +554,11 @@ class LoggerInitializer:
         """
         获取脱敏后的异常值文本
 
-        :param exception: Loguru 异常对象
-        :return: 脱敏后的异常值文本
+        Args:
+            exception (Any): Loguru 异常对象
+
+        Returns:
+            str | None: 脱敏后的异常值文本
         """
         if not exception or not exception.value:
             return None
@@ -467,8 +568,11 @@ class LoggerInitializer:
         """
         获取脱敏后的异常堆栈文本
 
-        :param exception: Loguru 异常对象
-        :return: 脱敏后的异常堆栈文本
+        Args:
+            exception (Any): Loguru 异常对象
+
+        Returns:
+            str | None: 脱敏后的异常堆栈文本
         """
         if not exception or not exception.traceback:
             return None
@@ -484,8 +588,11 @@ class LoggerInitializer:
         """
         构建普通文本日志使用的异常后缀
 
-        :param record: Loguru 日志记录字典
-        :return: 异常后缀文本
+        Args:
+            record (dict): Loguru 日志记录字典
+
+        Returns:
+            str: 异常后缀文本
         """
         exception_text = self._get_exception_traceback_text(record.get('exception'))
         return f'\n{exception_text}' if exception_text else ''
@@ -494,8 +601,11 @@ class LoggerInitializer:
         """
         构建统一的 JSON 日志结构
 
-        :param record: Loguru 日志记录字典
-        :return: JSON 日志结构
+        Args:
+            record (dict): Loguru 日志记录字典
+
+        Returns:
+            dict: JSON 日志结构
         """
         exception = None
         if record['exception']:
@@ -528,8 +638,11 @@ class LoggerInitializer:
         """
         将 Loguru 日志记录格式化为 JSON 文本
 
-        :param record: Loguru 日志记录字典
-        :return: JSON 格式文本
+        Args:
+            record (dict): Loguru 日志记录字典
+
+        Returns:
+            str: JSON 格式文本
         """
         record['extra']['json_payload'] = json.dumps(self._build_json_payload(record), ensure_ascii=False, default=str)
         return '{extra[json_payload]}\n'
@@ -538,8 +651,11 @@ class LoggerInitializer:
         """
         将 Loguru 日志记录格式化为普通文本，并追加脱敏后的异常堆栈
 
-        :param record: Loguru 日志记录字典
-        :return: 普通文本格式模板
+        Args:
+            record (dict): Loguru 日志记录字典
+
+        Returns:
+            str: 普通文本格式模板
         """
         record['extra']['sanitized_exception'] = self._build_plain_exception_suffix(record)
         return (
@@ -557,8 +673,11 @@ class LoggerInitializer:
         """
         在日志落地前统一脱敏
 
-        :param record: Loguru 日志记录字典
-        :return: 脱敏后的日志记录字典
+        Args:
+            record (dict): Loguru 日志记录字典
+
+        Returns:
+            dict: 脱敏后的日志记录字典
         """
         record['message'] = LogSanitizer.sanitize_text(record['message'])
         record['time'] = record['time'].astimezone(timezone.utc)
@@ -568,8 +687,11 @@ class LoggerInitializer:
         """
         仅输出 INFO 级别日志到 info 文件
 
-        :param record: Loguru 日志记录字典
-        :return: 是否允许输出日志
+        Args:
+            record (dict): Loguru 日志记录字典
+
+        Returns:
+            bool: 是否允许输出日志
         """
         return self._filter(record) and record['level'].name == 'INFO'
 
@@ -577,8 +699,11 @@ class LoggerInitializer:
         """
         输出 WARNING 及以上日志到 error 文件
 
-        :param record: Loguru 日志记录字典
-        :return: 是否允许输出日志
+        Args:
+            record (dict): Loguru 日志记录字典
+
+        Returns:
+            bool: 是否允许输出日志
         """
         return self._filter(record) and record['level'].no >= logging.WARNING
 
@@ -586,7 +711,8 @@ class LoggerInitializer:
         """
         统一接管标准 logging 与第三方日志输出
 
-        :return: None
+        Returns:
+            None: None
         """
         logging.basicConfig(handlers=[InterceptHandler()], level=0, force=True)
         for logger_name in ('uvicorn', 'uvicorn.error', 'uvicorn.access', 'fastapi'):
@@ -599,7 +725,8 @@ class LoggerInitializer:
         """
         初始化 Loguru 输出与标准 logging 配置
 
-        :return: 已配置的 Loguru Logger 实例
+        Returns:
+            Logger: 已配置的 Loguru Logger 实例
         """
         configured_logger = _logger.patch(self._patch_record)
         InterceptHandler.target_logger = configured_logger

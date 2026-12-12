@@ -1,7 +1,26 @@
-import importlib.util
+"""
+插件模块：script。
+
+公开接口（按定义顺序）:
+    PluginLifecycleScriptHelper: 插件生命周期脚本通用工具。
+        split_sql_statements: 将 SQL 文件内容拆分为语句列表。
+        filter_current_database_paths: 过滤当前数据库方言不匹配的脚本。
+        resolve_file: 解析生命周期脚本文件绝对路径。
+        load_module: 加载生命周期 Python 脚本模块。
+        build_module_name: 构建生命周期脚本模块名。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import importlib.util  # noqa: I001
 import re
 from pathlib import Path
 from types import ModuleType
+
 
 SQL_LINE_COMMENT_PATTERN = re.compile(r'^\s*--')
 SQL_DELIMITER_PATTERN = re.compile(r'^\s*DELIMITER\b', re.IGNORECASE)
@@ -21,8 +40,14 @@ class PluginLifecycleScriptHelper:
         """
         将 SQL 文件内容拆分为语句列表。
 
-        :param sql_content: SQL 文件内容
-        :return: SQL 语句列表
+        Args:
+            sql_content (str): SQL 文件内容
+
+        Returns:
+            list[str]: SQL 语句列表
+
+        Raises:
+            RuntimeError: 插件 SQL 脚本暂不支持 DELIMITER，请改用 Python migration 或拆分为简单 SQL 文件
         """
         for line in sql_content.splitlines():
             if SQL_DELIMITER_PATTERN.match(line):
@@ -70,11 +95,14 @@ class PluginLifecycleScriptHelper:
         """
         消费一个 SQL 字符，并返回新的索引、引号状态和语句是否结束。
 
-        :param sql_content: SQL 文件内容
-        :param index: 当前字符索引
-        :param current_chars: 当前语句字符缓存
-        :param quote_char: 当前引号状态
-        :return: 新索引、新引号状态、语句是否结束
+        Args:
+            sql_content (str): SQL 文件内容
+            index (int): 当前字符索引
+            current_chars (list[str]): 当前语句字符缓存
+            quote_char (str | None): 当前引号状态
+
+        Returns:
+            tuple[int, str | None, bool]: 新索引、新引号状态、语句是否结束
         """
         char = sql_content[index]
         next_char = sql_content[index + 1] if index + 1 < len(sql_content) else ''
@@ -101,9 +129,12 @@ class PluginLifecycleScriptHelper:
         """
         更新当前行是否已有非空白内容。
 
-        :param char: 当前字符
-        :param line_has_content: 当前行是否已有内容
-        :return: 更新后的当前行内容状态
+        Args:
+            char (str): 当前字符
+            line_has_content (bool): 当前行是否已有内容
+
+        Returns:
+            bool: 更新后的当前行内容状态
         """
         if char == '\n':
             return False
@@ -116,9 +147,12 @@ class PluginLifecycleScriptHelper:
         """
         跳过 SQL 行注释。
 
-        :param sql_content: SQL 文件内容
-        :param index: 注释起始位置之后的索引
-        :return: 下一段内容的索引
+        Args:
+            sql_content (str): SQL 文件内容
+            index (int): 注释起始位置之后的索引
+
+        Returns:
+            int: 下一段内容的索引
         """
         while index < len(sql_content) and sql_content[index] != '\n':
             index += 1
@@ -134,10 +168,13 @@ class PluginLifecycleScriptHelper:
         """
         过滤当前数据库方言不匹配的脚本。
 
-        :param script_paths: 脚本相对路径列表
-        :param root_dir: 方言目录父级，例如 migrations 或 seeds
-        :param database_type: 当前数据库类型
-        :return: 当前数据库需要执行的脚本列表
+        Args:
+            script_paths (list[str]): 脚本相对路径列表
+            root_dir (str): 方言目录父级，例如 migrations 或 seeds
+            database_type (str): 当前数据库类型
+
+        Returns:
+            list[str]: 当前数据库需要执行的脚本列表
         """
         filtered_paths = []
         for script_path in script_paths:
@@ -160,11 +197,17 @@ class PluginLifecycleScriptHelper:
         """
         解析生命周期脚本文件绝对路径。
 
-        :param plugin_root: 插件后端根目录
-        :param script_path: 脚本相对插件根目录路径
-        :param supported_suffixes: 支持的文件后缀
-        :param label: 脚本类型展示名
-        :return: 脚本文件绝对路径
+        Args:
+            plugin_root (Path): 插件后端根目录
+            script_path (str): 脚本相对插件根目录路径
+            supported_suffixes (set[str]): 支持的文件后缀
+            label (str): 脚本类型展示名
+
+        Returns:
+            Path: 脚本文件绝对路径
+
+        Raises:
+            RuntimeError: 未满足当前函数显式校验的约束时抛出。
         """
         script_file = (plugin_root / script_path).resolve()
         resolved_plugin_root = plugin_root.resolve()
@@ -178,14 +221,25 @@ class PluginLifecycleScriptHelper:
         return script_file
 
     @staticmethod
-    def load_module(module_name: str, script_file: Path, *, label: str) -> ModuleType:
+    def load_module(
+        module_name: str,
+        script_file: Path,
+        *,
+        label: str,
+    ) -> ModuleType:
         """
         加载生命周期 Python 脚本模块。
 
-        :param module_name: 模块名
-        :param script_file: 脚本文件绝对路径
-        :param label: 脚本类型展示名
-        :return: Python 模块
+        Args:
+            module_name (str): 模块名
+            script_file (Path): 脚本文件绝对路径
+            label (str): 脚本类型展示名
+
+        Returns:
+            ModuleType: Python 模块
+
+        Raises:
+            RuntimeError: 未满足当前函数显式校验的约束时抛出。
         """
         module_spec = importlib.util.spec_from_file_location(module_name, script_file)
         if module_spec is None or module_spec.loader is None:
@@ -196,14 +250,21 @@ class PluginLifecycleScriptHelper:
         return script_module
 
     @staticmethod
-    def build_module_name(plugin_id: str, plugin_root: Path, script_file: Path) -> str:
+    def build_module_name(
+        plugin_id: str,
+        plugin_root: Path,
+        script_file: Path,
+    ) -> str:
         """
         构建生命周期脚本模块名。
 
-        :param plugin_id: 插件ID
-        :param plugin_root: 插件后端根目录
-        :param script_file: 脚本文件绝对路径
-        :return: 模块名
+        Args:
+            plugin_id (str): 插件ID
+            plugin_root (Path): 插件后端根目录
+            script_file (Path): 脚本文件绝对路径
+
+        Returns:
+            str: 模块名
         """
         relative_path = script_file.relative_to(plugin_root).with_suffix('')
         module_suffix = '.'.join(relative_path.parts)

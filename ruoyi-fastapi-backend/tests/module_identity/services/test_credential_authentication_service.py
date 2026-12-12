@@ -1,4 +1,38 @@
-from datetime import datetime, timedelta, timezone
+"""
+自动化测试：credential authentication service。
+
+公开接口（按定义顺序）:
+    test_oidc_unknown_user_and_wrong_password_are_equivalent_and_dummy_verify_runs: Verify oidc unknown user and wrong
+        password are equivalent and dummy verify runs.
+    test_oidc_captcha_is_atomically_consumed_and_success_does_not_write_legacy_token_key: Verify oidc captcha is
+        atomically consumed and success does not write legacy token key.
+    test_oidc_disabled_user_is_rejected: Verify oidc disabled user is rejected.
+    test_oidc_initial_and_expired_password_flags_handle_naive_and_aware_dates: Verify oidc initial and expired password
+        flags handle naive and aware dates.
+    test_oidc_expired_aware_password_is_reported_without_datetime_error: Verify oidc expired aware password is reported
+        without datetime error.
+    test_oidc_hashed_error_state_locks_without_plain_username: Verify oidc hashed error state locks without plain
+        username.
+    test_oidc_error_counter_uses_atomic_incr_expire_and_lock_script: Verify oidc error counter uses atomic incr expire
+        and lock script.
+    test_oidc_failure_script_stays_locked_after_atomic_lock_transition: 建锁后的并发等效第二次脚本调用不得重建错误计数。
+    test_legacy_success_and_wrong_password_keep_legacy_keys_and_messages: Verify legacy success and wrong password keep
+        legacy keys and messages.
+    test_legacy_unknown_user_keeps_message_and_does_not_create_error_key: Verify legacy unknown user keeps message and
+        does not create error key.
+    test_legacy_lock_captcha_and_blacklist_keep_original_messages_and_keys: Verify legacy lock captcha and blacklist
+        keep original messages and keys.
+    test_legacy_service_delegates_and_maps_original_login_exception: Verify legacy service delegates and maps original
+        login exception.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from datetime import datetime, timedelta, timezone  # noqa: I001
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -17,6 +51,7 @@ from module_identity.service.identity_service import (
 from utils.oidc_util import OidcUtil
 from utils.pwd_util import PwdUtil
 
+
 _OIDC_FAILURE_SCRIPT_KEY_COUNT = 2
 _OIDC_FAILURE_SCRIPT_ARGUMENT_COUNT = 4
 
@@ -24,7 +59,11 @@ _OIDC_FAILURE_SCRIPT_ARGUMENT_COUNT = 4
 class _Redis:
     """记录认证服务访问的 Redis 最小异步替身。"""
 
-    def __init__(self, values: dict[str, object] | None = None, eval_values: list[object] | None = None) -> None:
+    def __init__(
+        self,
+        values: dict[str, object] | None = None,
+        eval_values: list[object] | None = None,
+    ) -> None:
         self.values = values or {}
         self.eval_values = list(eval_values or [])
         self.get_calls: list[str] = []
@@ -33,18 +72,69 @@ class _Redis:
         self.eval_calls: list[tuple[str, int, tuple[object, ...]]] = []
 
     async def get(self, key: str) -> object:
+        """
+        Get.
+
+        Args:
+            key (str): 目标键名。
+
+        Returns:
+            object: 处理结果。
+        """
         self.get_calls.append(key)
         return self.values.get(key)
 
-    async def set(self, key: str, value: object, *, ex: object) -> None:
+    async def set(
+        self,
+        key: str,
+        value: object,
+        *,
+        ex: object,
+    ) -> None:
+        """
+        Set.
+
+        Args:
+            key (str): 目标键名。
+            value (object): 待处理的值。
+            ex (object): 过期时间，单位为秒。
+
+        Returns:
+            None: 无返回值。
+        """
         self.values[key] = value
         self.set_calls.append((key, value, ex))
 
     async def delete(self, key: str) -> None:
+        """
+        Delete.
+
+        Args:
+            key (str): 目标键名。
+
+        Returns:
+            None: 无返回值。
+        """
         self.values.pop(key, None)
         self.delete_calls.append(key)
 
-    async def eval(self, script: str, count: int, *keys_and_args: object) -> object:
+    async def eval(
+        self,
+        script: str,
+        count: int,
+        *keys_and_args: object,
+    ) -> object:
+        """
+        Eval.
+
+        Args:
+            script (str): 待执行的脚本。
+            count (int): Count 参数。
+            *keys_and_args (object): Keys and args 参数。
+
+        Returns:
+            object: 处理结果。
+        """
         self.eval_calls.append((script, count, keys_and_args))
         return self.eval_values.pop(0) if self.eval_values else None
 
@@ -52,7 +142,23 @@ class _Redis:
 class _AtomicFailureRedis(_Redis):
     """按 OIDC 错误 Lua 脚本语义执行 INCR、锁定和锁前检查。"""
 
-    async def eval(self, script: str, count: int, *keys_and_args: object) -> object:
+    async def eval(
+        self,
+        script: str,
+        count: int,
+        *keys_and_args: object,
+    ) -> object:
+        """
+        Eval.
+
+        Args:
+            script (str): 待执行的脚本。
+            count (int): Count 参数。
+            *keys_and_args (object): Keys and args 参数。
+
+        Returns:
+            object: 处理结果。
+        """
         self.eval_calls.append((script, count, keys_and_args))
         if "redis.call('incr'" not in script:
             return self.eval_values.pop(0) if self.eval_values else None
@@ -76,7 +182,12 @@ def _request(redis: _Redis, *, host: str = '127.0.0.1') -> SimpleNamespace:
     )
 
 
-def _user(user_name: str = 'alice', *, status: str = '0', update_date: object = None) -> SimpleNamespace:
+def _user(
+    user_name: str = 'alice',
+    *,
+    status: str = '0',
+    update_date: object = None,
+) -> SimpleNamespace:
     return SimpleNamespace(
         user_id=7,
         user_name=user_name,
@@ -88,6 +199,12 @@ def _user(user_name: str = 'alice', *, status: str = '0', update_date: object = 
 
 @pytest.mark.asyncio
 async def test_oidc_unknown_user_and_wrong_password_are_equivalent_and_dummy_verify_runs() -> None:
+    """
+    Verify oidc unknown user and wrong password are equivalent and dummy verify runs.
+
+    Returns:
+        None: 无返回值。
+    """
     redis = _Redis()
     with (
         patch.object(OidcConfig, 'oidc_token_hash_pepper', 'p' * 32),
@@ -121,6 +238,12 @@ async def test_oidc_unknown_user_and_wrong_password_are_equivalent_and_dummy_ver
 
 @pytest.mark.asyncio
 async def test_oidc_captcha_is_atomically_consumed_and_success_does_not_write_legacy_token_key() -> None:
+    """
+    Verify oidc captcha is atomically consumed and success does not write legacy token key.
+
+    Returns:
+        None: 无返回值。
+    """
     redis = _Redis(eval_values=['1234', None])
     user = _user()
     with (
@@ -160,6 +283,12 @@ async def test_oidc_captcha_is_atomically_consumed_and_success_does_not_write_le
 
 @pytest.mark.asyncio
 async def test_oidc_disabled_user_is_rejected() -> None:
+    """
+    Verify oidc disabled user is rejected.
+
+    Returns:
+        None: 无返回值。
+    """
     status, expected_reason = '1', 'user_disabled'
     redis = _Redis()
     with (
@@ -177,6 +306,12 @@ async def test_oidc_disabled_user_is_rejected() -> None:
 
 @pytest.mark.asyncio
 async def test_oidc_initial_and_expired_password_flags_handle_naive_and_aware_dates() -> None:
+    """
+    Verify oidc initial and expired password flags handle naive and aware dates.
+
+    Returns:
+        None: 无返回值。
+    """
     redis = _Redis(
         {
             'sys_config:sys.account.initPasswordModify': '1',
@@ -200,6 +335,12 @@ async def test_oidc_initial_and_expired_password_flags_handle_naive_and_aware_da
 
 @pytest.mark.asyncio
 async def test_oidc_expired_aware_password_is_reported_without_datetime_error() -> None:
+    """
+    Verify oidc expired aware password is reported without datetime error.
+
+    Returns:
+        None: 无返回值。
+    """
     redis = _Redis({'sys_config:sys.account.passwordValidateDays': '30'})
     old_date = datetime.now(timezone.utc) - timedelta(days=31)
     with (
@@ -219,6 +360,12 @@ async def test_oidc_expired_aware_password_is_reported_without_datetime_error() 
 
 @pytest.mark.asyncio
 async def test_oidc_hashed_error_state_locks_without_plain_username() -> None:
+    """
+    Verify oidc hashed error state locks without plain username.
+
+    Returns:
+        None: 无返回值。
+    """
     redis = _Redis(eval_values=[-1])
     with (
         patch.object(OidcConfig, 'oidc_token_hash_pepper', 'p' * 32),
@@ -238,6 +385,12 @@ async def test_oidc_hashed_error_state_locks_without_plain_username() -> None:
 
 @pytest.mark.asyncio
 async def test_oidc_error_counter_uses_atomic_incr_expire_and_lock_script() -> None:
+    """
+    Verify oidc error counter uses atomic incr expire and lock script.
+
+    Returns:
+        None: 无返回值。
+    """
     redis = _Redis(eval_values=[1])
     with (
         patch.object(OidcConfig, 'oidc_token_hash_pepper', 'p' * 32),
@@ -259,7 +412,12 @@ async def test_oidc_error_counter_uses_atomic_incr_expire_and_lock_script() -> N
 
 @pytest.mark.asyncio
 async def test_oidc_failure_script_stays_locked_after_atomic_lock_transition() -> None:
-    """建锁后的并发等效第二次脚本调用不得重建错误计数。"""
+    """
+    建锁后的并发等效第二次脚本调用不得重建错误计数。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = _AtomicFailureRedis({})
     failure_key = 'oidc:rate_limit:login:user:' + 'a' * 64
     lock_key = f'{failure_key}:lock'
@@ -277,6 +435,12 @@ async def test_oidc_failure_script_stays_locked_after_atomic_lock_transition() -
 
 @pytest.mark.asyncio
 async def test_legacy_success_and_wrong_password_keep_legacy_keys_and_messages() -> None:
+    """
+    Verify legacy success and wrong password keep legacy keys and messages.
+
+    Returns:
+        None: 无返回值。
+    """
     user = _user()
     redis = _Redis()
     with (
@@ -311,6 +475,12 @@ async def test_legacy_success_and_wrong_password_keep_legacy_keys_and_messages()
 
 @pytest.mark.asyncio
 async def test_legacy_unknown_user_keeps_message_and_does_not_create_error_key() -> None:
+    """
+    Verify legacy unknown user keeps message and does not create error key.
+
+    Returns:
+        None: 无返回值。
+    """
     redis = _Redis()
     with (
         patch(
@@ -328,6 +498,12 @@ async def test_legacy_unknown_user_keeps_message_and_does_not_create_error_key()
 
 @pytest.mark.asyncio
 async def test_legacy_lock_captcha_and_blacklist_keep_original_messages_and_keys() -> None:
+    """
+    Verify legacy lock captcha and blacklist keep original messages and keys.
+
+    Returns:
+        None: 无返回值。
+    """
     lock_redis = _Redis({'account_lock:alice': 'alice'})
     with (
         patch(
@@ -377,6 +553,12 @@ async def test_legacy_lock_captcha_and_blacklist_keep_original_messages_and_keys
 
 @pytest.mark.asyncio
 async def test_legacy_service_delegates_and_maps_original_login_exception() -> None:
+    """
+    Verify legacy service delegates and maps original login exception.
+
+    Returns:
+        None: 无返回值。
+    """
     login_user = UserLogin(userName='alice', password='wrong', captchaEnabled=False)
     request = _request(_Redis())
     with (

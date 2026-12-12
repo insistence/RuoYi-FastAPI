@@ -1,4 +1,35 @@
-import os
+"""
+系统管理模块：user controller。
+
+公开接口（按定义顺序）:
+    get_system_dept_tree: 获取部门树接口。
+    get_system_user_list: 获取用户分页列表接口。
+    add_system_user: 新增用户接口。
+    edit_system_user: 编辑用户接口。
+    delete_system_user: 删除用户接口。
+    reset_system_user_pwd: 重置用户密码接口。
+    change_system_user_status: 修改用户状态接口。
+    query_detail_system_user_profile: 获取用户个人信息接口。
+    query_detail_system_user: 获取用户详情接口。
+    change_system_user_profile_avatar: 修改用户头像接口。
+    change_system_user_profile_info: 修改用户个人信息接口。
+    get_system_user_timezones: 获取可选显示时区列表接口。
+    change_system_user_timezone: 修改当前用户显示时区接口。
+    reset_system_user_password: 修改用户密码接口。
+    batch_import_system_user: 批量导入用户接口。
+    export_system_user_template: 获取用户导入模板接口。
+    export_system_user_list: 导出用户列表接口。
+    get_system_allocated_role_list: 获取用户已分配角色列表接口。
+    update_system_role_user: 给用户分配角色接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import os  # noqa: I001
 from typing import Annotated, Literal
 from zoneinfo import available_timezones
 
@@ -53,6 +84,7 @@ from utils.response_util import ResponseUtil
 from utils.time_util import TimezoneUtil
 from utils.upload_util import UploadUtil
 
+
 user_controller = APIRouterPro(
     prefix='/system/user', order_num=3, tags=['系统管理-用户管理'], dependencies=[PreAuthDependency()]
 )
@@ -71,6 +103,17 @@ async def get_system_dept_tree(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    获取部门树接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     dept_query_result = await DeptService.get_dept_tree_services(query_db, DeptModel(), data_scope_sql)
     logger.info('获取成功')
 
@@ -91,6 +134,18 @@ async def get_system_user_list(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysUser)],
 ) -> Response:
+    """
+    获取用户分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        user_page_query (Annotated[UserPageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysUser)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取分页数据
     user_page_query_result = await UserService.get_user_list_services(
         query_db, user_page_query, data_scope_sql, is_page=True
@@ -118,6 +173,20 @@ async def add_system_user(
     dept_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
     role_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    新增用户接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        add_user (AddUserModel): Add user 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        dept_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 部门数据访问范围的 SQL 条件。
+        role_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 角色数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not current_user.user.admin:
         await DeptService.check_dept_data_scope_services(query_db, add_user.dept_id, dept_data_scope_sql)
         await RoleService.check_role_data_scope_services(
@@ -152,6 +221,21 @@ async def edit_system_user(
     dept_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
     role_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    编辑用户接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        edit_user (EditUserModel): Edit user 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        user_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysUser)]): 用户数据访问范围的 SQL 条件。
+        dept_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 部门数据访问范围的 SQL 条件。
+        role_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 角色数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     await UserService.check_user_allowed_services(edit_user)
     if not current_user.user.admin:
         await UserService.check_user_data_scope_services(query_db, edit_user.user_id, user_data_scope_sql)
@@ -182,6 +266,19 @@ async def delete_system_user(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysUser)],
 ) -> Response:
+    """
+    删除用户接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        user_ids (Annotated[str, Path(description='需要删除的用户ID')]): user 标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysUser)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     user_id_list = user_ids.split(',') if user_ids else []
     if user_id_list:
         if current_user.user.user_id in list(map(int, user_id_list)):
@@ -215,6 +312,19 @@ async def reset_system_user_pwd(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysUser)],
 ) -> Response:
+    """
+    重置用户密码接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        reset_user (EditUserModel): Reset user 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysUser)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     await UserService.check_user_allowed_services(reset_user)
     if not current_user.user.admin:
         await UserService.check_user_data_scope_services(query_db, reset_user.user_id, data_scope_sql)
@@ -250,6 +360,19 @@ async def change_system_user_status(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysUser)],
 ) -> Response:
+    """
+    修改用户状态接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        change_user (EditUserModel): Change user 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysUser)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     await UserService.check_user_allowed_services(change_user)
     if not current_user.user.admin:
         await UserService.check_user_data_scope_services(query_db, change_user.user_id, data_scope_sql)
@@ -277,6 +400,17 @@ async def query_detail_system_user_profile(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    获取用户个人信息接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     profile_user_result = await UserService.user_profile_services(query_db, current_user.user.user_id)
     logger.info(f'获取user_id为{current_user.user.user_id}的信息成功')
 
@@ -305,6 +439,19 @@ async def query_detail_system_user(
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysUser)],
     user_id: int | Literal[''] | None = '',
 ) -> Response:
+    """
+    获取用户详情接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysUser)]): 当前用户可访问数据的 SQL 条件。
+        user_id (int | Literal[''] | None): 用户唯一标识。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if user_id and not current_user.user.admin:
         await UserService.check_user_data_scope_services(query_db, user_id, data_scope_sql)
     detail_user_result = await UserService.user_detail_services(query_db, user_id)
@@ -328,6 +475,18 @@ async def change_system_user_profile_avatar(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    修改用户头像接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        avatarfile (Annotated[bytes, File()]): Avatarfile 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if avatarfile:
         business_now = TimezoneUtil.to_business_time(TimezoneUtil.utc_now())
         relative_path = (
@@ -338,7 +497,13 @@ async def change_system_user_profile_avatar(
             os.makedirs(dir_path)
         except FileExistsError:
             pass
-        avatar_name = f'avatar_{business_now.strftime("%Y%m%d%H%M%S")}{UploadConfig.UPLOAD_MACHINE}{UploadUtil.generate_random_number()}.png'
+        avatar_name = (
+            'avatar_'
+            f'{business_now.strftime("%Y%m%d%H%M%S")}'
+            f'{UploadConfig.UPLOAD_MACHINE}'
+            f'{UploadUtil.generate_random_number()}'
+            '.png'
+        )
         avatar_path = os.path.join(dir_path, avatar_name)
         async with aiofiles.open(avatar_path, 'wb') as f:
             await f.write(avatarfile)
@@ -369,6 +534,18 @@ async def change_system_user_profile_info(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    修改用户个人信息接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        user_info (UpdateUserProfileModel): User info 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     edit_user = EditUserModel(
         **user_info.model_dump(
             exclude_unset=True,
@@ -398,6 +575,15 @@ async def change_system_user_profile_info(
     response_model=DataResponseModel[list[str]],
 )
 async def get_system_user_timezones(request: Request) -> Response:
+    """
+    获取可选显示时区列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     return ResponseUtil.success(data=sorted(available_timezones() - {'localtime'}))
 
 
@@ -419,6 +605,18 @@ async def change_system_user_timezone(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    修改当前用户显示时区接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        preference (UserTimezoneModel): Preference 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await UserService.update_user_timezone_services(
         query_db, current_user.user.user_id, current_user.user.user_name, preference.time_zone
     )
@@ -439,6 +637,18 @@ async def reset_system_user_password(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    修改用户密码接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        reset_password (ResetPasswordModel): Reset password 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     reset_user = ResetUserModel(
         userId=current_user.user.user_id,
         oldPassword=reset_password.old_password,
@@ -476,6 +686,21 @@ async def batch_import_system_user(
     user_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysUser)],
     dept_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    批量导入用户接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        file (Annotated[UploadFile, File(...)]): 上传的文件。
+        update_support (Annotated[bool, Query(alias='updateSupport')]): Update support 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        user_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysUser)]): 用户数据访问范围的 SQL 条件。
+        dept_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 部门数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     batch_import_result = await UserService.batch_import_user_services(
         request, query_db, file, update_support, current_user, user_data_scope_sql, dept_data_scope_sql
     )
@@ -502,6 +727,16 @@ async def batch_import_system_user(
 async def export_system_user_template(
     request: Request, query_db: Annotated[AsyncSession, DBSessionDependency()]
 ) -> Response:
+    """
+    获取用户导入模板接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     user_import_template_result = await UserService.get_user_import_template_services()
     logger.info('获取成功')
 
@@ -531,6 +766,18 @@ async def export_system_user_list(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysUser)],
 ) -> Response:
+    """
+    导出用户列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        user_page_query (Annotated[UserPageQueryModel, Form()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysUser)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取全量数据
     user_query_result = await UserService.get_user_list_services(
         query_db, user_page_query, data_scope_sql, is_page=False
@@ -553,6 +800,17 @@ async def get_system_allocated_role_list(
     user_id: Annotated[int, Path(description='用户ID')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取用户已分配角色列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        user_id (Annotated[int, Path(description='用户ID')]): 用户唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     user_role_query = UserRoleQueryModel(userId=user_id)
     user_role_allocated_query_result = await UserService.get_user_role_allocated_list_services(
         query_db, user_role_query
@@ -580,6 +838,21 @@ async def update_system_role_user(
     user_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysUser)],
     role_data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    给用户分配角色接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        user_id (Annotated[int, Query(alias='userId')]): 用户唯一标识。
+        role_ids (Annotated[str, Query(alias='roleIds')]): 角色标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        user_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysUser)]): 用户数据访问范围的 SQL 条件。
+        role_data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 角色数据访问范围的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not current_user.user.admin:
         await UserService.check_user_data_scope_services(query_db, user_id, user_data_scope_sql)
         await RoleService.check_role_data_scope_services(query_db, role_ids, role_data_scope_sql)

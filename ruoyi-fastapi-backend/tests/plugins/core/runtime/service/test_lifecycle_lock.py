@@ -1,3 +1,26 @@
+"""
+自动化测试：lifecycle lock。
+
+公开接口（按定义顺序）:
+    DeniedLifecycleLock: 测试用拒绝插件生命周期锁。
+        lock: 返回未获取锁结果。
+    FailingLifecycleLock: 测试用失败插件生命周期锁。
+        lock: 不应被调用的锁。
+    test_lifecycle_operation_returns_failure_when_lock_denied: 校验生命周期锁未获取时不会执行真实插件安装。
+    test_redis_lifecycle_lock_uses_global_key: 校验 Redis 生命周期锁串行化所有插件写操作。
+    test_redis_lifecycle_lock_renews_until_lock_lost: 校验 Redis
+        生命周期锁会在持锁期间续期，并在锁不属于当前持有者时退出续期。
+    test_redis_lifecycle_lock_raises_when_renew_fails: 校验 Redis 生命周期锁续期失败时会中断持锁操作。
+    test_redis_lifecycle_lock_preserves_body_redis_error: 校验持锁代码块抛 RedisError 时不会被锁获取失败分支吞掉。
+    test_lifecycle_dry_run_skips_lock: 校验 dry_run 生命周期操作不会获取分布式锁。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -15,35 +38,70 @@ from plugins.core.runtime.service.lifecycle_lock import (
 
 
 class DeniedLifecycleLock:
-    """
-    测试用拒绝插件生命周期锁。
-    """
+    """测试用拒绝插件生命周期锁。"""
 
     def __init__(self) -> None:
-        """初始化测试锁。"""
+        """
+        初始化测试锁。
+
+        Returns:
+            None: 无返回值。
+        """
         self.calls: list[tuple[str, str]] = []
 
     @asynccontextmanager
-    async def lock(self, plugin_id: str, operation: str) -> AsyncIterator[PluginLifecycleLockResult]:
-        """返回未获取锁结果。"""
+    async def lock(
+        self,
+        plugin_id: str,
+        operation: str,
+    ) -> AsyncIterator[PluginLifecycleLockResult]:
+        """
+        返回未获取锁结果。
+
+        Args:
+            plugin_id (str): 插件唯一标识。
+            operation (str): Operation 参数。
+
+        Yields:
+            AsyncIterator[PluginLifecycleLockResult]: 迭代产生的结果。
+        """
         self.calls.append((plugin_id, operation))
         yield PluginLifecycleLockResult(acquired=False, message='插件正在操作中')
 
 
 class FailingLifecycleLock:
-    """
-    测试用失败插件生命周期锁。
-    """
+    """测试用失败插件生命周期锁。"""
 
     @asynccontextmanager
-    async def lock(self, plugin_id: str, operation: str) -> AsyncIterator[PluginLifecycleLockResult]:
-        """不应被调用的锁。"""
+    async def lock(
+        self,
+        plugin_id: str,
+        operation: str,
+    ) -> AsyncIterator[PluginLifecycleLockResult]:
+        """
+        不应被调用的锁。
+
+        Args:
+            plugin_id (str): 插件唯一标识。
+            operation (str): Operation 参数。
+
+        Yields:
+            AsyncIterator[PluginLifecycleLockResult]: 迭代产生的结果。
+
+        Raises:
+            AssertionError: dry_run 不应获取生命周期锁
+        """
         raise AssertionError('dry_run 不应获取生命周期锁')
         yield PluginLifecycleLockResult(acquired=True)
 
 
 def test_lifecycle_operation_returns_failure_when_lock_denied() -> None:
-    """校验生命周期锁未获取时不会执行真实插件安装。"""
+    """
+    校验生命周期锁未获取时不会执行真实插件安装。
+
+    Returns:
+        None: 无返回值。
+    """
     lifecycle_lock = DeniedLifecycleLock()
     runtime = PluginRuntimeService(lifecycle_lock=lifecycle_lock)
     runtime.install.install_plugin = AsyncMock(return_value={'ok': True, 'message': 'installed'})
@@ -59,13 +117,23 @@ def test_lifecycle_operation_returns_failure_when_lock_denied() -> None:
 
 
 def test_redis_lifecycle_lock_uses_global_key() -> None:
-    """校验 Redis 生命周期锁串行化所有插件写操作。"""
+    """
+    校验 Redis 生命周期锁串行化所有插件写操作。
+
+    Returns:
+        None: 无返回值。
+    """
     assert RedisPluginLifecycleLock._build_lock_key() == 'plugin:lifecycle:lock:global'
 
 
 @pytest.mark.asyncio
 async def test_redis_lifecycle_lock_renews_until_lock_lost() -> None:
-    """校验 Redis 生命周期锁会在持锁期间续期，并在锁不属于当前持有者时退出续期。"""
+    """
+    校验 Redis 生命周期锁会在持锁期间续期，并在锁不属于当前持有者时退出续期。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = AsyncMock()
     redis.eval = AsyncMock(side_effect=[1, 0])
     lifecycle_lock = RedisPluginLifecycleLock(expire_seconds=3)
@@ -91,7 +159,12 @@ async def test_redis_lifecycle_lock_renews_until_lock_lost() -> None:
 
 @pytest.mark.asyncio
 async def test_redis_lifecycle_lock_raises_when_renew_fails() -> None:
-    """校验 Redis 生命周期锁续期失败时会中断持锁操作。"""
+    """
+    校验 Redis 生命周期锁续期失败时会中断持锁操作。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = AsyncMock()
     redis.eval = AsyncMock(side_effect=RedisError('renew failed'))
     lifecycle_lock = RedisPluginLifecycleLock(expire_seconds=3)
@@ -108,7 +181,12 @@ async def test_redis_lifecycle_lock_raises_when_renew_fails() -> None:
 
 @pytest.mark.asyncio
 async def test_redis_lifecycle_lock_preserves_body_redis_error() -> None:
-    """校验持锁代码块抛 RedisError 时不会被锁获取失败分支吞掉。"""
+    """
+    校验持锁代码块抛 RedisError 时不会被锁获取失败分支吞掉。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = AsyncMock()
     redis.set = AsyncMock(return_value=True)
     redis.eval = AsyncMock(return_value=1)
@@ -129,7 +207,12 @@ async def test_redis_lifecycle_lock_preserves_body_redis_error() -> None:
 
 
 def test_lifecycle_dry_run_skips_lock() -> None:
-    """校验 dry_run 生命周期操作不会获取分布式锁。"""
+    """
+    校验 dry_run 生命周期操作不会获取分布式锁。
+
+    Returns:
+        None: 无返回值。
+    """
     runtime = PluginRuntimeService(lifecycle_lock=FailingLifecycleLock())
     runtime.install.install_plugin = AsyncMock(return_value={'ok': True, 'message': 'dry-run'})
 

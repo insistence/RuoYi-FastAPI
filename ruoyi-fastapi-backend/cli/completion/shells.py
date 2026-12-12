@@ -1,4 +1,20 @@
-import os
+"""
+命令行工具模块：shells。
+
+公开接口（按定义顺序）:
+    PowerShellComplete: PowerShell shell completion 支持。
+        get_completion_args: 从 PowerShell 注入的环境变量中恢复 CLI 上下文。
+        format_completion: 将候选项格式化为 PowerShell 脚本可解析的文本行。
+    ensure_custom_completion_classes_registered: 确保自定义 shell completion 类已注册到 Click。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import os  # noqa: I001
 
 from click.shell_completion import (
     CompletionItem,
@@ -7,6 +23,7 @@ from click.shell_completion import (
     get_completion_class,
     split_arg_string,
 )
+
 
 _SOURCE_POWERSHELL = """\
 $%(complete_func)s = {
@@ -80,7 +97,8 @@ class PowerShellComplete(ShellComplete):
         """
         从 PowerShell 注入的环境变量中恢复 CLI 上下文。
 
-        :return: 已解析的完整参数与当前不完整输入
+        Returns:
+            tuple[list[str], str]: 已解析的完整参数与当前不完整输入
         """
         cwords = split_arg_string(os.environ.get('COMP_WORDS', ''))
         incomplete = os.environ.get('COMP_CWORD', '')
@@ -96,8 +114,11 @@ class PowerShellComplete(ShellComplete):
         """
         将候选项格式化为 PowerShell 脚本可解析的文本行。
 
-        :param item: Click completion 候选项
-        :return: 格式化后的文本
+        Args:
+            item (CompletionItem): Click completion 候选项
+
+        Returns:
+            str: 格式化后的文本
         """
         help_text = item.help or item.value
         return f'{item.type}\t{item.value}\t{help_text}'
@@ -107,7 +128,8 @@ def ensure_custom_completion_classes_registered() -> None:
     """
     确保自定义 shell completion 类已注册到 Click。
 
-    :return: None
+    Returns:
+        None: None
     """
     # Click 8.5 新增同名实现，但其数字索引协议与本项目脚本的文本参数协议不同。
     if get_completion_class(PowerShellComplete.name) is not PowerShellComplete:

@@ -1,3 +1,20 @@
+"""
+插件模块：entities。
+
+公开接口（按定义顺序）:
+    EntityModuleImporter: 实体模块导入器。
+        import_builtin_entities: 导入内置业务模块实体。
+        import_plugin_entities: 导入启用插件实体。
+        get_builtin_entity_do_dirs: 获取内置业务模块 entity/do 目录列表。
+        import_entity_dirs: 导入指定 entity/do 目录下的实体模块。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import importlib
 import sys
 from pathlib import Path
@@ -18,7 +35,11 @@ class EntityModuleImporter:
         """
         初始化实体模块导入器。
 
-        :param backend_root: 后端项目根目录
+        Args:
+            backend_root (Path | str | None): 后端项目根目录
+
+        Returns:
+            None: 无返回值。
         """
         self.backend_root = Path(backend_root) if backend_root else Path(__file__).resolve().parents[3]
         self.backend_root = self.backend_root.resolve()
@@ -30,7 +51,8 @@ class EntityModuleImporter:
         """
         导入内置业务模块实体。
 
-        :return: 已导入模块列表
+        Returns:
+            list[ModuleType]: 已导入模块列表
         """
         return self.import_entity_dirs(self.get_builtin_entity_do_dirs(), strict=True)
 
@@ -38,8 +60,11 @@ class EntityModuleImporter:
         """
         导入启用插件实体。
 
-        :param entity_do_dirs: 插件 entity/do 目录列表
-        :return: 已导入模块列表
+        Args:
+            entity_do_dirs (list[Path]): 插件 entity/do 目录列表
+
+        Returns:
+            list[ModuleType]: 已导入模块列表
         """
         return self.import_entity_dirs(entity_do_dirs, strict=False)
 
@@ -47,19 +72,27 @@ class EntityModuleImporter:
         """
         获取内置业务模块 entity/do 目录列表。
 
-        :return: 内置 entity/do 目录列表
+        Returns:
+            list[Path]: 内置 entity/do 目录列表
         """
         return sorted(
             entity_do_dir for entity_do_dir in self.backend_root.glob('module_*/entity/do') if entity_do_dir.is_dir()
         )
 
-    def import_entity_dirs(self, entity_do_dirs: list[Path], strict: bool) -> list[ModuleType]:
+    def import_entity_dirs(
+        self,
+        entity_do_dirs: list[Path],
+        strict: bool,
+    ) -> list[ModuleType]:
         """
         导入指定 entity/do 目录下的实体模块。
 
-        :param entity_do_dirs: entity/do 目录列表
-        :param strict: 是否在导入失败时抛出异常
-        :return: 已导入模块列表
+        Args:
+            entity_do_dirs (list[Path]): entity/do 目录列表
+            strict (bool): 是否在导入失败时抛出异常
+
+        Returns:
+            list[ModuleType]: 已导入模块列表
         """
         imported_modules = []
         for entity_file in self._find_entity_files(entity_do_dirs):
@@ -73,7 +106,8 @@ class EntityModuleImporter:
         """
         扩展已加载 plugins 包的搜索路径。
 
-        :return: None
+        Returns:
+            None: None
         """
         plugins_root = self.backend_root / 'plugins'
         if not plugins_root.is_dir():
@@ -90,8 +124,11 @@ class EntityModuleImporter:
         """
         查找实体文件。
 
-        :param entity_do_dirs: entity/do 目录列表
-        :return: 实体文件列表
+        Args:
+            entity_do_dirs (list[Path]): entity/do 目录列表
+
+        Returns:
+            list[Path]: 实体文件列表
         """
         entity_files = []
         for entity_do_dir in entity_do_dirs:
@@ -100,13 +137,20 @@ class EntityModuleImporter:
 
         return sorted(entity_file.resolve() for entity_file in entity_files)
 
-    def _import_entity_file(self, entity_file: Path, strict: bool) -> ModuleType | None:
+    def _import_entity_file(
+        self,
+        entity_file: Path,
+        strict: bool,
+    ) -> ModuleType | None:
         """
         导入单个实体文件。
 
-        :param entity_file: 实体文件路径
-        :param strict: 是否在导入失败时抛出异常
-        :return: 已导入模块，导入失败且非严格模式时返回 None
+        Args:
+            entity_file (Path): 实体文件路径
+            strict (bool): 是否在导入失败时抛出异常
+
+        Returns:
+            ModuleType | None: 已导入模块，导入失败且非严格模式时返回 None
         """
         module_name = self._to_module_name(entity_file)
         try:
@@ -121,8 +165,11 @@ class EntityModuleImporter:
         """
         将实体文件路径转换为 Python 模块路径。
 
-        :param entity_file: 实体文件路径
-        :return: Python 模块路径
+        Args:
+            entity_file (Path): 实体文件路径
+
+        Returns:
+            str: Python 模块路径
         """
         relative_path = entity_file.relative_to(self.backend_root)
         module_path = relative_path.with_suffix('')

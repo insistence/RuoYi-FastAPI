@@ -1,3 +1,37 @@
+"""
+身份认证与授权模块：oauth resource dao。
+
+公开接口（按定义顺序）:
+    OAuthResourceDao: OAuth Resource 数据库操作层
+        add_resource: 新增 OAuth Resource 并刷新主键
+        add_scope: 新增 OAuth Scope 并刷新主键
+        persist_resource_change: 刷新 OAuth Resource 变更
+        persist_scope_change: 刷新 OAuth Scope 变更
+        get_resource: 按资源标识查询 OAuth Resource
+        find_resource_duplicate: 按资源标识和受众查询重复 Resource
+        list_resources_page: 分页查询 OAuth Resource
+        count_resources: 统计 OAuth Resource 数量
+        active_resource: 按资源标识查询启用 OAuth Resource
+        active_by_audiences: 按受众批量查询启用 OAuth Resource
+        get_scope: 按 Scope 编码查询 OAuth Scope
+        find_scope_duplicate: 按 Scope 编码查询重复 OAuth Scope
+        list_scopes_page: 分页查询 OAuth Scope
+        count_scopes: 统计 OAuth Scope 数量
+        resource_id_for_scope: 按 Resource 主键查询资源标识
+        lock_scope_clients: 锁定查询 Scope 关联的 OAuth Client
+        client_ids_for_resource: 查询 Resource 直接绑定的 Client 主键和公开标识
+        client_ids_for_resource_scope: 查询 Resource 通过 Scope 绑定的 Client 主键和公开标识
+        active_grants: 按 Client 主键查询活跃 OAuth Grant
+        active_refresh_tokens: 按 Client 主键查询活跃 Refresh Token
+        revoke_credentials: 撤销 Client 主键对应的 Grant 和 Refresh Token
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Sequence
 from datetime import datetime
 
@@ -16,71 +50,104 @@ from module_identity.entity.vo.oauth_resource_vo import ResourcePageQueryModel, 
 
 
 class OAuthResourceDao:
-    """
-    OAuth Resource 数据库操作层
-    """
+    """OAuth Resource 数据库操作层"""
 
     @classmethod
-    async def add_resource(cls, db: AsyncSession, resource: SysOAuthResource) -> None:
+    async def add_resource(
+        cls,
+        db: AsyncSession,
+        resource: SysOAuthResource,
+    ) -> None:
         """
         新增 OAuth Resource 并刷新主键
 
-        :param db: orm对象
-        :param resource: OAuth Resource 对象
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            resource (SysOAuthResource): OAuth Resource 对象
+
+        Returns:
+            None: None
         """
 
         db.add(resource)
         await db.flush()
 
     @classmethod
-    async def add_scope(cls, db: AsyncSession, scope: SysOAuthScope) -> None:
+    async def add_scope(
+        cls,
+        db: AsyncSession,
+        scope: SysOAuthScope,
+    ) -> None:
         """
         新增 OAuth Scope 并刷新主键
 
-        :param db: orm对象
-        :param scope: OAuth Scope 对象
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            scope (SysOAuthScope): OAuth Scope 对象
+
+        Returns:
+            None: None
         """
 
         db.add(scope)
         await db.flush()
 
     @classmethod
-    async def persist_resource_change(cls, db: AsyncSession, resource: SysOAuthResource) -> None:
+    async def persist_resource_change(
+        cls,
+        db: AsyncSession,
+        resource: SysOAuthResource,
+    ) -> None:
         """
         刷新 OAuth Resource 变更
 
-        :param db: orm对象
-        :param resource: OAuth Resource 对象
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            resource (SysOAuthResource): OAuth Resource 对象
+
+        Returns:
+            None: None
         """
 
         await db.flush()
 
     @classmethod
-    async def persist_scope_change(cls, db: AsyncSession, scope: SysOAuthScope) -> None:
+    async def persist_scope_change(
+        cls,
+        db: AsyncSession,
+        scope: SysOAuthScope,
+    ) -> None:
         """
         刷新 OAuth Scope 变更
 
-        :param db: orm对象
-        :param scope: OAuth Scope 对象
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            scope (SysOAuthScope): OAuth Scope 对象
+
+        Returns:
+            None: None
         """
 
         await db.flush()
 
     @classmethod
     async def get_resource(
-        cls, db: AsyncSession, resource_id: str, *, for_update: bool = False
+        cls,
+        db: AsyncSession,
+        resource_id: str,
+        *,
+        for_update: bool = False,
     ) -> SysOAuthResource | None:
         """
         按资源标识查询 OAuth Resource
 
-        :param db: orm对象
-        :param resource_id: Resource 公开标识
-        :param for_update: 是否锁定查询结果
-        :return: OAuth Resource，不存在时返回 None
+        Args:
+            db (AsyncSession): orm对象
+            resource_id (str): Resource 公开标识
+            for_update (bool): 是否锁定查询结果
+
+        Returns:
+            SysOAuthResource | None: OAuth Resource，不存在时返回 None
         """
 
         query = select(SysOAuthResource).where(SysOAuthResource.resource_id == resource_id)
@@ -91,14 +158,22 @@ class OAuthResourceDao:
         return result.scalars().first()
 
     @classmethod
-    async def find_resource_duplicate(cls, db: AsyncSession, resource_id: str, audience: str) -> bool:
+    async def find_resource_duplicate(
+        cls,
+        db: AsyncSession,
+        resource_id: str,
+        audience: str,
+    ) -> bool:
         """
         按资源标识和受众查询重复 Resource
 
-        :param db: orm对象
-        :param resource_id: Resource 公开标识
-        :param audience: Resource 受众
-        :return: 是否存在重复 Resource
+        Args:
+            db (AsyncSession): orm对象
+            resource_id (str): Resource 公开标识
+            audience (str): Resource 受众
+
+        Returns:
+            bool: 是否存在重复 Resource
         """
 
         result = await db.execute(
@@ -110,13 +185,20 @@ class OAuthResourceDao:
         return result.scalar_one_or_none() is not None
 
     @classmethod
-    async def list_resources_page(cls, db: AsyncSession, page: ResourcePageQueryModel) -> Sequence[SysOAuthResource]:
+    async def list_resources_page(
+        cls,
+        db: AsyncSession,
+        page: ResourcePageQueryModel,
+    ) -> Sequence[SysOAuthResource]:
         """
         分页查询 OAuth Resource
 
-        :param db: orm对象
-        :param page: 分页查询条件对象
-        :return: OAuth Resource 序列
+        Args:
+            db (AsyncSession): orm对象
+            page (ResourcePageQueryModel): 分页查询条件对象
+
+        Returns:
+            Sequence[SysOAuthResource]: OAuth Resource 序列
         """
 
         conditions = []
@@ -135,13 +217,20 @@ class OAuthResourceDao:
         return result.scalars().all()
 
     @classmethod
-    async def count_resources(cls, db: AsyncSession, page: ResourcePageQueryModel) -> int:
+    async def count_resources(
+        cls,
+        db: AsyncSession,
+        page: ResourcePageQueryModel,
+    ) -> int:
         """
         统计 OAuth Resource 数量
 
-        :param db: orm对象
-        :param page: 分页查询条件对象
-        :return: OAuth Resource 数量
+        Args:
+            db (AsyncSession): orm对象
+            page (ResourcePageQueryModel): 分页查询条件对象
+
+        Returns:
+            int: OAuth Resource 数量
         """
 
         conditions = []
@@ -154,13 +243,20 @@ class OAuthResourceDao:
         return int(result.scalar_one())
 
     @classmethod
-    async def active_resource(cls, db: AsyncSession, resource_id: str | None) -> SysOAuthResource | None:
+    async def active_resource(
+        cls,
+        db: AsyncSession,
+        resource_id: str | None,
+    ) -> SysOAuthResource | None:
         """
         按资源标识查询启用 OAuth Resource
 
-        :param db: orm对象
-        :param resource_id: Resource 公开标识
-        :return: 启用 OAuth Resource，不存在时返回 None
+        Args:
+            db (AsyncSession): orm对象
+            resource_id (str | None): Resource 公开标识
+
+        Returns:
+            SysOAuthResource | None: 启用 OAuth Resource，不存在时返回 None
         """
 
         if not resource_id:
@@ -172,13 +268,20 @@ class OAuthResourceDao:
         return result.scalars().first()
 
     @classmethod
-    async def active_by_audiences(cls, db: AsyncSession, audiences: Sequence[str]) -> Sequence[SysOAuthResource]:
+    async def active_by_audiences(
+        cls,
+        db: AsyncSession,
+        audiences: Sequence[str],
+    ) -> Sequence[SysOAuthResource]:
         """
         按受众批量查询启用 OAuth Resource
 
-        :param db: orm对象
-        :param audiences: Resource 受众序列
-        :return: 启用 OAuth Resource 序列
+        Args:
+            db (AsyncSession): orm对象
+            audiences (Sequence[str]): Resource 受众序列
+
+        Returns:
+            Sequence[SysOAuthResource]: 启用 OAuth Resource 序列
         """
 
         if not audiences:
@@ -190,14 +293,23 @@ class OAuthResourceDao:
         return result.scalars().all()
 
     @classmethod
-    async def get_scope(cls, db: AsyncSession, scope_code: str, *, for_update: bool = False) -> SysOAuthScope | None:
+    async def get_scope(
+        cls,
+        db: AsyncSession,
+        scope_code: str,
+        *,
+        for_update: bool = False,
+    ) -> SysOAuthScope | None:
         """
         按 Scope 编码查询 OAuth Scope
 
-        :param db: orm对象
-        :param scope_code: Scope 编码
-        :param for_update: 是否锁定查询结果
-        :return: OAuth Scope，不存在时返回 None
+        Args:
+            db (AsyncSession): orm对象
+            scope_code (str): Scope 编码
+            for_update (bool): 是否锁定查询结果
+
+        Returns:
+            SysOAuthScope | None: OAuth Scope，不存在时返回 None
         """
 
         query = select(SysOAuthScope).where(SysOAuthScope.scope_code == scope_code)
@@ -208,13 +320,20 @@ class OAuthResourceDao:
         return result.scalars().first()
 
     @classmethod
-    async def find_scope_duplicate(cls, db: AsyncSession, scope_code: str) -> bool:
+    async def find_scope_duplicate(
+        cls,
+        db: AsyncSession,
+        scope_code: str,
+    ) -> bool:
         """
         按 Scope 编码查询重复 OAuth Scope
 
-        :param db: orm对象
-        :param scope_code: Scope 编码
-        :return: 是否存在重复 Scope
+        Args:
+            db (AsyncSession): orm对象
+            scope_code (str): Scope 编码
+
+        Returns:
+            bool: 是否存在重复 Scope
         """
 
         result = await db.execute(select(SysOAuthScope.scope_pk).where(SysOAuthScope.scope_code == scope_code))
@@ -222,13 +341,20 @@ class OAuthResourceDao:
         return result.scalar_one_or_none() is not None
 
     @classmethod
-    async def list_scopes_page(cls, db: AsyncSession, page: ScopePageQueryModel) -> Sequence[SysOAuthScope]:
+    async def list_scopes_page(
+        cls,
+        db: AsyncSession,
+        page: ScopePageQueryModel,
+    ) -> Sequence[SysOAuthScope]:
         """
         分页查询 OAuth Scope
 
-        :param db: orm对象
-        :param page: 分页查询条件对象
-        :return: OAuth Scope 序列
+        Args:
+            db (AsyncSession): orm对象
+            page (ScopePageQueryModel): 分页查询条件对象
+
+        Returns:
+            Sequence[SysOAuthScope]: OAuth Scope 序列
         """
 
         conditions = []
@@ -249,13 +375,20 @@ class OAuthResourceDao:
         return result.scalars().all()
 
     @classmethod
-    async def count_scopes(cls, db: AsyncSession, page: ScopePageQueryModel) -> int:
+    async def count_scopes(
+        cls,
+        db: AsyncSession,
+        page: ScopePageQueryModel,
+    ) -> int:
         """
         统计 OAuth Scope 数量
 
-        :param db: orm对象
-        :param page: 分页查询条件对象
-        :return: OAuth Scope 数量
+        Args:
+            db (AsyncSession): orm对象
+            page (ScopePageQueryModel): 分页查询条件对象
+
+        Returns:
+            int: OAuth Scope 数量
         """
 
         conditions = []
@@ -270,13 +403,20 @@ class OAuthResourceDao:
         return int(result.scalar_one())
 
     @classmethod
-    async def resource_id_for_scope(cls, db: AsyncSession, resource_pk: int) -> str | None:
+    async def resource_id_for_scope(
+        cls,
+        db: AsyncSession,
+        resource_pk: int,
+    ) -> str | None:
         """
         按 Resource 主键查询资源标识
 
-        :param db: orm对象
-        :param resource_pk: Resource 内部主键
-        :return: Resource 公开标识，不存在时返回 None
+        Args:
+            db (AsyncSession): orm对象
+            resource_pk (int): Resource 内部主键
+
+        Returns:
+            str | None: Resource 公开标识，不存在时返回 None
         """
 
         result = await db.execute(
@@ -286,13 +426,20 @@ class OAuthResourceDao:
         return result.scalar_one_or_none()
 
     @classmethod
-    async def lock_scope_clients(cls, db: AsyncSession, scope_pk: int) -> Sequence[SysOAuthClient]:
+    async def lock_scope_clients(
+        cls,
+        db: AsyncSession,
+        scope_pk: int,
+    ) -> Sequence[SysOAuthClient]:
         """
         锁定查询 Scope 关联的 OAuth Client
 
-        :param db: orm对象
-        :param scope_pk: Scope 内部主键
-        :return: Scope 关联的 OAuth Client 序列
+        Args:
+            db (AsyncSession): orm对象
+            scope_pk (int): Scope 内部主键
+
+        Returns:
+            Sequence[SysOAuthClient]: Scope 关联的 OAuth Client 序列
         """
 
         result = await db.execute(
@@ -305,13 +452,20 @@ class OAuthResourceDao:
         return result.scalars().all()
 
     @classmethod
-    async def client_ids_for_resource(cls, db: AsyncSession, resource_pk: int) -> Sequence[tuple[int, str]]:
+    async def client_ids_for_resource(
+        cls,
+        db: AsyncSession,
+        resource_pk: int,
+    ) -> Sequence[tuple[int, str]]:
         """
         查询 Resource 直接绑定的 Client 主键和公开标识
 
-        :param db: orm对象
-        :param resource_pk: Resource 内部主键
-        :return: Client 内部主键和公开标识元组序列
+        Args:
+            db (AsyncSession): orm对象
+            resource_pk (int): Resource 内部主键
+
+        Returns:
+            Sequence[tuple[int, str]]: Client 内部主键和公开标识元组序列
         """
 
         result = await db.execute(
@@ -324,13 +478,20 @@ class OAuthResourceDao:
         return result.all()
 
     @classmethod
-    async def client_ids_for_resource_scope(cls, db: AsyncSession, resource_pk: int) -> Sequence[tuple[int, str]]:
+    async def client_ids_for_resource_scope(
+        cls,
+        db: AsyncSession,
+        resource_pk: int,
+    ) -> Sequence[tuple[int, str]]:
         """
         查询 Resource 通过 Scope 绑定的 Client 主键和公开标识
 
-        :param db: orm对象
-        :param resource_pk: Resource 内部主键
-        :return: 通过 Scope 关联的 Client 内部主键和公开标识元组序列
+        Args:
+            db (AsyncSession): orm对象
+            resource_pk (int): Resource 内部主键
+
+        Returns:
+            Sequence[tuple[int, str]]: 通过 Scope 关联的 Client 内部主键和公开标识元组序列
         """
 
         result = await db.execute(
@@ -344,13 +505,20 @@ class OAuthResourceDao:
         return result.all()
 
     @classmethod
-    async def active_grants(cls, db: AsyncSession, client_pks: Sequence[int]) -> Sequence[SysOAuthGrant]:
+    async def active_grants(
+        cls,
+        db: AsyncSession,
+        client_pks: Sequence[int],
+    ) -> Sequence[SysOAuthGrant]:
         """
         按 Client 主键查询活跃 OAuth Grant
 
-        :param db: orm对象
-        :param client_pks: Client 内部主键序列
-        :return: 活跃 OAuth Grant 序列
+        Args:
+            db (AsyncSession): orm对象
+            client_pks (Sequence[int]): Client 内部主键序列
+
+        Returns:
+            Sequence[SysOAuthGrant]: 活跃 OAuth Grant 序列
         """
 
         if not client_pks:
@@ -362,13 +530,20 @@ class OAuthResourceDao:
         return result.scalars().all()
 
     @classmethod
-    async def active_refresh_tokens(cls, db: AsyncSession, client_pks: Sequence[int]) -> Sequence[SysOAuthRefreshToken]:
+    async def active_refresh_tokens(
+        cls,
+        db: AsyncSession,
+        client_pks: Sequence[int],
+    ) -> Sequence[SysOAuthRefreshToken]:
         """
         按 Client 主键查询活跃 Refresh Token
 
-        :param db: orm对象
-        :param client_pks: Client 内部主键序列
-        :return: 活跃 OAuth Refresh Token 序列
+        Args:
+            db (AsyncSession): orm对象
+            client_pks (Sequence[int]): Client 内部主键序列
+
+        Returns:
+            Sequence[SysOAuthRefreshToken]: 活跃 OAuth Refresh Token 序列
         """
 
         if not client_pks:
@@ -382,15 +557,24 @@ class OAuthResourceDao:
         return result.scalars().all()
 
     @classmethod
-    async def revoke_credentials(cls, db: AsyncSession, client_pks: Sequence[int], now: datetime, reason: str) -> None:
+    async def revoke_credentials(
+        cls,
+        db: AsyncSession,
+        client_pks: Sequence[int],
+        now: datetime,
+        reason: str,
+    ) -> None:
         """
         撤销 Client 主键对应的 Grant 和 Refresh Token
 
-        :param db: orm对象
-        :param client_pks: Client 内部主键序列
-        :param now: 当前时间
-        :param reason: 撤销或标记原因
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            client_pks (Sequence[int]): Client 内部主键序列
+            now (datetime): 当前时间
+            reason (str): 撤销或标记原因
+
+        Returns:
+            None: None
         """
 
         if not client_pks:

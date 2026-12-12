@@ -1,3 +1,24 @@
+"""
+命令行工具模块：service。
+
+公开接口（按定义顺序）:
+    GenRuntimeService: 代码生成运行时服务。
+        import_tables: 导入数据库表到代码生成业务表。
+        list_gen_tables: 查询代码生成业务表列表。
+        list_gen_db_tables: 查询数据库中可导入的物理表列表。
+        create_tables: 根据 SQL 创建表并导入代码生成业务表。
+        preview_code: 预览指定业务表的代码生成结果。
+        get_gen_table_detail: 读取单个代码生成业务表详情。
+        export_code: 导出代码生成结果。
+        sync_gen_table_from_db: 将指定代码生成业务表与数据库表结构进行同步。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 from cli.exit_codes import ARGUMENT_ERROR, DATABASE_ERROR, RUNTIME_ERROR
@@ -13,8 +34,9 @@ class GenRuntimeService:
     该服务作为代码生成运行时 facade，对外统一暴露业务表、数据库物理表、
     建表 SQL、代码预览、导出与数据库同步等入口。
 
-    :param infrastructure_gateway: 代码生成基础设施网关
-    :param domain_support: 代码生成领域支持对象
+    Attributes:
+        infrastructure_gateway: 代码生成基础设施网关
+        domain_support: 代码生成领域支持对象
     """
 
     def __init__(
@@ -26,20 +48,31 @@ class GenRuntimeService:
         """
         初始化代码生成运行时服务。
 
-        :param infrastructure_gateway: 代码生成基础设施网关
-        :param domain_support: 代码生成领域支持对象
-        :return: None
+        Args:
+            infrastructure_gateway (GenInfrastructureGateway | None): 代码生成基础设施网关
+            domain_support (GenDomainSupport | None): 代码生成领域支持对象
+
+        Returns:
+            None: None
         """
         self.infrastructure_gateway = infrastructure_gateway or GenInfrastructureGateway()
         self.domain_support = domain_support or GenDomainSupport(self.infrastructure_gateway)
 
-    async def import_tables(self, table_names: list[str], *, dry_run: bool = False) -> dict[str, Any]:
+    async def import_tables(
+        self,
+        table_names: list[str],
+        *,
+        dry_run: bool = False,
+    ) -> dict[str, Any]:
         """
         导入数据库表到代码生成业务表。
 
-        :param table_names: 待导入表名列表
-        :param dry_run: 是否仅演练执行
-        :return: 导入结果
+        Args:
+            table_names (list[str]): 待导入表名列表
+            dry_run (bool): 是否仅演练执行
+
+        Returns:
+            dict[str, Any]: 导入结果
         """
         normalized_table_names = self.domain_support.normalize_table_names(table_names)
         if not normalized_table_names:
@@ -97,12 +130,15 @@ class GenRuntimeService:
         """
         查询代码生成业务表列表。
 
-        :param table_name: 表名称过滤条件
-        :param table_comment: 表描述过滤条件
-        :param paged: 是否启用分页
-        :param page_num: 页码
-        :param page_size: 每页数量
-        :return: 查询结果
+        Args:
+            table_name (str): 表名称过滤条件
+            table_comment (str): 表描述过滤条件
+            paged (bool): 是否启用分页
+            page_num (int): 页码
+            page_size (int): 每页数量
+
+        Returns:
+            dict[str, Any]: 查询结果
         """
         async_session_local = self.infrastructure_gateway.get_async_session_local()
         gen_table_service = self.infrastructure_gateway.get_gen_table_service()
@@ -145,12 +181,15 @@ class GenRuntimeService:
         """
         查询数据库中可导入的物理表列表。
 
-        :param table_name: 表名称过滤条件
-        :param table_comment: 表描述过滤条件
-        :param paged: 是否启用分页
-        :param page_num: 页码
-        :param page_size: 每页数量
-        :return: 查询结果
+        Args:
+            table_name (str): 表名称过滤条件
+            table_comment (str): 表描述过滤条件
+            paged (bool): 是否启用分页
+            page_num (int): 页码
+            page_size (int): 每页数量
+
+        Returns:
+            dict[str, Any]: 查询结果
         """
         async_session_local = self.infrastructure_gateway.get_async_session_local()
         gen_table_service = self.infrastructure_gateway.get_gen_table_service()
@@ -176,14 +215,23 @@ class GenRuntimeService:
         }
         return self.domain_support.build_list_payload(result, filters=filters, paged=paged)
 
-    async def create_tables(self, sql: str, sql_file: str, *, dry_run: bool = False) -> dict[str, Any]:
+    async def create_tables(
+        self,
+        sql: str,
+        sql_file: str,
+        *,
+        dry_run: bool = False,
+    ) -> dict[str, Any]:
         """
         根据 SQL 创建表并导入代码生成业务表。
 
-        :param sql: 直接传入的 SQL 文本
-        :param sql_file: SQL 文件路径
-        :param dry_run: 是否仅演练执行
-        :return: 创建结果
+        Args:
+            sql (str): 直接传入的 SQL 文本
+            sql_file (str): SQL 文件路径
+            dry_run (bool): 是否仅演练执行
+
+        Returns:
+            dict[str, Any]: 创建结果
         """
         try:
             sql_text = self.domain_support.resolve_sql_text(sql, sql_file)
@@ -228,8 +276,11 @@ class GenRuntimeService:
         """
         预览指定业务表的代码生成结果。
 
-        :param table_id: 业务表 ID
-        :return: 预览结果
+        Args:
+            table_id (int): 业务表 ID
+
+        Returns:
+            dict[str, Any]: 预览结果
         """
         async_session_local = self.infrastructure_gateway.get_async_session_local()
         gen_table_service = self.infrastructure_gateway.get_gen_table_service()
@@ -253,8 +304,11 @@ class GenRuntimeService:
         """
         读取单个代码生成业务表详情。
 
-        :param table_id: 业务表 ID
-        :return: 详情结果
+        Args:
+            table_id (int): 业务表 ID
+
+        Returns:
+            dict[str, Any]: 详情结果
         """
         async_session_local = self.infrastructure_gateway.get_async_session_local()
         gen_table_service = self.infrastructure_gateway.get_gen_table_service()
@@ -304,11 +358,14 @@ class GenRuntimeService:
         """
         导出代码生成结果。
 
-        :param table_names: 业务表名称列表
-        :param mode: 导出模式，支持 `zip` 与 `local`
-        :param output_file: zip 导出目标文件路径
-        :param dry_run: 是否仅演练执行
-        :return: 导出结果
+        Args:
+            table_names (list[str]): 业务表名称列表
+            mode (str): 导出模式，支持 `zip` 与 `local`
+            output_file (str): zip 导出目标文件路径
+            dry_run (bool): 是否仅演练执行
+
+        Returns:
+            dict[str, Any]: 导出结果
         """
         normalized_table_names = self.domain_support.normalize_table_names(table_names)
         if not normalized_table_names:
@@ -384,8 +441,11 @@ class GenRuntimeService:
         """
         将指定代码生成业务表与数据库表结构进行同步。
 
-        :param table_name: 业务表名称
-        :return: 同步结果
+        Args:
+            table_name (str): 业务表名称
+
+        Returns:
+            dict[str, Any]: 同步结果
         """
         normalized_table_name = table_name.strip()
         if not normalized_table_name:

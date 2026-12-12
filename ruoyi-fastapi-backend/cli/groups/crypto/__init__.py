@@ -1,3 +1,16 @@
-from .command import app
+"""
+命令行工具包：cli.groups.crypto。
+
+本模块不定义公开类或函数。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from .command import app  # noqa: I001
+
 
 __all__ = ['app']

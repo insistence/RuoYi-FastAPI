@@ -1,3 +1,27 @@
+"""
+插件模块：lifecycle。
+
+公开接口（按定义顺序）:
+    SupportsOk: 支持 ok 属性的检查结果协议。
+    PluginLifecyclePrecheckProtocol: lifecycle payload 所需的预检上下文协议。
+    PluginLifecyclePayload: 插件生命周期通用 payload。
+    PluginLifecyclePayloadBuilder: 插件安装与升级生命周期负载构建器。
+        build_install_dry_run_payload: 构建插件安装预演负载。
+        build_precheck_blocker_payload: 构建插件安装或升级预检阻断负载。
+        build_first_precheck_blocker_payload: 按统一优先级构建首个预检阻断负载。
+        build_dependency_blocker_payload: 构建依赖自动安装后仍未满足时的阻断负载。
+        build_operation_dry_run_payload: 构建统一预检后的操作预演负载。
+        build_installed_menu_conflict_payload: 构建已安装菜单冲突阻断负载。
+        build_upgrade_latest_payload: 构建插件无需升级负载。
+        build_success_payload: 构建插件安装或升级成功负载。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Mapping
 from typing import Protocol, TypeAlias, cast
 
@@ -16,17 +40,13 @@ from .validation import MenuConflictItemPayload
 
 
 class SupportsOk(Protocol):
-    """
-    支持 ok 属性的检查结果协议。
-    """
+    """支持 ok 属性的检查结果协议。"""
 
     ok: bool
 
 
 class PluginLifecyclePrecheckProtocol(Protocol):
-    """
-    lifecycle payload 所需的预检上下文协议。
-    """
+    """lifecycle payload 所需的预检上下文协议。"""
 
     ok: bool
     dependency_result: SupportsOk
@@ -40,9 +60,7 @@ class PluginLifecyclePrecheckProtocol(Protocol):
 
 
 class PluginLifecyclePayload(PluginPayloadModel):
-    """
-    插件生命周期通用 payload。
-    """
+    """插件生命周期通用 payload。"""
 
     ok: bool | None = None
     message: str | None = None
@@ -86,8 +104,11 @@ def _lifecycle_payload(payload: Mapping[str, object]) -> PluginLifecyclePayloadD
     """
     序列化生命周期 payload，保留历史额外字段。
 
-    :param payload: 生命周期 payload 字典
-    :return: 运行时 payload 字典
+    Args:
+        payload (Mapping[str, object]): 生命周期 payload 字典
+
+    Returns:
+        PluginLifecyclePayloadDict: 运行时 payload 字典
     """
     return PluginLifecyclePayload.model_validate(payload).to_payload(exclude_none=True)
 
@@ -96,8 +117,11 @@ def _object_payload(value: object) -> dict[str, object]:
     """
     将生命周期执行结果对象转换为 payload 字典。
 
-    :param value: 生命周期执行结果对象
-    :return: payload 字典
+    Args:
+        value (object): 生命周期执行结果对象
+
+    Returns:
+        dict[str, object]: payload 字典
     """
     return dict(vars(value))
 
@@ -118,10 +142,13 @@ class PluginLifecyclePayloadBuilder:
         """
         构建插件安装预演负载。
 
-        :param plugin_id: 插件ID
-        :param actions: 安装动作清单
-        :param precheck: 插件操作预检上下文
-        :return: 插件安装预演负载
+        Args:
+            plugin_id (str): 插件ID
+            actions (list[ActionPayload]): 安装动作清单
+            precheck (PluginLifecyclePrecheckProtocol): 插件操作预检上下文
+
+        Returns:
+            PluginLifecyclePayloadDict: 插件安装预演负载
         """
         return _lifecycle_payload(
             {
@@ -147,13 +174,16 @@ class PluginLifecyclePayloadBuilder:
         """
         构建插件安装或升级预检阻断负载。
 
-        :param plugin_id: 插件ID
-        :param message: 阻断提示
-        :param actions: 动作清单
-        :param precheck: 插件操作预检上下文
-        :param dry_run: 是否预演
-        :param extra_payload: 额外负载
-        :return: 插件安装或升级预检阻断负载
+        Args:
+            plugin_id (str): 插件ID
+            message (str): 阻断提示
+            actions (list[ActionPayload]): 动作清单
+            precheck (PluginLifecyclePrecheckProtocol): 插件操作预检上下文
+            dry_run (bool): 是否预演
+            extra_payload (Mapping[str, object] | None): 额外负载
+
+        Returns:
+            PluginLifecyclePayloadDict: 插件安装或升级预检阻断负载
         """
         return _lifecycle_payload(
             {
@@ -180,12 +210,15 @@ class PluginLifecyclePayloadBuilder:
         """
         按统一优先级构建首个预检阻断负载。
 
-        :param plugin_id: 插件ID
-        :param operation: 操作类型
-        :param actions: 动作清单
-        :param precheck: 插件操作预检上下文
-        :param extra_payload: 额外负载
-        :return: 预检阻断负载，无需阻断时返回 None
+        Args:
+            plugin_id (str): 插件ID
+            operation (str): 操作类型
+            actions (list[ActionPayload]): 动作清单
+            precheck (PluginLifecyclePrecheckProtocol): 插件操作预检上下文
+            extra_payload (Mapping[str, object] | None): 额外负载
+
+        Returns:
+            PluginLifecyclePayloadDict | None: 预检阻断负载，无需阻断时返回 None
         """
         operation_label = {
             'install': '安装',
@@ -229,11 +262,14 @@ class PluginLifecyclePayloadBuilder:
         """
         构建依赖自动安装后仍未满足时的阻断负载。
 
-        :param plugin_id: 插件ID
-        :param actions: 动作清单
-        :param precheck: 插件操作预检上下文
-        :param dependency_install_payload: 依赖安装执行负载
-        :return: 依赖阻断负载，无需阻断时返回 None
+        Args:
+            plugin_id (str): 插件ID
+            actions (list[ActionPayload]): 动作清单
+            precheck (PluginLifecyclePrecheckProtocol): 插件操作预检上下文
+            dependency_install_payload (Mapping[str, object]): 依赖安装执行负载
+
+        Returns:
+            PluginLifecyclePayloadDict | None: 依赖阻断负载，无需阻断时返回 None
         """
         if precheck.dependency_result.ok:
             return None
@@ -260,14 +296,17 @@ class PluginLifecyclePayloadBuilder:
         """
         构建统一预检后的操作预演负载。
 
-        :param plugin_id: 插件ID
-        :param operation: 操作类型
-        :param message: 预演提示
-        :param actions: 动作清单
-        :param precheck: 插件操作预检上下文
-        :param extra_payload: 额外负载
-        :param ok_from_precheck: 是否使用预检结果决定操作是否成功
-        :return: 操作预演负载
+        Args:
+            plugin_id (str): 插件ID
+            operation (str): 操作类型
+            message (str): 预演提示
+            actions (list[ActionPayload]): 动作清单
+            precheck (PluginLifecyclePrecheckProtocol): 插件操作预检上下文
+            extra_payload (Mapping[str, object] | None): 额外负载
+            ok_from_precheck (bool): 是否使用预检结果决定操作是否成功
+
+        Returns:
+            PluginLifecyclePayloadDict: 操作预演负载
         """
         ok = precheck.ok if ok_from_precheck else True
         return _lifecycle_payload(
@@ -297,13 +336,16 @@ class PluginLifecyclePayloadBuilder:
         """
         构建已安装菜单冲突阻断负载。
 
-        :param plugin_id: 插件ID
-        :param message: 阻断提示
-        :param actions: 动作清单
-        :param precheck: 插件操作预检上下文
-        :param installed_menu_conflicts: 已安装菜单冲突列表
-        :param extra_payload: 额外负载
-        :return: 已安装菜单冲突阻断负载
+        Args:
+            plugin_id (str): 插件ID
+            message (str): 阻断提示
+            actions (list[ActionPayload]): 动作清单
+            precheck (PluginLifecyclePrecheckProtocol): 插件操作预检上下文
+            installed_menu_conflicts (list[PluginMenuConflictItem]): 已安装菜单冲突列表
+            extra_payload (Mapping[str, object] | None): 额外负载
+
+        Returns:
+            PluginLifecyclePayloadDict: 已安装菜单冲突阻断负载
         """
         menu_conflicts = [
             *precheck.menu_conflicts,
@@ -332,10 +374,13 @@ class PluginLifecyclePayloadBuilder:
         """
         构建插件无需升级负载。
 
-        :param plugin_id: 插件ID
-        :param version_state: 插件升级版本状态
-        :param precheck: 插件操作预检上下文
-        :return: 插件无需升级负载
+        Args:
+            plugin_id (str): 插件ID
+            version_state (VersionStatePayload): 插件升级版本状态
+            precheck (PluginLifecyclePrecheckProtocol): 插件操作预检上下文
+
+        Returns:
+            PluginLifecyclePayloadDict: 插件无需升级负载
         """
         return _lifecycle_payload(
             {
@@ -366,17 +411,20 @@ class PluginLifecyclePayloadBuilder:
         """
         构建插件安装或升级成功负载。
 
-        :param plugin_id: 插件ID
-        :param message: 成功提示
-        :param actions: 动作清单
-        :param precheck: 插件操作预检上下文
-        :param plugin: 插件数据库模型
-        :param installed_configs: 已安装配置列表
-        :param migration_results: migration 执行结果列表
-        :param seed_results: seed 执行结果列表
-        :param hook_result: 生命周期钩子执行结果
-        :param extra_payload: 额外负载
-        :return: 插件安装或升级成功负载
+        Args:
+            plugin_id (str): 插件ID
+            message (str): 成功提示
+            actions (list[ActionPayload]): 动作清单
+            precheck (PluginLifecyclePrecheckProtocol): 插件操作预检上下文
+            plugin (SupportsModelDump): 插件数据库模型
+            installed_configs (list[SupportsModelDump]): 已安装配置列表
+            migration_results (list[PluginMigrationResult]): migration 执行结果列表
+            seed_results (list[PluginSeedResult]): seed 执行结果列表
+            hook_result (PluginHookResult | None): 生命周期钩子执行结果
+            extra_payload (Mapping[str, object] | None): 额外负载
+
+        Returns:
+            PluginLifecyclePayloadDict: 插件安装或升级成功负载
         """
         return _lifecycle_payload(
             {

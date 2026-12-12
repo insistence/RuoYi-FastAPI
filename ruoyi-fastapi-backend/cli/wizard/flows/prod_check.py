@@ -1,3 +1,29 @@
+"""
+命令行工具模块：prod check。
+
+公开接口（按定义顺序）:
+    ProdCheckWizardSelection: `wizard prod-check` 向导采集结果。
+    ProdCheckWizardFlow: `wizard prod-check` 向导流程。
+        collect_selection: 采集生产巡检向导参数。
+        prepare_context: 构建生产巡检向导上下文。
+        build_preview_summary: 构建生产巡检预览摘要。
+        build_preview_command: 构建生产巡检预览命令。
+        confirm_prompt: 返回生产巡检最终确认提示。
+        confirm_default_value: 返回生产巡检确认默认值。
+        build_execute_arguments: 返回生产巡检占位执行参数。
+        execute: 执行生产巡检聚合逻辑。
+        complete_payload: 以聚合结果展示器收口生产巡检结果。
+        extract_payload: 提取生产巡检聚合结果负载。
+        extract_returncode: 提取生产巡检聚合结果退出码。
+    run_prod_check_wizard: 执行 `wizard prod-check` 向导。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 from typing import Any
 
@@ -12,8 +38,9 @@ class ProdCheckWizardSelection:
     """
     `wizard prod-check` 向导采集结果。
 
-    :param env: 运行环境
-    :param include_config: 是否附带配置快照
+    Attributes:
+        env: 运行环境
+        include_config: 是否附带配置快照
     """
 
     env: str
@@ -24,8 +51,9 @@ class ProdCheckWizardFlow(BaseCliWizardFlow[ProdCheckWizardSelection]):
     """
     `wizard prod-check` 向导流程。
 
-    :param default_env: 默认环境
-    :param default_include_config: 默认是否附带配置快照
+    Attributes:
+        default_env: 默认环境
+        default_include_config: 默认是否附带配置快照
     """
 
     wizard_name = 'wizard prod-check'
@@ -41,9 +69,12 @@ class ProdCheckWizardFlow(BaseCliWizardFlow[ProdCheckWizardSelection]):
         """
         初始化生产巡检向导流程。
 
-        :param default_env: 默认环境
-        :param default_include_config: 默认是否附带配置快照
-        :return: None
+        Args:
+            default_env (str): 默认环境
+            default_include_config (bool): 默认是否附带配置快照
+
+        Returns:
+            None: None
         """
         super().__init__()
         self.default_env = default_env
@@ -55,7 +86,8 @@ class ProdCheckWizardFlow(BaseCliWizardFlow[ProdCheckWizardSelection]):
         """
         采集生产巡检向导参数。
 
-        :return: 向导采集结果
+        Returns:
+            ProdCheckWizardSelection: 向导采集结果
         """
         env = self.prompt_service.prompt_env(self.default_env)
         include_config = self.prompt_service.prompt_confirm(
@@ -64,13 +96,20 @@ class ProdCheckWizardFlow(BaseCliWizardFlow[ProdCheckWizardSelection]):
         )
         return ProdCheckWizardSelection(env=env, include_config=include_config)
 
-    def prepare_context(self, selection: ProdCheckWizardSelection, output: OutputOption) -> CliContext:
+    def prepare_context(
+        self,
+        selection: ProdCheckWizardSelection,
+        output: OutputOption,
+    ) -> CliContext:
         """
         构建生产巡检向导上下文。
 
-        :param selection: 向导采集结果
-        :param output: 输出格式
-        :return: CLI 上下文
+        Args:
+            selection (ProdCheckWizardSelection): 向导采集结果
+            output (OutputOption): 输出格式
+
+        Returns:
+            CliContext: CLI 上下文
         """
         return self.build_readonly_context(selection.env, output)
 
@@ -78,8 +117,11 @@ class ProdCheckWizardFlow(BaseCliWizardFlow[ProdCheckWizardSelection]):
         """
         构建生产巡检预览摘要。
 
-        :param selection: 向导采集结果
-        :return: 预览摘要
+        Args:
+            selection (ProdCheckWizardSelection): 向导采集结果
+
+        Returns:
+            dict[str, str]: 预览摘要
         """
         return {
             'env': selection.env,
@@ -90,8 +132,11 @@ class ProdCheckWizardFlow(BaseCliWizardFlow[ProdCheckWizardSelection]):
         """
         构建生产巡检预览命令。
 
-        :param selection: 向导采集结果
-        :return: 用户视角命令参数
+        Args:
+            selection (ProdCheckWizardSelection): 向导采集结果
+
+        Returns:
+            list[str]: 用户视角命令参数
         """
         return ['ruoyi', 'app', 'doctor', f'--env={selection.env}']
 
@@ -99,8 +144,11 @@ class ProdCheckWizardFlow(BaseCliWizardFlow[ProdCheckWizardSelection]):
         """
         返回生产巡检最终确认提示。
 
-        :param selection: 向导采集结果
-        :return: 确认提示
+        Args:
+            selection (ProdCheckWizardSelection): 向导采集结果
+
+        Returns:
+            str: 确认提示
         """
         del selection
         return '确认执行生产巡检向导吗'
@@ -109,30 +157,47 @@ class ProdCheckWizardFlow(BaseCliWizardFlow[ProdCheckWizardSelection]):
         """
         返回生产巡检确认默认值。
 
-        :param selection: 向导采集结果
-        :return: 默认确认值
+        Args:
+            selection (ProdCheckWizardSelection): 向导采集结果
+
+        Returns:
+            bool: 默认确认值
         """
         del selection
         return True
 
-    def build_execute_arguments(self, selection: ProdCheckWizardSelection, output: OutputOption) -> list[str]:
+    def build_execute_arguments(
+        self,
+        selection: ProdCheckWizardSelection,
+        output: OutputOption,
+    ) -> list[str]:
         """
         返回生产巡检占位执行参数。
 
-        :param selection: 向导采集结果
-        :param output: 输出格式
-        :return: 内部 CLI 参数
+        Args:
+            selection (ProdCheckWizardSelection): 向导采集结果
+            output (OutputOption): 输出格式
+
+        Returns:
+            list[str]: 内部 CLI 参数
         """
         del selection, output
         return []
 
-    def execute(self, selection: ProdCheckWizardSelection, output: OutputOption) -> dict[str, Any]:
+    def execute(
+        self,
+        selection: ProdCheckWizardSelection,
+        output: OutputOption,
+    ) -> dict[str, Any]:
         """
         执行生产巡检聚合逻辑。
 
-        :param selection: 向导采集结果
-        :param output: 输出格式
-        :return: 聚合后的巡检结果
+        Args:
+            selection (ProdCheckWizardSelection): 向导采集结果
+            output (OutputOption): 输出格式
+
+        Returns:
+            dict[str, Any]: 聚合后的巡检结果
         """
         del output
         runtime_result = self.run_nested_command(
@@ -172,10 +237,13 @@ class ProdCheckWizardFlow(BaseCliWizardFlow[ProdCheckWizardSelection]):
         """
         以聚合结果展示器收口生产巡检结果。
 
-        :param ctx: CLI 上下文
-        :param payload: 聚合结果负载
-        :param default_exit_code: 默认退出码
-        :return: None
+        Args:
+            ctx (CliContext): CLI 上下文
+            payload (dict[str, Any]): 聚合结果负载
+            default_exit_code (int): 默认退出码
+
+        Returns:
+            None: None
         """
         self.complete_payload_result(
             ctx,
@@ -188,8 +256,11 @@ class ProdCheckWizardFlow(BaseCliWizardFlow[ProdCheckWizardSelection]):
         """
         提取生产巡检聚合结果负载。
 
-        :param nested_result: 聚合执行结果
-        :return: 结构化结果负载
+        Args:
+            nested_result (Any): 聚合执行结果
+
+        Returns:
+            dict[str, Any] | None: 结构化结果负载
         """
         return nested_result if isinstance(nested_result, dict) else None
 
@@ -197,8 +268,11 @@ class ProdCheckWizardFlow(BaseCliWizardFlow[ProdCheckWizardSelection]):
         """
         提取生产巡检聚合结果退出码。
 
-        :param nested_result: 聚合执行结果
-        :return: 退出码
+        Args:
+            nested_result (Any): 聚合执行结果
+
+        Returns:
+            int: 退出码
         """
         del nested_result
         return 0
@@ -213,10 +287,13 @@ def run_prod_check_wizard(
     """
     执行 `wizard prod-check` 向导。
 
-    :param output: 输出格式
-    :param default_env: 默认环境
-    :param default_include_config: 默认是否附带配置快照
-    :return: None
+    Args:
+        output (OutputOption): 输出格式
+        default_env (str): 默认环境
+        default_include_config (bool): 默认是否附带配置快照
+
+    Returns:
+        None: None
     """
     ProdCheckWizardFlow(
         default_env=default_env,

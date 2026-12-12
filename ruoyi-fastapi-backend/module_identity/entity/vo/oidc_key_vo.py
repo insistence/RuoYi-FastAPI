@@ -1,3 +1,19 @@
+"""
+身份认证与授权模块：oidc key vo。
+
+公开接口（按定义顺序）:
+    OidcKeyModel: OIDC 签名密钥管理模型基类
+    OidcKeyRotateModel: OIDC 签名密钥轮换请求模型
+        validate_kid: 拒绝无法安全放入密钥路径的 kid
+    OidcKeyViewModel: 仅包含公开 JWK 的签名密钥详情模型
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -9,17 +25,13 @@ from utils.oidc_util import OidcUtil
 
 
 class OidcKeyModel(BaseModel):
-    """
-    OIDC 签名密钥管理模型基类
-    """
+    """OIDC 签名密钥管理模型基类"""
 
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, from_attributes=True, extra='forbid')
 
 
 class OidcKeyRotateModel(OidcKeyModel):
-    """
-    OIDC 签名密钥轮换请求模型
-    """
+    """OIDC 签名密钥轮换请求模型"""
 
     alg: Literal['RS256'] = Field(default='RS256', description='签名算法')
     kid: str = Field(min_length=1, max_length=100, description='签名密钥标识')
@@ -33,17 +45,18 @@ class OidcKeyRotateModel(OidcKeyModel):
         """
         拒绝无法安全放入密钥路径的 kid
 
-        :param value: 待校验的签名密钥标识
-        :return: 校验通过的签名密钥标识
+        Args:
+            value (str): 待校验的签名密钥标识
+
+        Returns:
+            str: 校验通过的签名密钥标识
         """
 
         return OidcUtil.validate_path_identifier(value, '签名密钥标识 kid')
 
 
 class OidcKeyViewModel(OidcKeyModel):
-    """
-    仅包含公开 JWK 的签名密钥详情模型
-    """
+    """仅包含公开 JWK 的签名密钥详情模型"""
 
     kid: str = Field(description='签名密钥标识')
     key_use: Literal['sig'] = Field(default='sig', description='密钥用途')

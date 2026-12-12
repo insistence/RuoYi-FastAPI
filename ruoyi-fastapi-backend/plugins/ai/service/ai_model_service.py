@@ -1,3 +1,22 @@
+"""
+插件模块：ai model service。
+
+公开接口（按定义顺序）:
+    AiModelService: AI模型管理服务层
+        get_ai_model_list_services: 获取AI模型列表信息service
+        check_ai_model_data_scope_services: 校验用户是否有AI模型数据权限service
+        add_ai_model_services: 新增AI模型信息service
+        edit_ai_model_services: 编辑AI模型信息service
+        delete_ai_model_services: 删除AI模型信息service
+        ai_model_detail_services: 获取AI模型详细信息service
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 from sqlalchemy import ColumnElement
@@ -12,9 +31,7 @@ from utils.crypto_util import CryptoUtil
 
 
 class AiModelService:
-    """
-    AI模型管理服务层
-    """
+    """AI模型管理服务层"""
 
     @classmethod
     async def get_ai_model_list_services(
@@ -27,11 +44,14 @@ class AiModelService:
         """
         获取AI模型列表信息service
 
-        :param query_db: orm对象
-        :param query_object: 查询参数对象
-        :param data_scope_sql: 数据权限对应的查询sql语句
-        :param is_page: 是否开启分页
-        :return: AI模型列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (AiModelPageQueryModel): 查询参数对象
+            data_scope_sql (ColumnElement): 数据权限对应的查询sql语句
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: AI模型列表信息对象
         """
         ai_model_list_result = await AiModelDao.get_ai_model_list(query_db, query_object, data_scope_sql, is_page)
         rows = ai_model_list_result.rows if isinstance(ai_model_list_result, PageModel) else ai_model_list_result
@@ -52,10 +72,16 @@ class AiModelService:
         """
         校验用户是否有AI模型数据权限service
 
-        :param query_db: orm对象
-        :param model_id: 模型主键
-        :param data_scope_sql: 数据权限对应的查询sql语句
-        :return: 校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            model_id (int): 模型主键
+            data_scope_sql (ColumnElement): 数据权限对应的查询sql语句
+
+        Returns:
+            CrudResponseModel: 校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         ai_models = await AiModelDao.get_ai_model_list(
             query_db, AiModelModel(modelId=model_id), data_scope_sql, is_page=False
@@ -65,14 +91,24 @@ class AiModelService:
         raise ServiceException(message='没有权限访问AI模型数据')
 
     @classmethod
-    async def add_ai_model_services(cls, query_db: AsyncSession, page_object: AiModelModel) -> CrudResponseModel:
+    async def add_ai_model_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: AiModelModel,
+    ) -> CrudResponseModel:
         """
         新增AI模型信息service
 
-        :param request: Request对象
-        :param query_db: orm对象
-        :param page_object: 新增AI模型对象
-        :return: 新增AI模型校验结果
+        Args:
+            request: Request对象
+            query_db (AsyncSession): orm对象
+            page_object (AiModelModel): 新增AI模型对象
+
+        Returns:
+            CrudResponseModel: 新增AI模型校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         try:
             if page_object.api_key:
@@ -85,13 +121,24 @@ class AiModelService:
             raise e
 
     @classmethod
-    async def edit_ai_model_services(cls, query_db: AsyncSession, page_object: AiModelModel) -> CrudResponseModel:
+    async def edit_ai_model_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: AiModelModel,
+    ) -> CrudResponseModel:
         """
         编辑AI模型信息service
 
-        :param query_db: orm对象
-        :param page_object: 编辑AI模型对象
-        :return: 编辑AI模型校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (AiModelModel): 编辑AI模型对象
+
+        Returns:
+            CrudResponseModel: 编辑AI模型校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         edit_ai_model = page_object.model_dump(exclude_unset=True, exclude={'create_time', 'update_time'})
         if page_object.api_key:
@@ -115,14 +162,23 @@ class AiModelService:
 
     @classmethod
     async def delete_ai_model_services(
-        cls, query_db: AsyncSession, page_object: DeleteAiModelModel
+        cls,
+        query_db: AsyncSession,
+        page_object: DeleteAiModelModel,
     ) -> CrudResponseModel:
         """
         删除AI模型信息service
 
-        :param query_db: orm对象
-        :param page_object: 删除AI模型对象
-        :return: 删除AI模型校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeleteAiModelModel): 删除AI模型对象
+
+        Returns:
+            CrudResponseModel: 删除AI模型校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if page_object.model_ids:
             model_id_list = page_object.model_ids.split(',')
@@ -138,13 +194,20 @@ class AiModelService:
             raise ServiceException(message='传入AI模型id为空')
 
     @classmethod
-    async def ai_model_detail_services(cls, query_db: AsyncSession, model_id: int) -> AiModelModel:
+    async def ai_model_detail_services(
+        cls,
+        query_db: AsyncSession,
+        model_id: int,
+    ) -> AiModelModel:
         """
         获取AI模型详细信息service
 
-        :param query_db: orm对象
-        :param model_id: AI模型id
-        :return: AI模型id对应的信息
+        Args:
+            query_db (AsyncSession): orm对象
+            model_id (int): AI模型id
+
+        Returns:
+            AiModelModel: AI模型id对应的信息
         """
         ai_model = await AiModelDao.get_ai_model_detail_by_id(query_db, model_id=model_id)
         result = AiModelModel(**CamelCaseUtil.transform_result(ai_model)) if ai_model else AiModelModel()

@@ -1,3 +1,20 @@
+"""
+命令行工具模块：cache。
+
+公开接口（按定义顺序）:
+    CacheActionTemplateFactory: 缓存页动作模板工厂。
+        build_clear_parameters: 构建缓存清理预演参数。
+        build_clear_summary: 构建缓存清理预演摘要。
+        create_warmup_template: 创建缓存预热动作模板。
+        create_clear_dry_run_template: 创建缓存清理预演动作模板。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 
 from cli.tui.actions.builders import TuiActionTemplate, TuiActionTemplateSupport
@@ -13,30 +30,45 @@ class CacheActionTemplateFactory:
     该对象负责生成缓存浏览页相关动作模板，统一缓存清理预演和预热动作
     的参数与预览摘要构建。
 
-    :param support: 动作模板共享构建支持
+    Attributes:
+        support: 动作模板共享构建支持
     """
 
     support: TuiActionTemplateSupport
 
-    def build_clear_parameters(self, record: BrowserRecordSnapshot | None, env: str) -> dict[str, object]:
+    def build_clear_parameters(
+        self,
+        record: BrowserRecordSnapshot | None,
+        env: str,
+    ) -> dict[str, object]:
         """
         构建缓存清理预演参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object]: 命令参数
         """
         del env
         cache_name = record.title if record is not None else ''
         return {'cache_name': cache_name, 'dry_run': True}
 
-    def build_clear_summary(self, record: BrowserRecordSnapshot | None, env: str) -> list[str]:
+    def build_clear_summary(
+        self,
+        record: BrowserRecordSnapshot | None,
+        env: str,
+    ) -> list[str]:
         """
         构建缓存清理预演摘要。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 预览摘要
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            list[str]: 预览摘要
         """
         del record, env
         return self.support.build_scope_purpose_summary(
@@ -48,7 +80,8 @@ class CacheActionTemplateFactory:
         """
         创建缓存预热动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='cache-warmup',
@@ -64,7 +97,8 @@ class CacheActionTemplateFactory:
         """
         创建缓存清理预演动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='cache-clear-dry-run',

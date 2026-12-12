@@ -1,3 +1,17 @@
+"""
+命令行工具模块：assembly。
+
+公开接口（按定义顺序）:
+    TuiActionRegistryBuilder: TUI 动作注册表构建器。
+        build: 构建 TUI 动作注册表。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 
 from cli.tui.actions.builders import TuiActionSpecFactory
@@ -16,11 +30,12 @@ class TuiActionRegistryBuilder:
     该对象负责装配各领域动作模板工厂，最终输出浏览页和详情页共用的
     动作注册表，避免模板常量继续散落在模块底部。
 
-    :param jobs: 任务页动作模板工厂
-    :param cache: 缓存页动作模板工厂
-    :param gen: 代码生成页动作模板工厂
-    :param static: 静态页面动作模板工厂
-    :param spec_factory: 动作规格构建器
+    Attributes:
+        jobs: 任务页动作模板工厂
+        cache: 缓存页动作模板工厂
+        gen: 代码生成页动作模板工厂
+        static: 静态页面动作模板工厂
+        spec_factory: 动作规格构建器
     """
 
     jobs: JobActionTemplateFactory
@@ -33,7 +48,8 @@ class TuiActionRegistryBuilder:
         """
         构建 TUI 动作注册表。
 
-        :return: 动作注册表
+        Returns:
+            TuiActionRegistry: 动作注册表
         """
         return TuiActionRegistry(
             browser_resolvers={

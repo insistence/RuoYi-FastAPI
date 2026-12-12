@@ -1,3 +1,19 @@
+"""
+公共工具模块：page util。
+
+公开接口（按定义顺序）:
+    PageUtil: 分页工具类
+        get_page_obj: 输入数据列表data_list和分页信息，返回分页数据列表结果
+        paginate: 输入查询语句和分页信息，返回分页数据列表结果
+    get_page_obj: 输入数据列表data_list和分页信息，返回分页数据列表结果
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import math
 from typing import Any
 
@@ -9,19 +25,25 @@ from utils.common_util import CamelCaseUtil
 
 
 class PageUtil:
-    """
-    分页工具类
-    """
+    """分页工具类"""
 
     @classmethod
-    def get_page_obj(cls, data_list: list, page_num: int, page_size: int) -> PageModel:
+    def get_page_obj(
+        cls,
+        data_list: list,
+        page_num: int,
+        page_size: int,
+    ) -> PageModel:
         """
         输入数据列表data_list和分页信息，返回分页数据列表结果
 
-        :param data_list: 原始数据列表
-        :param page_num: 当前页码
-        :param page_size: 当前页面数据量
-        :return: 分页数据对象
+        Args:
+            data_list (list): 原始数据列表
+            page_num (int): 当前页码
+            page_size (int): 当前页面数据量
+
+        Returns:
+            PageModel: 分页数据对象
         """
         # 计算起始索引和结束索引
         start = (page_num - 1) * page_size
@@ -39,17 +61,25 @@ class PageUtil:
 
     @classmethod
     async def paginate(
-        cls, db: AsyncSession, query: Select, page_num: int, page_size: int, is_page: bool = False
+        cls,
+        db: AsyncSession,
+        query: Select,
+        page_num: int,
+        page_size: int,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any] | list[dict[Any, Any]]]:
         """
         输入查询语句和分页信息，返回分页数据列表结果
 
-        :param db: orm对象
-        :param query: sqlalchemy查询语句
-        :param page_num: 当前页码
-        :param page_size: 当前页面数据量
-        :param is_page: 是否开启分页
-        :return: 分页数据对象
+        Args:
+            db (AsyncSession): orm对象
+            query (Select): sqlalchemy查询语句
+            page_num (int): 当前页码
+            page_size (int): 当前页面数据量
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any] | list[dict[Any, Any]]]: 分页数据对象
         """
         if is_page:
             total = (await db.execute(select(func.count('*')).select_from(query.subquery()))).scalar()
@@ -81,14 +111,21 @@ class PageUtil:
         return result
 
 
-def get_page_obj(data_list: list, page_num: int, page_size: int) -> PageModel:
+def get_page_obj(
+    data_list: list,
+    page_num: int,
+    page_size: int,
+) -> PageModel:
     """
     输入数据列表data_list和分页信息，返回分页数据列表结果
 
-    :param data_list: 原始数据列表
-    :param page_num: 当前页码
-    :param page_size: 当前页面数据量
-    :return: 分页数据对象
+    Args:
+        data_list (list): 原始数据列表
+        page_num (int): 当前页码
+        page_size (int): 当前页面数据量
+
+    Returns:
+        PageModel: 分页数据对象
     """
     # 计算起始索引和结束索引
     start = (page_num - 1) * page_size

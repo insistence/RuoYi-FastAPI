@@ -1,4 +1,33 @@
-import asyncio
+"""
+自动化测试：scheduler runtime。
+
+公开接口（按定义顺序）:
+    test_invalid_configuration_is_rejected_before_save: Verify invalid configuration is rejected before save.
+    test_registration_error_is_saved_and_can_be_retried: Verify registration error is saved and can be retried.
+    test_edit_is_targeted_and_invalid_edit_preserves_both_states: Verify edit is targeted and invalid edit preserves
+        both states.
+    test_one_registration_failure_does_not_block_other_jobs: Verify one registration failure does not block other jobs.
+    test_manual_request_survives_sync_without_changing_cron: Verify manual request survives sync without changing cron.
+    test_cron_and_manual_share_the_same_concurrency_limit: Verify cron and manual share the same concurrency limit.
+    test_lost_notification_is_recovered_and_duplicate_wakeup_does_not_repeat: Verify lost notification is recovered and
+        duplicate wakeup does not repeat.
+    test_delete_cancels_unstarted_requests_and_keeps_queryable_tombstone: Verify delete cancels unstarted requests and
+        keeps queryable tombstone.
+    test_expired_started_request_is_not_replayed_but_unstarted_request_is_reclaimed: Verify expired started request is
+        not replayed but unstarted request is reclaimed.
+    test_overlapping_edits_and_late_notifications_apply_latest_version: Verify overlapping edits and late notifications
+        apply latest version.
+    test_deleted_configuration_remains_retryable_when_removal_fails: Verify deleted configuration remains retryable when
+        removal fails.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 from datetime import timedelta
 from unittest.mock import AsyncMock
 
@@ -18,6 +47,7 @@ from module_admin.service.job_service import JobService
 from tests.scheduler_helpers import CALLS, Runtime, job_info
 from utils.time_util import TimezoneUtil
 
+
 UPDATED_CONFIG_VERSION = 2
 TWICE_UPDATED_CONFIG_VERSION = 3
 
@@ -33,6 +63,16 @@ TWICE_UPDATED_CONFIG_VERSION = 3
     ],
 )
 async def test_invalid_configuration_is_rejected_before_save(runtime: Runtime, change: dict) -> None:
+    """
+    Verify invalid configuration is rejected before save.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        change (dict): Change 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     async with runtime.sessions() as db:
         with pytest.raises((ServiceException, ValidationError)):
             await JobService.add_job_services(db, job_info(**change))
@@ -45,6 +85,16 @@ async def test_invalid_configuration_is_rejected_before_save(runtime: Runtime, c
 async def test_registration_error_is_saved_and_can_be_retried(
     runtime: Runtime, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """
+    Verify registration error is saved and can be retried.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     original_add = runtime.scheduler.add_job
     monkeypatch.setattr(
         runtime.scheduler, 'add_job', lambda **_kwargs: (_ for _ in ()).throw(RuntimeError('store offline'))
@@ -70,6 +120,16 @@ async def test_registration_error_is_saved_and_can_be_retried(
 async def test_edit_is_targeted_and_invalid_edit_preserves_both_states(
     runtime: Runtime, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """
+    Verify edit is targeted and invalid edit preserves both states.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     job = await runtime.save()
     await runtime.save(job_info(jobId=43, jobName='unrelated'))
     await SchedulerManager._sync_jobs_from_database()
@@ -95,6 +155,16 @@ async def test_edit_is_targeted_and_invalid_edit_preserves_both_states(
 async def test_one_registration_failure_does_not_block_other_jobs(
     runtime: Runtime, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """
+    Verify one registration failure does not block other jobs.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     await runtime.save()
     await runtime.save(job_info(jobId=43, jobName='second'))
     add = runtime.scheduler.add_job
@@ -103,8 +173,14 @@ async def test_one_registration_failure_does_not_block_other_jobs(
         """
         模拟一个任务的存储故障，其余任务正常注册
 
-        :param kwargs: 关键字参数
-        :return: 注册后的任务对象
+        Args:
+            kwargs: 关键字参数
+
+        Returns:
+            object: 注册后的任务对象
+
+        Raises:
+            RuntimeError: first failed
         """
         if kwargs['id'] == '42':
             raise RuntimeError('first failed')
@@ -120,6 +196,16 @@ async def test_one_registration_failure_does_not_block_other_jobs(
 @pytest.mark.asyncio
 @pytest.mark.parametrize('status', ['0', '1'])
 async def test_manual_request_survives_sync_without_changing_cron(runtime: Runtime, status: str) -> None:
+    """
+    Verify manual request survives sync without changing cron.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        status (str): 目标状态。
+
+    Returns:
+        None: 无返回值。
+    """
     job = await runtime.save(job_info(status=status))
     await SchedulerManager._sync_jobs_from_database()
     original = runtime.scheduler.get_job('42')
@@ -142,6 +228,16 @@ async def test_manual_request_survives_sync_without_changing_cron(runtime: Runti
 @pytest.mark.asyncio
 @pytest.mark.parametrize('limit', [1, 2])
 async def test_cron_and_manual_share_the_same_concurrency_limit(runtime: Runtime, limit: int) -> None:
+    """
+    Verify cron and manual share the same concurrency limit.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        limit (int): 最大记录数。
+
+    Returns:
+        None: 无返回值。
+    """
     job = await runtime.save(job_info(invokeTarget='module_task.scheduler_test.runtime_held', maxInstances=limit))
     await SchedulerManager._sync_jobs_from_database()
     runtime.scheduler.modify_job('42', next_run_time=TimezoneUtil.utc_now())
@@ -166,6 +262,16 @@ async def test_cron_and_manual_share_the_same_concurrency_limit(runtime: Runtime
 async def test_lost_notification_is_recovered_and_duplicate_wakeup_does_not_repeat(
     runtime: Runtime, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """
+    Verify lost notification is recovered and duplicate wakeup does not repeat.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     job = await runtime.save()
     monkeypatch.setattr(SchedulerManager, '_is_leader', False)
     SchedulerManager._redis.publish.side_effect = RuntimeError('offline')
@@ -185,6 +291,15 @@ async def test_lost_notification_is_recovered_and_duplicate_wakeup_does_not_repe
 
 @pytest.mark.asyncio
 async def test_delete_cancels_unstarted_requests_and_keeps_queryable_tombstone(runtime: Runtime) -> None:
+    """
+    Verify delete cancels unstarted requests and keeps queryable tombstone.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+
+    Returns:
+        None: 无返回值。
+    """
     job = await runtime.save()
     async with runtime.sessions() as db:
         submitted = await JobService.execute_job_once_services(db, job)
@@ -209,6 +324,15 @@ async def test_delete_cancels_unstarted_requests_and_keeps_queryable_tombstone(r
 
 @pytest.mark.asyncio
 async def test_expired_started_request_is_not_replayed_but_unstarted_request_is_reclaimed(runtime: Runtime) -> None:
+    """
+    Verify expired started request is not replayed but unstarted request is reclaimed.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+
+    Returns:
+        None: 无返回值。
+    """
     job = await runtime.save()
     async with runtime.sessions() as db:
         first = await JobRuntimeDao.create_request(db, job, None)
@@ -245,6 +369,16 @@ async def test_overlapping_edits_and_late_notifications_apply_latest_version(
     runtime: Runtime,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """
+    Verify overlapping edits and late notifications apply latest version.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     await runtime.save()
     await SchedulerManager._sync_jobs_from_database()
     committed_ids = []
@@ -252,6 +386,16 @@ async def test_overlapping_edits_and_late_notifications_apply_latest_version(
     sync = SchedulerManager.request_scheduler_sync
 
     async def delayed_notification(job_ids: set[int], *, immediate: bool) -> dict:
+        """
+        Delayed notification.
+
+        Args:
+            job_ids (set[int]): 任务标识集合。
+            immediate (bool): 是否立即执行。
+
+        Returns:
+            dict: 处理结果。
+        """
         committed_ids.append(job_ids)
         if len(committed_ids) == UPDATED_CONFIG_VERSION:
             both_committed.set()
@@ -259,6 +403,15 @@ async def test_overlapping_edits_and_late_notifications_apply_latest_version(
         return await sync(job_ids, immediate=immediate)
 
     async def edit(change: dict) -> dict:
+        """
+        Edit.
+
+        Args:
+            change (dict): Change 参数。
+
+        Returns:
+            dict: 处理结果。
+        """
         async with runtime.sessions() as db:
             return (await JobService.edit_job_services(db, EditJobModel(jobId=42, **change))).result
 
@@ -279,6 +432,16 @@ async def test_deleted_configuration_remains_retryable_when_removal_fails(
     runtime: Runtime,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """
+    Verify deleted configuration remains retryable when removal fails.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     await runtime.save()
     await SchedulerManager._sync_jobs_from_database()
     remove = runtime.scheduler.remove_job

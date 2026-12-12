@@ -1,3 +1,36 @@
+"""
+系统管理模块：job vo。
+
+公开接口（按定义顺序）:
+    JobModel: 定时任务调度表对应pydantic模型
+        reject_legacy_policy: 拒绝已替换的策略字段，避免旧调用方的配置被静默忽略
+        validate_time_zone: 校验任务IANA时区名称
+        validate_cron_expression: 校验Quartz表达式语法
+        get_invoke_target: 获取调用目标字符串。
+        get_cron_expression: 获取cron执行表达式。
+        validate_fields: 校验当前模型中声明的字段约束。
+    JobPreviewRequest: Cron执行时刻预览请求模型
+        validate_time_zone: 校验任务IANA时区名称
+        validate_cron_expression: 校验Quartz表达式语法
+    JobPreviewResult: Cron执行时刻预览结果模型
+    JobLogModel: 定时任务调度日志表对应pydantic模型
+    JobQueryModel: 定时任务管理不分页查询模型
+    JobPageQueryModel: 定时任务管理分页查询模型
+    EditJobModel: 编辑定时任务模型
+    JobRunModel: 手动执行请求，仅按稳定任务ID读取已保存配置
+    ChangeJobStatusModel: 修改任务状态请求
+    DeleteJobModel: 删除定时任务模型
+    JobLogQueryModel: 定时任务日志不分页查询模型
+    JobLogPageQueryModel: 定时任务日志管理分页查询模型
+    DeleteJobLogModel: 删除定时任务日志模型
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
@@ -12,9 +45,7 @@ from utils.time_util import TimezoneUtil
 
 
 class JobModel(BaseModel):
-    """
-    定时任务调度表对应pydantic模型
-    """
+    """定时任务调度表对应pydantic模型"""
 
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
 
@@ -70,8 +101,14 @@ class JobModel(BaseModel):
         """
         拒绝已替换的策略字段，避免旧调用方的配置被静默忽略
 
-        :param value: 接口传入的任务数据
-        :return: 使用当前字段的任务数据
+        Args:
+            value (Any): 接口传入的任务数据
+
+        Returns:
+            Any: 使用当前字段的任务数据
+
+        Raises:
+            ValueError: 请使用 misfireGraceTime、coalesce 和 maxInstances 配置执行策略
         """
         if isinstance(value, dict) and {'misfirePolicy', 'misfire_policy', 'concurrent'} & value.keys():
             raise ValueError('请使用 misfireGraceTime、coalesce 和 maxInstances 配置执行策略')
@@ -83,8 +120,11 @@ class JobModel(BaseModel):
         """
         校验任务IANA时区名称
 
-        :param value: 任务时区名称
-        :return: 去除首尾空白后的有效时区名称
+        Args:
+            value (str): 任务时区名称
+
+        Returns:
+            str: 去除首尾空白后的有效时区名称
         """
         return TimezoneUtil.validate_timezone_name(value)
 
@@ -94,8 +134,11 @@ class JobModel(BaseModel):
         """
         校验Quartz表达式语法
 
-        :param value: 待校验的Cron表达式
-        :return: 去除首尾空白后的表达式，未填写时保留None
+        Args:
+            value (str | None): 待校验的Cron表达式
+
+        Returns:
+            str | None: 去除首尾空白后的表达式，未填写时保留None
         """
         if value is not None:
             MyCronTrigger.from_crontab(value, 'UTC')
@@ -105,22 +148,38 @@ class JobModel(BaseModel):
     @NotBlank(field_name='invoke_target', message='调用目标字符串不能为空')
     @Size(field_name='invoke_target', min_length=0, max_length=500, message='调用目标字符串长度不能超过500个字符')
     def get_invoke_target(self) -> str | None:
+        """
+        获取调用目标字符串。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.invoke_target
 
     @NotBlank(field_name='cron_expression', message='Cron执行表达式不能为空')
     @Size(field_name='cron_expression', min_length=0, max_length=255, message='Cron执行表达式不能超过255个字符')
     def get_cron_expression(self) -> str | None:
+        """
+        获取cron执行表达式。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.cron_expression
 
     def validate_fields(self) -> None:
+        """
+        校验当前模型中声明的字段约束。
+
+        Returns:
+            None: 无返回值。
+        """
         self.get_invoke_target()
         self.get_cron_expression()
 
 
 class JobPreviewRequest(BaseModel):
-    """
-    Cron执行时刻预览请求模型
-    """
+    """Cron执行时刻预览请求模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -135,8 +194,11 @@ class JobPreviewRequest(BaseModel):
         """
         校验任务IANA时区名称
 
-        :param value: 任务时区名称
-        :return: 去除首尾空白后的有效时区名称
+        Args:
+            value (str): 任务时区名称
+
+        Returns:
+            str: 去除首尾空白后的有效时区名称
         """
         return TimezoneUtil.validate_timezone_name(value)
 
@@ -146,17 +208,18 @@ class JobPreviewRequest(BaseModel):
         """
         校验Quartz表达式语法
 
-        :param value: 待校验的Cron表达式
-        :return: 去除首尾空白后的表达式
+        Args:
+            value (str): 待校验的Cron表达式
+
+        Returns:
+            str: 去除首尾空白后的表达式
         """
         MyCronTrigger.from_crontab(value, 'UTC')
         return value.strip()
 
 
 class JobPreviewResult(BaseModel):
-    """
-    Cron执行时刻预览结果模型
-    """
+    """Cron执行时刻预览结果模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -166,9 +229,7 @@ class JobPreviewResult(BaseModel):
 
 
 class JobLogModel(BaseModel):
-    """
-    定时任务调度日志表对应pydantic模型
-    """
+    """定时任务调度日志表对应pydantic模型"""
 
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
 
@@ -195,9 +256,7 @@ class JobLogModel(BaseModel):
 
 
 class JobQueryModel(DateRangeQueryMixin, BaseModel):
-    """
-    定时任务管理不分页查询模型
-    """
+    """定时任务管理不分页查询模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -209,27 +268,21 @@ class JobQueryModel(DateRangeQueryMixin, BaseModel):
 
 
 class JobPageQueryModel(JobQueryModel):
-    """
-    定时任务管理分页查询模型
-    """
+    """定时任务管理分页查询模型"""
 
     page_num: int = Field(default=1, description='当前页码')
     page_size: int = Field(default=10, description='每页记录数')
 
 
 class EditJobModel(JobModel):
-    """
-    编辑定时任务模型
-    """
+    """编辑定时任务模型"""
 
     job_id: int = Field(gt=0, description='任务ID')
     type: str | None = Field(default=None, description='操作类型')
 
 
 class JobRunModel(BaseModel):
-    """
-    手动执行请求，仅按稳定任务ID读取已保存配置
-    """
+    """手动执行请求，仅按稳定任务ID读取已保存配置"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -237,17 +290,13 @@ class JobRunModel(BaseModel):
 
 
 class ChangeJobStatusModel(JobRunModel):
-    """
-    修改任务状态请求
-    """
+    """修改任务状态请求"""
 
     status: Literal['0', '1'] = Field(description='状态（0正常 1暂停）')
 
 
 class DeleteJobModel(BaseModel):
-    """
-    删除定时任务模型
-    """
+    """删除定时任务模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -255,9 +304,7 @@ class DeleteJobModel(BaseModel):
 
 
 class JobLogQueryModel(DateRangeQueryMixin, BaseModel):
-    """
-    定时任务日志不分页查询模型
-    """
+    """定时任务日志不分页查询模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -271,18 +318,14 @@ class JobLogQueryModel(DateRangeQueryMixin, BaseModel):
 
 
 class JobLogPageQueryModel(JobLogQueryModel):
-    """
-    定时任务日志管理分页查询模型
-    """
+    """定时任务日志管理分页查询模型"""
 
     page_num: int = Field(default=1, description='当前页码')
     page_size: int = Field(default=10, description='每页记录数')
 
 
 class DeleteJobLogModel(BaseModel):
-    """
-    删除定时任务日志模型
-    """
+    """删除定时任务日志模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 

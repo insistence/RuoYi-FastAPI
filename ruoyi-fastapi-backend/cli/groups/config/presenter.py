@@ -1,3 +1,19 @@
+"""
+命令行工具模块：presenter。
+
+公开接口（按定义顺序）:
+    ConfigCommandPresenter: 参数配置命令文本渲染器。
+        build_config_list_text: 将参数配置列表结果渲染为文本摘要。
+        build_config_get_text: 将单个参数配置详情结果渲染为文本摘要。
+        build_config_doctor_text: 将参数配置诊断结果渲染为文本摘要。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from cli.utils import SHELL_TEXT_FORMATTER
 
 
@@ -13,8 +29,11 @@ class ConfigCommandPresenter:
         """
         将参数配置列表结果渲染为文本摘要。
 
-        :param payload: 参数配置列表结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 参数配置列表结果字典
+
+        Returns:
+            str: 文本摘要
         """
         lines = [
             f'ok: {str(payload.get("ok", False)).lower()}',
@@ -59,8 +78,11 @@ class ConfigCommandPresenter:
         """
         将单个参数配置详情结果渲染为文本摘要。
 
-        :param payload: 参数配置详情结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 参数配置详情结果字典
+
+        Returns:
+            str: 文本摘要
         """
         lines = [
             f'ok: {str(payload.get("ok", False)).lower()}',
@@ -82,8 +104,11 @@ class ConfigCommandPresenter:
         """
         将参数配置诊断结果渲染为文本摘要。
 
-        :param payload: 参数配置诊断结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 参数配置诊断结果字典
+
+        Returns:
+            str: 文本摘要
         """
         lines = [
             f'ok: {str(payload.get("ok", False)).lower()}',
@@ -106,8 +131,11 @@ class ConfigCommandPresenter:
         """
         构建参数配置过滤条件文本行。
 
-        :param filters: 过滤条件字典
-        :return: 过滤条件文本行列表
+        Args:
+            filters (dict[str, object]): 过滤条件字典
+
+        Returns:
+            list[str]: 过滤条件文本行列表
         """
         active_filters = []
         for key, value in filters.items():
@@ -123,8 +151,11 @@ class ConfigCommandPresenter:
         """
         构建单条参数配置记录的文本行。
 
-        :param config_item: 单条参数配置记录
-        :return: 文本行列表
+        Args:
+            config_item (dict[str, object]): 单条参数配置记录
+
+        Returns:
+            list[str]: 文本行列表
         """
         config_id = config_item.get('configId', '-')
         config_key = SHELL_TEXT_FORMATTER.truncate_text(config_item.get('configKey', ''), 50)
@@ -143,9 +174,12 @@ class ConfigCommandPresenter:
         """
         构建单个配置来源的详情文本段落。
 
-        :param title: 段落标题
-        :param config_item: 配置详情字典
-        :return: 文本行列表
+        Args:
+            title (str): 段落标题
+            config_item (dict[str, object] | None): 配置详情字典
+
+        Returns:
+            list[str]: 文本行列表
         """
         if not isinstance(config_item, dict):
             return [f'{title}: none']
@@ -171,9 +205,12 @@ class ConfigCommandPresenter:
         """
         构建配置诊断问题示例段落。
 
-        :param title: 段落标题
-        :param items: 问题键名列表
-        :return: 文本行列表
+        Args:
+            title (str): 段落标题
+            items (list[object] | object): 问题键名列表
+
+        Returns:
+            list[str]: 文本行列表
         """
         if not isinstance(items, list) or not items:
             return [f'{title}: none']

@@ -1,3 +1,49 @@
+"""
+系统管理模块：file info dao。
+
+公开接口（按定义顺序）:
+    FileInfoDao: 文件信息数据操作层
+        add_file_info_dao: 新增文件信息
+        get_file_info_by_id: 根据文件ID获取有效文件信息
+        release_stale_runs: 释放超时未完成的对账任务锁
+        add_reconcile_run: 新增文件存储对账任务
+        get_reconcile_run_by_id: 根据任务ID获取文件存储对账任务
+        has_running_reconcile_run: 判断是否存在运行中的文件存储对账任务
+        get_reconcile_run_list: 获取文件存储对账任务列表
+        get_all_local_file_infos: 获取全部本地文件存储信息
+        upsert_reconcile_issues: 新增或更新文件存储对账异常
+        resolve_disappeared_issues: 自动关闭本次扫描未再次出现的异常
+        finish_reconcile_run: 完成文件存储对账任务
+        get_reconcile_issue_list: 获取文件存储对账异常列表
+        get_reconcile_issue_for_update: 锁定文件存储对账异常
+        get_file_info_for_reconcile: 锁定对账异常关联的文件信息
+        resolve_file_integrity_issues: 关闭文件大小和摘要不一致异常
+        get_reconcile_stats: 获取文件存储对账统计
+        get_file_info_detail_by_id: 根据文件ID获取文件详细信息
+        get_file_info_by_id_for_update: 根据文件ID锁定有效文件信息
+        get_file_infos_by_ids_for_update: 根据文件ID列表锁定有效文件信息
+        get_deleted_file_infos_by_ids_for_update: 根据文件ID列表锁定已删除文件信息
+        get_purgeable_file_infos_by_ids_for_update: 根据文件ID列表锁定可永久清理的文件信息
+        get_recycle_bin_purge_candidates: 获取自动清理的回收站文件
+        get_file_info_list: 根据查询参数获取文件信息列表
+        get_file_management_detail_by_id: 获取包含管理展示字段的文件详情
+        get_file_stats: 获取文件管理统计信息
+        soft_delete_file_infos: 逻辑删除文件信息
+        restore_file_infos: 恢复文件信息
+        mark_file_infos_purging: 标记文件正在执行永久清理
+        purge_file_infos: 永久删除文件元数据及关联管理数据
+        get_transfer_user_by_id: 获取数据权限范围内的文件转移目标用户
+        get_transfer_dept_by_id: 获取数据权限范围内的文件转移目标部门
+        transfer_file_infos: 批量转移文件所有者和所属部门
+        get_file_info_by_storage_key: 根据存储相对路径获取文件信息
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -27,21 +73,26 @@ from utils.time_util import TimezoneUtil
 
 
 class FileInfoDao:
-    """
-    文件信息数据操作层
-    """
+    """文件信息数据操作层"""
 
     FILE_EXPIRING_DAYS = 7
     ACL_EXPIRING_DAYS = 7
 
     @classmethod
-    async def add_file_info_dao(cls, db: AsyncSession, file_info: FileInfoModel) -> SysFileInfo:
+    async def add_file_info_dao(
+        cls,
+        db: AsyncSession,
+        file_info: FileInfoModel,
+    ) -> SysFileInfo:
         """
         新增文件信息
 
-        :param db: orm对象
-        :param file_info: 文件信息对象
-        :return: 文件信息数据库对象
+        Args:
+            db (AsyncSession): orm对象
+            file_info (FileInfoModel): 文件信息对象
+
+        Returns:
+            SysFileInfo: 文件信息数据库对象
         """
         db_file_info = SysFileInfo(**file_info.model_dump())
         db.add(db_file_info)
@@ -58,10 +109,13 @@ class FileInfoDao:
         """
         根据文件ID获取有效文件信息
 
-        :param db: orm对象
-        :param file_id: 文件ID
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :return: 文件信息数据库对象
+        Args:
+            db (AsyncSession): orm对象
+            file_id (str): 文件ID
+            file_data_scope_sql (ColumnElement | None): 文件数据权限对应的查询sql语句
+
+        Returns:
+            SysFileInfo | None: 文件信息数据库对象
         """
         return (
             (
@@ -79,14 +133,22 @@ class FileInfoDao:
         )
 
     @classmethod
-    async def release_stale_runs(cls, db: AsyncSession, stale_before: datetime, current_time: datetime) -> None:
+    async def release_stale_runs(
+        cls,
+        db: AsyncSession,
+        stale_before: datetime,
+        current_time: datetime,
+    ) -> None:
         """
         释放超时未完成的对账任务锁
 
-        :param db: orm对象
-        :param stale_before: 超时边界
-        :param current_time: 当前时间
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            stale_before (datetime): 超时边界
+            current_time (datetime): 当前时间
+
+        Returns:
+            None: None
         """
         await db.execute(
             update(SysFileReconcileRun)
@@ -103,25 +165,39 @@ class FileInfoDao:
         )
 
     @classmethod
-    async def add_reconcile_run(cls, db: AsyncSession, reconcile_run: SysFileReconcileRun) -> None:
+    async def add_reconcile_run(
+        cls,
+        db: AsyncSession,
+        reconcile_run: SysFileReconcileRun,
+    ) -> None:
         """
         新增文件存储对账任务
 
-        :param db: orm对象
-        :param reconcile_run: 对账任务
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            reconcile_run (SysFileReconcileRun): 对账任务
+
+        Returns:
+            None: None
         """
         db.add(reconcile_run)
         await db.flush()
 
     @classmethod
-    async def get_reconcile_run_by_id(cls, db: AsyncSession, run_id: str) -> SysFileReconcileRun | None:
+    async def get_reconcile_run_by_id(
+        cls,
+        db: AsyncSession,
+        run_id: str,
+    ) -> SysFileReconcileRun | None:
         """
         根据任务ID获取文件存储对账任务
 
-        :param db: orm对象
-        :param run_id: 任务ID
-        :return: 对账任务
+        Args:
+            db (AsyncSession): orm对象
+            run_id (str): 任务ID
+
+        Returns:
+            SysFileReconcileRun | None: 对账任务
         """
         return (
             (await db.execute(select(SysFileReconcileRun).where(SysFileReconcileRun.run_id == run_id)))
@@ -134,8 +210,11 @@ class FileInfoDao:
         """
         判断是否存在运行中的文件存储对账任务
 
-        :param db: orm对象
-        :return: 是否正在运行
+        Args:
+            db (AsyncSession): orm对象
+
+        Returns:
+            bool: 是否正在运行
         """
         return bool(await db.scalar(select(exists().where(SysFileReconcileRun.status == 'running'))))
 
@@ -149,10 +228,13 @@ class FileInfoDao:
         """
         获取文件存储对账任务列表
 
-        :param db: orm对象
-        :param query_object: 查询参数
-        :param is_page: 是否分页
-        :return: 对账任务列表
+        Args:
+            db (AsyncSession): orm对象
+            query_object (FileReconcileRunPageQueryModel): 查询参数
+            is_page (bool): 是否分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 对账任务列表
         """
         query = (
             select(
@@ -183,8 +265,11 @@ class FileInfoDao:
         """
         获取全部本地文件存储信息
 
-        :param db: orm对象
-        :return: 文件存储信息列表
+        Args:
+            db (AsyncSession): orm对象
+
+        Returns:
+            list[dict[str, Any]]: 文件存储信息列表
         """
         rows = (
             (
@@ -218,11 +303,14 @@ class FileInfoDao:
         """
         新增或更新文件存储对账异常
 
-        :param db: orm对象
-        :param run_id: 任务ID
-        :param findings: 对账异常列表
-        :param current_time: 当前时间
-        :return: 新增或重新出现异常数
+        Args:
+            db (AsyncSession): orm对象
+            run_id (str): 任务ID
+            findings (list[dict[str, Any]]): 对账异常列表
+            current_time (datetime): 当前时间
+
+        Returns:
+            int: 新增或重新出现异常数
         """
         issue_keys = [finding['issue_key'] for finding in findings]
         issue_map: dict[str, SysFileReconcileIssue] = {}
@@ -285,10 +373,13 @@ class FileInfoDao:
         """
         自动关闭本次扫描未再次出现的异常
 
-        :param db: orm对象
-        :param run_id: 任务ID
-        :param current_time: 当前时间
-        :return: 自动关闭数量
+        Args:
+            db (AsyncSession): orm对象
+            run_id (str): 任务ID
+            current_time (datetime): 当前时间
+
+        Returns:
+            int: 自动关闭数量
         """
         result = await db.execute(
             update(SysFileReconcileIssue)
@@ -324,7 +415,20 @@ class FileInfoDao:
         """
         完成文件存储对账任务
 
-        :return: None
+        Returns:
+            None: None
+
+        Args:
+            db (AsyncSession): 数据库会话。
+            run_id (str): run 标识。
+            status (str): 目标状态。
+            finished_time (datetime): Finished time 参数。
+            scanned_file_count (int): Scanned file count 参数。
+            scanned_storage_count (int): Scanned storage count 参数。
+            issue_count (int): Issue count 参数。
+            new_issue_count (int): New issue count 参数。
+            resolved_issue_count (int): Resolved issue count 参数。
+            error_message (str): Error message 参数。
         """
         await db.execute(
             update(SysFileReconcileRun)
@@ -352,10 +456,13 @@ class FileInfoDao:
         """
         获取文件存储对账异常列表
 
-        :param db: orm对象
-        :param query_object: 查询参数
-        :param is_page: 是否分页
-        :return: 对账异常列表
+        Args:
+            db (AsyncSession): orm对象
+            query_object (FileReconcileIssuePageQueryModel): 查询参数
+            is_page (bool): 是否分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 对账异常列表
         """
         keyword_condition: ColumnElement | bool = True
         if query_object.keyword:
@@ -401,9 +508,12 @@ class FileInfoDao:
         """
         锁定文件存储对账异常
 
-        :param db: orm对象
-        :param issue_id: 异常ID
-        :return: 对账异常
+        Args:
+            db (AsyncSession): orm对象
+            issue_id (int): 异常ID
+
+        Returns:
+            SysFileReconcileIssue | None: 对账异常
         """
         return (
             (
@@ -424,9 +534,12 @@ class FileInfoDao:
         """
         锁定对账异常关联的文件信息
 
-        :param db: orm对象
-        :param file_id: 文件ID
-        :return: 文件信息
+        Args:
+            db (AsyncSession): orm对象
+            file_id (str): 文件ID
+
+        Returns:
+            SysFileInfo | None: 文件信息
         """
         return (
             (await db.execute(select(SysFileInfo).where(SysFileInfo.file_id == file_id).with_for_update()))
@@ -446,7 +559,15 @@ class FileInfoDao:
         """
         关闭文件大小和摘要不一致异常
 
-        :return: None
+        Returns:
+            None: None
+
+        Args:
+            db (AsyncSession): 数据库会话。
+            file_id (str): 文件唯一标识。
+            current_time (datetime): Current time 参数。
+            handled_by (str): Handled by 参数。
+            reason (str): Reason 参数。
         """
         await db.execute(
             update(SysFileReconcileIssue)
@@ -469,8 +590,11 @@ class FileInfoDao:
         """
         获取文件存储对账统计
 
-        :param db: orm对象
-        :return: 对账统计
+        Args:
+            db (AsyncSession): orm对象
+
+        Returns:
+            dict[str, Any]: 对账统计
         """
         row = (
             (
@@ -537,10 +661,13 @@ class FileInfoDao:
         """
         根据文件ID获取文件详细信息
 
-        :param db: orm对象
-        :param file_id: 文件ID
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :return: 文件信息数据库对象
+        Args:
+            db (AsyncSession): orm对象
+            file_id (str): 文件ID
+            file_data_scope_sql (ColumnElement | None): 文件数据权限对应的查询sql语句
+
+        Returns:
+            SysFileInfo | None: 文件信息数据库对象
         """
         return (
             (
@@ -565,10 +692,13 @@ class FileInfoDao:
         """
         根据文件ID锁定有效文件信息
 
-        :param db: orm对象
-        :param file_id: 文件ID
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :return: 文件信息数据库对象
+        Args:
+            db (AsyncSession): orm对象
+            file_id (str): 文件ID
+            file_data_scope_sql (ColumnElement | None): 文件数据权限对应的查询sql语句
+
+        Returns:
+            SysFileInfo | None: 文件信息数据库对象
         """
         return (
             (
@@ -597,10 +727,13 @@ class FileInfoDao:
         """
         根据文件ID列表锁定有效文件信息
 
-        :param db: orm对象
-        :param file_ids: 文件ID列表
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :return: 文件信息数据库对象列表
+        Args:
+            db (AsyncSession): orm对象
+            file_ids (list[str]): 文件ID列表
+            file_data_scope_sql (ColumnElement | None): 文件数据权限对应的查询sql语句
+
+        Returns:
+            list[SysFileInfo]: 文件信息数据库对象列表
         """
         return list(
             (
@@ -630,10 +763,13 @@ class FileInfoDao:
         """
         根据文件ID列表锁定已删除文件信息
 
-        :param db: orm对象
-        :param file_ids: 文件ID列表
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :return: 文件信息数据库对象列表
+        Args:
+            db (AsyncSession): orm对象
+            file_ids (list[str]): 文件ID列表
+            file_data_scope_sql (ColumnElement | None): 文件数据权限对应的查询sql语句
+
+        Returns:
+            list[SysFileInfo]: 文件信息数据库对象列表
         """
         return list(
             (
@@ -663,10 +799,13 @@ class FileInfoDao:
         """
         根据文件ID列表锁定可永久清理的文件信息
 
-        :param db: orm对象
-        :param file_ids: 文件ID列表
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :return: 文件信息数据库对象列表
+        Args:
+            db (AsyncSession): orm对象
+            file_ids (list[str]): 文件ID列表
+            file_data_scope_sql (ColumnElement | None): 文件数据权限对应的查询sql语句
+
+        Returns:
+            list[SysFileInfo]: 文件信息数据库对象列表
         """
         return list(
             (
@@ -696,10 +835,13 @@ class FileInfoDao:
         """
         获取自动清理的回收站文件
 
-        :param db: orm对象
-        :param deleted_before: 最晚删除时间
-        :param batch_size: 单批处理数量
-        :return: 文件信息数据库对象列表
+        Args:
+            db (AsyncSession): orm对象
+            deleted_before (datetime): 最晚删除时间
+            batch_size (int): 单批处理数量
+
+        Returns:
+            list[SysFileInfo]: 文件信息数据库对象列表
         """
         return list(
             (
@@ -740,11 +882,14 @@ class FileInfoDao:
         """
         根据查询参数获取文件信息列表
 
-        :param db: orm对象
-        :param query_object: 文件信息查询参数
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :param is_page: 是否开启分页
-        :return: 文件信息列表
+        Args:
+            db (AsyncSession): orm对象
+            query_object (FileInfoPageQueryModel): 文件信息查询参数
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 文件信息列表
         """
         current_time = TimezoneUtil.utc_now()
         acl_summary = (
@@ -789,10 +934,13 @@ class FileInfoDao:
         """
         获取包含管理展示字段的文件详情
 
-        :param db: orm对象
-        :param file_id: 文件ID
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :return: 文件管理详情
+        Args:
+            db (AsyncSession): orm对象
+            file_id (str): 文件ID
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+
+        Returns:
+            dict[str, Any] | None: 文件管理详情
         """
         current_time = TimezoneUtil.utc_now()
         acl_summary = (
@@ -839,10 +987,13 @@ class FileInfoDao:
         """
         获取文件管理统计信息
 
-        :param db: orm对象
-        :param query_object: 文件信息查询参数
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :return: 文件管理统计信息
+        Args:
+            db (AsyncSession): orm对象
+            query_object (FileInfoPageQueryModel): 文件信息查询参数
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+
+        Returns:
+            FileStatsModel: 文件管理统计信息
         """
         current_time = TimezoneUtil.utc_now()
         acl_expiring_time = current_time + timedelta(days=cls.ACL_EXPIRING_DAYS)
@@ -934,9 +1085,12 @@ class FileInfoDao:
         """
         构建文件管理查询条件
 
-        :param query_object: 文件信息查询参数
-        :param current_time: 当前时间
-        :return: 查询条件列表
+        Args:
+            query_object (FileInfoPageQueryModel): 文件信息查询参数
+            current_time (datetime): 当前时间
+
+        Returns:
+            list[ColumnElement | bool]: 查询条件列表
         """
         expiring_time = current_time + timedelta(days=cls.FILE_EXPIRING_DAYS)
         time_range = TimezoneUtil.rfc3339_range_to_utc(query_object.begin_time, query_object.end_time)
@@ -977,11 +1131,14 @@ class FileInfoDao:
         """
         逻辑删除文件信息
 
-        :param db: orm对象
-        :param file_ids: 文件ID列表
-        :param update_by: 更新者
-        :param update_time: 更新时间
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            file_ids (list[str]): 文件ID列表
+            update_by (str): 更新者
+            update_time (datetime): 更新时间
+
+        Returns:
+            None: None
         """
         await db.execute(
             update(SysFileInfo)
@@ -1006,11 +1163,14 @@ class FileInfoDao:
         """
         恢复文件信息
 
-        :param db: orm对象
-        :param file_ids: 文件ID列表
-        :param update_by: 更新者
-        :param update_time: 更新时间
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            file_ids (list[str]): 文件ID列表
+            update_by (str): 更新者
+            update_time (datetime): 更新时间
+
+        Returns:
+            None: None
         """
         await db.execute(
             update(SysFileInfo)
@@ -1035,11 +1195,14 @@ class FileInfoDao:
         """
         标记文件正在执行永久清理
 
-        :param db: orm对象
-        :param file_ids: 文件ID列表
-        :param update_by: 更新者
-        :param update_time: 更新时间
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            file_ids (list[str]): 文件ID列表
+            update_by (str): 更新者
+            update_time (datetime): 更新时间
+
+        Returns:
+            None: None
         """
         await db.execute(
             update(SysFileInfo)
@@ -1056,13 +1219,20 @@ class FileInfoDao:
         )
 
     @classmethod
-    async def purge_file_infos(cls, db: AsyncSession, file_ids: list[str]) -> None:
+    async def purge_file_infos(
+        cls,
+        db: AsyncSession,
+        file_ids: list[str],
+    ) -> None:
         """
         永久删除文件元数据及关联管理数据
 
-        :param db: orm对象
-        :param file_ids: 文件ID列表
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            file_ids (list[str]): 文件ID列表
+
+        Returns:
+            None: None
         """
         await db.execute(delete(SysFileAcl).where(SysFileAcl.file_id.in_(file_ids)))
         await db.execute(delete(SysFileReference).where(SysFileReference.file_id.in_(file_ids)))
@@ -1085,10 +1255,13 @@ class FileInfoDao:
         """
         获取数据权限范围内的文件转移目标用户
 
-        :param db: orm对象
-        :param user_id: 用户ID
-        :param user_data_scope_sql: 用户数据权限对应的查询sql语句
-        :return: 用户信息
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int): 用户ID
+            user_data_scope_sql (ColumnElement): 用户数据权限对应的查询sql语句
+
+        Returns:
+            SysUser | None: 用户信息
         """
         return (
             (
@@ -1117,10 +1290,13 @@ class FileInfoDao:
         """
         获取数据权限范围内的文件转移目标部门
 
-        :param db: orm对象
-        :param dept_id: 部门ID
-        :param dept_data_scope_sql: 部门数据权限对应的查询sql语句
-        :return: 部门信息
+        Args:
+            db (AsyncSession): orm对象
+            dept_id (int): 部门ID
+            dept_data_scope_sql (ColumnElement): 部门数据权限对应的查询sql语句
+
+        Returns:
+            SysDept | None: 部门信息
         """
         return (
             (
@@ -1153,14 +1329,17 @@ class FileInfoDao:
         """
         批量转移文件所有者和所属部门
 
-        :param db: orm对象
-        :param file_ids: 文件ID列表
-        :param owner_user_id: 新所有者用户ID
-        :param dept_id: 新所属部门ID
-        :param retain_uploader_access: 是否保留上传人访问权限
-        :param update_by: 更新者
-        :param update_time: 更新时间
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            file_ids (list[str]): 文件ID列表
+            owner_user_id (int): 新所有者用户ID
+            dept_id (int): 新所属部门ID
+            retain_uploader_access (bool): 是否保留上传人访问权限
+            update_by (str): 更新者
+            update_time (datetime): 更新时间
+
+        Returns:
+            None: None
         """
         await db.execute(
             update(SysFileInfo)
@@ -1186,11 +1365,14 @@ class FileInfoDao:
         """
         根据存储相对路径获取文件信息
 
-        :param db: orm对象
-        :param storage_key: 存储相对路径
-        :param access_type: 文件访问类型
-        :param storage_type: 文件存储类型
-        :return: 文件信息数据库对象
+        Args:
+            db (AsyncSession): orm对象
+            storage_key (str): 存储相对路径
+            access_type (str): 文件访问类型
+            storage_type (str): 文件存储类型
+
+        Returns:
+            SysFileInfo | None: 文件信息数据库对象
         """
         return (
             (

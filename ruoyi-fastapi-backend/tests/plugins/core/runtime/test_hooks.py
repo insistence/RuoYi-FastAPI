@@ -1,3 +1,26 @@
+"""
+自动化测试：hooks。
+
+公开接口（按定义顺序）:
+    write_plugin_with_hook: 写入带生命周期钩子的测试插件。
+    test_plugin_hook_runner_executes_async_hook_with_context: 校验生命周期钩子运行器可以执行异步钩子并传入上下文。
+    test_plugin_hook_context_exposes_startup_write_gate: 校验启动期钩子上下文会暴露当前 worker 是否允许执行全局写入。
+    test_plugin_hook_context_and_logs_include_startup_origin_fields:
+        校验Hook上下文及日志来源标签包含代际、角色和插件信息。
+    test_plugin_hook_runner_executes_full_module_path_hook: 校验生命周期钩子运行器支持完整插件模块路径。
+    test_plugin_hook_runner_skips_undeclared_hook: 校验未声明的生命周期钩子会被跳过。
+    test_plugin_hook_runner_rejects_foreign_plugin_module: 校验生命周期钩子不能指向其他插件模块。
+    test_plugin_hook_runner_times_out_async_hook: 校验生命周期钩子超时时会失败并返回清晰错误。
+    test_plugin_hook_runner_rejects_sync_hook_without_executing_it:
+        校验同步生命周期钩子会在执行前被拒绝，避免超时后继续产生副作用。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 from unittest.mock import patch
 
@@ -8,8 +31,22 @@ from plugins.core.discovery.scanner import PluginScanner
 from plugins.core.runtime.hooks import PluginHookRunner
 
 
-def write_plugin_with_hook(plugin_root: Path, hook_content: str, hook_path: str = 'hooks:on_startup') -> None:
-    """写入带生命周期钩子的测试插件。"""
+def write_plugin_with_hook(
+    plugin_root: Path,
+    hook_content: str,
+    hook_path: str = 'hooks:on_startup',
+) -> None:
+    """
+    写入带生命周期钩子的测试插件。
+
+    Args:
+        plugin_root (Path): Plugin root 参数。
+        hook_content (str): Hook content 参数。
+        hook_path (str): Hook path 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root.mkdir(parents=True)
     (plugin_root / 'hooks.py').write_text(hook_content, encoding='utf-8')
     (plugin_root / 'plugin.yaml').write_text(
@@ -28,7 +65,15 @@ backend:
 
 @pytest.mark.asyncio
 async def test_plugin_hook_runner_executes_async_hook_with_context(tmp_path: Path) -> None:
-    """校验生命周期钩子运行器可以执行异步钩子并传入上下文。"""
+    """
+    校验生命周期钩子运行器可以执行异步钩子并传入上下文。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_hook'
     write_plugin_with_hook(
         plugin_root,
@@ -47,7 +92,15 @@ async def test_plugin_hook_runner_executes_async_hook_with_context(tmp_path: Pat
 
 @pytest.mark.asyncio
 async def test_plugin_hook_context_exposes_startup_write_gate(tmp_path: Path) -> None:
-    """校验启动期钩子上下文会暴露当前 worker 是否允许执行全局写入。"""
+    """
+    校验启动期钩子上下文会暴露当前 worker 是否允许执行全局写入。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_hook'
     write_plugin_with_hook(
         plugin_root,
@@ -63,7 +116,15 @@ async def test_plugin_hook_context_exposes_startup_write_gate(tmp_path: Path) ->
 
 @pytest.mark.asyncio
 async def test_plugin_hook_context_and_logs_include_startup_origin_fields(tmp_path: Path) -> None:
-    """校验Hook上下文及日志来源标签包含代际、角色和插件信息。"""
+    """
+    校验Hook上下文及日志来源标签包含代际、角色和插件信息。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_hook'
     write_plugin_with_hook(
         plugin_root,
@@ -102,7 +163,15 @@ async def test_plugin_hook_context_and_logs_include_startup_origin_fields(tmp_pa
 
 @pytest.mark.asyncio
 async def test_plugin_hook_runner_executes_full_module_path_hook(tmp_path: Path) -> None:
-    """校验生命周期钩子运行器支持完整插件模块路径。"""
+    """
+    校验生命周期钩子运行器支持完整插件模块路径。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_hook'
     write_plugin_with_hook(
         plugin_root,
@@ -119,7 +188,15 @@ async def test_plugin_hook_runner_executes_full_module_path_hook(tmp_path: Path)
 
 @pytest.mark.asyncio
 async def test_plugin_hook_runner_skips_undeclared_hook(tmp_path: Path) -> None:
-    """校验未声明的生命周期钩子会被跳过。"""
+    """
+    校验未声明的生命周期钩子会被跳过。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_hook'
     write_plugin_with_hook(plugin_root, 'def on_startup():\n    return None\n')
     discovered_plugin = PluginScanner(tmp_path / 'plugins').load_manifest(plugin_root / 'plugin.yaml')
@@ -131,7 +208,15 @@ async def test_plugin_hook_runner_skips_undeclared_hook(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_plugin_hook_runner_rejects_foreign_plugin_module(tmp_path: Path) -> None:
-    """校验生命周期钩子不能指向其他插件模块。"""
+    """
+    校验生命周期钩子不能指向其他插件模块。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_hook'
     write_plugin_with_hook(
         plugin_root,
@@ -146,7 +231,15 @@ async def test_plugin_hook_runner_rejects_foreign_plugin_module(tmp_path: Path) 
 
 @pytest.mark.asyncio
 async def test_plugin_hook_runner_times_out_async_hook(tmp_path: Path) -> None:
-    """校验生命周期钩子超时时会失败并返回清晰错误。"""
+    """
+    校验生命周期钩子超时时会失败并返回清晰错误。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_hook'
     write_plugin_with_hook(
         plugin_root,
@@ -160,7 +253,15 @@ async def test_plugin_hook_runner_times_out_async_hook(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_plugin_hook_runner_rejects_sync_hook_without_executing_it(tmp_path: Path) -> None:
-    """校验同步生命周期钩子会在执行前被拒绝，避免超时后继续产生副作用。"""
+    """
+    校验同步生命周期钩子会在执行前被拒绝，避免超时后继续产生副作用。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo_hook'
     write_plugin_with_hook(
         plugin_root,

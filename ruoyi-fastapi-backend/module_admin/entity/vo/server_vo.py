@@ -1,3 +1,21 @@
+"""
+系统管理模块：server vo。
+
+公开接口（按定义顺序）:
+    CpuInfo: Cpu info 对象。
+    MemoryInfo: Memory info 对象。
+    SysInfo: Sys info 对象。
+    PyInfo: Py info 对象。
+    SysFiles: Sys files 对象。
+    ServerMonitorModel: 服务监控对应pydantic模型
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
@@ -5,6 +23,8 @@ from common.types import ApiUtcDateTime
 
 
 class CpuInfo(BaseModel):
+    """Cpu info 对象。"""
+
     model_config = ConfigDict(alias_generator=to_camel)
 
     cpu_num: int | None = Field(default=None, description='核心数')
@@ -14,6 +34,8 @@ class CpuInfo(BaseModel):
 
 
 class MemoryInfo(BaseModel):
+    """Memory info 对象。"""
+
     model_config = ConfigDict(alias_generator=to_camel)
 
     total: str | None = Field(default=None, description='内存总量')
@@ -23,6 +45,8 @@ class MemoryInfo(BaseModel):
 
 
 class SysInfo(BaseModel):
+    """Sys info 对象。"""
+
     model_config = ConfigDict(alias_generator=to_camel)
 
     computer_ip: str | None = Field(default=None, description='服务器IP')
@@ -33,6 +57,8 @@ class SysInfo(BaseModel):
 
 
 class PyInfo(MemoryInfo):
+    """Py info 对象。"""
+
     model_config = ConfigDict(alias_generator=to_camel)
 
     name: str | None = Field(default=None, description='Python名称')
@@ -43,6 +69,8 @@ class PyInfo(MemoryInfo):
 
 
 class SysFiles(BaseModel):
+    """Sys files 对象。"""
+
     model_config = ConfigDict(alias_generator=to_camel)
 
     dir_name: str | None = Field(default=None, description='盘符路径')
@@ -55,9 +83,7 @@ class SysFiles(BaseModel):
 
 
 class ServerMonitorModel(BaseModel):
-    """
-    服务监控对应pydantic模型
-    """
+    """服务监控对应pydantic模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 

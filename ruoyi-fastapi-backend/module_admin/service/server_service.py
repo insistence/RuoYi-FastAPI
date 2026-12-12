@@ -1,3 +1,17 @@
+"""
+系统管理模块：server service。
+
+公开接口（按定义顺序）:
+    ServerService: 服务监控模块服务层
+        get_server_monitor_info: 获取服务器运行监控信息。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import os
 import platform
 import socket
@@ -12,12 +26,16 @@ from utils.common_util import bytes2human
 
 
 class ServerService:
-    """
-    服务监控模块服务层
-    """
+    """服务监控模块服务层"""
 
     @staticmethod
     async def get_server_monitor_info() -> ServerMonitorModel:
+        """
+        获取服务器运行监控信息。
+
+        Returns:
+            ServerMonitorModel: 查询或读取的结果。
+        """
         # CPU信息
         # 获取CPU总核心数
         cpu_num = psutil.cpu_count(logical=True)

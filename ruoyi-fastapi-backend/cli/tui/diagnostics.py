@@ -1,3 +1,37 @@
+"""
+命令行工具模块：diagnostics。
+
+公开接口（按定义顺序）:
+    DiagnosticPagePolicy: TUI 页面诊断策略定义。
+    DiagnosticPagePolicyRegistry: TUI 页面诊断策略注册表。
+        get: 读取指定页面诊断策略。
+    TuiDiagnosticService: 统一封装 TUI 页面诊断提示与摘要拼装逻辑。
+        build_focus_hint: 将诊断聚焦词渲染为统一提示文本。
+        build_page_focus_hint: 构建指定页面统一聚焦词。
+        build_database_focus_hint: 构建数据库页统一聚焦词。
+        build_ops_focus_hint: 构建运维页统一聚焦词。
+        build_cache_focus_hint: 构建缓存页统一聚焦词。
+        build_app_focus_hint: 构建应用页统一聚焦词。
+        build_jobs_focus_hint: 构建任务页统一聚焦词。
+        build_configs_focus_hint: 构建参数配置页统一聚焦词。
+        build_gen_focus_hint: 构建代码生成页统一聚焦词。
+        build_crypto_focus_hint: 构建加密页统一聚焦词。
+        build_app_diagnostic_subtitle: 构建应用页统一诊断摘要。
+        build_database_diagnostic_subtitle: 构建数据库页统一诊断摘要。
+        build_ops_diagnostic_subtitle: 构建运维页统一诊断摘要。
+        build_cache_diagnostic_subtitle: 构建缓存页统一诊断摘要。
+        build_jobs_diagnostic_subtitle: 构建任务页统一诊断摘要。
+        build_configs_diagnostic_subtitle: 构建参数配置页统一诊断摘要。
+        build_gen_diagnostic_subtitle: 构建代码生成页统一诊断摘要。
+        build_crypto_diagnostic_subtitle: 构建加密页统一诊断摘要。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -10,8 +44,9 @@ class DiagnosticPagePolicy:
     """
     TUI 页面诊断策略定义。
 
-    :param focus_terms: 页面聚焦词
-    :param subtitle_builder: 页面摘要构建函数
+    Attributes:
+        focus_terms: 页面聚焦词
+        subtitle_builder: 页面摘要构建函数
     """
 
     focus_terms: tuple[str, ...]
@@ -23,7 +58,8 @@ class DiagnosticPagePolicyRegistry:
     """
     TUI 页面诊断策略注册表。
 
-    :param policies: 页面诊断策略映射
+    Attributes:
+        policies: 页面诊断策略映射
     """
 
     policies: dict[str, DiagnosticPagePolicy]
@@ -32,9 +68,14 @@ class DiagnosticPagePolicyRegistry:
         """
         读取指定页面诊断策略。
 
-        :param page_key: 页面标识
-        :return: 页面诊断策略
-        :raises KeyError: 页面未注册时抛出异常
+        Args:
+            page_key (str): 页面标识
+
+        Returns:
+            DiagnosticPagePolicy: 页面诊断策略
+
+        Raises:
+            KeyError: 页面未注册时抛出异常
         """
         return self.policies[page_key]
 
@@ -46,15 +87,19 @@ class TuiDiagnosticService:
     该服务通过页面级诊断策略注册表管理各页面的聚焦词和 subtitle 规则，
     供 adapter、dashboard 等对象复用。
 
-    :param page_policy_registry: 页面诊断策略注册表
+    Attributes:
+        page_policy_registry: 页面诊断策略注册表
     """
 
     def __init__(self, page_policy_registry: DiagnosticPagePolicyRegistry) -> None:
         """
         初始化诊断服务。
 
-        :param page_policy_registry: 页面诊断策略注册表
-        :return: None
+        Args:
+            page_policy_registry (DiagnosticPagePolicyRegistry): 页面诊断策略注册表
+
+        Returns:
+            None: None
         """
         self.page_policy_registry = page_policy_registry
 
@@ -63,8 +108,11 @@ class TuiDiagnosticService:
         """
         将诊断聚焦词渲染为统一提示文本。
 
-        :param terms: 聚焦词元组
-        :return: 提示文本
+        Args:
+            terms (tuple[str, ...]): 聚焦词元组
+
+        Returns:
+            str: 提示文本
         """
         return f'聚焦：{" / ".join(terms)}'
 
@@ -72,8 +120,11 @@ class TuiDiagnosticService:
         """
         构建指定页面统一聚焦词。
 
-        :param page_key: 页面标识
-        :return: 聚焦提示
+        Args:
+            page_key (str): 页面标识
+
+        Returns:
+            str: 聚焦提示
         """
         return self.build_focus_hint(self.page_policy_registry.get(page_key).focus_terms)
 
@@ -81,7 +132,8 @@ class TuiDiagnosticService:
         """
         构建数据库页统一聚焦词。
 
-        :return: 聚焦提示
+        Returns:
+            str: 聚焦提示
         """
         return self.build_page_focus_hint('database')
 
@@ -89,7 +141,8 @@ class TuiDiagnosticService:
         """
         构建运维页统一聚焦词。
 
-        :return: 聚焦提示
+        Returns:
+            str: 聚焦提示
         """
         return self.build_page_focus_hint('ops')
 
@@ -97,7 +150,8 @@ class TuiDiagnosticService:
         """
         构建缓存页统一聚焦词。
 
-        :return: 聚焦提示
+        Returns:
+            str: 聚焦提示
         """
         return self.build_page_focus_hint('cache')
 
@@ -105,7 +159,8 @@ class TuiDiagnosticService:
         """
         构建应用页统一聚焦词。
 
-        :return: 聚焦提示
+        Returns:
+            str: 聚焦提示
         """
         return self.build_page_focus_hint('app')
 
@@ -113,7 +168,8 @@ class TuiDiagnosticService:
         """
         构建任务页统一聚焦词。
 
-        :return: 聚焦提示
+        Returns:
+            str: 聚焦提示
         """
         return self.build_page_focus_hint('jobs')
 
@@ -121,7 +177,8 @@ class TuiDiagnosticService:
         """
         构建参数配置页统一聚焦词。
 
-        :return: 聚焦提示
+        Returns:
+            str: 聚焦提示
         """
         return self.build_page_focus_hint('configs')
 
@@ -129,7 +186,8 @@ class TuiDiagnosticService:
         """
         构建代码生成页统一聚焦词。
 
-        :return: 聚焦提示
+        Returns:
+            str: 聚焦提示
         """
         return self.build_page_focus_hint('gen')
 
@@ -137,7 +195,8 @@ class TuiDiagnosticService:
         """
         构建加密页统一聚焦词。
 
-        :return: 聚焦提示
+        Returns:
+            str: 聚焦提示
         """
         return self.build_page_focus_hint('crypto')
 
@@ -154,13 +213,16 @@ class TuiDiagnosticService:
         """
         构建应用页诊断摘要。
 
-        :param env_payload: `app env` 结果
-        :param config_payload: `app config` 结果
-        :param doctor_payload: `app doctor` 结果
-        :param routes_payload: `app routes` 结果
-        :param completion_payload: `completion doctor` 结果
-        :param focus_hint: 聚焦提示
-        :return: 页面摘要
+        Args:
+            env_payload (dict[str, Any] | None): `app env` 结果
+            config_payload (dict[str, Any] | None): `app config` 结果
+            doctor_payload (dict[str, Any] | None): `app doctor` 结果
+            routes_payload (dict[str, Any] | None): `app routes` 结果
+            completion_payload (dict[str, Any] | None): `completion doctor` 结果
+            focus_hint (str): 聚焦提示
+
+        Returns:
+            str: 页面摘要
         """
         env_ok = bool(isinstance(env_payload, dict) and env_payload.get('ok', False))
         config_ok = bool(isinstance(config_payload, dict) and config_payload.get('ok', False))
@@ -193,11 +255,14 @@ class TuiDiagnosticService:
         """
         构建数据库页诊断摘要。
 
-        :param revision_payload: `db current` 结果
-        :param check_payload: `db check` 结果
-        :param heads_payload: `db heads` 结果
-        :param focus_hint: 聚焦提示
-        :return: 页面摘要
+        Args:
+            revision_payload (dict[str, Any] | None): `db current` 结果
+            check_payload (dict[str, Any] | None): `db check` 结果
+            heads_payload (dict[str, Any] | None): `db heads` 结果
+            focus_hint (str): 聚焦提示
+
+        Returns:
+            str: 页面摘要
         """
         revision = revision_payload.get('currentRevision', '-') if isinstance(revision_payload, dict) else '-'
         revision_text = SHELL_TEXT_FORMATTER.truncate_text(str(revision or '-'), 48)
@@ -224,11 +289,14 @@ class TuiDiagnosticService:
         """
         构建运维页诊断摘要。
 
-        :param health_payload: `ops health` 结果
-        :param deps_payload: `ops deps` 结果
-        :param server_payload: `ops server-info` 结果
-        :param focus_hint: 聚焦提示
-        :return: 页面摘要
+        Args:
+            health_payload (dict[str, Any] | None): `ops health` 结果
+            deps_payload (dict[str, Any] | None): `ops deps` 结果
+            server_payload (dict[str, Any] | None): `ops server-info` 结果
+            focus_hint (str): 聚焦提示
+
+        Returns:
+            str: 页面摘要
         """
         health_ok = bool(isinstance(health_payload, dict) and health_payload.get('ok', False))
         deps_ok = bool(isinstance(deps_payload, dict) and deps_payload.get('ok', False))
@@ -252,10 +320,13 @@ class TuiDiagnosticService:
         """
         构建缓存页诊断摘要。
 
-        :param stats_payload: `cache stats` 结果
-        :param matched_count: 当前筛选后缓存名数量
-        :param focus_hint: 聚焦提示
-        :return: 页面摘要
+        Args:
+            stats_payload (dict[str, Any] | None): `cache stats` 结果
+            matched_count (int): 当前筛选后缓存名数量
+            focus_hint (str): 聚焦提示
+
+        Returns:
+            str: 页面摘要
         """
         db_size = stats_payload.get('dbSize', '-') if isinstance(stats_payload, dict) else '-'
         client_count = '-'
@@ -278,12 +349,15 @@ class TuiDiagnosticService:
         """
         构建任务页诊断摘要。
 
-        :param filter_label: 当前筛选标签
-        :param matched_count: 当前匹配任务数
-        :param failed_job_names: 最近失败任务集合
-        :param paused_count: 暂停任务数量
-        :param focus_hint: 聚焦提示
-        :return: 页面摘要
+        Args:
+            filter_label (str): 当前筛选标签
+            matched_count (int): 当前匹配任务数
+            failed_job_names (set[str]): 最近失败任务集合
+            paused_count (int): 暂停任务数量
+            focus_hint (str): 聚焦提示
+
+        Returns:
+            str: 页面摘要
         """
         if failed_job_names:
             return (
@@ -307,12 +381,15 @@ class TuiDiagnosticService:
         """
         构建参数配置页诊断摘要。
 
-        :param filter_label: 当前筛选标签
-        :param matched_count: 当前匹配配置数
-        :param mismatch_count: 值不一致数量
-        :param drift_count: 缓存漂移数量
-        :param focus_hint: 聚焦提示
-        :return: 页面摘要
+        Args:
+            filter_label (str): 当前筛选标签
+            matched_count (int): 当前匹配配置数
+            mismatch_count (int): 值不一致数量
+            drift_count (int): 缓存漂移数量
+            focus_hint (str): 聚焦提示
+
+        Returns:
+            str: 页面摘要
         """
         return (
             f'{focus_hint} | 当前筛选：{filter_label}，已匹配 {matched_count} 项配置，'
@@ -329,10 +406,13 @@ class TuiDiagnosticService:
         """
         构建代码生成页诊断摘要。
 
-        :param matched_count: 当前匹配业务表数
-        :param importable_count: 可导入物理表数
-        :param focus_hint: 聚焦提示
-        :return: 页面摘要
+        Args:
+            matched_count (int): 当前匹配业务表数
+            importable_count (int): 可导入物理表数
+            focus_hint (str): 聚焦提示
+
+        Returns:
+            str: 页面摘要
         """
         return (
             f'{focus_hint} | 当前已匹配 {matched_count} 张业务表，'
@@ -349,10 +429,13 @@ class TuiDiagnosticService:
         """
         构建加密页诊断摘要。
 
-        :param validate_payload: `crypto validate` 结果
-        :param public_payload: `crypto export-public` 结果
-        :param focus_hint: 聚焦提示
-        :return: 页面摘要
+        Args:
+            validate_payload (dict[str, Any] | None): `crypto validate` 结果
+            public_payload (dict[str, Any] | None): `crypto export-public` 结果
+            focus_hint (str): 聚焦提示
+
+        Returns:
+            str: 页面摘要
         """
         validate_ok = bool(isinstance(validate_payload, dict) and validate_payload.get('ok', False))
         public_ok = bool(isinstance(public_payload, dict) and public_payload.get('ok', False))
@@ -381,12 +464,15 @@ class TuiDiagnosticService:
         """
         构建应用页统一诊断摘要。
 
-        :param env_payload: `app env` 结果
-        :param config_payload: `app config` 结果
-        :param doctor_payload: `app doctor` 结果
-        :param routes_payload: `app routes` 结果
-        :param completion_payload: `completion doctor` 结果
-        :return: 页面摘要
+        Args:
+            env_payload (dict[str, Any] | None): `app env` 结果
+            config_payload (dict[str, Any] | None): `app config` 结果
+            doctor_payload (dict[str, Any] | None): `app doctor` 结果
+            routes_payload (dict[str, Any] | None): `app routes` 结果
+            completion_payload (dict[str, Any] | None): `completion doctor` 结果
+
+        Returns:
+            str: 页面摘要
         """
         return self.page_policy_registry.get('app').subtitle_builder(
             env_payload,
@@ -406,10 +492,13 @@ class TuiDiagnosticService:
         """
         构建数据库页统一诊断摘要。
 
-        :param revision_payload: `db current` 结果
-        :param check_payload: `db check` 结果
-        :param heads_payload: `db heads` 结果
-        :return: 页面摘要
+        Args:
+            revision_payload (dict[str, Any] | None): `db current` 结果
+            check_payload (dict[str, Any] | None): `db check` 结果
+            heads_payload (dict[str, Any] | None): `db heads` 结果
+
+        Returns:
+            str: 页面摘要
         """
         return self.page_policy_registry.get('database').subtitle_builder(
             revision_payload,
@@ -427,10 +516,13 @@ class TuiDiagnosticService:
         """
         构建运维页统一诊断摘要。
 
-        :param health_payload: `ops health` 结果
-        :param deps_payload: `ops deps` 结果
-        :param server_payload: `ops server-info` 结果
-        :return: 页面摘要
+        Args:
+            health_payload (dict[str, Any] | None): `ops health` 结果
+            deps_payload (dict[str, Any] | None): `ops deps` 结果
+            server_payload (dict[str, Any] | None): `ops server-info` 结果
+
+        Returns:
+            str: 页面摘要
         """
         return self.page_policy_registry.get('ops').subtitle_builder(
             health_payload,
@@ -447,9 +539,12 @@ class TuiDiagnosticService:
         """
         构建缓存页统一诊断摘要。
 
-        :param stats_payload: `cache stats` 结果
-        :param matched_count: 当前筛选后缓存名数量
-        :return: 页面摘要
+        Args:
+            stats_payload (dict[str, Any] | None): `cache stats` 结果
+            matched_count (int): 当前筛选后缓存名数量
+
+        Returns:
+            str: 页面摘要
         """
         return self.page_policy_registry.get('cache').subtitle_builder(
             stats_payload,
@@ -467,11 +562,14 @@ class TuiDiagnosticService:
         """
         构建任务页统一诊断摘要。
 
-        :param filter_label: 当前筛选标签
-        :param matched_count: 当前匹配任务数
-        :param failed_job_names: 最近失败任务集合
-        :param paused_count: 暂停任务数量
-        :return: 页面摘要
+        Args:
+            filter_label (str): 当前筛选标签
+            matched_count (int): 当前匹配任务数
+            failed_job_names (set[str]): 最近失败任务集合
+            paused_count (int): 暂停任务数量
+
+        Returns:
+            str: 页面摘要
         """
         return self.page_policy_registry.get('jobs').subtitle_builder(
             filter_label,
@@ -491,11 +589,14 @@ class TuiDiagnosticService:
         """
         构建参数配置页统一诊断摘要。
 
-        :param filter_label: 当前筛选标签
-        :param matched_count: 当前匹配配置数
-        :param mismatch_count: 值不一致数量
-        :param drift_count: 缓存漂移数量
-        :return: 页面摘要
+        Args:
+            filter_label (str): 当前筛选标签
+            matched_count (int): 当前匹配配置数
+            mismatch_count (int): 值不一致数量
+            drift_count (int): 缓存漂移数量
+
+        Returns:
+            str: 页面摘要
         """
         return self.page_policy_registry.get('configs').subtitle_builder(
             filter_label,
@@ -513,9 +614,12 @@ class TuiDiagnosticService:
         """
         构建代码生成页统一诊断摘要。
 
-        :param matched_count: 当前匹配业务表数
-        :param importable_count: 可导入物理表数
-        :return: 页面摘要
+        Args:
+            matched_count (int): 当前匹配业务表数
+            importable_count (int): 可导入物理表数
+
+        Returns:
+            str: 页面摘要
         """
         return self.page_policy_registry.get('gen').subtitle_builder(
             matched_count,
@@ -531,9 +635,12 @@ class TuiDiagnosticService:
         """
         构建加密页统一诊断摘要。
 
-        :param validate_payload: `crypto validate` 结果
-        :param public_payload: `crypto export-public` 结果
-        :return: 页面摘要
+        Args:
+            validate_payload (dict[str, Any] | None): `crypto validate` 结果
+            public_payload (dict[str, Any] | None): `crypto export-public` 结果
+
+        Returns:
+            str: 页面摘要
         """
         return self.page_policy_registry.get('crypto').subtitle_builder(
             validate_payload,

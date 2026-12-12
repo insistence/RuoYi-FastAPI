@@ -1,3 +1,28 @@
+"""
+系统管理模块：job service。
+
+公开接口（按定义顺序）:
+    JobService: 定时任务管理模块服务层
+        get_job_list_services: 获取定时任务列表信息service
+        check_job_unique_services: 校验定时任务是否存在service
+        add_job_services: 新增定时任务信息service
+        edit_job_services: 编辑定时任务信息service
+        execute_job_once_services: 执行一次定时任务service
+        delete_job_services: 删除定时任务信息service
+        job_detail_services: 获取定时任务详细信息service
+        execution_detail_services: 查询执行结果，任务删除后仍可按执行 ID 追踪
+        execution_list_services: 查询任务执行记录及未执行原因
+        sync_list_services: 查询配置和删除操作的调度应用状态
+        retry_sync_services: 重试指定任务的最新配置或删除记录，不重复保存业务修改
+        export_job_list_services: 导出定时任务信息service
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 from datetime import datetime, timedelta
 from typing import Any
@@ -22,9 +47,7 @@ from utils.time_util import TimezoneUtil
 
 
 class JobService:
-    """
-    定时任务管理模块服务层
-    """
+    """定时任务管理模块服务层"""
 
     RUNTIME_FIELDS = {
         'cron_next_time',
@@ -42,9 +65,15 @@ class JobService:
         """
         在业务事务提交前完成与调度注册相同的配置校验
 
-        :param job: 任务对象信息
-        :param check_target_permission: 是否校验管理接口的调用目标白名单
-        :return: 校验后的任务对象
+        Args:
+            job (JobModel): 任务对象信息
+            check_target_permission (bool): 是否校验管理接口的调用目标白名单
+
+        Returns:
+            JobModel: 校验后的任务对象
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         job = JobAdapter.normalize(job)
         try:
@@ -56,13 +85,20 @@ class JobService:
         return job
 
     @classmethod
-    async def _after_commit(cls, states: list[dict[str, Any]], action: str) -> CrudResponseModel:
+    async def _after_commit(
+        cls,
+        states: list[dict[str, Any]],
+        action: str,
+    ) -> CrudResponseModel:
         """
         反馈已提交修改的同步结果，后续同步失败不伪装成事务回滚
 
-        :param states: 已提交的任务同步状态
-        :param action: 任务操作类型
-        :return: 业务提交及调度同步结果
+        Args:
+            states (list[dict[str, Any]]): 已提交的任务同步状态
+            action (str): 任务操作类型
+
+        Returns:
+            CrudResponseModel: 业务提交及调度同步结果
         """
         job_ids = {state['jobId'] for state in states}
         try:
@@ -85,15 +121,21 @@ class JobService:
 
     @classmethod
     async def get_job_list_services(
-        cls, query_db: AsyncSession, query_object: JobPageQueryModel, is_page: bool = False
+        cls,
+        query_db: AsyncSession,
+        query_object: JobPageQueryModel,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         获取定时任务列表信息service
 
-        :param query_db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 定时任务列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (JobPageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 定时任务列表信息对象
         """
         job_list_result = await JobDao.get_job_list(query_db, query_object, is_page)
         rows = job_list_result.rows if isinstance(job_list_result, PageModel) else job_list_result
@@ -110,8 +152,11 @@ class JobService:
         """
         只展示已生效且近期被Leader观测到的实际调度时刻
 
-        :param row: 包含任务状态与调度观测数据的字典
-        :return: 实际下次调度时刻，停用、同步未完成或观测过期时返回None
+        Args:
+            row (dict[str, Any]): 包含任务状态与调度观测数据的字典
+
+        Returns:
+            datetime | None: 实际下次调度时刻，停用、同步未完成或观测过期时返回None
         """
         observed = row.get('scheduleObservedTime')
         if row.get('status') != '0' or row.get('syncStatus') != 'applied' or not observed:
@@ -125,9 +170,12 @@ class JobService:
         """
         根据任务时区计算Cron理论预览，不代表调度器已安排执行
 
-        :param cron_expression: 任务Cron表达式
-        :param time_zone: 任务IANA时区名称
-        :return: 下一次UTC执行时刻，配置缺失或无未来结果时返回None
+        Args:
+            cron_expression (str | None): 任务Cron表达式
+            time_zone (str | None): 任务IANA时区名称
+
+        Returns:
+            datetime | None: 下一次UTC执行时刻，配置缺失或无未来结果时返回None
         """
         if not cron_expression or not time_zone:
             return None
@@ -138,13 +186,20 @@ class JobService:
         return times[0] if times else None
 
     @classmethod
-    async def check_job_unique_services(cls, query_db: AsyncSession, page_object: JobModel) -> bool:
+    async def check_job_unique_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: JobModel,
+    ) -> bool:
         """
         校验定时任务是否存在service
 
-        :param query_db: orm对象
-        :param page_object: 定时任务对象
-        :return: 校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (JobModel): 定时任务对象
+
+        Returns:
+            bool: 校验结果
         """
         job_id = -1 if page_object.job_id is None else page_object.job_id
         job = await JobDao.get_job_detail_by_info(query_db, page_object)
@@ -153,13 +208,24 @@ class JobService:
         return CommonConstant.UNIQUE
 
     @classmethod
-    async def add_job_services(cls, query_db: AsyncSession, page_object: JobModel) -> CrudResponseModel:
+    async def add_job_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: JobModel,
+    ) -> CrudResponseModel:
         """
         新增定时任务信息service
 
-        :param query_db: orm对象
-        :param page_object: 新增定时任务对象
-        :return: 新增定时任务校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (JobModel): 新增定时任务对象
+
+        Returns:
+            CrudResponseModel: 新增定时任务校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         page_object = cls._validate_job(page_object.model_copy(update={'job_id': None}))
         if not await cls.check_job_unique_services(query_db, page_object):
@@ -176,12 +242,20 @@ class JobService:
         return await cls._after_commit([JobRuntimeDao.state_result(state)], '新增')
 
     @classmethod
-    def _deal_edit_job(cls, page_object: EditJobModel, edit_job: dict[str, Any]) -> None:
+    def _deal_edit_job(
+        cls,
+        page_object: EditJobModel,
+        edit_job: dict[str, Any],
+    ) -> None:
         """
         处理编辑定时任务字典
 
-        :param page_object: 编辑定时任务对象
-        :param edit_job: 编辑定时任务字典
+        Args:
+            page_object (EditJobModel): 编辑定时任务对象
+            edit_job (dict[str, Any]): 编辑定时任务字典
+
+        Returns:
+            None: 无返回值。
         """
         if page_object.type == 'status':
             for key in set(edit_job) - {'job_id', 'status', 'update_by'}:
@@ -190,13 +264,20 @@ class JobService:
             edit_job.pop('type', None)
 
     @classmethod
-    async def edit_job_services(cls, query_db: AsyncSession, page_object: EditJobModel) -> CrudResponseModel:
+    async def edit_job_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: EditJobModel,
+    ) -> CrudResponseModel:
         """
         编辑定时任务信息service
 
-        :param query_db: orm对象
-        :param page_object: 编辑定时任务对象
-        :return: 编辑定时任务校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (EditJobModel): 编辑定时任务对象
+
+        Returns:
+            CrudResponseModel: 编辑定时任务校验结果
         """
         edit_job = page_object.model_dump(
             exclude_unset=True,
@@ -234,10 +315,13 @@ class JobService:
         """
         执行一次定时任务service
 
-        :param query_db: orm对象
-        :param page_object: 定时任务对象
-        :param requested_by: 手动执行提交者
-        :return: 执行一次定时任务结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (JobModel): 定时任务对象
+            requested_by (str | None): 手动执行提交者
+
+        Returns:
+            CrudResponseModel: 执行一次定时任务结果
         """
         try:
             db_job, _state = await JobRuntimeDao.lock_job(query_db, page_object.job_id)
@@ -254,13 +338,24 @@ class JobService:
         return CrudResponseModel(is_success=True, message='已提交执行，请查看执行记录', result=result)
 
     @classmethod
-    async def delete_job_services(cls, query_db: AsyncSession, page_object: DeleteJobModel) -> CrudResponseModel:
+    async def delete_job_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: DeleteJobModel,
+    ) -> CrudResponseModel:
         """
         删除定时任务信息service
 
-        :param query_db: orm对象
-        :param page_object: 删除定时任务对象
-        :return: 删除定时任务校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeleteJobModel): 删除定时任务对象
+
+        Returns:
+            CrudResponseModel: 删除定时任务校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         if page_object.job_ids:
             try:
@@ -285,13 +380,23 @@ class JobService:
         raise ServiceException(message='传入定时任务id为空')
 
     @classmethod
-    async def job_detail_services(cls, query_db: AsyncSession, job_id: int) -> JobModel:
+    async def job_detail_services(
+        cls,
+        query_db: AsyncSession,
+        job_id: int,
+    ) -> JobModel:
         """
         获取定时任务详细信息service
 
-        :param query_db: orm对象
-        :param job_id: 定时任务id
-        :return: 定时任务id对应的信息
+        Args:
+            query_db (AsyncSession): orm对象
+            job_id (int): 定时任务id
+
+        Returns:
+            JobModel: 定时任务id对应的信息
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         job = await JobDao.get_job_detail_by_id(query_db, job_id=job_id)
         if job is None:
@@ -314,13 +419,23 @@ class JobService:
         return result
 
     @classmethod
-    async def execution_detail_services(cls, query_db: AsyncSession, execution_id: str) -> dict[str, Any]:
+    async def execution_detail_services(
+        cls,
+        query_db: AsyncSession,
+        execution_id: str,
+    ) -> dict[str, Any]:
         """
         查询执行结果，任务删除后仍可按执行 ID 追踪
 
-        :param query_db: orm对象
-        :param execution_id: 执行ID
-        :return: 执行状态及时间信息
+        Args:
+            query_db (AsyncSession): orm对象
+            execution_id (str): 执行ID
+
+        Returns:
+            dict[str, Any]: 执行状态及时间信息
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         execution = await JobRuntimeDao.get_execution(query_db, execution_id)
         if execution is None:
@@ -332,9 +447,12 @@ class JobService:
         """
         查询任务执行记录及未执行原因
 
-        :param query_db: orm对象
-        :param query: 查询参数对象
-        :return: 执行记录分页信息
+        Args:
+            query_db (AsyncSession): orm对象
+            query (JobExecutionQueryModel): 查询参数对象
+
+        Returns:
+            PageModel: 执行记录分页信息
         """
         return await JobRuntimeDao.execution_page(query_db, query)
 
@@ -343,20 +461,33 @@ class JobService:
         """
         查询配置和删除操作的调度应用状态
 
-        :param query_db: orm对象
-        :param query: 查询参数对象
-        :return: 同步状态分页信息
+        Args:
+            query_db (AsyncSession): orm对象
+            query (JobSyncQueryModel): 查询参数对象
+
+        Returns:
+            PageModel: 同步状态分页信息
         """
         return await JobRuntimeDao.sync_page(query_db, query)
 
     @classmethod
-    async def retry_sync_services(cls, query_db: AsyncSession, job_id: int) -> CrudResponseModel:
+    async def retry_sync_services(
+        cls,
+        query_db: AsyncSession,
+        job_id: int,
+    ) -> CrudResponseModel:
         """
         重试指定任务的最新配置或删除记录，不重复保存业务修改
 
-        :param query_db: orm对象
-        :param job_id: 任务ID
-        :return: 调度同步结果
+        Args:
+            query_db (AsyncSession): orm对象
+            job_id (int): 任务ID
+
+        Returns:
+            CrudResponseModel: 调度同步结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         states = await JobRuntimeDao.get_states(query_db, [job_id])
         if job_id not in states:
@@ -368,9 +499,12 @@ class JobService:
         """
         导出定时任务信息service
 
-        :param request: Request对象
-        :param job_list: 定时任务信息列表
-        :return: 定时任务信息对应excel的二进制数据
+        Args:
+            request (Request): Request对象
+            job_list (list): 定时任务信息列表
+
+        Returns:
+            bytes: 定时任务信息对应excel的二进制数据
         """
         # 创建一个映射字典，将英文键映射到中文键
         mapping_dict = {

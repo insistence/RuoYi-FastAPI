@@ -1,3 +1,19 @@
+"""
+身份认证与授权模块：logout confirmation service。
+
+公开接口（按定义顺序）:
+    LogoutConfirmationService: 认证中心退出确认服务层
+        issue: 签发短期有效且仅可使用一次的退出确认凭据
+        consume: 消费一次性退出确认凭据并校验浏览器归属
+        form_redirect_origin: 获取退出确认页内容安全策略允许的客户端回调源
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import hmac
 import json
 import re
@@ -16,9 +32,7 @@ from utils.time_util import TimezoneUtil
 
 
 class LogoutConfirmationService:
-    """
-    认证中心退出确认服务层
-    """
+    """认证中心退出确认服务层"""
 
     COOKIE_NAME = '__Host-oidc_logout_confirmation'
     TTL_SECONDS = 300
@@ -30,15 +44,25 @@ return value
 """
 
     @classmethod
-    async def issue(cls, redis: Redis, parameters: dict[str, str], sso_cookie: str | None) -> tuple[str, str]:
+    async def issue(
+        cls,
+        redis: Redis,
+        parameters: dict[str, str],
+        sso_cookie: str | None,
+    ) -> tuple[str, str]:
         """
         签发短期有效且仅可使用一次的退出确认凭据
 
-        :param redis: Redis连接对象
-        :param parameters: 已校验的退出请求参数
-        :param sso_cookie: 首次退出请求携带的SSO Cookie
-        :return: 退出确认凭据和浏览器随机数
-        :raises RuntimeError: 确认记录保存失败
+        Args:
+            redis (Redis): Redis连接对象
+            parameters (dict[str, str]): 已校验的退出请求参数
+            sso_cookie (str | None): 首次退出请求携带的SSO Cookie
+
+        Returns:
+            tuple[str, str]: 退出确认凭据和浏览器随机数
+
+        Raises:
+            RuntimeError: 确认记录保存失败
         """
 
         token = secrets.token_urlsafe(32)
@@ -65,17 +89,26 @@ return value
 
     @classmethod
     async def consume(
-        cls, redis: Redis, token: str, sso_cookie: str | None, browser_nonce: str | None
+        cls,
+        redis: Redis,
+        token: str,
+        sso_cookie: str | None,
+        browser_nonce: str | None,
     ) -> dict[str, str]:
         """
         消费一次性退出确认凭据并校验浏览器归属
 
-        :param redis: Redis连接对象
-        :param token: 用户提交的退出确认凭据
-        :param sso_cookie: 确认请求携带的SSO Cookie
-        :param browser_nonce: 确认请求携带的浏览器随机数
-        :return: 原始退出请求参数
-        :raises ValueError: 凭据无效、已使用、已过期或浏览器绑定不匹配
+        Args:
+            redis (Redis): Redis连接对象
+            token (str): 用户提交的退出确认凭据
+            sso_cookie (str | None): 确认请求携带的SSO Cookie
+            browser_nonce (str | None): 确认请求携带的浏览器随机数
+
+        Returns:
+            dict[str, str]: 原始退出请求参数
+
+        Raises:
+            ValueError: 凭据无效、已使用、已过期或浏览器绑定不匹配
         """
 
         if not isinstance(token, str) or len(token) != cls._TOKEN_LENGTH or not browser_nonce:
@@ -95,15 +128,22 @@ return value
         return record['parameters']
 
     @classmethod
-    async def form_redirect_origin(cls, db: AsyncSession, parameters: dict[str, str]) -> str | None:
+    async def form_redirect_origin(
+        cls,
+        db: AsyncSession,
+        parameters: dict[str, str],
+    ) -> str | None:
         """
         获取退出确认页内容安全策略允许的客户端回调源
 
         校验ID Token提示，并精确匹配已启用的注册回调地址。
 
-        :param db: orm对象
-        :param parameters: 已校验的退出请求参数
-        :return: 允许的回调源地址，校验失败时返回None
+        Args:
+            db (AsyncSession): orm对象
+            parameters (dict[str, str]): 已校验的退出请求参数
+
+        Returns:
+            str | None: 允许的回调源地址，校验失败时返回None
         """
 
         hint = parameters.get('id_token_hint')

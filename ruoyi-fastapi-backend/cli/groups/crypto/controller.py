@@ -1,3 +1,20 @@
+"""
+命令行工具模块：controller。
+
+公开接口（按定义顺序）:
+    CryptoCommandController: 传输加密命令控制器。
+        validate: 校验传输加密配置。
+        keygen: 生成新的传输加密密钥对。
+        rotate: 生成传输加密密钥轮换辅助结果。
+        export_public: 导出当前运行环境的公钥信息。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from cli.core import (
     DEFAULT_CORE_SERVICES,
     CliContextFactory,
@@ -15,9 +32,10 @@ class CryptoCommandController:
     该控制器负责组织 `crypto` 命令组的上下文准备、runtime 调用、
     payload 注入，以及基于输出格式选择 presenter 或直接返回 JSON。
 
-    :param context_factory: CLI 上下文工厂
-    :param execution_service: CLI 执行服务
-    :param presenter: 传输加密命令文本渲染器
+    Attributes:
+        context_factory: CLI 上下文工厂
+        execution_service: CLI 执行服务
+        presenter: 传输加密命令文本渲染器
     """
 
     def __init__(
@@ -31,37 +49,57 @@ class CryptoCommandController:
         """
         初始化传输加密命令控制器。
 
-        :param context_factory: CLI 上下文工厂
-        :param execution_service: CLI 执行服务
-        :param presenter: 传输加密命令文本渲染器
-        :param runtime_service: 传输加密运行时服务
-        :return: None
+        Args:
+            context_factory (CliContextFactory | None): CLI 上下文工厂
+            execution_service (CliExecutionService | None): CLI 执行服务
+            presenter (CryptoCommandPresenter | None): 传输加密命令文本渲染器
+            runtime_service (CryptoRuntimeService | None): 传输加密运行时服务
+
+        Returns:
+            None: None
         """
         self.context_factory = context_factory or DEFAULT_CORE_SERVICES.context_factory
         self.execution_service = execution_service or DEFAULT_CORE_SERVICES.execution_service
         self.presenter = presenter or CryptoCommandPresenter()
         self.runtime_service = runtime_service or CRYPTO_RUNTIME
 
-    def validate(self, env: str, output: str) -> None:
+    def validate(
+        self,
+        env: str,
+        output: str,
+    ) -> None:
         """
         校验传输加密配置。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         self.execution_service.complete_payload(ctx, self.runtime_service.validate_crypto_config())
 
-    def keygen(self, env: str, output: str, *, kid: str, key_size: int) -> None:
+    def keygen(
+        self,
+        env: str,
+        output: str,
+        *,
+        kid: str,
+        key_size: int,
+    ) -> None:
         """
         生成新的传输加密密钥对。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param kid: 生成的密钥版本标识
-        :param key_size: RSA 密钥长度
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            kid (str): 生成的密钥版本标识
+            key_size (int): RSA 密钥长度
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.runtime_service.generate_crypto_key_pair(kid, key_size)
@@ -87,14 +125,17 @@ class CryptoCommandController:
         """
         生成传输加密密钥轮换辅助结果。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否演练执行
-        :param next_kid: 轮换后的新密钥版本标识
-        :param key_size: 新密钥的 RSA 长度
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            dry_run (bool): 是否演练执行
+            next_kid (str): 轮换后的新密钥版本标识
+            key_size (int): 新密钥的 RSA 长度
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -106,13 +147,20 @@ class CryptoCommandController:
         )
         self.execution_service.complete_payload(ctx, self.runtime_service.build_rotation_payload(next_kid, key_size))
 
-    def export_public(self, env: str, output: str) -> None:
+    def export_public(
+        self,
+        env: str,
+        output: str,
+    ) -> None:
         """
         导出当前运行环境的公钥信息。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.runtime_service.export_public_key()

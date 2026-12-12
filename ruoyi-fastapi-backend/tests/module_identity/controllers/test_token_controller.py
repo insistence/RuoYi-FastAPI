@@ -1,4 +1,27 @@
-import json
+"""
+自动化测试：token controller。
+
+公开接口（按定义顺序）:
+    test_token_success_is_bare_json_and_commits: Token 成功响应提交事务且带 no-store。
+    test_token_invalid_client_has_basic_challenge: Token invalid_client 必须返回 RFC Basic challenge。
+    test_token_rejects_oversized_or_basic_plus_body_secret_before_issue: Token Endpoint 不允许绕过 Secret
+        长度、位置和互斥边界。
+    test_refresh_reuse_commits_family_before_invalid_grant: Refresh 重放异常必须提交 Family 撤销，而非回滚。
+    test_refresh_reuse_commit_failure_is_server_error_and_rolls_back: Family 提交失败时不得伪装成已落盘的
+        invalid_grant。
+    test_introspect_rejects_public_client_with_basic_challenge: Introspection 在 Controller 边界拒绝公共 Client。
+    test_introspect_form_boundary_preserves_http_error: Introspection 的重复字段和媒体类型错误不得被转换为 500。
+    test_revoke_and_introspect_receive_database_rsa_verification_key: 撤销和内省路由把按 kid 从数据库加载的 RSA
+        公钥传给服务。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
@@ -14,6 +37,7 @@ from module_identity.controller import token_controller as controller
 from module_identity.security.principal import OAuthClientPrincipal
 from module_identity.service.token_service import RefreshTokenReuseDetected, TokenResult, TokenService
 
+
 _OK = 200
 _BAD_REQUEST = 400
 _UNSUPPORTED_MEDIA = 415
@@ -24,10 +48,28 @@ _EXPECTED_CONTROLLER_COMMITS = 2
 
 @pytest.fixture(autouse=True)
 def _disable_rate_limit_for_controller_unit_tests(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Controller 单元测试隔离 Redis 限流实现；限流器另行测试。"""
+    """
+    Controller 单元测试隔离 Redis 限流实现；限流器另行测试。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     async def allow(*_args: object, **_kwargs: object) -> None:
-        return None
+        """
+        Allow.
+
+        Args:
+            *_args (object): Args 参数。
+            **_kwargs (object): Kwargs 参数。
+
+        Returns:
+            None: 无返回值。
+        """
+        return None  # noqa: RET501
 
     monkeypatch.setattr(controller.OidcRateLimiter, 'enforce', allow)
 
@@ -40,9 +82,21 @@ class _Db:
         self.rollbacks = 0
 
     async def commit(self) -> None:
+        """
+        Commit.
+
+        Returns:
+            None: 无返回值。
+        """
         self.commits += 1
 
     async def rollback(self) -> None:
+        """
+        Rollback.
+
+        Returns:
+            None: 无返回值。
+        """
         self.rollbacks += 1
 
 
@@ -50,12 +104,26 @@ class _FailCommitDb(_Db):
     """提交失败并允许回滚的会话替身。"""
 
     async def commit(self) -> None:
+        """
+        Commit.
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            RuntimeError: commit failed
+        """
         self.commits += 1
         raise RuntimeError('commit failed')
 
 
 def _request() -> SimpleNamespace:
-    """构造携带应用 Redis 状态的请求替身。"""
+    """
+    构造携带应用 Redis 状态的请求替身。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(
         headers={'authorization': 'Basic test'},
         app=SimpleNamespace(state=SimpleNamespace(redis=object())),
@@ -64,7 +132,15 @@ def _request() -> SimpleNamespace:
 
 @pytest.mark.asyncio
 async def test_token_success_is_bare_json_and_commits(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Token 成功响应提交事务且带 no-store。"""
+    """
+    Token 成功响应提交事务且带 no-store。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     db = _Db()
     monkeypatch.setattr(controller, 'read_form', lambda request: _async(_form()))
     monkeypatch.setattr(
@@ -86,11 +162,32 @@ async def test_token_success_is_bare_json_and_commits(monkeypatch: pytest.Monkey
 
 @pytest.mark.asyncio
 async def test_token_invalid_client_has_basic_challenge(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Token invalid_client 必须返回 RFC Basic challenge。"""
+    """
+    Token invalid_client 必须返回 RFC Basic challenge。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     db = _Db()
     monkeypatch.setattr(controller, 'read_form', lambda request: _async(_form()))
 
     async def invalid(*args: object, **kwargs: object) -> object:
+        """
+        Invalid.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            object: 处理结果。
+
+        Raises:
+            OAuthProtocolException: invalid_client
+        """
         raise OAuthProtocolException('invalid_client', 'Client authentication failed', 401)
 
     monkeypatch.setattr(TokenService, 'authenticate_client', invalid)
@@ -103,7 +200,15 @@ async def test_token_invalid_client_has_basic_challenge(monkeypatch: pytest.Monk
 async def test_token_rejects_oversized_or_basic_plus_body_secret_before_issue(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Token Endpoint 不允许绕过 Secret 长度、位置和互斥边界。"""
+    """
+    Token Endpoint 不允许绕过 Secret 长度、位置和互斥边界。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     db = _Db()
     authenticate = AsyncMock(side_effect=OAuthProtocolException('invalid_client', 'Client authentication failed', 401))
     issue = AsyncMock()
@@ -142,7 +247,15 @@ async def test_token_rejects_oversized_or_basic_plus_body_secret_before_issue(
 
 @pytest.mark.asyncio
 async def test_refresh_reuse_commits_family_before_invalid_grant(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Refresh 重放异常必须提交 Family 撤销，而非回滚。"""
+    """
+    Refresh 重放异常必须提交 Family 撤销，而非回滚。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     db = _Db()
     monkeypatch.setattr(controller, 'read_form', lambda request: _async(_form()))
     monkeypatch.setattr(
@@ -152,6 +265,19 @@ async def test_refresh_reuse_commits_family_before_invalid_grant(monkeypatch: py
     )
 
     async def reuse(*args: object, **kwargs: object) -> TokenResult:
+        """
+        Reuse.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            TokenResult: 处理结果。
+
+        Raises:
+            RefreshTokenReuseDetected: 未满足当前函数显式校验的约束时抛出。
+        """
         raise RefreshTokenReuseDetected
 
     monkeypatch.setattr(TokenService, 'issue_token', reuse)
@@ -164,7 +290,15 @@ async def test_refresh_reuse_commits_family_before_invalid_grant(monkeypatch: py
 
 @pytest.mark.asyncio
 async def test_refresh_reuse_commit_failure_is_server_error_and_rolls_back(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Family 提交失败时不得伪装成已落盘的 invalid_grant。"""
+    """
+    Family 提交失败时不得伪装成已落盘的 invalid_grant。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     db = _FailCommitDb()
     monkeypatch.setattr(controller, 'read_form', lambda request: _async(_form()))
     monkeypatch.setattr(
@@ -174,6 +308,19 @@ async def test_refresh_reuse_commit_failure_is_server_error_and_rolls_back(monke
     )
 
     async def reuse(*args: object, **kwargs: object) -> TokenResult:
+        """
+        Reuse.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            TokenResult: 处理结果。
+
+        Raises:
+            RefreshTokenReuseDetected: 未满足当前函数显式校验的约束时抛出。
+        """
         raise RefreshTokenReuseDetected
 
     monkeypatch.setattr(TokenService, 'issue_token', reuse)
@@ -185,7 +332,15 @@ async def test_refresh_reuse_commit_failure_is_server_error_and_rolls_back(monke
 
 @pytest.mark.asyncio
 async def test_introspect_rejects_public_client_with_basic_challenge(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Introspection 在 Controller 边界拒绝公共 Client。"""
+    """
+    Introspection 在 Controller 边界拒绝公共 Client。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     db = _Db()
     monkeypatch.setattr(controller, 'read_form', lambda request: _async({'client_id': 'c', 'token': 'x'}))
     monkeypatch.setattr(
@@ -204,10 +359,31 @@ async def test_introspect_rejects_public_client_with_basic_challenge(monkeypatch
 @pytest.mark.asyncio
 @pytest.mark.parametrize('status_code', [_BAD_REQUEST, _UNSUPPORTED_MEDIA])
 async def test_introspect_form_boundary_preserves_http_error(monkeypatch: pytest.MonkeyPatch, status_code: int) -> None:
-    """Introspection 的重复字段和媒体类型错误不得被转换为 500。"""
+    """
+    Introspection 的重复字段和媒体类型错误不得被转换为 500。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        status_code (int): Status code 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     db = _Db()
 
     async def invalid_form(request: object) -> dict[str, str]:
+        """
+        Invalid form.
+
+        Args:
+            request (object): 当前 HTTP 请求。
+
+        Returns:
+            dict[str, str]: 处理结果。
+
+        Raises:
+            HTTPException: 未满足当前函数显式校验的约束时抛出。
+        """
         raise HTTPException(status_code=status_code, detail='invalid input')
 
     monkeypatch.setattr(controller, 'read_form', invalid_form)
@@ -219,7 +395,15 @@ async def test_introspect_form_boundary_preserves_http_error(monkeypatch: pytest
 
 @pytest.mark.asyncio
 async def test_revoke_and_introspect_receive_database_rsa_verification_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    """撤销和内省路由把按 kid 从数据库加载的 RSA 公钥传给服务。"""
+    """
+    撤销和内省路由把按 kid 从数据库加载的 RSA 公钥传给服务。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     record = SimpleNamespace(
         kid='kid-route',
@@ -231,7 +415,18 @@ async def test_revoke_and_introspect_receive_database_rsa_verification_key(monke
     )
 
     class KeyDb(_Db):
+        """Key db 对象。"""
+
         async def scalar(self, statement: object) -> object:
+            """
+            Scalar.
+
+            Args:
+                statement (object): 待执行的数据库语句。
+
+            Returns:
+                object: 处理结果。
+            """
             return record
 
     token = jwt.encode(
@@ -265,6 +460,16 @@ async def test_revoke_and_introspect_receive_database_rsa_verification_key(monke
     )
 
     async def revoke_service(*args: object, **kwargs: object) -> None:
+        """
+        Revoke service.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            None: 无返回值。
+        """
         captured.append(kwargs['verification_key'])
 
     monkeypatch.setattr(controller.RevocationService, 'revoke', revoke_service)
@@ -274,6 +479,16 @@ async def test_revoke_and_introspect_receive_database_rsa_verification_key(monke
     captured.clear()
 
     async def introspect_service(*args: object, **kwargs: object) -> dict[str, bool]:
+        """
+        Introspect service.
+
+        Args:
+            *args (object): 传入的位置参数。
+            **kwargs (object): 传入的关键字参数。
+
+        Returns:
+            dict[str, bool]: 处理结果。
+        """
         captured.append(kwargs['verification_key'])
         return {'active': False}
 
@@ -284,14 +499,33 @@ async def test_revoke_and_introspect_receive_database_rsa_verification_key(monke
 
 
 def _form() -> dict[str, str]:
-    """构造 Controller 测试表单。"""
+    """
+    构造 Controller 测试表单。
+
+    Returns:
+        dict[str, str]: 处理结果。
+    """
     return {'grant_type': 'client_credentials', 'client_id': 'c'}
 
 
 def _async(value: object) -> Any:
-    """构造异步测试结果。"""
+    """
+    构造异步测试结果。
+
+    Args:
+        value (object): 待处理的值。
+
+    Returns:
+        Any: 处理结果。
+    """
 
     async def result() -> object:
+        """
+        Result.
+
+        Returns:
+            object: 处理结果。
+        """
         return value
 
     return result()

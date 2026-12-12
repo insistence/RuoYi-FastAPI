@@ -1,7 +1,32 @@
-from dataclasses import dataclass
+"""
+插件模块：state。
+
+公开接口（按定义顺序）:
+    PluginStateTransition: 插件状态流转规则。
+    PluginStateSnapshot: 插件状态输入快照。
+    PluginStateResolver: 插件状态解析器。
+        resolve: 根据源码版本、安装版本、启停状态和当前状态解析插件状态。
+        is_enabled: 解析插件启用状态。
+        enabled_to_db_value: 将布尔启停状态转换为数据库枚举值。
+        db_value_to_enabled: 将数据库启停枚举值转换为布尔值。
+        is_database_plugin_enabled: 判断数据库插件状态是否表示可用启用态。
+    PluginStateTransitionTable: 插件状态流转表。
+        list_transitions: 获取全部插件状态流转规则。
+        can_transition: 判断状态操作是否允许执行。
+        resolve_target: 解析状态操作的目标状态。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from dataclasses import dataclass  # noqa: I001
 from typing import Literal
 
 from plugins.core.validation.versioning import PluginVersionComparator
+
 
 PluginStatus = Literal['discovered', 'installed', 'pending_upgrade', 'error']
 PluginStateOperation = Literal[
@@ -20,10 +45,11 @@ class PluginStateTransition:
     """
     插件状态流转规则。
 
-    :param source: 来源状态，None 表示数据库中尚无插件状态
-    :param operation: 状态流转操作
-    :param target: 目标状态
-    :param description: 流转说明
+    Attributes:
+        source: 来源状态，None 表示数据库中尚无插件状态
+        operation: 状态流转操作
+        target: 目标状态
+        description: 流转说明
     """
 
     source: PluginStatus | None
@@ -37,10 +63,11 @@ class PluginStateSnapshot:
     """
     插件状态输入快照。
 
-    :param source_version: 当前源码版本
-    :param installed_version: 已安装版本
-    :param enabled: 是否启用
-    :param current_status: 当前持久化状态
+    Attributes:
+        source_version: 当前源码版本
+        installed_version: 已安装版本
+        enabled: 是否启用
+        current_status: 当前持久化状态
     """
 
     source_version: str | None
@@ -61,8 +88,11 @@ class PluginStateResolver:
         """
         根据源码版本、安装版本、启停状态和当前状态解析插件状态。
 
-        :param snapshot: 插件状态输入快照
-        :return: 插件状态
+        Args:
+            snapshot (PluginStateSnapshot): 插件状态输入快照
+
+        Returns:
+            PluginStatus: 插件状态
         """
         if snapshot.current_status == 'error':
             return 'error'
@@ -77,8 +107,11 @@ class PluginStateResolver:
         """
         解析插件启用状态。
 
-        :param database_plugin: 数据库插件状态对象
-        :return: 是否启用
+        Args:
+            database_plugin (object | None): 数据库插件状态对象
+
+        Returns:
+            bool: 是否启用
         """
         if not database_plugin:
             return False
@@ -96,8 +129,11 @@ class PluginStateResolver:
         """
         将布尔启停状态转换为数据库枚举值。
 
-        :param enabled: 是否启用
-        :return: 数据库启停枚举值，`0` 表示启用，`1` 表示停用
+        Args:
+            enabled (bool): 是否启用
+
+        Returns:
+            str: 数据库启停枚举值，`0` 表示启用，`1` 表示停用
         """
         return '0' if enabled else '1'
 
@@ -106,22 +142,32 @@ class PluginStateResolver:
         """
         将数据库启停枚举值转换为布尔值。
 
-        :param enabled: 数据库启停枚举值
-        :param fallback: 数据库值为空时使用的默认值
-        :return: 是否启用
+        Args:
+            enabled (str | None): 数据库启停枚举值
+            fallback (bool): 数据库值为空时使用的默认值
+
+        Returns:
+            bool: 是否启用
         """
         if enabled is None:
             return fallback
         return enabled == '0'
 
     @classmethod
-    def is_database_plugin_enabled(cls, database_plugin: object | None, fallback: bool = False) -> bool:
+    def is_database_plugin_enabled(
+        cls,
+        database_plugin: object | None,
+        fallback: bool = False,
+    ) -> bool:
         """
         判断数据库插件状态是否表示可用启用态。
 
-        :param database_plugin: 数据库插件状态对象
-        :param fallback: 数据库对象或启停值为空时使用的默认值
-        :return: 是否为可用启用态
+        Args:
+            database_plugin (object | None): 数据库插件状态对象
+            fallback (bool): 数据库对象或启停值为空时使用的默认值
+
+        Returns:
+            bool: 是否为可用启用态
         """
         if not database_plugin:
             return fallback
@@ -134,9 +180,12 @@ class PluginStateResolver:
         """
         判断源码版本是否高于已安装版本。
 
-        :param installed_version: 已安装版本
-        :param source_version: 当前源码版本
-        :return: 是否需要升级
+        Args:
+            installed_version (str | None): 已安装版本
+            source_version (str | None): 当前源码版本
+
+        Returns:
+            bool: 是否需要升级
         """
         return bool(
             installed_version
@@ -176,18 +225,26 @@ class PluginStateTransitionTable:
         """
         获取全部插件状态流转规则。
 
-        :return: 插件状态流转规则列表
+        Returns:
+            list[PluginStateTransition]: 插件状态流转规则列表
         """
         return list(cls._TRANSITIONS)
 
     @classmethod
-    def can_transition(cls, source: PluginStatus | None, operation: PluginStateOperation) -> bool:
+    def can_transition(
+        cls,
+        source: PluginStatus | None,
+        operation: PluginStateOperation,
+    ) -> bool:
         """
         判断状态操作是否允许执行。
 
-        :param source: 来源状态，None 表示数据库中尚无插件状态
-        :param operation: 状态流转操作
-        :return: 是否允许流转
+        Args:
+            source (PluginStatus | None): 来源状态，None 表示数据库中尚无插件状态
+            operation (PluginStateOperation): 状态流转操作
+
+        Returns:
+            bool: 是否允许流转
         """
         return cls.resolve_target(source, operation) is not None
 
@@ -200,9 +257,12 @@ class PluginStateTransitionTable:
         """
         解析状态操作的目标状态。
 
-        :param source: 来源状态，None 表示数据库中尚无插件状态
-        :param operation: 状态流转操作
-        :return: 目标状态，不允许流转时返回 None
+        Args:
+            source (PluginStatus | None): 来源状态，None 表示数据库中尚无插件状态
+            operation (PluginStateOperation): 状态流转操作
+
+        Returns:
+            PluginStatus | None: 目标状态，不允许流转时返回 None
         """
         for transition in cls._TRANSITIONS:
             if transition.source == source and transition.operation == operation:

@@ -1,3 +1,30 @@
+"""
+公共工具模块：cron util。
+
+公开接口（按定义顺序）:
+    NearestWeekdayExpression: 支持Quartz最近工作日语法的日期表达式
+        get_next_value: 计算当前月份中满足条件的最近工作日
+    QuartzDayOfMonthField: 注册最近工作日表达式的Quartz日期字段
+    MyCronTrigger: 统一任务注册和预览行为的Quartz触发器
+        get_next_fire_time: 计算下一次有效执行时刻
+        from_crontab: 根据Quartz表达式和任务时区创建触发器
+    CronUtil: Cron表达式工具类
+        validate_second_or_minute: 校验秒或分钟值是否正确
+        validate_hour: 校验小时值是否正确
+        validate_day: 校验日值是否正确
+        validate_month: 校验月值是否正确
+        validate_week: 校验周值是否正确
+        validate_year: 校验年值是否正确
+        validate_cron_expression: 校验Cron表达式是否正确
+        next_run_times: 从指定时刻开始枚举未来UTC执行时刻
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import re
 from calendar import monthrange
 from datetime import datetime, timezone
@@ -10,9 +37,7 @@ from utils.time_util import TimezoneUtil
 
 
 class NearestWeekdayExpression(AllExpression):
-    """
-    支持Quartz最近工作日语法的日期表达式
-    """
+    """支持Quartz最近工作日语法的日期表达式"""
 
     SATURDAY = 5
     SUNDAY = 6
@@ -23,18 +48,29 @@ class NearestWeekdayExpression(AllExpression):
         """
         初始化最近工作日表达式
 
-        :param day: W前指定的日序号，取值为1至31
+        Args:
+            day (str): W前指定的日序号，取值为1至31
+
+        Returns:
+            None: 无返回值。
         """
         super().__init__(None)
         self.day = int(day)
 
-    def get_next_value(self, date: datetime, field: DayOfMonthField) -> int | None:
+    def get_next_value(
+        self,
+        date: datetime,
+        field: DayOfMonthField,
+    ) -> int | None:
         """
         计算当前月份中满足条件的最近工作日
 
-        :param date: 当前查找的日期
-        :param field: APScheduler传入的日期字段
-        :return: 符合条件的日序号，当月无候选时返回None
+        Args:
+            date (datetime): 当前查找的日期
+            field (DayOfMonthField): APScheduler传入的日期字段
+
+        Returns:
+            int | None: 符合条件的日序号，当月无候选时返回None
         """
         last = monthrange(date.year, date.month)[1]
         if self.day > last:
@@ -51,23 +87,20 @@ class NearestWeekdayExpression(AllExpression):
         """
         返回Quartz最近工作日表达式
 
-        :return: 日序号和W组成的表达式
+        Returns:
+            str: 日序号和W组成的表达式
         """
         return f'{self.day}W'
 
 
 class QuartzDayOfMonthField(DayOfMonthField):
-    """
-    注册最近工作日表达式的Quartz日期字段
-    """
+    """注册最近工作日表达式的Quartz日期字段"""
 
     COMPILERS = [NearestWeekdayExpression, *DayOfMonthField.COMPILERS]
 
 
 class MyCronTrigger(CronTrigger):
-    """
-    统一任务注册和预览行为的Quartz触发器
-    """
+    """统一任务注册和预览行为的Quartz触发器"""
 
     CRON_FIELDS_WITH_YEAR = 7
 
@@ -79,7 +112,8 @@ class MyCronTrigger(CronTrigger):
         """
         序列化Cron规则及业务分组快照
 
-        :return: 触发器持久化状态
+        Returns:
+            dict: 触发器持久化状态
         """
         return {**super().__getstate__(), 'task_job_group': getattr(self, 'task_job_group', 'default')}
 
@@ -87,21 +121,31 @@ class MyCronTrigger(CronTrigger):
         """
         恢复Cron规则及业务分组快照
 
-        :param state: 触发器持久化状态
-        :return: None
+        Args:
+            state (dict): 触发器持久化状态
+
+        Returns:
+            None: None
         """
         super().__setstate__(state)
         self.task_job_group = state.get('task_job_group', 'default')
 
-    def get_next_fire_time(self, previous_fire_time: datetime | None, now: datetime) -> datetime | None:
+    def get_next_fire_time(
+        self,
+        previous_fire_time: datetime | None,
+        now: datetime,
+    ) -> datetime | None:
         """
         计算下一次有效执行时刻
 
         夏令时跳转中不存在的当地时间跳过，重复时间仅取第一次。
 
-        :param previous_fire_time: 上一次执行时刻，首次查找时为None
-        :param now: 本次查找的起算时刻
-        :return: 下一次执行时刻，无未来结果时返回None
+        Args:
+            previous_fire_time (datetime | None): 上一次执行时刻，首次查找时为None
+            now (datetime): 本次查找的起算时刻
+
+        Returns:
+            datetime | None: 下一次执行时刻，无未来结果时返回None
         """
         candidate = super().get_next_fire_time(previous_fire_time, now)
         while candidate is not None:
@@ -112,13 +156,23 @@ class MyCronTrigger(CronTrigger):
         return None
 
     @classmethod
-    def from_crontab(cls, expr: str, timezone: str) -> 'MyCronTrigger':
+    def from_crontab(
+        cls,
+        expr: str,
+        timezone: str,
+    ) -> 'MyCronTrigger':
         """
         根据Quartz表达式和任务时区创建触发器
 
-        :param expr: 包含6或7个字段的Quartz表达式
-        :param timezone: 任务IANA时区名称
-        :return: 配置完成的Cron触发器
+        Args:
+            expr (str): 包含6或7个字段的Quartz表达式
+            timezone (str): 任务IANA时区名称
+
+        Returns:
+            MyCronTrigger: 配置完成的Cron触发器
+
+        Raises:
+            ValueError: Cron 表达式必须包含 6 或 7 个字段
         """
         values = expr.split()
         if len(values) not in (6, 7):
@@ -165,8 +219,14 @@ class MyCronTrigger(CronTrigger):
 
         Quartz的1表示星期日；APScheduler的数字0表示星期一。
 
-        :param expression: Quartz周字段表达式
-        :return: 逗号分隔的星期名称
+        Args:
+            expression (str): Quartz周字段表达式
+
+        Returns:
+            str: 逗号分隔的星期名称
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         weekdays = set()
         for part in expression.split(','):
@@ -181,9 +241,7 @@ class MyCronTrigger(CronTrigger):
 
 
 class CronUtil:
-    """
-    Cron表达式工具类
-    """
+    """Cron表达式工具类"""
 
     MAX_PREVIEW_COUNT = 20
     ONE_YEAR_LENGTH = 4
@@ -192,7 +250,12 @@ class CronUtil:
     CRON_EXPRESSION_LENGTH_MAX = 7
 
     @classmethod
-    def __valid_range(cls, search_str: str, start_range: int, end_range: int) -> bool:
+    def __valid_range(
+        cls,
+        search_str: str,
+        start_range: int,
+        end_range: int,
+    ) -> bool:
         match = re.match(r'^(\d+)-(\d+)$', search_str)
         if match:
             start, end = int(match.group(1)), int(match.group(2))
@@ -201,7 +264,13 @@ class CronUtil:
 
     @classmethod
     def __valid_sum(
-        cls, search_str: str, start_range_a: int, start_range_b: int, end_range_a: int, end_range_b: int, sum_range: int
+        cls,
+        search_str: str,
+        start_range_a: int,
+        start_range_b: int,
+        end_range_a: int,
+        end_range_b: int,
+        sum_range: int,
     ) -> bool:
         match = re.match(r'^(\d+)/(\d+)$', search_str)
         if match:
@@ -218,8 +287,11 @@ class CronUtil:
         """
         校验秒或分钟值是否正确
 
-        :param second_or_minute: 秒或分钟值
-        :return: 校验结果
+        Args:
+            second_or_minute (str): 秒或分钟值
+
+        Returns:
+            bool: 校验结果
         """
         return bool(
             second_or_minute == '*'
@@ -233,8 +305,11 @@ class CronUtil:
         """
         校验小时值是否正确
 
-        :param hour: 小时值
-        :return: 校验结果
+        Args:
+            hour (str): 小时值
+
+        Returns:
+            bool: 校验结果
         """
         return bool(
             hour == '*'
@@ -248,8 +323,11 @@ class CronUtil:
         """
         校验日值是否正确
 
-        :param day: 日值
-        :return: 校验结果
+        Args:
+            day (str): 日值
+
+        Returns:
+            bool: 校验结果
         """
         return bool(
             day in ['*', '?', 'L']
@@ -264,8 +342,11 @@ class CronUtil:
         """
         校验月值是否正确
 
-        :param month: 月值
-        :return: 校验结果
+        Args:
+            month (str): 月值
+
+        Returns:
+            bool: 校验结果
         """
         return bool(
             month == '*'
@@ -279,8 +360,11 @@ class CronUtil:
         """
         校验周值是否正确
 
-        :param week: 周值
-        :return: 校验结果
+        Args:
+            week (str): 周值
+
+        Returns:
+            bool: 校验结果
         """
         return bool(
             week in ['*', '?']
@@ -291,13 +375,20 @@ class CronUtil:
         )
 
     @classmethod
-    def validate_year(cls, year: str, timezone: str) -> bool:
+    def validate_year(
+        cls,
+        year: str,
+        timezone: str,
+    ) -> bool:
         """
         校验年值是否正确
 
-        :param year: 年值
-        :param timezone: 任务IANA时区名称，用于确定当前业务年份
-        :return: 校验结果
+        Args:
+            year (str): 年值
+            timezone (str): 任务IANA时区名称，用于确定当前业务年份
+
+        Returns:
+            bool: 校验结果
         """
         current_year = TimezoneUtil.to_business_time(TimezoneUtil.utc_now(), timezone).year
         future_years = [current_year + i for i in range(9)]
@@ -316,13 +407,20 @@ class CronUtil:
         )
 
     @classmethod
-    def validate_cron_expression(cls, cron_expression: str, timezone: str) -> bool:
+    def validate_cron_expression(
+        cls,
+        cron_expression: str,
+        timezone: str,
+    ) -> bool:
         """
         校验Cron表达式是否正确
 
-        :param cron_expression: Cron表达式
-        :param timezone: 任务IANA时区名称
-        :return: 校验结果
+        Args:
+            cron_expression (str): Cron表达式
+            timezone (str): 任务IANA时区名称
+
+        Returns:
+            bool: 校验结果
         """
         try:
             MyCronTrigger.from_crontab(cron_expression, timezone)
@@ -332,16 +430,26 @@ class CronUtil:
 
     @classmethod
     def next_run_times(
-        cls, cron_expression: str, time_zone: str, start_time: datetime, count: int = 5
+        cls,
+        cron_expression: str,
+        time_zone: str,
+        start_time: datetime,
+        count: int = 5,
     ) -> list[datetime]:
         """
         从指定时刻开始枚举未来UTC执行时刻
 
-        :param cron_expression: Quartz表达式
-        :param time_zone: 任务IANA时区名称
-        :param start_time: 查找起算时刻，包含该时刻
-        :param count: 最多返回的执行时刻数量，取值为1至20
-        :return: 按时间排序的UTC时刻列表，无未来结果时返回空列表
+        Args:
+            cron_expression (str): Quartz表达式
+            time_zone (str): 任务IANA时区名称
+            start_time (datetime): 查找起算时刻，包含该时刻
+            count (int): 最多返回的执行时刻数量，取值为1至20
+
+        Returns:
+            list[datetime]: 按时间排序的UTC时刻列表，无未来结果时返回空列表
+
+        Raises:
+            ValueError: 预览数量必须在 1 至 20 之间
         """
         if not 1 <= count <= cls.MAX_PREVIEW_COUNT:
             raise ValueError('预览数量必须在 1 至 20 之间')

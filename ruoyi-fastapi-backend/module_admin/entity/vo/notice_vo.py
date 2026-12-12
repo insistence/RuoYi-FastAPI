@@ -1,3 +1,25 @@
+"""
+系统管理模块：notice vo。
+
+公开接口（按定义顺序）:
+    NoticeModel: 通知公告表对应pydantic模型
+        get_notice_title: 获取公告标题。
+        validate_fields: 校验当前模型中声明的字段约束。
+    NoticeQueryModel: 通知公告管理不分页查询模型
+    NoticePageQueryModel: 通知公告管理分页查询模型
+    NoticeReadUserModel: 公告已读用户模型
+    NoticeReadUserPageQueryModel: 公告已读用户分页查询模型
+    DeleteNoticeModel: 删除通知公告模型
+    NoticeTopModel: 首页顶部通知公告模型
+    NoticeTopResponseModel: 首页顶部通知公告响应模型
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -9,9 +31,7 @@ from common.types import ApiUtcDateTime
 
 
 class NoticeModel(BaseModel):
-    """
-    通知公告表对应pydantic模型
-    """
+    """通知公告表对应pydantic模型"""
 
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
 
@@ -30,34 +50,40 @@ class NoticeModel(BaseModel):
     @NotBlank(field_name='notice_title', message='公告标题不能为空')
     @Size(field_name='notice_title', min_length=0, max_length=50, message='公告标题不能超过50个字符')
     def get_notice_title(self) -> str | None:
+        """
+        获取公告标题。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.notice_title
 
     def validate_fields(self) -> None:
+        """
+        校验当前模型中声明的字段约束。
+
+        Returns:
+            None: 无返回值。
+        """
         self.get_notice_title()
 
 
 class NoticeQueryModel(DateRangeQueryMixin, NoticeModel):
-    """
-    通知公告管理不分页查询模型
-    """
+    """通知公告管理不分页查询模型"""
 
     begin_time: str | None = Field(default=None, description='开始时间')
     end_time: str | None = Field(default=None, description='结束时间')
 
 
 class NoticePageQueryModel(NoticeQueryModel):
-    """
-    通知公告管理分页查询模型
-    """
+    """通知公告管理分页查询模型"""
 
     page_num: int = Field(default=1, description='当前页码')
     page_size: int = Field(default=10, description='每页记录数')
 
 
 class NoticeReadUserModel(BaseModel):
-    """
-    公告已读用户模型
-    """
+    """公告已读用户模型"""
 
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
 
@@ -70,9 +96,7 @@ class NoticeReadUserModel(BaseModel):
 
 
 class NoticeReadUserPageQueryModel(BaseModel):
-    """
-    公告已读用户分页查询模型
-    """
+    """公告已读用户分页查询模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -83,9 +107,7 @@ class NoticeReadUserPageQueryModel(BaseModel):
 
 
 class DeleteNoticeModel(BaseModel):
-    """
-    删除通知公告模型
-    """
+    """删除通知公告模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -93,9 +115,7 @@ class DeleteNoticeModel(BaseModel):
 
 
 class NoticeTopModel(BaseModel):
-    """
-    首页顶部通知公告模型
-    """
+    """首页顶部通知公告模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -109,9 +129,7 @@ class NoticeTopModel(BaseModel):
 
 
 class NoticeTopResponseModel(BaseModel):
-    """
-    首页顶部通知公告响应模型
-    """
+    """首页顶部通知公告响应模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 

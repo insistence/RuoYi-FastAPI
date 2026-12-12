@@ -1,7 +1,30 @@
-from dataclasses import dataclass
+"""
+命令行工具模块：capabilities。
+
+公开接口（按定义顺序）:
+    TuiCapability: TUI 页面能力定义。
+    TuiCapabilitySpec: TUI 页面能力规格定义。
+    TuiCapabilityRegistry: TUI 页面能力注册表。
+        normalize_view_key: 规范化页面标识。
+        get_browser_capabilities: 获取浏览页支持的能力列表。
+        get_detail_capabilities: 获取详情页支持的能力列表。
+    TuiCapabilityRegistryBuilder: TUI 页面能力注册表构建器。
+        build_capability: 构建单条能力定义。
+        build_scope_capabilities: 根据规格映射构建指定页面范围的能力注册表。
+        build: 构建页面能力注册表。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from dataclasses import dataclass  # noqa: I001
 from typing import Literal
 
 from cli.tui.copy import TUI_COPY
+
 
 CapabilityKind = Literal['read_only', 'preview', 'low_risk_action', 'command_hint']
 CapabilityScope = Literal['browser', 'detail']
@@ -12,12 +35,13 @@ class TuiCapability:
     """
     TUI 页面能力定义。
 
-    :param kind: 能力类型
-    :param slot: 绑定的动作槽位
-    :param key: 绑定的快捷键
-    :param label: 展示标签
-    :param hint_label: 用于顶部提示的简洁标签
-    :param scope: 能力所在页面范围
+    Attributes:
+        kind: 能力类型
+        slot: 绑定的动作槽位
+        key: 绑定的快捷键
+        label: 展示标签
+        hint_label: 用于顶部提示的简洁标签
+        scope: 能力所在页面范围
     """
 
     kind: CapabilityKind
@@ -33,10 +57,11 @@ class TuiCapabilitySpec:
     """
     TUI 页面能力规格定义。
 
-    :param capability_key: 能力标识
-    :param kind: 能力类型
-    :param slot: 绑定动作槽位
-    :param key: 绑定快捷键
+    Attributes:
+        capability_key: 能力标识
+        kind: 能力类型
+        slot: 绑定动作槽位
+        key: 绑定快捷键
     """
 
     capability_key: str
@@ -91,8 +116,9 @@ class TuiCapabilityRegistry:
     该对象集中维护浏览页与详情页的能力描述，避免模块级散落
     的字典常量在后续扩展时继续增长。
 
-    :param browser_capabilities: 浏览页能力映射
-    :param detail_capabilities: 详情页能力映射
+    Attributes:
+        browser_capabilities: 浏览页能力映射
+        detail_capabilities: 详情页能力映射
     """
 
     browser_capabilities: dict[str, tuple[TuiCapability, ...]]
@@ -103,8 +129,11 @@ class TuiCapabilityRegistry:
         """
         规范化页面标识。
 
-        :param view_key: 原始页面标识
-        :return: 规范化后的页面标识
+        Args:
+            view_key (str): 原始页面标识
+
+        Returns:
+            str: 规范化后的页面标识
         """
         return str(view_key).strip().lower()
 
@@ -112,8 +141,11 @@ class TuiCapabilityRegistry:
         """
         获取浏览页支持的能力列表。
 
-        :param view_key: 页面视图标识
-        :return: 能力列表
+        Args:
+            view_key (str): 页面视图标识
+
+        Returns:
+            tuple[TuiCapability, ...]: 能力列表
         """
         return self.browser_capabilities.get(self.normalize_view_key(view_key), ())
 
@@ -121,8 +153,11 @@ class TuiCapabilityRegistry:
         """
         获取详情页支持的能力列表。
 
-        :param view_key: 页面视图标识
-        :return: 能力列表
+        Args:
+            view_key (str): 页面视图标识
+
+        Returns:
+            tuple[TuiCapability, ...]: 能力列表
         """
         return self.detail_capabilities.get(self.normalize_view_key(view_key), ())
 
@@ -148,12 +183,15 @@ class TuiCapabilityRegistryBuilder:
         """
         构建单条能力定义。
 
-        :param capability_key: 能力标识
-        :param kind: 能力类型
-        :param slot: 绑定动作槽位
-        :param key: 绑定快捷键
-        :param scope: 页面范围
-        :return: 能力定义
+        Args:
+            capability_key (str): 能力标识
+            kind (CapabilityKind): 能力类型
+            slot (str): 绑定动作槽位
+            key (str): 绑定快捷键
+            scope (CapabilityScope): 页面范围
+
+        Returns:
+            TuiCapability: 能力定义
         """
         return TuiCapability(
             kind=kind,
@@ -173,9 +211,12 @@ class TuiCapabilityRegistryBuilder:
         """
         根据规格映射构建指定页面范围的能力注册表。
 
-        :param specs_by_view: 页面能力规格映射
-        :param scope: 页面范围
-        :return: 构建后的能力映射
+        Args:
+            specs_by_view (dict[str, tuple[TuiCapabilitySpec, ...]]): 页面能力规格映射
+            scope (CapabilityScope): 页面范围
+
+        Returns:
+            dict[str, tuple[TuiCapability, ...]]: 构建后的能力映射
         """
         return {
             view_key: tuple(
@@ -195,7 +236,8 @@ class TuiCapabilityRegistryBuilder:
         """
         构建页面能力注册表。
 
-        :return: 能力注册表
+        Returns:
+            TuiCapabilityRegistry: 能力注册表
         """
         return TuiCapabilityRegistry(
             browser_capabilities=self.build_scope_capabilities(_BROWSER_CAPABILITY_SPECS, scope='browser'),

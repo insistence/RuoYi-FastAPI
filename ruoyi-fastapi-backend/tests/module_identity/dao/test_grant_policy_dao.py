@@ -1,3 +1,17 @@
+"""
+自动化测试：grant policy dao。
+
+公开接口（按定义顺序）:
+    test_valid_grant_requires_active_unexpired_and_current_client_policy: 验证 Grant 过期或 Client
+        策略版本变化后不再视为有效。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -13,7 +27,15 @@ from module_identity.entity.do.oauth_grant_do import SysOAuthGrant
 async def test_valid_grant_requires_active_unexpired_and_current_client_policy(
     data_session: AsyncSession,
 ) -> None:
-    """验证 Grant 过期或 Client 策略版本变化后不再视为有效。"""
+    """
+    验证 Grant 过期或 Client 策略版本变化后不再视为有效。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     now = datetime.now(timezone.utc)
     client = SysOAuthClient(
         client_pk=4101,

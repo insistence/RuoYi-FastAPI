@@ -1,4 +1,53 @@
-import asyncio
+"""
+命令行工具模块：queries。
+
+公开接口（按定义顺序）:
+    TuiGeneratedOutput: 进程内生成文本结果。
+    TuiQueryExecutor: TUI 查询执行器。
+        run_async: 执行带超时的异步查询。
+        run_local: 执行带超时的短时间本地同步查询。
+        build_timeout_payload: 构建超时结果。
+        build_failure_payload: 构建异常结果。
+    TuiRuntimeQueryService: TUI 进程内查询服务。
+        get_app_env: Get app env.
+        get_app_config: 获取应用配置。
+        get_app_routes: Get app routes.
+        get_doctor: Get doctor.
+        get_completion_doctor: Get completion doctor.
+        get_completion_preview: Get completion preview.
+        get_database_ping: Get database ping.
+        get_database_current: Get database current.
+        get_database_heads: Get database heads.
+        get_database_history: Get database history.
+        get_redis_ping: Get redis ping.
+        get_dependencies: Get dependencies.
+        get_server_info: Get server info.
+        get_crypto_validation: Get crypto validation.
+        get_crypto_public_key: Get crypto public key.
+        get_cache_stats: Get cache stats.
+        get_cache_keys: Get cache keys.
+        get_cache_value: 获取缓存值。
+        get_cache_ttl: Get cache ttl.
+        get_jobs: Get jobs.
+        get_job_logs: Get job logs.
+        get_job_detail: Get job detail.
+        get_gen_tables: Get gen tables.
+        get_gen_db_tables: Get gen db tables.
+        get_gen_detail: Get gen detail.
+        get_gen_preview: Get gen preview.
+        get_gen_export_dry_run: Get gen export dry run.
+        get_configs: Get configs.
+        get_config_diagnostics: Get config diagnostics.
+        get_config_detail: Get config detail.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 from collections.abc import Awaitable, Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -19,6 +68,7 @@ from cli.runtime.gen import GEN_RUNTIME, GenRuntimeService
 from cli.runtime.job import JOB_RUNTIME, JobRuntimeService
 from cli.runtime.ops import OPERATIONS_RUNTIME, OperationsRuntimeService
 
+
 TUI_REMOTE_QUERY_TIMEOUT_SECONDS = 3.0
 TUI_LOCAL_QUERY_TIMEOUT_SECONDS = 2.0
 TUI_PAGE_TIMEOUT_SECONDS = 5.0
@@ -31,9 +81,10 @@ class TuiGeneratedOutput:
     """
     进程内生成文本结果。
 
-    :param stdout: 生成的标准文本
-    :param stderr: 生成失败信息
-    :param returncode: 生成结果码
+    Attributes:
+        stdout: 生成的标准文本
+        stderr: 生成失败信息
+        returncode: 生成结果码
     """
 
     stdout: str
@@ -72,9 +123,12 @@ class TuiQueryExecutor:
         """
         执行带超时的异步查询。
 
-        :param operation: 异步查询工厂
-        :param label: 查询名称
-        :return: 查询结果或超时负载
+        Args:
+            operation (Callable[[], Awaitable[_ResultT]]): 异步查询工厂
+            label (str): 查询名称
+
+        Returns:
+            _ResultT | dict[str, Any]: 查询结果或超时负载
         """
         try:
             return await asyncio.wait_for(operation(), timeout=self.remote_timeout_seconds)
@@ -94,9 +148,12 @@ class TuiQueryExecutor:
         """
         执行带超时的短时间本地同步查询。
 
-        :param operation: 同步查询函数
-        :param label: 查询名称
-        :return: 查询结果或失败负载
+        Args:
+            operation (Callable[[], _ResultT]): 同步查询函数
+            label (str): 查询名称
+
+        Returns:
+            _ResultT | dict[str, Any]: 查询结果或失败负载
         """
         loop = asyncio.get_running_loop()
         deadline = loop.time() + self.local_timeout_seconds
@@ -129,8 +186,11 @@ class TuiQueryExecutor:
         """
         构建超时结果。
 
-        :param label: 查询名称
-        :return: 标准失败负载
+        Args:
+            label (str): 查询名称
+
+        Returns:
+            dict[str, Any]: 标准失败负载
         """
         return {
             'ok': False,
@@ -145,9 +205,12 @@ class TuiQueryExecutor:
         """
         构建异常结果。
 
-        :param label: 查询名称
-        :param exc: 查询异常
-        :return: 标准失败负载
+        Args:
+            label (str): 查询名称
+            exc (Exception): 查询异常
+
+        Returns:
+            dict[str, Any]: 标准失败负载
         """
         return {
             'ok': False,
@@ -179,6 +242,15 @@ class TuiRuntimeQueryService:
     executor: TuiQueryExecutor = field(default_factory=TuiQueryExecutor)
 
     async def get_app_env(self, env: str) -> dict[str, Any]:
+        """
+        Get app env.
+
+        Args:
+            env (str): 运行环境名称。
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_local(
             self.app_runtime.get_app_env_snapshot,
             label='读取应用环境',
@@ -193,6 +265,15 @@ class TuiRuntimeQueryService:
         return {'ok': True, 'env': env, 'runtime': result}
 
     async def get_app_config(self, env: str) -> dict[str, Any]:
+        """
+        获取应用配置。
+
+        Args:
+            env (str): 运行环境名称。
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_local(
             self.app_runtime.get_app_config_snapshot,
             label='读取应用配置',
@@ -202,6 +283,15 @@ class TuiRuntimeQueryService:
         return {'ok': True, 'env': env, 'config': result}
 
     async def get_app_routes(self, env: str) -> dict[str, Any]:
+        """
+        Get app routes.
+
+        Args:
+            env (str): 运行环境名称。
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_local(
             lambda: self.app_runtime.get_app_routes_snapshot(env, group_by='tag'),
             label='读取应用路由',
@@ -216,6 +306,15 @@ class TuiRuntimeQueryService:
         )
 
     async def get_doctor(self, env: str) -> dict[str, Any]:
+        """
+        Get doctor.
+
+        Args:
+            env (str): 运行环境名称。
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         database, redis, crypto = await asyncio.gather(
             self.get_database_ping(),
             self.get_redis_ping(),
@@ -233,6 +332,12 @@ class TuiRuntimeQueryService:
         return payload
 
     async def get_completion_doctor(self) -> dict[str, Any]:
+        """
+        Get completion doctor.
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_local(
             self.completion_doctor.build_completion_doctor_payload,
             label='读取补全诊断',
@@ -247,6 +352,16 @@ class TuiRuntimeQueryService:
         )
 
     async def get_completion_preview(self, shell: str) -> TuiGeneratedOutput:
+        """
+        Get completion preview.
+
+        Args:
+            shell (str): Shell 参数。
+
+        Returns:
+            TuiGeneratedOutput: 查询或读取的结果。
+        """
+
         def _render() -> str:
             return self.completion_installer.render_completion_script(
                 self.application_builder.build(),
@@ -263,6 +378,12 @@ class TuiRuntimeQueryService:
         return TuiGeneratedOutput(stdout=str(result))
 
     async def get_database_ping(self) -> dict[str, Any]:
+        """
+        Get database ping.
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             self.database_runtime.ping_database,
             label='数据库探活',
@@ -270,6 +391,12 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_database_current(self) -> dict[str, Any]:
+        """
+        Get database current.
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             self.database_runtime.get_current_revision_async,
             label='读取数据库版本',
@@ -277,6 +404,12 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_database_heads(self) -> dict[str, Any]:
+        """
+        Get database heads.
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_local(
             self.database_runtime.get_alembic_heads,
             label='读取 Alembic heads',
@@ -284,6 +417,15 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_database_history(self, *, limit: int = 8) -> dict[str, Any]:
+        """
+        Get database history.
+
+        Args:
+            limit (int): 最大记录数。
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_local(
             lambda: self.database_runtime.get_alembic_history(limit=limit),
             label='读取 Alembic 历史',
@@ -291,6 +433,12 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_redis_ping(self) -> dict[str, Any]:
+        """
+        Get redis ping.
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             self.operations_runtime.ping_redis,
             label='Redis 探活',
@@ -298,6 +446,12 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_dependencies(self) -> dict[str, Any]:
+        """
+        Get dependencies.
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_local(
             self.operations_runtime.get_dependency_versions,
             label='读取依赖信息',
@@ -305,6 +459,12 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_server_info(self) -> dict[str, Any]:
+        """
+        Get server info.
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             self.operations_runtime.get_server_info,
             label='读取服务器信息',
@@ -312,6 +472,12 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_crypto_validation(self) -> dict[str, Any]:
+        """
+        Get crypto validation.
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_local(
             self.crypto_runtime.validate_crypto_config,
             label='校验传输加密配置',
@@ -319,6 +485,12 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_crypto_public_key(self) -> dict[str, Any]:
+        """
+        Get crypto public key.
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_local(
             self.crypto_runtime.export_public_key,
             label='读取传输加密公钥',
@@ -326,6 +498,12 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_cache_stats(self) -> dict[str, Any]:
+        """
+        Get cache stats.
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             self.cache_runtime.get_cache_stats,
             label='读取缓存统计',
@@ -333,20 +511,57 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_cache_keys(self, cache_name: str) -> dict[str, Any]:
+        """
+        Get cache keys.
+
+        Args:
+            cache_name (str): 缓存名称。
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             lambda: self.cache_runtime.list_cache_keys(cache_name),
             label='读取缓存键',
         )
         return result if isinstance(result, dict) else {}
 
-    async def get_cache_value(self, cache_name: str, cache_key: str) -> dict[str, Any]:
+    async def get_cache_value(
+        self,
+        cache_name: str,
+        cache_key: str,
+    ) -> dict[str, Any]:
+        """
+        获取缓存值。
+
+        Args:
+            cache_name (str): 缓存名称。
+            cache_key (str): 缓存键名。
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             lambda: self.cache_runtime.get_cache_value(cache_name, cache_key),
             label='读取缓存值',
         )
         return result if isinstance(result, dict) else {}
 
-    async def get_cache_ttl(self, cache_name: str, cache_key: str) -> dict[str, Any]:
+    async def get_cache_ttl(
+        self,
+        cache_name: str,
+        cache_key: str,
+    ) -> dict[str, Any]:
+        """
+        Get cache ttl.
+
+        Args:
+            cache_name (str): 缓存名称。
+            cache_key (str): 缓存键名。
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             lambda: self.cache_runtime.get_cache_ttl(cache_name, cache_key),
             label='读取缓存 TTL',
@@ -354,6 +569,12 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_jobs(self) -> dict[str, Any]:
+        """
+        Get jobs.
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             lambda: self.job_runtime.list_jobs(paged=True, page_size=8),
             label='读取定时任务',
@@ -367,6 +588,17 @@ class TuiRuntimeQueryService:
         status: str | None = None,
         page_size: int = 20,
     ) -> dict[str, Any]:
+        """
+        Get job logs.
+
+        Args:
+            job_name (str): Job name 参数。
+            status (str | None): 目标状态。
+            page_size (int): 每页记录数。
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             lambda: self.job_runtime.list_job_logs(
                 job_name=job_name,
@@ -379,6 +611,15 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_job_detail(self, job_id: int) -> dict[str, Any]:
+        """
+        Get job detail.
+
+        Args:
+            job_id (int): 任务唯一标识。
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             lambda: self.job_runtime.get_job_detail(job_id),
             label='读取任务详情',
@@ -386,13 +627,34 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_gen_tables(self) -> dict[str, Any]:
+        """
+        Get gen tables.
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             lambda: self.gen_runtime.list_gen_tables(paged=True, page_size=8),
             label='读取代码生成业务表',
         )
         return result if isinstance(result, dict) else {}
 
-    async def get_gen_db_tables(self, *, table_name: str = '', page_size: int = 8) -> dict[str, Any]:
+    async def get_gen_db_tables(
+        self,
+        *,
+        table_name: str = '',
+        page_size: int = 8,
+    ) -> dict[str, Any]:
+        """
+        Get gen db tables.
+
+        Args:
+            table_name (str): 表名称。
+            page_size (int): 每页记录数。
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             lambda: self.gen_runtime.list_gen_db_tables(
                 table_name=table_name,
@@ -404,6 +666,15 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_gen_detail(self, table_id: int) -> dict[str, Any]:
+        """
+        Get gen detail.
+
+        Args:
+            table_id (int): 表唯一标识。
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             lambda: self.gen_runtime.get_gen_table_detail(table_id),
             label='读取代码生成详情',
@@ -411,6 +682,15 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_gen_preview(self, table_id: int) -> dict[str, Any]:
+        """
+        Get gen preview.
+
+        Args:
+            table_id (int): 表唯一标识。
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             lambda: self.gen_runtime.preview_code(table_id),
             label='生成代码预览',
@@ -418,6 +698,15 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_gen_export_dry_run(self, table_name: str) -> dict[str, Any]:
+        """
+        Get gen export dry run.
+
+        Args:
+            table_name (str): 表名称。
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             lambda: self.gen_runtime.export_code([table_name], mode='zip', dry_run=True),
             label='代码导出演练',
@@ -425,6 +714,12 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_configs(self) -> dict[str, Any]:
+        """
+        Get configs.
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             lambda: self.config_runtime.list_configs(paged=True, page_size=8),
             label='读取参数配置',
@@ -432,6 +727,12 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_config_diagnostics(self) -> dict[str, Any]:
+        """
+        Get config diagnostics.
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             lambda: self.config_runtime.diagnose_config(sample_limit=5),
             label='诊断参数配置',
@@ -439,6 +740,15 @@ class TuiRuntimeQueryService:
         return result if isinstance(result, dict) else {}
 
     async def get_config_detail(self, config_key: str) -> dict[str, Any]:
+        """
+        Get config detail.
+
+        Args:
+            config_key (str): 配置键名。
+
+        Returns:
+            dict[str, Any]: 查询或读取的结果。
+        """
         result = await self.executor.run_async(
             lambda: self.config_runtime.get_config(config_key, source='both'),
             label='读取参数配置详情',

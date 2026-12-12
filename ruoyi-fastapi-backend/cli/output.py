@@ -1,3 +1,77 @@
+"""
+命令行工具模块：output。
+
+公开接口（按定义顺序）:
+    OutputSettings: 输出渲染配置。
+    StatusTokenDefinition: 状态标签定义。
+    CommandResult: 统一命令执行结果。
+    OutputStatusStyler: 统一负责状态标签与单行文本样式。
+        supports_color: 判断当前输出流是否应启用颜色。
+        style_text: 为文本附加终端样式。
+        get_status_definition: 获取状态标签定义。
+        build_status_token: 根据当前图标模式构建状态标签文本。
+        style_status_token: 将状态标签渲染为高亮样式。
+        style_status_message: 使用统一状态图标和颜色渲染消息文本。
+        build_result_header: 构建统一的结果头部文本。
+        style_scalar_text: 为标量文本值应用颜色样式。
+        style_inline_status_segment: 为行内状态片段应用样式。
+        style_inline_status_value: 为带分隔符的行内状态值应用样式。
+        style_named_value: 按字段语义为值应用样式。
+        style_line: 对单行文本输出应用可读性增强样式。
+        render_error_text: 渲染标准错误输出文本。
+    StructuredTextRenderer: 负责结构化数据到文本的转换与装饰。
+        render_text_output: 将任意数据渲染为纯文本输出。
+        colorize_text_output: 按终端能力为文本输出增加颜色。
+        decorate_text_output: 对文本输出进行结构化装饰。
+        format_scalar: 将标量值格式化为文本输出。
+        format_field_name: 将字段名标准化为文本输出使用的 `snake_case` 形式。
+        append_multiline_text: 将多行文本追加到输出行列表中。
+        render_nested_lines: 渲染嵌套字典或列表字段。
+        render_mapping_lines: 将字典渲染为层级化文本输出。
+        render_list_lines: 将列表渲染为层级化文本输出。
+        render_text_lines: 将任意数据结构渲染为层级化文本输出。
+    OutputEmitter: 负责标准输出、标准错误与命令退出收口。
+        emit_output: 输出命令结果。
+        emit_error: 输出错误信息。
+        complete_command: 输出命令结果并结束当前命令。
+    OutputRenderer: CLI 输出渲染门面。
+        color_mode: 返回当前颜色模式。
+        icon_mode: 返回当前图标模式。
+        set_color_mode: 设置颜色模式。
+        set_icon_mode: 设置图标模式。
+        supports_color: 判断当前输出流是否应启用颜色。
+        style_text: 为文本附加终端样式。
+        build_status_token: 根据当前图标模式构建状态标签文本。
+        style_status_token: 将状态标签渲染为高亮样式。
+        style_status_message: 使用统一状态图标和颜色渲染消息文本。
+        build_result_header: 构建统一的结果头部文本。
+        style_scalar_text: 为标量文本值应用颜色样式。
+        style_inline_status_segment: 为行内状态片段应用样式。
+        style_inline_status_value: 为带分隔符的行内状态值应用样式。
+        style_named_value: 按字段语义为值应用样式。
+        style_line: 对单行文本输出应用可读性增强样式。
+        render_text_output: 将任意数据渲染为纯文本输出。
+        colorize_text_output: 按终端能力为文本输出增加颜色。
+        decorate_text_output: 对文本输出进行结构化装饰。
+        format_scalar: 将标量值格式化为文本输出。
+        format_field_name: 将字段名标准化为文本输出使用的 `snake_case` 形式。
+        append_multiline_text: 将多行文本追加到输出行列表中。
+        render_nested_lines: 渲染嵌套字典或列表字段。
+        render_mapping_lines: 将字典渲染为层级化文本输出。
+        render_list_lines: 将列表渲染为层级化文本输出。
+        render_text_lines: 将任意数据结构渲染为层级化文本输出。
+        emit_output: 输出命令结果。
+        render_error_text: 渲染标准错误输出文本。
+        emit_error: 输出错误信息。
+        complete_command: 输出命令结果并结束当前命令。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 import os
 import re
@@ -15,8 +89,9 @@ class OutputSettings:
     """
     输出渲染配置。
 
-    :param color_mode: 颜色模式
-    :param icon_mode: 图标模式
+    Attributes:
+        color_mode: 颜色模式
+        icon_mode: 图标模式
     """
 
     color_mode: str = 'always'
@@ -28,10 +103,11 @@ class StatusTokenDefinition:
     """
     状态标签定义。
 
-    :param emoji: emoji 模式文案
-    :param ascii: ASCII 模式文案
-    :param none: 无图标模式文案
-    :param color: 默认前景色
+    Attributes:
+        emoji: emoji 模式文案
+        ascii: ASCII 模式文案
+        none: 无图标模式文案
+        color: 默认前景色
     """
 
     emoji: str
@@ -45,9 +121,10 @@ class CommandResult:
     """
     统一命令执行结果。
 
-    :param data: 命令结果负载
-    :param exit_code: 命令退出码
-    :param already_printed: 是否已由上层提前输出
+    Attributes:
+        data: 命令结果负载
+        exit_code: 命令退出码
+        already_printed: 是否已由上层提前输出
     """
 
     data: Any = None
@@ -59,7 +136,8 @@ class OutputStatusStyler:
     """
     统一负责状态标签与单行文本样式。
 
-    :param settings: 输出配置
+    Attributes:
+        settings: 输出配置
     """
 
     _STATUS_DEFINITIONS = {
@@ -82,8 +160,11 @@ class OutputStatusStyler:
         """
         初始化状态样式器。
 
-        :param settings: 输出配置
-        :return: None
+        Args:
+            settings (OutputSettings): 输出配置
+
+        Returns:
+            None: None
         """
         self.settings = settings
 
@@ -91,8 +172,11 @@ class OutputStatusStyler:
         """
         判断当前输出流是否应启用颜色。
 
-        :param stream: 输出流对象
-        :return: 是否启用颜色
+        Args:
+            stream (Any): 输出流对象
+
+        Returns:
+            bool: 是否启用颜色
         """
         if self.settings.color_mode == 'always':
             return True
@@ -105,15 +189,24 @@ class OutputStatusStyler:
         return bool(getattr(stream, 'isatty', lambda: False)())
 
     @staticmethod
-    def style_text(text: str, *, fg: str | None = None, bold: bool = False, dim: bool = False) -> str:
+    def style_text(
+        text: str,
+        *,
+        fg: str | None = None,
+        bold: bool = False,
+        dim: bool = False,
+    ) -> str:
         """
         为文本附加终端样式。
 
-        :param text: 原始文本
-        :param fg: 前景色
-        :param bold: 是否加粗
-        :param dim: 是否弱化显示
-        :return: 样式化后的文本
+        Args:
+            text (str): 原始文本
+            fg (str | None): 前景色
+            bold (bool): 是否加粗
+            dim (bool): 是否弱化显示
+
+        Returns:
+            str: 样式化后的文本
         """
         return typer.style(text, fg=fg, bold=bold, dim=dim)
 
@@ -121,8 +214,11 @@ class OutputStatusStyler:
         """
         获取状态标签定义。
 
-        :param kind: 状态类型
-        :return: 状态标签定义
+        Args:
+            kind (str): 状态类型
+
+        Returns:
+            StatusTokenDefinition: 状态标签定义
         """
         return self._STATUS_DEFINITIONS.get(kind, self._STATUS_DEFINITIONS['info'])
 
@@ -130,30 +226,48 @@ class OutputStatusStyler:
         """
         根据当前图标模式构建状态标签文本。
 
-        :param kind: 标签类型
-        :return: 标签文本
+        Args:
+            kind (str): 标签类型
+
+        Returns:
+            str: 标签文本
         """
         definition = self.get_status_definition(kind)
         return getattr(definition, self.settings.icon_mode, definition.none)
 
-    def style_status_token(self, kind: str, *, fg: str | None = None) -> str:
+    def style_status_token(
+        self,
+        kind: str,
+        *,
+        fg: str | None = None,
+    ) -> str:
         """
         将状态标签渲染为高亮样式。
 
-        :param kind: 标签类型
-        :param fg: 前景色
-        :return: 样式化后的标签文本
+        Args:
+            kind (str): 标签类型
+            fg (str | None): 前景色
+
+        Returns:
+            str: 样式化后的标签文本
         """
         definition = self.get_status_definition(kind)
         return self.style_text(self.build_status_token(kind), fg=fg or definition.color, bold=True)
 
-    def style_status_message(self, kind: str, text: str) -> str:
+    def style_status_message(
+        self,
+        kind: str,
+        text: str,
+    ) -> str:
         """
         使用统一状态图标和颜色渲染消息文本。
 
-        :param kind: 状态类型
-        :param text: 原始消息文本
-        :return: 样式化后的消息文本
+        Args:
+            kind (str): 状态类型
+            text (str): 原始消息文本
+
+        Returns:
+            str: 样式化后的消息文本
         """
         color = self.get_status_definition(kind).color
         return f'{self.style_status_token(kind, fg=color)} {self.style_text(text, fg=color, bold=kind == "error")}'
@@ -162,8 +276,11 @@ class OutputStatusStyler:
         """
         构建统一的结果头部文本。
 
-        :param is_ok: 是否成功
-        :return: 结果头部文本
+        Args:
+            is_ok (bool): 是否成功
+
+        Returns:
+            str: 结果头部文本
         """
         if is_ok:
             return f'{self.build_status_token("ok")} SUCCESS'
@@ -173,8 +290,11 @@ class OutputStatusStyler:
         """
         为标量文本值应用颜色样式。
 
-        :param value: 原始标量文本
-        :return: 样式化后的文本
+        Args:
+            value (str): 原始标量文本
+
+        Returns:
+            str: 样式化后的文本
         """
         normalized_value = value.strip().lower()
         if normalized_value == 'true':
@@ -189,8 +309,11 @@ class OutputStatusStyler:
         """
         为行内状态片段应用样式。
 
-        :param segment: 原始片段文本
-        :return: 样式化后的片段文本
+        Args:
+            segment (str): 原始片段文本
+
+        Returns:
+            str: 样式化后的片段文本
         """
         normalized_segment = segment.strip().lower()
         if normalized_segment == 'true':
@@ -212,8 +335,11 @@ class OutputStatusStyler:
         """
         为带分隔符的行内状态值应用样式。
 
-        :param value: 原始字段值
-        :return: 样式化后的字段值
+        Args:
+            value (str): 原始字段值
+
+        Returns:
+            str: 样式化后的字段值
         """
         if ' | ' not in value:
             styled_value = self.style_inline_status_segment(value)
@@ -222,13 +348,20 @@ class OutputStatusStyler:
             return self.style_scalar_text(value)
         return ' | '.join(self.style_inline_status_segment(segment) for segment in value.split(' | '))
 
-    def style_named_value(self, key: str, value: str) -> str:
+    def style_named_value(
+        self,
+        key: str,
+        value: str,
+    ) -> str:
         """
         按字段语义为值应用样式。
 
-        :param key: 字段名
-        :param value: 原始字段值
-        :return: 样式化后的字段值
+        Args:
+            key (str): 字段名
+            value (str): 原始字段值
+
+        Returns:
+            str: 样式化后的字段值
         """
         normalized_key = key.strip().lower()
         normalized_value = value.strip().lower()
@@ -249,8 +382,11 @@ class OutputStatusStyler:
         """
         对单行文本输出应用可读性增强样式。
 
-        :param line: 原始输出行
-        :return: 样式化后的输出行
+        Args:
+            line (str): 原始输出行
+
+        Returns:
+            str: 样式化后的输出行
         """
         if not line.strip():
             return line
@@ -288,14 +424,22 @@ class OutputStatusStyler:
 
         return line
 
-    def render_error_text(self, message: str, exit_code: int, stream: Any) -> str:
+    def render_error_text(
+        self,
+        message: str,
+        exit_code: int,
+        stream: Any,
+    ) -> str:
         """
         渲染标准错误输出文本。
 
-        :param message: 错误消息
-        :param exit_code: 退出码
-        :param stream: 输出流对象
-        :return: 渲染后的错误文本
+        Args:
+            message (str): 错误消息
+            exit_code (int): 退出码
+            stream (Any): 输出流对象
+
+        Returns:
+            str: 渲染后的错误文本
         """
         error_prefix = f'{self.build_status_token("error")}[{exit_code}]:'
         if not self.supports_color(stream):
@@ -310,7 +454,8 @@ class StructuredTextRenderer:
     """
     负责结构化数据到文本的转换与装饰。
 
-    :param status_styler: 状态样式器
+    Attributes:
+        status_styler: 状态样式器
     """
 
     _SNAKE_CASE_BOUNDARY_PATTERN = re.compile(r'(?<!^)(?=[A-Z])')
@@ -319,8 +464,11 @@ class StructuredTextRenderer:
         """
         初始化结构化文本渲染器。
 
-        :param status_styler: 状态样式器
-        :return: None
+        Args:
+            status_styler (OutputStatusStyler): 状态样式器
+
+        Returns:
+            None: None
         """
         self.status_styler = status_styler
 
@@ -328,20 +476,30 @@ class StructuredTextRenderer:
         """
         将任意数据渲染为纯文本输出。
 
-        :param data: 待渲染数据
-        :return: 文本输出结果
+        Args:
+            data (Any): 待渲染数据
+
+        Returns:
+            str: 文本输出结果
         """
         if isinstance(data, str):
             return data
         return '\n'.join(self.render_text_lines(data))
 
-    def colorize_text_output(self, text: str, stream: Any) -> str:
+    def colorize_text_output(
+        self,
+        text: str,
+        stream: Any,
+    ) -> str:
         """
         按终端能力为文本输出增加颜色。
 
-        :param text: 原始文本输出
-        :param stream: 输出流对象
-        :return: 样式化后的文本输出
+        Args:
+            text (str): 原始文本输出
+            stream (Any): 输出流对象
+
+        Returns:
+            str: 样式化后的文本输出
         """
         if not self.status_styler.supports_color(stream):
             return text
@@ -351,8 +509,11 @@ class StructuredTextRenderer:
         """
         对文本输出进行结构化装饰。
 
-        :param text: 原始文本输出
-        :return: 装饰后的文本输出
+        Args:
+            text (str): 原始文本输出
+
+        Returns:
+            str: 装饰后的文本输出
         """
         lines = text.splitlines()
         if not lines:
@@ -378,8 +539,11 @@ class StructuredTextRenderer:
         """
         将标量值格式化为文本输出。
 
-        :param value: 待格式化的值
-        :return: 文本格式化结果
+        Args:
+            value (Any): 待格式化的值
+
+        Returns:
+            str: 文本格式化结果
         """
         if value is None:
             return 'null'
@@ -392,8 +556,11 @@ class StructuredTextRenderer:
         """
         将字段名标准化为文本输出使用的 `snake_case` 形式。
 
-        :param key: 原始字段名
-        :return: 标准化后的字段名
+        Args:
+            key (object): 原始字段名
+
+        Returns:
+            str: 标准化后的字段名
         """
         text = str(key).strip()
         if not text:
@@ -401,40 +568,65 @@ class StructuredTextRenderer:
         normalized_text = text.replace('-', '_').replace(' ', '_')
         return cls._SNAKE_CASE_BOUNDARY_PATTERN.sub('_', normalized_text).lower()
 
-    def append_multiline_text(self, lines: list[str], prefix: str, value: str, indent: str) -> None:
+    def append_multiline_text(
+        self,
+        lines: list[str],
+        prefix: str,
+        value: str,
+        indent: str,
+    ) -> None:
         """
         将多行文本追加到输出行列表中。
 
-        :param lines: 输出行列表
-        :param prefix: 当前字段前缀
-        :param value: 多行文本内容
-        :param indent: 子级缩进
-        :return: None
+        Args:
+            lines (list[str]): 输出行列表
+            prefix (str): 当前字段前缀
+            value (str): 多行文本内容
+            indent (str): 子级缩进
+
+        Returns:
+            None: None
         """
         lines.append(f'{prefix} |')
         lines.extend(f'{indent}{line}' for line in value.splitlines())
 
-    def render_nested_lines(self, prefix: str, nested_data: dict[str, Any] | list[Any], indent_level: int) -> list[str]:
+    def render_nested_lines(
+        self,
+        prefix: str,
+        nested_data: dict[str, Any] | list[Any],
+        indent_level: int,
+    ) -> list[str]:
         """
         渲染嵌套字典或列表字段。
 
-        :param prefix: 当前字段前缀
-        :param nested_data: 嵌套数据
-        :param indent_level: 当前缩进层级
-        :return: 渲染后的文本行列表
+        Args:
+            prefix (str): 当前字段前缀
+            nested_data (dict[str, Any] | list[Any]): 嵌套数据
+            indent_level (int): 当前缩进层级
+
+        Returns:
+            list[str]: 渲染后的文本行列表
         """
         nested_lines = self.render_text_lines(nested_data, indent_level=indent_level + 1)
         if len(nested_lines) == 1 and nested_lines[0].strip() in {'{}', '[]'}:
             return [f'{prefix} {nested_lines[0].strip()}']
         return [prefix, *nested_lines]
 
-    def render_mapping_lines(self, data: dict[str, Any], *, indent_level: int) -> list[str]:
+    def render_mapping_lines(
+        self,
+        data: dict[str, Any],
+        *,
+        indent_level: int,
+    ) -> list[str]:
         """
         将字典渲染为层级化文本输出。
 
-        :param data: 待渲染字典
-        :param indent_level: 当前缩进层级
-        :return: 文本输出行列表
+        Args:
+            data (dict[str, Any]): 待渲染字典
+            indent_level (int): 当前缩进层级
+
+        Returns:
+            list[str]: 文本输出行列表
         """
         indent = '  ' * indent_level
         child_indent = '  ' * (indent_level + 1)
@@ -454,13 +646,21 @@ class StructuredTextRenderer:
             lines.append(f'{prefix} {self.format_scalar(value)}')
         return lines
 
-    def render_list_lines(self, data: list[Any], *, indent_level: int) -> list[str]:
+    def render_list_lines(
+        self,
+        data: list[Any],
+        *,
+        indent_level: int,
+    ) -> list[str]:
         """
         将列表渲染为层级化文本输出。
 
-        :param data: 待渲染列表
-        :param indent_level: 当前缩进层级
-        :return: 文本输出行列表
+        Args:
+            data (list[Any]): 待渲染列表
+            indent_level (int): 当前缩进层级
+
+        Returns:
+            list[str]: 文本输出行列表
         """
         indent = '  ' * indent_level
         child_indent = '  ' * (indent_level + 1)
@@ -479,13 +679,21 @@ class StructuredTextRenderer:
             lines.append(f'{item_prefix} {self.format_scalar(item)}')
         return lines
 
-    def render_text_lines(self, data: Any, *, indent_level: int = 0) -> list[str]:
+    def render_text_lines(
+        self,
+        data: Any,
+        *,
+        indent_level: int = 0,
+    ) -> list[str]:
         """
         将任意数据结构渲染为层级化文本输出。
 
-        :param data: 待渲染数据
-        :param indent_level: 当前缩进层级
-        :return: 文本输出行列表
+        Args:
+            data (Any): 待渲染数据
+            indent_level (int): 当前缩进层级
+
+        Returns:
+            list[str]: 文本输出行列表
         """
         if isinstance(data, dict):
             return self.render_mapping_lines(data, indent_level=indent_level)
@@ -504,28 +712,43 @@ class OutputEmitter:
     """
     负责标准输出、标准错误与命令退出收口。
 
-    :param text_renderer: 结构化文本渲染器
-    :param status_styler: 状态样式器
+    Attributes:
+        text_renderer: 结构化文本渲染器
+        status_styler: 状态样式器
     """
 
-    def __init__(self, text_renderer: StructuredTextRenderer, status_styler: OutputStatusStyler) -> None:
+    def __init__(
+        self,
+        text_renderer: StructuredTextRenderer,
+        status_styler: OutputStatusStyler,
+    ) -> None:
         """
         初始化输出发射器。
 
-        :param text_renderer: 结构化文本渲染器
-        :param status_styler: 状态样式器
-        :return: None
+        Args:
+            text_renderer (StructuredTextRenderer): 结构化文本渲染器
+            status_styler (OutputStatusStyler): 状态样式器
+
+        Returns:
+            None: None
         """
         self.text_renderer = text_renderer
         self.status_styler = status_styler
 
-    def emit_output(self, data: Any, output_format: str) -> None:
+    def emit_output(
+        self,
+        data: Any,
+        output_format: str,
+    ) -> None:
         """
         输出命令结果。
 
-        :param data: 输出数据
-        :param output_format: 输出格式
-        :return: None
+        Args:
+            data (Any): 输出数据
+            output_format (str): 输出格式
+
+        Returns:
+            None: None
         """
         if data is None:
             return
@@ -535,14 +758,23 @@ class OutputEmitter:
         rendered_text = self.text_renderer.decorate_text_output(self.text_renderer.render_text_output(data))
         print(self.text_renderer.colorize_text_output(rendered_text, sys.stdout))
 
-    def emit_error(self, message: str, output_format: str, *, exit_code: int) -> None:
+    def emit_error(
+        self,
+        message: str,
+        output_format: str,
+        *,
+        exit_code: int,
+    ) -> None:
         """
         输出错误信息。
 
-        :param message: 错误消息
-        :param output_format: 输出格式
-        :param exit_code: 退出码
-        :return: None
+        Args:
+            message (str): 错误消息
+            output_format (str): 输出格式
+            exit_code (int): 退出码
+
+        Returns:
+            None: None
         """
         if output_format == 'json':
             print(
@@ -552,14 +784,23 @@ class OutputEmitter:
             return
         print(self.status_styler.render_error_text(message, exit_code, sys.stderr), file=sys.stderr)
 
-    def complete_command(self, result: CommandResult, ctx: CliContext) -> None:
+    def complete_command(
+        self,
+        result: CommandResult,
+        ctx: CliContext,
+    ) -> None:
         """
         输出命令结果并结束当前命令。
 
-        :param result: 命令执行结果
-        :param ctx: CLI 上下文
-        :return: None
-        :raises typer.Exit: 始终通过 Typer 退出并返回对应退出码
+        Args:
+            result (CommandResult): 命令执行结果
+            ctx (CliContext): CLI 上下文
+
+        Returns:
+            None: None
+
+        Raises:
+            typer.Exit: 始终通过 Typer 退出并返回对应退出码
         """
         if not result.already_printed:
             self.emit_output(result.data, ctx.output)
@@ -570,17 +811,26 @@ class OutputRenderer:
     """
     CLI 输出渲染门面。
 
-    :param color_mode: 颜色模式
-    :param icon_mode: 图标模式
+    Attributes:
+        color_mode: 颜色模式
+        icon_mode: 图标模式
     """
 
-    def __init__(self, *, color_mode: str = 'always', icon_mode: str = 'emoji') -> None:
+    def __init__(
+        self,
+        *,
+        color_mode: str = 'always',
+        icon_mode: str = 'emoji',
+    ) -> None:
         """
         初始化输出渲染器。
 
-        :param color_mode: 颜色模式，支持 `auto`、`always`、`never`
-        :param icon_mode: 图标模式，支持 `emoji`、`ascii`、`none`
-        :return: None
+        Args:
+            color_mode (str): 颜色模式，支持 `auto`、`always`、`never`
+            icon_mode (str): 图标模式，支持 `emoji`、`ascii`、`none`
+
+        Returns:
+            None: None
         """
         self.settings = OutputSettings(color_mode=color_mode, icon_mode=icon_mode)
         self.status_styler = OutputStatusStyler(self.settings)
@@ -592,7 +842,8 @@ class OutputRenderer:
         """
         返回当前颜色模式。
 
-        :return: 颜色模式
+        Returns:
+            str: 颜色模式
         """
         return self.settings.color_mode
 
@@ -601,7 +852,8 @@ class OutputRenderer:
         """
         返回当前图标模式。
 
-        :return: 图标模式
+        Returns:
+            str: 图标模式
         """
         return self.settings.icon_mode
 
@@ -609,8 +861,11 @@ class OutputRenderer:
         """
         设置颜色模式。
 
-        :param color_mode: 颜色模式
-        :return: None
+        Args:
+            color_mode (str): 颜色模式
+
+        Returns:
+            None: None
         """
         self.settings.color_mode = color_mode
 
@@ -618,8 +873,11 @@ class OutputRenderer:
         """
         设置图标模式。
 
-        :param icon_mode: 图标模式
-        :return: None
+        Args:
+            icon_mode (str): 图标模式
+
+        Returns:
+            None: None
         """
         self.settings.icon_mode = icon_mode
 
@@ -627,21 +885,33 @@ class OutputRenderer:
         """
         判断当前输出流是否应启用颜色。
 
-        :param stream: 输出流对象
-        :return: 是否启用颜色
+        Args:
+            stream (Any): 输出流对象
+
+        Returns:
+            bool: 是否启用颜色
         """
         return self.status_styler.supports_color(stream)
 
     @staticmethod
-    def style_text(text: str, *, fg: str | None = None, bold: bool = False, dim: bool = False) -> str:
+    def style_text(
+        text: str,
+        *,
+        fg: str | None = None,
+        bold: bool = False,
+        dim: bool = False,
+    ) -> str:
         """
         为文本附加终端样式。
 
-        :param text: 原始文本
-        :param fg: 前景色
-        :param bold: 是否加粗
-        :param dim: 是否弱化显示
-        :return: 样式化后的文本
+        Args:
+            text (str): 原始文本
+            fg (str | None): 前景色
+            bold (bool): 是否加粗
+            dim (bool): 是否弱化显示
+
+        Returns:
+            str: 样式化后的文本
         """
         return OutputStatusStyler.style_text(text, fg=fg, bold=bold, dim=dim)
 
@@ -649,28 +919,46 @@ class OutputRenderer:
         """
         根据当前图标模式构建状态标签文本。
 
-        :param kind: 标签类型
-        :return: 标签文本
+        Args:
+            kind (str): 标签类型
+
+        Returns:
+            str: 标签文本
         """
         return self.status_styler.build_status_token(kind)
 
-    def style_status_token(self, kind: str, *, fg: str) -> str:
+    def style_status_token(
+        self,
+        kind: str,
+        *,
+        fg: str,
+    ) -> str:
         """
         将状态标签渲染为高亮样式。
 
-        :param kind: 标签类型
-        :param fg: 前景色
-        :return: 样式化后的标签文本
+        Args:
+            kind (str): 标签类型
+            fg (str): 前景色
+
+        Returns:
+            str: 样式化后的标签文本
         """
         return self.status_styler.style_status_token(kind, fg=fg)
 
-    def style_status_message(self, kind: str, text: str) -> str:
+    def style_status_message(
+        self,
+        kind: str,
+        text: str,
+    ) -> str:
         """
         使用统一状态图标和颜色渲染消息文本。
 
-        :param kind: 状态类型
-        :param text: 原始消息文本
-        :return: 样式化后的消息文本
+        Args:
+            kind (str): 状态类型
+            text (str): 原始消息文本
+
+        Returns:
+            str: 样式化后的消息文本
         """
         return self.status_styler.style_status_message(kind, text)
 
@@ -678,8 +966,11 @@ class OutputRenderer:
         """
         构建统一的结果头部文本。
 
-        :param is_ok: 是否成功
-        :return: 结果头部文本
+        Args:
+            is_ok (bool): 是否成功
+
+        Returns:
+            str: 结果头部文本
         """
         return self.status_styler.build_result_header(is_ok)
 
@@ -687,8 +978,11 @@ class OutputRenderer:
         """
         为标量文本值应用颜色样式。
 
-        :param value: 原始标量文本
-        :return: 样式化后的文本
+        Args:
+            value (str): 原始标量文本
+
+        Returns:
+            str: 样式化后的文本
         """
         return self.status_styler.style_scalar_text(value)
 
@@ -696,8 +990,11 @@ class OutputRenderer:
         """
         为行内状态片段应用样式。
 
-        :param segment: 原始片段文本
-        :return: 样式化后的片段文本
+        Args:
+            segment (str): 原始片段文本
+
+        Returns:
+            str: 样式化后的片段文本
         """
         return self.status_styler.style_inline_status_segment(segment)
 
@@ -705,18 +1002,28 @@ class OutputRenderer:
         """
         为带分隔符的行内状态值应用样式。
 
-        :param value: 原始字段值
-        :return: 样式化后的字段值
+        Args:
+            value (str): 原始字段值
+
+        Returns:
+            str: 样式化后的字段值
         """
         return self.status_styler.style_inline_status_value(value)
 
-    def style_named_value(self, key: str, value: str) -> str:
+    def style_named_value(
+        self,
+        key: str,
+        value: str,
+    ) -> str:
         """
         按字段语义为值应用样式。
 
-        :param key: 字段名
-        :param value: 原始字段值
-        :return: 样式化后的字段值
+        Args:
+            key (str): 字段名
+            value (str): 原始字段值
+
+        Returns:
+            str: 样式化后的字段值
         """
         return self.status_styler.style_named_value(key, value)
 
@@ -724,8 +1031,11 @@ class OutputRenderer:
         """
         对单行文本输出应用可读性增强样式。
 
-        :param line: 原始输出行
-        :return: 样式化后的输出行
+        Args:
+            line (str): 原始输出行
+
+        Returns:
+            str: 样式化后的输出行
         """
         return self.status_styler.style_line(line)
 
@@ -733,18 +1043,28 @@ class OutputRenderer:
         """
         将任意数据渲染为纯文本输出。
 
-        :param data: 待渲染数据
-        :return: 文本输出结果
+        Args:
+            data (Any): 待渲染数据
+
+        Returns:
+            str: 文本输出结果
         """
         return self.text_renderer.render_text_output(data)
 
-    def colorize_text_output(self, text: str, stream: Any) -> str:
+    def colorize_text_output(
+        self,
+        text: str,
+        stream: Any,
+    ) -> str:
         """
         按终端能力为文本输出增加颜色。
 
-        :param text: 原始文本输出
-        :param stream: 输出流对象
-        :return: 样式化后的文本输出
+        Args:
+            text (str): 原始文本输出
+            stream (Any): 输出流对象
+
+        Returns:
+            str: 样式化后的文本输出
         """
         return self.text_renderer.colorize_text_output(text, stream)
 
@@ -752,8 +1072,11 @@ class OutputRenderer:
         """
         对文本输出进行结构化装饰。
 
-        :param text: 原始文本输出
-        :return: 装饰后的文本输出
+        Args:
+            text (str): 原始文本输出
+
+        Returns:
+            str: 装饰后的文本输出
         """
         return self.text_renderer.decorate_text_output(text)
 
@@ -762,8 +1085,11 @@ class OutputRenderer:
         """
         将标量值格式化为文本输出。
 
-        :param value: 待格式化的值
-        :return: 文本格式化结果
+        Args:
+            value (Any): 待格式化的值
+
+        Returns:
+            str: 文本格式化结果
         """
         return StructuredTextRenderer.format_scalar(value)
 
@@ -772,102 +1098,177 @@ class OutputRenderer:
         """
         将字段名标准化为文本输出使用的 `snake_case` 形式。
 
-        :param key: 原始字段名
-        :return: 标准化后的字段名
+        Args:
+            key (object): 原始字段名
+
+        Returns:
+            str: 标准化后的字段名
         """
         return StructuredTextRenderer.format_field_name(key)
 
-    def append_multiline_text(self, lines: list[str], prefix: str, value: str, indent: str) -> None:
+    def append_multiline_text(
+        self,
+        lines: list[str],
+        prefix: str,
+        value: str,
+        indent: str,
+    ) -> None:
         """
         将多行文本追加到输出行列表中。
 
-        :param lines: 输出行列表
-        :param prefix: 当前字段前缀
-        :param value: 多行文本内容
-        :param indent: 子级缩进
-        :return: None
+        Args:
+            lines (list[str]): 输出行列表
+            prefix (str): 当前字段前缀
+            value (str): 多行文本内容
+            indent (str): 子级缩进
+
+        Returns:
+            None: None
         """
         self.text_renderer.append_multiline_text(lines, prefix, value, indent)
 
-    def render_nested_lines(self, prefix: str, nested_data: dict[str, Any] | list[Any], indent_level: int) -> list[str]:
+    def render_nested_lines(
+        self,
+        prefix: str,
+        nested_data: dict[str, Any] | list[Any],
+        indent_level: int,
+    ) -> list[str]:
         """
         渲染嵌套字典或列表字段。
 
-        :param prefix: 当前字段前缀
-        :param nested_data: 嵌套数据
-        :param indent_level: 当前缩进层级
-        :return: 渲染后的文本行列表
+        Args:
+            prefix (str): 当前字段前缀
+            nested_data (dict[str, Any] | list[Any]): 嵌套数据
+            indent_level (int): 当前缩进层级
+
+        Returns:
+            list[str]: 渲染后的文本行列表
         """
         return self.text_renderer.render_nested_lines(prefix, nested_data, indent_level)
 
-    def render_mapping_lines(self, data: dict[str, Any], *, indent_level: int) -> list[str]:
+    def render_mapping_lines(
+        self,
+        data: dict[str, Any],
+        *,
+        indent_level: int,
+    ) -> list[str]:
         """
         将字典渲染为层级化文本输出。
 
-        :param data: 待渲染字典
-        :param indent_level: 当前缩进层级
-        :return: 文本输出行列表
+        Args:
+            data (dict[str, Any]): 待渲染字典
+            indent_level (int): 当前缩进层级
+
+        Returns:
+            list[str]: 文本输出行列表
         """
         return self.text_renderer.render_mapping_lines(data, indent_level=indent_level)
 
-    def render_list_lines(self, data: list[Any], *, indent_level: int) -> list[str]:
+    def render_list_lines(
+        self,
+        data: list[Any],
+        *,
+        indent_level: int,
+    ) -> list[str]:
         """
         将列表渲染为层级化文本输出。
 
-        :param data: 待渲染列表
-        :param indent_level: 当前缩进层级
-        :return: 文本输出行列表
+        Args:
+            data (list[Any]): 待渲染列表
+            indent_level (int): 当前缩进层级
+
+        Returns:
+            list[str]: 文本输出行列表
         """
         return self.text_renderer.render_list_lines(data, indent_level=indent_level)
 
-    def render_text_lines(self, data: Any, *, indent_level: int = 0) -> list[str]:
+    def render_text_lines(
+        self,
+        data: Any,
+        *,
+        indent_level: int = 0,
+    ) -> list[str]:
         """
         将任意数据结构渲染为层级化文本输出。
 
-        :param data: 待渲染数据
-        :param indent_level: 当前缩进层级
-        :return: 文本输出行列表
+        Args:
+            data (Any): 待渲染数据
+            indent_level (int): 当前缩进层级
+
+        Returns:
+            list[str]: 文本输出行列表
         """
         return self.text_renderer.render_text_lines(data, indent_level=indent_level)
 
-    def emit_output(self, data: Any, output_format: str) -> None:
+    def emit_output(
+        self,
+        data: Any,
+        output_format: str,
+    ) -> None:
         """
         输出命令结果。
 
-        :param data: 输出数据
-        :param output_format: 输出格式
-        :return: None
+        Args:
+            data (Any): 输出数据
+            output_format (str): 输出格式
+
+        Returns:
+            None: None
         """
         self.emitter.emit_output(data, output_format)
 
-    def render_error_text(self, message: str, exit_code: int, stream: Any) -> str:
+    def render_error_text(
+        self,
+        message: str,
+        exit_code: int,
+        stream: Any,
+    ) -> str:
         """
         渲染标准错误输出文本。
 
-        :param message: 错误消息
-        :param exit_code: 退出码
-        :param stream: 输出流对象
-        :return: 渲染后的错误文本
+        Args:
+            message (str): 错误消息
+            exit_code (int): 退出码
+            stream (Any): 输出流对象
+
+        Returns:
+            str: 渲染后的错误文本
         """
         return self.status_styler.render_error_text(message, exit_code, stream)
 
-    def emit_error(self, message: str, output_format: str, *, exit_code: int) -> None:
+    def emit_error(
+        self,
+        message: str,
+        output_format: str,
+        *,
+        exit_code: int,
+    ) -> None:
         """
         输出错误信息。
 
-        :param message: 错误消息
-        :param output_format: 输出格式
-        :param exit_code: 退出码
-        :return: None
+        Args:
+            message (str): 错误消息
+            output_format (str): 输出格式
+            exit_code (int): 退出码
+
+        Returns:
+            None: None
         """
         self.emitter.emit_error(message, output_format, exit_code=exit_code)
 
-    def complete_command(self, result: CommandResult, ctx: CliContext) -> None:
+    def complete_command(
+        self,
+        result: CommandResult,
+        ctx: CliContext,
+    ) -> None:
         """
         输出命令结果并结束当前命令。
 
-        :param result: 命令执行结果
-        :param ctx: CLI 上下文
-        :return: None
+        Args:
+            result (CommandResult): 命令执行结果
+            ctx (CliContext): CLI 上下文
+
+        Returns:
+            None: None
         """
         self.emitter.complete_command(result, ctx)

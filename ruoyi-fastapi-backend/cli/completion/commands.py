@@ -1,3 +1,21 @@
+"""
+命令行工具模块：commands。
+
+公开接口（按定义顺序）:
+    CompletionCommandRegistration: completion 子命令注册描述。
+    CompletionSubcommandRegistrar: completion 子命令注册器。
+        build_registrations: 返回 completion 子命令注册描述列表。
+        register: 向 completion 应用注册全部子命令。
+    CompletionCommandBuilder: completion 子应用构建器。
+        build: 构建 completion 命令组。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -13,8 +31,9 @@ class CompletionCommandRegistration:
     """
     completion 子命令注册描述。
 
-    :param name: 子命令名称
-    :param help_text: 子命令帮助文本
+    Attributes:
+        name: 子命令名称
+        help_text: 子命令帮助文本
     """
 
     name: str
@@ -29,7 +48,8 @@ class CompletionSubcommandRegistrar:
     该对象负责将 `show/install/doctor` 子命令挂载到 completion 应用，
     将 Typer 命令声明细节从构建器主体中拆出。
 
-    :param completion_provider_gateway: completion 提供器对外网关
+    Attributes:
+        completion_provider_gateway: completion 提供器对外网关
     """
 
     completion_provider_gateway: CompletionProviderGateway = field(default_factory=lambda: COMPLETION_PROVIDER_GATEWAY)
@@ -39,7 +59,8 @@ class CompletionSubcommandRegistrar:
         """
         返回 completion 子命令注册描述列表。
 
-        :return: 子命令注册描述元组
+        Returns:
+            tuple[CompletionCommandRegistration, ...]: 子命令注册描述元组
         """
         return (
             CompletionCommandRegistration(name='show', help_text='输出指定 shell 的 completion 脚本'),
@@ -47,13 +68,21 @@ class CompletionSubcommandRegistrar:
             CompletionCommandRegistration(name='doctor', help_text='检查当前 completion 配置状态'),
         )
 
-    def register(self, app: typer.Typer, *, controller: CompletionCommandController) -> None:
+    def register(
+        self,
+        app: typer.Typer,
+        *,
+        controller: CompletionCommandController,
+    ) -> None:
         """
         向 completion 应用注册全部子命令。
 
-        :param app: completion 子应用
-        :param controller: completion 命令控制器
-        :return: None
+        Args:
+            app (typer.Typer): completion 子应用
+            controller (CompletionCommandController): completion 命令控制器
+
+        Returns:
+            None: None
         """
         registrations = {registration.name: registration for registration in self.build_registrations()}
 
@@ -68,8 +97,11 @@ class CompletionSubcommandRegistrar:
             """
             输出指定 shell 的 completion 脚本。
 
-            :param shell: shell 名称
-            :return: None
+            Args:
+                shell (str): shell 名称
+
+            Returns:
+                None: None
             """
             controller.show(shell)
 
@@ -90,13 +122,16 @@ class CompletionSubcommandRegistrar:
             """
             安装指定 shell 的 completion 脚本。
 
-            :param shell: shell 名称，默认自动识别当前 shell
-            :param output: 输出格式
-            :param target_file: completion 脚本目标文件路径
-            :param activate: 是否写入 shell rc 文件激活命令
-            :param rc_file: 自定义 shell rc 文件路径
-            :param force: 是否强制覆盖已存在文件
-            :return: None
+            Args:
+                shell (str | None): shell 名称，默认自动识别当前 shell
+                output (OutputOption): 输出格式
+                target_file (Path | None): completion 脚本目标文件路径
+                activate (bool): 是否写入 shell rc 文件激活命令
+                rc_file (Path | None): 自定义 shell rc 文件路径
+                force (bool): 是否强制覆盖已存在文件
+
+            Returns:
+                None: None
             """
             controller.install(
                 output,
@@ -114,8 +149,11 @@ class CompletionSubcommandRegistrar:
             """
             检查当前 completion 配置状态。
 
-            :param output: 输出格式
-            :return: None
+            Args:
+                output (OutputOption): 输出格式
+
+            Returns:
+                None: None
             """
             controller.doctor(output)
 
@@ -128,7 +166,8 @@ class CompletionCommandBuilder:
     该构建器负责装配 `completion` 子应用，并将控制器实例和子命令注册
     细节收口到类式对象协作中。
 
-    :param completion_subcommand_registrar: completion 子命令注册器
+    Attributes:
+        completion_subcommand_registrar: completion 子命令注册器
     """
 
     completion_subcommand_registrar: CompletionSubcommandRegistrar = field(
@@ -139,8 +178,11 @@ class CompletionCommandBuilder:
         """
         构建 completion 命令组。
 
-        :param root_cli: 根 Typer 应用
-        :return: completion 子应用
+        Args:
+            root_cli (typer.Typer): 根 Typer 应用
+
+        Returns:
+            typer.Typer: completion 子应用
         """
         app = typer.Typer(
             help='shell completion 相关命令',

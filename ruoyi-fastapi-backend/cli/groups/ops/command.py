@@ -1,8 +1,26 @@
-import typer
+"""
+命令行工具模块：command。
+
+公开接口（按定义顺序）:
+    ping_db: 检查数据库连接。
+    ping_redis_command: 检查 Redis 连接。
+    health: 输出基础健康检查结果。
+    deps: 检查当前 CLI 和后端运行依赖版本。
+    server_info: 输出服务器运行时信息。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import typer  # noqa: I001
 
 from cli.context import EnvOption, OutputOption
 
 from .controller import OpsCommandController
+
 
 app = typer.Typer(
     help='运维相关命令',
@@ -20,9 +38,12 @@ def ping_db(
     """
     检查数据库连接。
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+
+    Returns:
+        None: None
     """
     _OPS_COMMAND_CONTROLLER.ping_db(env, output)
 
@@ -35,9 +56,12 @@ def ping_redis_command(
     """
     检查 Redis 连接。
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+
+    Returns:
+        None: None
     """
     _OPS_COMMAND_CONTROLLER.ping_redis(env, output)
 
@@ -50,9 +74,12 @@ def health(
     """
     输出基础健康检查结果。
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+
+    Returns:
+        None: None
     """
     _OPS_COMMAND_CONTROLLER.health(env, output)
 
@@ -66,10 +93,13 @@ def deps(
     """
     检查当前 CLI 和后端运行依赖版本。
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :param include_dev: 是否附带输出开发依赖
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+        include_dev (bool): 是否附带输出开发依赖
+
+    Returns:
+        None: None
     """
     _OPS_COMMAND_CONTROLLER.deps(env, output, include_dev=include_dev)
 
@@ -82,8 +112,11 @@ def server_info(
     """
     输出服务器运行时信息。
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+
+    Returns:
+        None: None
     """
     _OPS_COMMAND_CONTROLLER.server_info(env, output)

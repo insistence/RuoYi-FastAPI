@@ -1,3 +1,16 @@
+"""
+命令行工具包：cli.core。
+
+公开接口（按定义顺序）:
+    CoreServiceContainer: CLI 核心服务容器。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass, field
 
 from cli.core.app_builder import CliApplicationBuilder, ProjectRuntimeLocator
@@ -15,8 +28,9 @@ class CoreServiceContainer:
     该容器负责统一装配输出渲染器、运行期状态、上下文工厂与执行服务，
     作为控制器、向导和 TUI 等编排层的默认依赖入口。
 
-    :param output_renderer: 输出渲染器
-    :param runtime_state: CLI 运行期状态对象
+    Attributes:
+        output_renderer: 输出渲染器
+        runtime_state: CLI 运行期状态对象
     """
 
     output_renderer: OutputRenderer = field(default_factory=OutputRenderer)
@@ -28,7 +42,8 @@ class CoreServiceContainer:
         """
         初始化核心服务依赖图。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.context_factory = CliContextFactory(
             runtime_state=self.runtime_state,

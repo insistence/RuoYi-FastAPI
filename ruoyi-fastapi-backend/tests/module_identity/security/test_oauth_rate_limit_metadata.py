@@ -1,3 +1,17 @@
+"""
+自动化测试：oauth rate limit metadata。
+
+公开接口（按定义顺序）:
+    test_high_risk_identity_routes_have_independent_rate_limit_namespaces:
+        高风险写操作必须使用限流预设且不能共享命名空间。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Callable
 from typing import Any
 
@@ -12,8 +26,25 @@ from module_identity.controller.oauth_session_controller import oauth_grant_cont
 from module_identity.controller.oidc_key_controller import oidc_key_controller
 
 
-def _route(router: Any, path: str, method: str) -> APIRoute:
-    """查找指定方法的路由。"""
+def _route(
+    router: Any,
+    path: str,
+    method: str,
+) -> APIRoute:
+    """
+    查找指定方法的路由。
+
+    Args:
+        router (Any): Router 参数。
+        path (str): Path 参数。
+        method (str): Method 参数。
+
+    Returns:
+        APIRoute: 处理结果。
+
+    Raises:
+        AssertionError: 未满足当前函数显式校验的约束时抛出。
+    """
     for route in router.routes:
         if isinstance(route, APIRoute) and route.path == path and method in route.methods:
             return route
@@ -21,7 +52,18 @@ def _route(router: Any, path: str, method: str) -> APIRoute:
 
 
 def _rate_limit(endpoint: Callable[..., Any]) -> ApiRateLimit:
-    """从 ``functools.wraps`` 生成的限流包装器闭包读取配置。"""
+    """
+    从 ``functools.wraps`` 生成的限流包装器闭包读取配置。
+
+    Args:
+        endpoint (Callable[..., Any]): Endpoint 参数。
+
+    Returns:
+        ApiRateLimit: 处理结果。
+
+    Raises:
+        AssertionError: 未满足当前函数显式校验的约束时抛出。
+    """
     pending: list[Callable[..., Any]] = [endpoint]
     visited: set[int] = set()
     while pending:
@@ -39,7 +81,12 @@ def _rate_limit(endpoint: Callable[..., Any]) -> ApiRateLimit:
 
 
 def test_high_risk_identity_routes_have_independent_rate_limit_namespaces() -> None:
-    """高风险写操作必须使用限流预设且不能共享命名空间。"""
+    """
+    高风险写操作必须使用限流预设且不能共享命名空间。
+
+    Returns:
+        None: 无返回值。
+    """
     expected = [
         (oauth_client_controller, '/system/oauth/client', 'POST', ApiNamespace.SYSTEM_OAUTH_CLIENT_CREATE),
         (oauth_client_controller, '/system/oauth/client', 'PUT', ApiNamespace.SYSTEM_OAUTH_CLIENT_UPDATE),

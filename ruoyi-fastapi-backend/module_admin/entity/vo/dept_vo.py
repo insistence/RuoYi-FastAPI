@@ -1,3 +1,25 @@
+"""
+系统管理模块：dept vo。
+
+公开接口（按定义顺序）:
+    DeptModel: 部门表对应pydantic模型
+        get_dept_name: 获取部门名称。
+        get_order_num: 获取显示顺序。
+        get_phone: 获取联系电话。
+        get_email: 获取邮箱。
+        validate_fields: 校验当前模型中声明的字段约束。
+    DeptQueryModel: 部门管理不分页查询模型
+    DeptTreeModel: 部门树模型
+    DeleteDeptModel: 删除部门模型
+    DeptSortModel: 部门排序批量保存模型
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -9,9 +31,7 @@ from common.types import ApiUtcDateTime
 
 
 class DeptModel(BaseModel):
-    """
-    部门表对应pydantic模型
-    """
+    """部门表对应pydantic模型"""
 
     model_config = ConfigDict(alias_generator=to_camel, from_attributes=True)
 
@@ -33,22 +53,52 @@ class DeptModel(BaseModel):
     @NotBlank(field_name='dept_name', message='部门名称不能为空')
     @Size(field_name='dept_name', min_length=0, max_length=30, message='部门名称长度不能超过30个字符')
     def get_dept_name(self) -> str | None:
+        """
+        获取部门名称。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.dept_name
 
     @NotBlank(field_name='order_num', message='显示顺序不能为空')
     def get_order_num(self) -> int | None:
+        """
+        获取显示顺序。
+
+        Returns:
+            int | None: 查询或读取的结果。
+        """
         return self.order_num
 
     @Size(field_name='phone', min_length=0, max_length=11, message='联系电话长度不能超过11个字符')
     def get_phone(self) -> str | None:
+        """
+        获取联系电话。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.phone
 
     @Network(field_name='email', field_type='EmailStr', message='邮箱格式不正确')
     @Size(field_name='email', min_length=0, max_length=50, message='邮箱长度不能超过50个字符')
     def get_email(self) -> str | None:
+        """
+        获取邮箱。
+
+        Returns:
+            str | None: 查询或读取的结果。
+        """
         return self.email
 
     def validate_fields(self) -> None:
+        """
+        校验当前模型中声明的字段约束。
+
+        Returns:
+            None: 无返回值。
+        """
         self.get_dept_name()
         self.get_order_num()
         self.get_phone()
@@ -56,18 +106,14 @@ class DeptModel(BaseModel):
 
 
 class DeptQueryModel(DateRangeQueryMixin, DeptModel):
-    """
-    部门管理不分页查询模型
-    """
+    """部门管理不分页查询模型"""
 
     begin_time: str | None = Field(default=None, description='开始时间')
     end_time: str | None = Field(default=None, description='结束时间')
 
 
 class DeptTreeModel(BaseModel):
-    """
-    部门树模型
-    """
+    """部门树模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -78,9 +124,7 @@ class DeptTreeModel(BaseModel):
 
 
 class DeleteDeptModel(BaseModel):
-    """
-    删除部门模型
-    """
+    """删除部门模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 
@@ -90,9 +134,7 @@ class DeleteDeptModel(BaseModel):
 
 
 class DeptSortModel(BaseModel):
-    """
-    部门排序批量保存模型
-    """
+    """部门排序批量保存模型"""
 
     model_config = ConfigDict(alias_generator=to_camel)
 

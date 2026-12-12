@@ -1,4 +1,24 @@
-import json
+"""
+自动化测试：scheduler database。
+
+公开接口（按定义顺序）:
+    test_scheduler_database_engines_keep_jobstore_logging_isolated: Verify scheduler database engines keep jobstore
+        logging isolated.
+    test_scheduler_cleanup_does_not_dispose_registry_listener_engine: Verify scheduler cleanup does not dispose registry
+        listener engine.
+    test_registered_scheduler_callbacks_survive_serialization: Verify registered scheduler callbacks survive
+        serialization.
+    test_dao_can_import_adapter_before_scheduler_without_circular_import: Verify dao can import adapter before scheduler
+        without circular import.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 import subprocess
 import sys
 from pathlib import Path
@@ -10,10 +30,20 @@ from apscheduler.util import obj_to_ref, ref_to_obj
 from config.env import DataBaseConfig
 from config.scheduler.manager import SchedulerManager
 
+
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 def test_scheduler_database_engines_keep_jobstore_logging_isolated(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify scheduler database engines keep jobstore logging isolated.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     jobstore_engine = MagicMock()
     listener_engine = MagicMock()
     create_engine = MagicMock(return_value=jobstore_engine)
@@ -32,6 +62,15 @@ def test_scheduler_database_engines_keep_jobstore_logging_isolated(monkeypatch: 
 
 
 def test_scheduler_cleanup_does_not_dispose_registry_listener_engine(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify scheduler cleanup does not dispose registry listener engine.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     jobstore_engine = MagicMock()
     listener_engine = MagicMock()
     monkeypatch.setattr(SchedulerManager._resources, '_jobstore_engine', jobstore_engine)
@@ -49,11 +88,26 @@ def test_scheduler_cleanup_does_not_dispose_registry_listener_engine(monkeypatch
 
 @pytest.mark.parametrize('method_name', ['request_scheduler_sync', '_drain_execution_requests'])
 def test_registered_scheduler_callbacks_survive_serialization(method_name: str) -> None:
+    """
+    Verify registered scheduler callbacks survive serialization.
+
+    Args:
+        method_name (str): Method name 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     method = getattr(SchedulerManager, method_name)
     assert ref_to_obj(obj_to_ref(method)) == method
 
 
 def test_dao_can_import_adapter_before_scheduler_without_circular_import() -> None:
+    """
+    Verify dao can import adapter before scheduler without circular import.
+
+    Returns:
+        None: 无返回值。
+    """
     script = """
 import json
 import sys

@@ -1,3 +1,18 @@
+"""
+应用配置模块：dispatcher。
+
+公开接口（按定义顺序）:
+    SchedulerDispatcher: 持久化执行请求领取、派发和下次调度时刻观测
+        refresh_observations: 定期保存Leader观测的下次调度时刻，供其他worker读取
+        dispatch_pending: 分批领取待执行请求，派发只在领取事务提交后进行
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import time
 from collections.abc import Callable
@@ -15,18 +30,24 @@ from utils.time_util import TimezoneUtil
 
 
 class SchedulerDispatcher:
-    """
-    持久化执行请求领取、派发和下次调度时刻观测
-    """
+    """持久化执行请求领取、派发和下次调度时刻观测"""
 
-    def __init__(self, jobs: SchedulerJobs, resources: SchedulerResources, synchronizer: SchedulerSynchronizer) -> None:
+    def __init__(
+        self,
+        jobs: SchedulerJobs,
+        resources: SchedulerResources,
+        synchronizer: SchedulerSynchronizer,
+    ) -> None:
         """
         初始化请求派发所需的任务、数据库和配置同步对象
 
-        :param jobs: 本地任务管理器
-        :param resources: 调度数据库资源
-        :param synchronizer: 已应用配置管理器
-        :return: None
+        Args:
+            jobs (SchedulerJobs): 本地任务管理器
+            resources (SchedulerResources): 调度数据库资源
+            synchronizer (SchedulerSynchronizer): 已应用配置管理器
+
+        Returns:
+            None: None
         """
         self.jobs = jobs
         self.resources = resources
@@ -38,8 +59,11 @@ class SchedulerDispatcher:
         """
         定期保存Leader观测的下次调度时刻，供其他worker读取
 
-        :param is_leader: 检查当前进程是否仍持有Leader租约
-        :return: None
+        Args:
+            is_leader (Callable[[], bool]): 检查当前进程是否仍持有Leader租约
+
+        Returns:
+            None: None
         """
         now = time.monotonic()
         interval_seconds = 5
@@ -69,8 +93,11 @@ class SchedulerDispatcher:
         """
         分批领取待执行请求，派发只在领取事务提交后进行
 
-        :param is_leader: 检查当前进程是否仍持有Leader租约
-        :return: None
+        Args:
+            is_leader (Callable[[], bool]): 检查当前进程是否仍持有Leader租约
+
+        Returns:
+            None: None
         """
         if not is_leader() or self.lock.locked():
             return

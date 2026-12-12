@@ -1,10 +1,24 @@
-from typing import Annotated
+"""
+命令行工具模块：command。
+
+公开接口（按定义顺序）:
+    bootstrap_key: 初始化首把 OIDC 签名密钥
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated  # noqa: I001
 
 import typer
 
 from cli.context import AllowProdOption, DryRunOption, EnvOption, OutputOption, YesOption
 
 from .controller import OidcCommandController
+
 
 app = typer.Typer(
     help='OIDC 认证中心部署与运维命令',
@@ -33,14 +47,17 @@ def bootstrap_key(
     """
     初始化首把 OIDC 签名密钥
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :param allow_prod: 是否允许生产环境危险命令
-    :param yes: 是否跳过确认
-    :param dry_run: 是否只执行预演
-    :param kid: 首把签名密钥标识
-    :param actor: 部署操作人标识
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+        allow_prod (AllowProdOption): 是否允许生产环境危险命令
+        yes (YesOption): 是否跳过确认
+        dry_run (DryRunOption): 是否只执行预演
+        kid (Annotated[str, typer.Option('--kid', help='签名密钥公开编号')]): 首把签名密钥标识
+        actor (Annotated[str, typer.Option('--actor', help='写入审计记录的部署操作者')]): 部署操作人标识
+
+    Returns:
+        None: None
     """
     _OIDC_COMMAND_CONTROLLER.bootstrap_key(
         env,

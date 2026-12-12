@@ -1,3 +1,30 @@
+"""
+自动化测试：time util。
+
+公开接口（按定义顺序）:
+    test_utc_now_returns_aware_utc_datetime: Verify utc now returns aware utc datetime.
+    test_naive_datetime_is_rejected: Verify naive datetime is rejected.
+    test_datetime_is_normalized_to_utc_and_business_timezone: Verify datetime is normalized to utc and business
+        timezone.
+    test_optional_utc_preserves_none_and_rejects_naive_datetime: Verify optional utc preserves none and rejects naive
+        datetime.
+    test_to_utc_milliseconds_truncates_sub_millisecond_precision: Verify to utc milliseconds truncates sub millisecond
+        precision.
+    test_local_date_range_uses_utc_half_open_interval: Verify local date range uses utc half open interval.
+    test_format_rfc3339_uses_utc_and_millisecond_precision: Verify format rfc3339 uses utc and millisecond precision.
+    TestGenTimeUtil: 生成器时间工具保留数据库时区语义并拒绝含义不明确的列。
+        test_normalization_preserves_timezone_qualifiers: Verify normalization preserves timezone qualifiers.
+        test_time_with_timezone_requires_an_explicit_storage_decision: Verify time with timezone requires an explicit
+            storage decision.
+        test_non_time_columns_do_not_receive_time_semantics: Verify non time columns do not receive time semantics.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from datetime import date, datetime, timezone
 
 import pytest
@@ -7,6 +34,12 @@ from utils.time_util import GenTimeUtil, TimezoneUtil
 
 
 def test_utc_now_returns_aware_utc_datetime() -> None:
+    """
+    Verify utc now returns aware utc datetime.
+
+    Returns:
+        None: 无返回值。
+    """
     now = TimezoneUtil.utc_now()
 
     assert now.tzinfo is timezone.utc
@@ -14,11 +47,23 @@ def test_utc_now_returns_aware_utc_datetime() -> None:
 
 
 def test_naive_datetime_is_rejected() -> None:
+    """
+    Verify naive datetime is rejected.
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValueError, match='必须携带时区信息'):
         TimezoneUtil.ensure_aware(datetime(2026, 8, 28, 10, 0, 0))
 
 
 def test_datetime_is_normalized_to_utc_and_business_timezone() -> None:
+    """
+    Verify datetime is normalized to utc and business timezone.
+
+    Returns:
+        None: 无返回值。
+    """
     shanghai_time = datetime.fromisoformat('2026-08-28T10:30:00+08:00')
 
     assert TimezoneUtil.to_utc(shanghai_time) == datetime(2026, 8, 28, 2, 30, tzinfo=timezone.utc)
@@ -26,6 +71,12 @@ def test_datetime_is_normalized_to_utc_and_business_timezone() -> None:
 
 
 def test_optional_utc_preserves_none_and_rejects_naive_datetime() -> None:
+    """
+    Verify optional utc preserves none and rejects naive datetime.
+
+    Returns:
+        None: 无返回值。
+    """
     assert TimezoneUtil.to_optional_utc(None) is None
     value = datetime.fromisoformat('2026-08-28T10:30:00+08:00')
     assert TimezoneUtil.to_optional_utc(value) == datetime(2026, 8, 28, 2, 30, tzinfo=timezone.utc)
@@ -34,6 +85,12 @@ def test_optional_utc_preserves_none_and_rejects_naive_datetime() -> None:
 
 
 def test_to_utc_milliseconds_truncates_sub_millisecond_precision() -> None:
+    """
+    Verify to utc milliseconds truncates sub millisecond precision.
+
+    Returns:
+        None: 无返回值。
+    """
     value = datetime.fromisoformat('2026-08-28T10:30:00.123999+08:00')
 
     assert TimezoneUtil.to_utc_milliseconds(value) == datetime(2026, 8, 28, 2, 30, 0, 123000, tzinfo=timezone.utc)
@@ -49,8 +106,23 @@ def test_to_utc_milliseconds_truncates_sub_millisecond_precision() -> None:
     ids=['normal-day', 'dst-gap-23-hours', 'dst-fold-25-hours'],
 )
 def test_local_date_range_uses_utc_half_open_interval(
-    day: date, zone: str, expected_start: str, expected_end: str
+    day: date,
+    zone: str,
+    expected_start: str,
+    expected_end: str,
 ) -> None:
+    """
+    Verify local date range uses utc half open interval.
+
+    Args:
+        day (date): Day 参数。
+        zone (str): Zone 参数。
+        expected_start (str): Expected start 参数。
+        expected_end (str): Expected end 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     start, end = TimezoneUtil.local_date_range_to_utc(day, day, zone)
 
     assert start == datetime.fromisoformat(expected_start)
@@ -58,6 +130,12 @@ def test_local_date_range_uses_utc_half_open_interval(
 
 
 def test_format_rfc3339_uses_utc_and_millisecond_precision() -> None:
+    """
+    Verify format rfc3339 uses utc and millisecond precision.
+
+    Returns:
+        None: 无返回值。
+    """
     value = datetime.fromisoformat('2026-08-28T10:30:00.123456+08:00')
 
     assert TimezoneUtil.format_rfc3339(value) == '2026-08-28T02:30:00.123Z'
@@ -75,11 +153,34 @@ class TestGenTimeUtil:
             ('BIGINT unsigned', 'bigint'),
         ],
     )
-    def test_normalization_preserves_timezone_qualifiers(self, column_type: str, expected: str) -> None:
+    def test_normalization_preserves_timezone_qualifiers(
+        self,
+        column_type: str,
+        expected: str,
+    ) -> None:
+        """
+        Verify normalization preserves timezone qualifiers.
+
+        Args:
+            column_type (str): Column type 参数。
+            expected (str): 预期结果。
+
+        Returns:
+            None: 无返回值。
+        """
         assert GenTimeUtil.normalize_db_type(column_type) == expected
 
     @pytest.mark.parametrize('column_type', ['TIME(3) WITH TIME ZONE', 'timetz'])
     def test_time_with_timezone_requires_an_explicit_storage_decision(self, column_type: str) -> None:
+        """
+        Verify time with timezone requires an explicit storage decision.
+
+        Args:
+            column_type (str): Column type 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         with pytest.raises(ServiceWarning) as error:
             GenTimeUtil.get_time_semantics(column_type, 'postgresql')
 
@@ -87,4 +188,13 @@ class TestGenTimeUtil:
 
     @pytest.mark.parametrize('db_type', ['mysql', 'postgresql'])
     def test_non_time_columns_do_not_receive_time_semantics(self, db_type: str) -> None:
+        """
+        Verify non time columns do not receive time semantics.
+
+        Args:
+            db_type (str): 数据库类型。
+
+        Returns:
+            None: 无返回值。
+        """
         assert GenTimeUtil.get_time_semantics('varchar(64)', db_type) is None

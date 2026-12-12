@@ -1,4 +1,26 @@
-import ast
+"""
+插件模块：structure。
+
+公开接口（按定义顺序）:
+    PluginStructureCheckItem: 插件结构检查项。
+        level: 获取结构检查项等级。
+        to_issue: 转换为统一校验问题项。
+    PluginStructureCheckResult: 插件结构检查结果。
+        ok: 判断结构检查是否整体通过。
+        failed_items: 获取失败检查项列表。
+        issues: 获取统一校验问题项列表。
+    PluginStructureChecker: 插件结构检查器。
+        check: 检查插件结构。
+        check_controller_file_route_prefixes: 检查单个 controller 文件内的路由前缀。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import ast  # noqa: I001
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -9,6 +31,7 @@ from plugins.core.manifest.menu_tree import PluginMenuTree
 from plugins.core.manifest.schema import PluginJobManifest, PluginManifest, PluginMenuManifest
 from plugins.core.validation.result import PluginValidationIssue, PluginValidationLevelResolver, ValidationLevel
 from utils.cron_util import CronUtil
+
 
 MAX_PLUGIN_JOB_NAME_LENGTH = 64
 SUPPORTED_SEED_SUFFIXES = {'.py', '.sql'}
@@ -23,9 +46,7 @@ UNSAFE_SQL_TIME_TYPE = re.compile(r'\b(?:timestamp|datetime)\b', re.IGNORECASE)
 
 @dataclass(frozen=True)
 class PluginStructureCheckItem:
-    """
-    插件结构检查项。
-    """
+    """插件结构检查项。"""
 
     kind: str
     path: str
@@ -38,7 +59,8 @@ class PluginStructureCheckItem:
         """
         获取结构检查项等级。
 
-        :return: 检查等级
+        Returns:
+            ValidationLevel: 检查等级
         """
         return PluginValidationLevelResolver.from_ok(self.ok)
 
@@ -46,7 +68,8 @@ class PluginStructureCheckItem:
         """
         转换为统一校验问题项。
 
-        :return: 统一校验问题项
+        Returns:
+            PluginValidationIssue: 统一校验问题项
         """
         return PluginValidationIssue(
             level=self.level,
@@ -61,9 +84,7 @@ class PluginStructureCheckItem:
 
 @dataclass(frozen=True)
 class PluginStructureCheckResult:
-    """
-    插件结构检查结果。
-    """
+    """插件结构检查结果。"""
 
     plugin_id: str
     items: list[PluginStructureCheckItem]
@@ -73,7 +94,8 @@ class PluginStructureCheckResult:
         """
         判断结构检查是否整体通过。
 
-        :return: 是否通过
+        Returns:
+            bool: 是否通过
         """
         return all(item.ok for item in self.items)
 
@@ -82,7 +104,8 @@ class PluginStructureCheckResult:
         """
         获取失败检查项列表。
 
-        :return: 失败检查项列表
+        Returns:
+            list[PluginStructureCheckItem]: 失败检查项列表
         """
         return [item for item in self.items if not item.ok]
 
@@ -91,7 +114,8 @@ class PluginStructureCheckResult:
         """
         获取统一校验问题项列表。
 
-        :return: 统一校验问题项列表
+        Returns:
+            list[PluginValidationIssue]: 统一校验问题项列表
         """
         return [item.to_issue() for item in self.items]
 
@@ -103,12 +127,20 @@ class PluginStructureChecker:
     使用 Checker 模式集中验证 manifest 引用的后端目录、seed 文件和前端页面是否存在。
     """
 
-    def __init__(self, backend_root: Path | str, frontend_root: Path | str | None = None) -> None:
+    def __init__(
+        self,
+        backend_root: Path | str,
+        frontend_root: Path | str | None = None,
+    ) -> None:
         """
         初始化插件结构检查器。
 
-        :param backend_root: 后端项目根目录
-        :param frontend_root: 前端插件根目录，默认使用运行时环境解析出的 plugins 目录
+        Args:
+            backend_root (Path | str): 后端项目根目录
+            frontend_root (Path | str | None): 前端插件根目录，默认使用运行时环境解析出的 plugins 目录
+
+        Returns:
+            None: 无返回值。
         """
         self.backend_root = Path(backend_root)
         self.frontend_root = (
@@ -126,9 +158,12 @@ class PluginStructureChecker:
         """
         检查插件结构。
 
-        :param discovered_plugin: 已发现插件对象
-        :param include_frontend: 是否检查前端源码目录和菜单组件
-        :return: 插件结构检查结果
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            include_frontend (bool): 是否检查前端源码目录和菜单组件
+
+        Returns:
+            PluginStructureCheckResult: 插件结构检查结果
         """
         manifest = discovered_plugin.manifest
         items = [
@@ -161,9 +196,12 @@ class PluginStructureChecker:
         """
         检查插件 controller 路由前缀是否位于插件命名空间内。
 
-        :param discovered_plugin: 已发现插件对象
-        :param controller_dir: controller 目录
-        :return: 路由前缀检查项列表
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            controller_dir (Path): controller 目录
+
+        Returns:
+            list[PluginStructureCheckItem]: 路由前缀检查项列表
         """
         if not controller_dir.is_dir():
             return []
@@ -182,9 +220,12 @@ class PluginStructureChecker:
         """
         检查单个 controller 文件内的路由前缀。
 
-        :param plugin_id: 插件ID
-        :param controller_file: controller 文件
-        :return: 路由前缀检查项列表
+        Args:
+            plugin_id (str): 插件ID
+            controller_file (Path): controller 文件
+
+        Returns:
+            list[PluginStructureCheckItem]: 路由前缀检查项列表
         """
         try:
             module_ast = ast.parse(controller_file.read_text(encoding='utf-8'), filename=str(controller_file))
@@ -227,8 +268,11 @@ class PluginStructureChecker:
         """
         判断 AST 调用是否为 APIRouter/APIRouterPro 构造。
 
-        :param node: AST 调用节点
-        :return: 是否为路由构造调用
+        Args:
+            node (ast.Call): AST 调用节点
+
+        Returns:
+            bool: 是否为路由构造调用
         """
         if isinstance(node.func, ast.Name):
             return node.func.id in ROUTER_FACTORY_NAMES
@@ -241,8 +285,11 @@ class PluginStructureChecker:
         """
         提取路由构造调用中的 prefix 字符串字面量。
 
-        :param node: AST 调用节点
-        :return: prefix 字符串，未声明或非字面量时返回 None
+        Args:
+            node (ast.Call): AST 调用节点
+
+        Returns:
+            str | None: prefix 字符串，未声明或非字面量时返回 None
         """
         for keyword in node.keywords:
             if (
@@ -258,9 +305,12 @@ class PluginStructureChecker:
         """
         判断路由前缀是否属于插件命名空间。
 
-        :param plugin_id: 插件ID
-        :param prefix: 路由前缀
-        :return: 是否属于插件命名空间
+        Args:
+            plugin_id (str): 插件ID
+            prefix (str): 路由前缀
+
+        Returns:
+            bool: 是否属于插件命名空间
         """
         plugin_prefix = f'/{plugin_id}'
         nested_plugin_prefix = f'/plugin/{plugin_id}'
@@ -272,8 +322,11 @@ class PluginStructureChecker:
         """
         检查插件生命周期钩子声明。
 
-        :param discovered_plugin: 已发现插件对象
-        :return: 生命周期钩子检查项列表
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+
+        Returns:
+            list[PluginStructureCheckItem]: 生命周期钩子检查项列表
         """
         items = []
         hooks = discovered_plugin.manifest.backend.hooks
@@ -301,10 +354,13 @@ class PluginStructureChecker:
         """
         检查生命周期钩子 callable 是否可以导入。
 
-        :param discovered_plugin: 已发现插件对象
-        :param hook_name: 生命周期钩子名称
-        :param hook_path: 生命周期钩子声明
-        :return: 结构检查项
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            hook_name (str): 生命周期钩子名称
+            hook_path (str): 生命周期钩子声明
+
+        Returns:
+            PluginStructureCheckItem: 结构检查项
         """
         try:
             module_path, callable_name = hook_path.split(':', maxsplit=1)
@@ -331,14 +387,21 @@ class PluginStructureChecker:
         )
 
     @staticmethod
-    def _check_hook_boundary(backend_module: str, hook_name: str, hook_path: str) -> PluginStructureCheckItem:
+    def _check_hook_boundary(
+        backend_module: str,
+        hook_name: str,
+        hook_path: str,
+    ) -> PluginStructureCheckItem:
         """
         检查生命周期钩子是否位于当前插件后端模块内。
 
-        :param backend_module: 插件后端模块路径
-        :param hook_name: 生命周期钩子名称
-        :param hook_path: 生命周期钩子声明
-        :return: 结构检查项
+        Args:
+            backend_module (str): 插件后端模块路径
+            hook_name (str): 生命周期钩子名称
+            hook_path (str): 生命周期钩子声明
+
+        Returns:
+            PluginStructureCheckItem: 结构检查项
         """
         module_path = hook_path.split(':', maxsplit=1)[0]
         resolved_module_path = PluginStructureChecker._resolve_hook_module_name(backend_module, module_path)
@@ -355,9 +418,12 @@ class PluginStructureChecker:
         """
         解析生命周期钩子模块名。
 
-        :param backend_module: 插件后端模块路径
-        :param module_path: manifest 中声明的钩子模块路径
-        :return: 完整 Python 模块名
+        Args:
+            backend_module (str): 插件后端模块路径
+            module_path (str): manifest 中声明的钩子模块路径
+
+        Returns:
+            str: 完整 Python 模块名
         """
         if module_path == backend_module or module_path.startswith(f'{backend_module}.'):
             return module_path
@@ -370,8 +436,11 @@ class PluginStructureChecker:
         """
         检查插件定时任务声明。
 
-        :param discovered_plugin: 已发现插件对象
-        :return: 定时任务检查项列表
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+
+        Returns:
+            list[PluginStructureCheckItem]: 定时任务检查项列表
         """
         items = []
         manifest = discovered_plugin.manifest
@@ -388,9 +457,12 @@ class PluginStructureChecker:
         """
         检查插件任务映射到系统任务表后的名称长度。
 
-        :param plugin_id: 插件ID
-        :param job: 插件定时任务声明
-        :return: 结构检查项
+        Args:
+            plugin_id (str): 插件ID
+            job (PluginJobManifest): 插件定时任务声明
+
+        Returns:
+            PluginStructureCheckItem: 结构检查项
         """
         job_name = f'{plugin_id}:{job.id}'
         ok = len(job_name) <= MAX_PLUGIN_JOB_NAME_LENGTH
@@ -409,9 +481,12 @@ class PluginStructureChecker:
         """
         检查任务 callable 是否位于当前插件后端模块内。
 
-        :param backend_module: 插件后端模块路径
-        :param job: 插件定时任务声明
-        :return: 结构检查项
+        Args:
+            backend_module (str): 插件后端模块路径
+            job (PluginJobManifest): 插件定时任务声明
+
+        Returns:
+            PluginStructureCheckItem: 结构检查项
         """
         ok = job.callable.startswith(f'{backend_module}.')
         return PluginStructureCheckItem(
@@ -425,8 +500,11 @@ class PluginStructureChecker:
         """
         检查任务 callable 是否可通过源码静态解析。
 
-        :param job: 插件定时任务声明
-        :return: 结构检查项
+        Args:
+            job (PluginJobManifest): 插件定时任务声明
+
+        Returns:
+            PluginStructureCheckItem: 结构检查项
         """
         try:
             module_path, callable_name = job.callable.rsplit('.', 1)
@@ -451,8 +529,14 @@ class PluginStructureChecker:
         """
         解析后端模块对应的 Python 文件。
 
-        :param module_path: Python 模块路径
-        :return: 模块文件路径
+        Args:
+            module_path (str): Python 模块路径
+
+        Returns:
+            Path: 模块文件路径
+
+        Raises:
+            ImportError: 未满足当前函数显式校验的约束时抛出。
         """
         module_file = self.backend_root / Path(*module_path.split('.')).with_suffix('.py')
         if module_file.is_file():
@@ -464,13 +548,23 @@ class PluginStructureChecker:
 
         raise ImportError(f'无法找到模块文件：{module_path}')
 
-    def _resolve_plugin_module_file(self, discovered_plugin: DiscoveredPlugin, module_path: str) -> Path:
+    def _resolve_plugin_module_file(
+        self,
+        discovered_plugin: DiscoveredPlugin,
+        module_path: str,
+    ) -> Path:
         """
         解析插件模块对应的 Python 文件，不导入执行模块。
 
-        :param discovered_plugin: 已发现插件对象
-        :param module_path: Python 模块路径
-        :return: 模块文件路径
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            module_path (str): Python 模块路径
+
+        Returns:
+            Path: 模块文件路径
+
+        Raises:
+            ImportError: 未满足当前函数显式校验的约束时抛出。
         """
         backend_module = discovered_plugin.manifest.backend.module
         if module_path == backend_module:
@@ -491,9 +585,12 @@ class PluginStructureChecker:
         """
         通过 AST 判断模块是否声明了顶层可调用符号。
 
-        :param module_file: 模块文件路径
-        :param callable_name: callable 名称
-        :return: 是否声明了可调用符号
+        Args:
+            module_file (Path): 模块文件路径
+            callable_name (str): callable 名称
+
+        Returns:
+            bool: 是否声明了可调用符号
         """
         module_ast = ast.parse(module_file.read_text(encoding='utf-8'), filename=str(module_file))
         return any(
@@ -506,9 +603,12 @@ class PluginStructureChecker:
         """
         通过 AST 判断模块是否声明了顶层异步函数。
 
-        :param module_file: 模块文件路径
-        :param callable_name: callable 名称
-        :return: 是否声明了异步函数
+        Args:
+            module_file (Path): 模块文件路径
+            callable_name (str): callable 名称
+
+        Returns:
+            bool: 是否声明了异步函数
         """
         module_ast = ast.parse(module_file.read_text(encoding='utf-8'), filename=str(module_file))
         return any(isinstance(node, ast.AsyncFunctionDef) and node.name == callable_name for node in module_ast.body)
@@ -518,8 +618,11 @@ class PluginStructureChecker:
         """
         检查任务 cron 表达式。
 
-        :param job: 插件定时任务声明
-        :return: 结构检查项
+        Args:
+            job (PluginJobManifest): 插件定时任务声明
+
+        Returns:
+            PluginStructureCheckItem: 结构检查项
         """
         ok = CronUtil.validate_cron_expression(job.cron_expression, job.time_zone)
         return PluginStructureCheckItem(
@@ -535,8 +638,11 @@ class PluginStructureChecker:
         """
         检查 migration 文件。
 
-        :param discovered_plugin: 已发现插件对象
-        :return: migration 检查项列表
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+
+        Returns:
+            list[PluginStructureCheckItem]: migration 检查项列表
         """
         items = []
         for migration_path in discovered_plugin.manifest.backend.migrations:
@@ -555,9 +661,12 @@ class PluginStructureChecker:
         """
         检查插件SQL脚本中的真实时刻列类型
 
-        :param migration_file: 待检查的SQL文件路径
-        :param migration_path: SQL文件相对插件根目录的路径
-        :return: 时间列类型及毫秒精度的检查结果
+        Args:
+            migration_file (Path): 待检查的SQL文件路径
+            migration_path (str): SQL文件相对插件根目录的路径
+
+        Returns:
+            PluginStructureCheckItem: 时间列类型及毫秒精度的检查结果
         """
         sql = migration_file.read_text(encoding='utf-8')
         remaining_sql = sql
@@ -582,8 +691,11 @@ class PluginStructureChecker:
         """
         检查 migration 文件类型。
 
-        :param migration_path: migration 相对插件根目录路径
-        :return: 结构检查项
+        Args:
+            migration_path (str): migration 相对插件根目录路径
+
+        Returns:
+            PluginStructureCheckItem: 结构检查项
         """
         ok = Path(migration_path).suffix in SUPPORTED_MIGRATION_SUFFIXES
         return PluginStructureCheckItem(
@@ -597,8 +709,11 @@ class PluginStructureChecker:
         """
         检查 seed 文件。
 
-        :param discovered_plugin: 已发现插件对象
-        :return: seed 检查项列表
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+
+        Returns:
+            list[PluginStructureCheckItem]: seed 检查项列表
         """
         items = []
         for seed_path in discovered_plugin.manifest.backend.seeds:
@@ -612,8 +727,11 @@ class PluginStructureChecker:
         """
         检查 seed 文件类型。
 
-        :param seed_path: seed 相对插件根目录路径
-        :return: 结构检查项
+        Args:
+            seed_path (str): seed 相对插件根目录路径
+
+        Returns:
+            PluginStructureCheckItem: 结构检查项
         """
         ok = Path(seed_path).suffix in SUPPORTED_SEED_SUFFIXES
         return PluginStructureCheckItem(
@@ -627,8 +745,11 @@ class PluginStructureChecker:
         """
         检查前端插件目录和菜单组件。
 
-        :param discovered_plugin: 已发现插件对象
-        :return: 前端检查项列表
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+
+        Returns:
+            list[PluginStructureCheckItem]: 前端检查项列表
         """
         manifest = discovered_plugin.manifest
         plugin_view_menus = [
@@ -656,10 +777,13 @@ class PluginStructureChecker:
         """
         检查插件菜单组件对应的 Vue 页面。
 
-        :param frontend_plugin_root: 前端插件根目录
-        :param manifest: 插件清单
-        :param menu: 菜单声明
-        :return: 页面检查项
+        Args:
+            frontend_plugin_root (Path): 前端插件根目录
+            manifest (PluginManifest): 插件清单
+            menu (PluginMenuManifest): 菜单声明
+
+        Returns:
+            PluginStructureCheckItem: 页面检查项
         """
         view_path = PluginMenuTree.resolve_plugin_view_path(manifest, menu.component)
         if view_path is None:
@@ -677,9 +801,12 @@ class PluginStructureChecker:
         """
         检查目录是否存在。
 
-        :param kind: 检查类型
-        :param path: 目录路径
-        :return: 结构检查项
+        Args:
+            kind (str): 检查类型
+            path (Path): 目录路径
+
+        Returns:
+            PluginStructureCheckItem: 结构检查项
         """
         return PluginStructureCheckItem(
             kind=kind,
@@ -693,9 +820,12 @@ class PluginStructureChecker:
         """
         检查文件是否存在。
 
-        :param kind: 检查类型
-        :param path: 文件路径
-        :return: 结构检查项
+        Args:
+            kind (str): 检查类型
+            path (Path): 文件路径
+
+        Returns:
+            PluginStructureCheckItem: 结构检查项
         """
         return PluginStructureCheckItem(
             kind=kind,
@@ -705,14 +835,22 @@ class PluginStructureChecker:
         )
 
     @classmethod
-    def _check_plugin_relative_file(cls, kind: str, plugin_root: Path, relative_path: str) -> PluginStructureCheckItem:
+    def _check_plugin_relative_file(
+        cls,
+        kind: str,
+        plugin_root: Path,
+        relative_path: str,
+    ) -> PluginStructureCheckItem:
         """
         检查插件相对路径文件是否存在且未越过插件根目录。
 
-        :param kind: 检查类型
-        :param plugin_root: 插件后端根目录
-        :param relative_path: 相对插件根目录路径
-        :return: 结构检查项
+        Args:
+            kind (str): 检查类型
+            plugin_root (Path): 插件后端根目录
+            relative_path (str): 相对插件根目录路径
+
+        Returns:
+            PluginStructureCheckItem: 结构检查项
         """
         file_path = (plugin_root / relative_path).resolve()
         resolved_plugin_root = plugin_root.resolve()

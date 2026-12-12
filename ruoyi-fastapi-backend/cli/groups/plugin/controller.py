@@ -1,4 +1,43 @@
-import importlib
+"""
+命令行工具模块：controller。
+
+公开接口（按定义顺序）:
+    PluginCommandController: 插件命令控制器。
+        plugin_runtime: 延迟获取插件 CLI 运行时服务。
+        core_runtime: 获取插件核心运行时服务。
+        list_plugins: 查看插件列表。
+        plugin_info: 查看插件详情。
+        check_plugin: 检查插件依赖状态。
+        check_plugin_dependencies: 检查插件依赖。
+        precheck_plugin: 执行插件操作预检。
+        health_plugin: 执行插件健康检查。
+        diagnose_plugin: 生成插件诊断包。
+        generate_plugin_docs: 生成插件 Markdown 文档片段。
+        test_plugin: 执行插件测试。
+        plan_plugins: 生成插件批量操作拓扑计划。
+        batch_plugins: 按拓扑顺序批量执行插件操作。
+        install_plugin_dependencies: 安装插件依赖。
+        lock_plugin_dependencies: 生成插件依赖锁文件模板。
+        generate_plugin_dependency_allowlist_example: 生成插件依赖允许列表示例。
+        create_plugin: 创建插件开发模板。
+        install_plugin: 安装插件。
+        upgrade_plugin: 升级插件。
+        set_plugin_enabled: 更新插件启停状态。
+        uninstall_plugin: 安全卸载插件。
+        purge_plugin: 物理清理插件平台元数据。
+        list_plugin_migrations: 查看插件 migration 历史。
+        mark_plugin_migration_success: 人工标记插件 migration 为成功。
+        mark_plugin_migration_failed: 人工标记插件 migration 为失败。
+        plugin_config: 查看或设置插件配置。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import importlib  # noqa: I001
 import json
 import sys
 from collections.abc import Callable
@@ -21,6 +60,7 @@ from .options import (
 from .payload import PluginCommandPayloadAdapter
 from .presenter import PluginCommandPresenter
 
+
 if TYPE_CHECKING:
     from cli.runtime.plugin.service import CliPluginRuntimeService
     from plugins.core.runtime.service import PluginRuntimeService
@@ -29,9 +69,7 @@ PluginDependencyOutputCallback = Callable[[str, str], None]
 
 
 class PluginCommandController:
-    """
-    插件命令控制器。
-    """
+    """插件命令控制器。"""
 
     def __init__(
         self,
@@ -44,11 +82,14 @@ class PluginCommandController:
         """
         初始化插件命令控制器。
 
-        :param context_factory: CLI 上下文工厂
-        :param execution_service: CLI 执行服务
-        :param presenter: 插件命令文本渲染器
-        :param plugin_runtime: 插件运行时服务
-        :return: None
+        Args:
+            context_factory (CliContextFactory | None): CLI 上下文工厂
+            execution_service (CliExecutionService | None): CLI 执行服务
+            presenter (PluginCommandPresenter | None): 插件命令文本渲染器
+            plugin_runtime (CliPluginRuntimeService | None): 插件运行时服务
+
+        Returns:
+            None: None
         """
         self.context_factory = context_factory or DEFAULT_CORE_SERVICES.context_factory
         self.execution_service = execution_service or DEFAULT_CORE_SERVICES.execution_service
@@ -60,7 +101,8 @@ class PluginCommandController:
         """
         延迟获取插件 CLI 运行时服务。
 
-        :return: 插件 CLI 运行时服务
+        Returns:
+            CliPluginRuntimeService: 插件 CLI 运行时服务
         """
         if self._plugin_runtime is None:
             self._plugin_runtime = importlib.import_module('cli.runtime.plugin').PLUGIN_RUNTIME
@@ -71,17 +113,25 @@ class PluginCommandController:
         """
         获取插件核心运行时服务。
 
-        :return: 插件核心运行时服务
+        Returns:
+            PluginRuntimeService: 插件核心运行时服务
         """
         return self.plugin_runtime.core_runtime
 
-    def list_plugins(self, env: str, output: str) -> None:
+    def list_plugins(
+        self,
+        env: str,
+        output: str,
+    ) -> None:
         """
         查看插件列表。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.execution_service.run_async(self.core_runtime.list_plugins_with_state())
@@ -104,12 +154,15 @@ class PluginCommandController:
         """
         按插件 payload ok 字段统一完成命令输出。
 
-        :param ctx: CLI上下文
-        :param payload: 插件操作负载
-        :param text_builder: 文本构造器
-        :param success_exit_code: 成功退出码
-        :param failure_exit_code: 失败退出码
-        :return: None
+        Args:
+            ctx (object): CLI上下文
+            payload (dict[str, object]): 插件操作负载
+            text_builder (object): 文本构造器
+            success_exit_code (int): 成功退出码
+            failure_exit_code (int): 失败退出码
+
+        Returns:
+            None: None
         """
         payload = PluginCommandPayloadAdapter.adapt(payload)
         self.execution_service.complete_payload_with_text(
@@ -133,10 +186,13 @@ class PluginCommandController:
         """
         按插件 payload 形状解析 CLI 退出码。
 
-        :param payload: 插件操作负载
-        :param success_exit_code: 成功退出码
-        :param failure_exit_code: 业务失败退出码
-        :return: CLI 退出码
+        Args:
+            payload (dict[str, object]): 插件操作负载
+            success_exit_code (int): 成功退出码
+            failure_exit_code (int): 业务失败退出码
+
+        Returns:
+            int: CLI 退出码
         """
         if bool(payload.get('ok', False)):
             return success_exit_code
@@ -145,14 +201,22 @@ class PluginCommandController:
 
         return failure_exit_code
 
-    def plugin_info(self, plugin_id: str, env: str, output: str) -> None:
+    def plugin_info(
+        self,
+        plugin_id: str,
+        env: str,
+        output: str,
+    ) -> None:
         """
         查看插件详情。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.execution_service.run_async(self.core_runtime.get_plugin_info_with_state(plugin_id))
@@ -163,14 +227,22 @@ class PluginCommandController:
             failure_exit_code=RUNTIME_ERROR,
         )
 
-    def check_plugin(self, plugin_id: str | None, env: str, output: str) -> None:
+    def check_plugin(
+        self,
+        plugin_id: str | None,
+        env: str,
+        output: str,
+    ) -> None:
         """
         检查插件依赖状态。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            plugin_id (str | None): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.core_runtime.check_plugin(plugin_id)
@@ -180,14 +252,22 @@ class PluginCommandController:
             text_builder=self.presenter.build_check_text,
         )
 
-    def check_plugin_dependencies(self, plugin_id: str, env: str, output: str) -> None:
+    def check_plugin_dependencies(
+        self,
+        plugin_id: str,
+        env: str,
+        output: str,
+    ) -> None:
         """
         检查插件依赖。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.core_runtime.check_plugin_dependencies(plugin_id)
@@ -197,15 +277,24 @@ class PluginCommandController:
             text_builder=self.presenter.build_dependency_text,
         )
 
-    def precheck_plugin(self, operation: str, plugin_id: str, env: str, output: str) -> None:
+    def precheck_plugin(
+        self,
+        operation: str,
+        plugin_id: str,
+        env: str,
+        output: str,
+    ) -> None:
         """
         执行插件操作预检。
 
-        :param operation: 预检操作类型
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            operation (str): 预检操作类型
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.execution_service.run_async(self.core_runtime.precheck_plugin_operation(plugin_id, operation))
@@ -215,14 +304,22 @@ class PluginCommandController:
             text_builder=self.presenter.build_precheck_text,
         )
 
-    def health_plugin(self, plugin_id: str, env: str, output: str) -> None:
+    def health_plugin(
+        self,
+        plugin_id: str,
+        env: str,
+        output: str,
+    ) -> None:
         """
         执行插件健康检查。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.execution_service.run_async(self.core_runtime.health_plugin(plugin_id))
@@ -232,15 +329,25 @@ class PluginCommandController:
             text_builder=self.presenter.build_health_text,
         )
 
-    def diagnose_plugin(self, plugin_id: str, env: str, output: str, *, output_file: str = '') -> None:
+    def diagnose_plugin(
+        self,
+        plugin_id: str,
+        env: str,
+        output: str,
+        *,
+        output_file: str = '',
+    ) -> None:
         """
         生成插件诊断包。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param output_file: 诊断包 JSON 导出文件路径
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            output_file (str): 诊断包 JSON 导出文件路径
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.execution_service.run_async(self.core_runtime.diagnose_plugin(plugin_id))
@@ -256,15 +363,25 @@ class PluginCommandController:
             text_builder=self.presenter.build_diagnose_text,
         )
 
-    def generate_plugin_docs(self, plugin_id: str, env: str, output: str, *, output_file: str = '') -> None:
+    def generate_plugin_docs(
+        self,
+        plugin_id: str,
+        env: str,
+        output: str,
+        *,
+        output_file: str = '',
+    ) -> None:
         """
         生成插件 Markdown 文档片段。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param output_file: Markdown 文档导出文件路径
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            output_file (str): Markdown 文档导出文件路径
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.core_runtime.generate_plugin_docs(plugin_id)
@@ -295,14 +412,17 @@ class PluginCommandController:
         """
         执行插件测试。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param keyword: pytest 关键字过滤表达式
-        :param maxfail: 最大失败数
-        :param quiet: 是否启用简洁输出
-        :param frontend_build: 是否执行前端构建验收
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            keyword (str): pytest 关键字过滤表达式
+            maxfail (int): 最大失败数
+            quiet (bool): 是否启用简洁输出
+            frontend_build (bool): 是否执行前端构建验收
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.plugin_runtime.test_plugin(
@@ -318,15 +438,24 @@ class PluginCommandController:
             text_builder=self.presenter.build_test_text,
         )
 
-    def plan_plugins(self, operation: str, plugin_ids: list[str], env: str, output: str) -> None:
+    def plan_plugins(
+        self,
+        operation: str,
+        plugin_ids: list[str],
+        env: str,
+        output: str,
+    ) -> None:
         """
         生成插件批量操作拓扑计划。
 
-        :param operation: 计划操作类型
-        :param plugin_ids: 插件ID列表
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            operation (str): 计划操作类型
+            plugin_ids (list[str]): 插件ID列表
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.core_runtime.plan_plugins(operation, plugin_ids or None)
@@ -351,15 +480,18 @@ class PluginCommandController:
         """
         按拓扑顺序批量执行插件操作。
 
-        :param operation: 批量操作类型
-        :param plugin_ids: 插件ID列表
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否仅预演
-        :param continue_on_error: 失败后是否继续执行后续插件
-        :return: None
+        Args:
+            operation (str): 批量操作类型
+            plugin_ids (list[str]): 插件ID列表
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            dry_run (bool): 是否仅预演
+            continue_on_error (bool): 失败后是否继续执行后续插件
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -395,11 +527,14 @@ class PluginCommandController:
         """
         安装插件依赖。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param options: 依赖安装命令选项
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            options (PluginDependencyInstallCommandOptions): 依赖安装命令选项
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_regular(
             env,
@@ -475,13 +610,26 @@ class PluginCommandController:
         """
         为文本输出模式构建依赖安装实时输出回调。
 
-        :param ctx: CLI上下文
-        :return: 实时输出回调；非文本模式返回 None
+        Args:
+            ctx (object): CLI上下文
+
+        Returns:
+            PluginDependencyOutputCallback | None: 实时输出回调；非文本模式返回 None
         """
         if getattr(ctx, 'output', 'text') != 'text':
             return None
 
         def output_callback(kind: str, text: str) -> None:
+            """
+            Output callback.
+
+            Args:
+                kind (str): Kind 参数。
+                text (str): Text 参数。
+
+            Returns:
+                None: 无返回值。
+            """
             if text:
                 typer.echo(text, nl=False, err=kind == 'stderr')
 
@@ -498,11 +646,14 @@ class PluginCommandController:
         """
         生成插件依赖锁文件模板。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param options: 依赖锁文件命令选项
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            options (PluginDependencyLockCommandOptions): 依赖锁文件命令选项
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_regular(
             env,
@@ -535,10 +686,13 @@ class PluginCommandController:
         """
         生成插件依赖允许列表示例。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param options: 允许列表示例命令选项
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            options (PluginDependencyAllowlistExampleCommandOptions): 允许列表示例命令选项
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_regular(
             env,
@@ -567,9 +721,12 @@ class PluginCommandController:
         """
         判断插件依赖安装是否应进入 CLI 交互确认流程。
 
-        :param ctx: CLI上下文
-        :param options: 依赖安装命令选项
-        :return: 是否进入交互确认
+        Args:
+            ctx (object): CLI上下文
+            options (PluginDependencyInstallCommandOptions): 依赖安装命令选项
+
+        Returns:
+            bool: 是否进入交互确认
         """
         return (
             not options.yes and not options.dry_run and getattr(ctx, 'output', 'text') == 'text' and sys.stdin.isatty()
@@ -580,8 +737,11 @@ class PluginCommandController:
         """
         判断依赖安装预览中的策略是否已阻断真实安装。
 
-        :param payload: 依赖安装预览负载
-        :return: 是否被策略阻断
+        Args:
+            payload (dict[str, object]): 依赖安装预览负载
+
+        Returns:
+            bool: 是否被策略阻断
         """
         policy = payload.get('policy')
         return isinstance(policy, dict) and policy.get('allowed') is False
@@ -591,8 +751,11 @@ class PluginCommandController:
         """
         询问用户是否执行插件依赖安装。
 
-        :param env: 当前运行环境
-        :return: 是否确认执行
+        Args:
+            env (str): 当前运行环境
+
+        Returns:
+            bool: 是否确认执行
         """
         try:
             return bool(typer.confirm(f'确认执行插件依赖安装吗？ 当前环境：{env}', default=False))
@@ -608,10 +771,13 @@ class PluginCommandController:
         """
         构建用户取消插件依赖安装的负载。
 
-        :param plugin_id: 插件ID
-        :param env: 当前运行环境
-        :param preview_payload: 安装预览负载
-        :return: 取消安装负载
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前运行环境
+            preview_payload (dict[str, object]): 安装预览负载
+
+        Returns:
+            dict[str, object]: 取消安装负载
         """
         return {
             'ok': False,
@@ -632,11 +798,14 @@ class PluginCommandController:
         """
         创建插件开发模板。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param options: 插件创建命令选项
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            options (PluginCreateCommandOptions): 插件创建命令选项
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         if options.backend_only and options.frontend_only:
@@ -684,13 +853,16 @@ class PluginCommandController:
         """
         安装插件。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否仅预演
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            dry_run (bool): 是否仅预演
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -721,13 +893,16 @@ class PluginCommandController:
         """
         升级插件。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否仅预演
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            dry_run (bool): 是否仅预演
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -759,14 +934,17 @@ class PluginCommandController:
         """
         更新插件启停状态。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param enabled: 是否启用
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否仅预演
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            enabled (bool): 是否启用
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            dry_run (bool): 是否仅预演
+
+        Returns:
+            None: None
         """
         command_name = 'plugin enable' if enabled else 'plugin disable'
         ctx = self.context_factory.build_dangerous(
@@ -800,13 +978,16 @@ class PluginCommandController:
         """
         安全卸载插件。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否仅预演
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            dry_run (bool): 是否仅预演
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -837,13 +1018,16 @@ class PluginCommandController:
         """
         物理清理插件平台元数据。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否仅预演
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            dry_run (bool): 是否仅预演
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -861,15 +1045,24 @@ class PluginCommandController:
             text_builder=self.presenter.build_purge_text,
         )
 
-    def list_plugin_migrations(self, plugin_id: str, status: str | None, env: str, output: str) -> None:
+    def list_plugin_migrations(
+        self,
+        plugin_id: str,
+        status: str | None,
+        env: str,
+        output: str,
+    ) -> None:
         """
         查看插件 migration 历史。
 
-        :param plugin_id: 插件ID
-        :param status: 执行状态
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            status (str | None): 执行状态
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.execution_service.run_async(self.core_runtime.list_plugin_migrations(plugin_id, status))
@@ -893,14 +1086,17 @@ class PluginCommandController:
         """
         人工标记插件 migration 为成功。
 
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param note: 人工恢复备注
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            note (str): 人工恢复备注
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -934,14 +1130,17 @@ class PluginCommandController:
         """
         人工标记插件 migration 为失败。
 
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param note: 人工恢复备注
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            note (str): 人工恢复备注
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -978,17 +1177,20 @@ class PluginCommandController:
         """
         查看或设置插件配置。
 
-        :param plugin_id: 插件ID
-        :param action: 操作类型
-        :param pairs: 配置键值列表
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param reveal_secret: 是否导出敏感配置明文
-        :param output_file: 配置导出 JSON 文件路径
-        :param input_file: 配置导入 JSON 文件路径
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            action (str): 操作类型
+            pairs (list[str]): 配置键值列表
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            reveal_secret (bool): 是否导出敏感配置明文
+            output_file (str): 配置导出 JSON 文件路径
+            input_file (str): 配置导入 JSON 文件路径
+
+        Returns:
+            None: None
         """
         if action == 'get':
             self._get_plugin_config(plugin_id, env, output)
@@ -1040,14 +1242,22 @@ class PluginCommandController:
             yes=yes,
         )
 
-    def _get_plugin_config(self, plugin_id: str, env: str, output: str) -> None:
+    def _get_plugin_config(
+        self,
+        plugin_id: str,
+        env: str,
+        output: str,
+    ) -> None:
         """
         读取插件配置。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         payload = self.execution_service.run_async(self.core_runtime.get_plugin_config(plugin_id))
@@ -1071,14 +1281,17 @@ class PluginCommandController:
         """
         导出插件配置。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param reveal_secret: 是否导出敏感配置明文
-        :param output_file: 配置导出 JSON 文件路径
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            reveal_secret (bool): 是否导出敏感配置明文
+            output_file (str): 配置导出 JSON 文件路径
+
+        Returns:
+            None: None
         """
         ctx = (
             self.context_factory.build_dangerous(
@@ -1121,13 +1334,16 @@ class PluginCommandController:
         """
         导入插件配置。
 
-        :param plugin_id: 插件ID
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param input_file: 配置导入 JSON 文件路径
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            input_file (str): 配置导入 JSON 文件路径
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -1169,13 +1385,16 @@ class PluginCommandController:
         """
         更新插件配置。
 
-        :param plugin_id: 插件ID
-        :param pairs: 配置键值列表
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            pairs (list[str]): 配置键值列表
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_dangerous(
             env,
@@ -1208,8 +1427,14 @@ class PluginCommandController:
         """
         解析配置键值参数。
 
-        :param pairs: 配置键值参数列表
-        :return: 配置键值字典
+        Args:
+            pairs (list[str]): 配置键值参数列表
+
+        Returns:
+            dict[str, str]: 配置键值字典
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         values = {}
         for pair in pairs:

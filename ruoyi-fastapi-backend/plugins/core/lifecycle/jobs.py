@@ -1,3 +1,29 @@
+"""
+插件模块：jobs。
+
+公开接口（按定义顺序）:
+    PluginJobModelBuilder: 插件任务模型构建器。
+        build: 构建系统定时任务模型。
+        build_job_name: 构建插件任务在系统任务表中的任务名称。
+        build_remark: 构建插件任务备注。
+    PluginJobRepository: 插件任务仓储。
+        get_job_detail_by_name_group: 根据任务名称和任务组获取插件任务。
+        pause_jobs_by_name_prefix: 根据任务名称前缀暂停插件任务。
+        count_jobs_by_name_prefix: 根据任务名称前缀统计插件任务。
+        delete_jobs_by_name_prefix: 根据任务名称前缀删除插件任务。
+        delete_plugin_jobs_except: 删除不再由插件 manifest 声明的插件任务。
+    PluginJobInstaller: 插件定时任务安装器。
+        install_plugin_jobs: 安装单个插件声明的定时任务。
+        upsert_plugin_job: 幂等写入系统任务。
+        pause_plugin_jobs: 暂停指定插件的所有任务。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,14 +48,23 @@ class PluginJobModelBuilder:
     REMARK_PREFIX = '[plugin-job]'
 
     @classmethod
-    def build(cls, plugin_id: str, job: PluginJobManifest, *, enabled: bool = True) -> JobModel:
+    def build(
+        cls,
+        plugin_id: str,
+        job: PluginJobManifest,
+        *,
+        enabled: bool = True,
+    ) -> JobModel:
         """
         构建系统定时任务模型。
 
-        :param plugin_id: 插件ID
-        :param job: 插件定时任务声明
-        :param enabled: 任务是否启用
-        :return: 系统定时任务模型
+        Args:
+            plugin_id (str): 插件ID
+            job (PluginJobManifest): 插件定时任务声明
+            enabled (bool): 任务是否启用
+
+        Returns:
+            JobModel: 系统定时任务模型
         """
         cls._validate_callable_belongs_to_plugin(plugin_id, job.callable)
         return JobModel(
@@ -52,40 +87,64 @@ class PluginJobModelBuilder:
         )
 
     @classmethod
-    def _validate_callable_belongs_to_plugin(cls, plugin_id: str, callable_path: str) -> None:
+    def _validate_callable_belongs_to_plugin(
+        cls,
+        plugin_id: str,
+        callable_path: str,
+    ) -> None:
         """
         校验插件任务 callable 模块归属。
 
         定时任务由系统调度器直接 importlib 导入执行，需在此二次校验模块前缀归属，
         与 PluginManifest 清单校验形成防御纵深。
 
-        :param plugin_id: 插件ID
-        :param callable_path: 任务调用目标
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            callable_path (str): 任务调用目标
+
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         expected_prefix = f'plugins.{plugin_id}.'
         if not callable_path.startswith(expected_prefix):
             raise ValueError(f'插件任务 callable 必须归属当前插件模块（{expected_prefix}）：{callable_path}')
 
     @classmethod
-    def build_job_name(cls, plugin_id: str, job_id: str) -> str:
+    def build_job_name(
+        cls,
+        plugin_id: str,
+        job_id: str,
+    ) -> str:
         """
         构建插件任务在系统任务表中的任务名称。
 
-        :param plugin_id: 插件ID
-        :param job_id: 插件内任务ID
-        :return: 系统任务名称
+        Args:
+            plugin_id (str): 插件ID
+            job_id (str): 插件内任务ID
+
+        Returns:
+            str: 系统任务名称
         """
         return f'{plugin_id}:{job_id}'
 
     @classmethod
-    def build_remark(cls, plugin_id: str, job: PluginJobManifest) -> str:
+    def build_remark(
+        cls,
+        plugin_id: str,
+        job: PluginJobManifest,
+    ) -> str:
         """
         构建插件任务备注。
 
-        :param plugin_id: 插件ID
-        :param job: 插件定时任务声明
-        :return: 任务备注
+        Args:
+            plugin_id (str): 插件ID
+            job (PluginJobManifest): 插件定时任务声明
+
+        Returns:
+            str: 任务备注
         """
         description = job.description or f'插件 {plugin_id} 声明的定时任务 {job.id}'
         return f'{cls.REMARK_PREFIX} {plugin_id}:{job.id} {description}'[:500]
@@ -103,18 +162,28 @@ class PluginJobRepository:
         """
         初始化插件任务仓储。
 
-        :param query_db: orm对象
-        :return: None
+        Args:
+            query_db (AsyncSession): orm对象
+
+        Returns:
+            None: None
         """
         self.query_db = query_db
 
-    async def get_job_detail_by_name_group(self, job_name: str, job_group: str) -> SysJob | None:
+    async def get_job_detail_by_name_group(
+        self,
+        job_name: str,
+        job_group: str,
+    ) -> SysJob | None:
         """
         根据任务名称和任务组获取插件任务。
 
-        :param job_name: 任务名称
-        :param job_group: 任务组名
-        :return: 定时任务信息对象
+        Args:
+            job_name (str): 任务名称
+            job_group (str): 任务组名
+
+        Returns:
+            SysJob | None: 定时任务信息对象
         """
         return (
             (
@@ -133,8 +202,11 @@ class PluginJobRepository:
         """
         根据任务名称前缀暂停插件任务。
 
-        :param job_name_prefix: 任务名称前缀
-        :return: None
+        Args:
+            job_name_prefix (str): 任务名称前缀
+
+        Returns:
+            None: None
         """
         escaped_prefix = escape_sql_like(job_name_prefix)
         escaped_remark_prefix = escape_sql_like(f'{PluginJobModelBuilder.REMARK_PREFIX} {job_name_prefix}')
@@ -151,8 +223,11 @@ class PluginJobRepository:
         """
         根据任务名称前缀统计插件任务。
 
-        :param job_name_prefix: 任务名称前缀
-        :return: 定时任务数量
+        Args:
+            job_name_prefix (str): 任务名称前缀
+
+        Returns:
+            int: 定时任务数量
         """
         escaped_prefix = escape_sql_like(job_name_prefix)
         escaped_remark_prefix = escape_sql_like(f'{PluginJobModelBuilder.REMARK_PREFIX} {job_name_prefix}')
@@ -173,8 +248,11 @@ class PluginJobRepository:
         """
         根据任务名称前缀删除插件任务。
 
-        :param job_name_prefix: 任务名称前缀
-        :return: None
+        Args:
+            job_name_prefix (str): 任务名称前缀
+
+        Returns:
+            None: None
         """
         escaped_prefix = escape_sql_like(job_name_prefix)
         escaped_remark_prefix = escape_sql_like(f'{PluginJobModelBuilder.REMARK_PREFIX} {job_name_prefix}')
@@ -185,16 +263,23 @@ class PluginJobRepository:
             )
         )
 
-    async def delete_plugin_jobs_except(self, plugin_id: str, desired_job_names: set[str]) -> None:
+    async def delete_plugin_jobs_except(
+        self,
+        plugin_id: str,
+        desired_job_names: set[str],
+    ) -> None:
         """
         删除不再由插件 manifest 声明的插件任务。
 
         仅删除同时满足插件任务名称空间和平台 ownership remark 的记录，避免误删用户手工
         创建的同名前缀任务。
 
-        :param plugin_id: 插件ID
-        :param desired_job_names: manifest 当前声明的完整任务名称集合
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+            desired_job_names (set[str]): manifest 当前声明的完整任务名称集合
+
+        Returns:
+            None: None
         """
         job_name_prefix = f'{plugin_id}:'
         escaped_prefix = escape_sql_like(job_name_prefix)
@@ -220,19 +305,30 @@ class PluginJobInstaller:
         """
         初始化插件定时任务安装器。
 
-        :param query_db: orm对象
-        :return: None
+        Args:
+            query_db (AsyncSession): orm对象
+
+        Returns:
+            None: None
         """
         self.query_db = query_db
         self.repository = PluginJobRepository(query_db)
 
-    async def install_plugin_jobs(self, discovered_plugin: DiscoveredPlugin, *, enabled: bool = True) -> list[JobModel]:
+    async def install_plugin_jobs(
+        self,
+        discovered_plugin: DiscoveredPlugin,
+        *,
+        enabled: bool = True,
+    ) -> list[JobModel]:
         """
         安装单个插件声明的定时任务。
 
-        :param discovered_plugin: 已发现插件对象
-        :param enabled: 插件是否启用
-        :return: 已写入的任务模型列表
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            enabled (bool): 插件是否启用
+
+        Returns:
+            list[JobModel]: 已写入的任务模型列表
         """
         installed_jobs = []
         manifest = discovered_plugin.manifest
@@ -249,8 +345,14 @@ class PluginJobInstaller:
         """
         幂等写入系统任务。
 
-        :param job_model: 系统定时任务模型
-        :return: 写入后的系统任务对象
+        Args:
+            job_model (JobModel): 系统定时任务模型
+
+        Returns:
+            SysJob: 写入后的系统任务对象
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         existing_job = await self.repository.get_job_detail_by_name_group(job_model.job_name, job_model.job_group)
         if existing_job:
@@ -288,7 +390,10 @@ class PluginJobInstaller:
         """
         暂停指定插件的所有任务。
 
-        :param plugin_id: 插件ID
-        :return: None
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            None: None
         """
         await self.repository.pause_jobs_by_name_prefix(f'{plugin_id}:')

@@ -1,4 +1,31 @@
-import asyncio
+"""
+自动化测试：file reference。
+
+公开接口（按定义顺序）:
+    make_query_db: Make query db.
+    test_get_file_reference_list_includes_legacy_reference: Verify get file reference list includes legacy reference.
+    test_get_file_reference_list_converts_orm_reference: Verify get file reference list converts orm reference.
+    test_replace_business_file_references_locks_files_without_committing: Verify replace business file references locks
+        files without committing.
+    test_replace_business_file_references_rejects_invalid_file: Verify replace business file references rejects invalid
+        file.
+    test_remove_business_file_references_does_not_lock_files: Verify remove business file references does not lock
+        files.
+    test_replace_business_file_references_applies_retention_policy: Verify replace business file references applies
+        retention policy.
+    test_replace_business_file_references_preserves_extended_expiration: Verify replace business file references
+        preserves extended expiration.
+    test_refresh_file_expire_times_uses_latest_reference_expiration: Verify refresh file expire times uses latest
+        reference expiration.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -13,14 +40,27 @@ from module_admin.entity.do.file_do import SysFileReference
 from module_admin.entity.vo.file_vo import FileRetentionPolicyModel
 from module_admin.service.file_business_service import FileReferenceService, FileRetentionPolicyService
 
+
 FILE_ID = '11111111-1111-4111-8111-111111111111'
 
 
 def make_query_db() -> SimpleNamespace:
+    """
+    Make query db.
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
 
 
 def test_get_file_reference_list_includes_legacy_reference() -> None:
+    """
+    Verify get file reference list includes legacy reference.
+
+    Returns:
+        None: 无返回值。
+    """
     file_info = {
         'file_id': FILE_ID,
         'business_type': 'notice',
@@ -49,6 +89,12 @@ def test_get_file_reference_list_includes_legacy_reference() -> None:
 
 
 def test_get_file_reference_list_converts_orm_reference() -> None:
+    """
+    Verify get file reference list converts orm reference.
+
+    Returns:
+        None: 无返回值。
+    """
     create_time = datetime(2026, 7, 26, 10, 0, 0, tzinfo=timezone.utc)
     file_info = {
         'file_id': FILE_ID,
@@ -98,6 +144,12 @@ def test_get_file_reference_list_converts_orm_reference() -> None:
 
 
 def test_replace_business_file_references_locks_files_without_committing() -> None:
+    """
+    Verify replace business file references locks files without committing.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     file_infos = [SimpleNamespace(file_id=FILE_ID)]
     with (
@@ -141,6 +193,12 @@ def test_replace_business_file_references_locks_files_without_committing() -> No
 
 
 def test_replace_business_file_references_rejects_invalid_file() -> None:
+    """
+    Verify replace business file references rejects invalid file.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     with (
         patch.object(FileInfoDao, 'get_file_infos_by_ids_for_update', new=AsyncMock(return_value=[])),
@@ -167,6 +225,12 @@ def test_replace_business_file_references_rejects_invalid_file() -> None:
 
 
 def test_remove_business_file_references_does_not_lock_files() -> None:
+    """
+    Verify remove business file references does not lock files.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     with (
         patch.object(
@@ -193,6 +257,12 @@ def test_remove_business_file_references_does_not_lock_files() -> None:
 
 
 def test_replace_business_file_references_applies_retention_policy() -> None:
+    """
+    Verify replace business file references applies retention policy.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = make_query_db()
     create_time = datetime(2026, 7, 23, 10, 0, 0, tzinfo=timezone.utc)
     policy = FileRetentionPolicyModel(businessType='notice', retentionDays=30)
@@ -230,6 +300,12 @@ def test_replace_business_file_references_applies_retention_policy() -> None:
 
 
 def test_replace_business_file_references_preserves_extended_expiration() -> None:
+    """
+    Verify replace business file references preserves extended expiration.
+
+    Returns:
+        None: 无返回值。
+    """
     policy_expire_time = datetime(2026, 8, 22, 10, 0, 0, tzinfo=timezone.utc)
     extended_expire_time = datetime(2027, 7, 23, 10, 0, 0, tzinfo=timezone.utc)
     old_reference = SysFileReference(
@@ -254,6 +330,12 @@ def test_replace_business_file_references_preserves_extended_expiration() -> Non
 
 
 def test_refresh_file_expire_times_uses_latest_reference_expiration() -> None:
+    """
+    Verify refresh file expire times uses latest reference expiration.
+
+    Returns:
+        None: 无返回值。
+    """
     first_expire_time = datetime(2026, 8, 1, tzinfo=timezone.utc)
     last_expire_time = datetime(2026, 9, 1, tzinfo=timezone.utc)
     file_info = SimpleNamespace(

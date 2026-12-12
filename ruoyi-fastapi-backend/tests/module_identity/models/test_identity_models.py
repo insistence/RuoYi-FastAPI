@@ -1,4 +1,25 @@
-import hashlib
+"""
+自动化测试：identity models。
+
+公开接口（按定义顺序）:
+    test_all_identity_tables_are_registered: 断言统一认证第一阶段的全部表均注册到共享 MetaData。
+    test_identity_constraints_and_indexes_are_security_relevant: 断言主体、URI、Refresh Token
+        和密钥的唯一性/外键/索引存在。
+    test_client_update_by_is_not_datetime_updated_automatically: 断言更新者字段保持字符串语义，更新时间由 update_time
+        管理。
+    test_client_scope_relationships_have_only_named_composite_primary_keys: 断言关系表元数据与 migration
+        使用一致的复合主键。
+    test_client_audit_defaults_are_empty_strings: 断言 Client 审计字段落库默认值是真正空字符串。
+    test_client_uri_derives_hash_for_cross_database_unique_index: 断言完整 URI 通过 SHA-256 派生固定长度摘要。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import hashlib  # noqa: I001
 
 import pytest
 from sqlalchemy import CheckConstraint
@@ -16,11 +37,17 @@ from module_identity.entity.do.oauth_resource_do import (
 )
 from module_identity.entity.do.oidc_key_do import SysOidcSigningKey
 
+
 _HASH_HEX_LENGTH = 64
 
 
 def test_all_identity_tables_are_registered() -> None:
-    """断言统一认证第一阶段的全部表均注册到共享 MetaData。"""
+    """
+    断言统一认证第一阶段的全部表均注册到共享 MetaData。
+
+    Returns:
+        None: 无返回值。
+    """
     expected = {
         'sys_identity_subject',
         'sys_oauth_client',
@@ -58,7 +85,12 @@ def test_all_identity_tables_are_registered() -> None:
 
 
 def test_identity_constraints_and_indexes_are_security_relevant() -> None:
-    """断言主体、URI、Refresh Token 和密钥的唯一性/外键/索引存在。"""
+    """
+    断言主体、URI、Refresh Token 和密钥的唯一性/外键/索引存在。
+
+    Returns:
+        None: 无返回值。
+    """
     subject = SysIdentitySubject.__table__
     assert {'uk_identity_subject_user', 'uk_identity_subject_subject'} <= {
         constraint.name for constraint in subject.constraints if constraint.name
@@ -84,13 +116,23 @@ def test_identity_constraints_and_indexes_are_security_relevant() -> None:
 
 
 def test_client_update_by_is_not_datetime_updated_automatically() -> None:
-    """断言更新者字段保持字符串语义，更新时间由 update_time 管理。"""
+    """
+    断言更新者字段保持字符串语义，更新时间由 update_time 管理。
+
+    Returns:
+        None: 无返回值。
+    """
     assert SysOAuthClient.update_by.onupdate is None
     assert SysOAuthClient.update_time.onupdate is not None
 
 
 def test_client_scope_relationships_have_only_named_composite_primary_keys() -> None:
-    """断言关系表元数据与 migration 使用一致的复合主键。"""
+    """
+    断言关系表元数据与 migration 使用一致的复合主键。
+
+    Returns:
+        None: 无返回值。
+    """
     scope_table = SysOAuthClientScope.__table__
     resource_table = SysOAuthClientResource.__table__
     assert scope_table.primary_key.name == 'pk_oauth_client_scope'
@@ -101,7 +143,15 @@ def test_client_scope_relationships_have_only_named_composite_primary_keys() -> 
 
 @pytest.mark.asyncio
 async def test_client_audit_defaults_are_empty_strings(data_session: AsyncSession) -> None:
-    """断言 Client 审计字段落库默认值是真正空字符串。"""
+    """
+    断言 Client 审计字段落库默认值是真正空字符串。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+
+    Returns:
+        None: 无返回值。
+    """
     client = SysOAuthClient(
         client_pk=9201,
         client_id='default-client',
@@ -118,6 +168,11 @@ async def test_client_audit_defaults_are_empty_strings(data_session: AsyncSessio
 
 
 def test_client_uri_derives_hash_for_cross_database_unique_index() -> None:
-    """断言完整 URI 通过 SHA-256 派生固定长度摘要。"""
+    """
+    断言完整 URI 通过 SHA-256 派生固定长度摘要。
+
+    Returns:
+        None: 无返回值。
+    """
     uri = SysOAuthClientUri(client_pk=1, uri_type='redirect', uri='https://client.example/callback')
     assert uri.uri_hash == hashlib.sha256(uri.uri.encode('utf-8')).hexdigest()

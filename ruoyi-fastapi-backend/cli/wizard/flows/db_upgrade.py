@@ -1,3 +1,24 @@
+"""
+命令行工具模块：db upgrade。
+
+公开接口（按定义顺序）:
+    DbUpgradeWizardSelection: `wizard db-upgrade` 向导采集结果。
+    DbUpgradeWizardFlow: `wizard db-upgrade` 向导流程。
+        collect_selection: 采集数据库升级向导参数。
+        prepare_context: 构建数据库升级向导上下文。
+        build_preview_summary: 构建数据库升级预览摘要。
+        build_preview_command: 构建数据库升级预览命令。
+        confirm_prompt: 返回数据库升级最终确认提示。
+        build_execute_arguments: 构建数据库升级内部 CLI 参数。
+    run_db_upgrade_wizard: 执行 `wizard db-upgrade` 向导。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 
 from cli.context import CliContext, OutputOption
@@ -9,10 +30,11 @@ class DbUpgradeWizardSelection:
     """
     `wizard db-upgrade` 向导采集结果。
 
-    :param env: 运行环境
-    :param revision: 目标迁移版本
-    :param dry_run: 是否演练执行
-    :param allow_prod: 是否允许生产环境执行
+    Attributes:
+        env: 运行环境
+        revision: 目标迁移版本
+        dry_run: 是否演练执行
+        allow_prod: 是否允许生产环境执行
     """
 
     env: str
@@ -25,9 +47,10 @@ class DbUpgradeWizardFlow(BaseCliWizardFlow[DbUpgradeWizardSelection]):
     """
     `wizard db-upgrade` 向导流程。
 
-    :param default_env: 默认环境
-    :param default_revision: 默认目标 revision
-    :param default_dry_run: 默认是否先执行 dry-run
+    Attributes:
+        default_env: 默认环境
+        default_revision: 默认目标 revision
+        default_dry_run: 默认是否先执行 dry-run
     """
 
     wizard_name = 'wizard db-upgrade'
@@ -44,10 +67,13 @@ class DbUpgradeWizardFlow(BaseCliWizardFlow[DbUpgradeWizardSelection]):
         """
         初始化数据库升级向导流程。
 
-        :param default_env: 默认环境
-        :param default_revision: 默认目标 revision
-        :param default_dry_run: 默认是否先执行 dry-run
-        :return: None
+        Args:
+            default_env (str): 默认环境
+            default_revision (str): 默认目标 revision
+            default_dry_run (bool): 默认是否先执行 dry-run
+
+        Returns:
+            None: None
         """
         self.default_env = default_env
         self.default_revision = default_revision
@@ -57,7 +83,8 @@ class DbUpgradeWizardFlow(BaseCliWizardFlow[DbUpgradeWizardSelection]):
         """
         采集数据库升级向导参数。
 
-        :return: 向导采集结果
+        Returns:
+            DbUpgradeWizardSelection: 向导采集结果
         """
         env = self.prompt_service.prompt_env(self.default_env)
         revision = self.prompt_service.prompt_required_text('目标迁移版本', self.default_revision)
@@ -69,13 +96,20 @@ class DbUpgradeWizardFlow(BaseCliWizardFlow[DbUpgradeWizardSelection]):
         )
         return DbUpgradeWizardSelection(env=env, revision=revision, dry_run=dry_run, allow_prod=allow_prod)
 
-    def prepare_context(self, selection: DbUpgradeWizardSelection, output: OutputOption) -> CliContext:
+    def prepare_context(
+        self,
+        selection: DbUpgradeWizardSelection,
+        output: OutputOption,
+    ) -> CliContext:
         """
         构建数据库升级向导上下文。
 
-        :param selection: 向导采集结果
-        :param output: 输出格式
-        :return: CLI 上下文
+        Args:
+            selection (DbUpgradeWizardSelection): 向导采集结果
+            output (OutputOption): 输出格式
+
+        Returns:
+            CliContext: CLI 上下文
         """
         return self.build_regular_context(
             selection.env,
@@ -89,8 +123,11 @@ class DbUpgradeWizardFlow(BaseCliWizardFlow[DbUpgradeWizardSelection]):
         """
         构建数据库升级预览摘要。
 
-        :param selection: 向导采集结果
-        :return: 预览摘要
+        Args:
+            selection (DbUpgradeWizardSelection): 向导采集结果
+
+        Returns:
+            dict[str, str]: 预览摘要
         """
         return {
             'env': selection.env,
@@ -103,8 +140,11 @@ class DbUpgradeWizardFlow(BaseCliWizardFlow[DbUpgradeWizardSelection]):
         """
         构建数据库升级预览命令。
 
-        :param selection: 向导采集结果
-        :return: 用户视角命令参数
+        Args:
+            selection (DbUpgradeWizardSelection): 向导采集结果
+
+        Returns:
+            list[str]: 用户视角命令参数
         """
         command = ['ruoyi', 'db', 'upgrade', f'--env={selection.env}', f'--revision={selection.revision}']
         if selection.dry_run:
@@ -117,19 +157,29 @@ class DbUpgradeWizardFlow(BaseCliWizardFlow[DbUpgradeWizardSelection]):
         """
         返回数据库升级最终确认提示。
 
-        :param selection: 向导采集结果
-        :return: 确认提示
+        Args:
+            selection (DbUpgradeWizardSelection): 向导采集结果
+
+        Returns:
+            str: 确认提示
         """
         del selection
         return '确认执行数据库升级向导吗'
 
-    def build_execute_arguments(self, selection: DbUpgradeWizardSelection, output: OutputOption) -> list[str]:
+    def build_execute_arguments(
+        self,
+        selection: DbUpgradeWizardSelection,
+        output: OutputOption,
+    ) -> list[str]:
         """
         构建数据库升级内部 CLI 参数。
 
-        :param selection: 向导采集结果
-        :param output: 输出格式
-        :return: 内部 CLI 参数
+        Args:
+            selection (DbUpgradeWizardSelection): 向导采集结果
+            output (OutputOption): 输出格式
+
+        Returns:
+            list[str]: 内部 CLI 参数
         """
         arguments = [
             'db',
@@ -156,11 +206,14 @@ def run_db_upgrade_wizard(
     """
     执行 `wizard db-upgrade` 向导。
 
-    :param output: 输出格式
-    :param default_env: 默认环境
-    :param default_revision: 默认目标 revision
-    :param default_dry_run: 默认是否先 dry-run
-    :return: None
+    Args:
+        output (OutputOption): 输出格式
+        default_env (str): 默认环境
+        default_revision (str): 默认目标 revision
+        default_dry_run (bool): 默认是否先 dry-run
+
+    Returns:
+        None: None
     """
     DbUpgradeWizardFlow(
         default_env=default_env,

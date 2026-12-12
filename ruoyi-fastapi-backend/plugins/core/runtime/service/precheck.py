@@ -1,3 +1,17 @@
+"""
+插件模块：precheck。
+
+公开接口（按定义顺序）:
+    PluginPrecheckUseCase: 插件预检 use case。
+        precheck_plugin_operation: 执行插件操作预检。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 from typing import cast
 
@@ -14,16 +28,22 @@ from .responses import PluginPrecheckResponse
 
 
 class PluginPrecheckUseCase:
-    """
-    插件预检 use case。
-    """
+    """插件预检 use case。"""
 
-    def __init__(self, dependencies: PluginRuntimeDependencies, context: PluginRuntimeContextService) -> None:
+    def __init__(
+        self,
+        dependencies: PluginRuntimeDependencies,
+        context: PluginRuntimeContextService,
+    ) -> None:
         """
         初始化插件预检 use case。
 
-        :param dependencies: 插件运行时依赖容器
-        :param context: 插件运行时上下文服务
+        Args:
+            dependencies (PluginRuntimeDependencies): 插件运行时依赖容器
+            context (PluginRuntimeContextService): 插件运行时上下文服务
+
+        Returns:
+            None: 无返回值。
         """
         self.dependencies = dependencies
         self.context = context
@@ -32,8 +52,11 @@ class PluginPrecheckUseCase:
         """
         发现本地插件。
 
-        :param backend_root: 后端项目根目录
-        :return: 已发现插件列表
+        Args:
+            backend_root (Path): 后端项目根目录
+
+        Returns:
+            list[DiscoveredPlugin]: 已发现插件列表
         """
         return self.context.discover_plugins(backend_root)
 
@@ -45,9 +68,12 @@ class PluginPrecheckUseCase:
         """
         从已发现插件列表中查找指定插件。
 
-        :param discovered_plugins: 已发现插件列表
-        :param plugin_id: 插件ID
-        :return: 已发现插件对象
+        Args:
+            discovered_plugins (list[DiscoveredPlugin]): 已发现插件列表
+            plugin_id (str): 插件ID
+
+        Returns:
+            DiscoveredPlugin | None: 已发现插件对象
         """
         return self.context.get_discovered_plugin_from_list(discovered_plugins, plugin_id)
 
@@ -55,8 +81,11 @@ class PluginPrecheckUseCase:
         """
         读取数据库插件状态。
 
-        :param plugin_id: 插件ID
-        :return: 数据库插件状态和错误信息
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            tuple[PluginStateRecord | None, str | None]: 数据库插件状态和错误信息
         """
         return await self.context.load_database_plugin_state(plugin_id)
 
@@ -69,10 +98,13 @@ class PluginPrecheckUseCase:
         """
         构建插件操作预检上下文。
 
-        :param backend_root: 后端项目根目录
-        :param discovered_plugin: 当前插件
-        :param discovered_plugins: 已发现插件列表
-        :return: 插件操作预检上下文
+        Args:
+            backend_root (Path): 后端项目根目录
+            discovered_plugin (DiscoveredPlugin): 当前插件
+            discovered_plugins (list[DiscoveredPlugin]): 已发现插件列表
+
+        Returns:
+            PluginPrecheckContext: 插件操作预检上下文
         """
         return await self.context.build_precheck_context(backend_root, discovered_plugin, discovered_plugins)
 
@@ -84,21 +116,29 @@ class PluginPrecheckUseCase:
         """
         为运行时响应负载附加插件操作能力。
 
-        :param payload: 运行时响应负载
-        :param discovered_plugin: 已发现插件
-        :return: 附加能力后的响应负载
+        Args:
+            payload (dict[str, object]): 运行时响应负载
+            discovered_plugin (DiscoveredPlugin | None): 已发现插件
+
+        Returns:
+            dict[str, object]: 附加能力后的响应负载
         """
         return cast('dict[str, object]', self.context.with_plugin_capability(payload, discovered_plugin))
 
     async def precheck_plugin_operation(
-        self, plugin_id: str, operation: PluginBatchOperation
+        self,
+        plugin_id: str,
+        operation: PluginBatchOperation,
     ) -> PluginPrecheckResponse:
         """
         执行插件操作预检。
 
-        :param plugin_id: 插件ID
-        :param operation: 操作类型
-        :return: 插件操作预检负载
+        Args:
+            plugin_id (str): 插件ID
+            operation (PluginBatchOperation): 操作类型
+
+        Returns:
+            PluginPrecheckResponse: 插件操作预检负载
         """
         if operation not in ('install', 'enable', 'upgrade', 'uninstall', 'purge'):
             return PluginRuntimePayloadBuilder.build_invalid_operation_payload(
@@ -146,8 +186,11 @@ class PluginPrecheckUseCase:
         """
         构建插件预检物理清理计划。
 
-        :param discovered_plugin: 已发现插件
-        :return: 插件物理清理计划和构建错误
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+
+        Returns:
+            tuple[PluginPurgePlan | None, str | None]: 插件物理清理计划和构建错误
         """
         try:
             return await self.dependencies.purge_plan_gateway.build_plugin_purge_plan(discovered_plugin), None

@@ -1,4 +1,26 @@
-import json
+"""
+身份认证与授权模块：dependencies。
+
+公开接口（按定义顺序）:
+    AccessTokenContext: 已验签且绑定 UserInfo audience 的 Access Token 快照
+    load_access_verification_key: 按 Access Token header kid 加载发布窗口内的本地公钥
+    require_oidc_protocol_ready: 在 OIDC 已启用但签名能力尚未就绪时阻断公共协议端点
+    read_form: 严格读取 URL encoded 表单并拒绝重复字段
+    get_oidc_client: 验证 Basic 或 Public Client 表单认证
+    get_oidc_access_token: 验证 UserInfo 使用的 Bearer Access Token
+    get_interaction_csrf: 验证 Interaction CSRF Header，并返回内部状态记录
+    OidcClientDependency: 返回 Client Authentication 依赖
+    OidcAccessTokenDependency: 返回严格 Access Token 依赖
+    InteractionCsrfDependency: 返回 Interaction CSRF 依赖
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 import re
 from dataclasses import dataclass
 from datetime import datetime
@@ -25,15 +47,14 @@ from module_identity.service.runtime_service import OidcRuntimeService
 from module_identity.service.token_service import TokenService
 from utils.time_util import TimezoneUtil
 
+
 _MAX_PROTOCOL_FORM_BYTES = 16 * 1024
 _INVALID_PERCENT_ESCAPE = re.compile(r'%(?![0-9A-Fa-f]{2})')
 
 
 @dataclass(frozen=True, slots=True)
 class AccessTokenContext:
-    """
-    已验签且绑定 UserInfo audience 的 Access Token 快照
-    """
+    """已验签且绑定 UserInfo audience 的 Access Token 快照"""
 
     token: str
     claims: dict[str, Any]
@@ -52,11 +73,16 @@ async def load_access_verification_key(
     """
     按 Access Token header kid 加载发布窗口内的本地公钥
 
-    :param token: 待验证的 JWT；仅用于读取 header kid，不信任其中的公钥材料
-    :param query_db: 异步数据库会话
-    :param now: 可注入的统一项目当前时间
-    :return: 数据库记录对应的 RSA 公钥对象
-    :raises JwtProfileError: Header、kid 或本地公钥不可用
+    Args:
+        token (str): 待验证的 JWT；仅用于读取 header kid，不信任其中的公钥材料
+        query_db (AsyncSession): 异步数据库会话
+        now (datetime | None): 可注入的统一项目当前时间
+
+    Returns:
+        RSAPublicKey: 数据库记录对应的 RSA 公钥对象
+
+    Raises:
+        JwtProfileError: Header、kid 或本地公钥不可用
     """
 
     try:
@@ -81,6 +107,12 @@ async def load_access_verification_key(
 def _disabled() -> None:
     """
     在 OIDC 关闭时返回本地 404，不执行协议认证
+
+    Returns:
+        None: 无返回值。
+
+    Raises:
+        HTTPException: 未满足当前函数显式校验的约束时抛出。
     """
 
     if not OidcConfig.oidc_enabled:
@@ -101,10 +133,15 @@ async def require_oidc_protocol_ready(
     OIDC 关闭时仍由各控制器维持原有本地 404 行为；启用但缺少有效
     active 密钥时统一返回标准 OAuth 503，不影响后台管理接口。
 
-    :param request: 当前 HTTP 请求
-    :param query_db: 异步数据库会话
-    :return: None
-    :raises OAuthProtocolException: OIDC 协议尚未具备签名能力
+    Args:
+        request (Request): 当前 HTTP 请求
+        query_db (AsyncSession): 异步数据库会话
+
+    Returns:
+        None: None
+
+    Raises:
+        OAuthProtocolException: OIDC 协议尚未具备签名能力
     """
 
     if not OidcConfig.oidc_enabled:
@@ -122,8 +159,14 @@ def _redis(request: Request) -> Redis:
     """
     读取应用生命周期创建的 Redis 客户端
 
-    :param request: 当前HTTP请求
-    :return: 应用生命周期创建的Redis客户端
+    Args:
+        request (Request): 当前HTTP请求
+
+    Returns:
+        Redis: 应用生命周期创建的Redis客户端
+
+    Raises:
+        HTTPException: 未满足当前函数显式校验的约束时抛出。
     """
 
     value = getattr(request.app.state, 'redis', None)
@@ -136,9 +179,14 @@ async def read_form(request: Request) -> dict[str, str]:
     """
     严格读取 URL encoded 表单并拒绝重复字段
 
-    :param request: 当前 HTTP 请求
-    :return: 唯一字段映射
-    :raises HTTPException: Content-Type 错误或字段重复
+    Args:
+        request (Request): 当前 HTTP 请求
+
+    Returns:
+        dict[str, str]: 唯一字段映射
+
+    Raises:
+        HTTPException: Content-Type 错误或字段重复
     """
 
     _disabled()
@@ -192,9 +240,15 @@ async def get_oidc_client(
     """
     验证 Basic 或 Public Client 表单认证
 
-    :param request: 当前 HTTP 请求
-    :param query_db: 异步数据库会话
-    :return: 已完成认证的 Client Principal
+    Args:
+        request (Request): 当前 HTTP 请求
+        query_db (AsyncSession): 异步数据库会话
+
+    Returns:
+        OAuthClientPrincipal: 已完成认证的 Client Principal
+
+    Raises:
+        HTTPException: 未满足当前函数显式校验的约束时抛出。
     """
 
     form = await read_form(request)
@@ -219,9 +273,15 @@ async def _load_access_context(request: Request, query_db: AsyncSession) -> Acce
     """
     按 JWT header kid 查询数据库公钥并验证严格 Access Token Profile
 
-    :param request: 当前HTTP请求
-    :param query_db: orm对象
-    :return: 已校验的访问令牌及声明上下文
+    Args:
+        request (Request): 当前HTTP请求
+        query_db (AsyncSession): orm对象
+
+    Returns:
+        AccessTokenContext: 已校验的访问令牌及声明上下文
+
+    Raises:
+        _invalid_token: 未满足当前函数显式校验的约束时抛出。
     """
 
     _disabled()
@@ -262,9 +322,12 @@ async def get_oidc_access_token(
     """
     验证 UserInfo 使用的 Bearer Access Token
 
-    :param request: 当前HTTP请求
-    :param query_db: orm对象
-    :return: UserInfo使用的访问令牌上下文
+    Args:
+        request (Request): 当前HTTP请求
+        query_db (AsyncSession): orm对象
+
+    Returns:
+        AccessTokenContext: UserInfo使用的访问令牌上下文
     """
 
     return await _load_access_context(request, query_db)
@@ -277,9 +340,15 @@ async def get_interaction_csrf(
     """
     验证 Interaction CSRF Header，并返回内部状态记录
 
-    :param request: 当前 HTTP 请求
-    :param interaction_id: 路径中的 Interaction 标识
-    :return: 已验证的内部 Interaction 记录
+    Args:
+        request (Request): 当前 HTTP 请求
+        interaction_id (str): 路径中的 Interaction 标识
+
+    Returns:
+        dict[str, Any]: 已验证的内部 Interaction 记录
+
+    Raises:
+        HTTPException: 未满足当前函数显式校验的约束时抛出。
     """
 
     _disabled()
@@ -299,6 +368,9 @@ async def get_interaction_csrf(
 def _invalid_token() -> HTTPException:
     """
     构造不泄露验证细节的 Bearer 401
+
+    Returns:
+        HTTPException: 处理结果。
     """
 
     return HTTPException(
@@ -309,6 +381,9 @@ def _invalid_token() -> HTTPException:
 def OidcClientDependency() -> params.Depends:  # noqa: N802
     """
     返回 Client Authentication 依赖
+
+    Returns:
+        params.Depends: 处理结果。
     """
 
     return Depends(get_oidc_client)
@@ -317,6 +392,9 @@ def OidcClientDependency() -> params.Depends:  # noqa: N802
 def OidcAccessTokenDependency() -> params.Depends:  # noqa: N802
     """
     返回严格 Access Token 依赖
+
+    Returns:
+        params.Depends: 处理结果。
     """
 
     return Depends(get_oidc_access_token)
@@ -325,6 +403,9 @@ def OidcAccessTokenDependency() -> params.Depends:  # noqa: N802
 def InteractionCsrfDependency() -> params.Depends:  # noqa: N802
     """
     返回 Interaction CSRF 依赖
+
+    Returns:
+        params.Depends: 处理结果。
     """
 
     return Depends(get_interaction_csrf)

@@ -1,4 +1,17 @@
-import uuid
+"""
+系统管理模块：captcha controller。
+
+公开接口（按定义顺序）:
+    get_captcha_image: 获取图片验证码接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import uuid  # noqa: I001
 from datetime import timedelta
 
 from fastapi import Request, Response
@@ -13,6 +26,7 @@ from module_admin.service.captcha_service import CaptchaService
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
+
 captcha_controller = APIRouterPro(order_num=2, tags=['验证码模块'])
 
 
@@ -24,6 +38,15 @@ captcha_controller = APIRouterPro(order_num=2, tags=['验证码模块'])
 )
 @ApiRateLimit(namespace=ApiNamespace.CAPTCHA_IMAGE, preset=ApiRateLimitPreset.ANON_AUTH_CAPTCHA)
 async def get_captcha_image(request: Request) -> Response:
+    """
+    获取图片验证码接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     captcha_enabled = (
         await request.app.state.redis.get(f'{RedisInitKeyConfig.SYS_CONFIG.key}:sys.account.captchaEnabled') == 'true'
     )

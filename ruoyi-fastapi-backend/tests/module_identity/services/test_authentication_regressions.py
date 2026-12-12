@@ -1,4 +1,46 @@
-from datetime import timedelta
+"""
+自动化测试：authentication regressions。
+
+公开接口（按定义顺序）:
+    auth_flow: 配置一个业务客户端、机器客户端、资源服务和真实用户会话。
+    test_one_time_consent_has_revocable_grant_without_remembering_consent:
+        一次性同意有可撤销记录，但不授予离线续期和后续免确认资格。
+    test_one_time_consent_still_checks_current_security_state: 一次性同意的 Access Token
+        仍受当前授权策略和用户安全状态约束。
+    test_saved_grant_revocation_cannot_be_bypassed_by_a_later_grant:
+        管理端撤销各类授权后，新授权不能恢复旧令牌，其他用户会话不受影响。
+    test_legacy_user_tokens_without_grant_binding_require_reauthorization: 旧令牌没有具体 Grant
+        绑定时拒绝访问，即使用户有其他有效授权。
+    test_incomplete_or_invalid_authorization_context_is_inactive: 授权来源 Claims 缺失或不合法时，内省返回 inactive。
+    test_machine_token_honours_client_resource_and_platform_ttl: 机器令牌的响应有效期和 JWT 有效期均遵守
+        Client、Resource 及平台上限。
+    test_scope_disable_immediately_invalidates_machine_tokens: Scope 禁用立即使机器令牌失效，新版令牌在 Scope
+        恢复后仍受策略版本约束。
+    test_machine_tokens_recheck_current_scope_bindings: 机器令牌内省重新检查 Scope 的 Client 绑定、类型和所属 Resource。
+    test_authorize_slides_idle_timeout_but_never_extends_absolute_expiry: 授权请求更新 SSO 空闲期限，并保留 Session
+        的绝对过期上限。
+    test_login_cookie_persistence_survives_forced_password_change: 普通登录及强制改密后的 Cookie
+        持久化行为均遵守保持登录选项。
+    test_block_and_unblock_require_new_authorization: 禁止访问阻断当前令牌和授权确认，解除后只有新授权可以访问。
+    test_block_rejects_authorize_before_showing_consent: 已有 SSO
+        时，禁止访问在授权入口直接拒绝，不依赖同意页或令牌端点兜底。
+    test_pre_authorized_flow_also_creates_revocable_grant: 可信应用跳过确认页面时，授权码仍绑定后台可撤销的具体 Grant。
+    test_batch_revoke_covers_all_grants_for_selected_user_client:
+        同一用户应用的重复历史有效记录一并撤销，其他用户及机器访问不受影响。
+    test_failed_access_policy_audit_rolls_back_revocation: 禁止操作的审计失败时，访问策略与令牌撤销必须同时回滚。
+    test_interactive_completion_binds_a_grant: 登录后直接完成与确认后完成两条交互路径都绑定可撤销授权。
+    test_expired_grant_is_not_reactivated_by_new_consent: 授权先于 Access Token 过期后，再次同意也不能恢复旧令牌。
+    test_revocation_between_consent_and_completion_prevents_code:
+        同意后、签码前发生撤销或禁止，不得继续发码或复用授权记录。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from datetime import timedelta  # noqa: I001
 from http.cookies import SimpleCookie
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -58,6 +100,7 @@ from utils.oidc_util import OidcUtil
 from utils.pwd_util import PwdUtil
 from utils.time_util import TimezoneUtil
 
+
 _PEPPER = 'authentication-regression-pepper-' + 'x' * 32
 _VERIFIER = 'v' * 64
 _REMEMBER_SECONDS = 7 * 24 * 60 * 60
@@ -67,7 +110,16 @@ _CLIENT_SECONDS = 600
 
 @pytest_asyncio.fixture
 async def auth_flow(data_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
-    """配置一个业务客户端、机器客户端、资源服务和真实用户会话。"""
+    """
+    配置一个业务客户端、机器客户端、资源服务和真实用户会话。
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
 
     now = TimezoneUtil.utc_now().replace(microsecond=0)
     monkeypatch.setattr(TimezoneUtil, 'utc_now', staticmethod(lambda: now))
@@ -217,7 +269,16 @@ async def auth_flow(data_session: AsyncSession, monkeypatch: pytest.MonkeyPatch)
 
 
 def _authorize_request(flow: SimpleNamespace, *, offline: bool = False) -> dict[str, str]:
-    """构造携带 PKCE 和 Resource 的授权请求。"""
+    """
+    构造携带 PKCE 和 Resource 的授权请求。
+
+    Args:
+        flow (SimpleNamespace): Flow 参数。
+        offline (bool): Offline 参数。
+
+    Returns:
+        dict[str, str]: 处理结果。
+    """
 
     return {
         'client_id': flow.app.client_id,
@@ -232,9 +293,22 @@ def _authorize_request(flow: SimpleNamespace, *, offline: bool = False) -> dict[
 
 
 async def _user_token(
-    flow: SimpleNamespace, *, remember: bool = False, offline: bool = False
+    flow: SimpleNamespace,
+    *,
+    remember: bool = False,
+    offline: bool = False,
 ) -> tuple[TokenResult, SysOAuthGrant | None]:
-    """通过真实同意和授权码流程签发用户令牌。"""
+    """
+    通过真实同意和授权码流程签发用户令牌。
+
+    Args:
+        flow (SimpleNamespace): Flow 参数。
+        remember (bool): Remember 参数。
+        offline (bool): Offline 参数。
+
+    Returns:
+        tuple[TokenResult, SysOAuthGrant | None]: 处理结果。
+    """
 
     request = AuthorizeRequest(**_authorize_request(flow, offline=offline))
     context = await AuthorizationService.validate_request(flow.db, request)
@@ -284,7 +358,15 @@ async def _user_token(
 
 
 async def _machine_token(flow: SimpleNamespace) -> TokenResult:
-    """为已认证的机器 Client 签发 Resource 访问令牌。"""
+    """
+    为已认证的机器 Client 签发 Resource 访问令牌。
+
+    Args:
+        flow (SimpleNamespace): Flow 参数。
+
+    Returns:
+        TokenResult: 处理结果。
+    """
 
     return await TokenService.client_credentials(
         flow.db,
@@ -297,7 +379,16 @@ async def _machine_token(flow: SimpleNamespace) -> TokenResult:
 
 
 async def _introspect(flow: SimpleNamespace, token: str) -> dict[str, object]:
-    """使用独立 Resource Client 查询令牌的实时状态。"""
+    """
+    使用独立 Resource Client 查询令牌的实时状态。
+
+    Args:
+        flow (SimpleNamespace): Flow 参数。
+        token (str): 请求令牌。
+
+    Returns:
+        dict[str, object]: 处理结果。
+    """
 
     return await IntrospectionService.introspect(
         flow.db,
@@ -310,7 +401,16 @@ async def _introspect(flow: SimpleNamespace, token: str) -> dict[str, object]:
 
 
 def _claims(flow: SimpleNamespace, token: str) -> dict[str, object]:
-    """验证 Access Token 的签名、Issuer 和 Resource Audience。"""
+    """
+    验证 Access Token 的签名、Issuer 和 Resource Audience。
+
+    Args:
+        flow (SimpleNamespace): Flow 参数。
+        token (str): 请求令牌。
+
+    Returns:
+        dict[str, object]: 处理结果。
+    """
 
     return decode_access_token(
         token,
@@ -321,7 +421,16 @@ def _claims(flow: SimpleNamespace, token: str) -> dict[str, object]:
 
 
 def _sign(flow: SimpleNamespace, claims: dict[str, object]) -> str:
-    """签署指定 Claims，用于验证内省对授权来源的校验。"""
+    """
+    签署指定 Claims，用于验证内省对授权来源的校验。
+
+    Args:
+        flow (SimpleNamespace): Flow 参数。
+        claims (dict[str, object]): Claims 参数。
+
+    Returns:
+        str: 处理结果。
+    """
 
     return jwt.encode(
         claims,
@@ -333,7 +442,15 @@ def _sign(flow: SimpleNamespace, claims: dict[str, object]) -> str:
 
 @pytest.mark.asyncio
 async def test_one_time_consent_has_revocable_grant_without_remembering_consent(auth_flow: SimpleNamespace) -> None:
-    """一次性同意有可撤销记录，但不授予离线续期和后续免确认资格。"""
+    """
+    一次性同意有可撤销记录，但不授予离线续期和后续免确认资格。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     token, grant = await _user_token(auth_flow)
     assert grant is not None and token.refresh_token is None
@@ -355,7 +472,16 @@ async def test_one_time_consent_still_checks_current_security_state(
     auth_flow: SimpleNamespace,
     invalid_state: str,
 ) -> None:
-    """一次性同意的 Access Token 仍受当前授权策略和用户安全状态约束。"""
+    """
+    一次性同意的 Access Token 仍受当前授权策略和用户安全状态约束。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        invalid_state (str): Invalid state 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     token, _ = await _user_token(auth_flow)
     assert (await _introspect(auth_flow, token.access_token))['active'] is True
@@ -382,7 +508,17 @@ async def test_saved_grant_revocation_cannot_be_bypassed_by_a_later_grant(
     remember: bool,
     offline: bool,
 ) -> None:
-    """管理端撤销各类授权后，新授权不能恢复旧令牌，其他用户会话不受影响。"""
+    """
+    管理端撤销各类授权后，新授权不能恢复旧令牌，其他用户会话不受影响。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        remember (bool): Remember 参数。
+        offline (bool): Offline 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     token, grant = await _user_token(auth_flow, remember=remember, offline=offline)
     assert grant is not None
@@ -437,7 +573,16 @@ async def test_saved_grant_revocation_cannot_be_bypassed_by_a_later_grant(
 async def test_legacy_user_tokens_without_grant_binding_require_reauthorization(
     auth_flow: SimpleNamespace, remember: bool
 ) -> None:
-    """旧令牌没有具体 Grant 绑定时拒绝访问，即使用户有其他有效授权。"""
+    """
+    旧令牌没有具体 Grant 绑定时拒绝访问，即使用户有其他有效授权。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        remember (bool): Remember 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     token, _ = await _user_token(auth_flow, remember=remember)
     claims = _claims(auth_flow, token.access_token)
@@ -455,7 +600,16 @@ async def test_incomplete_or_invalid_authorization_context_is_inactive(
     auth_flow: SimpleNamespace,
     invalid_context: str,
 ) -> None:
-    """授权来源 Claims 缺失或不合法时，内省返回 inactive。"""
+    """
+    授权来源 Claims 缺失或不合法时，内省返回 inactive。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        invalid_context (str): Invalid context 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     token, _ = await _user_token(auth_flow)
     claims = _claims(auth_flow, token.access_token)
@@ -486,7 +640,18 @@ async def test_machine_token_honours_client_resource_and_platform_ttl(
     resource_ttl: int,
     expected: int,
 ) -> None:
-    """机器令牌的响应有效期和 JWT 有效期均遵守 Client、Resource 及平台上限。"""
+    """
+    机器令牌的响应有效期和 JWT 有效期均遵守 Client、Resource 及平台上限。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        client_ttl (int): Client ttl 参数。
+        resource_ttl (int): Resource ttl 参数。
+        expected (int): 预期结果。
+
+    Returns:
+        None: 无返回值。
+    """
 
     auth_flow.machine.access_token_ttl_seconds = client_ttl
     auth_flow.resource.access_token_ttl_seconds = resource_ttl
@@ -500,7 +665,16 @@ async def test_machine_token_honours_client_resource_and_platform_ttl(
 @pytest.mark.asyncio
 @pytest.mark.parametrize('legacy', [False, True])
 async def test_scope_disable_immediately_invalidates_machine_tokens(auth_flow: SimpleNamespace, legacy: bool) -> None:
-    """Scope 禁用立即使机器令牌失效，新版令牌在 Scope 恢复后仍受策略版本约束。"""
+    """
+    Scope 禁用立即使机器令牌失效，新版令牌在 Scope 恢复后仍受策略版本约束。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        legacy (bool): Legacy 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     token = (await _machine_token(auth_flow)).access_token
     if legacy:
@@ -530,7 +704,16 @@ async def test_scope_disable_immediately_invalidates_machine_tokens(auth_flow: S
 @pytest.mark.asyncio
 @pytest.mark.parametrize('change', ['unbind', 'identity_scope', 'different_resource'])
 async def test_machine_tokens_recheck_current_scope_bindings(auth_flow: SimpleNamespace, change: str) -> None:
-    """机器令牌内省重新检查 Scope 的 Client 绑定、类型和所属 Resource。"""
+    """
+    机器令牌内省重新检查 Scope 的 Client 绑定、类型和所属 Resource。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        change (str): Change 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     token = await _machine_token(auth_flow)
     assert (await _introspect(auth_flow, token.access_token))['active'] is True
@@ -551,7 +734,16 @@ async def test_authorize_slides_idle_timeout_but_never_extends_absolute_expiry(
     auth_flow: SimpleNamespace,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """授权请求更新 SSO 空闲期限，并保留 Session 的绝对过期上限。"""
+    """
+    授权请求更新 SSO 空闲期限，并保留 Session 的绝对过期上限。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     absolute = flow.now + timedelta(minutes=40)
@@ -586,7 +778,18 @@ async def test_login_cookie_persistence_survives_forced_password_change(
     remember: bool,
     force_password_change: bool,
 ) -> None:
-    """普通登录及强制改密后的 Cookie 持久化行为均遵守保持登录选项。"""
+    """
+    普通登录及强制改密后的 Cookie 持久化行为均遵守保持登录选项。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        remember (bool): Remember 参数。
+        force_password_change (bool): Force password change 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     context = await AuthorizationService.validate_request(flow.db, AuthorizeRequest(**_authorize_request(flow)))
@@ -649,7 +852,16 @@ async def test_login_cookie_persistence_survives_forced_password_change(
 @pytest.mark.asyncio
 @pytest.mark.parametrize('offline', [False, True])
 async def test_block_and_unblock_require_new_authorization(auth_flow: SimpleNamespace, offline: bool) -> None:
-    """禁止访问阻断当前令牌和授权确认，解除后只有新授权可以访问。"""
+    """
+    禁止访问阻断当前令牌和授权确认，解除后只有新授权可以访问。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        offline (bool): Offline 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     token, grant = await _user_token(flow, offline=offline)
@@ -723,7 +935,15 @@ async def test_block_and_unblock_require_new_authorization(auth_flow: SimpleName
 
 @pytest.mark.asyncio
 async def test_block_rejects_authorize_before_showing_consent(auth_flow: SimpleNamespace) -> None:
-    """已有 SSO 时，禁止访问在授权入口直接拒绝，不依赖同意页或令牌端点兜底。"""
+    """
+    已有 SSO 时，禁止访问在授权入口直接拒绝，不依赖同意页或令牌端点兜底。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     raw, cookie = _authorize_request(flow), flow.cookie
@@ -737,7 +957,15 @@ async def test_block_rejects_authorize_before_showing_consent(auth_flow: SimpleN
 
 @pytest.mark.asyncio
 async def test_pre_authorized_flow_also_creates_revocable_grant(auth_flow: SimpleNamespace) -> None:
-    """可信应用跳过确认页面时，授权码仍绑定后台可撤销的具体 Grant。"""
+    """
+    可信应用跳过确认页面时，授权码仍绑定后台可撤销的具体 Grant。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     flow.app.require_consent = 0
@@ -757,7 +985,15 @@ async def test_pre_authorized_flow_also_creates_revocable_grant(auth_flow: Simpl
 
 @pytest.mark.asyncio
 async def test_batch_revoke_covers_all_grants_for_selected_user_client(auth_flow: SimpleNamespace) -> None:
-    """同一用户应用的重复历史有效记录一并撤销，其他用户及机器访问不受影响。"""
+    """
+    同一用户应用的重复历史有效记录一并撤销，其他用户及机器访问不受影响。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     token, grant = await _user_token(flow, remember=True)
@@ -802,7 +1038,16 @@ async def test_failed_access_policy_audit_rolls_back_revocation(
     auth_flow: SimpleNamespace,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """禁止操作的审计失败时，访问策略与令牌撤销必须同时回滚。"""
+    """
+    禁止操作的审计失败时，访问策略与令牌撤销必须同时回滚。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     token, grant = await _user_token(flow)
@@ -820,7 +1065,16 @@ async def test_failed_access_policy_audit_rolls_back_revocation(
 @pytest.mark.asyncio
 @pytest.mark.parametrize('confirm', [False, True])
 async def test_interactive_completion_binds_a_grant(auth_flow: SimpleNamespace, confirm: bool) -> None:
-    """登录后直接完成与确认后完成两条交互路径都绑定可撤销授权。"""
+    """
+    登录后直接完成与确认后完成两条交互路径都绑定可撤销授权。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        confirm (bool): Confirm 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     flow.app.require_consent = int(confirm)
@@ -853,7 +1107,15 @@ async def test_interactive_completion_binds_a_grant(auth_flow: SimpleNamespace, 
 
 @pytest.mark.asyncio
 async def test_expired_grant_is_not_reactivated_by_new_consent(auth_flow: SimpleNamespace) -> None:
-    """授权先于 Access Token 过期后，再次同意也不能恢复旧令牌。"""
+    """
+    授权先于 Access Token 过期后，再次同意也不能恢复旧令牌。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     old_token, old_grant = await _user_token(flow)
@@ -873,7 +1135,17 @@ async def test_revocation_between_consent_and_completion_prevents_code(
     monkeypatch: pytest.MonkeyPatch,
     blocked: bool,
 ) -> None:
-    """同意后、签码前发生撤销或禁止，不得继续发码或复用授权记录。"""
+    """
+    同意后、签码前发生撤销或禁止，不得继续发码或复用授权记录。
+
+    Args:
+        auth_flow (SimpleNamespace): Auth flow 参数。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        blocked (bool): Blocked 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     flow = auth_flow
     context = await AuthorizationService.validate_request(flow.db, AuthorizeRequest(**_authorize_request(flow)))

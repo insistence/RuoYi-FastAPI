@@ -1,4 +1,26 @@
-import sys
+"""
+命令行工具模块：guards。
+
+公开接口（按定义顺序）:
+    DangerousCommandRule: 危险命令保护规则。
+    DangerousCommandRuleRegistry: 危险命令规则注册表。
+        get_rule: 获取指定命令的危险命令规则。
+        require_rule: 获取指定命令的危险命令规则，不存在时抛出异常。
+    DangerousCommandResultBuilder: 危险命令结果构建器。
+        build_guard_reject_result: 构建危险命令拒绝结果。
+    DangerousCommandConfirmationService: 危险命令确认服务。
+        confirm: 执行危险命令交互确认。
+    DangerousCommandGuardService: 危险命令保护执行服务。
+        guard: 执行危险命令保护与确认。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import sys  # noqa: I001
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -9,6 +31,7 @@ from cli.context import CliContext
 from cli.exit_codes import GUARD_REJECTED
 from cli.output import CommandResult
 
+
 DangerousCommandRiskLevel = Literal['high', 'normal']
 
 
@@ -17,9 +40,10 @@ class DangerousCommandRule:
     """
     危险命令保护规则。
 
-    :param command_name: 命令唯一标识
-    :param risk_level: 风险级别
-    :param supports_dry_run: 是否支持演练执行
+    Attributes:
+        command_name: 命令唯一标识
+        risk_level: 风险级别
+        supports_dry_run: 是否支持演练执行
     """
 
     command_name: str
@@ -35,7 +59,8 @@ class DangerousCommandRuleRegistry:
     该注册表负责维护 CLI 内所有危险命令的风险元数据，并提供查询与
     强制获取能力，作为上下文工厂、风险元数据与测试的统一入口。
 
-    :param rules: 按命令名索引的危险命令规则表
+    Attributes:
+        rules: 按命令名索引的危险命令规则表
     """
 
     rules: dict[str, DangerousCommandRule]
@@ -44,8 +69,11 @@ class DangerousCommandRuleRegistry:
         """
         获取指定命令的危险命令规则。
 
-        :param command_name: 命令唯一标识
-        :return: 命令规则，不存在时返回 None
+        Args:
+            command_name (str): 命令唯一标识
+
+        Returns:
+            DangerousCommandRule | None: 命令规则，不存在时返回 None
         """
         return self.rules.get(command_name)
 
@@ -53,9 +81,14 @@ class DangerousCommandRuleRegistry:
         """
         获取指定命令的危险命令规则，不存在时抛出异常。
 
-        :param command_name: 命令唯一标识
-        :return: 命令规则
-        :raises ValueError: 命令未注册危险命令规则时抛出
+        Args:
+            command_name (str): 命令唯一标识
+
+        Returns:
+            DangerousCommandRule: 命令规则
+
+        Raises:
+            ValueError: 命令未注册危险命令规则时抛出
         """
         rule = self.get_rule(command_name)
         if rule is None:
@@ -77,9 +110,12 @@ class DangerousCommandResultBuilder:
         """
         构建危险命令拒绝结果。
 
-        :param message: 拒绝原因
-        :param hint: 补充提示
-        :return: 命令拒绝结果
+        Args:
+            message (str): 拒绝原因
+            hint (str): 补充提示
+
+        Returns:
+            CommandResult: 命令拒绝结果
         """
         return CommandResult(
             data={
@@ -98,18 +134,27 @@ class DangerousCommandConfirmationService:
 
     该对象负责处理 TTY 检测、确认提示与交互取消异常收口。
 
-    :param result_builder: 危险命令结果构建器
+    Attributes:
+        result_builder: 危险命令结果构建器
     """
 
     result_builder: DangerousCommandResultBuilder
 
-    def confirm(self, ctx: CliContext, *, command_name: str) -> CommandResult | None:
+    def confirm(
+        self,
+        ctx: CliContext,
+        *,
+        command_name: str,
+    ) -> CommandResult | None:
         """
         执行危险命令交互确认。
 
-        :param ctx: CLI 上下文
-        :param command_name: 命令唯一标识
-        :return: 拒绝结果或 None
+        Args:
+            ctx (CliContext): CLI 上下文
+            command_name (str): 命令唯一标识
+
+        Returns:
+            CommandResult | None: 拒绝结果或 None
         """
         if ctx.yes:
             return None
@@ -147,9 +192,10 @@ class DangerousCommandGuardService:
     该服务负责根据命令规则和 CLI 上下文执行生产环境保护、交互确认
     与拒绝结果收口。
 
-    :param rule_registry: 危险命令规则注册表
-    :param result_builder: 危险命令结果构建器
-    :param confirmation_service: 危险命令确认服务
+    Attributes:
+        rule_registry: 危险命令规则注册表
+        result_builder: 危险命令结果构建器
+        confirmation_service: 危险命令确认服务
     """
 
     rule_registry: DangerousCommandRuleRegistry
@@ -160,17 +206,26 @@ class DangerousCommandGuardService:
         """
         初始化危险命令保护服务依赖。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.confirmation_service = DangerousCommandConfirmationService(self.result_builder)
 
-    def guard(self, ctx: CliContext, *, rule: DangerousCommandRule) -> CommandResult | None:
+    def guard(
+        self,
+        ctx: CliContext,
+        *,
+        rule: DangerousCommandRule,
+    ) -> CommandResult | None:
         """
         执行危险命令保护与确认。
 
-        :param ctx: CLI 上下文
-        :param rule: 危险命令规则
-        :return: 拒绝结果或 None
+        Args:
+            ctx (CliContext): CLI 上下文
+            rule (DangerousCommandRule): 危险命令规则
+
+        Returns:
+            CommandResult | None: 拒绝结果或 None
         """
         command_name = rule.command_name
         if ctx.env == 'prod' and not ctx.allow_prod:

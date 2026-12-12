@@ -1,3 +1,26 @@
+"""
+系统管理模块：file access dao。
+
+公开接口（按定义顺序）:
+    FileAclDao: 文件访问控制数据操作层
+        get_effective_file_acl_list: 获取文件有效访问控制列表
+        get_file_acl_list: 获取文件访问控制列表
+        get_acl_dept_list: 获取文件授权可选部门列表
+        replace_file_acl_list: 替换文件访问控制列表
+        replace_file_acl_lists: 批量替换文件访问控制列表
+        get_acl_subject_name_map: 获取访问控制主体名称映射
+        search_acl_subjects: 查询访问控制主体选项
+    FileAccessLogDao: 文件访问审计数据操作层
+        add_file_access_log_dao: 新增文件访问审计记录
+        get_file_access_log_list: 根据查询参数获取文件访问审计列表
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from datetime import datetime
 from typing import Any
 
@@ -18,9 +41,7 @@ from utils.time_util import TimezoneUtil
 
 
 class FileAclDao:
-    """
-    文件访问控制数据操作层
-    """
+    """文件访问控制数据操作层"""
 
     @classmethod
     async def get_effective_file_acl_list(
@@ -32,10 +53,13 @@ class FileAclDao:
         """
         获取文件有效访问控制列表
 
-        :param db: orm对象
-        :param file_id: 文件ID
-        :param current_time: 当前时间
-        :return: 文件访问控制列表
+        Args:
+            db (AsyncSession): orm对象
+            file_id (str): 文件ID
+            current_time (datetime): 当前时间
+
+        Returns:
+            list[SysFileAcl]: 文件访问控制列表
         """
         return list(
             (
@@ -53,13 +77,20 @@ class FileAclDao:
         )
 
     @classmethod
-    async def get_file_acl_list(cls, db: AsyncSession, file_id: str) -> list[SysFileAcl]:
+    async def get_file_acl_list(
+        cls,
+        db: AsyncSession,
+        file_id: str,
+    ) -> list[SysFileAcl]:
         """
         获取文件访问控制列表
 
-        :param db: orm对象
-        :param file_id: 文件ID
-        :return: 文件访问控制列表
+        Args:
+            db (AsyncSession): orm对象
+            file_id (str): 文件ID
+
+        Returns:
+            list[SysFileAcl]: 文件访问控制列表
         """
         return list(
             (
@@ -74,13 +105,20 @@ class FileAclDao:
         )
 
     @classmethod
-    async def get_acl_dept_list(cls, db: AsyncSession, dept_data_scope_sql: ColumnElement) -> list[SysDept]:
+    async def get_acl_dept_list(
+        cls,
+        db: AsyncSession,
+        dept_data_scope_sql: ColumnElement,
+    ) -> list[SysDept]:
         """
         获取文件授权可选部门列表
 
-        :param db: orm对象
-        :param dept_data_scope_sql: 部门数据权限对应的查询sql语句
-        :return: 部门列表
+        Args:
+            db (AsyncSession): orm对象
+            dept_data_scope_sql (ColumnElement): 部门数据权限对应的查询sql语句
+
+        Returns:
+            list[SysDept]: 部门列表
         """
         return list(
             (
@@ -95,14 +133,22 @@ class FileAclDao:
         )
 
     @classmethod
-    async def replace_file_acl_list(cls, db: AsyncSession, file_id: str, file_acl_list: list[SysFileAcl]) -> None:
+    async def replace_file_acl_list(
+        cls,
+        db: AsyncSession,
+        file_id: str,
+        file_acl_list: list[SysFileAcl],
+    ) -> None:
         """
         替换文件访问控制列表
 
-        :param db: orm对象
-        :param file_id: 文件ID
-        :param file_acl_list: 文件访问控制列表
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            file_id (str): 文件ID
+            file_acl_list (list[SysFileAcl]): 文件访问控制列表
+
+        Returns:
+            None: None
         """
         await db.execute(delete(SysFileAcl).where(SysFileAcl.file_id == file_id))
         if file_acl_list:
@@ -119,10 +165,13 @@ class FileAclDao:
         """
         批量替换文件访问控制列表
 
-        :param db: orm对象
-        :param file_ids: 文件ID列表
-        :param file_acl_list: 文件访问控制列表
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            file_ids (list[str]): 文件ID列表
+            file_acl_list (list[SysFileAcl]): 文件访问控制列表
+
+        Returns:
+            None: None
         """
         await db.execute(delete(SysFileAcl).where(SysFileAcl.file_id.in_(file_ids)))
         if file_acl_list:
@@ -140,11 +189,14 @@ class FileAclDao:
         """
         获取访问控制主体名称映射
 
-        :param db: orm对象
-        :param subject_ids: 按主体类型分组的主体ID
-        :param user_data_scope_sql: 用户数据权限对应的查询sql语句
-        :param dept_data_scope_sql: 部门数据权限对应的查询sql语句
-        :return: 主体名称映射
+        Args:
+            db (AsyncSession): orm对象
+            subject_ids (dict[str, set[int]]): 按主体类型分组的主体ID
+            user_data_scope_sql (ColumnElement): 用户数据权限对应的查询sql语句
+            dept_data_scope_sql (ColumnElement): 部门数据权限对应的查询sql语句
+
+        Returns:
+            dict[tuple[str, int], str]: 主体名称映射
         """
         subject_name_map = {}
         user_ids = subject_ids.get('user', set())
@@ -207,13 +259,16 @@ class FileAclDao:
         """
         查询访问控制主体选项
 
-        :param db: orm对象
-        :param subject_type: 主体类型
-        :param keyword: 查询关键字
-        :param limit: 返回数量限制
-        :param user_data_scope_sql: 用户数据权限对应的查询sql语句
-        :param dept_data_scope_sql: 部门数据权限对应的查询sql语句
-        :return: 主体选项列表
+        Args:
+            db (AsyncSession): orm对象
+            subject_type (str): 主体类型
+            keyword (str | None): 查询关键字
+            limit (int): 返回数量限制
+            user_data_scope_sql (ColumnElement): 用户数据权限对应的查询sql语句
+            dept_data_scope_sql (ColumnElement): 部门数据权限对应的查询sql语句
+
+        Returns:
+            list[dict[str, Any]]: 主体选项列表
         """
         keyword_pattern = f'%{keyword}%'
         if subject_type == 'user':
@@ -267,10 +322,13 @@ class FileAclDao:
         """
         过滤包含数据权限范围外成员的角色
 
-        :param db: orm对象
-        :param role_rows: 候选角色列表
-        :param user_data_scope_sql: 用户数据权限对应的查询sql语句
-        :return: 数据权限范围内的角色列表
+        Args:
+            db (AsyncSession): orm对象
+            role_rows (list[Any]): 候选角色列表
+            user_data_scope_sql (ColumnElement): 用户数据权限对应的查询sql语句
+
+        Returns:
+            list[Any]: 数据权限范围内的角色列表
         """
         role_ids = {role_id for role_id, _ in role_rows}
         if not role_ids:
@@ -313,18 +371,23 @@ class FileAclDao:
 
 
 class FileAccessLogDao:
-    """
-    文件访问审计数据操作层
-    """
+    """文件访问审计数据操作层"""
 
     @classmethod
-    async def add_file_access_log_dao(cls, db: AsyncSession, file_access_log: FileAccessLogModel) -> SysFileAccessLog:
+    async def add_file_access_log_dao(
+        cls,
+        db: AsyncSession,
+        file_access_log: FileAccessLogModel,
+    ) -> SysFileAccessLog:
         """
         新增文件访问审计记录
 
-        :param db: orm对象
-        :param file_access_log: 文件访问审计对象
-        :return: 文件访问审计数据库对象
+        Args:
+            db (AsyncSession): orm对象
+            file_access_log (FileAccessLogModel): 文件访问审计对象
+
+        Returns:
+            SysFileAccessLog: 文件访问审计数据库对象
         """
         db_file_access_log = SysFileAccessLog(**file_access_log.model_dump(exclude={'audit_id'}))
         db.add(db_file_access_log)
@@ -342,11 +405,14 @@ class FileAccessLogDao:
         """
         根据查询参数获取文件访问审计列表
 
-        :param db: orm对象
-        :param file_id: 文件ID
-        :param query_object: 文件访问审计查询参数
-        :param is_page: 是否开启分页
-        :return: 文件访问审计列表
+        Args:
+            db (AsyncSession): orm对象
+            file_id (str): 文件ID
+            query_object (FileAccessLogPageQueryModel): 文件访问审计查询参数
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 文件访问审计列表
         """
         time_range = TimezoneUtil.rfc3339_range_to_utc(query_object.begin_time, query_object.end_time)
         query = (

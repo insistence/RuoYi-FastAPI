@@ -1,4 +1,39 @@
-import io
+"""
+命令行工具模块：installers。
+
+公开接口（按定义顺序）:
+    PortableBashComplete: 无需探测本机Bash版本的补全脚本生成器
+        source: 生成可供其他机器使用的Bash补全脚本
+    CompletionInstallerShellSupport: completion shell 差异支持对象。
+        keep_script_text: 保持脚本文本原样返回。
+        make_bash_completion_script_compatible: 对 Click 生成的 Bash completion 脚本做旧版本兼容处理。
+        build_posix_source_command: 构建 POSIX shell 使用的 source 命令。
+        build_fish_source_command: 构建 Fish shell 使用的 source 命令。
+        build_powershell_source_command: 构建 PowerShell 使用的 source 命令。
+    CompletionShellRuntimePolicy: completion shell 运行时策略定义。
+    CompletionShellRuntimePolicyRegistry: completion shell 运行时策略注册表。
+        get: 获取指定 shell 的运行时策略。
+    CompletionInstallerService: completion 安装与脚本生成服务。
+        resolve_completion_shell_spec: 获取指定 shell 的 completion 元数据。
+        resolve_shell_runtime_policy: 获取指定 shell 的运行时策略。
+        build_completion_click_command: 将 Typer 根应用转换为 Click 命令对象，供 shell completion 生成使用。
+        render_completion_script: 生成指定 shell 的 completion 脚本文本。
+        resolve_completion_target: 解析 completion 脚本目标文件路径。
+        resolve_completion_rc_file: 解析 completion 激活所使用的 rc 文件路径。
+        build_source_command: 构建当前 shell 对应的激活命令。
+        detect_active_shell: 检测当前进程环境下的活跃 shell 名称。
+        resolve_install_shell: 解析安装命令实际使用的 shell。
+        append_activation_line: 将激活命令追加到 rc 文件，若已存在则不重复写入。
+        install_completion_script: 安装指定 shell 的 completion 脚本文件。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import io  # noqa: I001
 import os
 from contextlib import redirect_stderr
 from dataclasses import dataclass
@@ -16,13 +51,12 @@ from cli.exit_codes import ARGUMENT_ERROR, RUNTIME_ERROR
 from cli.metadata import COMPLETION_SHELL_SPEC_REGISTRY, CompletionShellSpec, CompletionShellSpecRegistry
 from cli.utils import format_cli_path
 
+
 CLICK_COMPLETE_ENV_VAR = '_RUOYI_COMPLETE'
 
 
 class PortableBashComplete(BashComplete):
-    """
-    无需探测本机Bash版本的补全脚本生成器
-    """
+    """无需探测本机Bash版本的补全脚本生成器"""
 
     def source(self) -> str:
         """
@@ -30,7 +64,8 @@ class PortableBashComplete(BashComplete):
 
         旧版Bash差异已由脚本转换器处理；跳过Click版本探测，避免调用Windows WSL启动器。
 
-        :return: Bash补全脚本文本
+        Returns:
+            str: Bash补全脚本文本
         """
         return ShellComplete.source(self)
 
@@ -48,8 +83,11 @@ class CompletionInstallerShellSupport:
         """
         保持脚本文本原样返回。
 
-        :param script_text: 原始脚本文本
-        :return: 原样脚本文本
+        Args:
+            script_text (str): 原始脚本文本
+
+        Returns:
+            str: 原样脚本文本
         """
         return script_text
 
@@ -63,8 +101,11 @@ class CompletionInstallerShellSupport:
         - `complete -o nosort` 在旧 Bash 上会在 `source` 阶段直接报错
         - `compopt` 在旧 Bash 上可能不存在
 
-        :param script_text: Click 原始 Bash completion 脚本文本
-        :return: 兼容处理后的脚本文本
+        Args:
+            script_text (str): Click 原始 Bash completion 脚本文本
+
+        Returns:
+            str: 兼容处理后的脚本文本
         """
         compatible_lines: list[str] = []
         for line in script_text.splitlines():
@@ -110,8 +151,11 @@ class CompletionInstallerShellSupport:
         """
         构建 POSIX shell 使用的 source 命令。
 
-        :param target_file: completion 脚本文件路径
-        :return: source 命令
+        Args:
+            target_file (Path): completion 脚本文件路径
+
+        Returns:
+            str: source 命令
         """
         return f'source {target_file}'
 
@@ -120,8 +164,11 @@ class CompletionInstallerShellSupport:
         """
         构建 Fish shell 使用的 source 命令。
 
-        :param target_file: completion 脚本文件路径
-        :return: source 命令
+        Args:
+            target_file (Path): completion 脚本文件路径
+
+        Returns:
+            str: source 命令
         """
         return f'status --is-interactive; and source {target_file}'
 
@@ -130,8 +177,11 @@ class CompletionInstallerShellSupport:
         """
         构建 PowerShell 使用的 source 命令。
 
-        :param target_file: completion 脚本文件路径
-        :return: source 命令
+        Args:
+            target_file (Path): completion 脚本文件路径
+
+        Returns:
+            str: source 命令
         """
         return f'. "{target_file}"'
 
@@ -141,10 +191,11 @@ class CompletionShellRuntimePolicy:
     """
     completion shell 运行时策略定义。
 
-    :param name: shell 名称
-    :param click_completion_class: Click completion 生成器类型
-    :param script_transformer: 脚本文本后处理函数
-    :param source_command_builder: 激活命令构建函数
+    Attributes:
+        name: shell 名称
+        click_completion_class: Click completion 生成器类型
+        script_transformer: 脚本文本后处理函数
+        source_command_builder: 激活命令构建函数
     """
 
     name: str
@@ -158,7 +209,8 @@ class CompletionShellRuntimePolicyRegistry:
     """
     completion shell 运行时策略注册表。
 
-    :param policies: 按 shell 名称索引的运行时策略映射
+    Attributes:
+        policies: 按 shell 名称索引的运行时策略映射
     """
 
     policies: dict[str, CompletionShellRuntimePolicy]
@@ -167,8 +219,11 @@ class CompletionShellRuntimePolicyRegistry:
         """
         获取指定 shell 的运行时策略。
 
-        :param shell_name: shell 名称
-        :return: 运行时策略，不存在时返回 None
+        Args:
+            shell_name (str): shell 名称
+
+        Returns:
+            CompletionShellRuntimePolicy | None: 运行时策略，不存在时返回 None
         """
         return self.policies.get(shell_name)
 
@@ -210,9 +265,10 @@ class CompletionInstallerService:
     该服务负责 shell 元数据解析、脚本生成、目标路径解析、激活命令构建、
     rc 文件写入以及安装结果收口。
 
-    :param completion_provider_gateway: completion 提供器对外网关
-    :param shell_spec_registry: shell 元数据注册表
-    :param shell_runtime_policy_registry: shell 运行时策略注册表
+    Attributes:
+        completion_provider_gateway: completion 提供器对外网关
+        shell_spec_registry: shell 元数据注册表
+        shell_runtime_policy_registry: shell 运行时策略注册表
     """
 
     def __init__(
@@ -225,10 +281,13 @@ class CompletionInstallerService:
         """
         初始化 completion 安装服务。
 
-        :param completion_provider_gateway: completion 提供器对外网关
-        :param shell_spec_registry: shell 元数据注册表
-        :param shell_runtime_policy_registry: shell 运行时策略注册表
-        :return: None
+        Args:
+            completion_provider_gateway (CompletionProviderGateway | None): completion 提供器对外网关
+            shell_spec_registry (CompletionShellSpecRegistry | None): shell 元数据注册表
+            shell_runtime_policy_registry (CompletionShellRuntimePolicyRegistry | None): shell 运行时策略注册表
+
+        Returns:
+            None: None
         """
         self.completion_provider_gateway = completion_provider_gateway or COMPLETION_PROVIDER_GATEWAY
         self.shell_spec_registry = shell_spec_registry or COMPLETION_SHELL_SPEC_REGISTRY
@@ -239,9 +298,14 @@ class CompletionInstallerService:
         """
         获取指定 shell 的 completion 元数据。
 
-        :param shell: shell 名称
-        :return: shell 元数据
-        :raises typer.BadParameter: shell 不存在时抛出异常
+        Args:
+            shell (str): shell 名称
+
+        Returns:
+            CompletionShellSpec: shell 元数据
+
+        Raises:
+            typer.BadParameter: shell 不存在时抛出异常
         """
         normalized_shell = shell.strip().lower()
         shell_spec = self.shell_spec_registry.get_spec(normalized_shell)
@@ -254,9 +318,14 @@ class CompletionInstallerService:
         """
         获取指定 shell 的运行时策略。
 
-        :param shell: shell 名称
-        :return: shell 运行时策略
-        :raises typer.BadParameter: 当前 shell 未实现运行时策略时抛出异常
+        Args:
+            shell (str): shell 名称
+
+        Returns:
+            CompletionShellRuntimePolicy: shell 运行时策略
+
+        Raises:
+            typer.BadParameter: 当前 shell 未实现运行时策略时抛出异常
         """
         shell_spec = self.resolve_completion_shell_spec(shell)
         runtime_policy = self.shell_runtime_policy_registry.get(shell_spec.name)
@@ -269,19 +338,31 @@ class CompletionInstallerService:
         """
         将 Typer 根应用转换为 Click 命令对象，供 shell completion 生成使用。
 
-        :param root_cli: Typer 根应用
-        :return: Click 命令对象
+        Args:
+            root_cli (typer.Typer): Typer 根应用
+
+        Returns:
+            click.Command: Click 命令对象
         """
         return typer.main.get_command(root_cli)
 
-    def render_completion_script(self, root_cli: typer.Typer, shell: str) -> str:
+    def render_completion_script(
+        self,
+        root_cli: typer.Typer,
+        shell: str,
+    ) -> str:
         """
         生成指定 shell 的 completion 脚本文本。
 
-        :param root_cli: Typer 根应用
-        :param shell: shell 名称
-        :return: completion 脚本文本
-        :raises typer.BadParameter: 当前 shell 未实现脚本生成时抛出异常
+        Args:
+            root_cli (typer.Typer): Typer 根应用
+            shell (str): shell 名称
+
+        Returns:
+            str: completion 脚本文本
+
+        Raises:
+            typer.BadParameter: 当前 shell 未实现脚本生成时抛出异常
         """
         shell_spec = self.resolve_completion_shell_spec(shell)
         if not shell_spec.supported or shell_spec.generator not in {'click', 'custom'}:
@@ -299,13 +380,20 @@ class CompletionInstallerService:
             ).source()
         return runtime_policy.script_transformer(script_text)
 
-    def resolve_completion_target(self, shell: str, target_file: Path | None = None) -> Path:
+    def resolve_completion_target(
+        self,
+        shell: str,
+        target_file: Path | None = None,
+    ) -> Path:
         """
         解析 completion 脚本目标文件路径。
 
-        :param shell: shell 名称
-        :param target_file: 用户显式指定的目标文件
-        :return: 目标文件绝对路径
+        Args:
+            shell (str): shell 名称
+            target_file (Path | None): 用户显式指定的目标文件
+
+        Returns:
+            Path: 目标文件绝对路径
         """
         if target_file is not None:
             return target_file.expanduser().resolve()
@@ -313,13 +401,20 @@ class CompletionInstallerService:
         shell_spec = self.resolve_completion_shell_spec(shell)
         return (Path.home() / shell_spec.default_target).expanduser().resolve()
 
-    def resolve_completion_rc_file(self, shell: str, rc_file: Path | None = None) -> Path | None:
+    def resolve_completion_rc_file(
+        self,
+        shell: str,
+        rc_file: Path | None = None,
+    ) -> Path | None:
         """
         解析 completion 激活所使用的 rc 文件路径。
 
-        :param shell: shell 名称
-        :param rc_file: 用户显式指定的 rc 文件
-        :return: rc 文件绝对路径，若当前 shell 无 rc 文件则返回 None
+        Args:
+            shell (str): shell 名称
+            rc_file (Path | None): 用户显式指定的 rc 文件
+
+        Returns:
+            Path | None: rc 文件绝对路径，若当前 shell 无 rc 文件则返回 None
         """
         if rc_file is not None:
             return rc_file.expanduser().resolve()
@@ -329,13 +424,20 @@ class CompletionInstallerService:
             return None
         return (Path.home() / shell_spec.default_rc_file).expanduser().resolve()
 
-    def build_source_command(self, target_file: Path, shell: str) -> str:
+    def build_source_command(
+        self,
+        target_file: Path,
+        shell: str,
+    ) -> str:
         """
         构建当前 shell 对应的激活命令。
 
-        :param target_file: completion 脚本文件路径
-        :param shell: shell 名称
-        :return: 激活命令文本
+        Args:
+            target_file (Path): completion 脚本文件路径
+            shell (str): shell 名称
+
+        Returns:
+            str: 激活命令文本
         """
         runtime_policy = self.resolve_shell_runtime_policy(shell)
         return runtime_policy.source_command_builder(format_cli_path(target_file))
@@ -345,7 +447,8 @@ class CompletionInstallerService:
         """
         检测当前进程环境下的活跃 shell 名称。
 
-        :return: shell 名称，未知时返回空字符串
+        Returns:
+            str: shell 名称，未知时返回空字符串
         """
         shell_path = os.environ.get('SHELL', '').strip()
         if not shell_path:
@@ -356,9 +459,14 @@ class CompletionInstallerService:
         """
         解析安装命令实际使用的 shell。
 
-        :param shell: 用户显式指定的 shell，允许为空
-        :return: 实际使用的 shell 名称
-        :raises typer.BadParameter: 无法推断或不支持时抛出异常
+        Args:
+            shell (str | None): 用户显式指定的 shell，允许为空
+
+        Returns:
+            str: 实际使用的 shell 名称
+
+        Raises:
+            typer.BadParameter: 无法推断或不支持时抛出异常
         """
         if shell and shell.strip():
             return self.resolve_completion_shell_spec(shell).name
@@ -380,9 +488,12 @@ class CompletionInstallerService:
         """
         将激活命令追加到 rc 文件，若已存在则不重复写入。
 
-        :param rc_file: rc 文件路径
-        :param source_command: 激活命令文本
-        :return: 本次是否发生写入
+        Args:
+            rc_file (Path): rc 文件路径
+            source_command (str): 激活命令文本
+
+        Returns:
+            bool: 本次是否发生写入
         """
         existing_text = ''
         if rc_file.exists():
@@ -410,13 +521,16 @@ class CompletionInstallerService:
         """
         安装指定 shell 的 completion 脚本文件。
 
-        :param root_cli: Typer 根应用
-        :param shell: shell 名称
-        :param target_file: completion 脚本目标文件
-        :param activate: 是否写入 rc 文件激活命令
-        :param rc_file: 自定义 rc 文件路径
-        :param force: 目标文件已存在时是否强制覆盖
-        :return: 安装结果字典
+        Args:
+            root_cli (typer.Typer): Typer 根应用
+            shell (str | None): shell 名称
+            target_file (Path | None): completion 脚本目标文件
+            activate (bool): 是否写入 rc 文件激活命令
+            rc_file (Path | None): 自定义 rc 文件路径
+            force (bool): 目标文件已存在时是否强制覆盖
+
+        Returns:
+            dict[str, Any]: 安装结果字典
         """
         resolved_shell = self.resolve_install_shell(shell)
         shell_spec = self.resolve_completion_shell_spec(resolved_shell)

@@ -1,3 +1,20 @@
+"""
+自动化测试：gen import。
+
+公开接口（按定义顺序）:
+    test_gen_import_wizard_executes_nested_cli_with_selected_tables: Verify gen import wizard executes nested cli with
+        selected tables.
+    test_gen_import_wizard_accepts_default_context_values: Verify gen import wizard accepts default context values.
+    test_gen_import_wizard_falls_back_to_failure_payload_when_nested_result_has_no_dict_payload: Verify gen import
+        wizard falls back to failure payload when nested result has no dict payload.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from types import ModuleType, SimpleNamespace
 
 from pytest import MonkeyPatch
@@ -7,6 +24,16 @@ def test_gen_import_wizard_executes_nested_cli_with_selected_tables(
     monkeypatch: MonkeyPatch,
     gen_import_flow: ModuleType,
 ) -> None:
+    """
+    Verify gen import wizard executes nested cli with selected tables.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        gen_import_flow (ModuleType): Gen import flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     captured: dict[str, object] = {}
     answers = iter(['dev', 'sys_user,sys_role', True, True])
     monkeypatch.setattr(
@@ -66,6 +93,16 @@ def test_gen_import_wizard_accepts_default_context_values(
     monkeypatch: MonkeyPatch,
     gen_import_flow: ModuleType,
 ) -> None:
+    """
+    Verify gen import wizard accepts default context values.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        gen_import_flow (ModuleType): Gen import flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     captured_defaults: dict[str, object] = {}
     captured_confirm_defaults: list[tuple[str, bool]] = []
     answers = iter(['dev', 'sys_user', True, False])
@@ -109,6 +146,16 @@ def test_gen_import_wizard_falls_back_to_failure_payload_when_nested_result_has_
     monkeypatch: MonkeyPatch,
     gen_import_flow: ModuleType,
 ) -> None:
+    """
+    Verify gen import wizard falls back to failure payload when nested result has no dict payload.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        gen_import_flow (ModuleType): Gen import flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     captured: dict[str, object] = {}
     answers = iter(['dev', 'sys_notice', True, True])
     monkeypatch.setattr(

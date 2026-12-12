@@ -1,3 +1,21 @@
+"""
+命令行工具模块：controller。
+
+公开接口（按定义顺序）:
+    AppCommandController: 应用命令控制器。
+        run_app: 启动当前 FastAPI 应用。
+        doctor: 执行应用启动前检查。
+        show_config: 输出当前应用配置快照。
+        show_env: 输出当前 CLI 解析到的应用环境信息。
+        show_routes: 输出当前应用注册路由清单。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections import defaultdict
 from typing import Any
 
@@ -43,16 +61,19 @@ class AppCommandController:
         """
         初始化应用命令控制器。
 
-        :param context_factory: CLI 上下文工厂
-        :param execution_service: CLI 执行服务
-        :param presenter: 应用命令文本渲染器
-        :param runtime_service: 应用运行时服务
-        :param database_runtime: 数据库运行时服务
-        :param operations_runtime: 运维运行时服务
-        :param crypto_runtime: 传输加密运行时服务
-        :param oidc_runtime: OIDC 就绪检查运行时服务
-        :param bootstrap_service: 应用引导服务
-        :return: None
+        Args:
+            context_factory (CliContextFactory | None): CLI 上下文工厂
+            execution_service (CliExecutionService | None): CLI 执行服务
+            presenter (AppCommandPresenter | None): 应用命令文本渲染器
+            runtime_service (AppRuntimeService | None): 应用运行时服务
+            database_runtime (DatabaseRuntimeService | None): 数据库运行时服务
+            operations_runtime (OperationsRuntimeService | None): 运维运行时服务
+            crypto_runtime (CryptoRuntimeService | None): 传输加密运行时服务
+            oidc_runtime (OidcRuntimeCliService | None): OIDC 就绪检查运行时服务
+            bootstrap_service (AppBootstrapService | None): 应用引导服务
+
+        Returns:
+            None: None
         """
         self.context_factory = context_factory or DEFAULT_CORE_SERVICES.context_factory
         self.execution_service = execution_service or DEFAULT_CORE_SERVICES.execution_service
@@ -68,18 +89,28 @@ class AppCommandController:
         """
         启动当前 FastAPI 应用。
 
-        :param env: 当前命令运行环境
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+
+        Returns:
+            None: None
         """
         self.bootstrap_service.exec_app_run_command(env)
 
-    def doctor(self, env: str, output: str) -> None:
+    def doctor(
+        self,
+        env: str,
+        output: str,
+    ) -> None:
         """
         执行应用启动前检查。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         db_status = self.execution_service.run_async(self.database_runtime.ping_database())
@@ -102,13 +133,20 @@ class AppCommandController:
             default_exit_code=exit_code,
         )
 
-    def show_config(self, env: str, output: str) -> None:
+    def show_config(
+        self,
+        env: str,
+        output: str,
+    ) -> None:
         """
         输出当前应用配置快照。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         self.execution_service.complete_payload_result(
@@ -118,13 +156,20 @@ class AppCommandController:
             default_exit_code=SUCCESS,
         )
 
-    def show_env(self, env: str, output: str) -> None:
+    def show_env(
+        self,
+        env: str,
+        output: str,
+    ) -> None:
         """
         输出当前 CLI 解析到的应用环境信息。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         self.execution_service.complete_payload_result(
@@ -147,13 +192,16 @@ class AppCommandController:
         """
         输出当前应用注册路由清单。
 
-        :param env: 当前命令运行环境
-        :param output: 输出格式
-        :param path_prefix: 路由前缀过滤条件
-        :param method: 请求方法过滤条件
-        :param group_by: 路由分组方式
-        :param include_hidden: 是否包含隐藏路由
-        :return: None
+        Args:
+            env (str): 当前命令运行环境
+            output (str): 输出格式
+            path_prefix (str): 路由前缀过滤条件
+            method (str): 请求方法过滤条件
+            group_by (str): 路由分组方式
+            include_hidden (bool): 是否包含隐藏路由
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly(env, output)
         routes_payload = self._serialize_routes(
@@ -195,11 +243,14 @@ class AppCommandController:
         """
         序列化 FastAPI 路由信息。
 
-        :param app_instance: FastAPI 应用实例
-        :param path_prefix: 路径前缀过滤条件
-        :param method: 请求方法过滤条件
-        :param include_hidden: 是否包含未出现在 OpenAPI 中的路由
-        :return: 序列化后的路由列表
+        Args:
+            app_instance (Any): FastAPI 应用实例
+            path_prefix (str): 路径前缀过滤条件
+            method (str): 请求方法过滤条件
+            include_hidden (bool): 是否包含未出现在 OpenAPI 中的路由
+
+        Returns:
+            list[dict[str, Any]]: 序列化后的路由列表
         """
         normalized_method = method.upper().strip()
         routes = []
@@ -232,8 +283,11 @@ class AppCommandController:
         """
         按标签对路由信息分组。
 
-        :param routes_payload: 原始路由列表
-        :return: 按标签分组后的路由映射
+        Args:
+            routes_payload (list[dict[str, Any]]): 原始路由列表
+
+        Returns:
+            dict[str, list[dict[str, Any]]]: 按标签分组后的路由映射
         """
         grouped_routes: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for route in routes_payload:

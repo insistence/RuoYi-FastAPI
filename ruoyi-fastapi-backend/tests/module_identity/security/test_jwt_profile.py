@@ -1,3 +1,27 @@
+"""
+自动化测试：jwt profile。
+
+公开接口（按定义顺序）:
+    key_pair: Key pair.
+    test_access_profile_requires_at_jwt_and_checks_audience: Verify access profile requires at jwt and checks audience.
+    test_id_token_cannot_be_used_as_access_token_and_leeway_is_forwarded: Verify id token cannot be used as access token
+        and leeway is forwarded.
+    test_wrong_algorithm_kid_and_numeric_types_are_rejected: Verify wrong algorithm kid and numeric types are rejected.
+    test_signed_non_finite_numeric_date_is_rejected: Verify signed non finite numeric date is rejected.
+    test_access_profile_requires_gty_and_rejects_machine_user_field_confusion: Access Profile 强制
+        gty，并隔离机器与用户绑定字段。
+    test_logout_profile_requires_event_and_non_empty_sid_or_sub: Verify logout profile requires event and non empty sid
+        or sub.
+    test_logout_profile_rejects_invalid_signed_claims: 即使 RSA 签名有效，也必须拒绝错误的退出事件、身份绑定和时效声明。
+    test_logout_profile_rejects_missing_invalid_or_expired_exp: 接收方拒绝缺失、类型错误或过期的退出令牌。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import math
 from datetime import datetime, timezone
 
@@ -19,6 +43,12 @@ from module_identity.security.jwt_profile import (
 
 @pytest.fixture()
 def key_pair() -> tuple[object, object]:
+    """
+    Key pair.
+
+    Returns:
+        tuple[object, object]: 处理结果。
+    """
     private = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     return private, private.public_key()
 
@@ -28,6 +58,15 @@ def _now() -> int:
 
 
 def test_access_profile_requires_at_jwt_and_checks_audience(key_pair: tuple[object, object]) -> None:
+    """
+    Verify access profile requires at jwt and checks audience.
+
+    Args:
+        key_pair (tuple[object, object]): Key pair 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     private, public = key_pair
     now = _now()
     claims = {
@@ -59,6 +98,15 @@ def test_access_profile_requires_at_jwt_and_checks_audience(key_pair: tuple[obje
 
 
 def test_id_token_cannot_be_used_as_access_token_and_leeway_is_forwarded(key_pair: tuple[object, object]) -> None:
+    """
+    Verify id token cannot be used as access token and leeway is forwarded.
+
+    Args:
+        key_pair (tuple[object, object]): Key pair 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     private, public = key_pair
     now = _now()
     claims = {
@@ -87,6 +135,15 @@ def test_id_token_cannot_be_used_as_access_token_and_leeway_is_forwarded(key_pai
 
 
 def test_wrong_algorithm_kid_and_numeric_types_are_rejected(key_pair: tuple[object, object]) -> None:
+    """
+    Verify wrong algorithm kid and numeric types are rejected.
+
+    Args:
+        key_pair (tuple[object, object]): Key pair 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     private, public = key_pair
     now = _now()
     claims = {
@@ -130,6 +187,15 @@ def test_wrong_algorithm_kid_and_numeric_types_are_rejected(key_pair: tuple[obje
 
 
 def test_signed_non_finite_numeric_date_is_rejected(key_pair: tuple[object, object]) -> None:
+    """
+    Verify signed non finite numeric date is rejected.
+
+    Args:
+        key_pair (tuple[object, object]): Key pair 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     private, public = key_pair
     now = _now()
     claims = {
@@ -150,7 +216,15 @@ def test_signed_non_finite_numeric_date_is_rejected(key_pair: tuple[object, obje
 def test_access_profile_requires_gty_and_rejects_machine_user_field_confusion(
     key_pair: tuple[object, object],
 ) -> None:
-    """Access Profile 强制 gty，并隔离机器与用户绑定字段。"""
+    """
+    Access Profile 强制 gty，并隔离机器与用户绑定字段。
+
+    Args:
+        key_pair (tuple[object, object]): Key pair 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     private, public = key_pair
     now = _now()
     base = {
@@ -189,6 +263,15 @@ def test_access_profile_requires_gty_and_rejects_machine_user_field_confusion(
 
 
 def test_logout_profile_requires_event_and_non_empty_sid_or_sub(key_pair: tuple[object, object]) -> None:
+    """
+    Verify logout profile requires event and non empty sid or sub.
+
+    Args:
+        key_pair (tuple[object, object]): Key pair 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     private, public = key_pair
     now = _now()
     claims = {
@@ -234,7 +317,16 @@ def test_logout_profile_requires_event_and_non_empty_sid_or_sub(key_pair: tuple[
 def test_logout_profile_rejects_invalid_signed_claims(
     key_pair: tuple[object, object], changes: dict[str, object]
 ) -> None:
-    """即使 RSA 签名有效，也必须拒绝错误的退出事件、身份绑定和时效声明。"""
+    """
+    即使 RSA 签名有效，也必须拒绝错误的退出事件、身份绑定和时效声明。
+
+    Args:
+        key_pair (tuple[object, object]): Key pair 参数。
+        changes (dict[str, object]): Changes 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     private, public = key_pair
     now = _now()
     claims = {
@@ -253,7 +345,16 @@ def test_logout_profile_rejects_invalid_signed_claims(
 
 @pytest.mark.parametrize('expiry', [None, 'future', True, 0, -1])
 def test_logout_profile_rejects_missing_invalid_or_expired_exp(key_pair: tuple[object, object], expiry: object) -> None:
-    """接收方拒绝缺失、类型错误或过期的退出令牌。"""
+    """
+    接收方拒绝缺失、类型错误或过期的退出令牌。
+
+    Args:
+        key_pair (tuple[object, object]): Key pair 参数。
+        expiry (object): Expiry 参数。
+
+    Returns:
+        None: 无返回值。
+    """
 
     private, public = key_pair
     claims = {

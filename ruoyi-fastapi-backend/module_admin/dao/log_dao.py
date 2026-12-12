@@ -1,3 +1,25 @@
+"""
+系统管理模块：log dao。
+
+公开接口（按定义顺序）:
+    OperationLogDao: 操作日志管理模块数据库操作层
+        get_operation_log_list: 根据查询参数获取操作日志列表信息
+        add_operation_log_dao: 新增操作日志数据库操作
+        delete_operation_log_dao: 删除操作日志数据库操作
+        clear_operation_log_dao: 清除操作日志数据库操作
+    LoginLogDao: 登录日志管理模块数据库操作层
+        get_login_log_list: 根据查询参数获取登录日志列表信息
+        add_login_log_dao: 新增登录日志数据库操作
+        delete_login_log_dao: 删除登录日志数据库操作
+        clear_login_log_dao: 清除登录日志数据库操作
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 from sqlalchemy import asc, delete, desc, select
@@ -12,21 +34,25 @@ from utils.time_util import TimezoneUtil
 
 
 class OperationLogDao:
-    """
-    操作日志管理模块数据库操作层
-    """
+    """操作日志管理模块数据库操作层"""
 
     @classmethod
     async def get_operation_log_list(
-        cls, db: AsyncSession, query_object: OperLogPageQueryModel, is_page: bool = False
+        cls,
+        db: AsyncSession,
+        query_object: OperLogPageQueryModel,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         根据查询参数获取操作日志列表信息
 
-        :param db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 操作日志列表信息对象
+        Args:
+            db (AsyncSession): orm对象
+            query_object (OperLogPageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 操作日志列表信息对象
         """
         if query_object.is_asc == 'ascending':
             order_by_column = asc(getattr(SysOperLog, SnakeCaseUtil.camel_to_snake(query_object.order_by_column), None))
@@ -59,13 +85,20 @@ class OperationLogDao:
         return operation_log_list
 
     @classmethod
-    async def add_operation_log_dao(cls, db: AsyncSession, operation_log: OperLogModel) -> SysOperLog:
+    async def add_operation_log_dao(
+        cls,
+        db: AsyncSession,
+        operation_log: OperLogModel,
+    ) -> SysOperLog:
         """
         新增操作日志数据库操作
 
-        :param db: orm对象
-        :param operation_log: 操作日志对象
-        :return: 新增校验结果
+        Args:
+            db (AsyncSession): orm对象
+            operation_log (OperLogModel): 操作日志对象
+
+        Returns:
+            SysOperLog: 新增校验结果
         """
         db_operation_log = SysOperLog(**operation_log.model_dump())
         db.add(db_operation_log)
@@ -74,13 +107,20 @@ class OperationLogDao:
         return db_operation_log
 
     @classmethod
-    async def delete_operation_log_dao(cls, db: AsyncSession, operation_log: OperLogModel) -> None:
+    async def delete_operation_log_dao(
+        cls,
+        db: AsyncSession,
+        operation_log: OperLogModel,
+    ) -> None:
         """
         删除操作日志数据库操作
 
-        :param db: orm对象
-        :param operation_log: 操作日志对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            operation_log (OperLogModel): 操作日志对象
+
+        Returns:
+            None:
         """
         await db.execute(delete(SysOperLog).where(SysOperLog.oper_id.in_([operation_log.oper_id])))
 
@@ -89,28 +129,35 @@ class OperationLogDao:
         """
         清除操作日志数据库操作
 
-        :param db: orm对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+
+        Returns:
+            None:
         """
         await db.execute(delete(SysOperLog))
 
 
 class LoginLogDao:
-    """
-    登录日志管理模块数据库操作层
-    """
+    """登录日志管理模块数据库操作层"""
 
     @classmethod
     async def get_login_log_list(
-        cls, db: AsyncSession, query_object: LoginLogPageQueryModel, is_page: bool = False
+        cls,
+        db: AsyncSession,
+        query_object: LoginLogPageQueryModel,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         根据查询参数获取登录日志列表信息
 
-        :param db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 登录日志列表信息对象
+        Args:
+            db (AsyncSession): orm对象
+            query_object (LoginLogPageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 登录日志列表信息对象
         """
         if query_object.is_asc == 'ascending':
             order_by_column = asc(
@@ -144,13 +191,20 @@ class LoginLogDao:
         return login_log_list
 
     @classmethod
-    async def add_login_log_dao(cls, db: AsyncSession, login_log: LogininforModel) -> SysLogininfor:
+    async def add_login_log_dao(
+        cls,
+        db: AsyncSession,
+        login_log: LogininforModel,
+    ) -> SysLogininfor:
         """
         新增登录日志数据库操作
 
-        :param db: orm对象
-        :param login_log: 登录日志对象
-        :return: 新增校验结果
+        Args:
+            db (AsyncSession): orm对象
+            login_log (LogininforModel): 登录日志对象
+
+        Returns:
+            SysLogininfor: 新增校验结果
         """
         db_login_log = SysLogininfor(**login_log.model_dump())
         db.add(db_login_log)
@@ -159,13 +213,20 @@ class LoginLogDao:
         return db_login_log
 
     @classmethod
-    async def delete_login_log_dao(cls, db: AsyncSession, login_log: LogininforModel) -> None:
+    async def delete_login_log_dao(
+        cls,
+        db: AsyncSession,
+        login_log: LogininforModel,
+    ) -> None:
         """
         删除登录日志数据库操作
 
-        :param db: orm对象
-        :param login_log: 登录日志对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+            login_log (LogininforModel): 登录日志对象
+
+        Returns:
+            None:
         """
         await db.execute(delete(SysLogininfor).where(SysLogininfor.info_id.in_([login_log.info_id])))
 
@@ -174,7 +235,10 @@ class LoginLogDao:
         """
         清除登录日志数据库操作
 
-        :param db: orm对象
-        :return:
+        Args:
+            db (AsyncSession): orm对象
+
+        Returns:
+            None:
         """
         await db.execute(delete(SysLogininfor))

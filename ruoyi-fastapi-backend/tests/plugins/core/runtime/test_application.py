@@ -1,4 +1,42 @@
-import json
+"""
+自动化测试：application。
+
+公开接口（按定义顺序）:
+    FakeRedis: 测试用 Redis。
+        get: 获取 Redis 值。
+        set: 写入 Redis 值。
+        delete: 删除 Redis key。
+    FakeLifecycleLock: 测试用插件生命周期锁。
+        lock: 返回预设锁结果。
+    build_app: 构建测试 FastAPI app。
+    test_plugin_application_runtime_binds_startup_manager: 校验应用插件运行时会绑定启动协调器。
+    test_plugin_application_runtime_default_startup_manager_uses_runtime_port_only: 校验应用插件运行时默认不装配
+        management 具体适配器。
+    test_plugin_application_runtime_global_getter_uses_management_adapters: 校验应用全局插件运行时完成管理适配器装配。
+    test_management_route_state_gateway_uses_runnable_state: 校验管理适配器与运行时注册表共享同一可运行状态不变量。
+    test_prepare_metadata_delegates_builtin_entity_import: 校验插件平台元数据准备委托启动协调器导入内置实体。
+    test_startup_generation_uses_release_id_when_configured: 校验显式发布标识为各 worker 提供稳定且隔离的启动代际。
+    test_startup_generation_changes_with_plugin_source: 校验未配置发布标识时插件源码变化会产生新代际。
+    test_startup_writer_creates_plugin_tables_installs_resources_and_marks_ready: 校验启动写入 worker
+        会执行插件二次建表、安装资源并标记 ready。
+    test_mark_startup_ready_warns_when_dependency_failed_plugins_were_isolated: 校验存在依赖失败插件时 ready
+        日志明确说明隔离结果。
+    test_startup_reader_waits_ready_then_activates_without_writes: 校验非启动写入 worker 等待 ready 后只做本地激活。
+    test_stale_ready_marker_does_not_skip_missing_default_plugin_install: 校验数据库缺少默认插件状态时会忽略同代际旧
+        ready 标记并重新执行写入。
+    test_startup_ignores_ready_state_from_previous_generation: 校验滚动发布不会复用上一代实例的 ready 状态。
+    test_startup_marks_generation_failed_for_waiting_workers: 校验启动写入失败会发布短期失败状态，避免其他 worker
+        静默等待。
+    test_startup_times_out_when_generation_writer_not_ready: 校验非启动写入 worker 等待插件 ready 超时会失败。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -14,6 +52,7 @@ from plugins.core.runtime.startup import PluginRuntimeStartupManager
 from plugins.core.runtime.startup_coordination import PluginStartupGenerationResolver
 from plugins.core.runtime.startup_gateway import UnavailablePluginStartupManagementGateway
 
+
 EXPECTED_REQUIRED_WRITE_CHECK_COUNT = 2
 READER_GLOBAL_WRITE_SKIP_MESSAGE = (
     '⏭️ 复用插件 ready 状态，跳过启动期全局写入：'
@@ -24,58 +63,127 @@ READER_GLOBAL_WRITE_SKIP_MESSAGE = (
 
 
 class FakeRedis:
-    """
-    测试用 Redis。
-    """
+    """测试用 Redis。"""
 
     def __init__(self, values: dict[str, str] | None = None) -> None:
-        """初始化测试 Redis。"""
+        """
+        初始化测试 Redis。
+
+        Args:
+            values (dict[str, str] | None): Values 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         self.values = values or {}
         self.deleted_keys: list[str] = []
         self.expires: dict[str, int] = {}
 
     async def get(self, key: str) -> str | None:
-        """获取 Redis 值。"""
+        """
+        获取 Redis 值。
+
+        Args:
+            key (str): 目标键名。
+
+        Returns:
+            str | None: 处理结果。
+        """
         return self.values.get(key)
 
-    async def set(self, key: str, value: str, ex: int | None = None) -> None:
-        """写入 Redis 值。"""
+    async def set(
+        self,
+        key: str,
+        value: str,
+        ex: int | None = None,
+    ) -> None:
+        """
+        写入 Redis 值。
+
+        Args:
+            key (str): 目标键名。
+            value (str): 待处理的值。
+            ex (int | None): 过期时间，单位为秒。
+
+        Returns:
+            None: 无返回值。
+        """
         self.values[key] = value
         if ex is not None:
             self.expires[key] = ex
 
     async def delete(self, key: str) -> None:
-        """删除 Redis key。"""
+        """
+        删除 Redis key。
+
+        Args:
+            key (str): 目标键名。
+
+        Returns:
+            None: 无返回值。
+        """
         self.deleted_keys.append(key)
         self.values.pop(key, None)
 
 
 class FakeLifecycleLock:
-    """
-    测试用插件生命周期锁。
-    """
+    """测试用插件生命周期锁。"""
 
     def __init__(self, *, acquired: bool) -> None:
-        """初始化测试锁。"""
+        """
+        初始化测试锁。
+
+        Args:
+            acquired (bool): Acquired 参数。
+
+        Returns:
+            None: 无返回值。
+        """
         self.acquired = acquired
         self.calls: list[tuple[str, str]] = []
 
     @asynccontextmanager
-    async def lock(self, plugin_id: str, operation: str) -> AsyncIterator[PluginLifecycleLockResult]:
-        """返回预设锁结果。"""
+    async def lock(
+        self,
+        plugin_id: str,
+        operation: str,
+    ) -> AsyncIterator[PluginLifecycleLockResult]:
+        """
+        返回预设锁结果。
+
+        Args:
+            plugin_id (str): 插件唯一标识。
+            operation (str): Operation 参数。
+
+        Yields:
+            AsyncIterator[PluginLifecycleLockResult]: 迭代产生的结果。
+        """
         self.calls.append((plugin_id, operation))
         yield PluginLifecycleLockResult(acquired=self.acquired)
 
 
 def build_app(redis: FakeRedis) -> FastAPI:
-    """构建测试 FastAPI app。"""
+    """
+    构建测试 FastAPI app。
+
+    Args:
+        redis (FakeRedis): Redis 客户端。
+
+    Returns:
+        FastAPI: 处理结果。
+    """
     app = FastAPI()
     app.state.redis = redis
     return app
 
 
 def test_plugin_application_runtime_binds_startup_manager() -> None:
-    """校验应用插件运行时会绑定启动协调器。"""
+    """
+    校验应用插件运行时会绑定启动协调器。
+
+    Returns:
+        None: 无返回值。
+    """
     app = FastAPI()
     startup_manager = MagicMock()
     runtime = PluginApplicationRuntime(startup_manager=startup_manager)
@@ -87,14 +195,24 @@ def test_plugin_application_runtime_binds_startup_manager() -> None:
 
 
 def test_plugin_application_runtime_default_startup_manager_uses_runtime_port_only() -> None:
-    """校验应用插件运行时默认不装配 management 具体适配器。"""
+    """
+    校验应用插件运行时默认不装配 management 具体适配器。
+
+    Returns:
+        None: 无返回值。
+    """
     runtime = PluginApplicationRuntime()
 
     assert isinstance(runtime.startup_manager.management_gateway, UnavailablePluginStartupManagementGateway)
 
 
 def test_plugin_application_runtime_global_getter_uses_management_adapters() -> None:
-    """校验应用全局插件运行时完成管理适配器装配。"""
+    """
+    校验应用全局插件运行时完成管理适配器装配。
+
+    Returns:
+        None: 无返回值。
+    """
     get_plugin_application_runtime.cache_clear()
     runtime = get_plugin_application_runtime()
     from plugins.core.management.service.startup_gateway import (  # noqa: PLC0415
@@ -129,7 +247,18 @@ async def test_management_route_state_gateway_uses_runnable_state(
     installed_version: str | None,
     expected: bool,
 ) -> None:
-    """校验管理适配器与运行时注册表共享同一可运行状态不变量。"""
+    """
+    校验管理适配器与运行时注册表共享同一可运行状态不变量。
+
+    Args:
+        enabled (str): Enabled 参数。
+        status (str): 目标状态。
+        installed_version (str | None): Installed version 参数。
+        expected (bool): 预期结果。
+
+    Returns:
+        None: 无返回值。
+    """
     from plugins.core.management.service.startup_gateway import PluginManagementRouteStateGateway  # noqa: PLC0415
 
     database_plugin = MagicMock(
@@ -147,7 +276,12 @@ async def test_management_route_state_gateway_uses_runnable_state(
 
 
 def test_prepare_metadata_delegates_builtin_entity_import() -> None:
-    """校验插件平台元数据准备委托启动协调器导入内置实体。"""
+    """
+    校验插件平台元数据准备委托启动协调器导入内置实体。
+
+    Returns:
+        None: 无返回值。
+    """
     app = FastAPI()
     startup_manager = MagicMock()
     runtime = PluginApplicationRuntime(startup_manager=startup_manager)
@@ -159,7 +293,15 @@ def test_prepare_metadata_delegates_builtin_entity_import() -> None:
 
 
 def test_startup_generation_uses_release_id_when_configured(tmp_path: Path) -> None:
-    """校验显式发布标识为各 worker 提供稳定且隔离的启动代际。"""
+    """
+    校验显式发布标识为各 worker 提供稳定且隔离的启动代际。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     first = PluginStartupGenerationResolver(tmp_path, release_id='release-2026-07-27').resolve()
     second = PluginStartupGenerationResolver(tmp_path, release_id='release-2026-07-27').resolve()
     other = PluginStartupGenerationResolver(tmp_path, release_id='release-2026-07-28').resolve()
@@ -169,7 +311,15 @@ def test_startup_generation_uses_release_id_when_configured(tmp_path: Path) -> N
 
 
 def test_startup_generation_changes_with_plugin_source(tmp_path: Path) -> None:
-    """校验未配置发布标识时插件源码变化会产生新代际。"""
+    """
+    校验未配置发布标识时插件源码变化会产生新代际。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_file = tmp_path / 'plugins' / 'demo' / 'hooks.py'
     plugin_file.parent.mkdir(parents=True)
     plugin_file.write_text('VERSION = 1\n', encoding='utf-8')
@@ -183,7 +333,12 @@ def test_startup_generation_changes_with_plugin_source(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_startup_writer_creates_plugin_tables_installs_resources_and_marks_ready() -> None:
-    """校验启动写入 worker 会执行插件二次建表、安装资源并标记 ready。"""
+    """
+    校验启动写入 worker 会执行插件二次建表、安装资源并标记 ready。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     app = build_app(redis)
     startup_manager = MagicMock()
@@ -226,7 +381,12 @@ async def test_startup_writer_creates_plugin_tables_installs_resources_and_marks
 
 @pytest.mark.asyncio
 async def test_mark_startup_ready_warns_when_dependency_failed_plugins_were_isolated() -> None:
-    """校验存在依赖失败插件时 ready 日志明确说明隔离结果。"""
+    """
+    校验存在依赖失败插件时 ready 日志明确说明隔离结果。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     app = build_app(redis)
     app.state.plugin_dependency_failed_plugin_ids = {'demo', 'ai'}
@@ -251,7 +411,12 @@ async def test_mark_startup_ready_warns_when_dependency_failed_plugins_were_isol
 
 @pytest.mark.asyncio
 async def test_startup_reader_waits_ready_then_activates_without_writes() -> None:
-    """校验非启动写入 worker 等待 ready 后只做本地激活。"""
+    """
+    校验非启动写入 worker 等待 ready 后只做本地激活。
+
+    Returns:
+        None: 无返回值。
+    """
     ready_key = f'{LockConstant.PLUGIN_STARTUP_READY_KEY}:release-1'
     redis = FakeRedis(
         {
@@ -301,7 +466,12 @@ async def test_startup_reader_waits_ready_then_activates_without_writes() -> Non
 
 @pytest.mark.asyncio
 async def test_stale_ready_marker_does_not_skip_missing_default_plugin_install() -> None:
-    """校验数据库缺少默认插件状态时会忽略同代际旧 ready 标记并重新执行写入。"""
+    """
+    校验数据库缺少默认插件状态时会忽略同代际旧 ready 标记并重新执行写入。
+
+    Returns:
+        None: 无返回值。
+    """
     ready_key = f'{LockConstant.PLUGIN_STARTUP_READY_KEY}:release-1'
     redis = FakeRedis(
         {
@@ -347,7 +517,12 @@ async def test_stale_ready_marker_does_not_skip_missing_default_plugin_install()
 
 @pytest.mark.asyncio
 async def test_startup_ignores_ready_state_from_previous_generation() -> None:
-    """校验滚动发布不会复用上一代实例的 ready 状态。"""
+    """
+    校验滚动发布不会复用上一代实例的 ready 状态。
+
+    Returns:
+        None: 无返回值。
+    """
     old_ready_key = f'{LockConstant.PLUGIN_STARTUP_READY_KEY}:release-old'
     redis = FakeRedis(
         {
@@ -375,7 +550,12 @@ async def test_startup_ignores_ready_state_from_previous_generation() -> None:
 
 @pytest.mark.asyncio
 async def test_startup_marks_generation_failed_for_waiting_workers() -> None:
-    """校验启动写入失败会发布短期失败状态，避免其他 worker 静默等待。"""
+    """
+    校验启动写入失败会发布短期失败状态，避免其他 worker 静默等待。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     app = build_app(redis)
     startup_manager = MagicMock()
@@ -411,7 +591,12 @@ async def test_startup_marks_generation_failed_for_waiting_workers() -> None:
 
 @pytest.mark.asyncio
 async def test_startup_times_out_when_generation_writer_not_ready() -> None:
-    """校验非启动写入 worker 等待插件 ready 超时会失败。"""
+    """
+    校验非启动写入 worker 等待插件 ready 超时会失败。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = FakeRedis()
     app = build_app(redis)
     runtime = PluginApplicationRuntime(

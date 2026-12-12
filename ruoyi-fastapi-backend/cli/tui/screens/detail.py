@@ -1,3 +1,30 @@
+"""
+命令行工具模块：detail。
+
+公开接口（按定义顺序）:
+    DetailScreenSupport: 详情页屏幕支持对象。
+        build_empty_section: 构建详情页空态兜底分区。
+        build_summary_text: 构建详情页摘要文本。
+        current_search_query: 读取当前详情页搜索词。
+        resolve_action: 解析当前详情页指定槽位对应的动作。
+    DetailScreenFocusService: 详情页焦点服务。
+        get_focus_order: 定义详情页可通过左右键切换的焦点顺序。
+        get_default_scroll_target: 返回详情页默认滚动容器。
+    DetailScreen: TUI 通用详情屏幕。
+        compose: 构建详情页界面结构。
+        on_mount: 详情页挂载后默认将焦点停留在左侧导航。
+        on_unmount: 详情页卸载时取消尚未完成的后台任务。
+        on_sidebar_selected: 响应左侧导航选中事件并切换视图。
+        on_sidebar_highlighted: 响应左侧导航高亮变更并立即切换视图。
+        on_section_changed: 响应分区导航高亮变更并更新详情内容。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 
 from textual import on
@@ -42,7 +69,8 @@ class DetailScreenSupport:
         """
         构建详情页空态兜底分区。
 
-        :return: 分区快照
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         return DetailSectionSnapshot(
             title=TUI_COPY.build_detail_empty_section_copy('title'),
@@ -59,9 +87,12 @@ class DetailScreenSupport:
         """
         构建详情页摘要文本。
 
-        :param snapshot: 页面快照
-        :param active_view: 当前激活视图
-        :return: 摘要文本
+        Args:
+            snapshot (DetailPageSnapshot): 页面快照
+            active_view (str): 当前激活视图
+
+        Returns:
+            str: 摘要文本
         """
         summary = STATUS_SUMMARY_BUILDER.build(snapshot.sections)
         return (
@@ -79,21 +110,32 @@ class DetailScreenSupport:
         """
         读取当前详情页搜索词。
 
-        :param snapshot: 页面快照
-        :return: 搜索词
+        Args:
+            snapshot (DetailPageSnapshot): 页面快照
+
+        Returns:
+            str: 搜索词
         """
         search_context = snapshot.search
         return search_context.query if search_context is not None else ''
 
     @staticmethod
-    def resolve_action(*, active_view: str, slot: str, env: str) -> TuiActionSpec | None:
+    def resolve_action(
+        *,
+        active_view: str,
+        slot: str,
+        env: str,
+    ) -> TuiActionSpec | None:
         """
         解析当前详情页指定槽位对应的动作。
 
-        :param active_view: 当前激活视图
-        :param slot: 动作槽位
-        :param env: 当前运行环境
-        :return: 动作定义
+        Args:
+            active_view (str): 当前激活视图
+            slot (str): 动作槽位
+            env (str): 当前运行环境
+
+        Returns:
+            TuiActionSpec | None: 动作定义
         """
         return TUI_ACTION_REGISTRY.resolve_detail_action(
             view_key=active_view,
@@ -114,8 +156,11 @@ class DetailScreenFocusService(BaseScreenFocusService):
         """
         定义详情页可通过左右键切换的焦点顺序。
 
-        :param screen: 当前详情页屏幕
-        :return: 焦点顺序列表
+        Args:
+            screen (DetailScreen): 当前详情页屏幕
+
+        Returns:
+            list[WorkspaceSidebar | SectionNavigator | SectionDetailView]: 焦点顺序列表
         """
         return [
             screen.query_one(WorkspaceSidebar),
@@ -130,8 +175,11 @@ class DetailScreenFocusService(BaseScreenFocusService):
         """
         返回详情页默认滚动容器。
 
-        :param screen: 当前详情页屏幕
-        :return: 主工作区滚动容器
+        Args:
+            screen (DetailScreen): 当前详情页屏幕
+
+        Returns:
+            ScrollableContainer: 主工作区滚动容器
         """
         return screen.query_one('#workspace-main', ScrollableContainer)
 
@@ -140,7 +188,8 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
     """
     TUI 通用详情屏幕。
 
-    :param snapshot: 页面快照
+    Attributes:
+        snapshot: 页面快照
     """
 
     BINDINGS = [
@@ -173,14 +222,17 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         初始化通用详情屏幕。
 
-        :param snapshot: 页面快照
-        :param env: 当前运行环境
-        :param active_view: 当前激活视图
-        :param navigation_items: 导航项列表
-        :param refreshed_at: 本次刷新时间
-        :param support: 详情页屏幕支持对象
-        :param focus_service: 详情页焦点服务
-        :return: None
+        Args:
+            snapshot (DetailPageSnapshot): 页面快照
+            env (str): 当前运行环境
+            active_view (str): 当前激活视图
+            navigation_items (list[NavigationItem]): 导航项列表
+            refreshed_at (str): 本次刷新时间
+            support (DetailScreenSupport | None): 详情页屏幕支持对象
+            focus_service (DetailScreenFocusService | None): 详情页焦点服务
+
+        Returns:
+            None: None
         """
         self.snapshot = snapshot
         self.env = env
@@ -200,8 +252,11 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         取消指定后台任务。
 
-        :param task: 待取消任务
-        :return: None
+        Args:
+            task (asyncio.Task[None] | None): 待取消任务
+
+        Returns:
+            None: None
         """
         if task is None or task.done():
             return
@@ -211,8 +266,11 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         获取指定索引的分区快照，缺失时返回兜底分区。
 
-        :param index: 分区索引
-        :return: 分区快照
+        Args:
+            index (int): 分区索引
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if 0 <= index < len(self.snapshot.sections):
             return self.snapshot.sections[index]
@@ -222,7 +280,8 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         构建详情页摘要文本。
 
-        :return: 摘要文本
+        Returns:
+            str: 摘要文本
         """
         return self.support.build_summary_text(self.snapshot, self.active_view)
 
@@ -233,7 +292,8 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         打开当前详情页搜索输入弹窗。
 
-        :return: None
+        Returns:
+            None: None
         """
         TUI_SCREEN_INTERACTION_SERVICE.open_search_dialog(
             self,
@@ -245,8 +305,11 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         处理详情页搜索输入结果。
 
-        :param query: 搜索词
-        :return: None
+        Args:
+            query (str | None): 搜索词
+
+        Returns:
+            None: None
         """
         TUI_SCREEN_INTERACTION_SERVICE.remember_query_and_refresh(self, self.active_view, query)
 
@@ -254,7 +317,8 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         清空当前详情页搜索词。
 
-        :return: None
+        Returns:
+            None: None
         """
         TUI_SCREEN_INTERACTION_SERVICE.clear_query_and_refresh(
             self,
@@ -266,8 +330,11 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         解析当前详情页指定槽位对应的动作。
 
-        :param slot: 动作槽位
-        :return: 动作定义
+        Args:
+            slot (str): 动作槽位
+
+        Returns:
+            TuiActionSpec | None: 动作定义
         """
         return self.support.resolve_action(active_view=self.active_view, slot=slot, env=self.env)
 
@@ -275,8 +342,11 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         打开指定槽位动作的确认弹窗。
 
-        :param slot: 动作槽位
-        :return: None
+        Args:
+            slot (str): 动作槽位
+
+        Returns:
+            None: None
         """
         self._action_task = TUI_SCREEN_INTERACTION_SERVICE.confirm_and_schedule_action(
             self,
@@ -289,8 +359,11 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         执行详情页动作。
 
-        :param action: 动作定义
-        :return: None
+        Args:
+            action (TuiActionSpec): 动作定义
+
+        Returns:
+            None: None
         """
 
         def _handle_result(result: TuiActionResult, feedback_lines: list[str]) -> None:
@@ -309,8 +382,11 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         更新当前选中分区，并同步右侧详情视图。
 
-        :param index: 待选中的分区索引
-        :return: None
+        Args:
+            index (int): 待选中的分区索引
+
+        Returns:
+            None: None
         """
         if not self.snapshot.sections:
             detail_view = self.query_one(SectionDetailView)
@@ -326,7 +402,8 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         构建详情页界面结构。
 
-        :return: Textual 组件结果
+        Returns:
+            ComposeResult: Textual 组件结果
         """
         yield WorkspaceHeader(self.env, self.active_view)
         with Horizontal(id='workspace-shell'):
@@ -356,7 +433,8 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         详情页挂载后默认将焦点停留在左侧导航。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.call_after_refresh(self.query_one(WorkspaceSidebar).focus)
 
@@ -364,7 +442,8 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         详情页卸载时取消尚未完成的后台任务。
 
-        :return: None
+        Returns:
+            None: None
         """
         self._cancel_task(self._action_task)
 
@@ -372,8 +451,11 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         根据侧边栏事件打开对应视图，并避免重复打开当前页面。
 
-        :param event: 侧边栏高亮或选中事件
-        :return: None
+        Args:
+            event (WorkspaceSidebar.Highlighted | WorkspaceSidebar.Selected): 侧边栏高亮或选中事件
+
+        Returns:
+            None: None
         """
         item = getattr(event.item, 'item', None)
         if not isinstance(item, NavigationItem):
@@ -389,8 +471,11 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         响应左侧导航选中事件并切换视图。
 
-        :param event: 导航选中事件
-        :return: None
+        Args:
+            event (WorkspaceSidebar.Selected): 导航选中事件
+
+        Returns:
+            None: None
         """
         self._open_sidebar_item(event)
 
@@ -399,8 +484,11 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         响应左侧导航高亮变更并立即切换视图。
 
-        :param event: 导航高亮事件
-        :return: None
+        Args:
+            event (WorkspaceSidebar.Highlighted): 导航高亮事件
+
+        Returns:
+            None: None
         """
         self._open_sidebar_item(event)
 
@@ -409,7 +497,10 @@ class DetailScreen(ScreenInteractionActionsMixin, ScreenFocusActionsMixin, Scree
         """
         响应分区导航高亮变更并更新详情内容。
 
-        :param event: 分区导航高亮事件
-        :return: None
+        Args:
+            event (SectionNavigator.Changed): 分区导航高亮事件
+
+        Returns:
+            None: None
         """
         self._update_selected_section(event.index)

@@ -1,4 +1,90 @@
-from contextlib import asynccontextmanager
+"""
+自动化测试：startup。
+
+公开接口（按定义顺序）:
+    patch_startup_get_db: patch 启动管理器方法实际使用的默认数据源Session。
+    patch_startup_global: patch 启动管理器方法实际使用的模块全局引用。
+    test_startup_manager_parses_default_enabled_builtin_plugin_ids: 校验默认启用内置插件配置按逗号分隔解析。
+    test_startup_manager_reads_default_enabled_builtin_plugins_from_app_config:
+        校验启动管理器默认从应用配置读取内置默认启用插件列表。
+    test_startup_manager_skips_frontend_structure_validation_in_prod: 校验生产启动首次安装不依赖前端源码目录。
+    test_prepare_enabled_plugins_loads_registry_and_imports_entities: 校验插件启动协调器准备启用插件实体。
+    test_prepare_enabled_plugins_skips_builtin_state_sync_when_startup_write_disabled: 校验非启动写入 worker
+        不初始化内置默认启用插件状态。
+    test_activate_enabled_plugins_installs_resources_and_runs_hooks: 校验插件启动协调器激活启用插件资源。
+    test_activate_enabled_plugins_skips_resource_install_when_startup_write_disabled: 校验非启动写入 worker
+        会跳过插件资源安装，但仍注册本
+        worker 路由和执行本地钩子。
+    test_sync_enabled_plugin_install_states_marks_missing_database_plugin_installed: 校验启动写入 worker
+        会将默认启用但未落库的插件同步为已安装。
+    test_sync_enabled_plugin_install_states_keeps_installed_plugin_unchanged: 校验已安装插件不会在启动期重复标记安装。
+    test_sync_default_enabled_builtin_plugin_install_states_installs_missing_builtin:
+        校验内置默认启用插件缺少数据库状态时会初始化为已安装。
+    test_sync_default_enabled_builtin_checks_dependencies_before_install_scripts:
+        校验默认启用内置插件会在安装脚本前检查依赖。
+    test_sync_default_enabled_builtin_plugin_install_states_respects_uninstalled_builtin:
+        校验用户卸载后的内置插件不会在重启时被自动重新安装。
+    test_startup_write_is_required_when_default_builtin_state_is_missing: 校验旧 ready
+        标记不能掩盖默认插件安装状态缺失。
+    test_startup_write_respects_installed_or_explicitly_uninstalled_builtin:
+        校验已安装插件和用户明确卸载的插件不会触发重复自动安装。
+    test_run_plugin_install_scripts_runs_migrations_and_seeds: 校验启动期安装脚本会执行 migration 和 seed。
+    test_shutdown_runs_plugin_shutdown_hooks: 校验插件关闭协调器执行关闭钩子。
+    test_load_registry_from_database_rebuilds_registry: 校验启动协调器会按数据库插件状态重建运行时注册表。
+    test_check_enabled_plugin_python_dependencies_marks_missing_dependency_error: 校验启用插件 Python
+        依赖缺失时会标记插件运行时异常。
+    test_check_enabled_plugin_python_dependencies_skips_database_write_when_startup_write_disabled: 校验非启动写入
+        worker
+        只返回依赖失败插件，不写入插件错误状态。
+    test_check_enabled_plugin_python_dependencies_skips_satisfied_dependencies: 校验启用插件 Python
+        依赖满足时不会标记异常。
+    test_check_enabled_plugin_python_dependencies_rechecks_dependency_error_plugin:
+        校验插件因依赖错误被隔离后，下一次启动仍会重新检查其依赖。
+    test_check_enabled_plugin_python_dependencies_recovers_satisfied_dependency_error_plugin:
+        校验启动依赖重新满足后会恢复此前被隔离的插件。
+    test_check_enabled_plugin_python_dependencies_reader_does_not_write_recovered_state: 校验非启动写入 worker
+        不重复写入已恢复依赖的插件状态。
+    test_check_enabled_plugin_python_dependencies_skips_unrelated_disabled_error_plugin:
+        校验普通错误或手动停用插件不会被启动依赖检查误选中。
+    test_recover_plugin_dependency_errors_commits_and_reloads_registry: 校验启动依赖恢复状态统一提交后刷新运行时注册表。
+    test_check_enabled_plugin_python_dependencies_never_installs_during_startup:
+        校验启动期只做依赖门禁，不再交互安装缺失 Python 依赖。
+    test_build_dependency_startup_error_message_uses_current_environment:
+        校验启动依赖失败提示使用当前应用环境构建可执行命令。
+    test_build_dependency_startup_error_message_builds_executable_prod_command: 校验生产及 Docker 启动依赖失败提示包含
+        CLI 安装所需的显式授权参数。
+    test_register_enabled_plugin_routers_uses_enabled_plugin_ids:
+        校验插件路由注册只向路由注册器传递启用且允许自动扫描的插件 ID。
+    test_register_enabled_plugin_routers_skips_invalid_route_prefix: 校验启动期路由注册会再次拦截越过插件命名空间的
+        controller。
+    test_register_enabled_plugin_routers_skips_unrecognized_router_factory:
+        校验启动期路由注册会跳过无法静态确认路由前缀的 controller。
+    test_find_plugin_controller_files_filters_private_and_missing_plugins: 校验启动协调器只查找指定插件的公开
+        controller 文件。
+    test_install_enabled_plugin_resources_isolates_failed_plugin: 校验单个插件资源同步失败不会阻断其他插件。
+    test_sync_default_enabled_builtin_plugins_isolates_install_failure: 校验默认内置插件首次安装失败不会阻断后续插件。
+    test_disable_runtime_plugins_marks_plugins_disabled_in_current_registry: 校验当前 worker
+        可在运行时注册表中过滤失败插件，避免继续导入或注册。
+    test_mark_plugin_runtime_error_updates_database_and_rebuilds_registry:
+        校验运行时异常会写入插件错误状态并刷新运行时注册表。
+    test_mark_plugin_runtime_error_upserts_discovered_plugin_when_missing:
+        校验数据库缺少插件记录时会先写入发现插件再标记异常。
+    test_import_enabled_plugin_entities_marks_failures: 校验启用插件实体导入失败时会标记插件异常。
+    test_import_enabled_plugin_entities_skips_database_write_when_startup_write_disabled: 校验非启动写入 worker
+        导入插件实体失败时只返回失败插件，不写入插件错误状态。
+    test_run_enabled_plugin_hooks_runs_startup_hooks: 校验启动协调器会执行启用插件生命周期钩子。
+    test_run_enabled_plugin_hooks_marks_error_and_continues: 校验插件生命周期钩子失败时会标记异常并继续执行后续插件。
+    test_reader_worker_startup_hook_failure_is_locally_isolated: 校验非写入 worker
+        的启动钩子失败后不会继续注册该插件路由。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from contextlib import asynccontextmanager  # noqa: I001
 from pathlib import Path
 from subprocess import CompletedProcess
 from types import SimpleNamespace
@@ -12,11 +98,20 @@ from plugins.core.discovery.registry import PluginRegistry, RegisteredPlugin
 from plugins.core.runtime.bootstrap import PluginRuntimeBuilder
 from plugins.core.runtime.startup import PluginRuntimeStartupManager, PluginStartupMigrationHistoryStore
 
+
 BACKEND_ROOT = Path(__file__).resolve().parents[4]
 
 
 def patch_startup_get_db(fake_get_db: Any) -> object:
-    """patch 启动管理器方法实际使用的默认数据源Session。"""
+    """
+    patch 启动管理器方法实际使用的默认数据源Session。
+
+    Args:
+        fake_get_db (Any): Fake get db 参数。
+
+    Returns:
+        object: 处理结果。
+    """
     registry = SimpleNamespace(session=asynccontextmanager(fake_get_db))
     return patch.dict(
         PluginRuntimeStartupManager.load_registry_from_database.__globals__,
@@ -25,19 +120,38 @@ def patch_startup_get_db(fake_get_db: Any) -> object:
 
 
 def patch_startup_global(name: str, value: object) -> object:
-    """patch 启动管理器方法实际使用的模块全局引用。"""
+    """
+    patch 启动管理器方法实际使用的模块全局引用。
+
+    Args:
+        name (str): Name 参数。
+        value (object): 待处理的值。
+
+    Returns:
+        object: 处理结果。
+    """
     return patch.dict(PluginRuntimeStartupManager.load_registry_from_database.__globals__, {name: value})
 
 
 def test_startup_manager_parses_default_enabled_builtin_plugin_ids() -> None:
-    """校验默认启用内置插件配置按逗号分隔解析。"""
+    """
+    校验默认启用内置插件配置按逗号分隔解析。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_ids = PluginRuntimeStartupManager.parse_default_enabled_builtin_plugin_ids('ai, demo, ,report')
 
     assert plugin_ids == {'ai', 'demo', 'report'}
 
 
 def test_startup_manager_reads_default_enabled_builtin_plugins_from_app_config() -> None:
-    """校验启动管理器默认从应用配置读取内置默认启用插件列表。"""
+    """
+    校验启动管理器默认从应用配置读取内置默认启用插件列表。
+
+    Returns:
+        None: 无返回值。
+    """
     with patch('plugins.core.runtime.startup.AppConfig.app_default_enabled_plugins', 'ai,demo'):
         startup_manager = PluginRuntimeStartupManager(MagicMock())
 
@@ -45,7 +159,15 @@ def test_startup_manager_reads_default_enabled_builtin_plugins_from_app_config()
 
 
 def test_startup_manager_skips_frontend_structure_validation_in_prod(tmp_path: Path) -> None:
-    """校验生产启动首次安装不依赖前端源码目录。"""
+    """
+    校验生产启动首次安装不依赖前端源码目录。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'ruoyi-fastapi-backend'
     plugin_root = backend_root / 'plugins' / 'demo'
     plugin_root.mkdir(parents=True)
@@ -75,7 +197,12 @@ frontend:
 
 @pytest.mark.asyncio
 async def test_prepare_enabled_plugins_loads_registry_and_imports_entities() -> None:
-    """校验插件启动协调器准备启用插件实体。"""
+    """
+    校验插件启动协调器准备启用插件实体。
+
+    Returns:
+        None: 无返回值。
+    """
     app = MagicMock()
     startup_manager = PluginRuntimeStartupManager(MagicMock())
     startup_manager.sync_default_enabled_builtin_plugin_install_states = AsyncMock(return_value={'builtin'})
@@ -100,7 +227,12 @@ async def test_prepare_enabled_plugins_loads_registry_and_imports_entities() -> 
 
 @pytest.mark.asyncio
 async def test_prepare_enabled_plugins_skips_builtin_state_sync_when_startup_write_disabled() -> None:
-    """校验非启动写入 worker 不初始化内置默认启用插件状态。"""
+    """
+    校验非启动写入 worker 不初始化内置默认启用插件状态。
+
+    Returns:
+        None: 无返回值。
+    """
     app = MagicMock()
     startup_manager = PluginRuntimeStartupManager(MagicMock())
     startup_manager.sync_default_enabled_builtin_plugin_install_states = AsyncMock(return_value=set())
@@ -124,7 +256,12 @@ async def test_prepare_enabled_plugins_skips_builtin_state_sync_when_startup_wri
 
 @pytest.mark.asyncio
 async def test_activate_enabled_plugins_installs_resources_and_runs_hooks() -> None:
-    """校验插件启动协调器激活启用插件资源。"""
+    """
+    校验插件启动协调器激活启用插件资源。
+
+    Returns:
+        None: 无返回值。
+    """
     app = MagicMock()
     calls = []
     startup_manager = PluginRuntimeStartupManager(MagicMock())
@@ -150,7 +287,12 @@ async def test_activate_enabled_plugins_installs_resources_and_runs_hooks() -> N
 
 @pytest.mark.asyncio
 async def test_activate_enabled_plugins_skips_resource_install_when_startup_write_disabled() -> None:
-    """校验非启动写入 worker 会跳过插件资源安装，但仍注册本 worker 路由和执行本地钩子。"""
+    """
+    校验非启动写入 worker 会跳过插件资源安装，但仍注册本 worker 路由和执行本地钩子。
+
+    Returns:
+        None: 无返回值。
+    """
     app = MagicMock()
     calls = []
     startup_manager = PluginRuntimeStartupManager(MagicMock())
@@ -176,11 +318,21 @@ async def test_activate_enabled_plugins_skips_resource_install_when_startup_writ
 
 @pytest.mark.asyncio
 async def test_sync_enabled_plugin_install_states_marks_missing_database_plugin_installed() -> None:
-    """校验启动写入 worker 会将默认启用但未落库的插件同步为已安装。"""
+    """
+    校验启动写入 worker 会将默认启用但未落库的插件同步为已安装。
+
+    Returns:
+        None: 无返回值。
+    """
     fake_session = AsyncMock()
 
     async def fake_get_db() -> object:
-        """生成测试数据库会话。"""
+        """
+        生成测试数据库会话。
+
+        Yields:
+            object: 处理结果。
+        """
         yield fake_session
 
     discovered_plugin = MagicMock()
@@ -228,7 +380,12 @@ async def test_sync_enabled_plugin_install_states_marks_missing_database_plugin_
 
 @pytest.mark.asyncio
 async def test_sync_enabled_plugin_install_states_keeps_installed_plugin_unchanged() -> None:
-    """校验已安装插件不会在启动期重复标记安装。"""
+    """
+    校验已安装插件不会在启动期重复标记安装。
+
+    Returns:
+        None: 无返回值。
+    """
     discovered_plugin = MagicMock()
     database_plugin = MagicMock(installed_version='1.0.0', status='installed')
     app = FastAPI()
@@ -250,11 +407,21 @@ async def test_sync_enabled_plugin_install_states_keeps_installed_plugin_unchang
 
 @pytest.mark.asyncio
 async def test_sync_default_enabled_builtin_plugin_install_states_installs_missing_builtin() -> None:
-    """校验内置默认启用插件缺少数据库状态时会初始化为已安装。"""
+    """
+    校验内置默认启用插件缺少数据库状态时会初始化为已安装。
+
+    Returns:
+        None: 无返回值。
+    """
     fake_session = AsyncMock()
 
     async def fake_get_db() -> object:
-        """生成测试数据库会话。"""
+        """
+        生成测试数据库会话。
+
+        Yields:
+            object: 处理结果。
+        """
         yield fake_session
 
     discovered_plugin = MagicMock()
@@ -299,11 +466,21 @@ async def test_sync_default_enabled_builtin_plugin_install_states_installs_missi
 
 @pytest.mark.asyncio
 async def test_sync_default_enabled_builtin_checks_dependencies_before_install_scripts() -> None:
-    """校验默认启用内置插件会在安装脚本前检查依赖。"""
+    """
+    校验默认启用内置插件会在安装脚本前检查依赖。
+
+    Returns:
+        None: 无返回值。
+    """
     fake_session = AsyncMock()
 
     async def fake_get_db() -> object:
-        """提供测试用数据库会话生成器。"""
+        """
+        提供测试用数据库会话生成器。
+
+        Yields:
+            object: 处理结果。
+        """
         yield fake_session
 
     discovered_plugin = MagicMock()
@@ -351,11 +528,21 @@ async def test_sync_default_enabled_builtin_checks_dependencies_before_install_s
 
 @pytest.mark.asyncio
 async def test_sync_default_enabled_builtin_plugin_install_states_respects_uninstalled_builtin() -> None:
-    """校验用户卸载后的内置插件不会在重启时被自动重新安装。"""
+    """
+    校验用户卸载后的内置插件不会在重启时被自动重新安装。
+
+    Returns:
+        None: 无返回值。
+    """
     fake_session = AsyncMock()
 
     async def fake_get_db() -> object:
-        """生成测试数据库会话。"""
+        """
+        生成测试数据库会话。
+
+        Yields:
+            object: 处理结果。
+        """
         yield fake_session
 
     discovered_plugin = MagicMock()
@@ -380,11 +567,21 @@ async def test_sync_default_enabled_builtin_plugin_install_states_respects_unins
 
 @pytest.mark.asyncio
 async def test_startup_write_is_required_when_default_builtin_state_is_missing() -> None:
-    """校验旧 ready 标记不能掩盖默认插件安装状态缺失。"""
+    """
+    校验旧 ready 标记不能掩盖默认插件安装状态缺失。
+
+    Returns:
+        None: 无返回值。
+    """
     fake_session = AsyncMock()
 
     async def fake_get_db() -> object:
-        """生成测试数据库会话。"""
+        """
+        生成测试数据库会话。
+
+        Yields:
+            object: 处理结果。
+        """
         yield fake_session
 
     discovered_plugin = MagicMock()
@@ -414,11 +611,25 @@ async def test_startup_write_respects_installed_or_explicitly_uninstalled_builti
     database_plugin: object,
     expected: bool,
 ) -> None:
-    """校验已安装插件和用户明确卸载的插件不会触发重复自动安装。"""
+    """
+    校验已安装插件和用户明确卸载的插件不会触发重复自动安装。
+
+    Args:
+        database_plugin (object): Database plugin 参数。
+        expected (bool): 预期结果。
+
+    Returns:
+        None: 无返回值。
+    """
     fake_session = AsyncMock()
 
     async def fake_get_db() -> object:
-        """生成测试数据库会话。"""
+        """
+        生成测试数据库会话。
+
+        Yields:
+            object: 处理结果。
+        """
         yield fake_session
 
     discovered_plugin = MagicMock()
@@ -437,7 +648,12 @@ async def test_startup_write_respects_installed_or_explicitly_uninstalled_builti
 
 @pytest.mark.asyncio
 async def test_run_plugin_install_scripts_runs_migrations_and_seeds() -> None:
-    """校验启动期安装脚本会执行 migration 和 seed。"""
+    """
+    校验启动期安装脚本会执行 migration 和 seed。
+
+    Returns:
+        None: 无返回值。
+    """
     fake_session = object()
     fake_migration_session = object()
     discovered_plugin = MagicMock()
@@ -474,7 +690,12 @@ async def test_run_plugin_install_scripts_runs_migrations_and_seeds() -> None:
 
 @pytest.mark.asyncio
 async def test_shutdown_runs_plugin_shutdown_hooks() -> None:
-    """校验插件关闭协调器执行关闭钩子。"""
+    """
+    校验插件关闭协调器执行关闭钩子。
+
+    Returns:
+        None: 无返回值。
+    """
     app = MagicMock()
     startup_manager = PluginRuntimeStartupManager(MagicMock())
     startup_manager.run_enabled_plugin_hooks = AsyncMock()
@@ -490,11 +711,21 @@ async def test_shutdown_runs_plugin_shutdown_hooks() -> None:
 
 @pytest.mark.asyncio
 async def test_load_registry_from_database_rebuilds_registry() -> None:
-    """校验启动协调器会按数据库插件状态重建运行时注册表。"""
+    """
+    校验启动协调器会按数据库插件状态重建运行时注册表。
+
+    Returns:
+        None: 无返回值。
+    """
     fake_session = object()
 
     async def fake_get_db() -> object:
-        """生成测试数据库会话。"""
+        """
+        生成测试数据库会话。
+
+        Yields:
+            object: 处理结果。
+        """
         yield fake_session
 
     fake_registry = PluginRegistry.build([])
@@ -514,7 +745,12 @@ async def test_load_registry_from_database_rebuilds_registry() -> None:
 
 @pytest.mark.asyncio
 async def test_check_enabled_plugin_python_dependencies_marks_missing_dependency_error() -> None:
-    """校验启用插件 Python 依赖缺失时会标记插件运行时异常。"""
+    """
+    校验启用插件 Python 依赖缺失时会标记插件运行时异常。
+
+    Returns:
+        None: 无返回值。
+    """
     app = FastAPI()
     plugin = MagicMock(plugin_id='ai')
     plugin.discovered_plugin.manifest.dependencies.python = ['agno==2.4.8']
@@ -544,7 +780,12 @@ async def test_check_enabled_plugin_python_dependencies_marks_missing_dependency
 
 @pytest.mark.asyncio
 async def test_check_enabled_plugin_python_dependencies_skips_database_write_when_startup_write_disabled() -> None:
-    """校验非启动写入 worker 只返回依赖失败插件，不写入插件错误状态。"""
+    """
+    校验非启动写入 worker 只返回依赖失败插件，不写入插件错误状态。
+
+    Returns:
+        None: 无返回值。
+    """
     app = FastAPI()
     plugin = MagicMock(plugin_id='ai')
     plugin.discovered_plugin.manifest.dependencies.python = ['agno==2.4.8']
@@ -586,7 +827,12 @@ async def test_check_enabled_plugin_python_dependencies_skips_database_write_whe
 
 @pytest.mark.asyncio
 async def test_check_enabled_plugin_python_dependencies_skips_satisfied_dependencies() -> None:
-    """校验启用插件 Python 依赖满足时不会标记异常。"""
+    """
+    校验启用插件 Python 依赖满足时不会标记异常。
+
+    Returns:
+        None: 无返回值。
+    """
     app = FastAPI()
     plugin = MagicMock(plugin_id='demo')
     plugin.discovered_plugin.manifest.dependencies.python = ['requests>=2.0.0']
@@ -611,7 +857,12 @@ async def test_check_enabled_plugin_python_dependencies_skips_satisfied_dependen
 
 @pytest.mark.asyncio
 async def test_check_enabled_plugin_python_dependencies_rechecks_dependency_error_plugin() -> None:
-    """校验插件因依赖错误被隔离后，下一次启动仍会重新检查其依赖。"""
+    """
+    校验插件因依赖错误被隔离后，下一次启动仍会重新检查其依赖。
+
+    Returns:
+        None: 无返回值。
+    """
     app = FastAPI()
     plugin = MagicMock(plugin_id='ai')
     plugin.discovered_plugin.manifest.dependencies.python = ['agno==2.4.8']
@@ -646,7 +897,12 @@ async def test_check_enabled_plugin_python_dependencies_rechecks_dependency_erro
 
 @pytest.mark.asyncio
 async def test_check_enabled_plugin_python_dependencies_recovers_satisfied_dependency_error_plugin() -> None:
-    """校验启动依赖重新满足后会恢复此前被隔离的插件。"""
+    """
+    校验启动依赖重新满足后会恢复此前被隔离的插件。
+
+    Returns:
+        None: 无返回值。
+    """
     app = FastAPI()
     plugin = MagicMock(plugin_id='ai')
     plugin.discovered_plugin.manifest.dependencies.python = ['agno==2.4.8']
@@ -683,7 +939,12 @@ async def test_check_enabled_plugin_python_dependencies_recovers_satisfied_depen
 
 @pytest.mark.asyncio
 async def test_check_enabled_plugin_python_dependencies_reader_does_not_write_recovered_state() -> None:
-    """校验非启动写入 worker 不重复写入已恢复依赖的插件状态。"""
+    """
+    校验非启动写入 worker 不重复写入已恢复依赖的插件状态。
+
+    Returns:
+        None: 无返回值。
+    """
     app = FastAPI()
     plugin = MagicMock(plugin_id='ai')
     plugin.discovered_plugin.manifest.dependencies.python = ['agno==2.4.8']
@@ -715,7 +976,12 @@ async def test_check_enabled_plugin_python_dependencies_reader_does_not_write_re
 
 @pytest.mark.asyncio
 async def test_check_enabled_plugin_python_dependencies_skips_unrelated_disabled_error_plugin() -> None:
-    """校验普通错误或手动停用插件不会被启动依赖检查误选中。"""
+    """
+    校验普通错误或手动停用插件不会被启动依赖检查误选中。
+
+    Returns:
+        None: 无返回值。
+    """
     app = FastAPI()
     plugin = MagicMock(plugin_id='demo')
     plugin.discovered_plugin.manifest.dependencies.python = ['requests>=2.0.0']
@@ -739,11 +1005,21 @@ async def test_check_enabled_plugin_python_dependencies_skips_unrelated_disabled
 
 @pytest.mark.asyncio
 async def test_recover_plugin_dependency_errors_commits_and_reloads_registry() -> None:
-    """校验启动依赖恢复状态统一提交后刷新运行时注册表。"""
+    """
+    校验启动依赖恢复状态统一提交后刷新运行时注册表。
+
+    Returns:
+        None: 无返回值。
+    """
     fake_session = AsyncMock()
 
     async def fake_get_db() -> object:
-        """生成测试数据库会话。"""
+        """
+        生成测试数据库会话。
+
+        Yields:
+            object: 处理结果。
+        """
         yield fake_session
 
     app = FastAPI()
@@ -771,7 +1047,12 @@ async def test_recover_plugin_dependency_errors_commits_and_reloads_registry() -
 
 @pytest.mark.asyncio
 async def test_check_enabled_plugin_python_dependencies_never_installs_during_startup() -> None:
-    """校验启动期只做依赖门禁，不再交互安装缺失 Python 依赖。"""
+    """
+    校验启动期只做依赖门禁，不再交互安装缺失 Python 依赖。
+
+    Returns:
+        None: 无返回值。
+    """
     app = FastAPI()
     plugin = MagicMock(plugin_id='ai')
     plugin.discovered_plugin.manifest.dependencies.python = ['agno==2.4.8']
@@ -824,7 +1105,15 @@ async def test_check_enabled_plugin_python_dependencies_never_installs_during_st
 def test_build_dependency_startup_error_message_uses_current_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """校验启动依赖失败提示使用当前应用环境构建可执行命令。"""
+    """
+    校验启动依赖失败提示使用当前应用环境构建可执行命令。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr('plugins.core.runtime.startup.AppConfig.app_env', 'stage')
     monkeypatch.setattr('plugins.core.runtime.startup.get_config.run_env', 'stage')
 
@@ -844,7 +1133,16 @@ def test_build_dependency_startup_error_message_builds_executable_prod_command(
     monkeypatch: pytest.MonkeyPatch,
     run_env: str,
 ) -> None:
-    """校验生产及 Docker 启动依赖失败提示包含 CLI 安装所需的显式授权参数。"""
+    """
+    校验生产及 Docker 启动依赖失败提示包含 CLI 安装所需的显式授权参数。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        run_env (str): Run env 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr('plugins.core.runtime.startup.AppConfig.app_env', 'prod')
     monkeypatch.setattr('plugins.core.runtime.startup.get_config.run_env', run_env)
 
@@ -861,7 +1159,15 @@ def test_build_dependency_startup_error_message_builds_executable_prod_command(
 
 
 def test_register_enabled_plugin_routers_uses_enabled_plugin_ids(tmp_path: Path) -> None:
-    """校验插件路由注册只向路由注册器传递启用且允许自动扫描的插件 ID。"""
+    """
+    校验插件路由注册只向路由注册器传递启用且允许自动扫描的插件 ID。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     demo_controller = backend_root / 'plugins' / 'demo' / 'controller' / 'demo_controller.py'
     manual_controller = backend_root / 'plugins' / 'manual' / 'controller' / 'manual_controller.py'
@@ -877,12 +1183,15 @@ def test_register_enabled_plugin_routers_uses_enabled_plugin_ids(tmp_path: Path)
     )
 
     class FakePluginRegistry:
-        """
-        测试用插件运行时注册表。
-        """
+        """测试用插件运行时注册表。"""
 
         def list_enabled_plugins(self) -> list[MagicMock]:
-            """获取启用插件列表。"""
+            """
+            获取启用插件列表。
+
+            Returns:
+                list[MagicMock]: 处理结果。
+            """
             return [
                 MagicMock(
                     plugin_id='demo',
@@ -922,7 +1231,15 @@ def test_register_enabled_plugin_routers_uses_enabled_plugin_ids(tmp_path: Path)
 
 
 def test_register_enabled_plugin_routers_skips_invalid_route_prefix(tmp_path: Path) -> None:
-    """校验启动期路由注册会再次拦截越过插件命名空间的 controller。"""
+    """
+    校验启动期路由注册会再次拦截越过插件命名空间的 controller。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     valid_controller = backend_root / 'plugins' / 'demo' / 'controller' / 'demo_controller.py'
     invalid_controller = backend_root / 'plugins' / 'bad' / 'controller' / 'bad_controller.py'
@@ -938,12 +1255,15 @@ def test_register_enabled_plugin_routers_skips_invalid_route_prefix(tmp_path: Pa
     )
 
     class FakePluginRegistry:
-        """
-        测试用插件运行时注册表。
-        """
+        """测试用插件运行时注册表。"""
 
         def list_enabled_plugins(self) -> list[MagicMock]:
-            """获取启用插件列表。"""
+            """
+            获取启用插件列表。
+
+            Returns:
+                list[MagicMock]: 处理结果。
+            """
             return [
                 MagicMock(
                     plugin_id='demo',
@@ -976,7 +1296,15 @@ def test_register_enabled_plugin_routers_skips_invalid_route_prefix(tmp_path: Pa
 
 
 def test_register_enabled_plugin_routers_skips_unrecognized_router_factory(tmp_path: Path) -> None:
-    """校验启动期路由注册会跳过无法静态确认路由前缀的 controller。"""
+    """
+    校验启动期路由注册会跳过无法静态确认路由前缀的 controller。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     controller = backend_root / 'plugins' / 'demo' / 'controller' / 'demo_controller.py'
     controller.parent.mkdir(parents=True, exist_ok=True)
@@ -986,12 +1314,15 @@ def test_register_enabled_plugin_routers_skips_unrecognized_router_factory(tmp_p
     )
 
     class FakePluginRegistry:
-        """
-        测试用插件运行时注册表。
-        """
+        """测试用插件运行时注册表。"""
 
         def list_enabled_plugins(self) -> list[MagicMock]:
-            """获取启用插件列表。"""
+            """
+            获取启用插件列表。
+
+            Returns:
+                list[MagicMock]: 处理结果。
+            """
             return [
                 MagicMock(
                     plugin_id='demo',
@@ -1017,7 +1348,15 @@ def test_register_enabled_plugin_routers_skips_unrecognized_router_factory(tmp_p
 
 
 def test_find_plugin_controller_files_filters_private_and_missing_plugins(tmp_path: Path) -> None:
-    """校验启动协调器只查找指定插件的公开 controller 文件。"""
+    """
+    校验启动协调器只查找指定插件的公开 controller 文件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     plugin_controller = backend_root / 'plugins' / 'demo' / 'controller' / 'demo_controller.py'
     private_controller = backend_root / 'plugins' / 'demo' / 'controller' / '_private_controller.py'
@@ -1034,11 +1373,21 @@ def test_find_plugin_controller_files_filters_private_and_missing_plugins(tmp_pa
 
 @pytest.mark.asyncio
 async def test_install_enabled_plugin_resources_isolates_failed_plugin() -> None:
-    """校验单个插件资源同步失败不会阻断其他插件。"""
+    """
+    校验单个插件资源同步失败不会阻断其他插件。
+
+    Returns:
+        None: 无返回值。
+    """
     fake_session = AsyncMock()
 
     async def fake_get_db() -> object:
-        """提供测试数据库会话生成器。"""
+        """
+        提供测试数据库会话生成器。
+
+        Yields:
+            object: 处理结果。
+        """
         yield fake_session
 
     broken_plugin = MagicMock()
@@ -1073,11 +1422,21 @@ async def test_install_enabled_plugin_resources_isolates_failed_plugin() -> None
 
 @pytest.mark.asyncio
 async def test_sync_default_enabled_builtin_plugins_isolates_install_failure() -> None:
-    """校验默认内置插件首次安装失败不会阻断后续插件。"""
+    """
+    校验默认内置插件首次安装失败不会阻断后续插件。
+
+    Returns:
+        None: 无返回值。
+    """
     fake_session = AsyncMock()
 
     async def fake_get_db() -> object:
-        """提供测试数据库会话生成器。"""
+        """
+        提供测试数据库会话生成器。
+
+        Yields:
+            object: 处理结果。
+        """
         yield fake_session
 
     broken_plugin = MagicMock()
@@ -1116,7 +1475,12 @@ async def test_sync_default_enabled_builtin_plugins_isolates_install_failure() -
 
 
 def test_disable_runtime_plugins_marks_plugins_disabled_in_current_registry() -> None:
-    """校验当前 worker 可在运行时注册表中过滤失败插件，避免继续导入或注册。"""
+    """
+    校验当前 worker 可在运行时注册表中过滤失败插件，避免继续导入或注册。
+
+    Returns:
+        None: 无返回值。
+    """
     ai_discovered_plugin = MagicMock()
     ai_discovered_plugin.manifest.id = 'ai'
     demo_discovered_plugin = MagicMock()
@@ -1138,11 +1502,21 @@ def test_disable_runtime_plugins_marks_plugins_disabled_in_current_registry() ->
 
 @pytest.mark.asyncio
 async def test_mark_plugin_runtime_error_updates_database_and_rebuilds_registry() -> None:
-    """校验运行时异常会写入插件错误状态并刷新运行时注册表。"""
+    """
+    校验运行时异常会写入插件错误状态并刷新运行时注册表。
+
+    Returns:
+        None: 无返回值。
+    """
     fake_session = AsyncMock()
 
     async def fake_get_db() -> object:
-        """生成测试数据库会话。"""
+        """
+        生成测试数据库会话。
+
+        Yields:
+            object: 处理结果。
+        """
         yield fake_session
 
     app = FastAPI()
@@ -1165,11 +1539,21 @@ async def test_mark_plugin_runtime_error_updates_database_and_rebuilds_registry(
 
 @pytest.mark.asyncio
 async def test_mark_plugin_runtime_error_upserts_discovered_plugin_when_missing() -> None:
-    """校验数据库缺少插件记录时会先写入发现插件再标记异常。"""
+    """
+    校验数据库缺少插件记录时会先写入发现插件再标记异常。
+
+    Returns:
+        None: 无返回值。
+    """
     fake_session = AsyncMock()
 
     async def fake_get_db() -> object:
-        """生成测试数据库会话。"""
+        """
+        生成测试数据库会话。
+
+        Yields:
+            object: 处理结果。
+        """
         yield fake_session
 
     app = FastAPI()
@@ -1209,7 +1593,12 @@ async def test_mark_plugin_runtime_error_upserts_discovered_plugin_when_missing(
 
 @pytest.mark.asyncio
 async def test_import_enabled_plugin_entities_marks_failures() -> None:
-    """校验启用插件实体导入失败时会标记插件异常。"""
+    """
+    校验启用插件实体导入失败时会标记插件异常。
+
+    Returns:
+        None: 无返回值。
+    """
     app = FastAPI()
     app.state.plugin_registry = MagicMock()
     fake_builder = MagicMock()
@@ -1229,7 +1618,12 @@ async def test_import_enabled_plugin_entities_marks_failures() -> None:
 
 @pytest.mark.asyncio
 async def test_import_enabled_plugin_entities_skips_database_write_when_startup_write_disabled() -> None:
-    """校验非启动写入 worker 导入插件实体失败时只返回失败插件，不写入插件错误状态。"""
+    """
+    校验非启动写入 worker 导入插件实体失败时只返回失败插件，不写入插件错误状态。
+
+    Returns:
+        None: 无返回值。
+    """
     app = FastAPI()
     app.state.plugin_registry = MagicMock()
     fake_builder = MagicMock()
@@ -1266,7 +1660,12 @@ async def test_import_enabled_plugin_entities_skips_database_write_when_startup_
 
 @pytest.mark.asyncio
 async def test_run_enabled_plugin_hooks_runs_startup_hooks() -> None:
-    """校验启动协调器会执行启用插件生命周期钩子。"""
+    """
+    校验启动协调器会执行启用插件生命周期钩子。
+
+    Returns:
+        None: 无返回值。
+    """
     discovered_plugin = MagicMock()
     fake_registered_plugin = MagicMock(discovered_plugin=discovered_plugin)
     fake_registry = MagicMock()
@@ -1285,7 +1684,12 @@ async def test_run_enabled_plugin_hooks_runs_startup_hooks() -> None:
 
 @pytest.mark.asyncio
 async def test_run_enabled_plugin_hooks_marks_error_and_continues() -> None:
-    """校验插件生命周期钩子失败时会标记异常并继续执行后续插件。"""
+    """
+    校验插件生命周期钩子失败时会标记异常并继续执行后续插件。
+
+    Returns:
+        None: 无返回值。
+    """
     broken_discovered_plugin = MagicMock()
     healthy_discovered_plugin = MagicMock()
     broken_plugin = MagicMock(plugin_id='broken', discovered_plugin=broken_discovered_plugin)
@@ -1317,7 +1721,12 @@ async def test_run_enabled_plugin_hooks_marks_error_and_continues() -> None:
 
 @pytest.mark.asyncio
 async def test_reader_worker_startup_hook_failure_is_locally_isolated() -> None:
-    """校验非写入 worker 的启动钩子失败后不会继续注册该插件路由。"""
+    """
+    校验非写入 worker 的启动钩子失败后不会继续注册该插件路由。
+
+    Returns:
+        None: 无返回值。
+    """
     broken_discovered_plugin = MagicMock()
     broken_discovered_plugin.manifest.id = 'broken'
     healthy_discovered_plugin = MagicMock()

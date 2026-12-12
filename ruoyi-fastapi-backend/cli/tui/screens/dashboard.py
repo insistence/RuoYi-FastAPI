@@ -1,4 +1,28 @@
-from textual import on
+"""
+命令行工具模块：dashboard。
+
+公开接口（按定义顺序）:
+    DashboardScreenSupport: 首页屏幕支持对象。
+        build_summary_text: 构建首页摘要文本。
+        build_status_track: 构建首页面板状态轨迹字符串。
+        build_signal_lines: 构建首页顶部信号带文本。
+    DashboardScreenFocusService: 首页焦点服务。
+        get_focus_order: 定义首页可通过左右键切换的焦点顺序。
+        get_default_scroll_target: 返回首页默认滚动容器。
+    DashboardScreen: TUI 首页巡检屏幕。
+        compose: 构建首页界面结构。
+        on_mount: 首页挂载后默认将焦点停留在左侧导航。
+        on_sidebar_selected: 响应左侧导航选中事件并切换视图。
+        on_sidebar_highlighted: 响应左侧导航高亮变更并立即切换视图。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from textual import on  # noqa: I001
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Grid, Horizontal, ScrollableContainer
@@ -20,6 +44,7 @@ from cli.tui.widgets import (
     WorkspaceSidebar,
 )
 
+
 PRIMARY_METRIC_COUNT = 2
 
 
@@ -36,8 +61,11 @@ class DashboardScreenSupport:
         """
         构建首页摘要文本。
 
-        :param snapshot: 首页聚合快照
-        :return: 摘要文本
+        Args:
+            snapshot (DashboardSnapshot): 首页聚合快照
+
+        Returns:
+            str: 摘要文本
         """
         summary = STATUS_SUMMARY_BUILDER.build(snapshot.panels)
         return TUI_COPY.build_dashboard_summary_text(
@@ -52,8 +80,11 @@ class DashboardScreenSupport:
         """
         构建首页面板状态轨迹字符串。
 
-        :param snapshot: 首页聚合快照
-        :return: 状态轨迹
+        Args:
+            snapshot (DashboardSnapshot): 首页聚合快照
+
+        Returns:
+            str: 状态轨迹
         """
         return ''.join(
             'x' if panel.status == 'fail' else '!' if panel.status == 'warn' else 'o' if panel.status == 'ok' else '-'
@@ -64,8 +95,11 @@ class DashboardScreenSupport:
         """
         构建首页顶部信号带文本。
 
-        :param snapshot: 首页聚合快照
-        :return: 信号文本行
+        Args:
+            snapshot (DashboardSnapshot): 首页聚合快照
+
+        Returns:
+            list[str]: 信号文本行
         """
         summary = STATUS_SUMMARY_BUILDER.build(snapshot.panels)
         return TUI_COPY.build_dashboard_signal_lines(
@@ -90,8 +124,11 @@ class DashboardScreenFocusService(BaseScreenFocusService):
         """
         定义首页可通过左右键切换的焦点顺序。
 
-        :param screen: 当前首页屏幕
-        :return: 焦点顺序列表
+        Args:
+            screen (DashboardScreen): 当前首页屏幕
+
+        Returns:
+            list[WorkspaceSidebar | ScrollableContainer]: 焦点顺序列表
         """
         return [
             screen.query_one(WorkspaceSidebar),
@@ -102,8 +139,11 @@ class DashboardScreenFocusService(BaseScreenFocusService):
         """
         返回首页默认滚动容器。
 
-        :param screen: 当前首页屏幕
-        :return: 主工作区滚动容器
+        Args:
+            screen (DashboardScreen): 当前首页屏幕
+
+        Returns:
+            ScrollableContainer: 主工作区滚动容器
         """
         return screen.query_one('#workspace-main', ScrollableContainer)
 
@@ -112,7 +152,8 @@ class DashboardScreen(ScreenFocusActionsMixin, Screen[None]):
     """
     TUI 首页巡检屏幕。
 
-    :param snapshot: 首页聚合快照
+    Attributes:
+        snapshot: 首页聚合快照
     """
 
     BINDINGS = [
@@ -139,14 +180,17 @@ class DashboardScreen(ScreenFocusActionsMixin, Screen[None]):
         """
         初始化首页巡检屏幕。
 
-        :param snapshot: 首页聚合快照
-        :param env: 当前运行环境
-        :param active_view: 当前激活视图
-        :param navigation_items: 导航项列表
-        :param refreshed_at: 本次刷新时间
-        :param support: 首页屏幕支持对象
-        :param focus_service: 首页焦点服务
-        :return: None
+        Args:
+            snapshot (DashboardSnapshot): 首页聚合快照
+            env (str): 当前运行环境
+            active_view (str): 当前激活视图
+            navigation_items (list[NavigationItem]): 导航项列表
+            refreshed_at (str): 本次刷新时间
+            support (DashboardScreenSupport | None): 首页屏幕支持对象
+            focus_service (DashboardScreenFocusService | None): 首页焦点服务
+
+        Returns:
+            None: None
         """
         self.snapshot = snapshot
         self.env = env
@@ -161,7 +205,8 @@ class DashboardScreen(ScreenFocusActionsMixin, Screen[None]):
         """
         构建首页摘要文本。
 
-        :return: 摘要文本
+        Returns:
+            str: 摘要文本
         """
         return self.support.build_summary_text(self.snapshot)
 
@@ -169,7 +214,8 @@ class DashboardScreen(ScreenFocusActionsMixin, Screen[None]):
         """
         构建首页顶部信号带文本。
 
-        :return: 信号文本行
+        Returns:
+            list[str]: 信号文本行
         """
         return self.support.build_signal_lines(self.snapshot)
 
@@ -177,7 +223,8 @@ class DashboardScreen(ScreenFocusActionsMixin, Screen[None]):
         """
         构建首页界面结构。
 
-        :return: Textual 组件结果
+        Returns:
+            ComposeResult: Textual 组件结果
         """
         yield WorkspaceHeader(self.env, self.active_view)
         with Horizontal(id='workspace-shell'):
@@ -214,7 +261,8 @@ class DashboardScreen(ScreenFocusActionsMixin, Screen[None]):
         """
         首页挂载后默认将焦点停留在左侧导航。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.call_after_refresh(self.query_one(WorkspaceSidebar).focus)
 
@@ -222,8 +270,11 @@ class DashboardScreen(ScreenFocusActionsMixin, Screen[None]):
         """
         根据侧边栏事件打开对应视图，并避免重复打开当前页面。
 
-        :param event: 侧边栏高亮或选中事件
-        :return: None
+        Args:
+            event (WorkspaceSidebar.Highlighted | WorkspaceSidebar.Selected): 侧边栏高亮或选中事件
+
+        Returns:
+            None: None
         """
         item = getattr(event.item, 'item', None)
         if not isinstance(item, NavigationItem):
@@ -239,8 +290,11 @@ class DashboardScreen(ScreenFocusActionsMixin, Screen[None]):
         """
         响应左侧导航选中事件并切换视图。
 
-        :param event: 导航选中事件
-        :return: None
+        Args:
+            event (WorkspaceSidebar.Selected): 导航选中事件
+
+        Returns:
+            None: None
         """
         self._open_sidebar_item(event)
 
@@ -249,7 +303,10 @@ class DashboardScreen(ScreenFocusActionsMixin, Screen[None]):
         """
         响应左侧导航高亮变更并立即切换视图。
 
-        :param event: 导航高亮事件
-        :return: None
+        Args:
+            event (WorkspaceSidebar.Highlighted): 导航高亮事件
+
+        Returns:
+            None: None
         """
         self._open_sidebar_item(event)

@@ -1,3 +1,23 @@
+"""
+插件模块：logs。
+
+公开接口（按定义顺序）:
+    PluginOperationLogBuilder: 插件操作审计日志构建器。
+        build_export_row: 构建插件批量操作审计日志导出行。
+        build_detail: 构建插件批量操作审计日志详情。
+        deserialize_json_dict: 反序列化 JSON 字典。
+        deserialize_json_list: 反序列化 JSON 字符串列表。
+        build_model: 根据插件操作结果构建审计日志模型。
+        resolve_plugin_ids: 解析插件操作审计日志的目标插件 ID。
+        resolve_status: 解析插件操作审计状态。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 from collections.abc import Mapping
 from typing import cast
@@ -21,9 +41,12 @@ class PluginOperationLogBuilder:
         """
         构建插件批量操作审计日志导出行。
 
-        :param operation_log: 插件批量操作审计日志详情
-        :param operation_dict: 插件操作类型字典
-        :return: 插件批量操作审计日志导出行
+        Args:
+            operation_log (PluginOperationLogDetailModel): 插件批量操作审计日志详情
+            operation_dict (dict[str, str] | None): 插件操作类型字典
+
+        Returns:
+            dict[str, object]: 插件批量操作审计日志导出行
         """
         operation_dict = operation_dict or {}
 
@@ -44,8 +67,11 @@ class PluginOperationLogBuilder:
         """
         构建插件批量操作审计日志详情。
 
-        :param operation_log: 插件批量操作审计日志字典
-        :return: 插件批量操作审计日志详情
+        Args:
+            operation_log (Mapping[str, object]): 插件批量操作审计日志字典
+
+        Returns:
+            PluginOperationLogDetailModel: 插件批量操作审计日志详情
         """
         return PluginOperationLogDetailModel(
             operationId=operation_log.get('operationId'),
@@ -65,8 +91,11 @@ class PluginOperationLogBuilder:
         """
         反序列化 JSON 字典。
 
-        :param value: JSON 字符串
-        :return: 字典对象
+        Args:
+            value (object): JSON 字符串
+
+        Returns:
+            dict[str, object]: 字典对象
         """
         if not isinstance(value, str) or not value:
             return {}
@@ -87,8 +116,11 @@ class PluginOperationLogBuilder:
         """
         反序列化 JSON 字符串列表。
 
-        :param value: JSON 字符串
-        :return: 字符串列表
+        Args:
+            value (object): JSON 字符串
+
+        Returns:
+            list[str]: 字符串列表
         """
         if not isinstance(value, str) or not value:
             return []
@@ -110,10 +142,13 @@ class PluginOperationLogBuilder:
         """
         根据插件操作结果构建审计日志模型。
 
-        :param payload: 插件操作结果负载
-        :param dry_run: 是否预演
-        :param continue_on_error: 失败后是否继续执行后续插件
-        :return: 插件操作审计日志模型
+        Args:
+            payload (Mapping[str, object]): 插件操作结果负载
+            dry_run (bool): 是否预演
+            continue_on_error (bool): 失败后是否继续执行后续插件
+
+        Returns:
+            PluginOperationLogModel: 插件操作审计日志模型
         """
         summary_value = payload.get('summary')
         summary = cast('dict[str, object]', summary_value) if isinstance(summary_value, dict) else {}
@@ -135,8 +170,11 @@ class PluginOperationLogBuilder:
         """
         解析插件操作审计日志的目标插件 ID。
 
-        :param payload: 插件操作结果负载
-        :return: 目标插件 ID 列表
+        Args:
+            payload (Mapping[str, object]): 插件操作结果负载
+
+        Returns:
+            list[str]: 目标插件 ID 列表
         """
         plan_value = payload.get('plan')
         plan = cast('dict[str, object]', plan_value) if isinstance(plan_value, dict) else {}
@@ -154,8 +192,11 @@ class PluginOperationLogBuilder:
         """
         解析插件操作审计状态。
 
-        :param payload: 插件操作结果负载
-        :return: 审计状态
+        Args:
+            payload (Mapping[str, object]): 插件操作结果负载
+
+        Returns:
+            str: 审计状态
         """
         if payload.get('dryRun'):
             return 'dry_run'

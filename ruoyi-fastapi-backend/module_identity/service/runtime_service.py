@@ -1,3 +1,30 @@
+"""
+身份认证与授权模块：runtime service。
+
+公开接口（按定义顺序）:
+    OidcReadiness: OIDC 协议运行时就绪快照
+        as_dict: 转换为可安全返回给管理端的状态字段
+    OidcRuntimeService: OIDC 运行时模块服务层
+        inspect_readiness: 检查 OIDC 是否具备对外提供协议服务的签名能力
+        refresh_readiness: 刷新并保存当前 Worker 的 OIDC 就绪快照
+        cached_readiness: 读取带短时缓存的 OIDC 就绪状态
+        validate_runtime: 检查启动阶段的 OIDC 就绪状态，但不阻断管理后台启动
+        load_cors_origins: 加载启用的 CORS Origin
+        refresh_cors_snapshot: 刷新应用的 CORS Origin 快照
+        ensure_cors_snapshot: 刷新当前Worker的客户端跨域策略快照
+        cors_snapshot_callback: 构造提交后刷新 CORS 快照的回调
+        start_background_tasks: 每个 Worker 启动待命循环，仅当前 Leader 执行业务；重新获租后自动恢复
+        key_lifecycle_loop: 运行签名密钥生命周期后台循环
+        backchannel_retry_loop: 运行 Back-Channel 重试后台循环
+        stop_background_tasks: 停止 OIDC 后台任务
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -39,7 +66,8 @@ class OidcReadiness:
         """
         转换为可安全返回给管理端的状态字段
 
-        :return: OIDC 运行时状态字段映射
+        Returns:
+            dict[str, object]: OIDC 运行时状态字段映射
         """
 
         return {
@@ -51,9 +79,7 @@ class OidcReadiness:
 
 
 class OidcRuntimeService:
-    """
-    OIDC 运行时模块服务层
-    """
+    """OIDC 运行时模块服务层"""
 
     _AUDIT_ARCHIVE_INTERVAL_SECONDS = 86400
     _READINESS_CACHE_SECONDS = 5
@@ -65,7 +91,8 @@ class OidcRuntimeService:
         """
         构造 OIDC 协议关闭状态
 
-        :return: OIDC 协议关闭时的就绪快照
+        Returns:
+            OidcReadiness: OIDC 协议关闭时的就绪快照
         """
 
         return OidcReadiness(
@@ -84,8 +111,11 @@ class OidcRuntimeService:
         管理后台启动；数据库基础设施异常仍向上抛出，由应用通用健康
         机制处理。
 
-        :param db: 异步数据库会话
-        :return: OIDC 运行时就绪快照
+        Args:
+            db (AsyncSession): 异步数据库会话
+
+        Returns:
+            OidcReadiness: OIDC 运行时就绪快照
         """
 
         if not OidcConfig.oidc_enabled:
@@ -107,13 +137,20 @@ class OidcRuntimeService:
         )
 
     @classmethod
-    async def refresh_readiness(cls, app: FastAPI, db: AsyncSession | None = None) -> OidcReadiness:
+    async def refresh_readiness(
+        cls,
+        app: FastAPI,
+        db: AsyncSession | None = None,
+    ) -> OidcReadiness:
         """
         刷新并保存当前 Worker 的 OIDC 就绪快照
 
-        :param app: FastAPI 应用
-        :param db: 可复用的异步数据库会话
-        :return: 刷新后的 OIDC 运行时就绪快照
+        Args:
+            app (FastAPI): FastAPI 应用
+            db (AsyncSession | None): 可复用的异步数据库会话
+
+        Returns:
+            OidcReadiness: 刷新后的 OIDC 运行时就绪快照
         """
 
         if not OidcConfig.oidc_enabled:
@@ -128,16 +165,23 @@ class OidcRuntimeService:
         return readiness
 
     @classmethod
-    async def cached_readiness(cls, app: FastAPI, db: AsyncSession) -> OidcReadiness:
+    async def cached_readiness(
+        cls,
+        app: FastAPI,
+        db: AsyncSession,
+    ) -> OidcReadiness:
         """
         读取带短时缓存的 OIDC 就绪状态
 
         缓存避免每个协议请求都重复解密私钥；未就绪状态也会很快重新
         检查，因此其他 Worker 在首把密钥激活后无需重启即可恢复。
 
-        :param app: FastAPI 应用
-        :param db: 异步数据库会话
-        :return: 当前 Worker 的 OIDC 运行时就绪快照
+        Args:
+            app (FastAPI): FastAPI 应用
+            db (AsyncSession): 异步数据库会话
+
+        Returns:
+            OidcReadiness: 当前 Worker 的 OIDC 运行时就绪快照
         """
 
         current = TimezoneUtil.utc_now()
@@ -167,8 +211,11 @@ class OidcRuntimeService:
         协议启用但尚无 active 密钥时记录明确告警，公共 OIDC 端点随后
         返回 503；管理员仍可登录后台创建并激活首把密钥。
 
-        :param app: 需要保存就绪快照的 FastAPI 应用
-        :return: 启动阶段的 OIDC 运行时就绪快照
+        Args:
+            app (FastAPI | None): 需要保存就绪快照的 FastAPI 应用
+
+        Returns:
+            OidcReadiness: 启动阶段的 OIDC 运行时就绪快照
         """
 
         if not OidcConfig.oidc_enabled:
@@ -188,7 +235,8 @@ class OidcRuntimeService:
         """
         加载启用的 CORS Origin
 
-        :return: 启用的 CORS Origin 元组
+        Returns:
+            tuple[str, ...]: 启用的 CORS Origin 元组
         """
 
         async with DataSourceRegistry.session() as db:
@@ -200,8 +248,11 @@ class OidcRuntimeService:
         """
         刷新应用的 CORS Origin 快照
 
-        :param app: FastAPI 应用
-        :return: 刷新后的 CORS Origin 元组
+        Args:
+            app (FastAPI): FastAPI 应用
+
+        Returns:
+            tuple[str, ...]: 刷新后的 CORS Origin 元组
         """
 
         if not OidcConfig.oidc_enabled:
@@ -220,8 +271,11 @@ class OidcRuntimeService:
 
         通过共享版本号发现变更，并以有时限的数据库缓存兜底。
 
-        :param app: FastAPI应用对象
-        :return: 无
+        Args:
+            app (FastAPI): FastAPI应用对象
+
+        Returns:
+            None: 无
         """
 
         if not OidcConfig.oidc_enabled:
@@ -259,15 +313,19 @@ class OidcRuntimeService:
         """
         构造提交后刷新 CORS 快照的回调
 
-        :param app: 需要更新 CORS Origin 快照的 FastAPI 应用
-        :return: 无参数异步 CORS 快照刷新回调
+        Args:
+            app (FastAPI): 需要更新 CORS Origin 快照的 FastAPI 应用
+
+        Returns:
+            Callable[[], Awaitable[None]]: 无参数异步 CORS 快照刷新回调
         """
 
         async def refresh() -> None:
             """
             刷新应用 CORS Origin 快照
 
-            :return: None
+            Returns:
+                None: None
             """
 
             redis = getattr(app.state, 'redis', None)
@@ -286,8 +344,11 @@ class OidcRuntimeService:
         """
         每个 Worker 启动待命循环，仅当前 Leader 执行业务；重新获租后自动恢复
 
-        :param app: FastAPI 应用
-        :return: None
+        Args:
+            app (FastAPI): FastAPI 应用
+
+        Returns:
+            None: None
         """
 
         redis = app.state.redis
@@ -303,8 +364,11 @@ class OidcRuntimeService:
         """
         运行签名密钥生命周期后台循环
 
-        :param app: FastAPI 应用，包含 Redis 与 OIDC 就绪状态
-        :return: None
+        Args:
+            app (FastAPI): FastAPI 应用，包含 Redis 与 OIDC 就绪状态
+
+        Returns:
+            None: None
         """
 
         last_archive_at: datetime | None = None
@@ -346,8 +410,11 @@ class OidcRuntimeService:
         """
         运行 Back-Channel 重试后台循环
 
-        :param redis: 异步 Redis 客户端
-        :return: None
+        Args:
+            redis (object): 异步 Redis 客户端
+
+        Returns:
+            None: None
         """
 
         while True:
@@ -367,8 +434,11 @@ class OidcRuntimeService:
         """
         停止 OIDC 后台任务
 
-        :param app: FastAPI 应用
-        :return: None
+        Args:
+            app (FastAPI): FastAPI 应用
+
+        Returns:
+            None: None
         """
 
         for name in ('oidc_key_lifecycle_task', 'oidc_backchannel_retry_task'):

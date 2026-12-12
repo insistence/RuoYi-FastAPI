@@ -1,3 +1,23 @@
+"""
+命令行工具模块：support。
+
+公开接口（按定义顺序）:
+    JobDomainSupport: 定时任务领域支持对象。
+        serialize_job_item: 序列化单个定时任务模型。
+        serialize_job_items: 序列化任务列表结果。
+        build_job_operation_metadata: 构建任务操作的统一元数据。
+        build_filters: 构建任务列表或日志查询过滤条件。
+        build_list_payload: 统一构建任务列表或日志列表返回结构。
+    JobSchedulerSupport: 定时任务调度上下文支持对象。
+        close_scheduler_context: 安全关闭任务调度相关资源。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 from .gateway import JobInfrastructureGateway
@@ -10,15 +30,19 @@ class JobDomainSupport:
     该对象负责任务序列化、分页结果规整和任务操作元数据定义，
     避免主运行时服务继续承载细碎领域规则。
 
-    :param infrastructure_gateway: 定时任务基础设施网关
+    Attributes:
+        infrastructure_gateway: 定时任务基础设施网关
     """
 
     def __init__(self, infrastructure_gateway: JobInfrastructureGateway) -> None:
         """
         初始化定时任务领域支持对象。
 
-        :param infrastructure_gateway: 定时任务基础设施网关
-        :return: None
+        Args:
+            infrastructure_gateway (JobInfrastructureGateway): 定时任务基础设施网关
+
+        Returns:
+            None: None
         """
         self.infrastructure_gateway = infrastructure_gateway
 
@@ -27,8 +51,11 @@ class JobDomainSupport:
         """
         序列化单个定时任务模型。
 
-        :param job_item: 原始定时任务模型或字典
-        :return: 可输出的定时任务字典
+        Args:
+            job_item (Any): 原始定时任务模型或字典
+
+        Returns:
+            dict[str, Any]: 可输出的定时任务字典
         """
         if hasattr(job_item, 'model_dump'):
             return dict(job_item.model_dump(by_alias=True, exclude_none=True))
@@ -38,8 +65,11 @@ class JobDomainSupport:
         """
         序列化任务列表结果。
 
-        :param job_items: 原始任务列表
-        :return: 可输出的任务列表
+        Args:
+            job_items (list[dict[str, Any]]): 原始任务列表
+
+        Returns:
+            list[dict[str, Any]]: 可输出的任务列表
         """
         return [self.serialize_job_item(item) for item in job_items]
 
@@ -48,9 +78,14 @@ class JobDomainSupport:
         """
         构建任务操作的统一元数据。
 
-        :param operation: 操作名称
-        :return: 操作元数据字典
-        :raises ValueError: 操作名称不受支持时抛出异常
+        Args:
+            operation (str): 操作名称
+
+        Returns:
+            dict[str, str]: 操作元数据字典
+
+        Raises:
+            ValueError: 操作名称不受支持时抛出异常
         """
         metadata_mapping = {
             'run-once': {
@@ -85,15 +120,18 @@ class JobDomainSupport:
         """
         构建任务列表或日志查询过滤条件。
 
-        :param job_name: 任务名称
-        :param job_group: 任务分组
-        :param status: 状态
-        :param begin_date: 开始日期
-        :param end_date: 结束日期
-        :param paged: 是否分页
-        :param page_num: 页码
-        :param page_size: 每页数量
-        :return: 过滤条件字典
+        Args:
+            job_name (str): 任务名称
+            job_group (str): 任务分组
+            status (str | None): 状态
+            begin_date (str): 开始日期
+            end_date (str): 结束日期
+            paged (bool): 是否分页
+            page_num (int): 页码
+            page_size (int): 每页数量
+
+        Returns:
+            dict[str, Any]: 过滤条件字典
         """
         filters = {
             'jobName': job_name,
@@ -118,10 +156,13 @@ class JobDomainSupport:
         """
         统一构建任务列表或日志列表返回结构。
 
-        :param result: 原始结果对象
-        :param filters: 查询过滤条件
-        :param paged: 是否分页
-        :return: 可输出结果
+        Args:
+            result (Any): 原始结果对象
+            filters (dict[str, Any]): 查询过滤条件
+            paged (bool): 是否分页
+
+        Returns:
+            dict[str, Any]: 可输出结果
         """
         if paged and isinstance(result, self.infrastructure_gateway.get_page_model()):
             page_payload = result.model_dump(by_alias=True)
@@ -139,15 +180,19 @@ class JobSchedulerSupport:
     该对象负责统一关闭调度器上下文资源，避免调度型操作在 facade 中
     持续堆叠资源清理细节。
 
-    :param infrastructure_gateway: 定时任务基础设施网关
+    Attributes:
+        infrastructure_gateway: 定时任务基础设施网关
     """
 
     def __init__(self, infrastructure_gateway: JobInfrastructureGateway) -> None:
         """
         初始化定时任务调度上下文支持对象。
 
-        :param infrastructure_gateway: 定时任务基础设施网关
-        :return: None
+        Args:
+            infrastructure_gateway (JobInfrastructureGateway): 定时任务基础设施网关
+
+        Returns:
+            None: None
         """
         self.infrastructure_gateway = infrastructure_gateway
 
@@ -155,8 +200,11 @@ class JobSchedulerSupport:
         """
         安全关闭任务调度相关资源。
 
-        :param redis: Redis 客户端实例
-        :return: None
+        Args:
+            redis (Any): Redis 客户端实例
+
+        Returns:
+            None: None
         """
         scheduler_manager = self.infrastructure_gateway.get_scheduler_manager()
         try:

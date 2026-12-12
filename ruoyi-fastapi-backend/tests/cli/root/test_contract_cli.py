@@ -1,3 +1,30 @@
+"""
+自动化测试：contract cli。
+
+公开接口（按定义顺序）:
+    test_root_help_shows_commands_without_completion_options: Verify root help shows commands without completion
+        options.
+    test_oidc_key_bootstrap_dry_run_has_stable_contract: OIDC 初始化命令支持不连接基础设施的部署预演。
+    test_completion_show_bash_outputs_completion_script: Verify completion show bash outputs completion script.
+    test_completion_show_powershell_outputs_completion_script: Verify completion show powershell outputs completion
+        script.
+    test_bash_completion_protocol_returns_candidates_without_not_supported_error: Verify bash completion protocol
+        returns candidates without not supported error.
+    test_powershell_completion_protocol_returns_candidates_without_not_supported_error: Verify powershell completion
+        protocol returns candidates without not supported error.
+    test_completion_doctor_json_output_has_stable_contract: Verify completion doctor json output has stable contract.
+    test_completion_install_json_output_has_stable_contract: Verify completion install json output has stable contract.
+    test_completion_install_powershell_json_output_has_stable_contract: Verify completion install powershell json output
+        has stable contract.
+    test_app_run_help_only_exposes_env_option: Verify app run help only exposes env option.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
@@ -8,6 +35,15 @@ from cli.exit_codes import SUCCESS
 def test_root_help_shows_commands_without_completion_options(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify root help shows commands without completion options.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('--help')
 
     assert completed.returncode == 0
@@ -27,7 +63,16 @@ def test_oidc_key_bootstrap_dry_run_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
-    """OIDC 初始化命令支持不连接基础设施的部署预演。"""
+    """
+    OIDC 初始化命令支持不连接基础设施的部署预演。
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command(
         'oidc',
         'key',
@@ -55,6 +100,15 @@ def test_oidc_key_bootstrap_dry_run_has_stable_contract(
 def test_completion_show_bash_outputs_completion_script(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify completion show bash outputs completion script.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('completion', 'show', 'bash')
 
     assert completed.returncode == SUCCESS
@@ -69,6 +123,15 @@ def test_completion_show_bash_outputs_completion_script(
 def test_completion_show_powershell_outputs_completion_script(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify completion show powershell outputs completion script.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('completion', 'show', 'powershell')
 
     assert completed.returncode == SUCCESS
@@ -80,6 +143,15 @@ def test_completion_show_powershell_outputs_completion_script(
 def test_bash_completion_protocol_returns_candidates_without_not_supported_error(
     run_cli_completion_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify bash completion protocol returns candidates without not supported error.
+
+    Args:
+        run_cli_completion_command (Callable[..., subprocess.CompletedProcess[str]]): Run cli completion command 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_completion_command(comp_words='ruoyi comp', comp_cword=1)
 
     assert completed.returncode == SUCCESS
@@ -91,6 +163,15 @@ def test_bash_completion_protocol_returns_candidates_without_not_supported_error
 def test_powershell_completion_protocol_returns_candidates_without_not_supported_error(
     run_cli_completion_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify powershell completion protocol returns candidates without not supported error.
+
+    Args:
+        run_cli_completion_command (Callable[..., subprocess.CompletedProcess[str]]): Run cli completion command 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_completion_command(
         comp_words='ruoyi comp',
         comp_cword='comp',
@@ -107,6 +188,16 @@ def test_completion_doctor_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify completion doctor json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('completion', 'doctor', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -141,6 +232,17 @@ def test_completion_install_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify completion install json output has stable contract.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     target_file = tmp_path / 'ruoyi.bash'
     rc_file = tmp_path / '.bashrc'
     completed = run_cli_command(
@@ -194,6 +296,17 @@ def test_completion_install_powershell_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify completion install powershell json output has stable contract.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     target_file = tmp_path / 'ruoyi.ps1'
     rc_file = tmp_path / 'Microsoft.PowerShell_profile.ps1'
     completed = run_cli_command(
@@ -229,6 +342,15 @@ def test_completion_install_powershell_json_output_has_stable_contract(
 def test_app_run_help_only_exposes_env_option(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify app run help only exposes env option.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('app', 'run', '--help')
 
     assert completed.returncode == 0

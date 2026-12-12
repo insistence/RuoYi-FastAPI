@@ -1,3 +1,19 @@
+"""
+命令行工具模块：controller。
+
+公开接口（按定义顺序）:
+    CompletionCommandController: completion 命令控制器。
+        show: 输出指定 shell 的 completion 脚本。
+        install: 安装指定 shell 的 completion 脚本。
+        doctor: 检查当前 completion 配置状态。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 
 import typer
@@ -19,12 +35,13 @@ class CompletionCommandController:
     该控制器负责组织 `completion` 命令组的上下文准备、payload 生成、
     文本渲染与脚本输出收口。
 
-    :param root_cli: 根 Typer 应用
-    :param context_factory: CLI 上下文工厂
-    :param execution_service: CLI 执行服务
-    :param presenter: completion 命令文本渲染器
-    :param installer_service: completion 安装与脚本生成服务
-    :param doctor_service: completion 诊断服务
+    Attributes:
+        root_cli: 根 Typer 应用
+        context_factory: CLI 上下文工厂
+        execution_service: CLI 执行服务
+        presenter: completion 命令文本渲染器
+        installer_service: completion 安装与脚本生成服务
+        doctor_service: completion 诊断服务
     """
 
     def __init__(
@@ -40,13 +57,16 @@ class CompletionCommandController:
         """
         初始化 completion 命令控制器。
 
-        :param root_cli: 根 Typer 应用
-        :param context_factory: CLI 上下文工厂
-        :param execution_service: CLI 执行服务
-        :param presenter: completion 命令文本渲染器
-        :param installer_service: completion 安装与脚本生成服务
-        :param doctor_service: completion 诊断服务
-        :return: None
+        Args:
+            root_cli (typer.Typer): 根 Typer 应用
+            context_factory (CliContextFactory | None): CLI 上下文工厂
+            execution_service (CliExecutionService | None): CLI 执行服务
+            presenter (CompletionCommandPresenter | None): completion 命令文本渲染器
+            installer_service (CompletionInstallerService | None): completion 安装与脚本生成服务
+            doctor_service (CompletionDoctorService | None): completion 诊断服务
+
+        Returns:
+            None: None
         """
         self.root_cli = root_cli
         self.context_factory = context_factory or DEFAULT_CORE_SERVICES.context_factory
@@ -59,8 +79,11 @@ class CompletionCommandController:
         """
         输出指定 shell 的 completion 脚本。
 
-        :param shell: shell 名称
-        :return: None
+        Args:
+            shell (str): shell 名称
+
+        Returns:
+            None: None
         """
         typer.echo(self.installer_service.render_completion_script(self.root_cli, shell), nl=False)
 
@@ -77,13 +100,16 @@ class CompletionCommandController:
         """
         安装指定 shell 的 completion 脚本。
 
-        :param output: 输出格式
-        :param shell: shell 名称
-        :param target_file: completion 脚本目标文件路径
-        :param activate: 是否写入 shell rc 文件激活命令
-        :param rc_file: 自定义 shell rc 文件路径
-        :param force: 是否强制覆盖已存在文件
-        :return: None
+        Args:
+            output (str): 输出格式
+            shell (str | None): shell 名称
+            target_file (Path | None): completion 脚本目标文件路径
+            activate (bool): 是否写入 shell rc 文件激活命令
+            rc_file (Path | None): 自定义 shell rc 文件路径
+            force (bool): 是否强制覆盖已存在文件
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly('dev', output)
         payload = self.installer_service.install_completion_script(
@@ -104,8 +130,11 @@ class CompletionCommandController:
         """
         检查当前 completion 配置状态。
 
-        :param output: 输出格式
-        :return: None
+        Args:
+            output (str): 输出格式
+
+        Returns:
+            None: None
         """
         ctx = self.context_factory.build_readonly('dev', output)
         payload = self.doctor_service.build_completion_doctor_payload()

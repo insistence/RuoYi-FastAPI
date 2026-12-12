@@ -1,10 +1,26 @@
-import ipaddress
+"""
+插件模块：ai util。
+
+公开接口（按定义顺序）:
+    AiUtil: AI工具类
+        get_storage_engine: 获取存储引擎实例
+        get_model_from_factory: 从工厂获取模型实例
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import ipaddress  # noqa: I001
 from importlib import import_module
 from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
 from config.database import DataSourceRegistry
 from config.env import DataBaseConfig
+
 
 if TYPE_CHECKING:
     from agno.db.base import AsyncBaseDb
@@ -63,17 +79,18 @@ _storage_class_cache: dict[str, 'type[AsyncBaseDb]'] = {}
 
 
 class AiUtil:
-    """
-    AI工具类
-    """
+    """AI工具类"""
 
     @classmethod
     def _resolve_provider_class(cls, provider: str) -> 'type[Model] | None':
         """
         按需加载并缓存提供商模型类
 
-        :param provider: 提供商名称
-        :return: 模型类，未找到返回None
+        Args:
+            provider (str): 提供商名称
+
+        Returns:
+            type[Model] | None: 模型类，未找到返回None
         """
         if provider in _provider_class_cache:
             return _provider_class_cache[provider]
@@ -90,8 +107,11 @@ class AiUtil:
         """
         按需加载并缓存存储引擎类
 
-        :param db_type: 数据库类型
-        :return: 存储引擎类
+        Args:
+            db_type (str): 数据库类型
+
+        Returns:
+            type[AsyncBaseDb]: 存储引擎类
         """
         if db_type in _storage_class_cache:
             return _storage_class_cache[db_type]
@@ -109,7 +129,8 @@ class AiUtil:
         """
         获取存储引擎实例
 
-        :return: 存储引擎实例
+        Returns:
+            AsyncBaseDb: 存储引擎实例
         """
         default_source = DataBaseConfig.db_default_source
         source_config = DataBaseConfig.default_source
@@ -135,8 +156,14 @@ class AiUtil:
         """
         校验模型服务基础地址，阻断内网和元数据地址。
 
-        :param base_url: 基础URL
-        :return: 校验后的基础URL
+        Args:
+            base_url (str | None): 基础URL
+
+        Returns:
+            str | None: 校验后的基础URL
+
+        Raises:
+            ValueError: Base URL 只支持 http/https 且必须包含主机名
         """
         if not base_url:
             return None
@@ -181,14 +208,20 @@ class AiUtil:
         """
         从工厂获取模型实例
 
-        :param provider: 提供商
-        :param model_code: 模型编码
-        :param model_name: 模型名称
-        :param api_key: API密钥
-        :param base_url: 基础URL
-        :param temperature: 温度
-        :param max_tokens: 最大令牌数
-        :return: 模型实例
+        Args:
+            provider (str): 提供商
+            model_code (str): 模型编码
+            model_name (str | None): 模型名称
+            api_key (str | None): API密钥
+            base_url (str | None): 基础URL
+            temperature (float | None): 温度
+            max_tokens (int | None): 最大令牌数
+
+        Returns:
+            Model: 模型实例
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         safe_base_url = cls._validate_base_url(base_url)
         params = {

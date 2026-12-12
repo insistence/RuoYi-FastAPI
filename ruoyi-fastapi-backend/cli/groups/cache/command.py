@@ -1,9 +1,28 @@
-import typer
+"""
+命令行工具模块：command。
+
+公开接口（按定义顺序）:
+    stats: 查看缓存统计信息。
+    keys: 查看指定缓存名称下的键名列表。
+    get: 查看指定缓存内容。
+    clear: 清理缓存。
+    ttl: 查看指定缓存键的剩余过期时间。
+    warmup: 执行系统缓存预热。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import typer  # noqa: I001
 
 from cli.completion.providers import COMPLETION_PROVIDER_GATEWAY
 from cli.context import AllowProdOption, DryRunOption, EnvOption, OutputOption, YesOption
 
 from .controller import CacheCommandController
+
 
 app = typer.Typer(
     help='缓存相关命令',
@@ -21,9 +40,12 @@ def stats(
     """
     查看缓存统计信息。
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+
+    Returns:
+        None: None
     """
     _CACHE_COMMAND_CONTROLLER.stats(env, output)
 
@@ -41,10 +63,13 @@ def keys(
     """
     查看指定缓存名称下的键名列表。
 
-    :param cache_name: 缓存名称
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :return: None
+    Args:
+        cache_name (str): 缓存名称
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+
+    Returns:
+        None: None
     """
     _CACHE_COMMAND_CONTROLLER.keys(cache_name, env, output)
 
@@ -67,11 +92,14 @@ def get(
     """
     查看指定缓存内容。
 
-    :param cache_name: 缓存名称
-    :param cache_key: 缓存键名
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :return: None
+    Args:
+        cache_name (str): 缓存名称
+        cache_key (str): 缓存键名
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+
+    Returns:
+        None: None
     """
     _CACHE_COMMAND_CONTROLLER.get(cache_name, cache_key, env, output)
 
@@ -95,15 +123,18 @@ def clear(
     """
     清理缓存。
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :param allow_prod: 是否允许生产环境危险命令
-    :param yes: 是否跳过确认
-    :param dry_run: 是否演练执行
-    :param cache_name: 缓存名称前缀
-    :param cache_key: 缓存键名
-    :param clear_all: 是否清理全部缓存
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+        allow_prod (AllowProdOption): 是否允许生产环境危险命令
+        yes (YesOption): 是否跳过确认
+        dry_run (DryRunOption): 是否演练执行
+        cache_name (str): 缓存名称前缀
+        cache_key (str): 缓存键名
+        clear_all (bool): 是否清理全部缓存
+
+    Returns:
+        None: None
     """
     _CACHE_COMMAND_CONTROLLER.clear(
         env,
@@ -135,11 +166,14 @@ def ttl(
     """
     查看指定缓存键的剩余过期时间。
 
-    :param cache_name: 缓存名称
-    :param cache_key: 缓存键名
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :return: None
+    Args:
+        cache_name (str): 缓存名称
+        cache_key (str): 缓存键名
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+
+    Returns:
+        None: None
     """
     _CACHE_COMMAND_CONTROLLER.ttl(cache_name, cache_key, env, output)
 
@@ -154,10 +188,13 @@ def warmup(
     """
     执行系统缓存预热。
 
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :param allow_prod: 是否允许生产环境危险命令
-    :param yes: 是否跳过确认
-    :return: None
+    Args:
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+        allow_prod (AllowProdOption): 是否允许生产环境危险命令
+        yes (YesOption): 是否跳过确认
+
+    Returns:
+        None: None
     """
     _CACHE_COMMAND_CONTROLLER.warmup(env, output, allow_prod, yes)

@@ -1,3 +1,45 @@
+"""
+公共工具模块：transport crypto util。
+
+公开接口（按定义顺序）:
+    TransportKeyPair: 传输层密钥对载体
+    DecryptedTransportEnvelope: 请求信封解密结果
+    TransportKeyProvider: 传输层密钥提供者
+        validate_runtime_configuration: 校验传输层加解密运行配置，确保启用时显式配置密钥对
+        get_current_key_pair: 获取当前启用的密钥对
+        get_current_kid: 获取当前启用的密钥标识
+        get_public_key_pem: 获取公钥PEM
+        get_private_key_pem: 获取私钥PEM
+        get_key_pair: 根据kid获取密钥对，未传入时返回当前密钥对
+        get_supported_kids: 获取当前支持解密的全部密钥版本
+    TransportSecurityUtil: 传输层安全校验工具
+        validate_timestamp: 校验请求时间窗
+        validate_replay: 使用Redis进行防重放校验
+    TransportCryptoUtil: 传输层加解密工具
+        get_response_envelope_algorithm: 获取响应信封算法标识
+        decrypt_envelope: 解密请求信封
+        decrypt_request_key: 仅解出请求中的AES会话密钥，用于异常场景构造加密错误响应
+        encrypt_response_body: 使用请求协商出的AES密钥加密响应体
+        decode_query_envelope: 解码查询参数中的加密信封
+        build_public_key_payload: 构建公钥下发载荷
+        build_frontend_config_payload: 构建前端传输层加解密运行配置载荷
+    TransportCryptoMonitorUtil: 传输层加解密监控工具
+        record_plain_request: 记录明文请求
+        record_encrypted_request: 记录加密请求
+        record_required_rejected: 记录强制加密接口被明文访问的拒绝事件
+        record_decrypt_success: 记录请求解密成功事件
+        record_decrypt_failure: 记录请求解密失败事件
+        record_plain_response: 记录明文响应
+        record_encrypted_response: 记录加密响应
+        get_snapshot: 获取传输层加解密监控快照
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import base64
 import json
 import os
@@ -24,8 +66,11 @@ def _urlsafe_b64encode(data: bytes) -> str:
     """
     将字节串编码为URL安全的Base64字符串
 
-    :param data: 原始字节串
-    :return: URL安全的Base64字符串
+    Args:
+        data (bytes): 原始字节串
+
+    Returns:
+        str: URL安全的Base64字符串
     """
     return base64.urlsafe_b64encode(data).decode('utf-8').rstrip('=')
 
@@ -34,8 +79,11 @@ def _urlsafe_b64decode(data: str) -> bytes:
     """
     将URL安全的Base64字符串解码为字节串
 
-    :param data: URL安全的Base64字符串
-    :return: 解码后的字节串
+    Args:
+        data (str): URL安全的Base64字符串
+
+    Returns:
+        bytes: 解码后的字节串
     """
     padding_length = (-len(data)) % 4
     return base64.urlsafe_b64decode(f'{data}{"=" * padding_length}'.encode())
@@ -80,9 +128,7 @@ class DecryptedTransportEnvelope:
 
 # 传输层密钥管理
 class TransportKeyProvider:
-    """
-    传输层密钥提供者
-    """
+    """传输层密钥提供者"""
 
     _lock = Lock()
     _key_pairs: dict[str, TransportKeyPair] | None = None
@@ -94,7 +140,11 @@ class TransportKeyProvider:
         """
         校验传输层加解密运行配置，确保启用时显式配置密钥对
 
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: TRANSPORT_CRYPTO_RSA_KEY_SIZE必须大于等于2048，且为256的整数倍
         """
         if not TransportCryptoConfig.transport_crypto_enabled or TransportCryptoConfig.transport_crypto_mode == 'off':
             return
@@ -131,7 +181,8 @@ class TransportKeyProvider:
         """
         获取当前启用的密钥对
 
-        :return: 当前启用的密钥对
+        Returns:
+            TransportKeyPair: 当前启用的密钥对
         """
         if cls._key_pairs is None:
             with cls._lock:
@@ -145,7 +196,8 @@ class TransportKeyProvider:
         """
         获取当前启用的密钥标识
 
-        :return: 当前启用的密钥标识
+        Returns:
+            str: 当前启用的密钥标识
         """
         return cls.get_current_key_pair().kid
 
@@ -154,8 +206,11 @@ class TransportKeyProvider:
         """
         获取公钥PEM
 
-        :param kid: 密钥版本标识，未传入时默认使用当前版本
-        :return: PEM格式公钥字符串
+        Args:
+            kid (str | None): 密钥版本标识，未传入时默认使用当前版本
+
+        Returns:
+            str: PEM格式公钥字符串
         """
         return cls.get_key_pair(kid).public_key_pem
 
@@ -164,8 +219,11 @@ class TransportKeyProvider:
         """
         获取私钥PEM
 
-        :param kid: 密钥版本标识，未传入时默认使用当前版本
-        :return: PEM格式私钥字符串
+        Args:
+            kid (str | None): 密钥版本标识，未传入时默认使用当前版本
+
+        Returns:
+            str: PEM格式私钥字符串
         """
         return cls.get_key_pair(kid).private_key_pem
 
@@ -174,8 +232,14 @@ class TransportKeyProvider:
         """
         根据kid获取密钥对，未传入时返回当前密钥对
 
-        :param kid: 密钥版本标识，未传入时默认使用当前版本
-        :return: 匹配到的密钥对
+        Args:
+            kid (str | None): 密钥版本标识，未传入时默认使用当前版本
+
+        Returns:
+            TransportKeyPair: 匹配到的密钥对
+
+        Raises:
+            ValueError: 密钥版本不存在
         """
         target_kid = kid or cls.get_current_kid()
         if cls._key_pairs is None:
@@ -192,7 +256,8 @@ class TransportKeyProvider:
         """
         获取当前支持解密的全部密钥版本
 
-        :return: 当前支持解密的密钥版本元组
+        Returns:
+            tuple[str, ...]: 当前支持解密的密钥版本元组
         """
         if cls._key_pairs is None:
             cls.get_current_key_pair()
@@ -203,7 +268,11 @@ class TransportKeyProvider:
         """
         构建当前进程可用的全部密钥对映射
 
-        :return: 以kid为键的密钥对映射
+        Returns:
+            dict[str, TransportKeyPair]: 以kid为键的密钥对映射
+
+        Raises:
+            ValueError: 启用传输层加解密时，必须显式配置TRANSPORT_CRYPTO_PUBLIC_KEY和TRANSPORT_CRYPTO_PRIVATE_KEY
         """
         configured_private_key = cls._normalize_pem(TransportCryptoConfig.transport_crypto_private_key)
         configured_public_key = cls._normalize_pem(TransportCryptoConfig.transport_crypto_public_key)
@@ -225,7 +294,11 @@ class TransportKeyProvider:
         """
         构建历史密钥对映射，用于密钥轮换窗口内的兼容解密
 
-        :return: 以kid为键的历史密钥对映射
+        Returns:
+            dict[str, TransportKeyPair]: 以kid为键的历史密钥对映射
+
+        Raises:
+            ValueError: 传输层历史密钥配置不是合法JSON
         """
         legacy_key_pairs: dict[str, TransportKeyPair] = {}
         configured_legacy_key_pairs = TransportCryptoConfig.transport_crypto_legacy_key_pairs
@@ -271,25 +344,32 @@ class TransportKeyProvider:
         """
         兼容环境变量中的换行转义
 
-        :param pem_value: 原始PEM字符串
-        :return: 标准化后的PEM字符串
+        Args:
+            pem_value (str): 原始PEM字符串
+
+        Returns:
+            str: 标准化后的PEM字符串
         """
         return pem_value.replace('\\n', '\n').strip() if pem_value else ''
 
 
 # 传输层安全校验
 class TransportSecurityUtil:
-    """
-    传输层安全校验工具
-    """
+    """传输层安全校验工具"""
 
     @classmethod
     def validate_timestamp(cls, timestamp: int) -> None:
         """
         校验请求时间窗
 
-        :param timestamp: 请求信封中的时间戳
-        :return: None
+        Args:
+            timestamp (int): 请求信封中的时间戳
+
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 加密请求已过期，请刷新页面后重试
         """
         now_timestamp = int(time.time())
         if abs(now_timestamp - timestamp) > TransportCryptoConfig.transport_crypto_clock_skew_seconds:
@@ -302,14 +382,25 @@ class TransportSecurityUtil:
             raise ValueError('加密请求已过期，请刷新页面后重试')
 
     @classmethod
-    async def validate_replay(cls, request: Request, kid: str, nonce: str) -> None:
+    async def validate_replay(
+        cls,
+        request: Request,
+        kid: str,
+        nonce: str,
+    ) -> None:
         """
         使用Redis进行防重放校验
 
-        :param request: 当前请求对象
-        :param kid: 当前密钥版本标识
-        :param nonce: 当前请求随机数
-        :return: None
+        Args:
+            request (Request): 当前请求对象
+            kid (str): 当前密钥版本标识
+            nonce (str): 当前请求随机数
+
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 服务端防重放校验不可用，请稍后重试
         """
         redis = getattr(request.app.state, 'redis', None)
         if redis is None:
@@ -339,8 +430,11 @@ class TransportSecurityUtil:
         """
         判断当前请求在防重放能力不可用时是否需要直接拒绝
 
-        :param request: 当前请求对象
-        :return: 是否需要失败关闭
+        Args:
+            request (Request): 当前请求对象
+
+        Returns:
+            bool: 是否需要失败关闭
         """
         if TransportCryptoConfig.transport_crypto_mode == 'required':
             return True
@@ -352,8 +446,11 @@ class TransportSecurityUtil:
         """
         标准化请求路径，剥离应用根路径前缀
 
-        :param path: 原始请求路径
-        :return: 标准化后的业务路径
+        Args:
+            path (str): 原始请求路径
+
+        Returns:
+            str: 标准化后的业务路径
         """
         app_root_path = AppConfig.app_root_path
         if app_root_path and path.startswith(app_root_path):
@@ -366,8 +463,11 @@ class TransportSecurityUtil:
         """
         判断当前路径是否命中强制加密路径配置
 
-        :param path: 当前请求路径
-        :return: 是否命中强制加密路径
+        Args:
+            path (str): 当前请求路径
+
+        Returns:
+            bool: 是否命中强制加密路径
         """
         required_paths = [
             required_path.strip()
@@ -381,9 +481,7 @@ class TransportSecurityUtil:
 
 # 传输层加解密核心能力
 class TransportCryptoUtil:
-    """
-    传输层加解密工具
-    """
+    """传输层加解密工具"""
 
     _ENVELOPE_VERSION = '1'
     _RESPONSE_ENVELOPE_ALGORITHM = 'AES_256_GCM'
@@ -394,7 +492,8 @@ class TransportCryptoUtil:
         """
         获取响应信封算法标识
 
-        :return: 响应信封算法标识
+        Returns:
+            str: 响应信封算法标识
         """
         return cls._RESPONSE_ENVELOPE_ALGORITHM
 
@@ -408,10 +507,13 @@ class TransportCryptoUtil:
         """
         解密请求信封
 
-        :param envelope: 请求加密信封
-        :param expected_method: 当前请求预期HTTP方法
-        :param expected_path: 当前请求预期路径
-        :return: 解密后的请求信封对象
+        Args:
+            envelope (dict[str, Any]): 请求加密信封
+            expected_method (str): 当前请求预期HTTP方法
+            expected_path (str): 当前请求预期路径
+
+        Returns:
+            DecryptedTransportEnvelope: 解密后的请求信封对象
         """
         cls._validate_envelope(envelope)
         kid = str(envelope['kid'])
@@ -435,8 +537,11 @@ class TransportCryptoUtil:
         """
         仅解出请求中的AES会话密钥，用于异常场景构造加密错误响应
 
-        :param envelope: 请求加密信封
-        :return: 请求协商出的AES会话密钥
+        Args:
+            envelope (dict[str, Any]): 请求加密信封
+
+        Returns:
+            bytes: 请求协商出的AES会话密钥
         """
         kid = str(envelope['kid'])
         private_key_pem = TransportKeyProvider.get_private_key_pem(kid)
@@ -459,12 +564,15 @@ class TransportCryptoUtil:
         """
         使用请求协商出的AES密钥加密响应体
 
-        :param aes_key: 请求协商出的AES会话密钥
-        :param payload: 需要加密的响应体字节串
-        :param kid: 当前使用的密钥版本标识
-        :param method: 当前HTTP请求方法
-        :param path: 当前HTTP请求路径
-        :return: 加密后的响应体字节串
+        Args:
+            aes_key (bytes): 请求协商出的AES会话密钥
+            payload (bytes): 需要加密的响应体字节串
+            kid (str): 当前使用的密钥版本标识
+            method (str): 当前HTTP请求方法
+            path (str): 当前HTTP请求路径
+
+        Returns:
+            bytes: 加密后的响应体字节串
         """
         iv = os.urandom(12)
         aad = {'method': method.upper(), 'path': path, 'direction': 'response'}
@@ -484,8 +592,11 @@ class TransportCryptoUtil:
         """
         解码查询参数中的加密信封
 
-        :param encrypted_query: 查询参数中的加密信封字符串
-        :return: 解码后的信封字典
+        Args:
+            encrypted_query (str): 查询参数中的加密信封字符串
+
+        Returns:
+            dict[str, Any]: 解码后的信封字典
         """
         decoded_query = _urlsafe_b64decode(encrypted_query).decode('utf-8')
         return json.loads(decoded_query)
@@ -495,7 +606,8 @@ class TransportCryptoUtil:
         """
         构建公钥下发载荷
 
-        :return: 公钥下发载荷字典
+        Returns:
+            dict[str, Any]: 公钥下发载荷字典
         """
         return {
             'kid': TransportKeyProvider.get_current_kid(),
@@ -511,7 +623,8 @@ class TransportCryptoUtil:
         """
         构建前端传输层加解密运行配置载荷
 
-        :return: 前端传输层加解密运行配置载荷字典
+        Returns:
+            dict[str, Any]: 前端传输层加解密运行配置载荷字典
         """
         transport_crypto_active = (
             TransportCryptoConfig.transport_crypto_enabled and TransportCryptoConfig.transport_crypto_mode != 'off'
@@ -536,8 +649,14 @@ class TransportCryptoUtil:
         """
         校验请求加密信封的结构、协议版本与算法是否有效
 
-        :param envelope: 请求加密信封
-        :return: None
+        Args:
+            envelope (dict[str, Any]): 请求加密信封
+
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 加密请求信封格式不合法
         """
         if not isinstance(envelope, dict):
             raise ValueError('加密请求信封格式不合法')
@@ -562,10 +681,16 @@ class TransportCryptoUtil:
         """
         提取并校验请求AAD，确保密文与当前接口绑定
 
-        :param envelope: 请求加密信封
-        :param expected_method: 当前请求预期HTTP方法
-        :param expected_path: 当前请求预期路径
-        :return: 归一化后的AAD字典
+        Args:
+            envelope (dict[str, Any]): 请求加密信封
+            expected_method (str): 当前请求预期HTTP方法
+            expected_path (str): 当前请求预期路径
+
+        Returns:
+            dict[str, str]: 归一化后的AAD字典
+
+        Raises:
+            ValueError: 加密请求缺少合法的aad
         """
         aad = envelope.get('aad')
         if not isinstance(aad, dict):
@@ -583,8 +708,11 @@ class TransportCryptoUtil:
         """
         将AAD字典序列化为AES-GCM additionalData所需字节串
 
-        :param aad: AAD字典
-        :return: 序列化后的AAD字节串
+        Args:
+            aad (dict[str, str]): AAD字典
+
+        Returns:
+            bytes: 序列化后的AAD字节串
         """
         return json.dumps(aad, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
 
@@ -593,17 +721,18 @@ class TransportCryptoUtil:
         """
         将逗号分隔的路径配置拆分为列表
 
-        :param path_value: 原始路径配置
-        :return: 路径列表
+        Args:
+            path_value (str): 原始路径配置
+
+        Returns:
+            list[str]: 路径列表
         """
         return [path.strip() for path in path_value.split(',') if path.strip()]
 
 
 # 传输层监控读写与聚合
 class TransportCryptoMonitorUtil:
-    """
-    传输层加解密监控工具
-    """
+    """传输层加解密监控工具"""
 
     _REDIS_KEY_PREFIX = 'transport:monitor'
     _META_STARTED_AT_KEY = f'{_REDIS_KEY_PREFIX}:started_at'
@@ -627,8 +756,11 @@ class TransportCryptoMonitorUtil:
         """
         记录明文请求
 
-        :param app: FastAPI应用对象
-        :return: None
+        Args:
+            app (FastAPI | None): FastAPI应用对象
+
+        Returns:
+            None: None
         """
         if await cls._write_redis_counters(
             app,
@@ -641,13 +773,20 @@ class TransportCryptoMonitorUtil:
         cls._record_plain_request_local()
 
     @classmethod
-    async def record_encrypted_request(cls, app: FastAPI | None = None, kid: str | None = None) -> None:
+    async def record_encrypted_request(
+        cls,
+        app: FastAPI | None = None,
+        kid: str | None = None,
+    ) -> None:
         """
         记录加密请求
 
-        :param app: FastAPI应用对象
-        :param kid: 当前请求使用的密钥版本
-        :return: None
+        Args:
+            app (FastAPI | None): FastAPI应用对象
+            kid (str | None): 当前请求使用的密钥版本
+
+        Returns:
+            None: None
         """
         if await cls._write_redis_counters(
             app,
@@ -662,14 +801,22 @@ class TransportCryptoMonitorUtil:
         cls._record_encrypted_request_local(kid)
 
     @classmethod
-    async def record_required_rejected(cls, app: FastAPI | None = None, method: str = '', path: str = '') -> None:
+    async def record_required_rejected(
+        cls,
+        app: FastAPI | None = None,
+        method: str = '',
+        path: str = '',
+    ) -> None:
         """
         记录强制加密接口被明文访问的拒绝事件
 
-        :param app: FastAPI应用对象
-        :param method: 请求方法
-        :param path: 请求路径
-        :return: None
+        Args:
+            app (FastAPI | None): FastAPI应用对象
+            method (str): 请求方法
+            path (str): 请求路径
+
+        Returns:
+            None: None
         """
         if await cls._write_redis_failure(
             app,
@@ -682,13 +829,20 @@ class TransportCryptoMonitorUtil:
         cls._record_failure_local(method, path, 'required_missing', include_decrypt_failure=False)
 
     @classmethod
-    async def record_decrypt_success(cls, app: FastAPI | None = None, kid: str | None = None) -> None:
+    async def record_decrypt_success(
+        cls,
+        app: FastAPI | None = None,
+        kid: str | None = None,
+    ) -> None:
         """
         记录请求解密成功事件
 
-        :param app: FastAPI应用对象
-        :param kid: 当前请求使用的密钥版本
-        :return: None
+        Args:
+            app (FastAPI | None): FastAPI应用对象
+            kid (str | None): 当前请求使用的密钥版本
+
+        Returns:
+            None: None
         """
         if await cls._write_redis_counters(
             app,
@@ -711,12 +865,15 @@ class TransportCryptoMonitorUtil:
         """
         记录请求解密失败事件
 
-        :param app: FastAPI应用对象
-        :param method: 请求方法
-        :param path: 请求路径
-        :param reason: 失败原因分类
-        :param kid: 当前请求使用的密钥版本
-        :return: None
+        Args:
+            app (FastAPI | None): FastAPI应用对象
+            method (str): 请求方法
+            path (str): 请求路径
+            reason (str): 失败原因分类
+            kid (str | None): 当前请求使用的密钥版本
+
+        Returns:
+            None: None
         """
         if await cls._write_redis_failure(app, method=method, path=path, reason=reason, kid=kid):
             return
@@ -727,8 +884,11 @@ class TransportCryptoMonitorUtil:
         """
         记录明文响应
 
-        :param app: FastAPI应用对象
-        :return: None
+        Args:
+            app (FastAPI | None): FastAPI应用对象
+
+        Returns:
+            None: None
         """
         if await cls._write_redis_counters(app, counter_updates={'plain_responses_total': 1}):
             return
@@ -744,10 +904,13 @@ class TransportCryptoMonitorUtil:
         """
         记录加密响应
 
-        :param app: FastAPI应用对象
-        :param kid: 当前响应使用的密钥版本
-        :param is_error: 是否为错误响应
-        :return: None
+        Args:
+            app (FastAPI | None): FastAPI应用对象
+            kid (str | None): 当前响应使用的密钥版本
+            is_error (bool): 是否为错误响应
+
+        Returns:
+            None: None
         """
         counter_updates = {'encrypted_responses_total': 1}
         if is_error:
@@ -766,8 +929,11 @@ class TransportCryptoMonitorUtil:
         """
         获取传输层加解密监控快照
 
-        :param app: FastAPI应用对象
-        :return: 监控快照字典
+        Args:
+            app (FastAPI | None): FastAPI应用对象
+
+        Returns:
+            dict[str, Any]: 监控快照字典
         """
         redis_snapshot = await cls._get_redis_snapshot(app)
         local_snapshot = cls._get_local_snapshot_parts()
@@ -786,11 +952,14 @@ class TransportCryptoMonitorUtil:
         """
         将监控计数写入Redis
 
-        :param app: FastAPI应用对象
-        :param counter_updates: 全局计数增量
-        :param kid: 当前密钥版本
-        :param kid_counter_updates: 按密钥版本统计的增量
-        :return: 是否写入成功
+        Args:
+            app (FastAPI | None): FastAPI应用对象
+            counter_updates (dict[str, int]): 全局计数增量
+            kid (str | None): 当前密钥版本
+            kid_counter_updates (dict[str, int] | None): 按密钥版本统计的增量
+
+        Returns:
+            bool: 是否写入成功
         """
         redis = cls._get_redis_client(app)
         if redis is None:
@@ -824,13 +993,16 @@ class TransportCryptoMonitorUtil:
         """
         将失败事件写入Redis
 
-        :param app: FastAPI应用对象
-        :param method: 请求方法
-        :param path: 请求路径
-        :param reason: 失败原因分类
-        :param kid: 当前请求使用的密钥版本
-        :param include_decrypt_failure: 是否计入解密失败次数
-        :return: 是否写入成功
+        Args:
+            app (FastAPI | None): FastAPI应用对象
+            method (str): 请求方法
+            path (str): 请求路径
+            reason (str): 失败原因分类
+            kid (str | None): 当前请求使用的密钥版本
+            include_decrypt_failure (bool): 是否计入解密失败次数
+
+        Returns:
+            bool: 是否写入成功
         """
         redis = cls._get_redis_client(app)
         if redis is None:
@@ -869,8 +1041,11 @@ class TransportCryptoMonitorUtil:
         """
         从Redis中读取监控快照
 
-        :param app: FastAPI应用对象
-        :return: Redis监控快照字典
+        Args:
+            app (FastAPI | None): FastAPI应用对象
+
+        Returns:
+            dict[str, Any]: Redis监控快照字典
         """
         redis = cls._get_redis_client(app)
         if redis is None:
@@ -912,13 +1087,20 @@ class TransportCryptoMonitorUtil:
             }
 
     @classmethod
-    async def _get_redis_kid_stats(cls, redis: aioredis.Redis, kids: list[str]) -> list[dict[str, Any]]:
+    async def _get_redis_kid_stats(
+        cls,
+        redis: aioredis.Redis,
+        kids: list[str],
+    ) -> list[dict[str, Any]]:
         """
         获取Redis中的按密钥版本聚合统计
 
-        :param redis: Redis客户端
-        :param kids: 密钥版本列表
-        :return: 按密钥版本统计列表
+        Args:
+            redis (aioredis.Redis): Redis客户端
+            kids (list[str]): 密钥版本列表
+
+        Returns:
+            list[dict[str, Any]]: 按密钥版本统计列表
         """
         if not kids:
             return []
@@ -943,7 +1125,8 @@ class TransportCryptoMonitorUtil:
         """
         在本地内存中记录明文请求
 
-        :return: None
+        Returns:
+            None: None
         """
         with cls._lock:
             cls._counters['requests_total'] += 1
@@ -954,8 +1137,11 @@ class TransportCryptoMonitorUtil:
         """
         在本地内存中记录加密请求
 
-        :param kid: 当前请求使用的密钥版本
-        :return: None
+        Args:
+            kid (str | None): 当前请求使用的密钥版本
+
+        Returns:
+            None: None
         """
         with cls._lock:
             cls._counters['requests_total'] += 1
@@ -967,8 +1153,11 @@ class TransportCryptoMonitorUtil:
         """
         在本地内存中记录解密成功事件
 
-        :param kid: 当前请求使用的密钥版本
-        :return: None
+        Args:
+            kid (str | None): 当前请求使用的密钥版本
+
+        Returns:
+            None: None
         """
         with cls._lock:
             cls._counters['decrypt_success_total'] += 1
@@ -979,19 +1168,27 @@ class TransportCryptoMonitorUtil:
         """
         在本地内存中记录明文响应
 
-        :return: None
+        Returns:
+            None: None
         """
         with cls._lock:
             cls._counters['plain_responses_total'] += 1
 
     @classmethod
-    def _record_encrypted_response_local(cls, kid: str | None = None, is_error: bool = False) -> None:
+    def _record_encrypted_response_local(
+        cls,
+        kid: str | None = None,
+        is_error: bool = False,
+    ) -> None:
         """
         在本地内存中记录加密响应
 
-        :param kid: 当前响应使用的密钥版本
-        :param is_error: 是否为错误响应
-        :return: None
+        Args:
+            kid (str | None): 当前响应使用的密钥版本
+            is_error (bool): 是否为错误响应
+
+        Returns:
+            None: None
         """
         with cls._lock:
             cls._counters['encrypted_responses_total'] += 1
@@ -1011,12 +1208,15 @@ class TransportCryptoMonitorUtil:
         """
         在本地内存中记录失败事件
 
-        :param method: 请求方法
-        :param path: 请求路径
-        :param reason: 失败原因分类
-        :param kid: 当前请求使用的密钥版本
-        :param include_decrypt_failure: 是否计入解密失败次数
-        :return: None
+        Args:
+            method (str): 请求方法
+            path (str): 请求路径
+            reason (str): 失败原因分类
+            kid (str | None): 当前请求使用的密钥版本
+            include_decrypt_failure (bool): 是否计入解密失败次数
+
+        Returns:
+            None: None
         """
         with cls._lock:
             if include_decrypt_failure:
@@ -1040,7 +1240,8 @@ class TransportCryptoMonitorUtil:
         """
         获取本地内存中的监控快照片段
 
-        :return: 本地监控快照片段
+        Returns:
+            dict[str, Any]: 本地监控快照片段
         """
         with cls._lock:
             return {
@@ -1062,13 +1263,20 @@ class TransportCryptoMonitorUtil:
             }
 
     @classmethod
-    def _merge_snapshot_parts(cls, redis_snapshot: dict[str, Any], local_snapshot: dict[str, Any]) -> dict[str, Any]:
+    def _merge_snapshot_parts(
+        cls,
+        redis_snapshot: dict[str, Any],
+        local_snapshot: dict[str, Any],
+    ) -> dict[str, Any]:
         """
         合并Redis统计与本地回退统计
 
-        :param redis_snapshot: Redis监控快照片段
-        :param local_snapshot: 本地监控快照片段
-        :return: 合并后的监控快照片段
+        Args:
+            redis_snapshot (dict[str, Any]): Redis监控快照片段
+            local_snapshot (dict[str, Any]): 本地监控快照片段
+
+        Returns:
+            dict[str, Any]: 合并后的监控快照片段
         """
         merged_counters = Counter(redis_snapshot['counters'])
         merged_counters.update(local_snapshot['counters'])
@@ -1121,8 +1329,11 @@ class TransportCryptoMonitorUtil:
         """
         基于监控片段构建最终快照
 
-        :param snapshot_parts: 监控快照片段
-        :return: 最终监控快照
+        Args:
+            snapshot_parts (dict[str, Any]): 监控快照片段
+
+        Returns:
+            dict[str, Any]: 最终监控快照
         """
         try:
             current_kid = TransportKeyProvider.get_current_kid()
@@ -1162,34 +1373,51 @@ class TransportCryptoMonitorUtil:
         """
         获取当前应用中的Redis客户端
 
-        :param app: FastAPI应用对象
-        :return: Redis客户端，不存在时返回None
+        Args:
+            app (FastAPI | None): FastAPI应用对象
+
+        Returns:
+            aioredis.Redis | None: Redis客户端，不存在时返回None
         """
         if app is None:
             return None
         return getattr(app.state, 'redis', None)
 
     @classmethod
-    def _increase_kid_counter_local(cls, kid: str | None, counter_name: str) -> None:
+    def _increase_kid_counter_local(
+        cls,
+        kid: str | None,
+        counter_name: str,
+    ) -> None:
         """
         在本地内存中按密钥版本累加统计值
 
-        :param kid: 当前密钥版本
-        :param counter_name: 统计项名称
-        :return: None
+        Args:
+            kid (str | None): 当前密钥版本
+            counter_name (str): 统计项名称
+
+        Returns:
+            None: None
         """
         if not kid:
             return
         cls._kid_counters[kid][counter_name] += 1
 
     @classmethod
-    def _log_redis_warning(cls, action: str, exc: Exception) -> None:
+    def _log_redis_warning(
+        cls,
+        action: str,
+        exc: Exception,
+    ) -> None:
         """
         记录Redis监控降级日志，并限制日志频率
 
-        :param action: 当前执行动作
-        :param exc: 异常对象
-        :return: None
+        Args:
+            action (str): 当前执行动作
+            exc (Exception): 异常对象
+
+        Returns:
+            None: None
         """
         now = time.monotonic()
         with cls._lock:
@@ -1203,8 +1431,11 @@ class TransportCryptoMonitorUtil:
         """
         判断本地回退统计中是否存在有效数据
 
-        :param local_snapshot: 本地监控快照片段
-        :return: 是否存在有效数据
+        Args:
+            local_snapshot (dict[str, Any]): 本地监控快照片段
+
+        Returns:
+            bool: 是否存在有效数据
         """
         if local_snapshot['counters']:
             return True
@@ -1219,8 +1450,11 @@ class TransportCryptoMonitorUtil:
         """
         构建按密钥版本统计的Redis键名
 
-        :param kid: 密钥版本
-        :return: Redis键名
+        Args:
+            kid (str): 密钥版本
+
+        Returns:
+            str: Redis键名
         """
         return f'{cls._REDIS_KEY_PREFIX}:kid:{kid}:counters'
 
@@ -1229,8 +1463,11 @@ class TransportCryptoMonitorUtil:
         """
         解析Redis中的最近失败记录
 
-        :param recent_failures: Redis中存储的失败记录列表
-        :return: 失败记录对象列表
+        Args:
+            recent_failures (list[str]): Redis中存储的失败记录列表
+
+        Returns:
+            list[dict[str, Any]]: 失败记录对象列表
         """
         parsed_failures: list[dict[str, Any]] = []
         for recent_failure in recent_failures:
@@ -1249,8 +1486,11 @@ class TransportCryptoMonitorUtil:
         """
         将Redis返回的字符串字典转换为整数字典
 
-        :param mapping: Redis原始字典
-        :return: 转换后的整数字典
+        Args:
+            mapping (dict[str, Any]): Redis原始字典
+
+        Returns:
+            dict[str, int]: 转换后的整数字典
         """
         return {str(key): int(value) for key, value in mapping.items()}
 
@@ -1259,8 +1499,11 @@ class TransportCryptoMonitorUtil:
         """
         将字符串时间解析为datetime对象
 
-        :param value: 原始时间值
-        :return: datetime对象，解析失败时返回None
+        Args:
+            value (Any): 原始时间值
+
+        Returns:
+            datetime | None: datetime对象，解析失败时返回None
         """
         if isinstance(value, datetime):
             try:
@@ -1279,8 +1522,11 @@ class TransportCryptoMonitorUtil:
         """
         将任意时间值转换为可排序的datetime对象
 
-        :param value: 原始时间值
-        :return: datetime对象
+        Args:
+            value (Any): 原始时间值
+
+        Returns:
+            datetime: datetime对象
         """
         parsed_datetime = cls._parse_datetime(value)
         if parsed_datetime:

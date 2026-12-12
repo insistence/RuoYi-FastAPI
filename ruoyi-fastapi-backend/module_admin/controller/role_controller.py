@@ -1,4 +1,30 @@
-from typing import Annotated
+"""
+系统管理模块：role controller。
+
+公开接口（按定义顺序）:
+    get_system_role_dept_tree: 获取自定义数据权限时可见的部门树接口。
+    get_system_role_list: 获取角色分页列表接口。
+    add_system_role: 新增角色接口。
+    edit_system_role: 编辑角色接口。
+    edit_system_role_datascope: 编辑角色数据权限接口。
+    delete_system_role: 删除角色接口。
+    query_detail_system_role: 获取角色详情接口。
+    export_system_role_list: 导出角色列表接口。
+    reset_system_role_status: 修改角色状态接口。
+    get_system_allocated_user_list: 获取已分配用户分页列表接口。
+    get_system_unallocated_user_list: 获取未分配用户分页列表接口。
+    add_system_role_user: 分配用户给角色接口。
+    cancel_system_role_user: 取消分配用户给角色接口。
+    batch_cancel_system_role_user: 批量取消分配用户给角色接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated  # noqa: I001
 
 from fastapi import Form, Path, Query, Request, Response
 from fastapi.responses import StreamingResponse
@@ -35,6 +61,7 @@ from utils.common_util import bytes2file_response
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
+
 role_controller = APIRouterPro(
     prefix='/system/role', order_num=4, tags=['系统管理-角色管理'], dependencies=[PreAuthDependency()]
 )
@@ -54,6 +81,18 @@ async def get_system_role_dept_tree(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    获取自定义数据权限时可见的部门树接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        role_id (Annotated[int, Path(description='角色ID')]): 角色唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     dept_query_result = await DeptService.get_dept_tree_services(query_db, DeptModel(), data_scope_sql)
     role_dept_query_result = await RoleService.get_role_dept_tree_services(query_db, role_id)
     role_dept_query_result.depts = dept_query_result
@@ -76,6 +115,18 @@ async def get_system_role_list(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    获取角色分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        role_page_query (Annotated[RolePageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     role_page_query_result = await RoleService.get_role_list_services(
         query_db, role_page_query, data_scope_sql, is_page=True
     )
@@ -100,6 +151,18 @@ async def add_system_role(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    新增角色接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        add_role (AddRoleModel): Add role 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     add_role.create_by = current_user.user.user_name
     add_role.update_by = current_user.user.user_name
     add_role_result = await RoleService.add_role_services(query_db, add_role)
@@ -125,6 +188,19 @@ async def edit_system_role(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    编辑角色接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        edit_role (AddRoleModel): Edit role 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     await RoleService.check_role_allowed_services(edit_role)
     if not current_user.user.admin:
         await RoleService.check_role_data_scope_services(query_db, str(edit_role.role_id), data_scope_sql)
@@ -151,6 +227,19 @@ async def edit_system_role_datascope(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    编辑角色数据权限接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        role_data_scope (AddRoleModel): Role data scope 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     await RoleService.check_role_allowed_services(role_data_scope)
     if not current_user.user.admin:
         await RoleService.check_role_data_scope_services(query_db, str(role_data_scope.role_id), data_scope_sql)
@@ -183,6 +272,19 @@ async def delete_system_role(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    删除角色接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        role_ids (Annotated[str, Path(description='需要删除的角色ID')]): 角色标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     role_id_list = role_ids.split(',') if role_ids else []
     if role_id_list:
         for role_id in role_id_list:
@@ -211,6 +313,19 @@ async def query_detail_system_role(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    获取角色详情接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        role_id (Annotated[int, Path(description='角色ID')]): 角色唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not current_user.user.admin:
         await RoleService.check_role_data_scope_services(query_db, str(role_id), data_scope_sql)
     role_detail_result = await RoleService.role_detail_services(query_db, role_id)
@@ -242,6 +357,18 @@ async def export_system_role_list(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    导出角色列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        role_page_query (Annotated[RolePageQueryModel, Form()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取全量数据
     role_query_result = await RoleService.get_role_list_services(
         query_db, role_page_query, data_scope_sql, is_page=False
@@ -268,6 +395,19 @@ async def reset_system_role_status(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    修改角色状态接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        change_role (AddRoleModel): Change role 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     await RoleService.check_role_allowed_services(change_role)
     if not current_user.user.admin:
         await RoleService.check_role_data_scope_services(query_db, str(change_role.role_id), data_scope_sql)
@@ -297,6 +437,18 @@ async def get_system_allocated_user_list(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysUser)],
 ) -> Response:
+    """
+    获取已分配用户分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        user_role (Annotated[UserRolePageQueryModel, Query()]): User role 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysUser)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     role_user_allocated_page_query_result = await RoleService.get_role_user_allocated_list_services(
         query_db, user_role, data_scope_sql, is_page=True
     )
@@ -319,6 +471,18 @@ async def get_system_unallocated_user_list(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysUser)],
 ) -> Response:
+    """
+    获取未分配用户分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        user_role (Annotated[UserRolePageQueryModel, Query()]): User role 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysUser)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     role_user_unallocated_page_query_result = await RoleService.get_role_user_unallocated_list_services(
         query_db, user_role, data_scope_sql, is_page=True
     )
@@ -344,6 +508,19 @@ async def add_system_role_user(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(SysDept)],
 ) -> Response:
+    """
+    分配用户给角色接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        add_role_user (Annotated[CrudUserRoleModel, Query()]): Add role user 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(SysDept)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not current_user.user.admin:
         await RoleService.check_role_data_scope_services(query_db, str(add_role_user.role_id), data_scope_sql)
     add_role_user_result = await UserService.add_user_role_services(
@@ -370,6 +547,18 @@ async def cancel_system_role_user(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    取消分配用户给角色接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        cancel_user_role (CrudUserRoleModel): Cancel user role 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     cancel_user_role_result = await UserService.delete_user_role_services(
         query_db, cancel_user_role, current_user.user.user_name
     )
@@ -394,6 +583,18 @@ async def batch_cancel_system_role_user(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    批量取消分配用户给角色接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        batch_cancel_user_role (Annotated[CrudUserRoleModel, Query()]): Batch cancel user role 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     batch_cancel_user_role_result = await UserService.delete_user_role_services(
         query_db, batch_cancel_user_role, current_user.user.user_name
     )

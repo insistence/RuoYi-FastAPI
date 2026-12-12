@@ -1,4 +1,20 @@
-from collections.abc import Awaitable, Callable
+"""
+命令行工具包：cli.tui.adapters。
+
+公开接口（按定义顺序）:
+    TuiSnapshotCollectorRegistry: TUI 页面快照采集注册表。
+        normalize_view_key: 规范化页面视图标识。
+        get_collector: 读取指定视图的快照采集器。
+        collect: 调用指定视图的快照采集器。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from collections.abc import Awaitable, Callable  # noqa: I001
 from dataclasses import dataclass
 
 from cli.tui.adapters.app import APP_DETAIL_ADAPTER as _APP_DETAIL_ADAPTER
@@ -20,6 +36,7 @@ from cli.tui.adapters.models import (
 )
 from cli.tui.adapters.ops import OPS_DETAIL_ADAPTER as _OPS_DETAIL_ADAPTER
 
+
 PageSnapshot = BrowserPageSnapshot | DashboardSnapshot | DetailPageSnapshot
 SnapshotCollector = Callable[..., Awaitable[PageSnapshot]]
 
@@ -32,7 +49,8 @@ class TuiSnapshotCollectorRegistry:
     该对象集中维护页面视图标识与其采集函数之间的映射，
     使应用层和测试层可以通过统一入口发现当前可用的采集器。
 
-    :param collectors: 视图到采集函数的映射
+    Attributes:
+        collectors: 视图到采集函数的映射
     """
 
     collectors: dict[str, SnapshotCollector]
@@ -42,8 +60,11 @@ class TuiSnapshotCollectorRegistry:
         """
         规范化页面视图标识。
 
-        :param view_key: 原始页面视图标识
-        :return: 规范化后的视图标识
+        Args:
+            view_key (str): 原始页面视图标识
+
+        Returns:
+            str: 规范化后的视图标识
         """
         return str(view_key).strip().lower()
 
@@ -51,20 +72,33 @@ class TuiSnapshotCollectorRegistry:
         """
         读取指定视图的快照采集器。
 
-        :param view_key: 页面视图标识
-        :return: 采集函数
+        Args:
+            view_key (str): 页面视图标识
+
+        Returns:
+            SnapshotCollector | None: 采集函数
         """
         return self.collectors.get(self.normalize_view_key(view_key))
 
-    async def collect(self, view_key: str, *args, **kwargs) -> PageSnapshot:
+    async def collect(
+        self,
+        view_key: str,
+        *args,
+        **kwargs,
+    ) -> PageSnapshot:
         """
         调用指定视图的快照采集器。
 
-        :param view_key: 页面视图标识
-        :param args: 位置参数
-        :param kwargs: 关键字参数
-        :return: 页面快照
-        :raises KeyError: 当视图未注册时抛出
+        Args:
+            view_key (str): 页面视图标识
+            args: 位置参数
+            kwargs: 关键字参数
+
+        Returns:
+            PageSnapshot: 页面快照
+
+        Raises:
+            KeyError: 当视图未注册时抛出
         """
         collector = self.get_collector(view_key)
         if collector is None:

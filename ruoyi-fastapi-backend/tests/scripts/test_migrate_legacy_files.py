@@ -1,4 +1,30 @@
-import asyncio
+"""
+自动化测试：migrate legacy files。
+
+公开接口（按定义顺序）:
+    AsyncSessionContext: 测试用异步数据库会话上下文
+    make_database_registry: 构造使用测试会话的数据库注册表。
+    test_collect_legacy_files_filters_disallowed_extensions: Verify collect legacy files filters disallowed extensions.
+    test_collect_legacy_files_filters_oversized_files: Verify collect legacy files filters oversized files.
+    test_calculate_file_hash_rejects_changed_file: Verify calculate file hash rejects changed file.
+    test_migrate_legacy_files_dry_run_performs_full_validation_without_commit: Verify migrate legacy files dry run
+        performs full validation without commit.
+    test_migrate_legacy_files_writes_file_info_model_and_commits: Verify migrate legacy files writes file info model and
+        commits.
+    test_migrate_legacy_files_skips_existing_storage_location: Verify migrate legacy files skips existing storage
+        location.
+    test_migrate_legacy_files_commits_by_batch: Verify migrate legacy files commits by batch.
+    test_migrate_legacy_files_requires_valid_execution_options: Verify migrate legacy files requires valid execution
+        options.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -11,15 +37,14 @@ from module_admin.entity.do.file_do import SysFileInfo
 from module_admin.entity.vo.file_vo import FileInfoModel
 from scripts.migrate_legacy_files import calculate_file_hash, collect_legacy_files, migrate_legacy_files
 
+
 EXPECTED_VALIDATION_LOOKUP_COUNT = 2
 EXPECTED_BATCH_FILE_COUNT = 3
 EXPECTED_BATCH_COMMIT_COUNT = 2
 
 
 class AsyncSessionContext:
-    """
-    测试用异步数据库会话上下文
-    """
+    """测试用异步数据库会话上下文"""
 
     def __init__(self, session: SimpleNamespace) -> None:
         self.session = session
@@ -27,16 +52,38 @@ class AsyncSessionContext:
     async def __aenter__(self) -> SimpleNamespace:
         return self.session
 
-    async def __aexit__(self, exc_type: type | None, exc_value: BaseException | None, traceback: object) -> None:
+    async def __aexit__(
+        self,
+        exc_type: type | None,
+        exc_value: BaseException | None,
+        traceback: object,
+    ) -> None:
         return None
 
 
 def make_database_registry(session: SimpleNamespace) -> SimpleNamespace:
-    """构造使用测试会话的数据库注册表。"""
+    """
+    构造使用测试会话的数据库注册表。
+
+    Args:
+        session (SimpleNamespace): Session 参数。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(session=lambda: AsyncSessionContext(session))
 
 
 def test_collect_legacy_files_filters_disallowed_extensions(tmp_path: Path) -> None:
+    """
+    Verify collect legacy files filters disallowed extensions.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     allowed_file = tmp_path / 'upload' / 'report.txt'
     allowed_file.parent.mkdir()
     allowed_file.write_bytes(b'report-content')
@@ -55,6 +102,15 @@ def test_collect_legacy_files_filters_disallowed_extensions(tmp_path: Path) -> N
 
 
 def test_collect_legacy_files_filters_oversized_files(tmp_path: Path) -> None:
+    """
+    Verify collect legacy files filters oversized files.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     (tmp_path / 'small.txt').write_bytes(b'ok')
     (tmp_path / 'large.txt').write_bytes(b'too-large')
 
@@ -69,6 +125,15 @@ def test_collect_legacy_files_filters_oversized_files(tmp_path: Path) -> None:
 
 
 def test_calculate_file_hash_rejects_changed_file(tmp_path: Path) -> None:
+    """
+    Verify calculate file hash rejects changed file.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     filepath = tmp_path / 'report.txt'
     filepath.write_bytes(b'old-content')
     with patch.object(UploadConfig, 'UPLOAD_PATH', str(tmp_path)):
@@ -82,6 +147,15 @@ def test_calculate_file_hash_rejects_changed_file(tmp_path: Path) -> None:
 
 
 def test_migrate_legacy_files_dry_run_performs_full_validation_without_commit(tmp_path: Path) -> None:
+    """
+    Verify migrate legacy files dry run performs full validation without commit.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     (tmp_path / 'report.txt').write_bytes(b'report-content')
     session = SimpleNamespace(commit=AsyncMock())
 
@@ -100,6 +174,15 @@ def test_migrate_legacy_files_dry_run_performs_full_validation_without_commit(tm
 
 
 def test_migrate_legacy_files_writes_file_info_model_and_commits(tmp_path: Path) -> None:
+    """
+    Verify migrate legacy files writes file info model and commits.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     (tmp_path / 'report.txt').write_bytes(b'report-content')
     session = SimpleNamespace(commit=AsyncMock())
 
@@ -125,6 +208,15 @@ def test_migrate_legacy_files_writes_file_info_model_and_commits(tmp_path: Path)
 
 
 def test_migrate_legacy_files_skips_existing_storage_location(tmp_path: Path) -> None:
+    """
+    Verify migrate legacy files skips existing storage location.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     (tmp_path / 'report.txt').write_bytes(b'report-content')
     session = SimpleNamespace(commit=AsyncMock())
 
@@ -146,6 +238,15 @@ def test_migrate_legacy_files_skips_existing_storage_location(tmp_path: Path) ->
 
 
 def test_migrate_legacy_files_commits_by_batch(tmp_path: Path) -> None:
+    """
+    Verify migrate legacy files commits by batch.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     for index in range(3):
         (tmp_path / f'report-{index}.txt').write_bytes(f'content-{index}'.encode())
     session = SimpleNamespace(commit=AsyncMock())
@@ -164,6 +265,12 @@ def test_migrate_legacy_files_commits_by_batch(tmp_path: Path) -> None:
 
 
 def test_migrate_legacy_files_requires_valid_execution_options() -> None:
+    """
+    Verify migrate legacy files requires valid execution options.
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValueError, match='每批提交数量必须大于0'):
         asyncio.run(migrate_legacy_files(dry_run=True, batch_size=0))
     with pytest.raises(ValueError, match='必须停止公开文件上传'):

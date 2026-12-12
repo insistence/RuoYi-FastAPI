@@ -1,3 +1,24 @@
+"""
+身份认证与授权模块：audit service。
+
+公开接口（按定义顺序）:
+    AuditService: 认证审计模块服务层
+        build_event: 按审计模型字段白名单构建安全事件对象
+        record: 脱敏并追加一条审计事件，不提交调用方事务
+        record_independent: 在不依赖业务事务的独立会话中提交审计事件
+        append: 追加事件对象或字段映射，并保留调用方提交边界
+        list_admin_page: 查询管理端审计分页并返回脱敏结果
+        export_admin: 导出管理端审计分页范围内的脱敏数据
+        record_interaction_failure: 回滚交互事务并独立提交高风险失败审计
+        interaction_subject_writer: 构造缺失身份主体的独立审计写入器
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 
@@ -14,9 +35,7 @@ from utils.oidc_util import OidcUtil
 
 
 class AuditService:
-    """
-    认证审计模块服务层
-    """
+    """认证审计模块服务层"""
 
     EVENT_FIELDS = frozenset(
         {
@@ -57,13 +76,20 @@ class AuditService:
     _EVENT_TYPE_MAX_LENGTH = 64
 
     @classmethod
-    def _risk_level(cls, event_type: str, risk_level: str | None) -> str:
+    def _risk_level(
+        cls,
+        event_type: str,
+        risk_level: str | None,
+    ) -> str:
         """
         计算事件风险等级
 
-        :param event_type: 审计事件类型
-        :param risk_level: 风险等级
-        :return: 审计风险等级
+        Args:
+            event_type (str): 审计事件类型
+            risk_level (str | None): 风险等级
+
+        Returns:
+            str: 审计风险等级
         """
 
         if event_type in cls.HIGH_RISK_EVENTS:
@@ -75,9 +101,14 @@ class AuditService:
         """
         按审计模型字段白名单构建安全事件对象
 
-        :param fields: 审计字段；白名单以外的字段会被丢弃
-        :return: 未提交的审计日志实体
-        :raises ValueError: 缺少事件类型或结果时抛出
+        Args:
+            fields: 审计字段；白名单以外的字段会被丢弃
+
+        Returns:
+            SysOAuthAuditLog: 未提交的审计日志实体
+
+        Raises:
+            ValueError: 缺少事件类型或结果时抛出
         """
 
         event_type = fields.get('event_type')
@@ -126,12 +157,15 @@ class AuditService:
         """
         脱敏并追加一条审计事件，不提交调用方事务
 
-        :param db: 异步数据库会话
-        :param event_type: 事件类型
-        :param result: 事件结果
-        :param risk_level: 调用方建议的风险等级
-        :param fields: 其余白名单审计字段
-        :return: 已刷新但尚未提交的审计日志实体
+        Args:
+            db (AsyncSession): 异步数据库会话
+            event_type (str): 事件类型
+            result (str): 事件结果
+            risk_level (str): 调用方建议的风险等级
+            fields: 其余白名单审计字段
+
+        Returns:
+            SysOAuthAuditLog: 已刷新但尚未提交的审计日志实体
         """
 
         event = cls.build_event(event_type=event_type, result=result, risk_level=risk_level, **fields)
@@ -151,12 +185,15 @@ class AuditService:
         """
         在不依赖业务事务的独立会话中提交审计事件
 
-        :param db: 当前业务会话，用于测试环境复用其绑定引擎
-        :param event_type: 事件类型
-        :param result: 结果
-        :param risk_level: 风险等级
-        :param fields: 经过白名单过滤的安全字段
-        :return: 已提交的审计日志实体
+        Args:
+            db (AsyncSession): 当前业务会话，用于测试环境复用其绑定引擎
+            event_type (str): 事件类型
+            result (str): 结果
+            risk_level (str): 风险等级
+            fields: 经过白名单过滤的安全字段
+
+        Returns:
+            SysOAuthAuditLog: 已提交的审计日志实体
         """
 
         engine = db.info.get('service_engine') or getattr(db, 'bind', None)
@@ -184,13 +221,20 @@ class AuditService:
             return event
 
     @classmethod
-    async def append(cls, db: AsyncSession, event: SysOAuthAuditLog | Mapping[str, Any]) -> SysOAuthAuditLog:
+    async def append(
+        cls,
+        db: AsyncSession,
+        event: SysOAuthAuditLog | Mapping[str, Any],
+    ) -> SysOAuthAuditLog:
         """
         追加事件对象或字段映射，并保留调用方提交边界
 
-        :param db: 异步数据库会话
-        :param event: 审计实体或待构建字段映射
-        :return: 已刷新但尚未提交的审计日志实体
+        Args:
+            db (AsyncSession): 异步数据库会话
+            event (SysOAuthAuditLog | Mapping[str, Any]): 审计实体或待构建字段映射
+
+        Returns:
+            SysOAuthAuditLog: 已刷新但尚未提交的审计日志实体
         """
 
         row = event if isinstance(event, SysOAuthAuditLog) else cls.build_event(**dict(event))
@@ -202,8 +246,11 @@ class AuditService:
         """
         构造管理端审计查询条件
 
-        :param query: 管理端审计分页查询条件
-        :return: 传给审计 DAO 的筛选条件
+        Args:
+            query (AuditPageQueryModel): 管理端审计分页查询条件
+
+        Returns:
+            dict[str, object]: 传给审计 DAO 的筛选条件
         """
 
         return {
@@ -221,8 +268,11 @@ class AuditService:
         """
         将审计实体投影为脱敏管理端模型
 
-        :param row: 审计日志实体
-        :return: 不含详情敏感字段的管理端模型字典
+        Args:
+            row (SysOAuthAuditLog): 审计日志实体
+
+        Returns:
+            dict[str, object]: 不含详情敏感字段的管理端模型字典
         """
 
         return AuditModel(
@@ -242,13 +292,20 @@ class AuditService:
         ).model_dump(by_alias=True)
 
     @classmethod
-    async def list_admin_page(cls, db: AsyncSession, query: AuditPageQueryModel) -> tuple[list[dict[str, object]], int]:
+    async def list_admin_page(
+        cls,
+        db: AsyncSession,
+        query: AuditPageQueryModel,
+    ) -> tuple[list[dict[str, object]], int]:
         """
         查询管理端审计分页并返回脱敏结果
 
-        :param db: 异步数据库会话
-        :param query: 管理端审计分页查询条件
-        :return: 脱敏审计行列表及总数
+        Args:
+            db (AsyncSession): 异步数据库会话
+            query (AuditPageQueryModel): 管理端审计分页查询条件
+
+        Returns:
+            tuple[list[dict[str, object]], int]: 脱敏审计行列表及总数
         """
 
         params = cls._admin_filters(query)
@@ -260,13 +317,20 @@ class AuditService:
         return [cls._admin_model(row) for row in rows], total
 
     @classmethod
-    async def export_admin(cls, db: AsyncSession, query: AuditPageQueryModel) -> bytes:
+    async def export_admin(
+        cls,
+        db: AsyncSession,
+        query: AuditPageQueryModel,
+    ) -> bytes:
         """
         导出管理端审计分页范围内的脱敏数据
 
-        :param db: 异步数据库会话
-        :param query: 管理端审计筛选条件
-        :return: 脱敏审计 Excel 文件字节
+        Args:
+            db (AsyncSession): 异步数据库会话
+            query (AuditPageQueryModel): 管理端审计筛选条件
+
+        Returns:
+            bytes: 脱敏审计 Excel 文件字节
         """
 
         rows = await OAuthAuditDao.list_admin_page(db, offset=0, limit=5000, **cls._admin_filters(query))
@@ -274,15 +338,25 @@ class AuditService:
         return export_list2excel([cls._admin_model(row) for row in rows])
 
     @classmethod
-    async def record_interaction_failure(cls, db: AsyncSession, event_type: str, **fields: Any) -> None:
+    async def record_interaction_failure(
+        cls,
+        db: AsyncSession,
+        event_type: str,
+        **fields: Any,
+    ) -> None:
         """
         回滚交互事务并独立提交高风险失败审计
 
-        :param db: 认证交互使用的异步数据库会话
-        :param event_type: 失败审计事件类型
-        :param fields: 经过白名单过滤的审计字段
-        :return: None
-        :raises OidcInteractionException: 独立审计提交失败时抛出
+        Args:
+            db (AsyncSession): 认证交互使用的异步数据库会话
+            event_type (str): 失败审计事件类型
+            fields: 经过白名单过滤的审计字段
+
+        Returns:
+            None: None
+
+        Raises:
+            OidcInteractionException: 独立审计提交失败时抛出
         """
 
         await db.rollback()
@@ -297,16 +371,22 @@ class AuditService:
         """
         构造缺失身份主体的独立审计写入器
 
-        :param db: 认证交互使用的异步数据库会话
-        :return: 接收用户 ID 并独立写入审计的异步回调
+        Args:
+            db (AsyncSession): 认证交互使用的异步数据库会话
+
+        Returns:
+            Callable[[int], Awaitable[object]]: 接收用户 ID 并独立写入审计的异步回调
         """
 
         async def write(user_id: int) -> object:
             """
             写入审计记录
 
-            :param user_id: 本地用户 ID
-            :return: 已提交的审计日志实体
+            Args:
+                user_id (int): 本地用户 ID
+
+            Returns:
+                object: 已提交的审计日志实体
             """
 
             return await AuditService.record_independent(

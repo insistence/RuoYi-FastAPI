@@ -1,3 +1,19 @@
+"""
+身份认证与授权模块：oauth client do。
+
+公开接口（按定义顺序）:
+    SysOAuthClient: OAuth客户端表
+    SysOAuthClientSecret: OAuth客户端密钥表，仅保存密钥强哈希
+    SysOAuthClientUri: OAuth客户端注册地址表
+        derive_uri_hash: 根据 URI 更新摘要
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import (
     CHAR,
     JSON,
@@ -19,9 +35,7 @@ from utils.time_util import TimezoneUtil
 
 
 class SysOAuthClient(Base):
-    """
-    OAuth客户端表
-    """
+    """OAuth客户端表"""
 
     __tablename__ = 'sys_oauth_client'
     __table_args__ = (
@@ -69,9 +83,7 @@ class SysOAuthClient(Base):
 
 
 class SysOAuthClientSecret(Base):
-    """
-    OAuth客户端密钥表，仅保存密钥强哈希
-    """
+    """OAuth客户端密钥表，仅保存密钥强哈希"""
 
     __tablename__ = 'sys_oauth_client_secret'
     __table_args__ = (
@@ -99,9 +111,7 @@ class SysOAuthClientSecret(Base):
 
 
 class SysOAuthClientUri(Base):
-    """
-    OAuth客户端注册地址表
-    """
+    """OAuth客户端注册地址表"""
 
     __tablename__ = 'sys_oauth_client_uri'
     __table_args__ = (
@@ -131,13 +141,20 @@ class SysOAuthClientUri(Base):
     create_time = Column(DbUtcDateTime(), nullable=False, default=TimezoneUtil.utc_now, comment='创建时间')
 
     @validates('uri')
-    def derive_uri_hash(self, key: str, value: str) -> str:
+    def derive_uri_hash(
+        self,
+        key: str,
+        value: str,
+    ) -> str:
         """
         根据 URI 更新摘要
 
-        :param key: 触发校验的属性名称
-        :param value: 待写入的注册地址
-        :return: 用于继续写入的原始注册地址
+        Args:
+            key (str): 触发校验的属性名称
+            value (str): 待写入的注册地址
+
+        Returns:
+            str: 用于继续写入的原始注册地址
         """
 
         self.uri_hash = OidcUtil.sha256_digest(value)

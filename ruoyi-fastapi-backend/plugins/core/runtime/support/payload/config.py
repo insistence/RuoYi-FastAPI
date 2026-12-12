@@ -1,3 +1,31 @@
+"""
+插件模块：config。
+
+公开接口（按定义顺序）:
+    PluginConfigStatePayload: 插件配置读取/更新 payload。
+    PluginConfigExportFailurePayload: 插件配置导出失败 payload。
+    PluginConfigExportPayload: 插件配置导出 payload。
+    PluginConfigDiagnosticSummaryPayload: 插件配置诊断摘要 payload。
+    PluginConfigImportPayload: 插件配置导入 payload。
+    PluginConfigAuditChangePayload: 插件配置审计变更项 payload。
+    PluginConfigAuditSummaryPayload: 插件配置审计摘要 payload。
+    PluginConfigAuditPayload: 插件配置审计 payload。
+    PluginConfigPayloadBuilder: 插件配置负载构建器。
+        build_read_payload: 构建插件配置读取负载。
+        build_export_failure_payload: 构建插件配置导出失败负载。
+        build_diagnostic_summary: 构建插件配置诊断摘要。
+        build_export_payload: 构建插件配置导出负载。
+        build_update_payload: 构建插件配置更新负载。
+        build_import_payload: 构建插件配置导入负载。
+        build_audit_payload: 构建插件配置变更审计负载。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Mapping
 from typing import TypeAlias, cast
 
@@ -9,9 +37,7 @@ from .base import PluginPayloadModel
 
 
 class PluginConfigStatePayload(PluginPayloadModel):
-    """
-    插件配置读取/更新 payload。
-    """
+    """插件配置读取/更新 payload。"""
 
     ok: bool
     message: str
@@ -21,9 +47,7 @@ class PluginConfigStatePayload(PluginPayloadModel):
 
 
 class PluginConfigExportFailurePayload(PluginPayloadModel):
-    """
-    插件配置导出失败 payload。
-    """
+    """插件配置导出失败 payload。"""
 
     ok: object
     message: object
@@ -34,9 +58,7 @@ class PluginConfigExportFailurePayload(PluginPayloadModel):
 
 
 class PluginConfigExportPayload(PluginPayloadModel):
-    """
-    插件配置导出 payload。
-    """
+    """插件配置导出 payload。"""
 
     ok: bool
     message: str
@@ -48,9 +70,7 @@ class PluginConfigExportPayload(PluginPayloadModel):
 
 
 class PluginConfigDiagnosticSummaryPayload(PluginPayloadModel):
-    """
-    插件配置诊断摘要 payload。
-    """
+    """插件配置诊断摘要 payload。"""
 
     total: int
     secret_count: int = Field(alias='secretCount')
@@ -62,9 +82,7 @@ class PluginConfigDiagnosticSummaryPayload(PluginPayloadModel):
 
 
 class PluginConfigImportPayload(PluginPayloadModel):
-    """
-    插件配置导入 payload。
-    """
+    """插件配置导入 payload。"""
 
     ok: object | None = None
     message: object | None = None
@@ -75,9 +93,7 @@ class PluginConfigImportPayload(PluginPayloadModel):
 
 
 class PluginConfigAuditChangePayload(PluginPayloadModel):
-    """
-    插件配置审计变更项 payload。
-    """
+    """插件配置审计变更项 payload。"""
 
     key: str
     label: object
@@ -87,9 +103,7 @@ class PluginConfigAuditChangePayload(PluginPayloadModel):
 
 
 class PluginConfigAuditSummaryPayload(PluginPayloadModel):
-    """
-    插件配置审计摘要 payload。
-    """
+    """插件配置审计摘要 payload。"""
 
     changed_count: int = Field(alias='changedCount')
     changed_keys: list[str] = Field(alias='changedKeys')
@@ -97,9 +111,7 @@ class PluginConfigAuditSummaryPayload(PluginPayloadModel):
 
 
 class PluginConfigAuditPayload(PluginPayloadModel):
-    """
-    插件配置审计 payload。
-    """
+    """插件配置审计 payload。"""
 
     ok: bool
     operation: str
@@ -124,13 +136,20 @@ class PluginConfigPayloadBuilder:
     """
 
     @classmethod
-    def build_read_payload(cls, plugin_id: str, configs: list[SupportsModelDump]) -> PluginConfigStatePayloadDict:
+    def build_read_payload(
+        cls,
+        plugin_id: str,
+        configs: list[SupportsModelDump],
+    ) -> PluginConfigStatePayloadDict:
         """
         构建插件配置读取负载。
 
-        :param plugin_id: 插件ID
-        :param configs: 插件配置模型列表
-        :return: 插件配置读取负载
+        Args:
+            plugin_id (str): 插件ID
+            configs (list[SupportsModelDump]): 插件配置模型列表
+
+        Returns:
+            PluginConfigStatePayloadDict: 插件配置读取负载
         """
         return cls._build_state_payload(
             plugin_id=plugin_id,
@@ -148,10 +167,13 @@ class PluginConfigPayloadBuilder:
         """
         构建插件配置导出失败负载。
 
-        :param plugin_id: 插件ID
-        :param payload: 配置读取失败负载
-        :param reveal_secret: 是否导出敏感配置明文
-        :return: 插件配置导出失败负载
+        Args:
+            plugin_id (str): 插件ID
+            payload (Mapping[str, object]): 配置读取失败负载
+            reveal_secret (bool): 是否导出敏感配置明文
+
+        Returns:
+            PluginConfigExportFailurePayloadDict: 插件配置导出失败负载
         """
         export_payload = dict(payload)
         export_payload.update(
@@ -169,8 +191,11 @@ class PluginConfigPayloadBuilder:
         """
         构建插件配置诊断摘要。
 
-        :param configs: 插件配置明细列表
-        :return: 配置诊断摘要
+        Args:
+            configs (object): 插件配置明细列表
+
+        Returns:
+            PluginConfigDiagnosticSummaryPayloadDict: 配置诊断摘要
         """
         config_items = [config for config in configs if isinstance(config, dict)] if isinstance(configs, list) else []
         secret_count = sum(1 for config in config_items if bool(config.get('secret')))
@@ -207,10 +232,13 @@ class PluginConfigPayloadBuilder:
         """
         构建插件配置导出负载。
 
-        :param plugin_id: 插件ID
-        :param configs: 插件配置列表
-        :param reveal_secret: 是否导出敏感配置明文
-        :return: 插件配置导出负载
+        Args:
+            plugin_id (str): 插件ID
+            configs (list[object]): 插件配置列表
+            reveal_secret (bool): 是否导出敏感配置明文
+
+        Returns:
+            PluginConfigExportPayloadDict: 插件配置导出负载
         """
         config_items = [cast('dict[str, object]', config) for config in configs if isinstance(config, dict)]
         return PluginConfigExportPayload(
@@ -239,11 +267,14 @@ class PluginConfigPayloadBuilder:
         """
         构建插件配置更新负载。
 
-        :param plugin_id: 插件ID
-        :param operation: 配置操作类型
-        :param message: 成功提示
-        :param configs: 更新后的配置模型列表
-        :return: 插件配置更新负载
+        Args:
+            plugin_id (str): 插件ID
+            operation (str): 配置操作类型
+            message (str): 成功提示
+            configs (list[SupportsModelDump]): 更新后的配置模型列表
+
+        Returns:
+            PluginConfigStatePayloadDict: 插件配置更新负载
         """
         return cls._build_state_payload(
             plugin_id=plugin_id,
@@ -261,10 +292,13 @@ class PluginConfigPayloadBuilder:
         """
         构建插件配置导入负载。
 
-        :param plugin_id: 插件ID
-        :param payload: 配置更新负载
-        :param values: 待导入配置键值
-        :return: 插件配置导入负载
+        Args:
+            plugin_id (str): 插件ID
+            payload (Mapping[str, object]): 配置更新负载
+            values (dict[str, PluginConfigValue]): 待导入配置键值
+
+        Returns:
+            PluginConfigImportPayloadDict: 插件配置导入负载
         """
         if payload.get('ok', False):
             import_payload = dict(payload)
@@ -290,13 +324,16 @@ class PluginConfigPayloadBuilder:
         """
         构建插件配置变更审计负载。
 
-        :param plugin_id: 插件ID
-        :param operation: 配置操作类型
-        :param values: 本次请求更新的配置键值
-        :param before_configs: 更新前配置列表
-        :param after_configs: 更新后配置列表
-        :param message: 审计备注信息
-        :return: 插件配置变更审计负载
+        Args:
+            plugin_id (str): 插件ID
+            operation (str): 配置操作类型
+            values (dict[str, PluginConfigValue]): 本次请求更新的配置键值
+            before_configs (list[SupportsModelDump]): 更新前配置列表
+            after_configs (list[SupportsModelDump]): 更新后配置列表
+            message (str): 审计备注信息
+
+        Returns:
+            PluginConfigAuditPayloadDict: 插件配置变更审计负载
         """
         before_map = cls._build_audit_map(before_configs)
         after_map = cls._build_audit_map(after_configs)
@@ -328,11 +365,14 @@ class PluginConfigPayloadBuilder:
         """
         构建插件配置读取/更新状态负载。
 
-        :param plugin_id: 插件ID
-        :param message: 响应消息
-        :param configs: 插件配置模型列表
-        :param operation: 配置操作类型
-        :return: 插件配置读取/更新状态负载
+        Args:
+            plugin_id (str): 插件ID
+            message (str): 响应消息
+            configs (list[SupportsModelDump]): 插件配置模型列表
+            operation (str | None): 配置操作类型
+
+        Returns:
+            PluginConfigStatePayloadDict: 插件配置读取/更新状态负载
         """
         return PluginConfigStatePayload(
             ok=True,
@@ -347,8 +387,11 @@ class PluginConfigPayloadBuilder:
         """
         构建不包含配置值的导出元数据。
 
-        :param config: 配置项
-        :return: 配置导出元数据
+        Args:
+            config (Mapping[str, object]): 配置项
+
+        Returns:
+            dict[str, object]: 配置导出元数据
         """
         return {
             key: config.get(key)
@@ -375,8 +418,11 @@ class PluginConfigPayloadBuilder:
         """
         构建按配置键索引的审计配置映射。
 
-        :param configs: 插件配置模型列表
-        :return: 按配置键索引的配置审计映射
+        Args:
+            configs (list[SupportsModelDump]): 插件配置模型列表
+
+        Returns:
+            dict[str, dict[str, PluginConfigValue]]: 按配置键索引的配置审计映射
         """
         config_map: dict[str, dict[str, PluginConfigValue]] = {}
         for config in configs:
@@ -397,10 +443,13 @@ class PluginConfigPayloadBuilder:
         """
         构建单个配置项的脱敏变更摘要。
 
-        :param key: 配置键
-        :param before_config: 变更前配置负载
-        :param after_config: 变更后配置负载
-        :return: 单个配置项脱敏变更摘要
+        Args:
+            key (str): 配置键
+            before_config (dict[str, PluginConfigValue]): 变更前配置负载
+            after_config (dict[str, PluginConfigValue]): 变更后配置负载
+
+        Returns:
+            PluginConfigAuditChangePayload: 单个配置项脱敏变更摘要
         """
         secret = bool(before_config.get('secret') or after_config.get('secret'))
 
@@ -417,8 +466,11 @@ class PluginConfigPayloadBuilder:
         """
         对配置审计值执行敏感信息脱敏。
 
-        :param value: 配置值
-        :param secret: 是否敏感配置
-        :return: 脱敏后的配置值
+        Args:
+            value (PluginConfigValue): 配置值
+            secret (bool): 是否敏感配置
+
+        Returns:
+            PluginConfigValue: 脱敏后的配置值
         """
         return '******' if secret and value is not None else value

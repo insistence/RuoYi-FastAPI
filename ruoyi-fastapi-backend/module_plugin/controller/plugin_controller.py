@@ -1,4 +1,44 @@
-from collections.abc import Awaitable, Callable, Mapping
+"""
+插件管理模块：plugin controller。
+
+公开接口（按定义顺序）:
+    get_system_plugin_list: 获取插件分页列表接口。
+    plan_system_plugins: 生成插件批量操作计划接口。
+    precheck_system_plugin: 执行插件操作预检接口。
+    batch_system_plugins: 批量执行插件操作接口。
+    get_system_plugin_operation_log_list: 获取插件操作审计日志分页列表接口。
+    export_system_plugin_operation_log_list: 导出插件操作审计日志接口。
+    retain_system_plugin_operation_log: 执行插件操作审计日志保留策略接口。
+    query_detail_system_plugin_operation_log: 获取插件操作审计日志详情接口。
+    list_system_plugin_migrations: 获取插件 migration 历史接口。
+    mark_system_plugin_migration_success: 人工标记插件 migration 成功接口。
+    mark_system_plugin_migration_failed: 人工标记插件 migration 失败接口。
+    query_detail_system_plugin: 获取插件详情接口。
+    enable_system_plugin: 启用插件接口。
+    disable_system_plugin: 停用插件接口。
+    check_system_plugin: 检查插件接口。
+    health_system_plugin: 执行插件健康检查接口。
+    diagnose_system_plugin: 生成插件诊断包接口。
+    generate_system_plugin_docs: 生成插件文档接口。
+    install_system_plugin: 安装插件接口。
+    upgrade_system_plugin: 升级插件接口。
+    uninstall_system_plugin: 安全卸载插件接口。
+    purge_system_plugin: 物理清理插件接口。
+    query_system_plugin_config: 获取插件配置接口。
+    update_system_plugin_config: 更新插件配置接口。
+    export_system_plugin_config: 导出插件配置接口。
+    import_system_plugin_config: 导入插件配置接口。
+    check_system_plugin_dependencies: 检查插件依赖接口。
+    install_system_plugin_dependencies: 插件依赖安装计划接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from collections.abc import Awaitable, Callable, Mapping  # noqa: I001
 from typing import Annotated, Literal
 
 from fastapi import Form, Path, Query, Request, Response
@@ -38,6 +78,7 @@ from utils.common_util import bytes2file_response
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
+
 plugin_controller = APIRouterPro(
     prefix='/system/plugin',
     order_num=6,
@@ -50,8 +91,11 @@ def _public_plugin_payload(payload: Mapping[str, object]) -> dict[str, object]:
     """
     构造 Web API 可见的插件运行时 payload。
 
-    :param payload: 插件运行时负载
-    :return: Web API 响应负载
+    Args:
+        payload (Mapping[str, object]): 插件运行时负载
+
+    Returns:
+        dict[str, object]: Web API 响应负载
     """
     public_payload = dict(payload)
     public_payload.pop('exit_code', None)
@@ -63,9 +107,12 @@ def _plugin_operation_response(payload: dict, default_message: str) -> Response:
     """
     按插件运行时 payload ok 字段统一构造操作响应。
 
-    :param payload: 插件运行时负载
-    :param default_message: 默认响应消息
-    :return: 响应对象
+    Args:
+        payload (dict): 插件运行时负载
+        default_message (str): 默认响应消息
+
+    Returns:
+        Response: 响应对象
     """
     operation_result = PluginOperationResult.from_payload(payload, default_message=default_message)
     response_payload = _public_plugin_payload(operation_result.payload)
@@ -82,9 +129,12 @@ async def _execute_plugin_operation(
     """
     执行插件操作并统一处理异常与响应构造。
 
-    :param operation: 返回插件操作协程的可调用对象
-    :param default_message: 默认响应消息
-    :return: 响应对象
+    Args:
+        operation (Callable[[], Awaitable[dict]]): 返回插件操作协程的可调用对象
+        default_message (str): 默认响应消息
+
+    Returns:
+        Response: 响应对象
     """
     try:
         payload = await operation()
@@ -108,6 +158,17 @@ async def get_system_plugin_list(
     plugin_page_query: Annotated[PluginPageQueryModel, Query()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取插件分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_page_query (Annotated[PluginPageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     plugin_page_query_result = await PluginService.get_plugin_page_list_services(
         query_db,
         plugin_page_query,
@@ -132,6 +193,19 @@ async def plan_system_plugins(
     ],
     plugin_ids: Annotated[list[str] | None, Query(alias='pluginIds', description='插件ID列表')] = None,
 ) -> Response:
+    """
+    生成插件批量操作计划接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        operation (Annotated[Literal['install', 'enable', 'upgrade'], Query(description='计划操作类型：install、enable
+            或
+            upgrade')]): Operation 参数。
+        plugin_ids (Annotated[list[str] | None, Query(alias='pluginIds', description='插件ID列表')]): plugin 标识集合。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     return await _execute_plugin_operation(
         lambda: get_plugin_runtime_service().plan_plugins_async(operation, plugin_ids),
         '插件批量操作计划生成完成',
@@ -153,6 +227,18 @@ async def precheck_system_plugin(
         Query(description='预检操作类型：install、enable、upgrade、uninstall 或 purge'),
     ],
 ) -> Response:
+    """
+    执行插件操作预检接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+        operation (Annotated[Literal['install', 'enable', 'upgrade', 'uninstall', 'purge'],
+            Query(description='预检操作类型：install、enable、upgrade、uninstall 或 purge')]): Operation 参数。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     return await _execute_plugin_operation(
         lambda: get_plugin_runtime_service().precheck_plugin_operation(plugin_id, operation),
         '插件操作预检完成',
@@ -171,6 +257,16 @@ async def batch_system_plugins(
     request: Request,
     batch_action: PluginBatchActionModel,
 ) -> Response:
+    """
+    批量执行插件操作接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        batch_action (PluginBatchActionModel): Batch action 参数。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     return await _execute_plugin_operation(
         lambda: get_plugin_runtime_service().batch_plugins(
             batch_action.operation,
@@ -194,6 +290,17 @@ async def get_system_plugin_operation_log_list(
     operation_log_page_query: Annotated[PluginOperationLogPageQueryModel, Query()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取插件操作审计日志分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        operation_log_page_query (Annotated[PluginOperationLogPageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     operation_log_page_result = await PluginService.get_plugin_operation_log_page_list_services(
         query_db,
         operation_log_page_query,
@@ -225,6 +332,17 @@ async def export_system_plugin_operation_log_list(
     operation_log_export_query: Annotated[PluginOperationLogExportQueryModel, Form()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    导出插件操作审计日志接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        operation_log_export_query (Annotated[PluginOperationLogExportQueryModel, Form()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     operation_log_export_list = await PluginService.get_plugin_operation_log_export_list_services(
         query_db,
         operation_log_export_query,
@@ -252,6 +370,17 @@ async def retain_system_plugin_operation_log(
     retention_query: Annotated[PluginOperationLogRetentionModel, Query()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    执行插件操作审计日志保留策略接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        retention_query (Annotated[PluginOperationLogRetentionModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     retention_result = await PluginService.retain_plugin_operation_log_services(query_db, retention_query)
     await query_db.commit()
     logger.info('插件操作审计日志保留策略执行完成')
@@ -271,6 +400,17 @@ async def query_detail_system_plugin_operation_log(
     operation_id: Annotated[int, Path(description='操作日志ID')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取插件操作审计日志详情接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        operation_id (Annotated[int, Path(description='操作日志ID')]): operation 标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     operation_log_detail_result = await PluginService.plugin_operation_log_detail_services(query_db, operation_id)
     if not operation_log_detail_result:
         logger.warning(f'插件批量操作审计日志不存在：{operation_id}')
@@ -295,6 +435,18 @@ async def list_system_plugin_migrations(
         Query(description='migration 执行状态'),
     ] = None,
 ) -> Response:
+    """
+    获取插件 migration 历史接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+        status (Annotated[Literal['running', 'success', 'failed', 'unknown'] | None, Query(description='migration
+            执行状态')]): 目标状态。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     migration_result = await get_plugin_runtime_service().list_plugin_migrations(plugin_id, status)
     logger.info(migration_result.get('message', '插件 migration 历史查询完成'))
 
@@ -314,6 +466,17 @@ async def mark_system_plugin_migration_success(
     plugin_id: Annotated[str, Path(description='插件ID')],
     recovery: PluginMigrationRecoveryModel,
 ) -> Response:
+    """
+    人工标记插件 migration 成功接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+        recovery (PluginMigrationRecoveryModel): Recovery 参数。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     mark_result = await get_plugin_runtime_service().mark_plugin_migration_success(
         plugin_id,
         recovery.migration_path,
@@ -337,6 +500,17 @@ async def mark_system_plugin_migration_failed(
     plugin_id: Annotated[str, Path(description='插件ID')],
     recovery: PluginMigrationRecoveryModel,
 ) -> Response:
+    """
+    人工标记插件 migration 失败接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+        recovery (PluginMigrationRecoveryModel): Recovery 参数。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     mark_result = await get_plugin_runtime_service().mark_plugin_migration_failed(
         plugin_id,
         recovery.migration_path,
@@ -359,6 +533,17 @@ async def query_detail_system_plugin(
     plugin_id: Annotated[str, Path(description='插件ID')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取插件详情接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     plugin_detail_result = await PluginService.plugin_detail_services(query_db, plugin_id)
     if not plugin_detail_result:
         logger.warning(f'插件不存在：{plugin_id}')
@@ -381,6 +566,17 @@ async def enable_system_plugin(
     plugin_id: Annotated[str, Path(description='插件ID')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    启用插件接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     return await _execute_plugin_operation(
         lambda: get_plugin_runtime_service().set_plugin_enabled(plugin_id, enabled=True),
         '插件启用完成',
@@ -399,6 +595,16 @@ async def disable_system_plugin(
     request: Request,
     plugin_id: Annotated[str, Path(description='插件ID')],
 ) -> Response:
+    """
+    停用插件接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     return await _execute_plugin_operation(
         lambda: get_plugin_runtime_service().set_plugin_enabled(plugin_id, enabled=False),
         '插件停用完成',
@@ -416,6 +622,16 @@ async def check_system_plugin(
     request: Request,
     plugin_id: Annotated[str, Path(description='插件ID')],
 ) -> Response:
+    """
+    检查插件接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     check_plugin_result = await get_plugin_runtime_service().check_plugin_async(plugin_id)
     logger.info(check_plugin_result.get('message', '插件检查完成'))
 
@@ -433,6 +649,16 @@ async def health_system_plugin(
     request: Request,
     plugin_id: Annotated[str, Path(description='插件ID')],
 ) -> Response:
+    """
+    执行插件健康检查接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     health_plugin_result = await get_plugin_runtime_service().health_plugin(plugin_id)
     logger.info(health_plugin_result.get('message', '插件健康检查完成'))
 
@@ -451,6 +677,17 @@ async def diagnose_system_plugin(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     plugin_id: Annotated[str, Path(description='插件ID')],
 ) -> Response:
+    """
+    生成插件诊断包接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     diagnose_plugin_result = await get_plugin_operation_service().diagnose_plugin_with_audit_services(
         query_db, plugin_id
     )
@@ -470,6 +707,16 @@ async def generate_system_plugin_docs(
     request: Request,
     plugin_id: Annotated[str, Path(description='插件ID')],
 ) -> Response:
+    """
+    生成插件文档接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     docs_result = get_plugin_runtime_service().generate_plugin_docs(plugin_id)
     logger.info(docs_result.get('message', '插件文档生成完成'))
 
@@ -490,6 +737,18 @@ async def install_system_plugin(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     dry_run: Annotated[bool, Query(alias='dryRun', description='是否仅预演操作')] = False,
 ) -> Response:
+    """
+    安装插件接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        dry_run (Annotated[bool, Query(alias='dryRun', description='是否仅预演操作')]): 是否仅预览操作结果。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     return await _execute_plugin_operation(
         lambda: get_plugin_runtime_service().install_plugin(
             plugin_id,
@@ -514,6 +773,18 @@ async def upgrade_system_plugin(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     dry_run: Annotated[bool, Query(alias='dryRun', description='是否仅预演操作')] = False,
 ) -> Response:
+    """
+    升级插件接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        dry_run (Annotated[bool, Query(alias='dryRun', description='是否仅预演操作')]): 是否仅预览操作结果。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     return await _execute_plugin_operation(
         lambda: get_plugin_runtime_service().upgrade_plugin(
             plugin_id,
@@ -538,6 +809,18 @@ async def uninstall_system_plugin(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     dry_run: Annotated[bool, Query(alias='dryRun', description='是否仅预演操作')] = False,
 ) -> Response:
+    """
+    安全卸载插件接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        dry_run (Annotated[bool, Query(alias='dryRun', description='是否仅预演操作')]): 是否仅预览操作结果。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     return await _execute_plugin_operation(
         lambda: get_plugin_runtime_service().uninstall_plugin(
             plugin_id,
@@ -562,6 +845,18 @@ async def purge_system_plugin(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     dry_run: Annotated[bool, Query(alias='dryRun', description='是否仅预演操作')] = False,
 ) -> Response:
+    """
+    物理清理插件接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        dry_run (Annotated[bool, Query(alias='dryRun', description='是否仅预演操作')]): 是否仅预览操作结果。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     return await _execute_plugin_operation(
         lambda: get_plugin_runtime_service().purge_plugin(
             plugin_id,
@@ -583,6 +878,16 @@ async def query_system_plugin_config(
     request: Request,
     plugin_id: Annotated[str, Path(description='插件ID')],
 ) -> Response:
+    """
+    获取插件配置接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     plugin_config_result = await get_plugin_runtime_service().get_plugin_config(plugin_id)
     logger.info(plugin_config_result.get('message', '插件配置读取完成'))
 
@@ -602,6 +907,17 @@ async def update_system_plugin_config(
     plugin_id: Annotated[str, Path(description='插件ID')],
     plugin_config: PluginConfigUpdateModel,
 ) -> Response:
+    """
+    更新插件配置接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+        plugin_config (PluginConfigUpdateModel): Plugin config 参数。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     return await _execute_plugin_operation(
         lambda: get_plugin_runtime_service().set_plugin_config(
             plugin_id,
@@ -623,6 +939,18 @@ async def export_system_plugin_config(
     plugin_id: Annotated[str, Path(description='插件ID')],
     reveal_secret: Annotated[bool, Query(alias='revealSecret', description='是否导出敏感配置明文')] = False,
 ) -> Response:
+    """
+    导出插件配置接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+        reveal_secret (Annotated[bool, Query(alias='revealSecret', description='是否导出敏感配置明文')]): Reveal secret
+            参数。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if reveal_secret:
         return ResponseUtil.failure(msg='Web 端不允许导出敏感配置明文，请使用 CLI 通道')
     plugin_config_result = await get_plugin_runtime_service().export_plugin_config(
@@ -647,6 +975,17 @@ async def import_system_plugin_config(
     plugin_id: Annotated[str, Path(description='插件ID')],
     plugin_config: PluginConfigImportModel,
 ) -> Response:
+    """
+    导入插件配置接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+        plugin_config (PluginConfigImportModel): Plugin config 参数。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     return await _execute_plugin_operation(
         lambda: get_plugin_runtime_service().import_plugin_config(
             plugin_id,
@@ -667,6 +1006,16 @@ async def check_system_plugin_dependencies(
     request: Request,
     plugin_id: Annotated[str, Path(description='插件ID')],
 ) -> Response:
+    """
+    检查插件依赖接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     dependency_result = get_plugin_runtime_service().check_plugin_dependencies(plugin_id)
     logger.info(dependency_result.get('message', '插件依赖检查完成'))
 
@@ -685,6 +1034,17 @@ async def install_system_plugin_dependencies(
     plugin_id: Annotated[str, Path(description='插件ID')],
     dry_run: Annotated[bool, Query(alias='dryRun', description='是否仅预演操作')] = True,
 ) -> Response:
+    """
+    插件依赖安装计划接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        plugin_id (Annotated[str, Path(description='插件ID')]): 插件唯一标识。
+        dry_run (Annotated[bool, Query(alias='dryRun', description='是否仅预演操作')]): 是否仅预览操作结果。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     dependency_result = get_plugin_runtime_service().install_plugin_dependencies(
         plugin_id,
         dry_run=dry_run if dry_run else True,

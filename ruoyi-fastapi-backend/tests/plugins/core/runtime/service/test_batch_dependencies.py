@@ -1,3 +1,47 @@
+"""
+自动化测试：batch dependencies。
+
+公开接口（按定义顺序）:
+    test_plugin_runtime_check_deps_reports_dependency_items: 校验插件依赖专项检查返回稳定负载。
+    test_plugin_runtime_plan_plugins_returns_dependency_order: 校验插件运行时可以生成批量操作拓扑计划。
+    test_plugin_runtime_plan_plugins_reports_blockers: 校验插件运行时计划会输出阻塞项。
+    test_plugin_runtime_plan_plugins_reports_database_state_read_error: 校验批量计划会显式输出数据库状态读取错误。
+    test_record_plugin_failure_state_logs_and_swallows_persistence_error:
+        校验失败状态辅助写入异常会记录日志且不影响主流程。
+    test_plugin_runtime_batch_plugins_dry_run_returns_plan: 校验插件批量执行 dry-run
+        只返回拓扑计划，执行汇总只统计显式选择插件。
+    test_plugin_runtime_batch_plugins_stops_when_plan_has_blockers: 校验插件批量执行遇到计划阻塞时不会执行写操作。
+    test_plugin_runtime_batch_plugins_executes_requested_plugins_only:
+        校验插件批量执行只执行显式选择插件，依赖插件只参与计划校验和排序展示。
+    test_plugin_runtime_batch_plugins_continue_on_error_runs_remaining_items: 校验插件批量执行开启 continue-on-error
+        后会继续执行后续插件。
+    test_plugin_runtime_batch_plugins_dry_run_does_not_record_operation_log: 校验插件批量执行 dry-run 不写入审计日志。
+    test_plugin_runtime_install_deps_dry_run_returns_plan: 校验插件依赖安装 dry-run 返回安装计划且不执行安装。
+    test_plugin_runtime_dependency_install_uses_default_command_timeout: 校验插件依赖安装命令使用默认超时时间。
+    test_plugin_runtime_dependency_install_reports_live_progress:
+        校验插件依赖安装会转发命令输出并报告单项开始、完成状态。
+    test_plugin_runtime_dependency_install_plan_only_policy_blocks_command_execution: 校验 plan_only
+        策略会阻断真实依赖安装并返回策略
+        payload。
+    test_plugin_runtime_dependency_install_policy_block_records_operation_log: 校验 standalone
+        依赖安装被策略阻断时仍记录审计日志。
+    test_plugin_runtime_dependency_install_explicit_policy_requires_confirmation: 校验 explicit
+        策略未确认时不执行真实依赖安装。
+    test_plugin_runtime_dependency_install_success_records_operation_log: 校验 standalone
+        依赖安装成功时记录策略、确认和结果审计。
+    test_plugin_runtime_dependency_install_async_uses_default_command_timeout:
+        校验插件依赖异步安装命令使用默认超时时间。
+    test_plugin_runtime_blocks_state_changes_in_service_mode: 校验服务运行模式下阻断插件状态变更。
+    test_plugin_runtime_allows_only_cli_dependency_install_in_built_service_mode: 校验生产服务模式拦截 Web 入口，仅 CLI
+        可安装后端依赖。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from pathlib import Path
 from types import SimpleNamespace
@@ -21,7 +65,15 @@ from tests.plugins.core.runtime.fakes import (
 
 
 def test_plugin_runtime_check_deps_reports_dependency_items(tmp_path: Path) -> None:
-    """校验插件依赖专项检查返回稳定负载。"""
+    """
+    校验插件依赖专项检查返回稳定负载。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -48,7 +100,15 @@ dependencies:
 
 
 def test_plugin_runtime_plan_plugins_returns_dependency_order(tmp_path: Path) -> None:
-    """校验插件运行时可以生成批量操作拓扑计划。"""
+    """
+    校验插件运行时可以生成批量操作拓扑计划。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'app',
@@ -84,7 +144,15 @@ backend:
 
 
 def test_plugin_runtime_plan_plugins_reports_blockers(tmp_path: Path) -> None:
-    """校验插件运行时计划会输出阻塞项。"""
+    """
+    校验插件运行时计划会输出阻塞项。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'app',
@@ -111,7 +179,16 @@ def test_plugin_runtime_plan_plugins_reports_database_state_read_error(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """校验批量计划会显式输出数据库状态读取错误。"""
+    """
+    校验批量计划会显式输出数据库状态读取错误。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'app',
@@ -150,21 +227,48 @@ backend:
 
 
 def test_record_plugin_failure_state_logs_and_swallows_persistence_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    """校验失败状态辅助写入异常会记录日志且不影响主流程。"""
+    """
+    校验失败状态辅助写入异常会记录日志且不影响主流程。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     logged_messages = []
 
     class BrokenAuditGateway:
-        """
-        测试用异常审计网关。
-        """
+        """测试用异常审计网关。"""
 
         @staticmethod
         async def mark_plugin_error(plugin_id: str, error_message: str) -> None:
-            """模拟标记插件异常失败。"""
+            """
+            模拟标记插件异常失败。
+
+            Args:
+                plugin_id (str): 插件唯一标识。
+                error_message (str): Error message 参数。
+
+            Returns:
+                None: 无返回值。
+
+            Raises:
+                RuntimeError: db unavailable
+            """
             raise RuntimeError('db unavailable')
 
     def fake_exception(message: str, *args: object) -> None:
-        """构造测试用批量操作异常。"""
+        """
+        构造测试用批量操作异常。
+
+        Args:
+            message (str): Message 参数。
+            *args (object): 传入的位置参数。
+
+        Returns:
+            None: 无返回值。
+        """
         logged_messages.append(message % args)
 
     monkeypatch.setattr(audit_module.logger, 'exception', fake_exception)
@@ -176,7 +280,15 @@ def test_record_plugin_failure_state_logs_and_swallows_persistence_error(monkeyp
 
 
 def test_plugin_runtime_batch_plugins_dry_run_returns_plan(tmp_path: Path) -> None:
-    """校验插件批量执行 dry-run 只返回拓扑计划，执行汇总只统计显式选择插件。"""
+    """
+    校验插件批量执行 dry-run 只返回拓扑计划，执行汇总只统计显式选择插件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'app',
@@ -214,7 +326,15 @@ backend:
 
 
 def test_plugin_runtime_batch_plugins_stops_when_plan_has_blockers(tmp_path: Path) -> None:
-    """校验插件批量执行遇到计划阻塞时不会执行写操作。"""
+    """
+    校验插件批量执行遇到计划阻塞时不会执行写操作。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'app',
@@ -245,7 +365,15 @@ dependencies:
 
 
 def test_plugin_runtime_batch_plugins_executes_requested_plugins_only(tmp_path: Path) -> None:
-    """校验插件批量执行只执行显式选择插件，依赖插件只参与计划校验和排序展示。"""
+    """
+    校验插件批量执行只执行显式选择插件，依赖插件只参与计划校验和排序展示。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'app',
@@ -296,7 +424,15 @@ frontend:
 
 
 def test_plugin_runtime_batch_plugins_continue_on_error_runs_remaining_items(tmp_path: Path) -> None:
-    """校验插件批量执行开启 continue-on-error 后会继续执行后续插件。"""
+    """
+    校验插件批量执行开启 continue-on-error 后会继续执行后续插件。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     for plugin_id in ['alpha', 'beta', 'gamma']:
         write_manifest(
@@ -329,7 +465,16 @@ frontend:
     executed_plugin_ids = []
 
     async def fake_execute(operation: str, plugin_id: str) -> dict[str, object]:
-        """测试用单插件执行函数。"""
+        """
+        测试用单插件执行函数。
+
+        Args:
+            operation (str): Operation 参数。
+            plugin_id (str): 插件唯一标识。
+
+        Returns:
+            dict[str, object]: 处理结果。
+        """
         executed_plugin_ids.append(plugin_id)
         return {
             'ok': plugin_id != 'beta',
@@ -350,7 +495,15 @@ frontend:
 
 
 def test_plugin_runtime_batch_plugins_dry_run_does_not_record_operation_log(tmp_path: Path) -> None:
-    """校验插件批量执行 dry-run 不写入审计日志。"""
+    """
+    校验插件批量执行 dry-run 不写入审计日志。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -376,7 +529,15 @@ frontend:
 
 
 def test_plugin_runtime_install_deps_dry_run_returns_plan(tmp_path: Path) -> None:
-    """校验插件依赖安装 dry-run 返回安装计划且不执行安装。"""
+    """
+    校验插件依赖安装 dry-run 返回安装计划且不执行安装。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     expected_plan_count = 3
     write_manifest(
@@ -411,7 +572,15 @@ dependencies:
 
 
 def test_plugin_runtime_dependency_install_uses_default_command_timeout(tmp_path: Path) -> None:
-    """校验插件依赖安装命令使用默认超时时间。"""
+    """
+    校验插件依赖安装命令使用默认超时时间。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -441,7 +610,15 @@ dependencies:
 
 
 def test_plugin_runtime_dependency_install_reports_live_progress(tmp_path: Path) -> None:
-    """校验插件依赖安装会转发命令输出并报告单项开始、完成状态。"""
+    """
+    校验插件依赖安装会转发命令输出并报告单项开始、完成状态。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -476,7 +653,15 @@ dependencies:
 
 
 def test_plugin_runtime_dependency_install_plan_only_policy_blocks_command_execution(tmp_path: Path) -> None:
-    """校验 plan_only 策略会阻断真实依赖安装并返回策略 payload。"""
+    """
+    校验 plan_only 策略会阻断真实依赖安装并返回策略 payload。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -509,7 +694,15 @@ dependencies:
 
 
 def test_plugin_runtime_dependency_install_policy_block_records_operation_log(tmp_path: Path) -> None:
-    """校验 standalone 依赖安装被策略阻断时仍记录审计日志。"""
+    """
+    校验 standalone 依赖安装被策略阻断时仍记录审计日志。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -544,7 +737,15 @@ dependencies:
 
 
 def test_plugin_runtime_dependency_install_explicit_policy_requires_confirmation(tmp_path: Path) -> None:
-    """校验 explicit 策略未确认时不执行真实依赖安装。"""
+    """
+    校验 explicit 策略未确认时不执行真实依赖安装。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -575,7 +776,15 @@ dependencies:
 
 
 def test_plugin_runtime_dependency_install_success_records_operation_log(tmp_path: Path) -> None:
-    """校验 standalone 依赖安装成功时记录策略、确认和结果审计。"""
+    """
+    校验 standalone 依赖安装成功时记录策略、确认和结果审计。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -612,7 +821,15 @@ dependencies:
 
 
 def test_plugin_runtime_dependency_install_async_uses_default_command_timeout(tmp_path: Path) -> None:
-    """校验插件依赖异步安装命令使用默认超时时间。"""
+    """
+    校验插件依赖异步安装命令使用默认超时时间。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -649,7 +866,15 @@ dependencies:
 
 
 def test_plugin_runtime_blocks_state_changes_in_service_mode(tmp_path: Path) -> None:
-    """校验服务运行模式下阻断插件状态变更。"""
+    """
+    校验服务运行模式下阻断插件状态变更。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',
@@ -673,7 +898,15 @@ backend:
 
 
 def test_plugin_runtime_allows_only_cli_dependency_install_in_built_service_mode(tmp_path: Path) -> None:
-    """校验生产服务模式拦截 Web 入口，仅 CLI 可安装后端依赖。"""
+    """
+    校验生产服务模式拦截 Web 入口，仅 CLI 可安装后端依赖。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     backend_root = tmp_path / 'backend'
     write_manifest(
         backend_root / 'plugins' / 'demo',

@@ -1,4 +1,29 @@
-import asyncio
+"""
+自动化测试：scheduler leader lease。
+
+公开接口（按定义顺序）:
+    test_scheduler_activation_failure_stops_renewal_and_releases_lease: 校验Scheduler启动失败时不会继续占用Application
+        leader租约。
+    test_start_application_lock_renewal_retains_redis_for_early_startup_cleanup:
+        校验Scheduler初始化前的启动失败仍可找到Redis并释放Application租约。
+    test_non_leader_scheduler_starts_reacquire_task: 校验首次获取Application锁失败后会持续参与leader竞争。
+    test_scheduler_reacquire_task_is_idempotent_and_disabled_while_closing:
+        校验每个worker只创建一个竞争任务，关闭期不再新建任务。
+    test_scheduler_reacquire_delay_includes_jitter: 校验重新竞争间隔包含有界随机抖动。
+    test_scheduler_close_releases_owner_lease_before_forgetting_redis: 校验关闭Scheduler时使用进程owner
+        token原子释放租约。
+    test_scheduler_lock_lost_callback_revokes_leader_state: 校验租约丢失回调会立即撤销Scheduler
+        leader状态并安排降级清理。
+    test_scheduler_reacquires_after_transient_failure: Redis或调度器恢复短暂失败后，继续竞争租约并完成启动。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
@@ -6,12 +31,18 @@ import pytest
 from common.constant import LockConstant
 from config.scheduler.manager import SchedulerManager
 
+
 EXPECTED_REACQUIRE_ATTEMPTS = 2
 
 
 @pytest.mark.asyncio
 async def test_scheduler_activation_failure_stops_renewal_and_releases_lease() -> None:
-    """校验Scheduler启动失败时不会继续占用Application leader租约。"""
+    """
+    校验Scheduler启动失败时不会继续占用Application leader租约。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = MagicMock()
 
     with (
@@ -45,7 +76,12 @@ async def test_scheduler_activation_failure_stops_renewal_and_releases_lease() -
 
 
 def test_start_application_lock_renewal_retains_redis_for_early_startup_cleanup() -> None:
-    """校验Scheduler初始化前的启动失败仍可找到Redis并释放Application租约。"""
+    """
+    校验Scheduler初始化前的启动失败仍可找到Redis并释放Application租约。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = MagicMock()
     renewal_task = MagicMock()
     renewal_task.done.return_value = False
@@ -66,7 +102,12 @@ def test_start_application_lock_renewal_retains_redis_for_early_startup_cleanup(
 
 @pytest.mark.asyncio
 async def test_non_leader_scheduler_starts_reacquire_task() -> None:
-    """校验首次获取Application锁失败后会持续参与leader竞争。"""
+    """
+    校验首次获取Application锁失败后会持续参与leader竞争。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = MagicMock()
     scheduled_task = MagicMock()
     scheduled_task.done.return_value = False
@@ -82,6 +123,15 @@ async def test_non_leader_scheduler_starts_reacquire_task() -> None:
     SchedulerManager._is_closing = False
 
     def create_task(coroutine: object) -> MagicMock:
+        """
+        Create task.
+
+        Args:
+            coroutine (object): Coroutine 参数。
+
+        Returns:
+            MagicMock: 处理结果。
+        """
         coroutine.close()
         return scheduled_task
 
@@ -109,7 +159,12 @@ async def test_non_leader_scheduler_starts_reacquire_task() -> None:
 
 
 def test_scheduler_reacquire_task_is_idempotent_and_disabled_while_closing() -> None:
-    """校验每个worker只创建一个竞争任务，关闭期不再新建任务。"""
+    """
+    校验每个worker只创建一个竞争任务，关闭期不再新建任务。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = MagicMock()
     existing_task = MagicMock()
     existing_task.done.return_value = False
@@ -141,7 +196,12 @@ def test_scheduler_reacquire_task_is_idempotent_and_disabled_while_closing() -> 
 
 
 def test_scheduler_reacquire_delay_includes_jitter() -> None:
-    """校验重新竞争间隔包含有界随机抖动。"""
+    """
+    校验重新竞争间隔包含有界随机抖动。
+
+    Returns:
+        None: 无返回值。
+    """
     with patch('config.scheduler.manager.random.uniform', return_value=0.25) as uniform:
         delay = SchedulerManager._get_reacquire_delay()
 
@@ -151,7 +211,12 @@ def test_scheduler_reacquire_delay_includes_jitter() -> None:
 
 @pytest.mark.asyncio
 async def test_scheduler_close_releases_owner_lease_before_forgetting_redis() -> None:
-    """校验关闭Scheduler时使用进程owner token原子释放租约。"""
+    """
+    校验关闭Scheduler时使用进程owner token原子释放租约。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = MagicMock()
     original_redis = SchedulerManager._redis
     original_is_leader = SchedulerManager._is_leader
@@ -210,12 +275,26 @@ async def test_scheduler_close_releases_owner_lease_before_forgetting_redis() ->
 
 
 def test_scheduler_lock_lost_callback_revokes_leader_state() -> None:
-    """校验租约丢失回调会立即撤销Scheduler leader状态并安排降级清理。"""
+    """
+    校验租约丢失回调会立即撤销Scheduler leader状态并安排降级清理。
+
+    Returns:
+        None: 无返回值。
+    """
     original_is_leader = SchedulerManager._is_leader
     original_lock_lost_task = SchedulerManager._lock_lost_task
     scheduled_task = MagicMock()
 
     def create_task(coroutine: object) -> MagicMock:
+        """
+        Create task.
+
+        Args:
+            coroutine (object): Coroutine 参数。
+
+        Returns:
+            MagicMock: 处理结果。
+        """
         coroutine.close()
         return scheduled_task
 
@@ -246,7 +325,17 @@ async def test_scheduler_reacquires_after_transient_failure(
     acquire_results: list[bool | Exception],
     activate_results: list[Exception | None],
 ) -> None:
-    """Redis或调度器恢复短暂失败后，继续竞争租约并完成启动。"""
+    """
+    Redis或调度器恢复短暂失败后，继续竞争租约并完成启动。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        acquire_results (list[bool | Exception]): Acquire results 参数。
+        activate_results (list[Exception | None]): Activate results 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     redis = MagicMock()
     monkeypatch.setattr(SchedulerManager, '_redis', redis)
     monkeypatch.setattr(SchedulerManager, '_is_leader', False)

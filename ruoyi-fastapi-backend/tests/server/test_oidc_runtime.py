@@ -1,3 +1,25 @@
+"""
+自动化测试：oidc runtime。
+
+公开接口（按定义顺序）:
+    test_oidc_runtime_validation_is_a_noop_when_disabled: 关闭认证中心时不得创建额外数据库会话。
+    test_cors_snapshot_callback_fails_closed_without_raising: 管理提交后的 CORS 刷新失败时运行时快照必须进入拒绝态。
+    test_oidc_runtime_validation_loads_database_active_key: 启用认证中心时每个 worker 都验证数据库事实源中的 active
+        私钥。
+    test_oidc_runtime_validation_fails_closed_without_usable_key: active 元数据或私钥不可用时后台继续启动，但 OIDC
+        标记为未就绪。
+    test_background_loops_wait_in_both_leader_and_follower: Leader 和 Follower
+        都启动循环，由每轮当前租约决定是否执行业务。
+    test_background_loops_resume_after_lease_reacquisition: Verify background loops resume after lease reacquisition.
+    test_server_background_task_setup_delegates_oidc_runtime: 应用入口只负责装配通用任务和认证中心运行时。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -13,7 +35,12 @@ from server import _start_background_tasks
 
 @pytest.mark.asyncio
 async def test_oidc_runtime_validation_is_a_noop_when_disabled() -> None:
-    """关闭认证中心时不得创建额外数据库会话。"""
+    """
+    关闭认证中心时不得创建额外数据库会话。
+
+    Returns:
+        None: 无返回值。
+    """
     with (
         patch('module_identity.service.runtime_service.OidcConfig.oidc_enabled', False),
         patch('module_identity.service.runtime_service.DataSourceRegistry.session') as session,
@@ -30,7 +57,12 @@ async def test_oidc_runtime_validation_is_a_noop_when_disabled() -> None:
 
 @pytest.mark.asyncio
 async def test_cors_snapshot_callback_fails_closed_without_raising() -> None:
-    """管理提交后的 CORS 刷新失败时运行时快照必须进入拒绝态。"""
+    """
+    管理提交后的 CORS 刷新失败时运行时快照必须进入拒绝态。
+
+    Returns:
+        None: 无返回值。
+    """
     app = SimpleNamespace(state=SimpleNamespace(oidc_registered_cors_origins=('https://old.example',)))
     with patch.object(OidcRuntimeService, 'refresh_cors_snapshot', new=AsyncMock(side_effect=RuntimeError('db down'))):
         await OidcRuntimeService.cors_snapshot_callback(app)()
@@ -39,11 +71,22 @@ async def test_cors_snapshot_callback_fails_closed_without_raising() -> None:
 
 @pytest.mark.asyncio
 async def test_oidc_runtime_validation_loads_database_active_key() -> None:
-    """启用认证中心时每个 worker 都验证数据库事实源中的 active 私钥。"""
+    """
+    启用认证中心时每个 worker 都验证数据库事实源中的 active 私钥。
+
+    Returns:
+        None: 无返回值。
+    """
     db = object()
 
     @asynccontextmanager
     async def session() -> AsyncIterator[object]:
+        """
+        Session.
+
+        Yields:
+            AsyncIterator[object]: 迭代产生的结果。
+        """
         yield db
 
     with (
@@ -62,10 +105,21 @@ async def test_oidc_runtime_validation_loads_database_active_key() -> None:
 
 @pytest.mark.asyncio
 async def test_oidc_runtime_validation_fails_closed_without_usable_key() -> None:
-    """active 元数据或私钥不可用时后台继续启动，但 OIDC 标记为未就绪。"""
+    """
+    active 元数据或私钥不可用时后台继续启动，但 OIDC 标记为未就绪。
+
+    Returns:
+        None: 无返回值。
+    """
 
     @asynccontextmanager
     async def session() -> AsyncIterator[object]:
+        """
+        Session.
+
+        Yields:
+            AsyncIterator[object]: 迭代产生的结果。
+        """
         yield object()
 
     with (
@@ -85,13 +139,27 @@ async def test_oidc_runtime_validation_fails_closed_without_usable_key() -> None
 
 @pytest.mark.asyncio
 async def test_background_loops_wait_in_both_leader_and_follower() -> None:
-    """Leader 和 Follower 都启动循环，由每轮当前租约决定是否执行业务。"""
+    """
+    Leader 和 Follower 都启动循环，由每轮当前租约决定是否执行业务。
+
+    Returns:
+        None: 无返回值。
+    """
     app = SimpleNamespace(state=SimpleNamespace(redis=object(), application_leader=True))
     fake_key_task = object()
     fake_retry_task = object()
     created: list[object] = []
 
     def create_task(coro: object) -> object:
+        """
+        Create task.
+
+        Args:
+            coro (object): Coro 参数。
+
+        Returns:
+            object: 处理结果。
+        """
         created.append(coro)
         coro.close()
         return (fake_key_task, fake_retry_task)[len(created) - 1]
@@ -120,10 +188,25 @@ async def test_background_loops_wait_in_both_leader_and_follower() -> None:
 @pytest.mark.asyncio
 @pytest.mark.parametrize('loop', ['key', 'retry'])
 async def test_background_loops_resume_after_lease_reacquisition(loop: str) -> None:
+    """
+    Verify background loops resume after lease reacquisition.
+
+    Args:
+        loop (str): Loop 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     db = SimpleNamespace(commit=AsyncMock())
 
     @asynccontextmanager
     async def session() -> AsyncIterator[SimpleNamespace]:
+        """
+        Session.
+
+        Yields:
+            AsyncIterator[SimpleNamespace]: 迭代产生的结果。
+        """
         yield db
 
     with (
@@ -157,11 +240,25 @@ async def test_background_loops_resume_after_lease_reacquisition(loop: str) -> N
 
 @pytest.mark.asyncio
 async def test_server_background_task_setup_delegates_oidc_runtime() -> None:
-    """应用入口只负责装配通用任务和认证中心运行时。"""
+    """
+    应用入口只负责装配通用任务和认证中心运行时。
+
+    Returns:
+        None: 无返回值。
+    """
     app = SimpleNamespace(state=SimpleNamespace(redis=object()))
     log_task = object()
 
     def create_task(coro: object) -> object:
+        """
+        Create task.
+
+        Args:
+            coro (object): Coro 参数。
+
+        Returns:
+            object: 处理结果。
+        """
         coro.close()
         return log_task
 

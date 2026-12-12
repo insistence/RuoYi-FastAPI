@@ -1,3 +1,22 @@
+"""
+命令行工具模块：gen。
+
+公开接口（按定义顺序）:
+    GenActionTemplateFactory: 代码生成页动作模板工厂。
+        build_export_dry_run_parameters: 构建代码生成导出 dry-run 命令参数。
+        build_sync_db_parameters: 构建代码生成表结构同步命令参数。
+        build_export_dry_run_summary: 构建代码生成导出预演摘要。
+        build_sync_db_summary: 构建代码生成表结构同步摘要。
+        create_export_dry_run_template: 创建代码生成导出预演动作模板。
+        create_sync_db_template: 创建代码生成表结构同步动作模板。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 
 from cli.tui.actions.builders import TuiActionTemplate, TuiActionTemplateSupport
@@ -13,20 +32,26 @@ class GenActionTemplateFactory:
     该对象负责生成代码生成浏览页相关动作模板，统一记录标题提取、
     导出预演和表结构同步动作的构建逻辑。
 
-    :param support: 动作模板共享构建支持
+    Attributes:
+        support: 动作模板共享构建支持
     """
 
     support: TuiActionTemplateSupport
 
     def build_export_dry_run_parameters(
-        self, record: BrowserRecordSnapshot | None, env: str
+        self,
+        record: BrowserRecordSnapshot | None,
+        env: str,
     ) -> dict[str, object] | None:
         """
         构建代码生成导出 dry-run 命令参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object] | None: 命令参数
         """
         del env
         table_name = self.support.require_record_title(record)
@@ -34,13 +59,20 @@ class GenActionTemplateFactory:
             return None
         return {'table_name': table_name, 'mode': 'zip', 'dry_run': True}
 
-    def build_sync_db_parameters(self, record: BrowserRecordSnapshot | None, env: str) -> dict[str, object] | None:
+    def build_sync_db_parameters(
+        self,
+        record: BrowserRecordSnapshot | None,
+        env: str,
+    ) -> dict[str, object] | None:
         """
         构建代码生成表结构同步命令参数。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 命令参数
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            dict[str, object] | None: 命令参数
         """
         del env
         table_name = self.support.require_record_title(record)
@@ -53,9 +85,12 @@ class GenActionTemplateFactory:
         """
         构建代码生成导出预演摘要。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 预览摘要
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            list[str]: 预览摘要
         """
         del env
         if record is None:
@@ -81,9 +116,12 @@ class GenActionTemplateFactory:
         """
         构建代码生成表结构同步摘要。
 
-        :param record: 当前记录
-        :param env: 当前运行环境
-        :return: 预览摘要
+        Args:
+            record (BrowserRecordSnapshot | None): 当前记录
+            env (str): 当前运行环境
+
+        Returns:
+            list[str]: 预览摘要
         """
         del env
         if record is None:
@@ -108,7 +146,8 @@ class GenActionTemplateFactory:
         """
         创建代码生成导出预演动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='gen-export-dry-run',
@@ -121,7 +160,8 @@ class GenActionTemplateFactory:
         """
         创建代码生成表结构同步动作模板。
 
-        :return: 动作模板
+        Returns:
+            TuiActionTemplate: 动作模板
         """
         return TuiActionTemplate(
             action_id='gen-sync-db',

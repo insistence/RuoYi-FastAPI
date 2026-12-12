@@ -1,3 +1,21 @@
+"""
+插件模块：menus。
+
+公开接口（按定义顺序）:
+    PluginMenuConflictItem: 插件菜单冲突检查项。
+    PluginMenuConflictResult: 插件菜单冲突检查结果。
+        ok: 判断菜单冲突检查是否通过。
+    PluginMenuSnapshot: 插件菜单快照。
+    PluginMenuConflictChecker: 插件菜单冲突检查器。
+        check: 检查指定插件菜单冲突。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 
 from plugins.core.discovery.scanner import DiscoveredPlugin
@@ -9,11 +27,12 @@ class PluginMenuConflictItem:
     """
     插件菜单冲突检查项。
 
-    :param kind: 冲突类型
-    :param plugin_id: 当前插件 ID
-    :param value: 冲突值
-    :param message: 冲突说明
-    :param conflict_plugin_id: 冲突插件 ID
+    Attributes:
+        kind: 冲突类型
+        plugin_id: 当前插件 ID
+        value: 冲突值
+        message: 冲突说明
+        conflict_plugin_id: 冲突插件 ID
     """
 
     kind: str
@@ -28,8 +47,9 @@ class PluginMenuConflictResult:
     """
     插件菜单冲突检查结果。
 
-    :param plugin_id: 插件 ID
-    :param items: 冲突检查项列表
+    Attributes:
+        plugin_id: 插件 ID
+        items: 冲突检查项列表
     """
 
     plugin_id: str
@@ -40,7 +60,8 @@ class PluginMenuConflictResult:
         """
         判断菜单冲突检查是否通过。
 
-        :return: 是否通过
+        Returns:
+            bool: 是否通过
         """
         return not self.items
 
@@ -50,9 +71,10 @@ class PluginMenuSnapshot:
     """
     插件菜单快照。
 
-    :param plugin_id: 插件 ID
-    :param menu: 插件菜单声明
-    :param menu_key: 插件内菜单自然键
+    Attributes:
+        plugin_id: 插件 ID
+        menu: 插件菜单声明
+        menu_key: 插件内菜单自然键
     """
 
     plugin_id: str
@@ -75,9 +97,12 @@ class PluginMenuConflictChecker:
         """
         检查指定插件菜单冲突。
 
-        :param plugin: 当前待检查插件
-        :param all_plugins: 全量已发现插件列表
-        :return: 菜单冲突检查结果
+        Args:
+            plugin (DiscoveredPlugin): 当前待检查插件
+            all_plugins (list[DiscoveredPlugin] | None): 全量已发现插件列表
+
+        Returns:
+            PluginMenuConflictResult: 菜单冲突检查结果
         """
         all_plugin_list = all_plugins or [plugin]
         snapshots_by_plugin = {
@@ -99,9 +124,12 @@ class PluginMenuConflictChecker:
         """
         检查同一插件内菜单自然键重复。
 
-        :param plugin_id: 插件 ID
-        :param snapshots: 当前插件菜单快照列表
-        :return: 冲突检查项列表
+        Args:
+            plugin_id (str): 插件 ID
+            snapshots (list[PluginMenuSnapshot]): 当前插件菜单快照列表
+
+        Returns:
+            list[PluginMenuConflictItem]: 冲突检查项列表
         """
         seen_keys = set()
         conflicts = []
@@ -128,10 +156,13 @@ class PluginMenuConflictChecker:
         """
         检查不同插件之间权限标识重复。
 
-        :param plugin_id: 当前插件 ID
-        :param current_snapshots: 当前插件菜单快照列表
-        :param snapshots_by_plugin: 全量插件菜单快照
-        :return: 冲突检查项列表
+        Args:
+            plugin_id (str): 当前插件 ID
+            current_snapshots (list[PluginMenuSnapshot]): 当前插件菜单快照列表
+            snapshots_by_plugin (dict[str, list[PluginMenuSnapshot]]): 全量插件菜单快照
+
+        Returns:
+            list[PluginMenuConflictItem]: 冲突检查项列表
         """
         permission_owner_map = self._build_permission_owner_map(snapshots_by_plugin)
         conflicts = []
@@ -159,8 +190,11 @@ class PluginMenuConflictChecker:
         """
         构建权限标识归属映射。
 
-        :param snapshots_by_plugin: 全量插件菜单快照
-        :return: 权限标识与插件 ID 映射
+        Args:
+            snapshots_by_plugin (dict[str, list[PluginMenuSnapshot]]): 全量插件菜单快照
+
+        Returns:
+            dict[str, str]: 权限标识与插件 ID 映射
         """
         permission_owner_map = {}
         for plugin_id, snapshots in snapshots_by_plugin.items():
@@ -174,8 +208,11 @@ class PluginMenuConflictChecker:
         """
         构建插件菜单快照列表。
 
-        :param plugin: 已发现插件
-        :return: 菜单快照列表
+        Args:
+            plugin (DiscoveredPlugin): 已发现插件
+
+        Returns:
+            list[PluginMenuSnapshot]: 菜单快照列表
         """
         snapshots = []
         for menu in plugin.manifest.frontend.menus:
@@ -198,10 +235,13 @@ class PluginMenuConflictChecker:
         """
         递归构建菜单树快照。
 
-        :param plugin_id: 插件 ID
-        :param menu: 插件菜单声明
-        :param parent_key: 父菜单自然键
-        :return: 菜单快照列表
+        Args:
+            plugin_id (str): 插件 ID
+            menu (PluginMenuManifest): 插件菜单声明
+            parent_key (str): 父菜单自然键
+
+        Returns:
+            list[PluginMenuSnapshot]: 菜单快照列表
         """
         menu_key = self._build_menu_key(menu, parent_key)
         snapshots = [PluginMenuSnapshot(plugin_id=plugin_id, menu=menu, menu_key=menu_key)]
@@ -215,9 +255,12 @@ class PluginMenuConflictChecker:
         """
         构建插件菜单自然键。
 
-        :param menu: 插件菜单声明
-        :param parent_key: 父级菜单自然键
-        :return: 插件菜单自然键
+        Args:
+            menu (PluginMenuManifest): 插件菜单声明
+            parent_key (str): 父级菜单自然键
+
+        Returns:
+            str: 插件菜单自然键
         """
         if menu.type == 'F':
             return f'button:{parent_key}/{menu.name}#{menu.perms}'

@@ -1,3 +1,18 @@
+"""
+插件模块：npm package。
+
+公开接口（按定义顺序）:
+    PluginNpmPackageJsonSynchronizer: 插件 npm 依赖声明同步器。
+        sync_successful_items: 同步安装成功的 npm 依赖声明。
+        sync_item: 同步单个 npm 依赖版本声明。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 from pathlib import Path
 
@@ -23,9 +38,12 @@ class PluginNpmPackageJsonSynchronizer:
         """
         同步安装成功的 npm 依赖声明。
 
-        :param install_plan_items: 依赖安装计划项
-        :param install_results: 依赖安装执行结果
-        :return: None
+        Args:
+            install_plan_items (list[DependencyInstallPlanItem]): 依赖安装计划项
+            install_results (list[DependencyInstallReturnCodePayload]): 依赖安装执行结果
+
+        Returns:
+            None: None
         """
         for item, result in zip(install_plan_items, install_results, strict=False):
             if item.kind not in {'npm', 'npmDev'} or result['returnCode'] != 0:
@@ -37,8 +55,11 @@ class PluginNpmPackageJsonSynchronizer:
         """
         同步单个 npm 依赖版本声明。
 
-        :param item: 依赖安装计划项
-        :return: None
+        Args:
+            item (DependencyInstallPlanItem): 依赖安装计划项
+
+        Returns:
+            None: None
         """
         package_json_path = Path(item.workdir) / 'package.json'
         if not package_json_path.is_file():

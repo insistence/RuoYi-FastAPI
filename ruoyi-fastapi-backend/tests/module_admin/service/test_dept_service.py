@@ -1,3 +1,22 @@
+"""
+自动化测试：dept service。
+
+公开接口（按定义顺序）:
+    test_parse_dept_sort_items_preserves_corresponding_order_values: Verify parse dept sort items preserves
+        corresponding order values.
+    test_parse_dept_sort_items_rejects_invalid_parameters: Verify parse dept sort items rejects invalid parameters.
+    test_update_dept_sort_updates_all_rows_in_one_transaction: Verify update dept sort updates all rows in one
+        transaction.
+    test_update_dept_sort_rolls_back_and_wraps_database_error: Verify update dept sort rolls back and wraps database
+        error.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -22,6 +41,12 @@ async def _create_dept_table() -> tuple[AsyncEngine, async_sessionmaker[AsyncSes
 
 
 def test_parse_dept_sort_items_preserves_corresponding_order_values() -> None:
+    """
+    Verify parse dept sort items preserves corresponding order values.
+
+    Returns:
+        None: 无返回值。
+    """
     result = DeptService.parse_dept_sort_items(DeptSortModel(deptIds='101, 102', orderNums='3, 1'))
 
     assert result == [
@@ -41,6 +66,16 @@ def test_parse_dept_sort_items_preserves_corresponding_order_values() -> None:
     ],
 )
 def test_parse_dept_sort_items_rejects_invalid_parameters(dept_ids: str, order_nums: str) -> None:
+    """
+    Verify parse dept sort items rejects invalid parameters.
+
+    Args:
+        dept_ids (str): dept 标识集合。
+        order_nums (str): Order nums 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ServiceException) as exc_info:
         DeptService.parse_dept_sort_items(DeptSortModel(deptIds=dept_ids, orderNums=order_nums))
 
@@ -49,6 +84,12 @@ def test_parse_dept_sort_items_rejects_invalid_parameters(dept_ids: str, order_n
 
 @pytest.mark.asyncio
 async def test_update_dept_sort_updates_all_rows_in_one_transaction() -> None:
+    """
+    Verify update dept sort updates all rows in one transaction.
+
+    Returns:
+        None: 无返回值。
+    """
     engine, session_maker = await _create_dept_table()
     try:
         async with session_maker() as session:
@@ -74,6 +115,12 @@ async def test_update_dept_sort_updates_all_rows_in_one_transaction() -> None:
 
 @pytest.mark.asyncio
 async def test_update_dept_sort_rolls_back_and_wraps_database_error() -> None:
+    """
+    Verify update dept sort rolls back and wraps database error.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
 
     with (

@@ -1,3 +1,20 @@
+"""
+身份认证与授权模块：identity user dao。
+
+公开接口（按定义顺序）:
+    IdentityUserDao: Identity User 数据库操作层
+        get_active_user: 按用户编号查询活跃用户
+        get_user: 按用户编号查询用户
+        list_user_ids_by_role_id: 按角色编号查询用户编号
+        get_claim_attributes: 查询用户声明属性和部门
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -7,18 +24,23 @@ from module_admin.entity.do.user_do import SysUser, SysUserRole
 
 
 class IdentityUserDao:
-    """
-    Identity User 数据库操作层
-    """
+    """Identity User 数据库操作层"""
 
     @classmethod
-    async def get_active_user(cls, db: AsyncSession, user_id: int) -> SysUser | None:
+    async def get_active_user(
+        cls,
+        db: AsyncSession,
+        user_id: int,
+    ) -> SysUser | None:
         """
         按用户编号查询活跃用户
 
-        :param db: orm对象
-        :param user_id: 用户编号
-        :return: SysUser，不存在时返回 None
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int): 用户编号
+
+        Returns:
+            SysUser | None: SysUser，不存在时返回 None
         """
 
         result = await db.execute(
@@ -28,25 +50,39 @@ class IdentityUserDao:
         return result.scalars().first()
 
     @classmethod
-    async def get_user(cls, db: AsyncSession, user_id: int) -> SysUser | None:
+    async def get_user(
+        cls,
+        db: AsyncSession,
+        user_id: int,
+    ) -> SysUser | None:
         """
         按用户编号查询用户
 
-        :param db: orm对象
-        :param user_id: 用户编号
-        :return: SysUser，不存在时返回 None
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int): 用户编号
+
+        Returns:
+            SysUser | None: SysUser，不存在时返回 None
         """
 
         return await db.scalar(select(SysUser).where(SysUser.user_id == user_id))
 
     @classmethod
-    async def list_user_ids_by_role_id(cls, db: AsyncSession, role_id: int) -> list[int]:
+    async def list_user_ids_by_role_id(
+        cls,
+        db: AsyncSession,
+        role_id: int,
+    ) -> list[int]:
         """
         按角色编号查询用户编号
 
-        :param db: orm对象
-        :param role_id: 角色编号
-        :return: 用户编号列表
+        Args:
+            db (AsyncSession): orm对象
+            role_id (int): 角色编号
+
+        Returns:
+            list[int]: 用户编号列表
         """
 
         result = await db.execute(
@@ -56,13 +92,20 @@ class IdentityUserDao:
         return list(result.scalars().all())
 
     @classmethod
-    async def get_claim_attributes(cls, db: AsyncSession, user_id: int) -> tuple[list[str], SysDept | None]:
+    async def get_claim_attributes(
+        cls,
+        db: AsyncSession,
+        user_id: int,
+    ) -> tuple[list[str], SysDept | None]:
         """
         查询用户声明属性和部门
 
-        :param db: orm对象
-        :param user_id: 用户编号
-        :return: 声明名称列表和 SysDept，部门不存在时为 None
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int): 用户编号
+
+        Returns:
+            tuple[list[str], SysDept | None]: 声明名称列表和 SysDept，部门不存在时为 None
         """
 
         role_result = await db.execute(

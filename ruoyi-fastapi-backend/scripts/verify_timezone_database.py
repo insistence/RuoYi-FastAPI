@@ -1,4 +1,23 @@
-import argparse
+"""
+维护脚本模块：verify timezone database。
+
+公开接口（按定义顺序）:
+    load_source: 从本地配置读取待验证数据源
+    initialize: 创建隔离测试库并验证UTC种子数据
+    inspect_schema: 逐列核对实际数据库和ORM的时间类型约定
+    verify_drivers: 验证同步和异步驱动的UTC会话、精度及重连行为
+    verify_generator: 使用真实数据库验证普通表、树表和主子表生成代码
+    verify_metadata_and_scheduler: 验证数据库元数据时间及持久化调度行为
+    main: 运行真实数据库的时区契约验收并输出报告
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import argparse  # noqa: I001
 import asyncio
 import importlib
 import json
@@ -16,6 +35,7 @@ from config.database import Base, create_async_db_engine, create_sync_db_engine
 from config.env import DataSourceSettings
 from utils.time_util import TimezoneUtil
 
+
 BACKEND = Path(__file__).resolve().parents[1]
 MILLISECOND_PRECISION = 3
 MAIN_INSTANT_COLUMNS = 73
@@ -28,8 +48,11 @@ def load_source(args: argparse.Namespace) -> DataSourceSettings:
     """
     从本地配置读取待验证数据源
 
-    :param args: 命令行参数
-    :return: 数据源连接配置
+    Args:
+        args (argparse.Namespace): 命令行参数
+
+    Returns:
+        DataSourceSettings: 数据源连接配置
     """
     if args.config:
         return DataSourceSettings.model_validate_json(Path(args.config).read_text(encoding='utf-8'))
@@ -42,9 +65,12 @@ def initialize(source: DataSourceSettings, report: dict) -> DataSourceSettings: 
     """
     创建隔离测试库并验证UTC种子数据
 
-    :param source: 具备建库权限的源连接配置
-    :param report: 原地补充数据库版本和初始化结果的报告字典
-    :return: 新建隔离测试库的连接配置
+    Args:
+        source (DataSourceSettings): 具备建库权限的源连接配置
+        report (dict): 原地补充数据库版本和初始化结果的报告字典
+
+    Returns:
+        DataSourceSettings: 新建隔离测试库的连接配置
     """
     name = f'ruoyi_timezone_verify_{uuid4().hex[:12]}'
     admin = create_sync_db_engine(config=source, echo=False)
@@ -120,8 +146,12 @@ def inspect_schema(source: DataSourceSettings, report: dict) -> None:
     """
     逐列核对实际数据库和ORM的时间类型约定
 
-    :param source: 隔离测试库的数据源配置
-    :param report: 原地补充验证结果的报告字典
+    Args:
+        source (DataSourceSettings): 隔离测试库的数据源配置
+        report (dict): 原地补充验证结果的报告字典
+
+    Returns:
+        None: 无返回值。
     """
     for folder in [
         'module_admin/entity/do',
@@ -179,8 +209,12 @@ async def verify_drivers(source: DataSourceSettings, report: dict) -> None:
     """
     验证同步和异步驱动的UTC会话、精度及重连行为
 
-    :param source: 隔离测试库的数据源配置
-    :param report: 原地补充验证结果的报告字典
+    Args:
+        source (DataSourceSettings): 隔离测试库的数据源配置
+        report (dict): 原地补充验证结果的报告字典
+
+    Returns:
+        None: 无返回值。
     """
     engine = create_sync_db_engine(config=source, echo=False)
     async_engine = create_async_db_engine(config=source, echo=False)
@@ -226,8 +260,12 @@ async def verify_generator(source: DataSourceSettings, report: dict) -> None:
     """
     使用真实数据库验证普通表、树表和主子表生成代码
 
-    :param source: 隔离测试库的数据源配置
-    :param report: 原地补充验证结果的报告字典
+    Args:
+        source (DataSourceSettings): 隔离测试库的数据源配置
+        report (dict): 原地补充验证结果的报告字典
+
+    Returns:
+        None: 无返回值。
     """
     from pytest import MonkeyPatch  # noqa: PLC0415
 
@@ -256,8 +294,12 @@ async def verify_metadata_and_scheduler(source: DataSourceSettings, report: dict
     """
     验证数据库元数据时间及持久化调度行为
 
-    :param source: 隔离测试库的数据源配置
-    :param report: 原地补充验证结果的报告字典
+    Args:
+        source (DataSourceSettings): 隔离测试库的数据源配置
+        report (dict): 原地补充验证结果的报告字典
+
+    Returns:
+        None: 无返回值。
     """
     from pytest import MonkeyPatch  # noqa: PLC0415
     from sqlalchemy.ext.asyncio import async_sessionmaker  # noqa: PLC0415
@@ -298,6 +340,9 @@ async def verify_metadata_and_scheduler(source: DataSourceSettings, report: dict
 def main() -> None:
     """
     运行真实数据库的时区契约验收并输出报告
+
+    Returns:
+        None: 无返回值。
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--env-file', default='.env.dev')

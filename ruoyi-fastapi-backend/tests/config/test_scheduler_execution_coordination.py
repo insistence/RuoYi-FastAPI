@@ -1,3 +1,22 @@
+"""
+自动化测试：scheduler execution coordination。
+
+公开接口（按定义顺序）:
+    test_two_processes_atomically_enforce_logical_job_limit: Verify two processes atomically enforce logical job limit.
+    wait_for_process_file: 等待真实进程进入业务函数
+    test_running_process_blocks_new_executor_and_can_finish_after_delete: Verify running process blocks new executor and
+        can finish after delete.
+    test_expired_dispatch_token_cannot_run_reclaimed_request: Verify expired dispatch token cannot run reclaimed
+        request.
+    test_only_original_owner_can_finish_unknown_execution: Verify only original owner can finish unknown execution.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import json
 import os
@@ -33,6 +52,15 @@ from utils.time_util import TimezoneUtil
 
 @pytest.mark.asyncio
 async def test_two_processes_atomically_enforce_logical_job_limit(runtime: Runtime) -> None:
+    """
+    Verify two processes atomically enforce logical job limit.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+
+    Returns:
+        None: 无返回值。
+    """
     job = await runtime.save()
     snapshot = job.model_dump(mode='json', by_alias=True)
     with ProcessPoolExecutor(
@@ -52,11 +80,23 @@ async def wait_for_process_file(path: Path) -> dict:
     """
     等待真实进程进入业务函数
 
-    :param path: 进程启动标记文件路径
-    :return: 进程启动信息
+    Args:
+        path (Path): 进程启动标记文件路径
+
+    Returns:
+        dict: 进程启动信息
     """
 
     def wait() -> dict:
+        """
+        Wait.
+
+        Returns:
+            dict: 处理结果。
+
+        Raises:
+            TimeoutError: process did not enter the task
+        """
         deadline = time.monotonic() + 15
         while not path.exists():
             if time.monotonic() > deadline:
@@ -73,6 +113,17 @@ async def test_running_process_blocks_new_executor_and_can_finish_after_delete(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """
+    Verify running process blocks new executor and can finish after delete.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+        tmp_path (Path): 当前测试独立的临时目录。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     started, release = tmp_path / 'started.json', tmp_path / 'release'
     monkeypatch.setattr(task_module, 'runtime_process', held_process_job, raising=False)
     runtime.scheduler.add_executor(
@@ -133,6 +184,15 @@ async def test_running_process_blocks_new_executor_and_can_finish_after_delete(
 
 @pytest.mark.asyncio
 async def test_expired_dispatch_token_cannot_run_reclaimed_request(runtime: Runtime) -> None:
+    """
+    Verify expired dispatch token cannot run reclaimed request.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+
+    Returns:
+        None: 无返回值。
+    """
     job = await runtime.save()
     async with runtime.sessions() as db:
         request = await JobRuntimeDao.create_request(db, job, None)
@@ -164,6 +224,15 @@ async def test_expired_dispatch_token_cannot_run_reclaimed_request(runtime: Runt
 
 @pytest.mark.asyncio
 async def test_only_original_owner_can_finish_unknown_execution(runtime: Runtime) -> None:
+    """
+    Verify only original owner can finish unknown execution.
+
+    Args:
+        runtime (Runtime): 当前测试使用的运行时。
+
+    Returns:
+        None: 无返回值。
+    """
     job = await runtime.save()
     execution_id = uuid4().hex
     now = TimezoneUtil.utc_now()

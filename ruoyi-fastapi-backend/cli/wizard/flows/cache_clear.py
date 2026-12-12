@@ -1,3 +1,24 @@
+"""
+命令行工具模块：cache clear。
+
+公开接口（按定义顺序）:
+    CacheClearWizardSelection: `wizard cache-clear` 向导采集结果。
+    CacheClearWizardFlow: `wizard cache-clear` 向导流程。
+        collect_selection: 采集缓存清理向导参数。
+        prepare_context: 构建缓存清理向导上下文。
+        build_preview_summary: 构建缓存清理预览摘要。
+        build_preview_command: 构建缓存清理预览命令。
+        confirm_prompt: 返回缓存清理最终确认提示。
+        build_execute_arguments: 构建缓存清理内部 CLI 参数。
+    run_cache_clear_wizard: 执行 `wizard cache-clear` 向导。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 
 from cli.context import CliContext, OutputOption
@@ -9,12 +30,13 @@ class CacheClearWizardSelection:
     """
     `wizard cache-clear` 向导采集结果。
 
-    :param env: 运行环境
-    :param mode: 清理模式
-    :param cache_name: 缓存名称前缀
-    :param cache_key: 缓存键名关键字
-    :param dry_run: 是否演练执行
-    :param allow_prod: 是否允许生产环境执行
+    Attributes:
+        env: 运行环境
+        mode: 清理模式
+        cache_name: 缓存名称前缀
+        cache_key: 缓存键名关键字
+        dry_run: 是否演练执行
+        allow_prod: 是否允许生产环境执行
     """
 
     env: str
@@ -29,11 +51,12 @@ class CacheClearWizardFlow(BaseCliWizardFlow[CacheClearWizardSelection]):
     """
     `wizard cache-clear` 向导流程。
 
-    :param default_env: 默认环境
-    :param default_mode: 默认清理模式
-    :param default_cache_name: 默认缓存名称前缀
-    :param default_cache_key: 默认缓存键名关键字
-    :param default_dry_run: 默认是否先执行 dry-run
+    Attributes:
+        default_env: 默认环境
+        default_mode: 默认清理模式
+        default_cache_name: 默认缓存名称前缀
+        default_cache_key: 默认缓存键名关键字
+        default_dry_run: 默认是否先执行 dry-run
     """
 
     wizard_name = 'wizard cache-clear'
@@ -52,12 +75,15 @@ class CacheClearWizardFlow(BaseCliWizardFlow[CacheClearWizardSelection]):
         """
         初始化缓存清理向导流程。
 
-        :param default_env: 默认环境
-        :param default_mode: 默认清理模式
-        :param default_cache_name: 默认缓存名称前缀
-        :param default_cache_key: 默认缓存键名关键字
-        :param default_dry_run: 默认是否先执行 dry-run
-        :return: None
+        Args:
+            default_env (str): 默认环境
+            default_mode (str): 默认清理模式
+            default_cache_name (str): 默认缓存名称前缀
+            default_cache_key (str): 默认缓存键名关键字
+            default_dry_run (bool): 默认是否先执行 dry-run
+
+        Returns:
+            None: None
         """
         self.default_env = default_env
         self.default_mode = default_mode
@@ -69,7 +95,8 @@ class CacheClearWizardFlow(BaseCliWizardFlow[CacheClearWizardSelection]):
         """
         采集缓存清理向导参数。
 
-        :return: 向导采集结果
+        Returns:
+            CacheClearWizardSelection: 向导采集结果
         """
         env = self.prompt_service.prompt_env(self.default_env)
         mode = self.prompt_service.prompt_choice(
@@ -100,13 +127,20 @@ class CacheClearWizardFlow(BaseCliWizardFlow[CacheClearWizardSelection]):
             allow_prod=allow_prod,
         )
 
-    def prepare_context(self, selection: CacheClearWizardSelection, output: OutputOption) -> CliContext:
+    def prepare_context(
+        self,
+        selection: CacheClearWizardSelection,
+        output: OutputOption,
+    ) -> CliContext:
         """
         构建缓存清理向导上下文。
 
-        :param selection: 向导采集结果
-        :param output: 输出格式
-        :return: CLI 上下文
+        Args:
+            selection (CacheClearWizardSelection): 向导采集结果
+            output (OutputOption): 输出格式
+
+        Returns:
+            CliContext: CLI 上下文
         """
         return self.build_regular_context(
             selection.env,
@@ -120,8 +154,11 @@ class CacheClearWizardFlow(BaseCliWizardFlow[CacheClearWizardSelection]):
         """
         构建缓存清理预览摘要。
 
-        :param selection: 向导采集结果
-        :return: 预览摘要
+        Args:
+            selection (CacheClearWizardSelection): 向导采集结果
+
+        Returns:
+            dict[str, str]: 预览摘要
         """
         return {
             'env': selection.env,
@@ -136,8 +173,11 @@ class CacheClearWizardFlow(BaseCliWizardFlow[CacheClearWizardSelection]):
         """
         构建缓存清理预览命令。
 
-        :param selection: 向导采集结果
-        :return: 用户视角命令参数
+        Args:
+            selection (CacheClearWizardSelection): 向导采集结果
+
+        Returns:
+            list[str]: 用户视角命令参数
         """
         command = ['ruoyi', 'cache', 'clear', f'--env={selection.env}']
         if selection.mode == 'cache-name':
@@ -156,19 +196,29 @@ class CacheClearWizardFlow(BaseCliWizardFlow[CacheClearWizardSelection]):
         """
         返回缓存清理最终确认提示。
 
-        :param selection: 向导采集结果
-        :return: 确认提示
+        Args:
+            selection (CacheClearWizardSelection): 向导采集结果
+
+        Returns:
+            str: 确认提示
         """
         del selection
         return '确认执行缓存清理向导吗'
 
-    def build_execute_arguments(self, selection: CacheClearWizardSelection, output: OutputOption) -> list[str]:
+    def build_execute_arguments(
+        self,
+        selection: CacheClearWizardSelection,
+        output: OutputOption,
+    ) -> list[str]:
         """
         构建缓存清理内部 CLI 参数。
 
-        :param selection: 向导采集结果
-        :param output: 输出格式
-        :return: 内部 CLI 参数
+        Args:
+            selection (CacheClearWizardSelection): 向导采集结果
+            output (OutputOption): 输出格式
+
+        Returns:
+            list[str]: 内部 CLI 参数
         """
         arguments = ['cache', 'clear', f'--env={selection.env}', f'--output={output}', '--yes']
         if selection.mode == 'cache-name':
@@ -196,13 +246,16 @@ def run_cache_clear_wizard(
     """
     执行 `wizard cache-clear` 向导。
 
-    :param output: 输出格式
-    :param default_env: 默认环境
-    :param default_mode: 默认清理模式
-    :param default_cache_name: 默认缓存名称前缀
-    :param default_cache_key: 默认缓存键关键字
-    :param default_dry_run: 默认是否执行 dry-run
-    :return: None
+    Args:
+        output (OutputOption): 输出格式
+        default_env (str): 默认环境
+        default_mode (str): 默认清理模式
+        default_cache_name (str): 默认缓存名称前缀
+        default_cache_key (str): 默认缓存键关键字
+        default_dry_run (bool): 默认是否执行 dry-run
+
+    Returns:
+        None: None
     """
     CacheClearWizardFlow(
         default_env=default_env,

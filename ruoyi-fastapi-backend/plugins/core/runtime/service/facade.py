@@ -1,3 +1,51 @@
+"""
+插件模块：facade。
+
+公开接口（按定义顺序）:
+    PluginRuntimeService: 插件应用运行时服务。
+        set_dependency_checker: 替换插件依赖检查器。
+        refresh_dependency_checker: 刷新插件 Python/npm 依赖检查器。
+        list_plugins: 获取本地插件列表。
+        list_plugins_with_state: 获取合并数据库状态的本地插件列表。
+        get_plugin_info: 获取插件详情。
+        get_plugin_info_with_state: 获取包含数据库状态的插件详情。
+        check_plugin: 检查插件依赖状态。
+        check_plugin_async: 异步检查插件依赖状态。
+        check_plugin_dependencies: 检查插件依赖状态。
+        health_plugin: 执行插件健康检查。
+        diagnose_plugin: 生成插件诊断包。
+        get_plugin_config: 获取插件配置。
+        export_plugin_config: 导出插件配置快照。
+        set_plugin_config: 更新插件配置。
+        import_plugin_config: 导入插件配置。
+        precheck_plugin_operation: 执行插件操作预检。
+        plan_plugins: 生成插件批量操作拓扑计划。
+        plan_plugins_async: 异步生成插件批量操作拓扑计划。
+        batch_plugins: 批量执行插件安装、启用或升级。
+        execute_batch_plugin_item: 执行单个批量插件操作项。
+        install_plugin_dependencies: 安装插件依赖。
+        install_plugin_dependencies_from_cli: 从 CLI 受控入口安装插件依赖。
+        install_plugin_dependencies_from_result: 根据既有依赖检查结果生成计划并执行依赖安装。
+        install_plugin_dependencies_from_result_async: 根据既有依赖检查结果异步生成计划并执行依赖安装。
+        record_plugin_operation_log: 记录插件操作审计日志。
+        record_plugin_failure_state: 记录插件操作失败状态。
+        list_plugin_migrations: 查询插件 migration 历史。
+        mark_plugin_migration_success: 人工标记插件 migration 为成功。
+        mark_plugin_migration_failed: 人工标记插件 migration 为失败。
+        install_plugin: 安装插件并按需记录审计日志。
+        set_plugin_enabled: 更新插件启停状态并按需记录审计日志。
+        uninstall_plugin: 安全卸载插件。
+        purge_plugin: 物理清理插件平台元数据并按需记录审计日志。
+        upgrade_plugin: 升级插件并按需记录审计日志。
+        generate_plugin_docs: 生成插件 Markdown 文档片段。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from collections.abc import Awaitable, Callable, Mapping
 from typing import cast
@@ -76,13 +124,16 @@ class PluginRuntimeService:
         """
         初始化插件应用运行时服务。
 
-        :param runtime_environment: 插件运行时环境服务
-        :param dependency_checker: 插件依赖检查器
-        :param gateways: 插件运行时窄端口覆盖项
-        :param model_gateway: 插件管理模型工厂网关
-        :param command_gateway: 插件命令执行网关
-        :param lifecycle_lock: 插件生命周期操作锁
-        :return: None
+        Args:
+            runtime_environment (PluginRuntimeEnvironmentService | None): 插件运行时环境服务
+            dependency_checker (PluginDependencyChecker | None): 插件依赖检查器
+            gateways (PluginRuntimeGatewayOverrides | None): 插件运行时窄端口覆盖项
+            model_gateway (PluginManagementModelGateway | None): 插件管理模型工厂网关
+            command_gateway (PluginCommandRunnerGateway | None): 插件命令执行网关
+            lifecycle_lock (PluginLifecycleLock | None): 插件生命周期操作锁
+
+        Returns:
+            None: None
         """
         resolved_environment = runtime_environment or PLUGIN_RUNTIME_ENVIRONMENT
         resolved_dependency_checker = dependency_checker or PluginDependencyChecker(
@@ -121,8 +172,11 @@ class PluginRuntimeService:
         """
         替换插件运行时依赖容器并刷新组合 use case。
 
-        :param dependencies: 新的插件运行时依赖容器
-        :return: None
+        Args:
+            dependencies (PluginRuntimeDependencies): 新的插件运行时依赖容器
+
+        Returns:
+            None: None
         """
         self.dependencies = dependencies
         self.context = PluginRuntimeContextService(dependencies)
@@ -143,8 +197,11 @@ class PluginRuntimeService:
         """
         替换插件依赖检查器。
 
-        :param dependency_checker: 新的依赖检查器
-        :return: None
+        Args:
+            dependency_checker (PluginDependencyChecker): 新的依赖检查器
+
+        Returns:
+            None: None
         """
         self.dependencies.dependency_checker = dependency_checker
 
@@ -152,7 +209,8 @@ class PluginRuntimeService:
         """
         刷新插件 Python/npm 依赖检查器。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.set_dependency_checker(
             PluginDependencyChecker(
@@ -167,7 +225,8 @@ class PluginRuntimeService:
         """
         获取本地插件列表。
 
-        :return: 插件列表负载
+        Returns:
+            PluginCatalogListResponse: 插件列表负载
         """
         return cast('PluginCatalogListResponse', self.query.list_plugins())
 
@@ -175,7 +234,8 @@ class PluginRuntimeService:
         """
         获取合并数据库状态的本地插件列表。
 
-        :return: 插件列表负载
+        Returns:
+            PluginCatalogListResponse: 插件列表负载
         """
         return cast('PluginCatalogListResponse', await self.query.list_plugins_with_state())
 
@@ -183,8 +243,11 @@ class PluginRuntimeService:
         """
         获取插件详情。
 
-        :param plugin_id: 插件ID
-        :return: 插件详情负载
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            PluginCatalogInfoResponse: 插件详情负载
         """
         return cast('PluginCatalogInfoResponse', self.query.get_plugin_info(plugin_id))
 
@@ -192,8 +255,11 @@ class PluginRuntimeService:
         """
         获取包含数据库状态的插件详情。
 
-        :param plugin_id: 插件ID
-        :return: 插件详情负载
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            PluginCatalogInfoResponse: 插件详情负载
         """
         return cast('PluginCatalogInfoResponse', await self.query.get_plugin_info_with_state(plugin_id))
 
@@ -201,8 +267,11 @@ class PluginRuntimeService:
         """
         检查插件依赖状态。
 
-        :param plugin_id: 插件ID，未传入时检查全部插件
-        :return: 插件检查负载
+        Args:
+            plugin_id (str | None): 插件ID，未传入时检查全部插件
+
+        Returns:
+            PluginCheckResponse: 插件检查负载
         """
         return cast('PluginCheckResponse', self.query.check_plugin(plugin_id))
 
@@ -210,8 +279,11 @@ class PluginRuntimeService:
         """
         异步检查插件依赖状态。
 
-        :param plugin_id: 插件ID，未传入时检查全部插件
-        :return: 插件检查负载
+        Args:
+            plugin_id (str | None): 插件ID，未传入时检查全部插件
+
+        Returns:
+            PluginCheckResponse: 插件检查负载
         """
         return cast('PluginCheckResponse', await self.query.check_plugin_async(plugin_id))
 
@@ -219,8 +291,11 @@ class PluginRuntimeService:
         """
         检查插件依赖状态。
 
-        :param plugin_id: 插件ID
-        :return: 插件依赖检查负载
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            PluginDependencyCheckResponse: 插件依赖检查负载
         """
         return cast('PluginDependencyCheckResponse', self.query.check_plugin_dependencies(plugin_id))
 
@@ -228,8 +303,11 @@ class PluginRuntimeService:
         """
         执行插件健康检查。
 
-        :param plugin_id: 插件ID
-        :return: 插件健康检查负载
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            PluginHealthResponse: 插件健康检查负载
         """
         return cast('PluginHealthResponse', await self.query.health_plugin(plugin_id))
 
@@ -237,30 +315,49 @@ class PluginRuntimeService:
         """
         生成插件诊断包。
 
-        :param plugin_id: 插件ID
-        :return: 插件诊断包负载
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            PluginDiagnoseResponse: 插件诊断包负载
         """
         return cast('PluginDiagnoseResponse', await self.query.diagnose_plugin(plugin_id))
 
-    async def get_plugin_config(self, plugin_id: str, *, reveal_secret: bool = False) -> PluginConfigStateResponse:
+    async def get_plugin_config(
+        self,
+        plugin_id: str,
+        *,
+        reveal_secret: bool = False,
+    ) -> PluginConfigStateResponse:
         """
         获取插件配置。
 
-        :param plugin_id: 插件ID
-        :param reveal_secret: 是否展示敏感配置原值
-        :return: 插件配置负载
+        Args:
+            plugin_id (str): 插件ID
+            reveal_secret (bool): 是否展示敏感配置原值
+
+        Returns:
+            PluginConfigStateResponse: 插件配置负载
         """
         return cast(
             'PluginConfigStateResponse', await self.config.get_plugin_config(plugin_id, reveal_secret=reveal_secret)
         )
 
-    async def export_plugin_config(self, plugin_id: str, *, reveal_secret: bool = False) -> PluginConfigExportResponse:
+    async def export_plugin_config(
+        self,
+        plugin_id: str,
+        *,
+        reveal_secret: bool = False,
+    ) -> PluginConfigExportResponse:
         """
         导出插件配置快照。
 
-        :param plugin_id: 插件ID
-        :param reveal_secret: 是否导出敏感配置明文
-        :return: 插件配置导出负载
+        Args:
+            plugin_id (str): 插件ID
+            reveal_secret (bool): 是否导出敏感配置明文
+
+        Returns:
+            PluginConfigExportResponse: 插件配置导出负载
         """
         return cast(
             'PluginConfigExportResponse', await self.config.export_plugin_config(plugin_id, reveal_secret=reveal_secret)
@@ -277,11 +374,14 @@ class PluginRuntimeService:
         """
         更新插件配置。
 
-        :param plugin_id: 插件ID
-        :param values: 配置键值
-        :param audit_operation: 审计操作类型
-        :param success_message: 操作成功提示
-        :return: 插件配置更新负载
+        Args:
+            plugin_id (str): 插件ID
+            values (dict[str, PluginConfigValue]): 配置键值
+            audit_operation (str): 审计操作类型
+            success_message (str): 操作成功提示
+
+        Returns:
+            PluginConfigStateResponse: 插件配置更新负载
         """
         return cast(
             'PluginConfigStateResponse',
@@ -294,44 +394,70 @@ class PluginRuntimeService:
         )
 
     async def import_plugin_config(
-        self, plugin_id: str, values: dict[str, PluginConfigValue]
+        self,
+        plugin_id: str,
+        values: dict[str, PluginConfigValue],
     ) -> PluginConfigImportResponse:
         """
         导入插件配置。
 
-        :param plugin_id: 插件ID
-        :param values: 待导入配置键值
-        :return: 插件配置导入负载
+        Args:
+            plugin_id (str): 插件ID
+            values (dict[str, PluginConfigValue]): 待导入配置键值
+
+        Returns:
+            PluginConfigImportResponse: 插件配置导入负载
         """
         return cast('PluginConfigImportResponse', await self.config.import_plugin_config(plugin_id, values))
 
-    async def precheck_plugin_operation(self, plugin_id: str, operation: str) -> PluginPrecheckResponse:
+    async def precheck_plugin_operation(
+        self,
+        plugin_id: str,
+        operation: str,
+    ) -> PluginPrecheckResponse:
         """
         执行插件操作预检。
 
-        :param plugin_id: 插件ID
-        :param operation: 操作类型
-        :return: 插件操作预检负载
+        Args:
+            plugin_id (str): 插件ID
+            operation (str): 操作类型
+
+        Returns:
+            PluginPrecheckResponse: 插件操作预检负载
         """
         return cast('PluginPrecheckResponse', await self.precheck.precheck_plugin_operation(plugin_id, operation))
 
-    def plan_plugins(self, operation: str, plugin_ids: list[str] | None = None) -> PluginPlanResponse:
+    def plan_plugins(
+        self,
+        operation: str,
+        plugin_ids: list[str] | None = None,
+    ) -> PluginPlanResponse:
         """
         生成插件批量操作拓扑计划。
 
-        :param operation: 批量操作类型
-        :param plugin_ids: 插件ID列表
-        :return: 插件批量操作拓扑计划负载
+        Args:
+            operation (str): 批量操作类型
+            plugin_ids (list[str] | None): 插件ID列表
+
+        Returns:
+            PluginPlanResponse: 插件批量操作拓扑计划负载
         """
         return cast('PluginPlanResponse', self.batch.plan_plugins(operation, plugin_ids))
 
-    async def plan_plugins_async(self, operation: str, plugin_ids: list[str] | None = None) -> PluginPlanResponse:
+    async def plan_plugins_async(
+        self,
+        operation: str,
+        plugin_ids: list[str] | None = None,
+    ) -> PluginPlanResponse:
         """
         异步生成插件批量操作拓扑计划。
 
-        :param operation: 批量操作类型
-        :param plugin_ids: 插件ID列表
-        :return: 插件批量操作拓扑计划负载
+        Args:
+            operation (str): 批量操作类型
+            plugin_ids (list[str] | None): 插件ID列表
+
+        Returns:
+            PluginPlanResponse: 插件批量操作拓扑计划负载
         """
         return cast('PluginPlanResponse', await self.batch.plan_plugins_async(operation, plugin_ids))
 
@@ -346,11 +472,14 @@ class PluginRuntimeService:
         """
         批量执行插件安装、启用或升级。
 
-        :param operation: 批量操作类型
-        :param plugin_ids: 插件ID列表
-        :param dry_run: 是否仅预演
-        :param continue_on_error: 失败后是否继续执行后续插件
-        :return: 插件批量执行结果负载
+        Args:
+            operation (str): 批量操作类型
+            plugin_ids (list[str] | None): 插件ID列表
+            dry_run (bool): 是否仅预演
+            continue_on_error (bool): 失败后是否继续执行后续插件
+
+        Returns:
+            PluginBatchResponse: 插件批量执行结果负载
         """
         return cast(
             'PluginBatchResponse',
@@ -362,13 +491,20 @@ class PluginRuntimeService:
             ),
         )
 
-    async def execute_batch_plugin_item(self, operation: str, plugin_id: str) -> PluginBatchItemExecutionResponse:
+    async def execute_batch_plugin_item(
+        self,
+        operation: str,
+        plugin_id: str,
+    ) -> PluginBatchItemExecutionResponse:
         """
         执行单个批量插件操作项。
 
-        :param operation: 批量操作类型
-        :param plugin_id: 插件ID
-        :return: 单插件操作结果负载
+        Args:
+            operation (str): 批量操作类型
+            plugin_id (str): 插件ID
+
+        Returns:
+            PluginBatchItemExecutionResponse: 单插件操作结果负载
         """
         return cast(
             'PluginBatchItemExecutionResponse', await self.batch.execute_batch_plugin_item(operation, plugin_id)
@@ -387,13 +523,16 @@ class PluginRuntimeService:
         """
         安装插件依赖。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :param policy_config: 依赖安装策略配置
-        :param confirmed: 是否已显式确认
-        :param record_operation_log: 是否记录插件操作审计日志
-        :param output_callback: 依赖安装实时输出回调
-        :return: 插件依赖安装负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+            policy_config (DependencyInstallPolicyConfig | None): 依赖安装策略配置
+            confirmed (bool): 是否已显式确认
+            record_operation_log (bool): 是否记录插件操作审计日志
+            output_callback (PluginCommandOutputCallback | None): 依赖安装实时输出回调
+
+        Returns:
+            PluginDependencyInstallResponse: 插件依赖安装负载
         """
         return self._execute_plugin_dependency_install(
             self.dependency.install_plugin_dependencies,
@@ -421,13 +560,16 @@ class PluginRuntimeService:
         该入口可在非开发模式越过运行时能力拦截，但仍必须通过依赖安装
         策略、生产确认及允许列表/锁文件等校验。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :param policy_config: 依赖安装策略配置
-        :param confirmed: 是否已显式确认
-        :param record_operation_log: 是否记录插件操作审计日志
-        :param output_callback: 依赖安装实时输出回调
-        :return: 插件依赖安装负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+            policy_config (DependencyInstallPolicyConfig | None): 依赖安装策略配置
+            confirmed (bool): 是否已显式确认
+            record_operation_log (bool): 是否记录插件操作审计日志
+            output_callback (PluginCommandOutputCallback | None): 依赖安装实时输出回调
+
+        Returns:
+            PluginDependencyInstallResponse: 插件依赖安装负载
         """
         return self._execute_plugin_dependency_install(
             self.dependency.install_plugin_dependencies_from_cli,
@@ -453,14 +595,17 @@ class PluginRuntimeService:
         """
         调用指定依赖安装入口并统一处理审计日志。
 
-        :param installer: Web/运行时或 CLI 依赖安装入口
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :param policy_config: 依赖安装策略配置
-        :param confirmed: 是否已显式确认
-        :param record_operation_log: 是否记录插件操作审计日志
-        :param output_callback: 依赖安装实时输出回调
-        :return: 插件依赖安装负载
+        Args:
+            installer (Callable[..., PluginDependencyInstallResponse]): Web/运行时或 CLI 依赖安装入口
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+            policy_config (DependencyInstallPolicyConfig | None): 依赖安装策略配置
+            confirmed (bool): 是否已显式确认
+            record_operation_log (bool): 是否记录插件操作审计日志
+            output_callback (PluginCommandOutputCallback | None): 依赖安装实时输出回调
+
+        Returns:
+            PluginDependencyInstallResponse: 插件依赖安装负载
         """
         if output_callback is None:
             dependency_payload = installer(
@@ -492,10 +637,13 @@ class PluginRuntimeService:
         """
         从同步入口记录插件操作审计日志。
 
-        :param payload: 操作结果负载
-        :param dry_run: 是否预演
-        :param continue_on_error: 失败后是否继续
-        :return: None
+        Args:
+            payload (Mapping[str, object]): 操作结果负载
+            dry_run (bool): 是否预演
+            continue_on_error (bool): 失败后是否继续
+
+        Returns:
+            None: None
         """
         record_coro = self.record_plugin_operation_log(
             payload,
@@ -524,13 +672,16 @@ class PluginRuntimeService:
         """
         根据既有依赖检查结果生成计划并执行依赖安装。
 
-        :param plugin_id: 插件ID
-        :param dependency_result: 依赖检查结果
-        :param dry_run: 是否仅预演
-        :param discovered_plugin: 已发现插件
-        :param policy_config: 依赖安装策略配置
-        :param confirmed: 是否已显式确认
-        :return: 插件依赖安装负载
+        Args:
+            plugin_id (str): 插件ID
+            dependency_result (object): 依赖检查结果
+            dry_run (bool): 是否仅预演
+            discovered_plugin (object | None): 已发现插件
+            policy_config (DependencyInstallPolicyConfig | None): 依赖安装策略配置
+            confirmed (bool): 是否已显式确认
+
+        Returns:
+            PluginDependencyInstallResponse: 插件依赖安装负载
         """
         return cast(
             'PluginDependencyInstallResponse',
@@ -557,13 +708,16 @@ class PluginRuntimeService:
         """
         根据既有依赖检查结果异步生成计划并执行依赖安装。
 
-        :param plugin_id: 插件ID
-        :param dependency_result: 依赖检查结果
-        :param dry_run: 是否仅预演
-        :param discovered_plugin: 已发现插件
-        :param policy_config: 依赖安装策略配置
-        :param confirmed: 是否已显式确认
-        :return: 插件依赖安装负载
+        Args:
+            plugin_id (str): 插件ID
+            dependency_result (object): 依赖检查结果
+            dry_run (bool): 是否仅预演
+            discovered_plugin (object | None): 已发现插件
+            policy_config (DependencyInstallPolicyConfig | None): 依赖安装策略配置
+            confirmed (bool): 是否已显式确认
+
+        Returns:
+            PluginDependencyInstallResponse: 插件依赖安装负载
         """
         return cast(
             'PluginDependencyInstallResponse',
@@ -587,10 +741,13 @@ class PluginRuntimeService:
         """
         记录插件操作审计日志。
 
-        :param payload: 插件操作结果负载
-        :param dry_run: 是否预演
-        :param continue_on_error: 失败后是否继续
-        :return: None
+        Args:
+            payload (Mapping[str, object]): 插件操作结果负载
+            dry_run (bool): 是否预演
+            continue_on_error (bool): 失败后是否继续
+
+        Returns:
+            None: None
         """
         await self.audit.record_plugin_operation_log(
             cast('dict[str, object]', payload),
@@ -598,23 +755,37 @@ class PluginRuntimeService:
             continue_on_error=continue_on_error,
         )
 
-    async def record_plugin_failure_state(self, payload: Mapping[str, object], default_message: str) -> None:
+    async def record_plugin_failure_state(
+        self,
+        payload: Mapping[str, object],
+        default_message: str,
+    ) -> None:
         """
         记录插件操作失败状态。
 
-        :param payload: 插件操作返回负载
-        :param default_message: 缺省失败信息
-        :return: None
+        Args:
+            payload (Mapping[str, object]): 插件操作返回负载
+            default_message (str): 缺省失败信息
+
+        Returns:
+            None: None
         """
         await self.audit.record_plugin_failure_state(cast('dict[str, object]', payload), default_message)
 
-    async def list_plugin_migrations(self, plugin_id: str, status: str | None = None) -> dict[str, object]:
+    async def list_plugin_migrations(
+        self,
+        plugin_id: str,
+        status: str | None = None,
+    ) -> dict[str, object]:
         """
         查询插件 migration 历史。
 
-        :param plugin_id: 插件ID
-        :param status: 执行状态
-        :return: 插件 migration 历史负载
+        Args:
+            plugin_id (str): 插件ID
+            status (str | None): 执行状态
+
+        Returns:
+            dict[str, object]: 插件 migration 历史负载
         """
         return await self.migration.list_plugin_migrations(plugin_id, status)
 
@@ -629,11 +800,14 @@ class PluginRuntimeService:
         """
         人工标记插件 migration 为成功。
 
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param note: 人工恢复备注
-        :param record_operation_log: 是否记录插件操作审计日志
-        :return: 插件 migration 状态标记负载
+        Args:
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            note (str | None): 人工恢复备注
+            record_operation_log (bool): 是否记录插件操作审计日志
+
+        Returns:
+            dict[str, object]: 插件 migration 状态标记负载
         """
         return await self._mark_plugin_migration_status(
             plugin_id,
@@ -654,11 +828,14 @@ class PluginRuntimeService:
         """
         人工标记插件 migration 为失败。
 
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param note: 人工恢复备注
-        :param record_operation_log: 是否记录插件操作审计日志
-        :return: 插件 migration 状态标记负载
+        Args:
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            note (str | None): 人工恢复备注
+            record_operation_log (bool): 是否记录插件操作审计日志
+
+        Returns:
+            dict[str, object]: 插件 migration 状态标记负载
         """
         return await self._mark_plugin_migration_status(
             plugin_id,
@@ -680,12 +857,15 @@ class PluginRuntimeService:
         """
         在生命周期锁内人工标记插件 migration 状态。
 
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param status: 目标状态
-        :param note: 人工恢复备注
-        :param record_operation_log: 是否记录插件操作审计日志
-        :return: 插件 migration 状态标记负载
+        Args:
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            status (MigrationRecoveryStatus): 目标状态
+            note (str | None): 人工恢复备注
+            record_operation_log (bool): 是否记录插件操作审计日志
+
+        Returns:
+            dict[str, object]: 插件 migration 状态标记负载
         """
         operation = f'migration_mark_{status}'
         async with self.lifecycle_lock.lock(plugin_id, operation) as lock_result:
@@ -721,11 +901,14 @@ class PluginRuntimeService:
         """
         安装插件并按需记录审计日志。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :param record_operation_log: 是否记录插件操作审计日志
-        :param operated_by: 操作者用户名，非预演时写入审计日志
-        :return: 插件安装结果负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+            record_operation_log (bool): 是否记录插件操作审计日志
+            operated_by (str | None): 操作者用户名，非预演时写入审计日志
+
+        Returns:
+            PluginLifecycleResponse: 插件安装结果负载
         """
         return await self._run_with_lifecycle_lock(
             plugin_id,
@@ -750,11 +933,14 @@ class PluginRuntimeService:
         """
         更新插件启停状态并按需记录审计日志。
 
-        :param plugin_id: 插件ID
-        :param enabled: 是否启用
-        :param dry_run: 是否仅预演
-        :param record_operation_log: 是否记录插件操作审计日志
-        :return: 插件启停结果负载
+        Args:
+            plugin_id (str): 插件ID
+            enabled (bool): 是否启用
+            dry_run (bool): 是否仅预演
+            record_operation_log (bool): 是否记录插件操作审计日志
+
+        Returns:
+            PluginLifecycleResponse: 插件启停结果负载
         """
         operation = 'enable' if enabled else 'disable'
         return await self._run_with_lifecycle_lock(
@@ -780,11 +966,14 @@ class PluginRuntimeService:
         """
         安全卸载插件。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :param record_operation_log: 是否记录插件操作审计日志
-        :param operated_by: 操作者用户名，非预演时写入审计日志
-        :return: 插件卸载结果负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+            record_operation_log (bool): 是否记录插件操作审计日志
+            operated_by (str | None): 操作者用户名，非预演时写入审计日志
+
+        Returns:
+            PluginLifecycleResponse: 插件卸载结果负载
         """
         return await self._run_with_lifecycle_lock(
             plugin_id,
@@ -809,11 +998,14 @@ class PluginRuntimeService:
         """
         物理清理插件平台元数据并按需记录审计日志。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :param record_operation_log: 是否记录插件操作审计日志
-        :param operated_by: 操作者用户名，非预演时写入审计日志
-        :return: 插件物理清理结果负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+            record_operation_log (bool): 是否记录插件操作审计日志
+            operated_by (str | None): 操作者用户名，非预演时写入审计日志
+
+        Returns:
+            PluginLifecycleResponse: 插件物理清理结果负载
         """
         return await self._run_with_lifecycle_lock(
             plugin_id,
@@ -838,11 +1030,14 @@ class PluginRuntimeService:
         """
         升级插件并按需记录审计日志。
 
-        :param plugin_id: 插件ID
-        :param dry_run: 是否仅预演
-        :param record_operation_log: 是否记录插件操作审计日志
-        :param operated_by: 操作者用户名，非预演时写入审计日志
-        :return: 插件升级结果负载
+        Args:
+            plugin_id (str): 插件ID
+            dry_run (bool): 是否仅预演
+            record_operation_log (bool): 是否记录插件操作审计日志
+            operated_by (str | None): 操作者用户名，非预演时写入审计日志
+
+        Returns:
+            PluginLifecycleResponse: 插件升级结果负载
         """
         return await self._run_with_lifecycle_lock(
             plugin_id,
@@ -867,11 +1062,14 @@ class PluginRuntimeService:
         """
         在插件生命周期分布式锁内执行写操作。
 
-        :param plugin_id: 插件ID
-        :param lock_operation: 锁定的操作类型
-        :param dry_run: 是否仅预演
-        :param operation: 实际操作
-        :return: 插件生命周期操作结果
+        Args:
+            plugin_id (str): 插件ID
+            lock_operation (str): 锁定的操作类型
+            dry_run (bool): 是否仅预演
+            operation (Callable[[], Awaitable[PluginLifecycleResponse]]): 实际操作
+
+        Returns:
+            PluginLifecycleResponse: 插件生命周期操作结果
         """
         if dry_run:
             return await operation()
@@ -891,7 +1089,10 @@ class PluginRuntimeService:
         """
         生成插件 Markdown 文档片段。
 
-        :param plugin_id: 插件ID
-        :return: 插件文档生成负载
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            PluginDocumentationResponse: 插件文档生成负载
         """
         return self.tools.generate_plugin_docs(plugin_id)

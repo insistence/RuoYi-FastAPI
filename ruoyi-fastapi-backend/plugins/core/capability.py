@@ -1,7 +1,26 @@
-from dataclasses import dataclass
+"""
+插件模块：capability。
+
+公开接口（按定义顺序）:
+    PluginRuntimeCapability: 插件运行时操作能力。
+        primary_reason: 获取首个阻断原因。
+        allows: 判断指定操作是否允许。
+        to_payload: 构建前后端通用能力负载。
+    PluginRuntimeCapabilityResolver: 插件运行时能力解析器。
+        resolve: 解析单个插件运行时能力。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from dataclasses import dataclass  # noqa: I001
 from typing import Literal
 
 from plugins.core.discovery.scanner import DiscoveredPlugin
+
 
 PluginOperation = Literal[
     'install',
@@ -37,9 +56,7 @@ BUILT_FRONTEND_REASON = '当前为已构建前端环境，该插件包含前端�
 
 @dataclass(frozen=True)
 class PluginRuntimeCapability:
-    """
-    插件运行时操作能力。
-    """
+    """插件运行时操作能力。"""
 
     plugin_id: str
     frontend_mode: str
@@ -57,7 +74,8 @@ class PluginRuntimeCapability:
         """
         获取首个阻断原因。
 
-        :return: 阻断原因
+        Returns:
+            str: 阻断原因
         """
         return self.warnings[0] if self.warnings else ''
 
@@ -65,8 +83,11 @@ class PluginRuntimeCapability:
         """
         判断指定操作是否允许。
 
-        :param operation: 操作类型
-        :return: 是否允许
+        Args:
+            operation (str): 操作类型
+
+        Returns:
+            bool: 是否允许
         """
         return operation not in self.blocked_operations
 
@@ -74,7 +95,8 @@ class PluginRuntimeCapability:
         """
         构建前后端通用能力负载。
 
-        :return: 能力负载
+        Returns:
+            dict[str, object]: 能力负载
         """
         return {
             'pluginId': self.plugin_id,
@@ -92,16 +114,23 @@ class PluginRuntimeCapability:
 
 
 class PluginRuntimeCapabilityResolver:
-    """
-    插件运行时能力解析器。
-    """
+    """插件运行时能力解析器。"""
 
-    def __init__(self, *, frontend_mode: str, backend_runtime_mode: str) -> None:
+    def __init__(
+        self,
+        *,
+        frontend_mode: str,
+        backend_runtime_mode: str,
+    ) -> None:
         """
         初始化能力解析器。
 
-        :param frontend_mode: 前端运行模式
-        :param backend_runtime_mode: 后端运行模式
+        Args:
+            frontend_mode (str): 前端运行模式
+            backend_runtime_mode (str): 后端运行模式
+
+        Returns:
+            None: 无返回值。
         """
         self.frontend_mode = frontend_mode
         self.backend_runtime_mode = backend_runtime_mode
@@ -110,8 +139,11 @@ class PluginRuntimeCapabilityResolver:
         """
         解析单个插件运行时能力。
 
-        :param discovered_plugin: 已发现插件
-        :return: 插件运行时能力
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件
+
+        Returns:
+            PluginRuntimeCapability: 插件运行时能力
         """
         manifest = discovered_plugin.manifest
         has_frontend_resources = bool(

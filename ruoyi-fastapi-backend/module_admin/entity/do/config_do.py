@@ -1,3 +1,16 @@
+"""
+系统管理模块：config do。
+
+公开接口（按定义顺序）:
+    SysConfig: 参数配置表
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import CHAR, Column, Integer, String
 
 from common.mixin import AuditTimeMixin
@@ -7,9 +20,7 @@ from utils.common_util import SqlalchemyUtil
 
 
 class SysConfig(AuditTimeMixin, Base):
-    """
-    参数配置表
-    """
+    """参数配置表"""
 
     __tablename__ = 'sys_config'
     __table_args__ = {'comment': '参数配置表'}

@@ -1,4 +1,21 @@
-from pathlib import Path
+"""
+自动化测试：identity subject service。
+
+公开接口（按定义顺序）:
+    service_session: 创建只包含主体服务所需表的真实 SQLite 会话。
+    test_missing_subject_fails_closed_and_records_integrity_audit: 主体缺失时不能签发，并且必须留下高风险完整性事件。
+    test_repair_single_and_batch_are_idempotent: 单用户和批量修复重复执行都不会替换 Subject 或增加记录。
+    test_auth_version_update_is_atomic: 认证版本条件不匹配时不得更新。
+    test_independent_audit_writer_survives_main_transaction_rollback: 主事务回滚时，独立审计提交仍保留主体完整性告警。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from pathlib import Path  # noqa: I001
 
 import pytest
 import pytest_asyncio
@@ -14,6 +31,7 @@ from module_identity.entity.do.oauth_audit_do import SysOAuthAuditLog
 from module_identity.service.audit_service import AuditService
 from module_identity.service.identity_service import IdentitySubjectService
 
+
 _MISSING_SUBJECT_USER_ID = 1101
 _ROLLBACK_USER_ID = 1105
 _REPAIRED_SUBJECT_COUNT = 2
@@ -22,7 +40,15 @@ _NEXT_AUTH_VERSION = 2
 
 @pytest_asyncio.fixture
 async def service_session(tmp_path: Path) -> AsyncSession:
-    """创建只包含主体服务所需表的真实 SQLite 会话。"""
+    """
+    创建只包含主体服务所需表的真实 SQLite 会话。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Yields:
+        AsyncSession: 处理结果。
+    """
     engine = create_async_engine(f'sqlite+aiosqlite:///{tmp_path / "subject-service.sqlite3"}')
     tables = [SysUser.__table__, SysIdentitySubject.__table__, SysOAuthAuditLog.__table__]
     async with engine.begin() as connection:
@@ -36,7 +62,15 @@ async def service_session(tmp_path: Path) -> AsyncSession:
 
 @pytest.mark.asyncio
 async def test_missing_subject_fails_closed_and_records_integrity_audit(service_session: AsyncSession) -> None:
-    """主体缺失时不能签发，并且必须留下高风险完整性事件。"""
+    """
+    主体缺失时不能签发，并且必须留下高风险完整性事件。
+
+    Args:
+        service_session (AsyncSession): Service session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     service_session.add(
         SysUser(
             user_id=_MISSING_SUBJECT_USER_ID,
@@ -64,7 +98,15 @@ async def test_missing_subject_fails_closed_and_records_integrity_audit(service_
 
 @pytest.mark.asyncio
 async def test_repair_single_and_batch_are_idempotent(service_session: AsyncSession) -> None:
-    """单用户和批量修复重复执行都不会替换 Subject 或增加记录。"""
+    """
+    单用户和批量修复重复执行都不会替换 Subject 或增加记录。
+
+    Args:
+        service_session (AsyncSession): Service session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     service_session.add_all(
         [
             SysUser(user_id=1102, user_name='one', nick_name='One', status='0', del_flag='0'),
@@ -83,7 +125,15 @@ async def test_repair_single_and_batch_are_idempotent(service_session: AsyncSess
 
 @pytest.mark.asyncio
 async def test_auth_version_update_is_atomic(service_session: AsyncSession) -> None:
-    """认证版本条件不匹配时不得更新。"""
+    """
+    认证版本条件不匹配时不得更新。
+
+    Args:
+        service_session (AsyncSession): Service session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     service_session.add(SysUser(user_id=1104, user_name='version', nick_name='Version', status='0', del_flag='0'))
     await service_session.flush()
     await IdentitySubjectService.repair_missing_subject(service_session, 1104)
@@ -95,10 +145,27 @@ async def test_auth_version_update_is_atomic(service_session: AsyncSession) -> N
 
 @pytest.mark.asyncio
 async def test_independent_audit_writer_survives_main_transaction_rollback(service_session: AsyncSession) -> None:
-    """主事务回滚时，独立审计提交仍保留主体完整性告警。"""
+    """
+    主事务回滚时，独立审计提交仍保留主体完整性告警。
+
+    Args:
+        service_session (AsyncSession): Service session 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     factory = async_sessionmaker(service_session.info['service_engine'], expire_on_commit=False)
 
     async def audit_writer(user_id: int) -> None:
+        """
+        Audit writer.
+
+        Args:
+            user_id (int): 用户唯一标识。
+
+        Returns:
+            None: 无返回值。
+        """
         async with factory() as audit_session:
             await AuditService.record(
                 audit_session,

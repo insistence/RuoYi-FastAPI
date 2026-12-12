@@ -1,3 +1,21 @@
+"""
+自动化测试：user timezone。
+
+公开接口（按定义顺序）:
+    test_timezone_preference_validation: Verify timezone preference validation.
+    test_invalid_timezone_preference_rejected: Verify invalid timezone preference rejected.
+    test_timezone_endpoint_rejects_identity_and_management_fields: Verify timezone endpoint rejects identity and
+        management fields.
+    test_timezone_update_persists_only_current_account: Verify timezone update persists only current account.
+    test_timezone_update_rolls_back_on_failure: Verify timezone update rolls back on failure.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import inspect
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -17,12 +35,30 @@ from utils.common_util import CamelCaseUtil
 
 @pytest.mark.parametrize('value', ['auto', 'UTC', 'Asia/Shanghai', 'America/New_York', ' Asia/Kathmandu '])
 def test_timezone_preference_validation(value: str) -> None:
+    """
+    Verify timezone preference validation.
+
+    Args:
+        value (str): 待处理的值。
+
+    Returns:
+        None: 无返回值。
+    """
     assert UserTimezoneModel(timeZone=value).time_zone == value.strip()
     assert UserModel(timeZone=value).time_zone == value.strip()
 
 
 @pytest.mark.parametrize('value', ['', None, 'Mars/Olympus', 'UTC+8', '../UTC', 'a' * 65])
 def test_invalid_timezone_preference_rejected(value: object) -> None:
+    """
+    Verify invalid timezone preference rejected.
+
+    Args:
+        value (object): 待处理的值。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValidationError):
         UserTimezoneModel(timeZone=value)
     with pytest.raises(ValidationError):
@@ -30,6 +66,12 @@ def test_invalid_timezone_preference_rejected(value: object) -> None:
 
 
 def test_timezone_endpoint_rejects_identity_and_management_fields() -> None:
+    """
+    Verify timezone endpoint rejects identity and management fields.
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValidationError):
         UserTimezoneModel(timeZone='UTC', userId=2)
     with pytest.raises(ValidationError):
@@ -38,6 +80,12 @@ def test_timezone_endpoint_rejects_identity_and_management_fields() -> None:
 
 @pytest.mark.asyncio
 async def test_timezone_update_persists_only_current_account() -> None:
+    """
+    Verify timezone update persists only current account.
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     try:
         async with engine.begin() as connection:
@@ -73,6 +121,15 @@ async def test_timezone_update_persists_only_current_account() -> None:
 
 @pytest.mark.asyncio
 async def test_timezone_update_rolls_back_on_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify timezone update rolls back on failure.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     db = SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
     monkeypatch.setattr(UserDao, 'edit_user_dao', AsyncMock(side_effect=RuntimeError('database unavailable')))
     with pytest.raises(RuntimeError):

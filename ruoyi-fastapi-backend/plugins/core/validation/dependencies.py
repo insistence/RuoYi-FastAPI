@@ -1,4 +1,41 @@
-import json
+"""
+插件模块：dependencies。
+
+公开接口（按定义顺序）:
+    DependencyCheckItem: 单条依赖检查结果。
+        ok: 判断依赖检查是否通过。
+    DependencyCheckResult: 插件依赖检查结果。
+        ok: 判断插件依赖检查是否整体通过。
+        missing_items: 获取缺失依赖列表。
+        unsatisfied_items: 获取版本不满足依赖列表。
+    DependencyInstallPlanItem: 依赖安装计划项。
+    DependencyInstallPlan: 插件依赖安装计划。
+        has_actions: 判断安装计划是否包含待执行动作。
+    ParsedDependency: 已解析依赖声明。
+        required_version: 获取完整版本约束。
+    DependencyRequirementParser: 依赖声明解析器。
+        parse: 解析依赖声明。
+    VersionConstraintMatcher: 版本约束匹配器。
+        is_satisfied: 判断已安装版本是否满足依赖声明。
+    PythonDependencyInspector: Python 依赖检查器。
+        refresh: 刷新当前 Python 环境的已安装包快照。
+        check: 检查 Python 依赖声明。
+    NpmDependencyInspector: npm 依赖检查器。
+        check: 检查 npm 依赖声明。
+        skip: 跳过 npm 依赖实际检查。
+    PluginDependencyChecker: 插件依赖检查器。
+        check_manifest: 检查插件清单依赖。
+    PluginDependencyInstallPlanner: 插件依赖安装计划生成器。
+        build_plan: 构建依赖安装计划。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 import re
 import sys
 from dataclasses import dataclass
@@ -13,6 +50,7 @@ from plugins.core.manifest.schema import PluginManifest
 from plugins.core.validation.python_requirements import PythonRequirementParser
 from plugins.core.validation.versioning import PluginVersionComparator, PluginVersionConstraintMatcher
 
+
 DependencyKind = Literal['python', 'npm', 'npmDev']
 DependencyStatus = Literal['checked', 'skipped']
 DEPENDENCY_PATTERN = re.compile(r'^\s*([A-Za-z0-9_.@/\-]+)\s*([<>=!~^]{1,2})?\s*([A-Za-z0-9_.+\-!*]+)?\s*$')
@@ -22,9 +60,7 @@ PLUGIN_STARTUP_DEPENDENCY_ERROR_PREFIX = '插件启动依赖检查失败：'
 
 @dataclass(frozen=True)
 class DependencyCheckItem:
-    """
-    单条依赖检查结果。
-    """
+    """单条依赖检查结果。"""
 
     kind: DependencyKind
     requirement: str
@@ -42,16 +78,15 @@ class DependencyCheckItem:
         """
         判断依赖检查是否通过。
 
-        :return: 是否通过
+        Returns:
+            bool: 是否通过
         """
         return self.status == 'skipped' or (self.installed and self.version_satisfied)
 
 
 @dataclass(frozen=True)
 class DependencyCheckResult:
-    """
-    插件依赖检查结果。
-    """
+    """插件依赖检查结果。"""
 
     plugin_id: str
     items: list[DependencyCheckItem]
@@ -61,7 +96,8 @@ class DependencyCheckResult:
         """
         判断插件依赖检查是否整体通过。
 
-        :return: 是否通过
+        Returns:
+            bool: 是否通过
         """
         return all(item.ok for item in self.items)
 
@@ -70,7 +106,8 @@ class DependencyCheckResult:
         """
         获取缺失依赖列表。
 
-        :return: 缺失依赖列表
+        Returns:
+            list[DependencyCheckItem]: 缺失依赖列表
         """
         return [item for item in self.items if item.status != 'skipped' and not item.installed]
 
@@ -79,7 +116,8 @@ class DependencyCheckResult:
         """
         获取版本不满足依赖列表。
 
-        :return: 版本不满足依赖列表
+        Returns:
+            list[DependencyCheckItem]: 版本不满足依赖列表
         """
         return [
             item for item in self.items if item.status != 'skipped' and item.installed and not item.version_satisfied
@@ -88,9 +126,7 @@ class DependencyCheckResult:
 
 @dataclass(frozen=True)
 class DependencyInstallPlanItem:
-    """
-    依赖安装计划项。
-    """
+    """依赖安装计划项。"""
 
     kind: DependencyKind
     requirement: str
@@ -102,9 +138,7 @@ class DependencyInstallPlanItem:
 
 @dataclass(frozen=True)
 class DependencyInstallPlan:
-    """
-    插件依赖安装计划。
-    """
+    """插件依赖安装计划。"""
 
     plugin_id: str
     items: list[DependencyInstallPlanItem]
@@ -114,16 +148,15 @@ class DependencyInstallPlan:
         """
         判断安装计划是否包含待执行动作。
 
-        :return: 是否包含待执行动作
+        Returns:
+            bool: 是否包含待执行动作
         """
         return bool(self.items)
 
 
 @dataclass(frozen=True)
 class ParsedDependency:
-    """
-    已解析依赖声明。
-    """
+    """已解析依赖声明。"""
 
     name: str
     operator: str | None
@@ -134,7 +167,8 @@ class ParsedDependency:
         """
         获取完整版本约束。
 
-        :return: 完整版本约束
+        Returns:
+            str | None: 完整版本约束
         """
         if not self.operator or not self.version:
             return None
@@ -156,8 +190,11 @@ class DependencyRequirementParser:
         """
         解析依赖声明。
 
-        :param requirement: 依赖声明
-        :return: 已解析依赖声明
+        Args:
+            requirement (str): 依赖声明
+
+        Returns:
+            ParsedDependency: 已解析依赖声明
         """
         matched_requirement = DEPENDENCY_PATTERN.match(requirement)
         if not matched_requirement:
@@ -168,18 +205,23 @@ class DependencyRequirementParser:
 
 
 class VersionConstraintMatcher:
-    """
-    版本约束匹配器。
-    """
+    """版本约束匹配器。"""
 
     @classmethod
-    def is_satisfied(cls, installed_version: str | None, parsed_dependency: ParsedDependency) -> bool:
+    def is_satisfied(
+        cls,
+        installed_version: str | None,
+        parsed_dependency: ParsedDependency,
+    ) -> bool:
         """
         判断已安装版本是否满足依赖声明。
 
-        :param installed_version: 已安装版本
-        :param parsed_dependency: 已解析依赖声明
-        :return: 是否满足
+        Args:
+            installed_version (str | None): 已安装版本
+            parsed_dependency (ParsedDependency): 已解析依赖声明
+
+        Returns:
+            bool: 是否满足
         """
         if not installed_version:
             return False
@@ -207,9 +249,12 @@ class VersionConstraintMatcher:
         """
         匹配非纯数字版本声明。
 
-        :param installed_version: 已安装版本
-        :param parsed_dependency: 已解析依赖声明
-        :return: 是否满足
+        Args:
+            installed_version (str): 已安装版本
+            parsed_dependency (ParsedDependency): 已解析依赖声明
+
+        Returns:
+            bool: 是否满足
         """
         if parsed_dependency.operator in {'==', '='}:
             return installed_version == parsed_dependency.version
@@ -223,23 +268,28 @@ class VersionConstraintMatcher:
         """
         判断两个版本是否可按插件版本规则比较。
 
-        :param installed_version: 已安装版本
-        :param required_version: 约束版本
-        :return: 是否可比较
+        Args:
+            installed_version (str): 已安装版本
+            required_version (str): 约束版本
+
+        Returns:
+            bool: 是否可比较
         """
         return PluginVersionComparator.compare(installed_version, required_version) is not None
 
 
 class PythonDependencyInspector:
-    """
-    Python 依赖检查器。
-    """
+    """Python 依赖检查器。"""
 
     def __init__(self, installed_packages: dict[str, str] | None = None) -> None:
         """
         初始化 Python 依赖检查器。
 
-        :param installed_packages: 已安装 Python 包版本映射
+        Args:
+            installed_packages (dict[str, str] | None): 已安装 Python 包版本映射
+
+        Returns:
+            None: 无返回值。
         """
         self._installed_packages_overridden = installed_packages is not None
         self.installed_packages = (
@@ -255,7 +305,8 @@ class PythonDependencyInspector:
         显式传入 ``installed_packages`` 的检查器保持固定快照，便于测试和离线检查；
         从运行环境创建的检查器会重新读取 distribution 元数据。
 
-        :return: None
+        Returns:
+            None: None
         """
         if self._installed_packages_overridden:
             return
@@ -265,8 +316,11 @@ class PythonDependencyInspector:
         """
         检查 Python 依赖声明。
 
-        :param requirements: Python 依赖声明列表
-        :return: 依赖检查结果列表
+        Args:
+            requirements (list[str]): Python 依赖声明列表
+
+        Returns:
+            list[DependencyCheckItem]: 依赖检查结果列表
         """
         return [self._check_requirement(requirement) for requirement in requirements]
 
@@ -277,8 +331,11 @@ class PythonDependencyInspector:
         含 marker 的声明先评估 marker，不适用当前环境时返回 ``status='skipped'``，
         避免合法的条件依赖阻断插件启动。
 
-        :param requirement: Python 依赖声明
-        :return: 依赖检查结果
+        Args:
+            requirement (str): Python 依赖声明
+
+        Returns:
+            DependencyCheckItem: 依赖检查结果
         """
         try:
             parsed = PythonRequirementParser.parse(requirement)
@@ -333,7 +390,8 @@ class PythonDependencyInspector:
         """
         读取当前 Python 环境已安装包版本。
 
-        :return: 已安装包版本映射
+        Returns:
+            dict[str, str]: 已安装包版本映射
         """
         return {
             PythonDependencyInspector._normalize_package_name(distribution.metadata['Name']): distribution.version
@@ -345,8 +403,11 @@ class PythonDependencyInspector:
         """
         归一化已安装 Python 包名称映射。
 
-        :param installed_packages: 已安装 Python 包版本映射
-        :return: 归一化包名后的版本映射
+        Args:
+            installed_packages (dict[str, str]): 已安装 Python 包版本映射
+
+        Returns:
+            dict[str, str]: 归一化包名后的版本映射
         """
         return {cls._normalize_package_name(name): version for name, version in installed_packages.items()}
 
@@ -355,8 +416,11 @@ class PythonDependencyInspector:
         """
         按 PEP 503 规则归一化 Python distribution 名称。
 
-        :param name: Python 包名
-        :return: 归一化包名
+        Args:
+            name (str): Python 包名
+
+        Returns:
+            str: 归一化包名
         """
         return PYTHON_PACKAGE_SEPARATOR_PATTERN.sub('-', name).lower()
 
@@ -371,12 +435,15 @@ class PythonDependencyInspector:
         """
         构建 Python 依赖检查消息。
 
-        :param name: 包名
-        :param installed: 是否已安装
-        :param version_satisfied: 版本是否满足
-        :param installed_version: 已安装版本
-        :param required_version: 版本约束
-        :return: 检查消息
+        Args:
+            name (str): 包名
+            installed (bool): 是否已安装
+            version_satisfied (bool): 版本是否满足
+            installed_version (str | None): 已安装版本
+            required_version (str | None): 版本约束
+
+        Returns:
+            str: 检查消息
         """
         if not installed:
             return f'Python 依赖未安装：{name}'
@@ -386,18 +453,22 @@ class PythonDependencyInspector:
 
 
 class NpmDependencyInspector:
-    """
-    npm 依赖检查器。
-    """
+    """npm 依赖检查器。"""
 
     def __init__(
-        self, frontend_root: Path | str | None = None, installed_packages: dict[str, str] | None = None
+        self,
+        frontend_root: Path | str | None = None,
+        installed_packages: dict[str, str] | None = None,
     ) -> None:
         """
         初始化 npm 依赖检查器。
 
-        :param frontend_root: 前端项目根目录
-        :param installed_packages: 已声明 npm 包版本映射
+        Args:
+            frontend_root (Path | str | None): 前端项目根目录
+            installed_packages (dict[str, str] | None): 已声明 npm 包版本映射
+
+        Returns:
+            None: 无返回值。
         """
         self.frontend_root = (
             Path(frontend_root) if frontend_root else Path(PLUGIN_RUNTIME_ENVIRONMENT.get_frontend_dir())
@@ -406,33 +477,57 @@ class NpmDependencyInspector:
             installed_packages if installed_packages is not None else self._load_installed_packages()
         )
 
-    def check(self, requirements: list[str], *, dev: bool = False) -> list[DependencyCheckItem]:
+    def check(
+        self,
+        requirements: list[str],
+        *,
+        dev: bool = False,
+    ) -> list[DependencyCheckItem]:
         """
         检查 npm 依赖声明。
 
-        :param requirements: npm 依赖声明列表
-        :param dev: 是否为 npm 开发依赖
-        :return: 依赖检查结果列表
+        Args:
+            requirements (list[str]): npm 依赖声明列表
+            dev (bool): 是否为 npm 开发依赖
+
+        Returns:
+            list[DependencyCheckItem]: 依赖检查结果列表
         """
         return [self._check_requirement(requirement, dev=dev) for requirement in requirements]
 
-    def skip(self, requirements: list[str], *, dev: bool = False) -> list[DependencyCheckItem]:
+    def skip(
+        self,
+        requirements: list[str],
+        *,
+        dev: bool = False,
+    ) -> list[DependencyCheckItem]:
         """
         跳过 npm 依赖实际检查。
 
-        :param requirements: npm 依赖声明列表
-        :param dev: 是否为 npm 开发依赖
-        :return: 跳过检查结果列表
+        Args:
+            requirements (list[str]): npm 依赖声明列表
+            dev (bool): 是否为 npm 开发依赖
+
+        Returns:
+            list[DependencyCheckItem]: 跳过检查结果列表
         """
         return [self._skip_requirement(requirement, dev=dev) for requirement in requirements]
 
-    def _skip_requirement(self, requirement: str, *, dev: bool = False) -> DependencyCheckItem:
+    def _skip_requirement(
+        self,
+        requirement: str,
+        *,
+        dev: bool = False,
+    ) -> DependencyCheckItem:
         """
         构建单条 npm 依赖跳过结果。
 
-        :param requirement: npm 依赖声明
-        :param dev: 是否为 npm 开发依赖
-        :return: 依赖跳过结果
+        Args:
+            requirement (str): npm 依赖声明
+            dev (bool): 是否为 npm 开发依赖
+
+        Returns:
+            DependencyCheckItem: 依赖跳过结果
         """
         parsed_dependency = DependencyRequirementParser.parse(requirement)
         return DependencyCheckItem(
@@ -447,13 +542,21 @@ class NpmDependencyInspector:
             status='skipped',
         )
 
-    def _check_requirement(self, requirement: str, *, dev: bool = False) -> DependencyCheckItem:
+    def _check_requirement(
+        self,
+        requirement: str,
+        *,
+        dev: bool = False,
+    ) -> DependencyCheckItem:
         """
         检查单条 npm 依赖声明。
 
-        :param requirement: npm 依赖声明
-        :param dev: 是否为 npm 开发依赖
-        :return: 依赖检查结果
+        Args:
+            requirement (str): npm 依赖声明
+            dev (bool): 是否为 npm 开发依赖
+
+        Returns:
+            DependencyCheckItem: 依赖检查结果
         """
         parsed_dependency = DependencyRequirementParser.parse(requirement)
         installed_version = self.installed_packages.get(parsed_dependency.name)
@@ -478,7 +581,8 @@ class NpmDependencyInspector:
         """
         读取前端 package.json 中声明的 npm 包版本。
 
-        :return: npm 包版本映射
+        Returns:
+            dict[str, str]: npm 包版本映射
         """
         package_json_path = self.frontend_root / 'package.json'
         if not package_json_path.is_file():
@@ -494,8 +598,11 @@ class NpmDependencyInspector:
         """
         归一化 package.json 中的 npm 版本声明。
 
-        :param version: npm 版本声明
-        :return: 归一化版本
+        Args:
+            version (str | None): npm 版本声明
+
+        Returns:
+            str | None: 归一化版本
         """
         if not version:
             return None
@@ -511,23 +618,31 @@ class NpmDependencyInspector:
         """
         构建 npm 依赖检查消息。
 
-        :param parsed_dependency: 已解析依赖声明
-        :param installed: 是否已声明
-        :param version_satisfied: 版本是否满足
-        :param installed_version: 已声明版本
-        :return: 检查消息
+        Args:
+            parsed_dependency (ParsedDependency): 已解析依赖声明
+            installed (bool): 是否已声明
+            version_satisfied (bool): 版本是否满足
+            installed_version (str | None): 已声明版本
+
+        Returns:
+            str: 检查消息
         """
         if not installed:
             return f'npm 依赖未声明：{parsed_dependency.name}'
         if not version_satisfied:
-            return f'npm 依赖版本不满足：{parsed_dependency.name} declared={installed_version} required={parsed_dependency.required_version}'
+            return (
+                'npm 依赖版本不满足：'
+                f'{parsed_dependency.name}'
+                ' declared='
+                f'{installed_version}'
+                ' required='
+                f'{parsed_dependency.required_version}'
+            )
         return f'npm 依赖已满足：{parsed_dependency.name}'
 
 
 class PluginDependencyChecker:
-    """
-    插件依赖检查器。
-    """
+    """插件依赖检查器。"""
 
     def __init__(
         self,
@@ -538,8 +653,12 @@ class PluginDependencyChecker:
         """
         初始化插件依赖检查器。
 
-        :param python_inspector: Python 依赖检查器
-        :param npm_inspector: npm 依赖检查器
+        Args:
+            python_inspector (PythonDependencyInspector | None): Python 依赖检查器
+            npm_inspector (NpmDependencyInspector | None): npm 依赖检查器
+
+        Returns:
+            None: 无返回值。
         """
         self.python_inspector = python_inspector or PythonDependencyInspector()
         self.npm_inspector = npm_inspector or NpmDependencyInspector()
@@ -549,8 +668,11 @@ class PluginDependencyChecker:
         """
         检查插件清单依赖。
 
-        :param manifest: 插件清单
-        :return: 插件依赖检查结果
+        Args:
+            manifest (PluginManifest): 插件清单
+
+        Returns:
+            DependencyCheckResult: 插件依赖检查结果
         """
         items = []
         items.extend(self.python_inspector.check(manifest.dependencies.python))
@@ -571,12 +693,20 @@ class PluginDependencyInstallPlanner:
     使用 Planner 模式将依赖检查结果转换为可审计、可 dry-run 的安装计划。
     """
 
-    def __init__(self, python_executable: str | None = None, frontend_root: Path | str | None = None) -> None:
+    def __init__(
+        self,
+        python_executable: str | None = None,
+        frontend_root: Path | str | None = None,
+    ) -> None:
         """
         初始化插件依赖安装计划生成器。
 
-        :param python_executable: Python 可执行文件路径
-        :param frontend_root: 前端工程根目录
+        Args:
+            python_executable (str | None): Python 可执行文件路径
+            frontend_root (Path | str | None): 前端工程根目录
+
+        Returns:
+            None: 无返回值。
         """
         self.python_executable = python_executable or sys.executable
         self.frontend_root = (
@@ -587,8 +717,11 @@ class PluginDependencyInstallPlanner:
         """
         构建依赖安装计划。
 
-        :param dependency_result: 依赖检查结果
-        :return: 依赖安装计划
+        Args:
+            dependency_result (DependencyCheckResult): 依赖检查结果
+
+        Returns:
+            DependencyInstallPlan: 依赖安装计划
         """
         items = [
             self._build_plan_item(item)
@@ -602,8 +735,11 @@ class PluginDependencyInstallPlanner:
         """
         构建单个依赖安装计划项。
 
-        :param item: 依赖检查项
-        :return: 依赖安装计划项
+        Args:
+            item (DependencyCheckItem): 依赖检查项
+
+        Returns:
+            DependencyInstallPlanItem: 依赖安装计划项
         """
         if item.kind == 'python':
             return DependencyInstallPlanItem(
@@ -633,8 +769,11 @@ class PluginDependencyInstallPlanner:
         """
         构建 npm install 目标声明。
 
-        :param item: 依赖检查项
-        :return: npm install 目标
+        Args:
+            item (DependencyCheckItem): 依赖检查项
+
+        Returns:
+            str: npm install 目标
         """
         parsed_dependency = DependencyRequirementParser.parse(item.requirement)
         if not parsed_dependency.operator or not parsed_dependency.version:

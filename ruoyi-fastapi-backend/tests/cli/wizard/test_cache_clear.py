@@ -1,3 +1,18 @@
+"""
+自动化测试：cache clear。
+
+公开接口（按定义顺序）:
+    test_cache_clear_wizard_cancels_when_confirmation_rejected: Verify cache clear wizard cancels when confirmation
+        rejected.
+    test_cache_clear_wizard_accepts_default_context_values: Verify cache clear wizard accepts default context values.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from types import ModuleType, SimpleNamespace
 
 from pytest import MonkeyPatch
@@ -8,6 +23,17 @@ def test_cache_clear_wizard_cancels_when_confirmation_rejected(
     cache_clear_flow: ModuleType,
     exit_codes: ModuleType,
 ) -> None:
+    """
+    Verify cache clear wizard cancels when confirmation rejected.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        cache_clear_flow (ModuleType): Cache clear flow 参数。
+        exit_codes (ModuleType): Exit codes 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     captured: dict[str, object] = {}
     answers = iter(['dev', 'cache-name', 'sys_config', True, False])
     monkeypatch.setattr(
@@ -43,6 +69,16 @@ def test_cache_clear_wizard_accepts_default_context_values(
     monkeypatch: MonkeyPatch,
     cache_clear_flow: ModuleType,
 ) -> None:
+    """
+    Verify cache clear wizard accepts default context values.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        cache_clear_flow (ModuleType): Cache clear flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     captured_defaults: dict[str, object] = {}
     captured_confirm_defaults: list[tuple[str, bool]] = []
     answers = iter(['dev', 'cache-name', 'sys_config', True, False])

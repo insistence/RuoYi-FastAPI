@@ -1,9 +1,58 @@
-import subprocess
+"""
+自动化测试：contract app ops。
+
+公开接口（按定义顺序）:
+    test_app_config_json_output_is_pure_json: Verify app config json output is pure json.
+    test_app_config_text_output_has_stable_section_structure: Verify app config text output has stable section
+        structure.
+    test_app_env_text_output_has_stable_section_structure: Verify app env text output has stable section structure.
+    test_app_doctor_text_output_has_stable_check_structure: Verify app doctor text output has stable check structure.
+    test_app_doctor_json_output_has_stable_contract: Verify app doctor json output has stable contract.
+    test_app_env_json_output_has_stable_contract: Verify app env json output has stable contract.
+    test_app_routes_json_output_has_stable_contract: Verify app routes json output has stable contract.
+    test_server_info_text_output_has_stable_section_structure: Verify server info text output has stable section
+        structure.
+    test_ops_health_text_output_has_stable_check_structure: Verify ops health text output has stable check structure.
+    test_ops_deps_text_output_has_stable_structure: Verify ops deps text output has stable structure.
+    test_ops_health_json_output_has_stable_contract: Verify ops health json output has stable contract.
+    test_ops_deps_json_output_has_stable_contract: Verify ops deps json output has stable contract.
+    test_ops_server_info_json_output_has_stable_contract: Verify ops server info json output has stable contract.
+    test_plugin_list_json_output_has_stable_contract: Verify plugin list json output has stable contract.
+    test_plugin_check_json_output_has_stable_contract: Verify plugin check json output has stable contract.
+    test_plugin_check_deps_json_output_has_stable_contract: Verify plugin check deps json output has stable contract.
+    test_plugin_install_deps_dry_run_json_output_has_stable_contract: Verify plugin install deps dry run json output has
+        stable contract.
+    test_plugin_plan_json_output_has_stable_contract: Verify plugin plan json output has stable contract.
+    test_plugin_plan_rejects_invalid_operation_at_cli_boundary: Verify plugin plan rejects invalid operation at cli
+        boundary.
+    test_plugin_batch_dry_run_json_output_has_stable_contract: Verify plugin batch dry run json output has stable
+        contract.
+    test_plugin_list_text_output_has_stable_structure: Verify plugin list text output has stable structure.
+    test_plugin_create_dry_run_json_output_has_stable_contract: Verify plugin create dry run json output has stable
+        contract.
+    test_plugin_create_optional_parts_json_output_has_stable_contract: Verify plugin create optional parts json output
+        has stable contract.
+    test_plugin_create_frontend_version_override_json_output_has_stable_contract: Verify plugin create frontend version
+        override json output has stable contract.
+    test_plugin_install_dry_run_json_output_has_stable_contract: Verify plugin install dry run json output has stable
+        contract.
+    test_plugin_upgrade_dry_run_json_output_has_stable_contract: Verify plugin upgrade dry run json output has stable
+        contract.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import subprocess  # noqa: I001
 from collections.abc import Callable
 from pathlib import Path
 
 from cli.exit_codes import DEPENDENCY_ERROR, SUCCESS
 from cli.runtime.plugin.scaffold import PluginFrontendVersionResolver
+
 
 FRONTEND_ROOT = Path(__file__).resolve().parents[4] / 'ruoyi-fastapi-frontend'
 
@@ -12,6 +61,16 @@ def test_app_config_json_output_is_pure_json(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify app config json output is pure json.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('app', 'config', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -28,6 +87,15 @@ def test_app_config_json_output_is_pure_json(
 def test_app_config_text_output_has_stable_section_structure(
     run_text_cli_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify app config text output has stable section structure.
+
+    Args:
+        run_text_cli_command (Callable[..., subprocess.CompletedProcess[str]]): 文本模式 CLI 命令执行测试工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_text_cli_command('app', 'config', '--env=dev', '--output=text')
 
     assert completed.returncode == SUCCESS
@@ -45,6 +113,15 @@ def test_app_config_text_output_has_stable_section_structure(
 def test_app_env_text_output_has_stable_section_structure(
     run_text_cli_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify app env text output has stable section structure.
+
+    Args:
+        run_text_cli_command (Callable[..., subprocess.CompletedProcess[str]]): 文本模式 CLI 命令执行测试工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_text_cli_command('app', 'env', '--env=dev', '--output=text')
 
     assert completed.returncode == SUCCESS
@@ -63,6 +140,15 @@ def test_app_env_text_output_has_stable_section_structure(
 def test_app_doctor_text_output_has_stable_check_structure(
     run_text_cli_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify app doctor text output has stable check structure.
+
+    Args:
+        run_text_cli_command (Callable[..., subprocess.CompletedProcess[str]]): 文本模式 CLI 命令执行测试工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_text_cli_command('app', 'doctor', '--env=dev', '--output=text')
 
     assert completed.returncode in {SUCCESS, DEPENDENCY_ERROR}
@@ -82,6 +168,17 @@ def test_app_doctor_json_output_has_stable_contract(
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
     assert_check_payload_contract: Callable[[dict, bool], None],
 ) -> None:
+    """
+    Verify app doctor json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+        assert_check_payload_contract (Callable[[dict, bool], None]): Assert check payload contract 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('app', 'doctor', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -100,6 +197,16 @@ def test_app_env_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify app env json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('app', 'env', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -128,6 +235,16 @@ def test_app_routes_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify app routes json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('app', 'routes', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -171,6 +288,15 @@ def test_app_routes_json_output_has_stable_contract(
 def test_server_info_text_output_has_stable_section_structure(
     run_text_cli_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify server info text output has stable section structure.
+
+    Args:
+        run_text_cli_command (Callable[..., subprocess.CompletedProcess[str]]): 文本模式 CLI 命令执行测试工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_text_cli_command('ops', 'server-info', '--env=dev')
 
     assert completed.returncode == 0
@@ -187,6 +313,15 @@ def test_server_info_text_output_has_stable_section_structure(
 def test_ops_health_text_output_has_stable_check_structure(
     run_text_cli_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify ops health text output has stable check structure.
+
+    Args:
+        run_text_cli_command (Callable[..., subprocess.CompletedProcess[str]]): 文本模式 CLI 命令执行测试工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_text_cli_command('ops', 'health', '--env=dev', '--output=text')
 
     assert completed.returncode in {SUCCESS, DEPENDENCY_ERROR}
@@ -202,6 +337,15 @@ def test_ops_health_text_output_has_stable_check_structure(
 def test_ops_deps_text_output_has_stable_structure(
     run_text_cli_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify ops deps text output has stable structure.
+
+    Args:
+        run_text_cli_command (Callable[..., subprocess.CompletedProcess[str]]): 文本模式 CLI 命令执行测试工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_text_cli_command('ops', 'deps', '--env=dev', '--output=text')
 
     assert completed.returncode in {SUCCESS, DEPENDENCY_ERROR}
@@ -220,6 +364,17 @@ def test_ops_health_json_output_has_stable_contract(
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
     assert_check_payload_contract: Callable[[dict, bool], None],
 ) -> None:
+    """
+    Verify ops health json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+        assert_check_payload_contract (Callable[[dict, bool], None]): Assert check payload contract 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('ops', 'health', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -236,6 +391,16 @@ def test_ops_deps_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify ops deps json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('ops', 'deps', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -260,6 +425,16 @@ def test_ops_server_info_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify ops server info json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('ops', 'server-info', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -321,6 +496,16 @@ def test_plugin_list_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify plugin list json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('plugin', 'list', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -339,6 +524,16 @@ def test_plugin_check_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify plugin check json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('plugin', 'check', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -367,6 +562,16 @@ def test_plugin_check_deps_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify plugin check deps json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('plugin', 'check-deps', 'ai', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -388,6 +593,16 @@ def test_plugin_install_deps_dry_run_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify plugin install deps dry run json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('plugin', 'install-deps', 'ai', '--dry-run', '--yes', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -403,6 +618,16 @@ def test_plugin_plan_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify plugin plan json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('plugin', 'plan', 'install', 'ai', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -418,6 +643,15 @@ def test_plugin_plan_json_output_has_stable_contract(
 def test_plugin_plan_rejects_invalid_operation_at_cli_boundary(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify plugin plan rejects invalid operation at cli boundary.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('plugin', 'plan', 'remove', 'ai', '--env=dev', '--output=json')
 
     assert completed.returncode != SUCCESS
@@ -428,6 +662,16 @@ def test_plugin_batch_dry_run_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify plugin batch dry run json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('plugin', 'batch', 'install', 'ai', '--dry-run', '--yes', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -445,6 +689,15 @@ def test_plugin_batch_dry_run_json_output_has_stable_contract(
 def test_plugin_list_text_output_has_stable_structure(
     run_text_cli_command: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
+    """
+    Verify plugin list text output has stable structure.
+
+    Args:
+        run_text_cli_command (Callable[..., subprocess.CompletedProcess[str]]): 文本模式 CLI 命令执行测试工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_text_cli_command('plugin', 'list', '--env=dev', '--output=text')
 
     assert completed.returncode == SUCCESS
@@ -457,6 +710,16 @@ def test_plugin_create_dry_run_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify plugin create dry run json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('plugin', 'create', 'contract_demo', '--dry-run', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 
@@ -480,6 +743,16 @@ def test_plugin_create_optional_parts_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify plugin create optional parts json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command(
         'plugin',
         'create',
@@ -509,6 +782,16 @@ def test_plugin_create_frontend_version_override_json_output_has_stable_contract
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify plugin create frontend version override json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command(
         'plugin',
         'create',
@@ -532,6 +815,16 @@ def test_plugin_install_dry_run_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify plugin install dry run json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command(
         'plugin', 'install', 'missing_plugin', '--dry-run', '--yes', '--env=dev', '--output=json'
     )
@@ -547,6 +840,16 @@ def test_plugin_upgrade_dry_run_json_output_has_stable_contract(
     run_cli_command: Callable[..., subprocess.CompletedProcess[str]],
     parse_json_stdout: Callable[[subprocess.CompletedProcess[str]], dict],
 ) -> None:
+    """
+    Verify plugin upgrade dry run json output has stable contract.
+
+    Args:
+        run_cli_command (Callable[..., subprocess.CompletedProcess[str]]): CLI 命令执行测试工具。
+        parse_json_stdout (Callable[[subprocess.CompletedProcess[str]], dict]): 标准输出 JSON 解析工具。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = run_cli_command('plugin', 'upgrade', 'ai', '--dry-run', '--yes', '--env=dev', '--output=json')
     payload = parse_json_stdout(completed)
 

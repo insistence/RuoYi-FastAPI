@@ -1,3 +1,24 @@
+"""
+插件模块：audit。
+
+公开接口（按定义顺序）:
+    PluginAuditItemPayload: 插件审计单项 payload。
+    PluginAuditSnapshotPayload: 插件最近审计快照 payload。
+    PluginAuditSnapshotFailurePayload: 插件最近审计快照读取失败 payload。
+    SupportsAuditModelDump: 支持审计记录别名序列化的对象协议。
+        model_dump: 序列化审计记录。
+    PluginAuditPayloadBuilder: 插件审计负载构建器。
+        build_recent_snapshot_failure: 构建最近审计快照读取失败负载。
+        build_recent_snapshot_payload: 构建最近审计快照负载。
+        build_item_payload: 构建审计记录负载。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Mapping
 from typing import Protocol, TypeAlias, cast
 
@@ -7,9 +28,7 @@ from .base import PluginPayloadModel
 
 
 class PluginAuditItemPayload(PluginPayloadModel):
-    """
-    插件审计单项 payload。
-    """
+    """插件审计单项 payload。"""
 
     operation_id: object = Field(alias='operationId')
     operation: object
@@ -23,9 +42,7 @@ class PluginAuditItemPayload(PluginPayloadModel):
 
 
 class PluginAuditSnapshotPayload(PluginPayloadModel):
-    """
-    插件最近审计快照 payload。
-    """
+    """插件最近审计快照 payload。"""
 
     available: bool
     count: int
@@ -33,9 +50,7 @@ class PluginAuditSnapshotPayload(PluginPayloadModel):
 
 
 class PluginAuditSnapshotFailurePayload(PluginPayloadModel):
-    """
-    插件最近审计快照读取失败 payload。
-    """
+    """插件最近审计快照读取失败 payload。"""
 
     available: bool
     message: str
@@ -48,32 +63,34 @@ PluginAuditSnapshotFailurePayloadDict: TypeAlias = dict[str, object]
 
 
 class SupportsAuditModelDump(Protocol):
-    """
-    支持审计记录别名序列化的对象协议。
-    """
+    """支持审计记录别名序列化的对象协议。"""
 
     def model_dump(self, *, by_alias: bool = False) -> Mapping[str, object]:
         """
         序列化审计记录。
 
-        :param by_alias: 是否使用字段别名
-        :return: 审计记录 payload
+        Args:
+            by_alias (bool): 是否使用字段别名
+
+        Returns:
+            Mapping[str, object]: 审计记录 payload
         """
         ...
 
 
 class PluginAuditPayloadBuilder:
-    """
-    插件审计负载构建器。
-    """
+    """插件审计负载构建器。"""
 
     @staticmethod
     def build_recent_snapshot_failure(error: Exception) -> PluginAuditSnapshotFailurePayloadDict:
         """
         构建最近审计快照读取失败负载。
 
-        :param error: 异常对象
-        :return: 最近审计快照读取失败负载
+        Args:
+            error (Exception): 异常对象
+
+        Returns:
+            PluginAuditSnapshotFailurePayloadDict: 最近审计快照读取失败负载
         """
         return PluginAuditSnapshotFailurePayload(
             available=False,
@@ -92,10 +109,13 @@ class PluginAuditPayloadBuilder:
         """
         构建最近审计快照负载。
 
-        :param plugin_id: 插件ID
-        :param operation_logs: 审计记录列表
-        :param audit_limit: 最近审计记录数量
-        :return: 最近审计快照负载
+        Args:
+            plugin_id (str): 插件ID
+            operation_logs (list[object]): 审计记录列表
+            audit_limit (int): 最近审计记录数量
+
+        Returns:
+            PluginAuditSnapshotPayloadDict: 最近审计快照负载
         """
         recent_logs = [
             operation_log for operation_log in operation_logs if plugin_id in getattr(operation_log, 'plugin_ids', [])
@@ -116,8 +136,11 @@ class PluginAuditPayloadBuilder:
         """
         构建审计记录负载。
 
-        :param operation_log: 审计记录对象
-        :return: 审计记录负载
+        Args:
+            operation_log (object): 审计记录对象
+
+        Returns:
+            PluginAuditItemPayloadDict: 审计记录负载
         """
         return PluginAuditItemPayload(
             operation_id=getattr(operation_log, 'operation_id', None),

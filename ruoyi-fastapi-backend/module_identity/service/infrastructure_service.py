@@ -1,3 +1,25 @@
+"""
+身份认证与授权模块：infrastructure service。
+
+公开接口（按定义顺序）:
+    RateLimitExceeded: 请求超过 Redis 原子窗口限额
+    RateLimitUnavailable: Redis 限流依赖不可用，调用方必须 fail closed
+    OidcRateLimiter: 认证限流模块服务层
+        enforce: 原子增加计数，超限或 Redis 故障均不静默放行
+    AfterCommitCoordinator: 提交后副作用协调模块服务层
+        pending_count: 返回尚未处理的回调数量
+        callback_errors: 返回已记录的提交后回调异常
+        register: 登记一个只应在数据库提交成功后运行的异步闭包
+        commit: 先提交数据库，再按登记顺序执行副作用
+        rollback: 回滚数据库并丢弃全部提交后副作用
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import Awaitable, Callable
 
 from redis.asyncio import Redis
@@ -5,16 +27,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class RateLimitExceeded(ValueError):
-    """
-    请求超过 Redis 原子窗口限额
-    """
+    """请求超过 Redis 原子窗口限额"""
 
     def __init__(self, retry_after: int) -> None:
         """
         创建限流异常
 
-        :param retry_after: 建议重试等待秒数
-        :return: None
+        Args:
+            retry_after (int): 建议重试等待秒数
+
+        Returns:
+            None: None
         """
 
         super().__init__('请求过于频繁，请稍后重试')
@@ -22,15 +45,11 @@ class RateLimitExceeded(ValueError):
 
 
 class RateLimitUnavailable(RuntimeError):
-    """
-    Redis 限流依赖不可用，调用方必须 fail closed
-    """
+    """Redis 限流依赖不可用，调用方必须 fail closed"""
 
 
 class OidcRateLimiter:
-    """
-    认证限流模块服务层
-    """
+    """认证限流模块服务层"""
 
     _SCRIPT = """
 local value = redis.call('INCR', KEYS[1])
@@ -40,17 +59,29 @@ return {value, ttl}
 """
 
     @classmethod
-    async def enforce(cls, redis: Redis, key: str, *, limit: int, window_seconds: int) -> None:
+    async def enforce(
+        cls,
+        redis: Redis,
+        key: str,
+        *,
+        limit: int,
+        window_seconds: int,
+    ) -> None:
         """
         原子增加计数，超限或 Redis 故障均不静默放行
 
-        :param redis: Redis 客户端
-        :param key: 不含 Token、Secret 或用户名原文的限流 Key
-        :param limit: 窗口最大请求数
-        :param window_seconds: 窗口秒数
-        :return: None
-        :raises RateLimitExceeded: 请求超过限额
-        :raises RateLimitUnavailable: Redis 执行失败
+        Args:
+            redis (Redis): Redis 客户端
+            key (str): 不含 Token、Secret 或用户名原文的限流 Key
+            limit (int): 窗口最大请求数
+            window_seconds (int): 窗口秒数
+
+        Returns:
+            None: None
+
+        Raises:
+            RateLimitExceeded: 请求超过限额
+            RateLimitUnavailable: Redis 执行失败
         """
 
         try:
@@ -77,7 +108,8 @@ class AfterCommitCoordinator:
         """
         创建空的提交后回调队列
 
-        :return: None
+        Returns:
+            None: None
         """
 
         self._callbacks: list[AfterCommitCallback] = []
@@ -88,7 +120,8 @@ class AfterCommitCoordinator:
         """
         返回尚未处理的回调数量
 
-        :return: 尚未执行的回调数量
+        Returns:
+            int: 尚未执行的回调数量
         """
 
         return len(self._callbacks)
@@ -98,7 +131,8 @@ class AfterCommitCoordinator:
         """
         返回已记录的提交后回调异常
 
-        :return: 提交后回调异常元组
+        Returns:
+            tuple[Exception, ...]: 提交后回调异常元组
         """
 
         return tuple(self._callback_errors)
@@ -107,9 +141,14 @@ class AfterCommitCoordinator:
         """
         登记一个只应在数据库提交成功后运行的异步闭包
 
-        :param callback: 不读取可变 ORM 状态的异步副作用闭包
-        :return: None
-        :raises TypeError: callback 不是可调用对象
+        Args:
+            callback (AfterCommitCallback): 不读取可变 ORM 状态的异步副作用闭包
+
+        Returns:
+            None: None
+
+        Raises:
+            TypeError: callback 不是可调用对象
         """
 
         if not callable(callback):
@@ -120,9 +159,14 @@ class AfterCommitCoordinator:
         """
         先提交数据库，再按登记顺序执行副作用
 
-        :param db: 要提交的异步数据库会话
-        :return: None
-        :raises Exception: 数据库提交失败
+        Args:
+            db (AsyncSession): 要提交的异步数据库会话
+
+        Returns:
+            None: None
+
+        Raises:
+            Exception: 数据库提交失败
         """
 
         callbacks, self._callbacks = self._callbacks, []
@@ -142,8 +186,11 @@ class AfterCommitCoordinator:
         """
         回滚数据库并丢弃全部提交后副作用
 
-        :param db: 要回滚的异步数据库会话
-        :return: None
+        Args:
+            db (AsyncSession): 要回滚的异步数据库会话
+
+        Returns:
+            None: None
         """
 
         self._callbacks.clear()

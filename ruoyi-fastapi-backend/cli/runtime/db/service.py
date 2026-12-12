@@ -1,3 +1,25 @@
+"""
+命令行工具模块：service。
+
+公开接口（按定义顺序）:
+    DatabaseRuntimeService: 数据库运行时服务。
+        ping_database: 检查数据库连通性。
+        get_current_revision: 获取数据库当前迁移版本。
+        get_current_revision_async: 异步获取数据库当前迁移版本。
+        upgrade_database: 执行数据库迁移升级。
+        init_database: 初始化数据库到最新迁移版本。
+        downgrade_database: 执行数据库回退。
+        create_revision: 创建新的 Alembic 迁移版本文件。
+        get_alembic_heads: 读取当前代码仓库中的 Alembic heads 信息。
+        get_alembic_history: 读取当前代码仓库中的 Alembic 历史版本信息。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 from cli.exit_codes import DATABASE_ERROR
@@ -14,10 +36,11 @@ class DatabaseRuntimeService:
     该服务作为数据库运行时 facade，对外统一暴露数据库连通性检查、
     Alembic 版本读取与迁移命令执行入口。
 
-    :param runtime_environment: 运行时环境服务
-    :param infrastructure_gateway: 数据库基础设施网关
-    :param revision_support: 数据库迁移版本支持对象
-    :param alembic_command_support: 数据库 Alembic 命令支持对象
+    Attributes:
+        runtime_environment: 运行时环境服务
+        infrastructure_gateway: 数据库基础设施网关
+        revision_support: 数据库迁移版本支持对象
+        alembic_command_support: 数据库 Alembic 命令支持对象
     """
 
     def __init__(
@@ -31,11 +54,14 @@ class DatabaseRuntimeService:
         """
         初始化数据库运行时服务。
 
-        :param runtime_environment: 运行时环境服务
-        :param infrastructure_gateway: 数据库基础设施网关
-        :param revision_support: 数据库迁移版本支持对象
-        :param alembic_command_support: 数据库 Alembic 命令支持对象
-        :return: None
+        Args:
+            runtime_environment (RuntimeEnvironmentService | None): 运行时环境服务
+            infrastructure_gateway (DatabaseInfrastructureGateway | None): 数据库基础设施网关
+            revision_support (DatabaseRevisionSupport | None): 数据库迁移版本支持对象
+            alembic_command_support (DatabaseAlembicCommandSupport | None): 数据库 Alembic 命令支持对象
+
+        Returns:
+            None: None
         """
         self.runtime_environment = runtime_environment or RUNTIME_ENVIRONMENT
         self.infrastructure_gateway = infrastructure_gateway or DatabaseInfrastructureGateway()
@@ -51,7 +77,8 @@ class DatabaseRuntimeService:
         """
         检查数据库连通性。
 
-        :return: 数据库检查结果
+        Returns:
+            dict[str, Any]: 数据库检查结果
         """
         create_async_db_engine = self.infrastructure_gateway.get_async_db_engine_factory()
         text = self.infrastructure_gateway.get_sqlalchemy_text()
@@ -69,7 +96,8 @@ class DatabaseRuntimeService:
         """
         获取数据库当前迁移版本。
 
-        :return: 当前迁移版本信息
+        Returns:
+            dict[str, Any]: 当前迁移版本信息
         """
         create_sync_db_engine = self.infrastructure_gateway.get_sync_db_engine_factory()
         text = self.infrastructure_gateway.get_sqlalchemy_text()
@@ -87,7 +115,8 @@ class DatabaseRuntimeService:
         """
         异步获取数据库当前迁移版本。
 
-        :return: 当前迁移版本信息
+        Returns:
+            dict[str, Any]: 当前迁移版本信息
         """
         create_async_db_engine = self.infrastructure_gateway.get_async_db_engine_factory()
         text = self.infrastructure_gateway.get_sqlalchemy_text()
@@ -106,13 +135,21 @@ class DatabaseRuntimeService:
         finally:
             await engine.dispose()
 
-    def upgrade_database(self, revision: str = 'head', *, dry_run: bool = False) -> dict[str, Any]:
+    def upgrade_database(
+        self,
+        revision: str = 'head',
+        *,
+        dry_run: bool = False,
+    ) -> dict[str, Any]:
         """
         执行数据库迁移升级。
 
-        :param revision: 目标迁移版本，默认为 `head`
-        :param dry_run: 是否仅演练执行
-        :return: 数据库迁移执行结果
+        Args:
+            revision (str): 目标迁移版本，默认为 `head`
+            dry_run (bool): 是否仅演练执行
+
+        Returns:
+            dict[str, Any]: 数据库迁移执行结果
         """
         return self.alembic_command_support.run_alembic_command(
             'upgrade',
@@ -126,8 +163,11 @@ class DatabaseRuntimeService:
         """
         初始化数据库到最新迁移版本。
 
-        :param dry_run: 是否仅演练执行
-        :return: 数据库初始化结果
+        Args:
+            dry_run (bool): 是否仅演练执行
+
+        Returns:
+            dict[str, Any]: 数据库初始化结果
         """
         return self.alembic_command_support.run_alembic_command(
             'upgrade',
@@ -137,13 +177,21 @@ class DatabaseRuntimeService:
             dry_run=dry_run,
         )
 
-    def downgrade_database(self, revision: str = '-1', *, dry_run: bool = False) -> dict[str, Any]:
+    def downgrade_database(
+        self,
+        revision: str = '-1',
+        *,
+        dry_run: bool = False,
+    ) -> dict[str, Any]:
         """
         执行数据库回退。
 
-        :param revision: 目标回退版本，默认为 `-1`
-        :param dry_run: 是否仅演练执行
-        :return: 数据库回退结果
+        Args:
+            revision (str): 目标回退版本，默认为 `-1`
+            dry_run (bool): 是否仅演练执行
+
+        Returns:
+            dict[str, Any]: 数据库回退结果
         """
         return self.alembic_command_support.run_alembic_command(
             'downgrade',
@@ -153,14 +201,23 @@ class DatabaseRuntimeService:
             dry_run=dry_run,
         )
 
-    def create_revision(self, message: str, *, autogenerate: bool = False, dry_run: bool = False) -> dict[str, Any]:
+    def create_revision(
+        self,
+        message: str,
+        *,
+        autogenerate: bool = False,
+        dry_run: bool = False,
+    ) -> dict[str, Any]:
         """
         创建新的 Alembic 迁移版本文件。
 
-        :param message: 迁移说明
-        :param autogenerate: 是否自动生成变更
-        :param dry_run: 是否仅演练执行
-        :return: 迁移版本创建结果
+        Args:
+            message (str): 迁移说明
+            autogenerate (bool): 是否自动生成变更
+            dry_run (bool): 是否仅演练执行
+
+        Returns:
+            dict[str, Any]: 迁移版本创建结果
         """
         arguments: list[str] = ['-m', message]
         if autogenerate:
@@ -177,7 +234,8 @@ class DatabaseRuntimeService:
         """
         读取当前代码仓库中的 Alembic heads 信息。
 
-        :return: Alembic heads 结果
+        Returns:
+            dict[str, Any]: Alembic heads 结果
         """
         try:
             script_directory = self.revision_support.build_alembic_script_directory()
@@ -198,8 +256,11 @@ class DatabaseRuntimeService:
         """
         读取当前代码仓库中的 Alembic 历史版本信息。
 
-        :param limit: 返回的最大历史记录数量
-        :return: Alembic 历史版本结果
+        Args:
+            limit (int): 返回的最大历史记录数量
+
+        Returns:
+            dict[str, Any]: Alembic 历史版本结果
         """
         try:
             script_directory = self.revision_support.build_alembic_script_directory()

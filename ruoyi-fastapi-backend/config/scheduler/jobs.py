@@ -1,3 +1,31 @@
+"""
+应用配置模块：jobs。
+
+公开接口（按定义顺序）:
+    SchedulerJobs: 任务注册、配置比较和本地调度进度管理
+        parse_args: 解析任务位置参数。
+        dump_args: 序列化任务位置参数。
+        import_function: 动态导入函数
+        prepare_job: 构建调度器任务参数
+        trigger_signature: 提取用于比较触发器配置的完整签名
+        is_config_current: 判断任务配置是否一致
+        register_job: 注册或更新调度任务，保留未发生变化的调度进度
+        get_job: 根据任务id获取任务对象
+        add_job: 根据输入的任务对象信息添加任务
+        execute_once: 将已持久化并领取的手动请求注册为独立单次任务
+        remove_job: 根据任务id移除任务
+        update_job: 同步更新任务配置
+        has_update_time: 判断是否跳过同步更新
+        record_update_time: 刷新任务更新时间缓存
+        forget_update_time: 移除任务更新时间缓存
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import json
 from collections.abc import Callable
 from datetime import datetime, timezone
@@ -17,16 +45,17 @@ from utils.log_util import logger
 
 
 class SchedulerJobs:
-    """
-    任务注册、配置比较和本地调度进度管理
-    """
+    """任务注册、配置比较和本地调度进度管理"""
 
     def __init__(self, scheduler: AsyncIOScheduler) -> None:
         """
         绑定当前进程的调度器并初始化任务更新时间缓存
 
-        :param scheduler: 当前进程的调度器
-        :return: None
+        Args:
+            scheduler (AsyncIOScheduler): 当前进程的调度器
+
+        Returns:
+            None: None
         """
         self.scheduler = scheduler
         self.update_time_cache: dict[str, datetime | None] = {}
@@ -36,8 +65,11 @@ class SchedulerJobs:
         """
         解析任务位置参数。
 
-        :param job_args: 数据库中的任务位置参数
-        :return: 位置参数列表
+        Args:
+            job_args (list[Any] | None): 数据库中的任务位置参数
+
+        Returns:
+            list[Any] | None: 位置参数列表
         """
         return JobAdapter.parse_args(job_args) if job_args else None
 
@@ -46,8 +78,11 @@ class SchedulerJobs:
         """
         序列化任务位置参数。
 
-        :param args: 调度器任务位置参数
-        :return: 数据库存储字符串
+        Args:
+            args (tuple[Any, ...] | list[Any] | None): 调度器任务位置参数
+
+        Returns:
+            str: 数据库存储字符串
         """
         return json.dumps(list(args), ensure_ascii=False) if args else ''
 
@@ -56,8 +91,11 @@ class SchedulerJobs:
         """
         动态导入函数
 
-        :param func_path: 函数字符串，如module_task.scheduler_test.job
-        :return: 导入的函数对象
+        Args:
+            func_path (str): 函数字符串，如module_task.scheduler_test.job
+
+        Returns:
+            Callable[..., Any]: 导入的函数对象
         """
         return JobAdapter.import_function(func_path)
 
@@ -66,8 +104,11 @@ class SchedulerJobs:
         """
         构建调度器任务参数
 
-        :param job_info: 任务对象信息
-        :return: 调度器任务参数
+        Args:
+            job_info (JobModel): 任务对象信息
+
+        Returns:
+            dict[str, Any]: 调度器任务参数
         """
         return JobAdapter.prepare(job_info, function=cls.import_function(job_info.invoke_target))
 
@@ -76,8 +117,11 @@ class SchedulerJobs:
         """
         提取用于比较触发器配置的完整签名
 
-        :param trigger: 待比较的触发器对象
-        :return: 包含时区、起止边界和子触发器信息的签名
+        Args:
+            trigger (Any): 待比较的触发器对象
+
+        Returns:
+            tuple[Any, ...]: 包含时区、起止边界和子触发器信息的签名
         """
         if isinstance(trigger, CronTrigger):
             return (
@@ -96,13 +140,20 @@ class SchedulerJobs:
         return (type(trigger), trigger)
 
     @classmethod
-    def is_config_current(cls, scheduler_job: Job, job_info: JobModel) -> bool:
+    def is_config_current(
+        cls,
+        scheduler_job: Job,
+        job_info: JobModel,
+    ) -> bool:
         """
         判断任务配置是否一致
 
-        :param scheduler_job: 调度器任务对象
-        :param job_info: 数据库任务对象
-        :return: 是否一致
+        Args:
+            scheduler_job (Job): 调度器任务对象
+            job_info (JobModel): 数据库任务对象
+
+        Returns:
+            bool: 是否一致
         """
         job_state = scheduler_job.__getstate__()
         options = cls.prepare_job(job_info)
@@ -138,8 +189,11 @@ class SchedulerJobs:
         """
         注册或更新调度任务，保留未发生变化的调度进度
 
-        :param job_info: 任务对象信息
-        :return: 是否成功注册任务
+        Args:
+            job_info (JobModel): 任务对象信息
+
+        Returns:
+            bool: 是否成功注册任务
         """
         existing_job = self.scheduler.get_job(job_id=str(job_info.job_id))
         options = self.prepare_job(job_info)
@@ -159,8 +213,11 @@ class SchedulerJobs:
         """
         根据任务id获取任务对象
 
-        :param job_id: 任务id
-        :return: 任务对象
+        Args:
+            job_id (str | int): 任务id
+
+        Returns:
+            Job | None: 任务对象
         """
         query_job = self.scheduler.get_job(job_id=str(job_id))
 
@@ -170,20 +227,32 @@ class SchedulerJobs:
         """
         根据输入的任务对象信息添加任务
 
-        :param job_info: 任务对象信息
-        :return: None
+        Args:
+            job_info (JobModel): 任务对象信息
+
+        Returns:
+            None: None
         """
         self.scheduler.add_job(**self.prepare_job(job_info))
         self.record_update_time(str(job_info.job_id), job_info.update_time)
 
-    def execute_once(self, job_info: JobModel, *, execution_id: str, dispatch_token: str) -> None:
+    def execute_once(
+        self,
+        job_info: JobModel,
+        *,
+        execution_id: str,
+        dispatch_token: str,
+    ) -> None:
         """
         将已持久化并领取的手动请求注册为独立单次任务
 
-        :param job_info: 任务对象信息
-        :param execution_id: 已持久化的执行请求 ID
-        :param dispatch_token: 本次派发持有的领取凭据
-        :return: None
+        Args:
+            job_info (JobModel): 任务对象信息
+            execution_id (str): 已持久化的执行请求 ID
+            dispatch_token (str): 本次派发持有的领取凭据
+
+        Returns:
+            None: None
         """
         options = self.prepare_job(job_info)
         options.update(
@@ -206,8 +275,11 @@ class SchedulerJobs:
         """
         根据任务id移除任务
 
-        :param job_id: 任务id
-        :return: None
+        Args:
+            job_id (str | int): 任务id
+
+        Returns:
+            None: None
         """
         job_id = str(job_id)
         query_job = self.get_job(job_id=job_id)
@@ -216,16 +288,23 @@ class SchedulerJobs:
         self.forget_update_time(job_id)
 
     def update_job(
-        self, job_id: str, job_info: JobModel | None, scheduler_job: Job | None, job_update_time: datetime | None
+        self,
+        job_id: str,
+        job_info: JobModel | None,
+        scheduler_job: Job | None,
+        job_update_time: datetime | None,
     ) -> None:
         """
         同步更新任务配置
 
-        :param job_id: 任务ID
-        :param job_info: 数据库任务对象
-        :param scheduler_job: 调度器任务对象
-        :param job_update_time: 任务更新时间
-        :return: None
+        Args:
+            job_id (str): 任务ID
+            job_info (JobModel | None): 数据库任务对象
+            scheduler_job (Job | None): 调度器任务对象
+            job_update_time (datetime | None): 任务更新时间
+
+        Returns:
+            None: None
         """
         if not job_info or not scheduler_job:
             return
@@ -237,23 +316,37 @@ class SchedulerJobs:
             logger.info(f'🔄 同步更新任务：{job_info.job_name}')
         self.record_update_time(job_id, job_update_time)
 
-    def has_update_time(self, job_id: str, job_update_time: datetime | None) -> bool:
+    def has_update_time(
+        self,
+        job_id: str,
+        job_update_time: datetime | None,
+    ) -> bool:
         """
         判断是否跳过同步更新
 
-        :param job_id: 任务ID
-        :param job_update_time: 任务更新时间
-        :return: 是否跳过
+        Args:
+            job_id (str): 任务ID
+            job_update_time (datetime | None): 任务更新时间
+
+        Returns:
+            bool: 是否跳过
         """
         return job_id in self.update_time_cache and self.update_time_cache[job_id] == job_update_time
 
-    def record_update_time(self, job_id: str, job_update_time: datetime | None) -> None:
+    def record_update_time(
+        self,
+        job_id: str,
+        job_update_time: datetime | None,
+    ) -> None:
         """
         刷新任务更新时间缓存
 
-        :param job_id: 任务ID
-        :param job_update_time: 任务更新时间
-        :return: None
+        Args:
+            job_id (str): 任务ID
+            job_update_time (datetime | None): 任务更新时间
+
+        Returns:
+            None: None
         """
         self.update_time_cache[job_id] = job_update_time
 
@@ -261,7 +354,10 @@ class SchedulerJobs:
         """
         移除任务更新时间缓存
 
-        :param job_id: 任务ID
-        :return: None
+        Args:
+            job_id (str): 任务ID
+
+        Returns:
+            None: None
         """
         self.update_time_cache.pop(job_id, None)

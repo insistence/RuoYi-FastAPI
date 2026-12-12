@@ -1,4 +1,16 @@
-from .environment import FakeRuntimeEnvironment
+"""
+自动化测试包：tests.plugins.core.runtime.fakes。
+
+本模块不定义公开类或函数。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from .environment import FakeRuntimeEnvironment  # noqa: I001
 from .factory import (
     build_fake_lifecycle_precheck,
     build_gateway_overrides,
@@ -11,6 +23,7 @@ from .factory import (
 from .gateway import FakePluginLifecycleUnitOfWork, FakePluginRuntimeGateway
 from .management import FakePluginService
 from .session import FakeSession, FakeSessionLocal
+
 
 EXPECTED_DEPENDENCY_COUNT = 2
 EXPECTED_PURGE_DESTRUCTIVE_COUNT = 5

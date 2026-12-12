@@ -1,3 +1,18 @@
+"""
+中间件模块：demo mode middleware。
+
+公开接口（按定义顺序）:
+    DemoModeMiddleware: 演示模式中间件
+        dispatch: 演示模式下拦截指定请求
+    add_demo_mode_middleware: 添加演示模式中间件
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from fastapi import FastAPI, Request
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import Response
@@ -8,13 +23,22 @@ from utils.response_util import ResponseUtil
 
 
 class DemoModeMiddleware(BaseHTTPMiddleware):
-    """
-    演示模式中间件
-    """
+    """演示模式中间件"""
 
-    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+    async def dispatch(
+        self,
+        request: Request,
+        call_next: RequestResponseEndpoint,
+    ) -> Response:
         """
         演示模式下拦截指定请求
+
+        Args:
+            request (Request): 当前 HTTP 请求。
+            call_next (RequestResponseEndpoint): Call next 参数。
+
+        Returns:
+            Response: HTTP 响应。
         """
         url_path = str(request.url)
         method = request.method.lower()
@@ -60,6 +84,10 @@ def add_demo_mode_middleware(app: FastAPI) -> None:
     """
     添加演示模式中间件
 
-    :param app: FastAPI对象
+    Args:
+        app (FastAPI): FastAPI对象
+
+    Returns:
+        None: 无返回值。
     """
     app.add_middleware(DemoModeMiddleware)

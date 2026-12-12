@@ -1,3 +1,18 @@
+"""
+命令行工具模块：service。
+
+公开接口（按定义顺序）:
+    OidcRuntimeCliService: OIDC CLI 运行时服务
+        check_readiness: 检查部署配置中的 OIDC 是否已具备签名能力
+        bootstrap_signing_key: 幂等创建并激活首把 OIDC 签名密钥
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from datetime import datetime, timezone
 from typing import Any
 
@@ -12,15 +27,19 @@ class OidcRuntimeCliService:
 
     该服务对外统一暴露 OIDC 就绪检查和首把签名密钥初始化入口。
 
-    :param infrastructure_gateway: OIDC 基础设施网关
+    Attributes:
+        infrastructure_gateway: OIDC 基础设施网关
     """
 
     def __init__(self, infrastructure_gateway: OidcInfrastructureGateway | None = None) -> None:
         """
         初始化 OIDC CLI 运行时服务
 
-        :param infrastructure_gateway: OIDC 基础设施网关
-        :return: None
+        Args:
+            infrastructure_gateway (OidcInfrastructureGateway | None): OIDC 基础设施网关
+
+        Returns:
+            None: None
         """
         self.infrastructure_gateway = infrastructure_gateway or OidcInfrastructureGateway()
 
@@ -28,7 +47,8 @@ class OidcRuntimeCliService:
         """
         检查部署配置中的 OIDC 是否已具备签名能力
 
-        :return: OIDC 就绪检查结果
+        Returns:
+            dict[str, Any]: OIDC 就绪检查结果
         """
         data_source_registry = self.infrastructure_gateway.get_data_source_registry()
         oidc_config = self.infrastructure_gateway.get_oidc_config()
@@ -78,10 +98,13 @@ class OidcRuntimeCliService:
         """
         幂等创建并激活首把 OIDC 签名密钥
 
-        :param kid: 首把签名密钥标识
-        :param actor: 部署操作人标识
-        :param dry_run: 是否只生成预演结果
-        :return: OIDC 签名密钥初始化结果
+        Args:
+            kid (str): 首把签名密钥标识
+            actor (str): 部署操作人标识
+            dry_run (bool): 是否只生成预演结果
+
+        Returns:
+            dict[str, Any]: OIDC 签名密钥初始化结果
         """
         if dry_run:
             return {

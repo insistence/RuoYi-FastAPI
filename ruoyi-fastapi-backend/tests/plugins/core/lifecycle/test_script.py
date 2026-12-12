@@ -1,3 +1,22 @@
+"""
+自动化测试：script。
+
+公开接口（按定义顺序）:
+    test_lifecycle_script_helper_splits_sql_statements: 校验生命周期脚本工具可以拆分 SQL 语句并跳过行注释。
+    test_lifecycle_script_helper_rejects_delimiter_sql: 校验生命周期脚本工具拒绝 DELIMITER 复杂 SQL 脚本。
+    test_lifecycle_script_helper_keeps_semicolon_inside_string_literal: 校验 SQL
+        字符串字面量中的分号不会被当作语句结束符。
+    test_lifecycle_script_helper_filters_database_dialect_paths: 校验生命周期脚本工具按数据库方言过滤路径。
+    test_lifecycle_script_helper_rejects_escape_path: 校验生命周期脚本工具拒绝越过插件根目录的路径。
+    test_lifecycle_script_helper_builds_module_name: 校验生命周期脚本工具构建插件模块名。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 
 import pytest
@@ -6,7 +25,12 @@ from plugins.core.lifecycle.script import PluginLifecycleScriptHelper
 
 
 def test_lifecycle_script_helper_splits_sql_statements() -> None:
-    """校验生命周期脚本工具可以拆分 SQL 语句并跳过行注释。"""
+    """
+    校验生命周期脚本工具可以拆分 SQL 语句并跳过行注释。
+
+    Returns:
+        None: 无返回值。
+    """
     statements = PluginLifecycleScriptHelper.split_sql_statements(
         """
 -- create table
@@ -21,7 +45,12 @@ values (1);
 
 
 def test_lifecycle_script_helper_rejects_delimiter_sql() -> None:
-    """校验生命周期脚本工具拒绝 DELIMITER 复杂 SQL 脚本。"""
+    """
+    校验生命周期脚本工具拒绝 DELIMITER 复杂 SQL 脚本。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(RuntimeError, match='暂不支持 DELIMITER'):
         PluginLifecycleScriptHelper.split_sql_statements(
             """
@@ -36,7 +65,12 @@ DELIMITER ;
 
 
 def test_lifecycle_script_helper_keeps_semicolon_inside_string_literal() -> None:
-    """校验 SQL 字符串字面量中的分号不会被当作语句结束符。"""
+    """
+    校验 SQL 字符串字面量中的分号不会被当作语句结束符。
+
+    Returns:
+        None: 无返回值。
+    """
     statements = PluginLifecycleScriptHelper.split_sql_statements(
         """
 insert into demo(message, quoted)
@@ -54,7 +88,12 @@ set message = "a;b";
 
 
 def test_lifecycle_script_helper_filters_database_dialect_paths() -> None:
-    """校验生命周期脚本工具按数据库方言过滤路径。"""
+    """
+    校验生命周期脚本工具按数据库方言过滤路径。
+
+    Returns:
+        None: 无返回值。
+    """
     paths = [
         'migrations/mysql/001_init.sql',
         'migrations/postgresql/001_init.sql',
@@ -76,7 +115,15 @@ def test_lifecycle_script_helper_filters_database_dialect_paths() -> None:
 
 
 def test_lifecycle_script_helper_rejects_escape_path(tmp_path: Path) -> None:
-    """校验生命周期脚本工具拒绝越过插件根目录的路径。"""
+    """
+    校验生命周期脚本工具拒绝越过插件根目录的路径。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo'
     plugin_root.mkdir(parents=True)
     escaped_file = tmp_path / 'outside.sql'
@@ -92,7 +139,15 @@ def test_lifecycle_script_helper_rejects_escape_path(tmp_path: Path) -> None:
 
 
 def test_lifecycle_script_helper_builds_module_name(tmp_path: Path) -> None:
-    """校验生命周期脚本工具构建插件模块名。"""
+    """
+    校验生命周期脚本工具构建插件模块名。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     plugin_root = tmp_path / 'plugins' / 'demo'
     script_file = plugin_root / 'migrations' / '001_init.py'
     script_file.parent.mkdir(parents=True)

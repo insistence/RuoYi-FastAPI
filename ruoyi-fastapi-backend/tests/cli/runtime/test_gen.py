@@ -1,4 +1,22 @@
-from pathlib import Path
+"""
+自动化测试：gen。
+
+公开接口（按定义顺序）:
+    test_gen_domain_support_resolves_sql_text_from_argument: 校验代码生成领域支持对象会优先使用直接传入的 SQL 文本。
+    test_gen_domain_support_resolve_sql_text_rejects_invalid_inputs: 校验代码生成领域支持对象会拒绝无效 SQL 输入组合。
+    test_gen_domain_support_writes_export_zip: 校验代码生成领域支持对象会写出导出压缩包。
+    test_gen_runtime_service_export_code_dry_run_returns_preview_payload: 校验代码生成运行时在 dry-run
+        导出时会返回结构化预览结果。
+    test_gen_runtime_service_import_tables_requires_at_least_one_table: 校验代码生成运行时在未传入表名时会返回参数错误。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from pathlib import Path  # noqa: I001
 from types import SimpleNamespace
 
 import pytest
@@ -8,6 +26,7 @@ from cli.runtime.gen import GenRuntimeService
 from cli.runtime.gen.gateway import GenInfrastructureGateway
 from cli.runtime.gen.support import GenDomainSupport
 
+
 REDIS_UNUSED = 'unused'
 
 
@@ -15,7 +34,8 @@ def test_gen_domain_support_resolves_sql_text_from_argument() -> None:
     """
     校验代码生成领域支持对象会优先使用直接传入的 SQL 文本。
 
-    :return: None
+    Returns:
+        None: None
     """
     support = GenDomainSupport(GenInfrastructureGateway())
 
@@ -28,8 +48,11 @@ def test_gen_domain_support_resolve_sql_text_rejects_invalid_inputs(tmp_path: Pa
     """
     校验代码生成领域支持对象会拒绝无效 SQL 输入组合。
 
-    :param tmp_path: pytest 临时目录
-    :return: None
+    Args:
+        tmp_path (Path): pytest 临时目录
+
+    Returns:
+        None: None
     """
     support = GenDomainSupport(GenInfrastructureGateway())
     sql_file = tmp_path / 'demo.sql'
@@ -47,8 +70,11 @@ def test_gen_domain_support_writes_export_zip(tmp_path: Path) -> None:
     """
     校验代码生成领域支持对象会写出导出压缩包。
 
-    :param tmp_path: pytest 临时目录
-    :return: None
+    Args:
+        tmp_path (Path): pytest 临时目录
+
+    Returns:
+        None: None
     """
     support = GenDomainSupport(GenInfrastructureGateway())
     target_file = tmp_path / 'exports' / 'gen.zip'
@@ -64,7 +90,8 @@ async def test_gen_runtime_service_export_code_dry_run_returns_preview_payload()
     """
     校验代码生成运行时在 dry-run 导出时会返回结构化预览结果。
 
-    :return: None
+    Returns:
+        None: None
     """
     gateway = GenInfrastructureGateway()
     service = GenRuntimeService(infrastructure_gateway=gateway)
@@ -87,7 +114,8 @@ async def test_gen_runtime_service_import_tables_requires_at_least_one_table() -
     """
     校验代码生成运行时在未传入表名时会返回参数错误。
 
-    :return: None
+    Returns:
+        None: None
     """
     service = GenRuntimeService()
 

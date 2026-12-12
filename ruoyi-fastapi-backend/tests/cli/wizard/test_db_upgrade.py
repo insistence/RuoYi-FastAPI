@@ -1,3 +1,18 @@
+"""
+自动化测试：db upgrade。
+
+公开接口（按定义顺序）:
+    test_db_upgrade_wizard_executes_nested_cli_with_confirmed_inputs: Verify db upgrade wizard executes nested cli with
+        confirmed inputs.
+    test_db_upgrade_wizard_accepts_default_context_values: Verify db upgrade wizard accepts default context values.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from types import ModuleType, SimpleNamespace
 
 from pytest import MonkeyPatch
@@ -7,6 +22,16 @@ def test_db_upgrade_wizard_executes_nested_cli_with_confirmed_inputs(
     monkeypatch: MonkeyPatch,
     db_upgrade_flow: ModuleType,
 ) -> None:
+    """
+    Verify db upgrade wizard executes nested cli with confirmed inputs.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        db_upgrade_flow (ModuleType): Db upgrade flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     captured: dict[str, object] = {}
     monkeypatch.setattr(
         db_upgrade_flow.DbUpgradeWizardFlow,
@@ -60,6 +85,16 @@ def test_db_upgrade_wizard_accepts_default_context_values(
     monkeypatch: MonkeyPatch,
     db_upgrade_flow: ModuleType,
 ) -> None:
+    """
+    Verify db upgrade wizard accepts default context values.
+
+    Args:
+        monkeypatch (MonkeyPatch): pytest 属性及环境变量替换工具。
+        db_upgrade_flow (ModuleType): Db upgrade flow 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     captured_defaults: dict[str, object] = {}
     captured_confirm_defaults: list[tuple[str, bool]] = []
     confirm_answers = iter([True, False])

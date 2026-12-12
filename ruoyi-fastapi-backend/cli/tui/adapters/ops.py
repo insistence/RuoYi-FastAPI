@@ -1,3 +1,30 @@
+"""
+命令行工具模块：ops。
+
+公开接口（按定义顺序）:
+    OpsDetailSourcePayloads: 运维详情页原始数据源快照。
+    OpsDetailSnapshotCollector: 运维详情页数据采集器。
+        collect: 采集运维详情页所需原始结果。
+    OpsSectionBuilder: 运维详情分区构建器。
+        build_health_section: 构建运维健康检查分区。
+        build_ping_db_section: 构建数据库探活结果分区。
+        build_ping_redis_section: 构建 Redis 探活结果分区。
+        build_dependency_section: 构建运维依赖版本分区。
+        build_server_section: 构建服务器运行概况分区。
+        build_disk_section: 构建服务器磁盘样本分区。
+        build_prod_check_entry_section: 构建生产巡检向导入口分区。
+        build_overview_section: 构建运维页总览判断分区。
+        build_sections: 构建运维页全部详情分区。
+    OpsDetailAdapter: 运维详情页适配器。
+        collect_snapshot: 采集运维状态页只读快照。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from dataclasses import dataclass
 from typing import Any
@@ -19,11 +46,12 @@ class OpsDetailSourcePayloads:
     """
     运维详情页原始数据源快照。
 
-    :param health_payload: `ops health` 结果
-    :param ping_db_payload: `ops ping-db` 结果
-    :param ping_redis_payload: `ops ping-redis` 结果
-    :param deps_payload: `ops deps` 结果
-    :param server_payload: `ops server-info` 结果
+    Attributes:
+        health_payload: `ops health` 结果
+        ping_db_payload: `ops ping-db` 结果
+        ping_redis_payload: `ops ping-redis` 结果
+        deps_payload: `ops deps` 结果
+        server_payload: `ops server-info` 结果
     """
 
     health_payload: dict[str, Any] | None
@@ -48,8 +76,11 @@ class OpsDetailSnapshotCollector:
         """
         采集运维详情页所需原始结果。
 
-        :param env: 当前运行环境
-        :return: 运维详情页原始数据源快照
+        Args:
+            env (str): 当前运行环境
+
+        Returns:
+            OpsDetailSourcePayloads: 运维详情页原始数据源快照
         """
         ping_db_payload, ping_redis_payload, deps_payload, server_payload = await asyncio.gather(
             self.query_service.get_database_ping(),
@@ -85,8 +116,11 @@ class OpsSectionBuilder:
         """
         构建运维健康检查分区。
 
-        :param payload: `ops health` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `ops health` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict):
             return DetailSectionSnapshot(
@@ -116,8 +150,11 @@ class OpsSectionBuilder:
         """
         构建数据库探活结果分区。
 
-        :param payload: `ops ping-db` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `ops ping-db` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict):
             return DetailSectionSnapshot(
@@ -142,8 +179,11 @@ class OpsSectionBuilder:
         """
         构建 Redis 探活结果分区。
 
-        :param payload: `ops ping-redis` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `ops ping-redis` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict):
             return DetailSectionSnapshot(
@@ -168,8 +208,11 @@ class OpsSectionBuilder:
         """
         构建运维依赖版本分区。
 
-        :param payload: `ops deps` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `ops deps` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict):
             return DetailSectionSnapshot(
@@ -207,8 +250,11 @@ class OpsSectionBuilder:
         """
         构建服务器运行概况分区。
 
-        :param payload: `ops server-info` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `ops server-info` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         server = payload.get('server') if isinstance(payload, dict) else None
         if not isinstance(server, dict):
@@ -251,8 +297,11 @@ class OpsSectionBuilder:
         """
         构建服务器磁盘样本分区。
 
-        :param payload: `ops server-info` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `ops server-info` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         server = payload.get('server') if isinstance(payload, dict) else None
         if not isinstance(server, dict):
@@ -301,7 +350,8 @@ class OpsSectionBuilder:
         """
         构建生产巡检向导入口分区。
 
-        :return: 分区快照
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         return DetailSectionSnapshot(
             title='生产巡检入口',
@@ -322,10 +372,13 @@ class OpsSectionBuilder:
         """
         构建运维页总览判断分区。
 
-        :param health_payload: `ops health` JSON 负载
-        :param deps_payload: `ops deps` JSON 负载
-        :param server_payload: `ops server-info` JSON 负载
-        :return: 分区快照
+        Args:
+            health_payload (dict[str, Any] | None): `ops health` JSON 负载
+            deps_payload (dict[str, Any] | None): `ops deps` JSON 负载
+            server_payload (dict[str, Any] | None): `ops server-info` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         health_ok = bool(isinstance(health_payload, dict) and health_payload.get('ok', False))
         deps_ok = bool(isinstance(deps_payload, dict) and deps_payload.get('ok', False))
@@ -382,12 +435,15 @@ class OpsSectionBuilder:
         """
         构建运维页全部详情分区。
 
-        :param health_payload: `ops health` 结果负载
-        :param ping_db_payload: `ops ping-db` 结果负载
-        :param ping_redis_payload: `ops ping-redis` 结果负载
-        :param deps_payload: `ops deps` 结果负载
-        :param server_payload: `ops server-info` 结果负载
-        :return: 详情分区列表
+        Args:
+            health_payload (dict[str, Any] | None): `ops health` 结果负载
+            ping_db_payload (dict[str, Any] | None): `ops ping-db` 结果负载
+            ping_redis_payload (dict[str, Any] | None): `ops ping-redis` 结果负载
+            deps_payload (dict[str, Any] | None): `ops deps` 结果负载
+            server_payload (dict[str, Any] | None): `ops server-info` 结果负载
+
+        Returns:
+            list[DetailSectionSnapshot]: 详情分区列表
         """
         return [
             self.build_overview_section(health_payload, deps_payload, server_payload),
@@ -417,9 +473,12 @@ class OpsDetailAdapter(BaseDetailAdapter):
         """
         初始化运维详情页适配器。
 
-        :param section_builder: 运维详情分区构建器
-        :param snapshot_collector: 运维详情页数据采集器
-        :return: None
+        Args:
+            section_builder (OpsSectionBuilder | None): 运维详情分区构建器
+            snapshot_collector (OpsDetailSnapshotCollector | None): 运维详情页数据采集器
+
+        Returns:
+            None: None
         """
         super().__init__(
             page_title='运维',
@@ -438,13 +497,20 @@ class OpsDetailAdapter(BaseDetailAdapter):
         self.section_builder = section_builder or OpsSectionBuilder()
         self.snapshot_collector = snapshot_collector or OpsDetailSnapshotCollector()
 
-    async def collect_snapshot(self, env: str, query: str = '') -> DetailPageSnapshot:
+    async def collect_snapshot(
+        self,
+        env: str,
+        query: str = '',
+    ) -> DetailPageSnapshot:
         """
         采集运维状态页只读快照。
 
-        :param env: 当前运行环境
-        :param query: 当前搜索词
-        :return: 页面快照
+        Args:
+            env (str): 当前运行环境
+            query (str): 当前搜索词
+
+        Returns:
+            DetailPageSnapshot: 页面快照
         """
         source_payloads = await self.snapshot_collector.collect(env)
         sections = self.section_builder.build_sections(

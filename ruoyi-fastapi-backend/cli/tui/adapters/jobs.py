@@ -1,3 +1,39 @@
+"""
+命令行工具模块：jobs。
+
+公开接口（按定义顺序）:
+    JobRenderingSupport: 任务浏览页渲染支持对象。
+        extract_failed_job_names: 从失败日志结果中提取任务名称集合。
+        render_job_status: 将任务状态码转换为可读文本。
+        render_job_log_status: 将任务日志状态码转换为可读文本。
+        render_job_log_timeline_title: 渲染单条任务日志时间线标题。
+        render_timeline_marker: 根据日志状态渲染时间线节点标记。
+        render_signal_bar: 渲染 ASCII 成功率条。
+        extract_latest_log_time: 提取日志列表中的最近时间。
+    JobRowFilter: 任务浏览行过滤器。
+        apply_job_filter: 按筛选键过滤任务行数据。
+        apply_job_query: 按任务名称查询词过滤任务行数据。
+    JobSectionBuilder: 任务浏览页分区构建器。
+        build_job_failure_aggregate_section: 构建任务失败聚合共享分区。
+        build_jobs_overview_section: 构建任务页总览判断共享分区。
+        build_job_focus_section: 构建任务概览分区。
+        build_job_schedule_section: 构建任务调度配置分区。
+        build_job_logs_section: 构建任务日志分区。
+        build_job_log_summary_section: 构建任务日志摘要分区。
+        load_job_detail_sections: 按需加载单条任务详情与日志分区。
+    JobRecordBuilder: 任务浏览记录构建器。
+        build_job_record: 构建单条任务浏览记录。
+        build_failure_record: 构建任务页失败兜底记录。
+    JobsBrowserAdapter: 任务浏览页适配器。
+        collect_snapshot: 采集定时任务浏览页只读快照。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from typing import Any
 
@@ -22,15 +58,19 @@ class JobRenderingSupport:
     该对象负责状态文本、时间线标记、成功率信号条和失败任务提取等基础
     逻辑，供筛选、分区和记录构建复用。
 
-    :param page_adapter: 任务浏览页适配器
+    Attributes:
+        page_adapter: 任务浏览页适配器
     """
 
     def __init__(self, page_adapter: BaseBrowserAdapter) -> None:
         """
         初始化任务浏览页渲染支持对象。
 
-        :param page_adapter: 任务浏览页适配器
-        :return: None
+        Args:
+            page_adapter (BaseBrowserAdapter): 任务浏览页适配器
+
+        Returns:
+            None: None
         """
         self.page_adapter = page_adapter
 
@@ -38,8 +78,11 @@ class JobRenderingSupport:
         """
         从失败日志结果中提取任务名称集合。
 
-        :param payload: 失败日志负载
-        :return: 失败任务名称集合
+        Args:
+            payload (dict[str, Any] | None): 失败日志负载
+
+        Returns:
+            set[str]: 失败任务名称集合
         """
         rows = self.page_adapter.extract_page_rows(payload)
         failed_job_names: set[str] = set()
@@ -54,8 +97,11 @@ class JobRenderingSupport:
         """
         将任务状态码转换为可读文本。
 
-        :param value: 原始状态值
-        :return: 中文状态文本
+        Args:
+            value (object): 原始状态值
+
+        Returns:
+            str: 中文状态文本
         """
         normalized = str(value).strip()
         if normalized == '0':
@@ -69,8 +115,11 @@ class JobRenderingSupport:
         """
         将任务日志状态码转换为可读文本。
 
-        :param value: 原始状态值
-        :return: 中文状态文本
+        Args:
+            value (object): 原始状态值
+
+        Returns:
+            str: 中文状态文本
         """
         normalized = str(value).strip()
         if normalized == '0':
@@ -83,8 +132,11 @@ class JobRenderingSupport:
         """
         渲染单条任务日志时间线标题。
 
-        :param row: 日志行数据
-        :return: 时间线标题文本
+        Args:
+            row (dict[str, Any]): 日志行数据
+
+        Returns:
+            str: 时间线标题文本
         """
         created_at = SHELL_TEXT_FORMATTER.truncate_text(row.get('createTime', '-'), 24)
         if created_at and created_at != '-':
@@ -96,20 +148,31 @@ class JobRenderingSupport:
         """
         根据日志状态渲染时间线节点标记。
 
-        :param status: 原始日志状态
-        :return: 节点标记
+        Args:
+            status (object): 原始日志状态
+
+        Returns:
+            str: 节点标记
         """
         return 'x' if str(status).strip() == '1' else 'o'
 
     @staticmethod
-    def render_signal_bar(passed: int, total: int, *, width: int = 8) -> str:
+    def render_signal_bar(
+        passed: int,
+        total: int,
+        *,
+        width: int = 8,
+    ) -> str:
         """
         渲染 ASCII 成功率条。
 
-        :param passed: 成功数量
-        :param total: 总数量
-        :param width: 条形宽度
-        :return: ASCII 条形
+        Args:
+            passed (int): 成功数量
+            total (int): 总数量
+            width (int): 条形宽度
+
+        Returns:
+            str: ASCII 条形
         """
         if total <= 0:
             return f'[{"-" * width}]'
@@ -122,8 +185,11 @@ class JobRenderingSupport:
         """
         提取日志列表中的最近时间。
 
-        :param rows: 日志行数据
-        :return: 最近时间文本
+        Args:
+            rows (list[dict[str, Any]]): 日志行数据
+
+        Returns:
+            str: 最近时间文本
         """
         if not rows:
             return '-'
@@ -147,10 +213,13 @@ class JobRowFilter:
         """
         按筛选键过滤任务行数据。
 
-        :param rows: 原始任务行列表
-        :param failed_job_names: 最近失败任务名称集合
-        :param filter_key: 当前筛选键
-        :return: 过滤后的任务行列表
+        Args:
+            rows (list[dict[str, Any]]): 原始任务行列表
+            failed_job_names (set[str]): 最近失败任务名称集合
+            filter_key (str): 当前筛选键
+
+        Returns:
+            list[dict[str, Any]]: 过滤后的任务行列表
         """
         normalized_filter = str(filter_key).strip().lower()
         if normalized_filter == 'failed':
@@ -171,9 +240,12 @@ class JobRowFilter:
         """
         按任务名称查询词过滤任务行数据。
 
-        :param rows: 原始任务行列表
-        :param query: 当前搜索词
-        :return: 过滤后的任务行列表
+        Args:
+            rows (list[dict[str, Any]]): 原始任务行列表
+            query (str): 当前搜索词
+
+        Returns:
+            list[dict[str, Any]]: 过滤后的任务行列表
         """
         normalized_query = str(query).strip().lower()
         if not normalized_query:
@@ -192,8 +264,9 @@ class JobSectionBuilder:
 
     该构建器负责构建任务页共享分区以及单条任务详情分区。
 
-    :param page_adapter: 任务浏览页适配器
-    :param rendering: 任务浏览页渲染支持对象
+    Attributes:
+        page_adapter: 任务浏览页适配器
+        rendering: 任务浏览页渲染支持对象
     """
 
     def __init__(
@@ -205,9 +278,12 @@ class JobSectionBuilder:
         """
         初始化任务浏览页分区构建器。
 
-        :param page_adapter: 任务浏览页适配器
-        :param rendering: 任务浏览页渲染支持对象
-        :return: None
+        Args:
+            page_adapter (BaseBrowserAdapter): 任务浏览页适配器
+            rendering (JobRenderingSupport): 任务浏览页渲染支持对象
+
+        Returns:
+            None: None
         """
         self.page_adapter = page_adapter
         self.rendering = rendering
@@ -217,8 +293,11 @@ class JobSectionBuilder:
         """
         构建任务失败聚合共享分区。
 
-        :param payload: 失败日志 JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): 失败日志 JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -295,13 +374,16 @@ class JobSectionBuilder:
         """
         构建任务页总览判断共享分区。
 
-        :param rows: 原始任务行列表
-        :param filtered_rows: 当前筛选后的任务行列表
-        :param failed_job_names: 最近失败任务名称集合
-        :param paused_count: 暂停任务数量
-        :param failed_logs_payload: 失败日志负载
-        :param filter_label: 当前筛选标签
-        :return: 分区快照
+        Args:
+            rows (list[dict[str, Any]]): 原始任务行列表
+            filtered_rows (list[dict[str, Any]]): 当前筛选后的任务行列表
+            failed_job_names (set[str]): 最近失败任务名称集合
+            paused_count (int): 暂停任务数量
+            failed_logs_payload (dict[str, Any] | None): 失败日志负载
+            filter_label (str): 当前筛选标签
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         failed_rows = self.page_adapter.extract_page_rows(failed_logs_payload)
         latest_failure = self.rendering.extract_latest_log_time(failed_rows)
@@ -338,8 +420,11 @@ class JobSectionBuilder:
         """
         构建任务概览分区。
 
-        :param payload: `job detail` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `job detail` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         job = payload.get('job') if isinstance(payload, dict) else None
         if not isinstance(job, dict):
@@ -365,8 +450,11 @@ class JobSectionBuilder:
         """
         构建任务调度配置分区。
 
-        :param payload: `job detail` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `job detail` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         job = payload.get('job') if isinstance(payload, dict) else None
         if not isinstance(job, dict):
@@ -389,13 +477,21 @@ class JobSectionBuilder:
             ],
         )
 
-    def build_job_logs_section(self, payload: dict[str, Any] | None, *, title: str) -> DetailSectionSnapshot:
+    def build_job_logs_section(
+        self,
+        payload: dict[str, Any] | None,
+        *,
+        title: str,
+    ) -> DetailSectionSnapshot:
         """
         构建任务日志分区。
 
-        :param payload: `job logs` JSON 负载
-        :param title: 分区标题
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `job logs` JSON 负载
+            title (str): 分区标题
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -445,9 +541,12 @@ class JobSectionBuilder:
         """
         构建任务日志摘要分区。
 
-        :param recent_logs_payload: 最近日志 JSON 负载
-        :param failed_logs_payload: 失败日志 JSON 负载
-        :return: 分区快照
+        Args:
+            recent_logs_payload (dict[str, Any] | None): 最近日志 JSON 负载
+            failed_logs_payload (dict[str, Any] | None): 失败日志 JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(recent_logs_payload, dict) or not recent_logs_payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -473,14 +572,31 @@ class JobSectionBuilder:
                 f'最近采样日志: {total_count} 条',
                 f'执行成功: {success_count} 条',
                 f'执行失败: {failed_count} 条',
-                f'成功率信号: {self.rendering.render_signal_bar(success_count, total_count)} {success_count}/{total_count or 0}',
+                (
+                    '成功率信号: '
+                    f'{self.rendering.render_signal_bar(success_count, total_count)}'
+                    ' '
+                    f'{success_count}'
+                    '/'
+                    f'{total_count or 0}'
+                ),
                 '',
                 '## 时间线锚点',
                 f'最近一次执行: {latest_run}',
                 f'最近一次失败: {latest_failure}',
                 '',
                 '## 轨道视图',
-                f'执行轨道: {"─".join("●" if str(row.get("status", "")).strip() == "0" else "▲" for row in recent_rows[:6]) or "-"}',
+                (
+                    '执行轨道: '
+                    f"""{
+                        (
+                            '─'.join(
+                                '●' if str(row.get('status', '')).strip() == '0' else '▲' for row in recent_rows[:6]
+                            )
+                            or '-'
+                        )
+                    }"""
+                ),
                 f'失败轨道: {"─".join("▲" for _ in failed_rows[:6]) or "-"}',
                 f'轨道窗口: {"[执行流]" if recent_rows else "-"} {"[失败流]" if failed_rows else ""}'.strip(),
                 '',
@@ -489,13 +605,20 @@ class JobSectionBuilder:
             ],
         )
 
-    async def load_job_detail_sections(self, job_row: dict[str, Any], env: str) -> list[DetailSectionSnapshot]:
+    async def load_job_detail_sections(
+        self,
+        job_row: dict[str, Any],
+        env: str,
+    ) -> list[DetailSectionSnapshot]:
         """
         按需加载单条任务详情与日志分区。
 
-        :param job_row: 任务列表行数据
-        :param env: 当前运行环境
-        :return: 详情分区列表
+        Args:
+            job_row (dict[str, Any]): 任务列表行数据
+            env (str): 当前运行环境
+
+        Returns:
+            list[DetailSectionSnapshot]: 详情分区列表
         """
         del env
         job_id = int(job_row.get('jobId') or 0)
@@ -523,9 +646,10 @@ class JobRecordBuilder:
 
     该对象负责构建任务页单条浏览记录与失败兜底记录。
 
-    :param page_adapter: 任务浏览页适配器
-    :param rendering: 任务浏览页渲染支持对象
-    :param section_builder: 任务浏览页分区构建器
+    Attributes:
+        page_adapter: 任务浏览页适配器
+        rendering: 任务浏览页渲染支持对象
+        section_builder: 任务浏览页分区构建器
     """
 
     def __init__(
@@ -537,22 +661,32 @@ class JobRecordBuilder:
         """
         初始化任务浏览记录构建器。
 
-        :param page_adapter: 任务浏览页适配器
-        :param rendering: 任务浏览页渲染支持对象
-        :param section_builder: 任务浏览页分区构建器
-        :return: None
+        Args:
+            page_adapter (BaseBrowserAdapter): 任务浏览页适配器
+            rendering (JobRenderingSupport): 任务浏览页渲染支持对象
+            section_builder (JobSectionBuilder): 任务浏览页分区构建器
+
+        Returns:
+            None: None
         """
         self.page_adapter = page_adapter
         self.rendering = rendering
         self.section_builder = section_builder
 
-    def build_job_record(self, job_row: dict[str, Any], env: str) -> BrowserRecordSnapshot:
+    def build_job_record(
+        self,
+        job_row: dict[str, Any],
+        env: str,
+    ) -> BrowserRecordSnapshot:
         """
         构建单条任务浏览记录。
 
-        :param job_row: 任务列表行数据
-        :param env: 当前运行环境
-        :return: 浏览记录快照
+        Args:
+            job_row (dict[str, Any]): 任务列表行数据
+            env (str): 当前运行环境
+
+        Returns:
+            BrowserRecordSnapshot: 浏览记录快照
         """
         job_id = job_row.get('jobId', '-')
         job_name = str(job_row.get('jobName', '-') or '-')
@@ -583,8 +717,11 @@ class JobRecordBuilder:
         """
         构建任务页失败兜底记录。
 
-        :param payload: 失败结果负载
-        :return: 浏览记录快照
+        Args:
+            payload (dict[str, Any] | None): 失败结果负载
+
+        Returns:
+            BrowserRecordSnapshot: 浏览记录快照
         """
         return self.page_adapter.build_failure_record(
             key='job:unavailable',
@@ -613,11 +750,14 @@ class JobsBrowserAdapter(BaseBrowserAdapter):
         """
         初始化任务浏览页适配器。
 
-        :param rendering: 任务浏览页渲染支持对象
-        :param row_filter: 任务浏览行过滤器
-        :param section_builder: 任务浏览页分区构建器
-        :param record_builder: 任务浏览记录构建器
-        :return: None
+        Args:
+            rendering (JobRenderingSupport | None): 任务浏览页渲染支持对象
+            row_filter (JobRowFilter | None): 任务浏览行过滤器
+            section_builder (JobSectionBuilder | None): 任务浏览页分区构建器
+            record_builder (JobRecordBuilder | None): 任务浏览记录构建器
+
+        Returns:
+            None: None
         """
         super().__init__(
             page_title='任务',
@@ -634,14 +774,22 @@ class JobsBrowserAdapter(BaseBrowserAdapter):
         )
         self.record_builder = record_builder or JobRecordBuilder(self, self.rendering, self.section_builder)
 
-    async def collect_snapshot(self, env: str, filter_key: str = 'all', query: str = '') -> BrowserPageSnapshot:
+    async def collect_snapshot(
+        self,
+        env: str,
+        filter_key: str = 'all',
+        query: str = '',
+    ) -> BrowserPageSnapshot:
         """
         采集定时任务浏览页只读快照。
 
-        :param env: 当前运行环境
-        :param filter_key: 当前筛选键
-        :param query: 当前搜索词
-        :return: 浏览页快照
+        Args:
+            env (str): 当前运行环境
+            filter_key (str): 当前筛选键
+            query (str): 当前搜索词
+
+        Returns:
+            BrowserPageSnapshot: 浏览页快照
         """
         active_filter_option = self.resolve_active_filter(filter_key)
         active_filter = active_filter_option.key

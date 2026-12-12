@@ -1,3 +1,23 @@
+"""
+自动化测试：gen service。
+
+公开接口（按定义顺序）:
+    test_get_data_source_list_services_returns_camel_case_response: Verify get data source list services returns camel
+        case response.
+    test_get_gen_db_table_list_by_name_services_transforms_rows: Verify get gen db table list by name services
+        transforms rows.
+    test_batch_gen_code_services_rejects_tables_from_other_sources: Verify batch gen code services rejects tables from
+        other sources.
+    test_edit_gen_table_services_preserves_alias_fields_for_both_daos: Verify edit gen table services preserves alias
+        fields for both daos.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
@@ -12,6 +32,15 @@ from module_generator.service.gen_service import GenTableService
 
 
 def test_get_data_source_list_services_returns_camel_case_response(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify get data source list services returns camel case response.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     settings = SimpleNamespace(
         db_default_source='primary',
         db_sources={
@@ -31,6 +60,15 @@ def test_get_data_source_list_services_returns_camel_case_response(monkeypatch: 
 
 @pytest.mark.asyncio
 async def test_get_gen_db_table_list_by_name_services_transforms_rows(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify get gen db table list by name services transforms rows.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     engine = create_engine('sqlite:///:memory:')
     with engine.connect() as connection:
         rows = connection.execute(
@@ -39,6 +77,15 @@ async def test_get_gen_db_table_list_by_name_services_transforms_rows(monkeypatc
 
     @asynccontextmanager
     async def session(_source_name: str) -> AsyncGenerator[object, None]:
+        """
+        Session.
+
+        Args:
+            _source_name (str): Source name 参数。
+
+        Yields:
+            AsyncGenerator[object, None]: 迭代产生的结果。
+        """
         yield SimpleNamespace()
 
     settings = SimpleNamespace(
@@ -61,6 +108,12 @@ async def test_get_gen_db_table_list_by_name_services_transforms_rows(monkeypatc
 
 @pytest.mark.asyncio
 async def test_batch_gen_code_services_rejects_tables_from_other_sources() -> None:
+    """
+    Verify batch gen code services rejects tables from other sources.
+
+    Returns:
+        None: 无返回值。
+    """
     with (
         patch(
             'module_generator.service.gen_service.GenTableDao.get_gen_table_names',
@@ -81,6 +134,12 @@ async def test_batch_gen_code_services_rejects_tables_from_other_sources() -> No
 
 @pytest.mark.asyncio
 async def test_edit_gen_table_services_preserves_alias_fields_for_both_daos() -> None:
+    """
+    Verify edit gen table services preserves alias fields for both daos.
+
+    Returns:
+        None: 无返回值。
+    """
     table_id = 7
     column_id = 9
     page_object = EditGenTableModel(

@@ -1,3 +1,23 @@
+"""
+身份认证与授权模块：oauth access policy dao。
+
+公开接口（按定义顺序）:
+    OAuthAccessPolicyDao: 用户应用访问控制数据库操作层
+        lock_client: 锁定 Client，统一授权签发、撤销和访问控制的事务顺序
+        get: 查询用户对 Client 的访问策略，未配置时默认允许
+        is_blocked: 判断用户是否被禁止访问 Client
+        set_status: 更新访问策略；调用方须先锁定 Client 并负责事务提交
+        list_for_grants: 批量查询管理列表中用户与 Client 的访问策略
+        list_page: 分页查询访问策略及其关联名称
+        count: 统计匹配条件的独立访问策略数量
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from sqlalchemy import Select, func, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,18 +29,19 @@ from utils.time_util import TimezoneUtil
 
 
 class OAuthAccessPolicyDao:
-    """
-    用户应用访问控制数据库操作层
-    """
+    """用户应用访问控制数据库操作层"""
 
     @staticmethod
     async def lock_client(db: AsyncSession, client_pk: int) -> None:
         """
         锁定 Client，统一授权签发、撤销和访问控制的事务顺序
 
-        :param db: orm对象
-        :param client_pk: Client 内部主键
-        :return: None
+        Args:
+            db (AsyncSession): orm对象
+            client_pk (int): Client 内部主键
+
+        Returns:
+            None: None
         """
 
         await db.execute(
@@ -37,16 +58,23 @@ class OAuthAccessPolicyDao:
 
     @staticmethod
     async def get(
-        db: AsyncSession, user_id: int, client_pk: int, *, for_update: bool = False
+        db: AsyncSession,
+        user_id: int,
+        client_pk: int,
+        *,
+        for_update: bool = False,
     ) -> SysOAuthAccessPolicy | None:
         """
         查询用户对 Client 的访问策略，未配置时默认允许
 
-        :param db: orm对象
-        :param user_id: 用户编号
-        :param client_pk: Client 内部主键
-        :param for_update: 是否使用当前读锁定策略
-        :return: 访问策略，不存在时返回 None
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int): 用户编号
+            client_pk (int): Client 内部主键
+            for_update (bool): 是否使用当前读锁定策略
+
+        Returns:
+            SysOAuthAccessPolicy | None: 访问策略，不存在时返回 None
         """
 
         query = select(SysOAuthAccessPolicy).where(
@@ -59,15 +87,25 @@ class OAuthAccessPolicyDao:
         return result.scalars().first()
 
     @classmethod
-    async def is_blocked(cls, db: AsyncSession, user_id: int, client_pk: int, *, for_update: bool = False) -> bool:
+    async def is_blocked(
+        cls,
+        db: AsyncSession,
+        user_id: int,
+        client_pk: int,
+        *,
+        for_update: bool = False,
+    ) -> bool:
         """
         判断用户是否被禁止访问 Client
 
-        :param db: orm对象
-        :param user_id: 用户编号
-        :param client_pk: Client 内部主键
-        :param for_update: 是否使用当前读锁定策略
-        :return: 是否禁止访问
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int): 用户编号
+            client_pk (int): Client 内部主键
+            for_update (bool): 是否使用当前读锁定策略
+
+        Returns:
+            bool: 是否禁止访问
         """
 
         row = await cls.get(db, user_id, client_pk, for_update=for_update)
@@ -75,18 +113,27 @@ class OAuthAccessPolicyDao:
 
     @classmethod
     async def set_status(
-        cls, db: AsyncSession, user_id: int, client_pk: int, blocked: bool, actor: str, reason: str
+        cls,
+        db: AsyncSession,
+        user_id: int,
+        client_pk: int,
+        blocked: bool,
+        actor: str,
+        reason: str,
     ) -> SysOAuthAccessPolicy:
         """
         更新访问策略；调用方须先锁定 Client 并负责事务提交
 
-        :param db: orm对象
-        :param user_id: 用户编号
-        :param client_pk: Client 内部主键
-        :param blocked: 是否禁止访问
-        :param actor: 操作人
-        :param reason: 操作原因
-        :return: 更新后的访问策略
+        Args:
+            db (AsyncSession): orm对象
+            user_id (int): 用户编号
+            client_pk (int): Client 内部主键
+            blocked (bool): 是否禁止访问
+            actor (str): 操作人
+            reason (str): 操作原因
+
+        Returns:
+            SysOAuthAccessPolicy: 更新后的访问策略
         """
 
         row = await cls.get(db, user_id, client_pk, for_update=True)
@@ -106,9 +153,12 @@ class OAuthAccessPolicyDao:
         """
         批量查询管理列表中用户与 Client 的访问策略
 
-        :param db: orm对象
-        :param targets: 用户编号和 Client 主键列表
-        :return: 用户访问策略列表
+        Args:
+            db (AsyncSession): orm对象
+            targets (list[tuple[int, int]]): 用户编号和 Client 主键列表
+
+        Returns:
+            list[SysOAuthAccessPolicy]: 用户访问策略列表
         """
 
         result = await db.execute(
@@ -123,8 +173,11 @@ class OAuthAccessPolicyDao:
         """
         构建独立访问策略查询，不依赖用户已有授权记录
 
-        :param query: 访问策略分页查询参数
-        :return: 包含用户与客户端名称的查询语句
+        Args:
+            query (AccessPolicyPageQueryModel): 访问策略分页查询参数
+
+        Returns:
+            Select: 包含用户与客户端名称的查询语句
         """
 
         statement = (
@@ -142,14 +195,19 @@ class OAuthAccessPolicyDao:
 
     @classmethod
     async def list_page(
-        cls, db: AsyncSession, query: AccessPolicyPageQueryModel
+        cls,
+        db: AsyncSession,
+        query: AccessPolicyPageQueryModel,
     ) -> list[tuple[SysOAuthAccessPolicy, str, str, str]]:
         """
         分页查询访问策略及其关联名称
 
-        :param db: orm对象
-        :param query: 访问策略分页查询参数
-        :return: 访问策略、用户名、客户端标识和名称的列表
+        Args:
+            db (AsyncSession): orm对象
+            query (AccessPolicyPageQueryModel): 访问策略分页查询参数
+
+        Returns:
+            list[tuple[SysOAuthAccessPolicy, str, str, str]]: 访问策略、用户名、客户端标识和名称的列表
         """
 
         result = await db.execute(
@@ -165,13 +223,20 @@ class OAuthAccessPolicyDao:
         return list(result.all())
 
     @classmethod
-    async def count(cls, db: AsyncSession, query: AccessPolicyPageQueryModel) -> int:
+    async def count(
+        cls,
+        db: AsyncSession,
+        query: AccessPolicyPageQueryModel,
+    ) -> int:
         """
         统计匹配条件的独立访问策略数量
 
-        :param db: orm对象
-        :param query: 访问策略分页查询参数
-        :return: 匹配的记录总数
+        Args:
+            db (AsyncSession): orm对象
+            query (AccessPolicyPageQueryModel): 访问策略分页查询参数
+
+        Returns:
+            int: 匹配的记录总数
         """
 
         return int(await db.scalar(select(func.count()).select_from(cls._query(query).subquery())) or 0)

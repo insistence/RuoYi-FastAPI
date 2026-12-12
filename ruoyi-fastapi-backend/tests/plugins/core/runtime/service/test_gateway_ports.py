@@ -1,3 +1,19 @@
+"""
+自动化测试：gateway ports。
+
+公开接口（按定义顺序）:
+    test_gateway_protocols_are_runtime_checkable: 校验运行时网关协议支持运行期结构检查。
+    test_unavailable_gateways_fail_explicitly: 校验不可用网关通过明确异常快速失败。
+    test_default_command_gateway_runs_command: 校验默认命令网关可以执行子进程命令。
+    test_default_command_gateway_streams_and_captures_output: 校验默认命令网关实时转发输出时仍保留完整执行结果。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import subprocess
 from pathlib import Path
@@ -29,7 +45,12 @@ from plugins.core.runtime.service.gateway import (
 
 
 def test_gateway_protocols_are_runtime_checkable() -> None:
-    """校验运行时网关协议支持运行期结构检查。"""
+    """
+    校验运行时网关协议支持运行期结构检查。
+
+    Returns:
+        None: 无返回值。
+    """
     protocols = (
         PluginAuditGateway,
         PluginCommandRunnerGateway,
@@ -48,7 +69,12 @@ def test_gateway_protocols_are_runtime_checkable() -> None:
 
 
 def test_unavailable_gateways_fail_explicitly() -> None:
-    """校验不可用网关通过明确异常快速失败。"""
+    """
+    校验不可用网关通过明确异常快速失败。
+
+    Returns:
+        None: 无返回值。
+    """
     cases = (
         (lambda: asyncio.run(UnavailablePluginConfigGateway().get_plugin_config(object())), '配置适配器'),
         (
@@ -99,7 +125,15 @@ def test_unavailable_gateways_fail_explicitly() -> None:
 
 
 def test_default_command_gateway_runs_command(tmp_path: Path) -> None:
-    """校验默认命令网关可以执行子进程命令。"""
+    """
+    校验默认命令网关可以执行子进程命令。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     completed = DefaultPluginCommandRunnerGateway.run_command(
         ['python', '-c', "print('ok')"],
         str(tmp_path),
@@ -111,7 +145,15 @@ def test_default_command_gateway_runs_command(tmp_path: Path) -> None:
 
 
 def test_default_command_gateway_streams_and_captures_output(tmp_path: Path) -> None:
-    """校验默认命令网关实时转发输出时仍保留完整执行结果。"""
+    """
+    校验默认命令网关实时转发输出时仍保留完整执行结果。
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     streamed: list[tuple[str, str]] = []
 
     completed = DefaultPluginCommandRunnerGateway.run_command(

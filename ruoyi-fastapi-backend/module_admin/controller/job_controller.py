@@ -1,4 +1,33 @@
-from typing import Annotated
+"""
+系统管理模块：job controller。
+
+公开接口（按定义顺序）:
+    preview_system_job: 预览定时任务执行时刻接口。
+    get_system_job_list: 获取定时任务分页列表接口。
+    add_system_job: 新增定时任务接口。
+    edit_system_job: 编辑定时任务接口。
+    change_system_job_status: 修改定时任务状态接口。
+    execute_system_job: 执行定时任务接口。
+    get_system_job_executions: 获取定时任务执行记录分页列表接口。
+    get_system_job_execution: 获取定时任务执行记录详情接口。
+    get_system_job_sync_states: 获取定时任务调度同步状态分页列表接口。
+    retry_system_job_sync: 重试定时任务调度同步接口。
+    delete_system_job: 删除定时任务接口。
+    query_detail_system_job: 获取定时任务详情接口。
+    export_system_job_list: 导出定时任务列表接口。
+    get_system_job_log_list: 获取定时任务调度日志分页列表接口。
+    clear_system_job_log: 清空定时任务调度日志接口。
+    delete_system_job_log: 删除定时任务调度日志接口。
+    export_system_job_log_list: 导出定时任务调度日志列表接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated  # noqa: I001
 
 from fastapi import Form, Path, Query, Request, Response
 from fastapi.responses import StreamingResponse
@@ -44,6 +73,7 @@ from utils.log_util import logger
 from utils.response_util import ResponseUtil
 from utils.time_util import TimezoneUtil
 
+
 job_controller = APIRouterPro(
     prefix='/monitor', order_num=13, tags=['系统监控-定时任务'], dependencies=[PreAuthDependency()]
 )
@@ -61,6 +91,16 @@ job_controller = APIRouterPro(
     dependencies=[UserInterfaceAuthDependency(['monitor:job:add', 'monitor:job:edit'])],
 )
 async def preview_system_job(request: Request, preview: JobPreviewRequest) -> Response:
+    """
+    预览定时任务执行时刻接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        preview (JobPreviewRequest): Preview 参数。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     start_time = preview.start_time or TimezoneUtil.utc_now()
     result = JobPreviewResult(
         timeZone=preview.time_zone,
@@ -82,6 +122,17 @@ async def get_system_job_list(
     job_page_query: Annotated[JobPageQueryModel, Query()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取定时任务分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        job_page_query (Annotated[JobPageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取分页数据
     job_page_query_result = await JobService.get_job_list_services(query_db, job_page_query, is_page=True)
     logger.info('获取成功')
@@ -105,6 +156,18 @@ async def add_system_job(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    新增定时任务接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        add_job (JobModel): Add job 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     add_job.create_by = current_user.user.user_name
     add_job.update_by = current_user.user.user_name
     add_job_result = await JobService.add_job_services(query_db, add_job)
@@ -129,6 +192,18 @@ async def edit_system_job(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    编辑定时任务接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        edit_job (EditJobModel): Edit job 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     edit_job.update_by = current_user.user.user_name
     edit_job_result = await JobService.edit_job_services(query_db, edit_job)
     logger.info(edit_job_result.message)
@@ -151,6 +226,18 @@ async def change_system_job_status(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    修改定时任务状态接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        change_job (ChangeJobStatusModel): Change job 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     edit_job = EditJobModel(
         jobId=change_job.job_id,
         status=change_job.status,
@@ -179,6 +266,18 @@ async def execute_system_job(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    执行定时任务接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        execute_job (JobRunModel): Execute job 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     execute_job_result = await JobService.execute_job_once_services(
         query_db,
         execute_job,
@@ -205,6 +304,17 @@ async def get_system_job_executions(
     query: Annotated[JobExecutionQueryModel, Query()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取定时任务执行记录分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query (Annotated[JobExecutionQueryModel, Query()]): 查询参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await JobService.execution_list_services(query_db, query)
     return ResponseUtil.success(model_content=result)
 
@@ -224,6 +334,19 @@ async def get_system_job_execution(
     execution_id: Annotated[str, Path(min_length=32, max_length=32, pattern='^[0-9a-f]{32}$', description='执行ID')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取定时任务执行记录详情接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        execution_id (Annotated[str, Path(min_length=32, max_length=32, pattern='^[0-9a-f]{32}$',
+            description='执行ID')]):
+            execution 标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await JobService.execution_detail_services(query_db, execution_id)
     return ResponseUtil.success(data=result)
 
@@ -244,6 +367,17 @@ async def get_system_job_sync_states(
     query: Annotated[JobSyncQueryModel, Query()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取定时任务调度同步状态分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query (Annotated[JobSyncQueryModel, Query()]): 查询参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await JobService.sync_list_services(query_db, query)
     return ResponseUtil.success(model_content=result)
 
@@ -264,6 +398,17 @@ async def retry_system_job_sync(
     job_id: Annotated[int, Path(gt=0, description='任务ID')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    重试定时任务调度同步接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        job_id (Annotated[int, Path(gt=0, description='任务ID')]): 任务唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     result = await JobService.retry_sync_services(query_db, job_id)
     return ResponseUtil.success(msg=result.message, data=result.result)
 
@@ -283,6 +428,17 @@ async def delete_system_job(
     job_ids: Annotated[str, Path(description='需要删除的定时任务ID')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    删除定时任务接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        job_ids (Annotated[str, Path(description='需要删除的定时任务ID')]): 任务标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     delete_job = DeleteJobModel(jobIds=job_ids)
     delete_job_result = await JobService.delete_job_services(query_db, delete_job)
     logger.info(delete_job_result.message)
@@ -302,6 +458,17 @@ async def query_detail_system_job(
     job_id: Annotated[int, Path(description='任务ID')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取定时任务详情接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        job_id (Annotated[int, Path(description='任务ID')]): 任务唯一标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     job_detail_result = await JobService.job_detail_services(query_db, job_id)
     logger.info(f'获取job_id为{job_id}的信息成功')
 
@@ -330,6 +497,17 @@ async def export_system_job_list(
     job_page_query: Annotated[JobPageQueryModel, Form()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    导出定时任务列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        job_page_query (Annotated[JobPageQueryModel, Form()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取全量数据
     job_query_result = await JobService.get_job_list_services(query_db, job_page_query, is_page=False)
     job_export_result = await JobService.export_job_list_services(request, job_query_result)
@@ -350,6 +528,17 @@ async def get_system_job_log_list(
     job_log_page_query: Annotated[JobLogPageQueryModel, Query()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取定时任务调度日志分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        job_log_page_query (Annotated[JobLogPageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取分页数据
     job_log_page_query_result = await JobLogService.get_job_log_list_services(
         query_db, job_log_page_query, is_page=True
@@ -372,6 +561,16 @@ async def clear_system_job_log(
     request: Request,
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    清空定时任务调度日志接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     clear_job_log_result = await JobLogService.clear_job_log_services(query_db)
     logger.info(clear_job_log_result.message)
 
@@ -392,6 +591,17 @@ async def delete_system_job_log(
     job_log_ids: Annotated[str, Path(description='需要删除的定时任务日志ID')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    删除定时任务调度日志接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        job_log_ids (Annotated[str, Path(description='需要删除的定时任务日志ID')]): job log 标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     delete_job_log = DeleteJobLogModel(jobLogIds=job_log_ids)
     delete_job_log_result = await JobLogService.delete_job_log_services(query_db, delete_job_log)
     logger.info(delete_job_log_result.message)
@@ -421,6 +631,17 @@ async def export_system_job_log_list(
     job_log_page_query: Annotated[JobLogPageQueryModel, Form()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    导出定时任务调度日志列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        job_log_page_query (Annotated[JobLogPageQueryModel, Form()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取全量数据
     job_log_query_result = await JobLogService.get_job_log_list_services(query_db, job_log_page_query, is_page=False)
     job_log_export_result = await JobLogService.export_job_log_list_services(request, job_log_query_result)

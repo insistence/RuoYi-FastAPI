@@ -1,4 +1,26 @@
-from datetime import datetime, timezone
+"""
+自动化测试：notice service。
+
+公开接口（按定义顺序）:
+    test_get_notice_top_returns_latest_normal_notices_with_read_status: Verify get notice top returns latest normal
+        notices with read status.
+    test_mark_notice_read_is_idempotent_for_single_and_batch_requests: Verify mark notice read is idempotent for single
+        and batch requests.
+    test_get_notice_read_user_list_supports_search_and_pagination: Verify get notice read user list supports search and
+        pagination.
+    test_delete_notice_removes_read_records_in_same_transaction: Verify delete notice removes read records in same
+        transaction.
+    test_parse_notice_ids_deduplicates_values_and_rejects_invalid_input: Verify parse notice ids deduplicates values and
+        rejects invalid input.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from datetime import datetime, timezone  # noqa: I001
 
 import pytest
 from sqlalchemy import func, select, text
@@ -12,6 +34,7 @@ from module_admin.entity.do.notice_do import SysNotice, SysNoticeRead
 from module_admin.entity.do.user_do import SysUser
 from module_admin.entity.vo.notice_vo import DeleteNoticeModel, NoticeReadUserPageQueryModel
 from module_admin.service.notice_service import NoticeService
+
 
 CURRENT_USER_ID = 10
 CLOSED_NOTICE_ID = 6
@@ -63,6 +86,12 @@ def _notice(notice_id: int, status: str = '0') -> SysNotice:
 
 @pytest.mark.asyncio
 async def test_get_notice_top_returns_latest_normal_notices_with_read_status() -> None:
+    """
+    Verify get notice top returns latest normal notices with read status.
+
+    Returns:
+        None: 无返回值。
+    """
     engine, session_maker = await _create_notice_tables()
     try:
         async with session_maker() as session:
@@ -83,6 +112,12 @@ async def test_get_notice_top_returns_latest_normal_notices_with_read_status() -
 
 @pytest.mark.asyncio
 async def test_mark_notice_read_is_idempotent_for_single_and_batch_requests() -> None:
+    """
+    Verify mark notice read is idempotent for single and batch requests.
+
+    Returns:
+        None: 无返回值。
+    """
     engine, session_maker = await _create_notice_tables()
     try:
         async with session_maker() as session:
@@ -101,6 +136,12 @@ async def test_mark_notice_read_is_idempotent_for_single_and_batch_requests() ->
 
 @pytest.mark.asyncio
 async def test_get_notice_read_user_list_supports_search_and_pagination() -> None:
+    """
+    Verify get notice read user list supports search and pagination.
+
+    Returns:
+        None: 无返回值。
+    """
     engine, session_maker = await _create_notice_tables()
     try:
         async with session_maker() as session:
@@ -163,6 +204,12 @@ async def test_get_notice_read_user_list_supports_search_and_pagination() -> Non
 
 @pytest.mark.asyncio
 async def test_delete_notice_removes_read_records_in_same_transaction() -> None:
+    """
+    Verify delete notice removes read records in same transaction.
+
+    Returns:
+        None: 无返回值。
+    """
     engine, session_maker = await _create_notice_tables()
     try:
         async with session_maker() as session:
@@ -182,6 +229,12 @@ async def test_delete_notice_removes_read_records_in_same_transaction() -> None:
 
 
 def test_parse_notice_ids_deduplicates_values_and_rejects_invalid_input() -> None:
+    """
+    Verify parse notice ids deduplicates values and rejects invalid input.
+
+    Returns:
+        None: 无返回值。
+    """
     assert NoticeService.parse_notice_ids('1, 2,1,,3') == [1, 2, 3]
 
     with pytest.raises(ServiceException) as exc_info:

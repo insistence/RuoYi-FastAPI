@@ -1,4 +1,22 @@
-from typing import Annotated
+"""
+插件模块：ai model controller。
+
+公开接口（按定义顺序）:
+    get_ai_model_list: 获取AI模型分页列表接口。
+    get_ai_model_all: 获取AI模型不分页列表接口。
+    add_ai_model: 新增AI模型接口。
+    edit_ai_model: 编辑AI模型接口。
+    delete_ai_model: 删除AI模型接口。
+    get_ai_model_detail: 获取AI模型详情接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated  # noqa: I001
 
 from fastapi import Path, Query, Request, Response
 from pydantic_validation_decorator import ValidateFields
@@ -22,6 +40,7 @@ from plugins.ai.service.ai_model_service import AiModelService
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
+
 ai_model_controller = APIRouterPro(
     prefix='/ai/model',
     order_num=18,
@@ -44,6 +63,18 @@ async def get_ai_model_list(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(AiModels)],
 ) -> Response:
+    """
+    获取AI模型分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        ai_model_page_query (Annotated[AiModelPageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(AiModels)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取分页数据
     result = await AiModelService.get_ai_model_list_services(
         query_db, ai_model_page_query, data_scope_sql, is_page=True
@@ -65,6 +96,17 @@ async def get_ai_model_all(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(AiModels)],
 ) -> Response:
+    """
+    获取AI模型不分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(AiModels)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取不分页数据
     ai_model_page_query = AiModelPageQueryModel(status='0')
     result = await AiModelService.get_ai_model_list_services(
@@ -96,6 +138,18 @@ async def add_ai_model(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    新增AI模型接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        add_ai_model (AiModelModel): Add ai model 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     add_ai_model.user_id = current_user.user.user_id
     add_ai_model.dept_id = current_user.user.dept_id
     add_ai_model.create_by = current_user.user.user_name
@@ -128,6 +182,19 @@ async def edit_ai_model(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(AiModels)],
 ) -> Response:
+    """
+    编辑AI模型接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        edit_ai_model (AiModelModel): Edit ai model 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(AiModels)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not current_user.user.admin:
         await AiModelService.check_ai_model_data_scope_services(query_db, edit_ai_model.model_id, data_scope_sql)
     edit_ai_model.update_by = current_user.user.user_name
@@ -153,6 +220,19 @@ async def delete_ai_model(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(AiModels)],
 ) -> Response:
+    """
+    删除AI模型接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        model_ids (Annotated[str, Path(description='需要删除的模型ID')]): model 标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(AiModels)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     model_id_list = model_ids.split(',')
     for model_id in model_id_list:
         if not current_user.user.admin:
@@ -179,6 +259,19 @@ async def get_ai_model_detail(
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
     data_scope_sql: Annotated[ColumnElement, DataScopeDependency(AiModels)],
 ) -> Response:
+    """
+    获取AI模型详情接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        model_id (Annotated[int, Path(description='模型ID')]): model 标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+        data_scope_sql (Annotated[ColumnElement, DataScopeDependency(AiModels)]): 当前用户可访问数据的 SQL 条件。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     if not current_user.user.admin:
         await AiModelService.check_ai_model_data_scope_services(query_db, model_id, data_scope_sql)
     ai_model_detail_result = await AiModelService.ai_model_detail_services(query_db, model_id)

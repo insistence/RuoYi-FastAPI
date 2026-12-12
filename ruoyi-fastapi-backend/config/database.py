@@ -1,4 +1,29 @@
-import asyncio
+"""
+应用配置模块：database。
+
+公开接口（按定义顺序）:
+    quiet_sql_engine: 创建复用原连接池、只过滤自身常规SQL日志的引擎视图
+    DatabaseDriverAdapter: 数据库驱动适配器
+        build_url: 根据数据源配置构建SQLAlchemy数据库连接URL
+        build_connect_args: 构建数据库驱动连接参数
+    build_async_sqlalchemy_database_url: 构建异步SQLAlchemy数据库连接URL
+    build_sync_sqlalchemy_database_url: 构建同步SQLAlchemy数据库连接URL
+    create_async_db_engine: 创建异步SQLAlchemy Engine
+    create_sync_db_engine: 创建同步SQLAlchemy Engine
+    create_async_session_factory: 创建异步Session工厂
+    create_sync_session_factory: 创建同步Session工厂
+    DataSourceRuntime: 数据源运行时状态
+    Base: Base 对象。
+    get_data_source_base: 获取指定数据源独立且可复用的ORM元数据基类
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -30,6 +55,7 @@ from exceptions.exception import (
 from utils.log_util import logger
 from utils.time_util import TimezoneUtil
 
+
 _HEALTH_RETRY_COOLDOWN = timedelta(seconds=5)
 _SESSION_TIMEZONE_QUERY = {
     'mysql': 'SELECT @@session.time_zone',
@@ -41,16 +67,17 @@ _DatabaseEngine = TypeVar('_DatabaseEngine', Engine, AsyncEngine)
 
 
 class _QuietSqlLogFilter(logging.Filter):
-    """
-    按连接日志标记过滤内部SQL，保留警告和错误
-    """
+    """按连接日志标记过滤内部SQL，保留警告和错误"""
 
     def filter(self, record: logging.LogRecord) -> bool:
         """
         判断是否保留当前SQLAlchemy日志
 
-        :param record: 待输出的日志记录
-        :return: 是否保留日志
+        Args:
+            record (logging.LogRecord): 待输出的日志记录
+
+        Returns:
+            bool: 是否保留日志
         """
         return (
             record.levelno >= logging.WARNING
@@ -66,8 +93,11 @@ def quiet_sql_engine(engine: _DatabaseEngine) -> _DatabaseEngine:
     """
     创建复用原连接池、只过滤自身常规SQL日志的引擎视图
 
-    :param engine: 注册中心管理的同步或异步引擎
-    :return: 带有内部SQL日志标记的引擎视图，由原引擎统一管理连接池
+    Args:
+        engine (_DatabaseEngine): 注册中心管理的同步或异步引擎
+
+    Returns:
+        _DatabaseEngine: 带有内部SQL日志标记的引擎视图，由原引擎统一管理连接池
     """
     sync_engine = engine.sync_engine if isinstance(engine, AsyncEngine) else engine
     logger_name = 'sqlalchemy.engine.Engine'
@@ -82,8 +112,11 @@ def _error_details(exc: BaseException) -> tuple[str, int | None]:
     """
     提取不含连接凭据和SQL参数的安全错误摘要
 
-    :param exc: 原始异常或数据源异常
-    :return: 异常类型和数字错误码
+    Args:
+        exc (BaseException): 原始异常或数据源异常
+
+    Returns:
+        tuple[str, int | None]: 异常类型和数字错误码
     """
     if isinstance(exc, DataSourceException):
         return exc.error_type or type(exc).__name__, exc.error_code
@@ -96,9 +129,12 @@ def _error_log_suffix(error_type: str, error_code: int | None) -> str:
     """
     构建数据源错误日志摘要
 
-    :param error_type: 异常类型
-    :param error_code: 数字错误码
-    :return: 不含敏感信息的日志后缀
+    Args:
+        error_type (str): 异常类型
+        error_code (int | None): 数字错误码
+
+    Returns:
+        str: 不含敏感信息的日志后缀
     """
     code_text = f'，错误码：{error_code}' if error_code is not None else ''
     return f'，错误类型：{error_type}{code_text}'
@@ -106,9 +142,7 @@ def _error_log_suffix(error_type: str, error_code: int | None) -> str:
 
 @dataclass(frozen=True, slots=True)
 class DatabaseDriverAdapter:
-    """
-    数据库驱动适配器
-    """
+    """数据库驱动适配器"""
 
     db_type: str
     async_driver: str
@@ -116,13 +150,21 @@ class DatabaseDriverAdapter:
     async_connect_timeout_key: str
     sync_connect_timeout_key: str
 
-    def build_url(self, config: DataSourceSettings, *, sync: bool) -> URL:
+    def build_url(
+        self,
+        config: DataSourceSettings,
+        *,
+        sync: bool,
+    ) -> URL:
         """
         根据数据源配置构建SQLAlchemy数据库连接URL
 
-        :param config: 数据源配置
-        :param sync: 是否构建同步数据库连接URL
-        :return: SQLAlchemy数据库连接URL
+        Args:
+            config (DataSourceSettings): 数据源配置
+            sync (bool): 是否构建同步数据库连接URL
+
+        Returns:
+            URL: SQLAlchemy数据库连接URL
         """
         return URL.create(
             drivername=self.sync_driver if sync else self.async_driver,
@@ -133,13 +175,21 @@ class DatabaseDriverAdapter:
             database=config.db_database,
         )
 
-    def build_connect_args(self, config: DataSourceSettings, *, sync: bool) -> dict[str, Any]:
+    def build_connect_args(
+        self,
+        config: DataSourceSettings,
+        *,
+        sync: bool,
+    ) -> dict[str, Any]:
         """
         构建数据库驱动连接参数
 
-        :param config: 数据源配置
-        :param sync: 是否构建同步数据库连接参数
-        :return: 数据库驱动连接参数
+        Args:
+            config (DataSourceSettings): 数据源配置
+            sync (bool): 是否构建同步数据库连接参数
+
+        Returns:
+            dict[str, Any]: 数据库驱动连接参数
         """
         timeout_key = self.sync_connect_timeout_key if sync else self.async_connect_timeout_key
         connect_args: dict[str, Any] = {timeout_key: config.db_connect_timeout}
@@ -178,8 +228,11 @@ def _secret_value(value: SecretStr | str) -> str:
     """
     获取密码配置的原始值
 
-    :param value: 密码配置
-    :return: 密码原始值
+    Args:
+        value (SecretStr | str): 密码配置
+
+    Returns:
+        str: 密码原始值
     """
     return value.get_secret_value() if isinstance(value, SecretStr) else value
 
@@ -188,8 +241,11 @@ def _database_source(config: DataBaseSettings | DataSourceSettings) -> DataSourc
     """
     获取指定配置对应的数据源配置
 
-    :param config: 数据库集合配置或单个数据源配置
-    :return: 单个数据源配置
+    Args:
+        config (DataBaseSettings | DataSourceSettings): 数据库集合配置或单个数据源配置
+
+    Returns:
+        DataSourceSettings: 单个数据源配置
     """
     return config.get_source() if isinstance(config, DataBaseSettings) else config
 
@@ -198,8 +254,14 @@ def _driver_adapter(config: DataSourceSettings) -> DatabaseDriverAdapter:
     """
     获取数据库驱动适配器
 
-    :param config: 数据源配置
-    :return: 数据库驱动适配器
+    Args:
+        config (DataSourceSettings): 数据源配置
+
+    Returns:
+        DatabaseDriverAdapter: 数据库驱动适配器
+
+    Raises:
+        ValueError: 未满足当前函数显式校验的约束时抛出。
     """
     adapter = _DATABASE_DRIVER_ADAPTERS.get(config.db_type)
     if adapter is None:
@@ -211,9 +273,12 @@ def _build_url(config: DataSourceSettings, *, sync: bool) -> URL:
     """
     使用对应的数据库驱动适配器构建连接URL
 
-    :param config: 数据源配置
-    :param sync: 是否构建同步数据库连接URL
-    :return: SQLAlchemy数据库连接URL
+    Args:
+        config (DataSourceSettings): 数据源配置
+        sync (bool): 是否构建同步数据库连接URL
+
+    Returns:
+        URL: SQLAlchemy数据库连接URL
     """
     return _driver_adapter(config).build_url(config, sync=sync)
 
@@ -222,8 +287,11 @@ def build_async_sqlalchemy_database_url(config: DataBaseSettings | DataSourceSet
     """
     构建异步SQLAlchemy数据库连接URL
 
-    :param config: 数据库集合配置或单个数据源配置
-    :return: 异步SQLAlchemy数据库连接URL
+    Args:
+        config (DataBaseSettings | DataSourceSettings | None): 数据库集合配置或单个数据源配置
+
+    Returns:
+        URL: 异步SQLAlchemy数据库连接URL
     """
     return _build_url(_database_source(config or DataBaseConfig), sync=False)
 
@@ -232,8 +300,11 @@ def build_sync_sqlalchemy_database_url(config: DataBaseSettings | DataSourceSett
     """
     构建同步SQLAlchemy数据库连接URL
 
-    :param config: 数据库集合配置或单个数据源配置
-    :return: 同步SQLAlchemy数据库连接URL
+    Args:
+        config (DataBaseSettings | DataSourceSettings | None): 数据库集合配置或单个数据源配置
+
+    Returns:
+        URL: 同步SQLAlchemy数据库连接URL
     """
     return _build_url(_database_source(config or DataBaseConfig), sync=True)
 
@@ -242,9 +313,12 @@ def _engine_options(config: DataSourceSettings, echo: bool | None = None) -> dic
     """
     构建数据库引擎连接池参数
 
-    :param config: 数据源配置
-    :param echo: 是否输出SQLAlchemy SQL日志
-    :return: 数据库引擎连接池参数
+    Args:
+        config (DataSourceSettings): 数据源配置
+        echo (bool | None): 是否输出SQLAlchemy SQL日志
+
+    Returns:
+        dict[str, Any]: 数据库引擎连接池参数
     """
     return {
         'echo': config.db_echo if echo is None else echo,
@@ -263,9 +337,12 @@ def create_async_db_engine(
     """
     创建异步SQLAlchemy Engine
 
-    :param echo: 是否输出SQLAlchemy SQL日志
-    :param config: 数据库集合配置或单个数据源配置
-    :return: 异步SQLAlchemy Engine
+    Args:
+        echo (bool | None): 是否输出SQLAlchemy SQL日志
+        config (DataBaseSettings | DataSourceSettings | None): 数据库集合配置或单个数据源配置
+
+    Returns:
+        AsyncEngine: 异步SQLAlchemy Engine
     """
     source = _database_source(config or DataBaseConfig)
     adapter = _driver_adapter(source)
@@ -282,9 +359,12 @@ def create_sync_db_engine(
     """
     创建同步SQLAlchemy Engine
 
-    :param echo: 是否输出SQLAlchemy SQL日志
-    :param config: 数据库集合配置或单个数据源配置
-    :return: 同步SQLAlchemy Engine
+    Args:
+        echo (bool | None): 是否输出SQLAlchemy SQL日志
+        config (DataBaseSettings | DataSourceSettings | None): 数据库集合配置或单个数据源配置
+
+    Returns:
+        Engine: 同步SQLAlchemy Engine
     """
     source = _database_source(config or DataBaseConfig)
     adapter = _driver_adapter(source)
@@ -299,8 +379,11 @@ def create_async_session_factory(engine: AsyncEngine) -> async_sessionmaker[Asyn
     """
     创建异步Session工厂
 
-    :param engine: 异步SQLAlchemy Engine
-    :return: 异步Session工厂
+    Args:
+        engine (AsyncEngine): 异步SQLAlchemy Engine
+
+    Returns:
+        async_sessionmaker[AsyncSession]: 异步Session工厂
     """
     return async_sessionmaker(bind=engine, autocommit=False, autoflush=False, expire_on_commit=False)
 
@@ -309,17 +392,18 @@ def create_sync_session_factory(engine: Engine) -> sessionmaker:
     """
     创建同步Session工厂
 
-    :param engine: 同步SQLAlchemy Engine
-    :return: 同步Session工厂
+    Args:
+        engine (Engine): 同步SQLAlchemy Engine
+
+    Returns:
+        sessionmaker: 同步Session工厂
     """
     return sessionmaker(bind=engine, autocommit=False, autoflush=False)
 
 
 @dataclass(slots=True)
 class DataSourceRuntime:
-    """
-    数据源运行时状态
-    """
+    """数据源运行时状态"""
 
     name: str
     config: DataSourceSettings
@@ -334,9 +418,7 @@ class DataSourceRuntime:
 
 
 class _DataSourceRegistry:
-    """
-    数据源注册中心
-    """
+    """数据源注册中心"""
 
     def __init__(self, settings: DataBaseSettings | None = None) -> None:
         self.settings = settings or DataBaseConfig
@@ -349,8 +431,14 @@ class _DataSourceRegistry:
         """
         解析并校验数据源名称
 
-        :param name: 数据源名称
-        :return: 已配置的数据源名称
+        Args:
+            name (str | None): 数据源名称
+
+        Returns:
+            str: 已配置的数据源名称
+
+        Raises:
+            DataSourceNotFoundException: 未满足当前函数显式校验的约束时抛出。
         """
         source_name = name or self.settings.db_default_source
         if source_name not in self._configs:
@@ -361,8 +449,11 @@ class _DataSourceRegistry:
         """
         获取或创建数据源运行时状态
 
-        :param name: 数据源名称
-        :return: 数据源运行时状态
+        Args:
+            name (str | None): 数据源名称
+
+        Returns:
+            DataSourceRuntime: 数据源运行时状态
         """
         source_name = self._resolve_name(name)
         runtime = self._runtimes.get(source_name)
@@ -376,8 +467,11 @@ class _DataSourceRegistry:
         """
         标记数据源不可用并设置下次重试时间
 
-        :param runtime: 数据源运行时状态
-        :return: None
+        Args:
+            runtime (DataSourceRuntime): 数据源运行时状态
+
+        Returns:
+            None: None
         """
         now = TimezoneUtil.utc_now()
         runtime.available = False
@@ -391,7 +485,17 @@ class _DataSourceRegistry:
         runtime: DataSourceRuntime,
         exc: BaseException,
     ) -> DataSourceException:
-        """将底层异常转换为不泄露连接信息的数据源异常。"""
+        """
+        将底层异常转换为不泄露连接信息的数据源异常。
+
+        Args:
+            exception_type (type[DataSourceException]): Exception type 参数。
+            runtime (DataSourceRuntime): 当前测试使用的运行时。
+            exc (BaseException): 待处理的异常。
+
+        Returns:
+            DataSourceException: 处理结果。
+        """
         error_type, error_code = _error_details(exc)
         return exception_type(runtime.name, error_type=error_type, error_code=error_code)
 
@@ -400,8 +504,14 @@ class _DataSourceRegistry:
         """
         确保数据源异步引擎和Session工厂已创建
 
-        :param runtime: 数据源运行时状态
-        :return: None
+        Args:
+            runtime (DataSourceRuntime): 数据源运行时状态
+
+        Returns:
+            None: None
+
+        Raises:
+            cls._data_source_error: 未满足当前函数显式校验的约束时抛出。
         """
         if runtime.async_engine is not None and runtime.async_session_factory is not None:
             return
@@ -418,8 +528,14 @@ class _DataSourceRegistry:
         """
         初始化并检查所有数据源的连接状态
 
-        :param log_enabled: 是否输出数据源启动日志
-        :return: None
+        Args:
+            log_enabled (bool): 是否输出数据源启动日志
+
+        Returns:
+            None: None
+
+        Raises:
+            DataSourceInitializationException: 未满足当前函数显式校验的约束时抛出。
         """
         self._log_enabled = log_enabled
         if self._initialized:
@@ -455,9 +571,14 @@ class _DataSourceRegistry:
                 elif required:
                     source_logger.error(f'❌ 必需数据源 {name} 连接检查失败{_error_log_suffix(error_type, error_code)}')
                 else:
+                    # fmt: off
                     source_logger.warning(
-                        f'⚠️ 非必需数据源 {name} 连接检查失败，应用将降级启动{_error_log_suffix(error_type, error_code)}'
+                        '⚠️ 非必需数据源 '
+                        f'{name}'
+                        ' 连接检查失败，应用将降级启动'
+                        f'{_error_log_suffix(error_type, error_code)}'
                     )
+                    # fmt: on
             if not healthy and required and required_failure is None:
                 required_failure = (name, result)
         if required_failure is not None:
@@ -475,8 +596,11 @@ class _DataSourceRegistry:
         """
         获取数据源异步引擎
 
-        :param name: 数据源名称
-        :return: 异步SQLAlchemy Engine
+        Args:
+            name (str | None): 数据源名称
+
+        Returns:
+            AsyncEngine: 异步SQLAlchemy Engine
         """
         runtime = self._runtime(name)
         self._ensure_async_resources(runtime)
@@ -487,8 +611,14 @@ class _DataSourceRegistry:
         """
         获取数据源同步引擎
 
-        :param name: 数据源名称
-        :return: 同步SQLAlchemy Engine
+        Args:
+            name (str | None): 数据源名称
+
+        Returns:
+            Engine: 同步SQLAlchemy Engine
+
+        Raises:
+            self._data_source_error: 未满足当前函数显式校验的约束时抛出。
         """
         runtime = self._runtime(name)
         if runtime.sync_engine is None:
@@ -502,8 +632,11 @@ class _DataSourceRegistry:
         """
         检查指定数据源的连接状态
 
-        :param name: 数据源名称
-        :return: None
+        Args:
+            name (str): 数据源名称
+
+        Returns:
+            None: None
         """
         runtime = self._runtime(name)
         async with runtime.health_lock:
@@ -513,8 +646,14 @@ class _DataSourceRegistry:
         """
         在持有健康检查锁时检查数据源连接状态
 
-        :param runtime: 数据源运行时状态
-        :return: None
+        Args:
+            runtime (DataSourceRuntime): 数据源运行时状态
+
+        Returns:
+            None: None
+
+        Raises:
+            self._data_source_error: 未满足当前函数显式校验的约束时抛出。
         """
         try:
             self._ensure_async_resources(runtime)
@@ -537,8 +676,14 @@ class _DataSourceRegistry:
         """
         确保指定数据源当前可用
 
-        :param runtime: 数据源运行时状态
-        :return: None
+        Args:
+            runtime (DataSourceRuntime): 数据源运行时状态
+
+        Returns:
+            None: None
+
+        Raises:
+            DataSourceUnavailableException: 未满足当前函数显式校验的约束时抛出。
         """
         async with runtime.health_lock:
             if runtime.available:
@@ -557,8 +702,14 @@ class _DataSourceRegistry:
         """
         创建指定数据源的异步数据库连接事务
 
-        :param name: 数据源名称
-        :return: 异步数据库连接
+        Args:
+            name (str | None): 数据源名称
+
+        Returns:
+            AsyncGenerator[AsyncConnection, None]: 异步数据库连接
+
+        Raises:
+            self._data_source_error: 未满足当前函数显式校验的约束时抛出。
         """
         runtime = self._runtime(name)
         await self._ensure_available(runtime)
@@ -573,13 +724,24 @@ class _DataSourceRegistry:
             raise self._data_source_error(DataSourceUnavailableException, runtime, exc) from None
 
     @asynccontextmanager
-    async def session(self, name: str | None = None, *, log_sql: bool = True) -> AsyncGenerator[AsyncSession, None]:
+    async def session(
+        self,
+        name: str | None = None,
+        *,
+        log_sql: bool = True,
+    ) -> AsyncGenerator[AsyncSession, None]:
         """
         创建指定数据源的异步数据库会话
 
-        :param name: 数据源名称
-        :param log_sql: 是否保留数据源原有的SQL日志设置，False时只过滤此会话的常规SQL日志
-        :return: 异步数据库会话
+        Args:
+            name (str | None): 数据源名称
+            log_sql (bool): 是否保留数据源原有的SQL日志设置，False时只过滤此会话的常规SQL日志
+
+        Returns:
+            AsyncGenerator[AsyncSession, None]: 异步数据库会话
+
+        Raises:
+            self._data_source_error: 未满足当前函数显式校验的约束时抛出。
         """
         runtime = self._runtime(name)
         await self._ensure_available(runtime)
@@ -602,7 +764,11 @@ class _DataSourceRegistry:
         """
         释放所有数据源的同步和异步引擎
 
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            result: 未满足当前函数显式校验的约束时抛出。
         """
         runtimes = tuple(self._runtimes.values())
         self._runtimes.clear()
@@ -641,7 +807,9 @@ DataSourceRegistry = _DataSourceRegistry()
 
 
 class Base(AsyncAttrs, DeclarativeBase):
-    pass
+    """Base 对象。"""
+
+    pass  # noqa: PIE790
 
 
 @cache
@@ -649,13 +817,18 @@ def get_data_source_base(source_name: str) -> type[DeclarativeBase]:
     """
     获取指定数据源独立且可复用的ORM元数据基类
 
-    :param source_name: 数据源名称
-    :return: ORM元数据基类
+    Args:
+        source_name (str): 数据源名称
+
+    Returns:
+        type[DeclarativeBase]: ORM元数据基类
     """
     DataBaseConfig.get_source(source_name)
 
     class NamedDataSourceBase(AsyncAttrs, DeclarativeBase):
-        pass
+        """Named data source base 对象。"""
+
+        pass  # noqa: PIE790
 
     NamedDataSourceBase.__name__ = f'{source_name.title().replace("_", "").replace("-", "")}DataSourceBase'
     return NamedDataSourceBase

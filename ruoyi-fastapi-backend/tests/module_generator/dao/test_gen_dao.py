@@ -1,4 +1,27 @@
-from datetime import datetime, timezone
+"""
+自动化测试：gen dao。
+
+公开接口（按定义顺序）:
+    test_get_gen_table_by_name_is_scoped_to_data_source: Verify get gen table by name is scoped to data source.
+    test_get_gen_table_list_filters_source_when_requested: Verify get gen table list filters source when requested.
+    test_get_gen_db_table_list_does_not_bind_unreferenced_model_defaults: Verify get gen db table list does not bind
+        unreferenced model defaults.
+    test_get_gen_db_table_list_only_binds_active_sql_filters: Verify get gen db table list only binds active sql
+        filters.
+    test_get_gen_db_table_list_uses_target_source_config: Verify get gen db table list uses target source config.
+    test_edit_gen_table_keeps_alias_fields_while_excluding_audit_times: Verify edit gen table keeps alias fields while
+        excluding audit times.
+    test_edit_gen_table_column_keeps_alias_fields_while_excluding_audit_times: Verify edit gen table column keeps alias
+        fields while excluding audit times.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from datetime import datetime, timezone  # noqa: I001
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -9,6 +32,7 @@ from module_generator.entity.vo.gen_vo import GenTablePageQueryModel
 from utils.page_util import PageUtil
 from utils.time_util import TimezoneUtil
 
+
 TABLE_ID = 7
 COLUMN_ID = 9
 CLIENT_AUDIT_TIME = datetime(2000, 1, 1, tzinfo=timezone.utc)
@@ -16,6 +40,12 @@ CLIENT_AUDIT_TIME = datetime(2000, 1, 1, tzinfo=timezone.utc)
 
 @pytest.mark.asyncio
 async def test_get_gen_table_by_name_is_scoped_to_data_source() -> None:
+    """
+    Verify get gen table by name is scoped to data source.
+
+    Returns:
+        None: 无返回值。
+    """
     result = MagicMock()
     result.scalars.return_value.first.return_value = None
     db = MagicMock()
@@ -31,6 +61,12 @@ async def test_get_gen_table_by_name_is_scoped_to_data_source() -> None:
 
 @pytest.mark.asyncio
 async def test_get_gen_table_list_filters_source_when_requested() -> None:
+    """
+    Verify get gen table list filters source when requested.
+
+    Returns:
+        None: 无返回值。
+    """
     query_object = GenTablePageQueryModel(dataSourceName='reporting')
 
     with patch.object(PageUtil, 'paginate', new=AsyncMock(return_value=[])) as paginate:
@@ -42,6 +78,12 @@ async def test_get_gen_table_list_filters_source_when_requested() -> None:
 
 @pytest.mark.asyncio
 async def test_get_gen_db_table_list_does_not_bind_unreferenced_model_defaults() -> None:
+    """
+    Verify get gen db table list does not bind unreferenced model defaults.
+
+    Returns:
+        None: 无返回值。
+    """
     query_object = GenTablePageQueryModel(formColNum=3)
 
     with patch.object(PageUtil, 'paginate', new=AsyncMock(return_value=[])) as paginate:
@@ -54,6 +96,12 @@ async def test_get_gen_db_table_list_does_not_bind_unreferenced_model_defaults()
 
 @pytest.mark.asyncio
 async def test_get_gen_db_table_list_only_binds_active_sql_filters() -> None:
+    """
+    Verify get gen db table list only binds active sql filters.
+
+    Returns:
+        None: 无返回值。
+    """
     query_object = GenTablePageQueryModel(
         tableName='sys_user',
         tableComment='用户',
@@ -79,6 +127,12 @@ async def test_get_gen_db_table_list_only_binds_active_sql_filters() -> None:
 
 @pytest.mark.asyncio
 async def test_get_gen_db_table_list_uses_target_source_config() -> None:
+    """
+    Verify get gen db table list uses target source config.
+
+    Returns:
+        None: 无返回值。
+    """
     query_object = GenTablePageQueryModel()
 
     with patch.object(PageUtil, 'paginate', new=AsyncMock(return_value=[])) as paginate:
@@ -96,6 +150,12 @@ async def test_get_gen_db_table_list_uses_target_source_config() -> None:
 
 @pytest.mark.asyncio
 async def test_edit_gen_table_keeps_alias_fields_while_excluding_audit_times() -> None:
+    """
+    Verify edit gen table keeps alias fields while excluding audit times.
+
+    Returns:
+        None: 无返回值。
+    """
     db = MagicMock()
     db.execute = AsyncMock()
 
@@ -113,6 +173,12 @@ async def test_edit_gen_table_keeps_alias_fields_while_excluding_audit_times() -
 
 @pytest.mark.asyncio
 async def test_edit_gen_table_column_keeps_alias_fields_while_excluding_audit_times() -> None:
+    """
+    Verify edit gen table column keeps alias fields while excluding audit times.
+
+    Returns:
+        None: 无返回值。
+    """
     db = MagicMock()
     db.execute = AsyncMock()
 

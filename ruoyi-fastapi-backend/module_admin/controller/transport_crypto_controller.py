@@ -1,4 +1,19 @@
-from fastapi import Request, Response
+"""
+系统管理模块：transport crypto controller。
+
+公开接口（按定义顺序）:
+    get_transport_frontend_config: 获取前端传输加密配置接口。
+    get_transport_public_key: 获取传输加密公钥接口。
+    get_transport_crypto_monitor_info: 获取传输层加解密监控信息接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from fastapi import Request, Response  # noqa: I001
 
 from common.annotation.rate_limit_annotation import ApiRateLimit, ApiRateLimitPreset
 from common.aspect.interface_auth import UserInterfaceAuthDependency
@@ -15,6 +30,7 @@ from module_admin.service.transport_crypto_service import TransportCryptoService
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
+
 transport_crypto_controller = APIRouterPro(prefix='/transport/crypto', order_num=15, tags=['传输加密模块'])
 
 
@@ -26,6 +42,15 @@ transport_crypto_controller = APIRouterPro(prefix='/transport/crypto', order_num
 )
 @ApiRateLimit(namespace=ApiNamespace.TRANSPORT_CRYPTO_FRONTEND_CONFIG, preset=ApiRateLimitPreset.ANON_PUBLIC_METADATA)
 async def get_transport_frontend_config(request: Request) -> Response:
+    """
+    获取前端传输加密配置接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     transport_frontend_config = await TransportCryptoService.get_transport_frontend_config_services()
     logger.info('获取成功')
 
@@ -40,6 +65,15 @@ async def get_transport_frontend_config(request: Request) -> Response:
 )
 @ApiRateLimit(namespace=ApiNamespace.TRANSPORT_CRYPTO_PUBLIC_KEY, preset=ApiRateLimitPreset.ANON_PUBLIC_METADATA)
 async def get_transport_public_key(request: Request) -> Response:
+    """
+    获取传输加密公钥接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     transport_public_key = await TransportCryptoService.get_transport_public_key_services()
     logger.info('获取成功')
 
@@ -54,6 +88,15 @@ async def get_transport_public_key(request: Request) -> Response:
     dependencies=[PreAuthDependency(), UserInterfaceAuthDependency('monitor:transportCrypto:list')],
 )
 async def get_transport_crypto_monitor_info(request: Request) -> Response:
+    """
+    获取传输层加解密监控信息接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     transport_crypto_monitor_info = await TransportCryptoService.get_transport_crypto_monitor_info_services(request)
     logger.info('获取成功')
 

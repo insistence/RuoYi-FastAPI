@@ -1,3 +1,24 @@
+"""
+系统管理模块：post service。
+
+公开接口（按定义顺序）:
+    PostService: 岗位管理模块服务层
+        get_post_list_services: 获取岗位列表信息service
+        check_post_name_unique_services: 检查岗位名称是否唯一service
+        check_post_code_unique_services: 检查岗位编码是否唯一service
+        add_post_services: 新增岗位信息service
+        edit_post_services: 编辑岗位信息service
+        delete_post_services: 删除岗位信息service
+        post_detail_services: 获取岗位详细信息service
+        export_post_list_services: 导出岗位信息service
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,34 +33,45 @@ from utils.excel_util import ExcelUtil
 
 
 class PostService:
-    """
-    岗位管理模块服务层
-    """
+    """岗位管理模块服务层"""
 
     @classmethod
     async def get_post_list_services(
-        cls, query_db: AsyncSession, query_object: PostPageQueryModel, is_page: bool = False
+        cls,
+        query_db: AsyncSession,
+        query_object: PostPageQueryModel,
+        is_page: bool = False,
     ) -> PageModel | list[dict[str, Any]]:
         """
         获取岗位列表信息service
 
-        :param query_db: orm对象
-        :param query_object: 查询参数对象
-        :param is_page: 是否开启分页
-        :return: 岗位列表信息对象
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (PostPageQueryModel): 查询参数对象
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict[str, Any]]: 岗位列表信息对象
         """
         post_list_result = await PostDao.get_post_list(query_db, query_object, is_page)
 
         return post_list_result
 
     @classmethod
-    async def check_post_name_unique_services(cls, query_db: AsyncSession, page_object: PostModel) -> bool:
+    async def check_post_name_unique_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: PostModel,
+    ) -> bool:
         """
         检查岗位名称是否唯一service
 
-        :param query_db: orm对象
-        :param page_object: 岗位对象
-        :return: 校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (PostModel): 岗位对象
+
+        Returns:
+            bool: 校验结果
         """
         post_id = -1 if page_object.post_id is None else page_object.post_id
         post = await PostDao.get_post_detail_by_info(query_db, PostModel(postName=page_object.post_name))
@@ -48,13 +80,20 @@ class PostService:
         return CommonConstant.UNIQUE
 
     @classmethod
-    async def check_post_code_unique_services(cls, query_db: AsyncSession, page_object: PostModel) -> bool:
+    async def check_post_code_unique_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: PostModel,
+    ) -> bool:
         """
         检查岗位编码是否唯一service
 
-        :param query_db: orm对象
-        :param page_object: 岗位对象
-        :return: 校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (PostModel): 岗位对象
+
+        Returns:
+            bool: 校验结果
         """
         post_id = -1 if page_object.post_id is None else page_object.post_id
         post = await PostDao.get_post_detail_by_info(query_db, PostModel(postCode=page_object.post_code))
@@ -63,13 +102,24 @@ class PostService:
         return CommonConstant.UNIQUE
 
     @classmethod
-    async def add_post_services(cls, query_db: AsyncSession, page_object: PostModel) -> CrudResponseModel:
+    async def add_post_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: PostModel,
+    ) -> CrudResponseModel:
         """
         新增岗位信息service
 
-        :param query_db: orm对象
-        :param page_object: 新增岗位对象
-        :return: 新增岗位校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (PostModel): 新增岗位对象
+
+        Returns:
+            CrudResponseModel: 新增岗位校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         if not await cls.check_post_name_unique_services(query_db, page_object):
             raise ServiceException(message=f'新增岗位{page_object.post_name}失败，岗位名称已存在')
@@ -84,13 +134,24 @@ class PostService:
             raise e
 
     @classmethod
-    async def edit_post_services(cls, query_db: AsyncSession, page_object: PostModel) -> CrudResponseModel:
+    async def edit_post_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: PostModel,
+    ) -> CrudResponseModel:
         """
         编辑岗位信息service
 
-        :param query_db: orm对象
-        :param page_object: 编辑岗位对象
-        :return: 编辑岗位校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (PostModel): 编辑岗位对象
+
+        Returns:
+            CrudResponseModel: 编辑岗位校验结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+            e: 未满足当前函数显式校验的约束时抛出。
         """
         edit_post = page_object.model_dump(exclude_unset=True, exclude={'create_time', 'update_time'})
         post_info = await cls.post_detail_services(query_db, page_object.post_id)
@@ -110,13 +171,24 @@ class PostService:
             raise ServiceException(message='岗位不存在')
 
     @classmethod
-    async def delete_post_services(cls, query_db: AsyncSession, page_object: DeletePostModel) -> CrudResponseModel:
+    async def delete_post_services(
+        cls,
+        query_db: AsyncSession,
+        page_object: DeletePostModel,
+    ) -> CrudResponseModel:
         """
         删除岗位信息service
 
-        :param query_db: orm对象
-        :param page_object: 删除岗位对象
-        :return: 删除岗位校验结果
+        Args:
+            query_db (AsyncSession): orm对象
+            page_object (DeletePostModel): 删除岗位对象
+
+        Returns:
+            CrudResponseModel: 删除岗位校验结果
+
+        Raises:
+            e: 未满足当前函数显式校验的约束时抛出。
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         if page_object.post_ids:
             post_id_list = page_object.post_ids.split(',')
@@ -135,13 +207,20 @@ class PostService:
             raise ServiceException(message='传入岗位id为空')
 
     @classmethod
-    async def post_detail_services(cls, query_db: AsyncSession, post_id: int) -> PostModel:
+    async def post_detail_services(
+        cls,
+        query_db: AsyncSession,
+        post_id: int,
+    ) -> PostModel:
         """
         获取岗位详细信息service
 
-        :param query_db: orm对象
-        :param post_id: 岗位id
-        :return: 岗位id对应的信息
+        Args:
+            query_db (AsyncSession): orm对象
+            post_id (int): 岗位id
+
+        Returns:
+            PostModel: 岗位id对应的信息
         """
         post = await PostDao.get_post_detail_by_id(query_db, post_id=post_id)
         result = PostModel(**CamelCaseUtil.transform_result(post)) if post else PostModel()
@@ -153,8 +232,11 @@ class PostService:
         """
         导出岗位信息service
 
-        :param post_list: 岗位信息列表
-        :return: 岗位信息对应excel的二进制数据
+        Args:
+            post_list (list): 岗位信息列表
+
+        Returns:
+            bytes: 岗位信息对应excel的二进制数据
         """
         # 创建一个映射字典，将英文键映射到中文键
         mapping_dict = {

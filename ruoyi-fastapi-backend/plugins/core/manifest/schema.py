@@ -1,4 +1,84 @@
-import re
+"""
+插件模块：schema。
+
+公开接口（按定义顺序）:
+    get_default_job_timezone: 获取插件任务默认使用的业务时区
+    PluginManifestError: 插件清单校验异常。
+    RouterManifest: 插件路由声明。
+    HealthManifest: 插件健康检查声明。
+        validate_checker: 校验健康检查 callable 声明。
+    HookManifest: 插件生命周期钩子声明。
+        validate_hook: 校验生命周期钩子声明。
+    PluginJobManifest: 插件定时任务声明。
+        validate_job_id: 校验插件任务 ID。
+        validate_callable: 校验插件任务调用目标格式。
+        validate_name: 校验插件任务展示名称。
+        validate_cron_expression_text: 校验插件任务 cron 表达式文本。
+        validate_time_zone: 校验插件任务的IANA时区名称
+        fill_name: 填充任务展示名称默认值。
+    BackendManifest: 插件后端声明。
+        validate_module: 校验插件后端模块路径。
+        validate_unique_jobs: 校验插件定时任务 ID 唯一性。
+    PluginDependencyManifest: 插件间依赖声明。
+        normalize_dependency: 兼容字符串和对象两种插件依赖声明。
+        validate_plugin_id: 校验依赖插件 ID。
+        validate_version_constraint: 校验插件版本约束。
+    DependencyManifest: 插件依赖声明。
+        validate_python_requirements: 校验 Python 依赖符合 PEP 508。
+        validate_unique_plugins: 校验依赖插件 ID 唯一性。
+    PluginMetadataManifest: 插件展示元数据声明。
+        strip_text: 清理展示元数据文本。
+        validate_url: 校验展示元数据地址。
+        validate_tags: 清理并校验插件标签。
+    CompatibilityManifest: 插件平台兼容性声明。
+        validate_version_constraint: 校验平台兼容性版本约束。
+        validate_unique_databases: 校验数据库类型声明不重复。
+    PluginResourceManifest: 插件资源声明。
+        validate_resource_paths: 校验资源相对路径列表。
+    PluginPermissionManifest: 插件权限声明。
+        normalize_string_permission: 兼容 permissions 字符串简写。
+        validate_code: 校验权限标识。
+        validate_name: 校验权限展示名称。
+        validate_description: 清理权限说明。
+    PluginConfigOptionManifest: 插件配置选项声明。
+    PluginConfigItemManifest: 插件配置项声明。
+        normalize_type: 规范化配置项类型。
+        validate_key: 校验配置键名。
+        fill_label: 填充配置展示名称默认值。
+        validate_options_and_default: 校验配置选项、默认值和增强约束。
+        validate_optional_text: 校验配置增强文本字段。
+    PluginConfigManifest: 插件配置声明。
+        normalize_config: 兼容多种插件配置声明写法。
+        validate_unique_keys: 校验配置键名唯一性。
+    PluginMenuManifest: 插件菜单声明。
+        validate_required_text: 校验菜单必填文本。
+        validate_optional_text: 校验菜单可选文本。
+        validate_perms: 校验菜单权限标识。
+        validate_path: 校验菜单路径格式。
+        validate_component_for_menu_type: 校验菜单组件和菜单类型的基础关系。
+    FrontendDeliveryManifest: 插件前端交付声明。
+    FrontendManifest: 插件前端声明。
+        validate_plugin_id: 校验前端插件目录名格式。
+        validate_base_path: 校验前端基础路径格式。
+        validate_relative_path: 校验前端相对目录路径格式。
+    PluginManifest: 插件主清单。
+        validate_plugin_id: 校验插件 ID。
+        validate_required_text: 校验插件必填文本。
+        validate_permissions: 校验插件权限声明。
+        permission_codes: 获取权限标识列表。
+        permission_name_map: 获取权限展示名称映射。
+        fill_frontend_defaults: 填充前端声明默认值并执行跨字段校验。
+    PluginManifestFactory: 插件清单工厂。
+        create: 从原始字典创建插件清单。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import re  # noqa: I001
 from collections import Counter
 from typing import Any, Literal
 
@@ -10,6 +90,7 @@ from plugins.core.types import PluginConfigValue
 from plugins.core.utils import PLUGIN_ID_PATTERN_TEXT, validate_plugin_id_value
 from plugins.core.validation.python_requirements import PythonRequirementParser
 from utils.time_util import TimezoneUtil
+
 
 RESERVED_PLUGIN_IDS = {'admin', 'system', 'monitor', 'tool'}
 PERMISSION_PATTERN = re.compile(r'^[a-z][a-z0-9_-]*(?::[a-z][a-z0-9_-]*)+$')
@@ -33,7 +114,8 @@ def get_default_job_timezone() -> str:
     """
     获取插件任务默认使用的业务时区
 
-    :return: 应用配置的IANA时区名称
+    Returns:
+        str: 应用配置的IANA时区名称
     """
     from config.env import AppConfig  # noqa: PLC0415
 
@@ -45,15 +127,11 @@ SUPPORTED_MANIFEST_VERSION = 1
 
 
 class PluginManifestError(ValueError):
-    """
-    插件清单校验异常。
-    """
+    """插件清单校验异常。"""
 
 
 class RouterManifest(BaseModel):
-    """
-    插件路由声明。
-    """
+    """插件路由声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -61,9 +139,7 @@ class RouterManifest(BaseModel):
 
 
 class HealthManifest(BaseModel):
-    """
-    插件健康检查声明。
-    """
+    """插件健康检查声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -75,8 +151,14 @@ class HealthManifest(BaseModel):
         """
         校验健康检查 callable 声明。
 
-        :param value: 健康检查 callable 声明
-        :return: 校验后的健康检查 callable 声明
+        Args:
+            value (str | None): 健康检查 callable 声明
+
+        Returns:
+            str | None: 校验后的健康检查 callable 声明
+
+        Raises:
+            ValueError: 健康检查 checker 必须使用 <module_path>:<callable_name> 格式
         """
         if value is None or HOOK_PATTERN.match(value):
             return value
@@ -84,9 +166,7 @@ class HealthManifest(BaseModel):
 
 
 class HookManifest(BaseModel):
-    """
-    插件生命周期钩子声明。
-    """
+    """插件生命周期钩子声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -102,8 +182,14 @@ class HookManifest(BaseModel):
         """
         校验生命周期钩子声明。
 
-        :param value: 钩子声明字符串
-        :return: 校验后的钩子声明字符串
+        Args:
+            value (str | None): 钩子声明字符串
+
+        Returns:
+            str | None: 校验后的钩子声明字符串
+
+        Raises:
+            ValueError: 生命周期钩子必须使用 <module_path>:<callable_name> 格式
         """
         if value is None or HOOK_PATTERN.match(value):
             return value
@@ -111,9 +197,7 @@ class HookManifest(BaseModel):
 
 
 class PluginJobManifest(BaseModel):
-    """
-    插件定时任务声明。
-    """
+    """插件定时任务声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -145,8 +229,14 @@ class PluginJobManifest(BaseModel):
         """
         校验插件任务 ID。
 
-        :param value: 插件任务 ID
-        :return: 校验后的插件任务 ID
+        Args:
+            value (str): 插件任务 ID
+
+        Returns:
+            str: 校验后的插件任务 ID
+
+        Raises:
+            ValueError: 插件任务 id 只能包含小写字母、数字、下划线和中划线，并且必须以小写字母开头
         """
         if not JOB_ID_PATTERN.match(value):
             raise ValueError('插件任务 id 只能包含小写字母、数字、下划线和中划线，并且必须以小写字母开头')
@@ -158,8 +248,14 @@ class PluginJobManifest(BaseModel):
         """
         校验插件任务调用目标格式。
 
-        :param value: 任务调用目标
-        :return: 校验后的任务调用目标
+        Args:
+            value (str): 任务调用目标
+
+        Returns:
+            str: 校验后的任务调用目标
+
+        Raises:
+            ValueError: 插件任务 callable 必须使用 <module_path>.<callable_name> 格式
         """
         if not JOB_CALLABLE_PATTERN.match(value):
             raise ValueError('插件任务 callable 必须使用 <module_path>.<callable_name> 格式')
@@ -171,8 +267,14 @@ class PluginJobManifest(BaseModel):
         """
         校验插件任务展示名称。
 
-        :param value: 任务展示名称
-        :return: 校验后的任务展示名称
+        Args:
+            value (str | None): 任务展示名称
+
+        Returns:
+            str | None: 校验后的任务展示名称
+
+        Raises:
+            ValueError: 插件任务 name 不能为空白字符串
         """
         if value is not None and not value.strip():
             raise ValueError('插件任务 name 不能为空白字符串')
@@ -184,8 +286,14 @@ class PluginJobManifest(BaseModel):
         """
         校验插件任务 cron 表达式文本。
 
-        :param value: cron 表达式
-        :return: 校验后的 cron 表达式
+        Args:
+            value (str): cron 表达式
+
+        Returns:
+            str: 校验后的 cron 表达式
+
+        Raises:
+            ValueError: 插件任务 cronExpression 不能为空
         """
         if not value.strip():
             raise ValueError('插件任务 cronExpression 不能为空')
@@ -197,8 +305,11 @@ class PluginJobManifest(BaseModel):
         """
         校验插件任务的IANA时区名称
 
-        :param value: 插件任务时区名称
-        :return: 去除首尾空白后的有效时区名称
+        Args:
+            value (str): 插件任务时区名称
+
+        Returns:
+            str: 去除首尾空白后的有效时区名称
         """
         return TimezoneUtil.validate_timezone_name(value)
 
@@ -207,7 +318,8 @@ class PluginJobManifest(BaseModel):
         """
         填充任务展示名称默认值。
 
-        :return: 填充后的任务声明
+        Returns:
+            PluginJobManifest: 填充后的任务声明
         """
         if self.name is None:
             self.name = self.id
@@ -215,9 +327,7 @@ class PluginJobManifest(BaseModel):
 
 
 class BackendManifest(BaseModel):
-    """
-    插件后端声明。
-    """
+    """插件后端声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -235,8 +345,14 @@ class BackendManifest(BaseModel):
         """
         校验插件后端模块路径。
 
-        :param value: 后端模块路径
-        :return: 校验后的后端模块路径
+        Args:
+            value (str): 后端模块路径
+
+        Returns:
+            str: 校验后的后端模块路径
+
+        Raises:
+            ValueError: backend.module 不能为空
         """
         if not value.strip():
             raise ValueError('backend.module 不能为空')
@@ -247,7 +363,11 @@ class BackendManifest(BaseModel):
         """
         校验插件定时任务 ID 唯一性。
 
-        :return: 校验后的后端声明
+        Returns:
+            BackendManifest: 校验后的后端声明
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         job_id_counts = Counter(job.id for job in self.jobs)
         duplicated_job_ids = {job_id for job_id, count in job_id_counts.items() if count > 1}
@@ -257,9 +377,7 @@ class BackendManifest(BaseModel):
 
 
 class PluginDependencyManifest(BaseModel):
-    """
-    插件间依赖声明。
-    """
+    """插件间依赖声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -273,8 +391,14 @@ class PluginDependencyManifest(BaseModel):
         """
         兼容字符串和对象两种插件依赖声明。
 
-        :param value: 原始插件依赖声明
-        :return: 规范化后的插件依赖声明
+        Args:
+            value (Any): 原始插件依赖声明
+
+        Returns:
+            dict[str, Any]: 规范化后的插件依赖声明
+
+        Raises:
+            ValueError: 插件依赖字符串必须使用 <plugin_id><version_constraint> 格式
         """
         if isinstance(value, str):
             matched_dependency = PLUGIN_DEPENDENCY_PATTERN.match(value)
@@ -292,8 +416,11 @@ class PluginDependencyManifest(BaseModel):
         """
         校验依赖插件 ID。
 
-        :param value: 依赖插件 ID
-        :return: 校验后的依赖插件 ID
+        Args:
+            value (str): 依赖插件 ID
+
+        Returns:
+            str: 校验后的依赖插件 ID
         """
         return validate_plugin_id_value(value, field_name='依赖插件 id')
 
@@ -303,8 +430,14 @@ class PluginDependencyManifest(BaseModel):
         """
         校验插件版本约束。
 
-        :param value: 版本约束
-        :return: 校验后的版本约束
+        Args:
+            value (str | None): 版本约束
+
+        Returns:
+            str | None: 校验后的版本约束
+
+        Raises:
+            ValueError: 依赖插件 version 必须是版本号或带操作符的版本约束
         """
         if value is None:
             return value
@@ -314,9 +447,7 @@ class PluginDependencyManifest(BaseModel):
 
 
 class DependencyManifest(BaseModel):
-    """
-    插件依赖声明。
-    """
+    """插件依赖声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -331,8 +462,11 @@ class DependencyManifest(BaseModel):
         """
         校验 Python 依赖符合 PEP 508。
 
-        :param value: Python 依赖声明列表
-        :return: 校验后的 Python 依赖声明列表
+        Args:
+            value (list[str]): Python 依赖声明列表
+
+        Returns:
+            list[str]: 校验后的 Python 依赖声明列表
         """
         for requirement in value:
             cls._validate_python_requirement(requirement)
@@ -343,8 +477,14 @@ class DependencyManifest(BaseModel):
         """
         校验单条 Python 依赖声明。
 
-        :param requirement: Python 依赖声明
-        :return: None
+        Args:
+            requirement (str): Python 依赖声明
+
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         try:
             PythonRequirementParser.parse(requirement)
@@ -356,7 +496,11 @@ class DependencyManifest(BaseModel):
         """
         校验依赖插件 ID 唯一性。
 
-        :return: 校验后的依赖声明
+        Returns:
+            DependencyManifest: 校验后的依赖声明
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         plugin_id_counts = Counter(plugin.id for plugin in self.plugins)
         duplicated_plugin_ids = {plugin_id for plugin_id, count in plugin_id_counts.items() if count > 1}
@@ -366,9 +510,7 @@ class DependencyManifest(BaseModel):
 
 
 class PluginMetadataManifest(BaseModel):
-    """
-    插件展示元数据声明。
-    """
+    """插件展示元数据声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -386,20 +528,33 @@ class PluginMetadataManifest(BaseModel):
         """
         清理展示元数据文本。
 
-        :param value: 原始文本
-        :return: 清理后的文本
+        Args:
+            value (str): 原始文本
+
+        Returns:
+            str: 清理后的文本
         """
         return value.strip()
 
     @field_validator('homepage', 'repository', 'documentation')
     @classmethod
-    def validate_url(cls, value: str, info: ValidationInfo) -> str:
+    def validate_url(
+        cls,
+        value: str,
+        info: ValidationInfo,
+    ) -> str:
         """
         校验展示元数据地址。
 
-        :param value: 原始地址
-        :param info: 字段信息
-        :return: 校验后的地址
+        Args:
+            value (str): 原始地址
+            info (ValidationInfo): 字段信息
+
+        Returns:
+            str: 校验后的地址
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         value = value.strip()
         if value and not EXTERNAL_URL_PATTERN.match(value):
@@ -412,8 +567,14 @@ class PluginMetadataManifest(BaseModel):
         """
         清理并校验插件标签。
 
-        :param value: 原始标签列表
-        :return: 清理后的标签列表
+        Args:
+            value (list[str]): 原始标签列表
+
+        Returns:
+            list[str]: 清理后的标签列表
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         tags = [tag.strip() for tag in value if tag.strip()]
         tag_counts = Counter(tags)
@@ -424,9 +585,7 @@ class PluginMetadataManifest(BaseModel):
 
 
 class CompatibilityManifest(BaseModel):
-    """
-    插件平台兼容性声明。
-    """
+    """插件平台兼容性声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -442,8 +601,14 @@ class CompatibilityManifest(BaseModel):
         """
         校验平台兼容性版本约束。
 
-        :param value: 版本约束
-        :return: 校验后的版本约束
+        Args:
+            value (str | None): 版本约束
+
+        Returns:
+            str | None: 校验后的版本约束
+
+        Raises:
+            ValueError: compatibility 版本约束必须是版本号或带操作符的版本约束
         """
         if value is None:
             return value
@@ -459,8 +624,14 @@ class CompatibilityManifest(BaseModel):
         """
         校验数据库类型声明不重复。
 
-        :param value: 数据库类型列表
-        :return: 校验后的数据库类型列表
+        Args:
+            value (list[Literal['mysql', 'postgresql']]): 数据库类型列表
+
+        Returns:
+            list[Literal['mysql', 'postgresql']]: 校验后的数据库类型列表
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         database_counts = Counter(value)
         duplicated_databases = {database for database, count in database_counts.items() if count > 1}
@@ -470,9 +641,7 @@ class CompatibilityManifest(BaseModel):
 
 
 class PluginResourceManifest(BaseModel):
-    """
-    插件资源声明。
-    """
+    """插件资源声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -486,8 +655,14 @@ class PluginResourceManifest(BaseModel):
         """
         校验资源相对路径列表。
 
-        :param value: 资源相对路径列表
-        :return: 校验后的资源相对路径列表
+        Args:
+            value (list[str]): 资源相对路径列表
+
+        Returns:
+            list[str]: 校验后的资源相对路径列表
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         path_counts = Counter(value)
         duplicated_paths = {path for path, count in path_counts.items() if count > 1}
@@ -500,9 +675,7 @@ class PluginResourceManifest(BaseModel):
 
 
 class PluginPermissionManifest(BaseModel):
-    """
-    插件权限声明。
-    """
+    """插件权限声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -516,8 +689,11 @@ class PluginPermissionManifest(BaseModel):
         """
         兼容 permissions 字符串简写。
 
-        :param value: 原始权限声明
-        :return: 权限对象声明
+        Args:
+            value (Any): 原始权限声明
+
+        Returns:
+            Any: 权限对象声明
         """
         if isinstance(value, str):
             return {'code': value}
@@ -529,8 +705,14 @@ class PluginPermissionManifest(BaseModel):
         """
         校验权限标识。
 
-        :param value: 权限标识
-        :return: 校验后的权限标识
+        Args:
+            value (str): 权限标识
+
+        Returns:
+            str: 校验后的权限标识
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         if not PERMISSION_PATTERN.match(value):
             raise ValueError(f'插件权限格式无效：{value}')
@@ -542,8 +724,14 @@ class PluginPermissionManifest(BaseModel):
         """
         校验权限展示名称。
 
-        :param value: 权限展示名称
-        :return: 校验后的权限展示名称
+        Args:
+            value (str | None): 权限展示名称
+
+        Returns:
+            str | None: 校验后的权限展示名称
+
+        Raises:
+            ValueError: 插件权限 name 不能为空白字符串
         """
         if value is None:
             return value
@@ -558,16 +746,17 @@ class PluginPermissionManifest(BaseModel):
         """
         清理权限说明。
 
-        :param value: 权限说明
-        :return: 清理后的权限说明
+        Args:
+            value (str): 权限说明
+
+        Returns:
+            str: 清理后的权限说明
         """
         return value.strip()
 
 
 class PluginConfigOptionManifest(BaseModel):
-    """
-    插件配置选项声明。
-    """
+    """插件配置选项声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -576,9 +765,7 @@ class PluginConfigOptionManifest(BaseModel):
 
 
 class PluginConfigItemManifest(BaseModel):
-    """
-    插件配置项声明。
-    """
+    """插件配置项声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -606,8 +793,11 @@ class PluginConfigItemManifest(BaseModel):
         """
         规范化配置项类型。
 
-        :param value: 原始配置项类型
-        :return: 规范化后的配置项类型
+        Args:
+            value (str | None): 原始配置项类型
+
+        Returns:
+            str: 规范化后的配置项类型
         """
         if value is None:
             return 'string'
@@ -624,8 +814,14 @@ class PluginConfigItemManifest(BaseModel):
         """
         校验配置键名。
 
-        :param value: 配置键名
-        :return: 校验后的配置键名
+        Args:
+            value (str): 配置键名
+
+        Returns:
+            str: 校验后的配置键名
+
+        Raises:
+            ValueError: 配置 key 只能包含小写字母、数字、下划线、中划线和点号，并且必须以小写字母开头
         """
         if not CONFIG_KEY_PATTERN.match(value):
             raise ValueError('配置 key 只能包含小写字母、数字、下划线、中划线和点号，并且必须以小写字母开头')
@@ -636,7 +832,8 @@ class PluginConfigItemManifest(BaseModel):
         """
         填充配置展示名称默认值。
 
-        :return: 填充后的配置项声明
+        Returns:
+            PluginConfigItemManifest: 填充后的配置项声明
         """
         if self.label is None:
             self.label = self.key
@@ -647,7 +844,8 @@ class PluginConfigItemManifest(BaseModel):
         """
         校验配置选项、默认值和增强约束。
 
-        :return: 校验后的配置项声明
+        Returns:
+            PluginConfigItemManifest: 校验后的配置项声明
         """
         self._validate_select_options()
         self._validate_default_value()
@@ -661,8 +859,11 @@ class PluginConfigItemManifest(BaseModel):
         """
         校验配置增强文本字段。
 
-        :param value: 配置增强文本字段
-        :return: 校验后的配置增强文本字段
+        Args:
+            value (str): 配置增强文本字段
+
+        Returns:
+            str: 校验后的配置增强文本字段
         """
         return value.strip()
 
@@ -670,7 +871,11 @@ class PluginConfigItemManifest(BaseModel):
         """
         校验 select 配置选项。
 
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         if self.type != 'select':
             return
@@ -688,7 +893,11 @@ class PluginConfigItemManifest(BaseModel):
         """
         校验配置默认值类型。
 
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         if self.default is None:
             return
@@ -703,7 +912,11 @@ class PluginConfigItemManifest(BaseModel):
         """
         校验数字配置范围。
 
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         if self.min_value is not None and self.max_value is not None and self.min_value > self.max_value:
             raise ValueError(f'配置 {self.key} 的 min 不能大于 max')
@@ -718,7 +931,11 @@ class PluginConfigItemManifest(BaseModel):
         """
         校验字符串配置正则表达式。
 
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         if not self.pattern:
             return
@@ -735,9 +952,7 @@ class PluginConfigItemManifest(BaseModel):
 
 
 class PluginConfigManifest(BaseModel):
-    """
-    插件配置声明。
-    """
+    """插件配置声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -749,8 +964,14 @@ class PluginConfigManifest(BaseModel):
         """
         兼容多种插件配置声明写法。
 
-        :param value: 原始配置声明
-        :return: 规范化后的配置声明
+        Args:
+            value (Any): 原始配置声明
+
+        Returns:
+            dict[str, Any]: 规范化后的配置声明
+
+        Raises:
+            ValueError: 插件 config 必须是对象或配置项列表
         """
         if value is None:
             return {'items': []}
@@ -773,7 +994,11 @@ class PluginConfigManifest(BaseModel):
         """
         校验配置键名唯一性。
 
-        :return: 校验后的配置声明
+        Returns:
+            PluginConfigManifest: 校验后的配置声明
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         key_counts = Counter(item.key for item in self.items)
         duplicated_keys = {key for key, count in key_counts.items() if count > 1}
@@ -783,9 +1008,7 @@ class PluginConfigManifest(BaseModel):
 
 
 class PluginMenuManifest(BaseModel):
-    """
-    插件菜单声明。
-    """
+    """插件菜单声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -810,8 +1033,14 @@ class PluginMenuManifest(BaseModel):
         """
         校验菜单必填文本。
 
-        :param value: 菜单文本
-        :return: 校验后的菜单文本
+        Args:
+            value (str): 菜单文本
+
+        Returns:
+            str: 校验后的菜单文本
+
+        Raises:
+            ValueError: 菜单 name 和 path 不能为空
         """
         if not value.strip():
             raise ValueError('菜单 name 和 path 不能为空')
@@ -823,8 +1052,11 @@ class PluginMenuManifest(BaseModel):
         """
         校验菜单可选文本。
 
-        :param value: 菜单可选文本
-        :return: 校验后的菜单可选文本
+        Args:
+            value (str | None): 菜单可选文本
+
+        Returns:
+            str | None: 校验后的菜单可选文本
         """
         if value is None:
             return value
@@ -836,8 +1068,14 @@ class PluginMenuManifest(BaseModel):
         """
         校验菜单权限标识。
 
-        :param value: 菜单权限标识
-        :return: 校验后的菜单权限标识
+        Args:
+            value (str): 菜单权限标识
+
+        Returns:
+            str: 校验后的菜单权限标识
+
+        Raises:
+            ValueError: 菜单 perms 必须使用小写冒号分隔格式，例如 demo:list
         """
         if not value:
             return value
@@ -851,8 +1089,14 @@ class PluginMenuManifest(BaseModel):
         """
         校验菜单路径格式。
 
-        :param value: 菜单路径
-        :return: 校验后的菜单路径
+        Args:
+            value (str): 菜单路径
+
+        Returns:
+            str: 校验后的菜单路径
+
+        Raises:
+            ValueError: 菜单 path 必须是插件路由路径或 http/https 外链地址
         """
         if not ROUTE_PATH_PATTERN.match(value) and not EXTERNAL_URL_PATTERN.match(value):
             raise ValueError('菜单 path 必须是插件路由路径或 http/https 外链地址')
@@ -863,7 +1107,11 @@ class PluginMenuManifest(BaseModel):
         """
         校验菜单组件和菜单类型的基础关系。
 
-        :return: 校验后的菜单声明
+        Returns:
+            PluginMenuManifest: 校验后的菜单声明
+
+        Raises:
+            ValueError: 非按钮菜单 component 不能为空
         """
         if self.type != 'F' and not self.component.strip():
             raise ValueError('非按钮菜单 component 不能为空')
@@ -875,9 +1123,7 @@ class PluginMenuManifest(BaseModel):
 
 
 class FrontendDeliveryManifest(BaseModel):
-    """
-    插件前端交付声明。
-    """
+    """插件前端交付声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -886,9 +1132,7 @@ class FrontendDeliveryManifest(BaseModel):
 
 
 class FrontendManifest(BaseModel):
-    """
-    插件前端声明。
-    """
+    """插件前端声明。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -905,8 +1149,11 @@ class FrontendManifest(BaseModel):
         """
         校验前端插件目录名格式。
 
-        :param value: 前端插件目录名
-        :return: 校验后的前端插件目录名
+        Args:
+            value (str | None): 前端插件目录名
+
+        Returns:
+            str | None: 校验后的前端插件目录名
         """
         return validate_plugin_id_value(value, field_name='frontend.pluginId') if value is not None else value
 
@@ -916,8 +1163,14 @@ class FrontendManifest(BaseModel):
         """
         校验前端基础路径格式。
 
-        :param value: 前端基础路径
-        :return: 校验后的前端基础路径
+        Args:
+            value (str | None): 前端基础路径
+
+        Returns:
+            str | None: 校验后的前端基础路径
+
+        Raises:
+            ValueError: frontend.basePath 只能包含小写字母、数字、下划线、中划线和正斜杠
         """
         if value is not None and not FRONTEND_RELATIVE_PATH_PATTERN.match(value):
             raise ValueError('frontend.basePath 只能包含小写字母、数字、下划线、中划线和正斜杠')
@@ -929,8 +1182,14 @@ class FrontendManifest(BaseModel):
         """
         校验前端相对目录路径格式。
 
-        :param value: 前端相对目录路径
-        :return: 校验后的前端相对目录路径
+        Args:
+            value (str): 前端相对目录路径
+
+        Returns:
+            str: 校验后的前端相对目录路径
+
+        Raises:
+            ValueError: frontend viewsPath/apiPath 只能包含小写字母、数字、下划线、中划线和正斜杠
         """
         if not FRONTEND_RELATIVE_PATH_PATTERN.match(value):
             raise ValueError('frontend viewsPath/apiPath 只能包含小写字母、数字、下划线、中划线和正斜杠')
@@ -938,9 +1197,7 @@ class FrontendManifest(BaseModel):
 
 
 class PluginManifest(BaseModel):
-    """
-    插件主清单。
-    """
+    """插件主清单。"""
 
     model_config = ConfigDict(populate_by_name=True, extra='forbid')
 
@@ -968,8 +1225,14 @@ class PluginManifest(BaseModel):
         """
         校验插件 ID。
 
-        :param value: 插件 ID
-        :return: 校验后的插件 ID
+        Args:
+            value (str): 插件 ID
+
+        Returns:
+            str: 校验后的插件 ID
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         validate_plugin_id_value(value, field_name='插件 id')
         if value in RESERVED_PLUGIN_IDS:
@@ -982,8 +1245,14 @@ class PluginManifest(BaseModel):
         """
         校验插件必填文本。
 
-        :param value: 插件文本
-        :return: 校验后的插件文本
+        Args:
+            value (str): 插件文本
+
+        Returns:
+            str: 校验后的插件文本
+
+        Raises:
+            ValueError: 插件 name 和 version 不能为空
         """
         if not value.strip():
             raise ValueError('插件 name 和 version 不能为空')
@@ -995,8 +1264,14 @@ class PluginManifest(BaseModel):
         """
         校验插件权限声明。
 
-        :param value: 权限声明列表
-        :return: 校验后的权限声明列表
+        Args:
+            value (list[PluginPermissionManifest]): 权限声明列表
+
+        Returns:
+            list[PluginPermissionManifest]: 校验后的权限声明列表
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         permission_code_counts = Counter(permission.code for permission in value)
         duplicated_permissions = {permission for permission, count in permission_code_counts.items() if count > 1}
@@ -1009,7 +1284,8 @@ class PluginManifest(BaseModel):
         """
         获取权限标识列表。
 
-        :return: 权限标识列表
+        Returns:
+            list[str]: 权限标识列表
         """
         return [permission.code for permission in self.permissions]
 
@@ -1018,7 +1294,8 @@ class PluginManifest(BaseModel):
         """
         获取权限展示名称映射。
 
-        :return: 权限标识到展示名称的映射
+        Returns:
+            dict[str, str]: 权限标识到展示名称的映射
         """
         return {permission.code: permission.name for permission in self.permissions if permission.name}
 
@@ -1027,7 +1304,8 @@ class PluginManifest(BaseModel):
         """
         填充前端声明默认值并执行跨字段校验。
 
-        :return: 填充默认值并完成校验后的插件清单
+        Returns:
+            PluginManifest: 填充默认值并完成校验后的插件清单
         """
         if self.frontend.plugin_id is None:
             self.frontend.plugin_id = self.id
@@ -1048,7 +1326,11 @@ class PluginManifest(BaseModel):
         """
         校验后端模块路径与插件 ID 一致。
 
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         expected_module = f'plugins.{self.id}'
         if self.backend.module != expected_module:
@@ -1058,7 +1340,11 @@ class PluginManifest(BaseModel):
         """
         校验前端插件目录名与插件 ID 一致。
 
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         if self.frontend.plugin_id != self.id:
             raise ValueError(f'frontend.pluginId 必须与插件 id 一致：{self.id}')
@@ -1067,7 +1353,11 @@ class PluginManifest(BaseModel):
         """
         校验插件权限标识必须使用插件 ID 前缀。
 
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         expected_prefix = f'{self.id}:'
         permission_set = set(self.permission_codes) | PluginMenuTree.collect_permissions(self.frontend.menus)
@@ -1081,7 +1371,8 @@ class PluginManifest(BaseModel):
         """
         根据前端声明和 npm 依赖补全前端交付默认值。
 
-        :return: None
+        Returns:
+            None: None
         """
         has_frontend_resources = bool(self.frontend.menus or self.dependencies.npm or self.dependencies.npm_dev)
         if has_frontend_resources and self.frontend.delivery.type == 'none':
@@ -1093,7 +1384,11 @@ class PluginManifest(BaseModel):
         """
         校验插件间依赖声明。
 
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 插件不能依赖自身
         """
         if any(plugin.id == self.id for plugin in self.dependencies.plugins):
             raise ValueError('插件不能依赖自身')
@@ -1102,7 +1397,11 @@ class PluginManifest(BaseModel):
         """
         校验菜单权限已在顶层 permissions 中声明。
 
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         menu_permissions = PluginMenuTree.collect_permissions(self.frontend.menus)
         undeclared_permissions = sorted(menu_permissions - set(self.permission_codes))
@@ -1113,7 +1412,11 @@ class PluginManifest(BaseModel):
         """
         校验菜单组件路径符合插件前端视图或核心布局组件约定。
 
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         for menu in PluginMenuTree.flatten(self.frontend.menus):
             if menu.type == 'F' and not menu.component:
@@ -1128,8 +1431,14 @@ class PluginManifest(BaseModel):
         """
         校验插件视图组件路径。
 
-        :param component: 菜单组件路径
-        :return: None
+        Args:
+            component (str): 菜单组件路径
+
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         parts = component.split('/')
         if len(parts) < MIN_PLUGIN_COMPONENT_PARTS or parts[0] != 'plugin':
@@ -1144,7 +1453,11 @@ class PluginManifest(BaseModel):
         """
         校验菜单路由路径在当前插件内不重复。
 
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         route_paths = PluginMenuTree.collect_route_paths(self.frontend.menus)
         route_path_counts = Counter(route_paths)
@@ -1159,7 +1472,11 @@ class PluginManifest(BaseModel):
         定时任务由系统调度器直接 importlib 导入执行，不经过 PluginCallableLoader 的模块归属
         校验，因此必须在清单校验阶段限制 callable 模块前缀，防止插件执行任意模块的函数。
 
-        :return: None
+        Returns:
+            None: None
+
+        Raises:
+            ValueError: 未满足当前函数显式校验的约束时抛出。
         """
         expected_prefix = f'plugins.{self.id}.'
         invalid_callables = [job.callable for job in self.backend.jobs if not job.callable.startswith(expected_prefix)]
@@ -1183,7 +1500,10 @@ class PluginManifestFactory:
         """
         从原始字典创建插件清单。
 
-        :param raw_manifest: YAML 解析得到的原始清单字典
-        :return: 插件清单模型
+        Args:
+            raw_manifest (dict[str, Any]): YAML 解析得到的原始清单字典
+
+        Returns:
+            PluginManifest: 插件清单模型
         """
         return PluginManifest.model_validate(raw_manifest)

@@ -1,4 +1,20 @@
-import hashlib
+"""
+公共组件模块：rate limit annotation。
+
+公开接口（按定义顺序）:
+    ApiRateLimitPresetConfig: 接口限流预设配置
+    ApiRateLimitBypassConfig: 接口限流角色豁免配置
+    ApiRateLimitPreset: 接口限流预设
+    ApiRateLimit: 接口限流装饰器，支持Redis固定窗口、滑动窗口及本地应急兜底。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import hashlib  # noqa: I001
 import json
 import time
 import uuid
@@ -22,6 +38,7 @@ from utils.client_ip_util import ClientIPUtil
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
+
 P = ParamSpec('P')
 R = TypeVar('R')
 RateLimitScope = Literal['ip', 'user', 'user_or_ip']
@@ -31,9 +48,7 @@ RateLimitFailStrategy = Literal['open', 'closed', 'local_fallback']
 
 @dataclass(frozen=True)
 class ApiRateLimitPresetConfig:
-    """
-    接口限流预设配置
-    """
+    """接口限流预设配置"""
 
     name: str
     limit: int
@@ -47,9 +62,7 @@ class ApiRateLimitPresetConfig:
 
 @dataclass(frozen=True)
 class ApiRateLimitBypassConfig:
-    """
-    接口限流角色豁免配置
-    """
+    """接口限流角色豁免配置"""
 
     roles: tuple[str, ...]
 
@@ -262,16 +275,28 @@ class ApiRateLimit:
         """
         初始化接口限流装饰器
 
-        :param namespace: 限流命名空间，用于区分不同接口
-        :param limit: 窗口内允许的最大请求次数，可覆盖预设
-        :param window_seconds: 限流窗口时长，单位秒，可覆盖预设
-        :param scope: 限流作用域，ip: 按客户端IP限流，客户端IP由可信代理配置控制提取，user: 仅按当前登录用户限流，未登录请求跳过限流，user_or_ip: 已登录按用户限流，未登录按客户端IP限流，可覆盖预设
-        :param algorithm: 限流算法，fixed_window: 固定窗口，sliding_window: 滑动窗口，可覆盖预设
-        :param fail_strategy: 限流组件异常时的故障策略，open: 放行，closed: 直接拦截，local_fallback: 使用进程内内存做应急兜底限流，仅保证单进程内生效，可覆盖预设
-        :param bypass: 角色豁免配置，仅在显式传入时生效
-        :param methods: 需要限流的HttpMethod枚举列表，为None时默认限制所有方法，可覆盖预设
-        :param message: 触发限流后的提示信息，可覆盖预设
-        :param preset: 限流预设配置
+        Args:
+            namespace (str): 限流命名空间，用于区分不同接口
+            limit (int | None): 窗口内允许的最大请求次数，可覆盖预设
+            window_seconds (int | None): 限流窗口时长，单位秒，可覆盖预设
+            scope (RateLimitScope | None): 限流作用域，ip: 按客户端IP限流，客户端IP由可信代理配置控制提取，user:
+                仅按当前登录用户限流，未登录请求跳过限流，user_or_ip:
+                已登录按用户限流，未登录按客户端IP限流，可覆盖预设
+            algorithm (RateLimitAlgorithm | None): 限流算法，fixed_window: 固定窗口，sliding_window:
+                滑动窗口，可覆盖预设
+            fail_strategy (RateLimitFailStrategy | None): 限流组件异常时的故障策略，open: 放行，closed:
+                直接拦截，local_fallback:
+                使用进程内内存做应急兜底限流，仅保证单进程内生效，可覆盖预设
+            bypass (ApiRateLimitBypassConfig | None): 角色豁免配置，仅在显式传入时生效
+            methods (Sequence[HttpMethod] | None): 需要限流的HttpMethod枚举列表，为None时默认限制所有方法，可覆盖预设
+            message (str | None): 触发限流后的提示信息，可覆盖预设
+            preset (ApiRateLimitPresetConfig | None): 限流预设配置
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            ValueError: ApiRateLimit的namespace不能为空
         """
         resolved_limit = limit if limit is not None else preset.limit if preset else None
         resolved_window_seconds = (
@@ -316,12 +341,25 @@ class ApiRateLimit:
         """
         为目标异步接口函数增加接口限流能力
 
-        :param func: 需要限流的异步接口函数
-        :return: 包装后的异步接口函数
+        Args:
+            func (Callable[P, Awaitable[R]]): 需要限流的异步接口函数
+
+        Returns:
+            Callable[P, Awaitable[R]]: 包装后的异步接口函数
         """
 
         @wraps(func)
         async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            """
+            执行装饰器包装后的调用。
+
+            Args:
+                *args (P.args): 传入的位置参数。
+                **kwargs (P.kwargs): 传入的关键字参数。
+
+            Returns:
+                R: 处理结果。
+            """
             request = ApiAnnotationUtil.get_request(func, *args, **kwargs)
             if request is None:
                 return await func(*args, **kwargs)
@@ -367,8 +405,11 @@ class ApiRateLimit:
         """
         判断当前请求方法是否启用限流
 
-        :param request: 当前请求对象
-        :return: 是否启用限流
+        Args:
+            request (Request): 当前请求对象
+
+        Returns:
+            bool: 是否启用限流
         """
         return not self.methods or request.method.upper() in self.methods
 
@@ -376,8 +417,14 @@ class ApiRateLimit:
         """
         标准化角色豁免配置
 
-        :param bypass_roles: 原始角色标识列表
-        :return: 去重后的角色标识元组
+        Args:
+            bypass_roles (Sequence[str] | None): 原始角色标识列表
+
+        Returns:
+            tuple[str, ...]: 去重后的角色标识元组
+
+        Raises:
+            ValueError: ApiRateLimit的bypass_roles不能包含空角色标识
         """
         if not bypass_roles:
             return ()
@@ -396,7 +443,8 @@ class ApiRateLimit:
         """
         判断当前登录用户是否命中角色豁免
 
-        :return: 命中的角色标识，未命中时返回None
+        Returns:
+            str | None: 命中的角色标识，未命中时返回None
         """
         if not self.bypass_roles:
             return None
@@ -412,13 +460,20 @@ class ApiRateLimit:
 
         return None
 
-    async def _acquire_rate_limit(self, redis: aioredis.Redis, request: Request) -> dict[str, int | bool] | None:
+    async def _acquire_rate_limit(
+        self,
+        redis: aioredis.Redis,
+        request: Request,
+    ) -> dict[str, int | bool] | None:
         """
         获取当前请求的限流计数结果
 
-        :param redis: Redis连接对象
-        :param request: 当前请求对象
-        :return: 限流结果，当前请求不适用限流时返回None
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+            request (Request): 当前请求对象
+
+        Returns:
+            dict[str, int | bool] | None: 限流结果，当前请求不适用限流时返回None
         """
         current_time_ms = int(time.time() * 1000)
         rate_limit_key = self._build_rate_limit_key(request, current_time_ms)
@@ -453,14 +508,20 @@ class ApiRateLimit:
         }
 
     def _build_rate_limit_key(
-        self, request: Request, current_time_ms: int, include_window_bucket: bool = True
+        self,
+        request: Request,
+        current_time_ms: int,
+        include_window_bucket: bool = True,
     ) -> str | None:
         """
         构建当前请求的限流键
 
-        :param request: 当前请求对象
-        :param current_time_ms: 当前时间戳，单位毫秒
-        :return: 限流键，当前请求不适用限流时返回None
+        Args:
+            request (Request): 当前请求对象
+            current_time_ms (int): 当前时间戳，单位毫秒
+
+        Returns:
+            str | None: 限流键，当前请求不适用限流时返回None
         """
         scope_value = self._get_scope_value(request)
         if scope_value is None:
@@ -489,15 +550,21 @@ class ApiRateLimit:
         return key_prefix
 
     def _resolve_failed_rate_limit(
-        self, request: Request, reason: str, error_message: str
+        self,
+        request: Request,
+        reason: str,
+        error_message: str,
     ) -> dict[str, int | bool] | None:
         """
         处理Redis不可用或执行异常时的限流故障策略
 
-        :param request: 当前请求对象
-        :param reason: 降级原因
-        :param error_message: 错误详情
-        :return: 限流结果，为None时表示按策略放行
+        Args:
+            request (Request): 当前请求对象
+            reason (str): 降级原因
+            error_message (str): 错误详情
+
+        Returns:
+            dict[str, int | bool] | None: 限流结果，为None时表示按策略放行
         """
         self._log_rate_limit_degrade(request, reason, error_message)
         if self.fail_strategy == 'open':
@@ -514,8 +581,11 @@ class ApiRateLimit:
         该兜底能力仅在当前进程内生效，不保证多 worker / 多实例场景下的
         全局一致限流，更适合作为短时故障期间的降级保护。
 
-        :param request: 当前请求对象
-        :return: 限流结果，当前请求不适用限流时返回None
+        Args:
+            request (Request): 当前请求对象
+
+        Returns:
+            dict[str, int | bool] | None: 限流结果，当前请求不适用限流时返回None
         """
         current_time_ms = int(time.time() * 1000)
         rate_limit_key = self._build_rate_limit_key(request, current_time_ms, include_window_bucket=False)
@@ -559,7 +629,8 @@ class ApiRateLimit:
         """
         构建故障关闭策略下的拦截结果
 
-        :return: 限流结果
+        Returns:
+            dict[str, int | bool]: 限流结果
         """
         reset_after_seconds = max(self.window_seconds, 1)
         current_time_ms = int(time.time() * 1000)
@@ -576,8 +647,11 @@ class ApiRateLimit:
         """
         获取当前请求的路由模板路径
 
-        :param request: 当前请求对象
-        :return: 路由模板路径
+        Args:
+            request (Request): 当前请求对象
+
+        Returns:
+            str: 路由模板路径
         """
         route = request.scope.get('route')
         route_path = getattr(route, 'path', None)
@@ -587,8 +661,11 @@ class ApiRateLimit:
         """
         获取当前请求的限流作用域值
 
-        :param request: 当前请求对象
-        :return: 作用域值，当前请求不适用限流时返回None
+        Args:
+            request (Request): 当前请求对象
+
+        Returns:
+            str | None: 作用域值，当前请求不适用限流时返回None
         """
         if self.scope == 'ip':
             return f'ip:{self._get_client_ip(request)}'
@@ -606,7 +683,8 @@ class ApiRateLimit:
         """
         获取当前登录用户ID
 
-        :return: 用户ID，未登录时返回None
+        Returns:
+            int | None: 用户ID，未登录时返回None
         """
         current_user = self._get_current_user()
         return current_user.user.user_id if current_user and current_user.user else None
@@ -615,7 +693,8 @@ class ApiRateLimit:
         """
         获取当前登录用户
 
-        :return: 当前登录用户，未登录时返回None
+        Returns:
+            CurrentUserModel | None: 当前登录用户，未登录时返回None
         """
         try:
             return RequestContext.get_current_user()
@@ -626,8 +705,11 @@ class ApiRateLimit:
         """
         获取客户端IP地址
 
-        :param request: 当前请求对象
-        :return: 客户端IP地址
+        Args:
+            request (Request): 当前请求对象
+
+        Returns:
+            str: 客户端IP地址
         """
         return ClientIPUtil.get_client_ip(request)
 
@@ -635,8 +717,11 @@ class ApiRateLimit:
         """
         构建限流响应头
 
-        :param rate_limit_result: 限流结果
-        :return: 限流响应头
+        Args:
+            rate_limit_result (dict[str, int | bool]): 限流结果
+
+        Returns:
+            dict[str, str]: 限流响应头
         """
         headers = {
             'X-RateLimit-Limit': str(self.limit),
@@ -648,16 +733,26 @@ class ApiRateLimit:
 
         return headers
 
-    def _log_rate_limit_hit(self, request: Request, rate_limit_result: dict[str, int | bool]) -> None:
+    def _log_rate_limit_hit(
+        self,
+        request: Request,
+        rate_limit_result: dict[str, int | bool],
+    ) -> None:
         """
         记录限流命中日志
 
-        :param request: 当前请求对象
-        :param rate_limit_result: 限流结果
-        :return: None
+        Args:
+            request (Request): 当前请求对象
+            rate_limit_result (dict[str, int | bool]): 限流结果
+
+        Returns:
+            None: None
         """
         logger.warning(
-            '接口限流命中: namespace={} preset={} algorithm={} fail_strategy={} method={} path={} scope={} scope_value={} current={} limit={} retry_after={}s',
+            (
+                '接口限流命中: namespace={} preset={} algorithm={} fail_strategy={} method={} path={} '
+                'scope={} scope_value={} current={} limit={} retry_after={}s'
+            ),
             self.namespace,
             self.preset_name,
             self.algorithm,
@@ -671,14 +766,22 @@ class ApiRateLimit:
             rate_limit_result['reset_after_seconds'],
         )
 
-    def _log_rate_limit_degrade(self, request: Request, reason: str, error_message: str) -> None:
+    def _log_rate_limit_degrade(
+        self,
+        request: Request,
+        reason: str,
+        error_message: str,
+    ) -> None:
         """
         记录限流组件异常时的降级日志
 
-        :param request: 当前请求对象
-        :param reason: 降级原因
-        :param error_message: 错误详情
-        :return: None
+        Args:
+            request (Request): 当前请求对象
+            reason (str): 降级原因
+            error_message (str): 错误详情
+
+        Returns:
+            None: None
         """
         log_message = (
             '接口限流降级: namespace={} preset={} algorithm={} fail_strategy={} '
@@ -701,13 +804,20 @@ class ApiRateLimit:
 
         logger.warning(log_message, *log_args)
 
-    def _log_rate_limit_bypass(self, request: Request, bypass_role: str) -> None:
+    def _log_rate_limit_bypass(
+        self,
+        request: Request,
+        bypass_role: str,
+    ) -> None:
         """
         记录角色豁免限流日志
 
-        :param request: 当前请求对象
-        :param bypass_role: 命中的角色标识
-        :return: None
+        Args:
+            request (Request): 当前请求对象
+            bypass_role (str): 命中的角色标识
+
+        Returns:
+            None: None
         """
         logger.info(
             '接口限流绕过: namespace={} preset={} method={} path={} scope={} bypass_role={}',

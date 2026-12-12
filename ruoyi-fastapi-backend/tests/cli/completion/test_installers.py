@@ -1,3 +1,22 @@
+"""
+自动化测试：installers。
+
+公开接口（按定义顺序）:
+    test_build_source_command_uses_shell_runtime_policy: 校验安装服务会按 shell 运行时策略构建 source 命令。
+    test_make_bash_completion_script_compatible_wraps_legacy_instructions: 校验 Bash 兼容转换会包装旧版 shell
+        不支持的指令。
+    test_render_completion_script_uses_runtime_policy_transformer: 校验脚本渲染会通过 shell 运行时策略执行脚本后处理。
+    test_render_powershell_completion_script_contains_native_completer: 校验 PowerShell completion
+        脚本会注册原生命令补全器。
+    test_render_bash_script_does_not_execute_the_host_shell: Verify render bash script does not execute the host shell.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from pathlib import Path
 from unittest.mock import patch
 
@@ -16,7 +35,8 @@ def test_build_source_command_uses_shell_runtime_policy() -> None:
     """
     校验安装服务会按 shell 运行时策略构建 source 命令。
 
-    :return: None
+    Returns:
+        None: None
     """
     installer = CompletionInstallerService()
     target_file = Path('/tmp/ruoyi-completion')
@@ -34,7 +54,8 @@ def test_make_bash_completion_script_compatible_wraps_legacy_instructions() -> N
     """
     校验 Bash 兼容转换会包装旧版 shell 不支持的指令。
 
-    :return: None
+    Returns:
+        None: None
     """
     script_text = 'compopt -o dirnames\ncompopt -o default\ncomplete -o nosort -F _ruoyi_completion ruoyi'
 
@@ -49,22 +70,30 @@ def test_render_completion_script_uses_runtime_policy_transformer(monkeypatch: M
     """
     校验脚本渲染会通过 shell 运行时策略执行脚本后处理。
 
-    :param monkeypatch: pytest monkeypatch 工具
-    :return: None
+    Args:
+        monkeypatch (MonkeyPatch): pytest monkeypatch 工具
+
+    Returns:
+        None: None
     """
 
     class DummyComplete:
-        """
-        模拟 Click completion 生成器。
-        """
+        """模拟 Click completion 生成器。"""
 
-        def __init__(self, *args, **kwargs) -> None:
+        def __init__(
+            self,
+            *args,
+            **kwargs,
+        ) -> None:
             """
             初始化模拟生成器。
 
-            :param args: 位置参数
-            :param kwargs: 关键字参数
-            :return: None
+            Args:
+                args: 位置参数
+                kwargs: 关键字参数
+
+            Returns:
+                None: None
             """
 
         @staticmethod
@@ -72,7 +101,8 @@ def test_render_completion_script_uses_runtime_policy_transformer(monkeypatch: M
             """
             返回原始脚本文本。
 
-            :return: 原始脚本文本
+            Returns:
+                str: 原始脚本文本
             """
             return 'raw-script'
 
@@ -98,14 +128,21 @@ def test_render_powershell_completion_script_contains_native_completer() -> None
     """
     校验 PowerShell completion 脚本会注册原生命令补全器。
 
-    :return: None
+    Returns:
+        None: None
     """
     installer = CompletionInstallerService()
     root_cli = typer.Typer()
 
     @root_cli.command()
     def demo() -> None:
-        return None
+        """
+        Demo.
+
+        Returns:
+            None: 无返回值。
+        """
+        return None  # noqa: RET501
 
     rendered_script = installer.render_completion_script(root_cli, 'powershell')
 
@@ -114,11 +151,23 @@ def test_render_powershell_completion_script_contains_native_completer() -> None
 
 
 def test_render_bash_script_does_not_execute_the_host_shell() -> None:
+    """
+    Verify render bash script does not execute the host shell.
+
+    Returns:
+        None: 无返回值。
+    """
     root_cli = typer.Typer()
 
     @root_cli.command()
     def demo() -> None:
-        return None
+        """
+        Demo.
+
+        Returns:
+            None: 无返回值。
+        """
+        return None  # noqa: RET501
 
     with patch('click.shell_completion.BashComplete._check_version', side_effect=AssertionError('host shell invoked')):
         rendered = CompletionInstallerService().render_completion_script(root_cli, 'bash')

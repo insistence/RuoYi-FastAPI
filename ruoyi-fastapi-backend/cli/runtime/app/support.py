@@ -1,3 +1,18 @@
+"""
+命令行工具模块：support。
+
+公开接口（按定义顺序）:
+    AppSnapshotSupport: 应用快照支持对象。
+        build_app_config_snapshot: 读取当前运行环境的应用配置快照。
+        build_app_env_snapshot: 读取当前 CLI 进程的环境解析结果快照。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import os
 from pathlib import Path
 from typing import Any
@@ -15,8 +30,9 @@ class AppSnapshotSupport:
     该对象负责应用配置快照和环境快照的构建，
     避免主运行时服务继续承载快照字段拼装细节。
 
-    :param infrastructure_gateway: 应用基础设施网关
-    :param runtime_environment: 运行时环境服务
+    Attributes:
+        infrastructure_gateway: 应用基础设施网关
+        runtime_environment: 运行时环境服务
     """
 
     def __init__(
@@ -27,9 +43,12 @@ class AppSnapshotSupport:
         """
         初始化应用快照支持对象。
 
-        :param infrastructure_gateway: 应用基础设施网关
-        :param runtime_environment: 运行时环境服务
-        :return: None
+        Args:
+            infrastructure_gateway (AppInfrastructureGateway): 应用基础设施网关
+            runtime_environment (RuntimeEnvironmentService): 运行时环境服务
+
+        Returns:
+            None: None
         """
         self.infrastructure_gateway = infrastructure_gateway
         self.runtime_environment = runtime_environment
@@ -38,7 +57,8 @@ class AppSnapshotSupport:
         """
         读取当前运行环境的应用配置快照。
 
-        :return: 应用配置快照
+        Returns:
+            dict[str, Any]: 应用配置快照
         """
         env_module = self.infrastructure_gateway.get_env_module()
         app_config = env_module.AppConfig
@@ -71,7 +91,8 @@ class AppSnapshotSupport:
         """
         读取当前 CLI 进程的环境解析结果快照。
 
-        :return: 环境解析结果快照
+        Returns:
+            dict[str, Any]: 环境解析结果快照
         """
         env_module = self.infrastructure_gateway.get_env_module()
         app_config = env_module.AppConfig

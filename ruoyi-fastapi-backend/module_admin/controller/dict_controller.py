@@ -1,4 +1,31 @@
-from typing import Annotated
+"""
+系统管理模块：dict controller。
+
+公开接口（按定义顺序）:
+    get_system_dict_type_list: 获取字典类型分页列表接口。
+    add_system_dict_type: 新增字典类型接口。
+    edit_system_dict_type: 编辑字典类型接口。
+    refresh_system_dict: 刷新字典缓存接口。
+    delete_system_dict_type: 删除字典类型接口。
+    query_system_dict_type_options: 获取字典类型下拉列表接口。
+    query_detail_system_dict_type: 获取字典类型详情接口。
+    export_system_dict_type_list: 导出字典类型列表接口。
+    query_system_dict_type_data: 获取指定字典类型的数据列表接口。
+    get_system_dict_data_list: 获取字典数据分页列表接口。
+    add_system_dict_data: 新增字典数据接口。
+    edit_system_dict_data: 编辑字典数据接口。
+    delete_system_dict_data: 删除字典数据接口。
+    query_detail_system_dict_data: 获取字典数据详情接口。
+    export_system_dict_data_list: 导出字典数据列表接口。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated  # noqa: I001
 
 from fastapi import Form, Path, Query, Request, Response
 from fastapi.responses import StreamingResponse
@@ -29,6 +56,7 @@ from utils.common_util import bytes2file_response
 from utils.log_util import logger
 from utils.response_util import ResponseUtil
 
+
 dict_controller = APIRouterPro(
     prefix='/system/dict', order_num=8, tags=['系统管理-字典管理'], dependencies=[PreAuthDependency()]
 )
@@ -47,6 +75,17 @@ async def get_system_dict_type_list(
     dict_type_page_query: Annotated[DictTypePageQueryModel, Query()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取字典类型分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        dict_type_page_query (Annotated[DictTypePageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取分页数据
     dict_type_page_query_result = await DictTypeService.get_dict_type_list_services(
         query_db, dict_type_page_query, is_page=True
@@ -72,6 +111,18 @@ async def add_system_dict_type(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    新增字典类型接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        add_dict_type (DictTypeModel): Add dict type 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     add_dict_type.create_by = current_user.user.user_name
     add_dict_type.update_by = current_user.user.user_name
     add_dict_type_result = await DictTypeService.add_dict_type_services(request, query_db, add_dict_type)
@@ -96,6 +147,18 @@ async def edit_system_dict_type(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    编辑字典类型接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        edit_dict_type (DictTypeModel): Edit dict type 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     edit_dict_type.update_by = current_user.user.user_name
     edit_dict_type_result = await DictTypeService.edit_dict_type_services(request, query_db, edit_dict_type)
     logger.info(edit_dict_type_result.message)
@@ -113,6 +176,16 @@ async def edit_system_dict_type(
 @ApiRateLimit(namespace=ApiNamespace.SYSTEM_DICT_REFRESH_CACHE, preset=ApiRateLimitPreset.USER_COMMON_MUTATION)
 @Log(title='字典类型', business_type=BusinessType.UPDATE)
 async def refresh_system_dict(request: Request, query_db: Annotated[AsyncSession, DBSessionDependency()]) -> Response:
+    """
+    刷新字典缓存接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     refresh_dict_result = await DictTypeService.refresh_sys_dict_services(request, query_db)
     logger.info(refresh_dict_result.message)
 
@@ -133,6 +206,17 @@ async def delete_system_dict_type(
     dict_ids: Annotated[str, Path(description='需要删除的字典主键')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    删除字典类型接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        dict_ids (Annotated[str, Path(description='需要删除的字典主键')]): dict 标识集合。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     delete_dict_type = DeleteDictTypeModel(dictIds=dict_ids)
     delete_dict_type_result = await DictTypeService.delete_dict_type_services(request, query_db, delete_dict_type)
     logger.info(delete_dict_type_result.message)
@@ -150,6 +234,16 @@ async def delete_system_dict_type(
 async def query_system_dict_type_options(
     request: Request, query_db: Annotated[AsyncSession, DBSessionDependency()]
 ) -> Response:
+    """
+    获取字典类型下拉列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     dict_type_query_result = await DictTypeService.get_dict_type_list_services(
         query_db, DictTypePageQueryModel(), is_page=False
     )
@@ -171,6 +265,17 @@ async def query_detail_system_dict_type(
     dict_id: Annotated[int, Path(description='字典主键')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取字典类型详情接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        dict_id (Annotated[int, Path(description='字典主键')]): dict 标识。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     dict_type_detail_result = await DictTypeService.dict_type_detail_services(query_db, dict_id)
     logger.info(f'获取dict_id为{dict_id}的信息成功')
 
@@ -199,6 +304,17 @@ async def export_system_dict_type_list(
     dict_type_page_query: Annotated[DictTypePageQueryModel, Form()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    导出字典类型列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        dict_type_page_query (Annotated[DictTypePageQueryModel, Form()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取全量数据
     dict_type_query_result = await DictTypeService.get_dict_type_list_services(
         query_db, dict_type_page_query, is_page=False
@@ -220,6 +336,17 @@ async def query_system_dict_type_data(
     dict_type: Annotated[str, Path(description='字典类型')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取指定字典类型的数据列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        dict_type (Annotated[str, Path(description='字典类型')]): Dict type 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取全量数据
     dict_data_query_result = await DictDataService.query_dict_data_list_from_cache_services(
         request.app.state.redis, dict_type
@@ -242,6 +369,17 @@ async def get_system_dict_data_list(
     dict_data_page_query: Annotated[DictDataPageQueryModel, Query()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取字典数据分页列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        dict_data_page_query (Annotated[DictDataPageQueryModel, Query()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取分页数据
     dict_data_page_query_result = await DictDataService.get_dict_data_list_services(
         query_db, dict_data_page_query, is_page=True
@@ -267,6 +405,18 @@ async def add_system_dict_data(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    新增字典数据接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        add_dict_data (DictDataModel): Add dict data 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     add_dict_data.create_by = current_user.user.user_name
     add_dict_data.update_by = current_user.user.user_name
     add_dict_data_result = await DictDataService.add_dict_data_services(request, query_db, add_dict_data)
@@ -291,6 +441,18 @@ async def edit_system_dict_data(
     query_db: Annotated[AsyncSession, DBSessionDependency()],
     current_user: Annotated[CurrentUserModel, CurrentUserDependency()],
 ) -> Response:
+    """
+    编辑字典数据接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        edit_dict_data (DictDataModel): Edit dict data 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+        current_user (Annotated[CurrentUserModel, CurrentUserDependency()]): 当前已认证用户。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     edit_dict_data.update_by = current_user.user.user_name
     edit_dict_data_result = await DictDataService.edit_dict_data_services(request, query_db, edit_dict_data)
     logger.info(edit_dict_data_result.message)
@@ -312,6 +474,17 @@ async def delete_system_dict_data(
     dict_codes: Annotated[str, Path(description='需要删除的字典编码')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    删除字典数据接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        dict_codes (Annotated[str, Path(description='需要删除的字典编码')]): Dict codes 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     delete_dict_data = DeleteDictDataModel(dictCodes=dict_codes)
     delete_dict_data_result = await DictDataService.delete_dict_data_services(request, query_db, delete_dict_data)
     logger.info(delete_dict_data_result.message)
@@ -332,6 +505,17 @@ async def query_detail_system_dict_data(
     dict_code: Annotated[int, Path(description='字典编码')],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    获取字典数据详情接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        dict_code (Annotated[int, Path(description='字典编码')]): Dict code 参数。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     detail_dict_data_result = await DictDataService.dict_data_detail_services(query_db, dict_code)
     logger.info(f'获取dict_code为{dict_code}的信息成功')
 
@@ -360,6 +544,17 @@ async def export_system_dict_data_list(
     dict_data_page_query: Annotated[DictDataPageQueryModel, Form()],
     query_db: Annotated[AsyncSession, DBSessionDependency()],
 ) -> Response:
+    """
+    导出字典数据列表接口。
+
+    Args:
+        request (Request): 当前 HTTP 请求。
+        dict_data_page_query (Annotated[DictDataPageQueryModel, Form()]): 对应业务的查询条件。
+        query_db (Annotated[AsyncSession, DBSessionDependency()]): 当前请求使用的异步数据库会话。
+
+    Returns:
+        Response: HTTP 响应。
+    """
     # 获取全量数据
     dict_data_query_result = await DictDataService.get_dict_data_list_services(
         query_db, dict_data_page_query, is_page=False

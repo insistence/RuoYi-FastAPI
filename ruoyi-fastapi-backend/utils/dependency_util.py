@@ -1,3 +1,17 @@
+"""
+公共工具模块：dependency util。
+
+公开接口（按定义顺序）:
+    DependencyUtil: 依赖项工具类
+        check_exclude_routes: 检查路径和方法是否匹配排除路由模式
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from fastapi import Request
 
 from common.context import RequestContext
@@ -6,18 +20,26 @@ from exceptions.exception import PermissionException
 
 
 class DependencyUtil:
-    """
-    依赖项工具类
-    """
+    """依赖项工具类"""
 
     @classmethod
-    def check_exclude_routes(cls, request: Request, err_msg: str = '当前路由不在认证规则内，不可使用该依赖项') -> None:
+    def check_exclude_routes(
+        cls,
+        request: Request,
+        err_msg: str = '当前路由不在认证规则内，不可使用该依赖项',
+    ) -> None:
         """
         检查路径和方法是否匹配排除路由模式
 
-        :param request: 请求对象
-        :param err_msg: 错误信息
-        :return: None
+        Args:
+            request (Request): 请求对象
+            err_msg (str): 错误信息
+
+        Returns:
+            None: None
+
+        Raises:
+            PermissionException: 未满足当前函数显式校验的约束时抛出。
         """
         # 获取当前请求路径和方法
         path = request.url.path

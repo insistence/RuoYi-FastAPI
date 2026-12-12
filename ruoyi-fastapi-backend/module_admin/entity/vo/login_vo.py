@@ -1,3 +1,26 @@
+"""
+系统管理模块：login vo。
+
+公开接口（按定义顺序）:
+    UserLogin: User login 对象。
+    UnlockScreenModel: Unlock screen 数据模型。
+    UserRegister: User register 对象。
+        check_password: 校验密码约束。
+    Token: Token 对象。
+    LoginToken: Login token 对象。
+    CaptchaCode: Captcha code 对象。
+    SmsCode: Sms code 对象。
+    MenuTreeModel: Menu tree 数据模型。
+    MetaModel: Meta 数据模型。
+    RouterModel: Router 数据模型。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import re
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -8,6 +31,8 @@ from module_admin.entity.vo.menu_vo import MenuModel
 
 
 class UserLogin(BaseModel):
+    """User login 对象。"""
+
     model_config = ConfigDict(alias_generator=to_camel)
 
     user_name: str = Field(description='用户名称')
@@ -19,12 +44,16 @@ class UserLogin(BaseModel):
 
 
 class UnlockScreenModel(BaseModel):
+    """Unlock screen 数据模型。"""
+
     model_config = ConfigDict(alias_generator=to_camel)
 
     password: str | None = Field(default=None, description='用户密码')
 
 
 class UserRegister(BaseModel):
+    """User register 对象。"""
+
     model_config = ConfigDict(alias_generator=to_camel)
 
     username: str = Field(description='用户名称')
@@ -35,6 +64,15 @@ class UserRegister(BaseModel):
 
     @model_validator(mode='after')
     def check_password(self) -> 'UserRegister':
+        """
+        校验密码约束。
+
+        Returns:
+            UserRegister: 处理结果。
+
+        Raises:
+            ModelValidatorException: 未满足当前函数显式校验的约束时抛出。
+        """
         pattern = r"""^[^<>"'|\\]+$"""
         if self.password is None or re.match(pattern, self.password):
             return self
@@ -42,17 +80,23 @@ class UserRegister(BaseModel):
 
 
 class Token(BaseModel):
+    """Token 对象。"""
+
     access_token: str = Field(description='token信息')
     token_type: str = Field(description='token类型')
 
 
 class LoginToken(BaseModel):
+    """Login token 对象。"""
+
     model_config = ConfigDict(alias_generator=to_camel)
 
     token: str = Field(description='token信息')
 
 
 class CaptchaCode(BaseModel):
+    """Captcha code 对象。"""
+
     model_config = ConfigDict(alias_generator=to_camel)
 
     captcha_enabled: bool = Field(description='是否启用验证码')
@@ -62,6 +106,8 @@ class CaptchaCode(BaseModel):
 
 
 class SmsCode(BaseModel):
+    """Sms code 对象。"""
+
     is_success: bool | None = Field(default=None, description='操作是否成功')
     sms_code: str = Field(description='短信验证码')
     session_id: str = Field(description='会话编号')
@@ -69,10 +115,14 @@ class SmsCode(BaseModel):
 
 
 class MenuTreeModel(MenuModel):
+    """Menu tree 数据模型。"""
+
     children: list['MenuTreeModel'] | None | None = Field(default=None, description='子菜单')
 
 
 class MetaModel(BaseModel):
+    """Meta 数据模型。"""
+
     model_config = ConfigDict(alias_generator=to_camel)
 
     title: str | None = Field(default=None, description='设置路由在侧边栏和面包屑中展示的名字')
@@ -82,6 +132,8 @@ class MetaModel(BaseModel):
 
 
 class RouterModel(BaseModel):
+    """Router 数据模型。"""
+
     model_config = ConfigDict(alias_generator=to_camel)
 
     name: str | None = Field(default=None, description='路由名称')

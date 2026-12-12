@@ -1,9 +1,30 @@
-import importlib
+"""
+自动化测试：utils。
+
+公开接口（按定义顺序）:
+    test_run_nested_cli_command_extracts_json_from_noisy_stdout: 校验内部 CLI 调用可从带噪声的标准输出中提取 JSON 负载。
+    test_run_nested_cli_command_extracts_first_json_object_from_mixed_stdout: 校验内部 CLI
+        调用可从混杂文本中提取首个合法 JSON 对象。
+    test_run_nested_cli_command_falls_back_to_text_payload_when_json_missing: 校验内部 CLI 未返回 JSON
+        时会回退为文本结果负载。
+    test_run_nested_cli_command_uses_backend_dir_and_pythonpath: 校验内部 CLI 调用会固定后端工作目录并注入项目路径。
+    test_run_nested_cli_command_live_uses_backend_dir_without_capturing_output: 校验交互式内部 CLI
+        调用会复用后端工作目录并直接占用当前终端。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import importlib  # noqa: I001
 import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 from pytest import MonkeyPatch
+
 
 BACKEND_DIR = Path(__file__).resolve().parents[3]
 
@@ -16,8 +37,11 @@ def test_run_nested_cli_command_extracts_json_from_noisy_stdout(monkeypatch: Mon
     """
     校验内部 CLI 调用可从带噪声的标准输出中提取 JSON 负载。
 
-    :param monkeypatch: pytest monkeypatch 工具
-    :return: None
+    Args:
+        monkeypatch (MonkeyPatch): pytest monkeypatch 工具
+
+    Returns:
+        None: None
     """
 
     def _fake_subprocess_run(*args: object, **kwargs: object) -> SimpleNamespace:
@@ -41,8 +65,11 @@ def test_run_nested_cli_command_extracts_first_json_object_from_mixed_stdout(
     """
     校验内部 CLI 调用可从混杂文本中提取首个合法 JSON 对象。
 
-    :param monkeypatch: pytest monkeypatch 工具
-    :return: None
+    Args:
+        monkeypatch (MonkeyPatch): pytest monkeypatch 工具
+
+    Returns:
+        None: None
     """
 
     def _fake_subprocess_run(*args: object, **kwargs: object) -> SimpleNamespace:
@@ -66,8 +93,11 @@ def test_run_nested_cli_command_falls_back_to_text_payload_when_json_missing(
     """
     校验内部 CLI 未返回 JSON 时会回退为文本结果负载。
 
-    :param monkeypatch: pytest monkeypatch 工具
-    :return: None
+    Args:
+        monkeypatch (MonkeyPatch): pytest monkeypatch 工具
+
+    Returns:
+        None: None
     """
 
     def _fake_subprocess_run(*args: object, **kwargs: object) -> SimpleNamespace:
@@ -92,8 +122,11 @@ def test_run_nested_cli_command_uses_backend_dir_and_pythonpath(monkeypatch: Mon
     """
     校验内部 CLI 调用会固定后端工作目录并注入项目路径。
 
-    :param monkeypatch: pytest monkeypatch 工具
-    :return: None
+    Args:
+        monkeypatch (MonkeyPatch): pytest monkeypatch 工具
+
+    Returns:
+        None: None
     """
     recorded_kwargs: dict[str, object] = {}
 
@@ -117,8 +150,11 @@ def test_run_nested_cli_command_live_uses_backend_dir_without_capturing_output(m
     """
     校验交互式内部 CLI 调用会复用后端工作目录并直接占用当前终端。
 
-    :param monkeypatch: pytest monkeypatch 工具
-    :return: None
+    Args:
+        monkeypatch (MonkeyPatch): pytest monkeypatch 工具
+
+    Returns:
+        None: None
     """
     recorded_kwargs: dict[str, object] = {}
     recorded_args: tuple[object, ...] = ()

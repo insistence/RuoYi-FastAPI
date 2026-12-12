@@ -1,8 +1,29 @@
-import os
+"""
+插件模块：environment。
+
+公开接口（按定义顺序）:
+    PluginRuntimeEnvironmentService: 插件运行时环境服务。
+        get_backend_dir: 获取后端项目根目录。
+        get_backend_plugins_dir: 获取后端插件根目录。
+        get_frontend_dir: 获取前端项目根目录。
+        get_frontend_plugins_dir: 获取前端插件根目录。
+        get_python_executable: 获取 Python 可执行文件。
+        get_frontend_mode: 获取插件前端运行模式。
+        get_backend_runtime_mode: 获取插件后端运行模式。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import os  # noqa: I001
 from pathlib import Path
 from typing import Literal
 
 from config.env import AppConfig
+
 
 PluginFrontendMode = Literal['dev', 'built']
 PluginBackendRuntimeMode = Literal['dev', 'service']
@@ -27,10 +48,13 @@ class PluginRuntimeEnvironmentService:
         """
         初始化插件运行时环境服务。
 
-        :param backend_root: 后端项目根目录
-        :param frontend_root: 前端项目根目录
-        :param python_executable: Python 可执行文件路径
-        :return: None
+        Args:
+            backend_root (Path | str | None): 后端项目根目录
+            frontend_root (Path | str | None): 前端项目根目录
+            python_executable (str | None): Python 可执行文件路径
+
+        Returns:
+            None: None
         """
         self.backend_root = self._resolve_backend_root(backend_root)
         self.frontend_root = self._resolve_frontend_root(self.backend_root, frontend_root)
@@ -43,8 +67,11 @@ class PluginRuntimeEnvironmentService:
         """
         解析后端项目根目录。
 
-        :param backend_root: 显式传入的后端项目根目录
-        :return: 后端项目根目录
+        Args:
+            backend_root (Path | str | None): 显式传入的后端项目根目录
+
+        Returns:
+            Path: 后端项目根目录
         """
         if backend_root:
             return Path(backend_root).resolve()
@@ -60,9 +87,12 @@ class PluginRuntimeEnvironmentService:
 
         解析顺序为：显式参数、环境变量、后端同级目录中的前端工程、按后端目录名推断。
 
-        :param backend_root: 后端项目根目录
-        :param frontend_root: 显式传入的前端项目根目录
-        :return: 前端项目根目录
+        Args:
+            backend_root (Path): 后端项目根目录
+            frontend_root (Path | str | None): 显式传入的前端项目根目录
+
+        Returns:
+            Path: 前端项目根目录
         """
         if frontend_root:
             return Path(frontend_root).resolve()
@@ -79,8 +109,11 @@ class PluginRuntimeEnvironmentService:
         """
         读取第一个已配置的目录环境变量。
 
-        :param env_names: 环境变量名称列表
-        :return: 已配置目录，未配置时返回 None
+        Args:
+            env_names (tuple[str, ...]): 环境变量名称列表
+
+        Returns:
+            Path | None: 已配置目录，未配置时返回 None
         """
         for env_name in env_names:
             value = os.getenv(env_name, '').strip()
@@ -93,8 +126,11 @@ class PluginRuntimeEnvironmentService:
         """
         从后端同级目录中寻找前端工程。
 
-        :param backend_root: 后端项目根目录
-        :return: 前端项目根目录，未找到时返回 None
+        Args:
+            backend_root (Path): 后端项目根目录
+
+        Returns:
+            Path | None: 前端项目根目录，未找到时返回 None
         """
         parent = backend_root.parent
         if not parent.is_dir():
@@ -116,8 +152,11 @@ class PluginRuntimeEnvironmentService:
         """
         根据后端目录名推断前端目录名。
 
-        :param backend_dir_name: 后端目录名
-        :return: 推断出的前端目录名
+        Args:
+            backend_dir_name (str): 后端目录名
+
+        Returns:
+            str: 推断出的前端目录名
         """
         if 'backend' in backend_dir_name:
             return backend_dir_name.replace('backend', 'frontend', 1)
@@ -128,7 +167,8 @@ class PluginRuntimeEnvironmentService:
         """
         根据应用运行环境获取插件前端模式。
 
-        :return: 插件前端模式
+        Returns:
+            PluginFrontendMode: 插件前端模式
         """
         if AppConfig.app_env == 'dev':
             return 'dev'
@@ -139,7 +179,8 @@ class PluginRuntimeEnvironmentService:
         """
         根据应用运行环境获取插件后端运行模式。
 
-        :return: 插件后端运行模式
+        Returns:
+            PluginBackendRuntimeMode: 插件后端运行模式
         """
         if AppConfig.app_env == 'dev':
             return 'dev'
@@ -149,7 +190,8 @@ class PluginRuntimeEnvironmentService:
         """
         获取后端项目根目录。
 
-        :return: 后端项目根目录绝对路径
+        Returns:
+            str: 后端项目根目录绝对路径
         """
         return str(self.backend_root)
 
@@ -157,7 +199,8 @@ class PluginRuntimeEnvironmentService:
         """
         获取后端插件根目录。
 
-        :return: 后端插件根目录绝对路径
+        Returns:
+            str: 后端插件根目录绝对路径
         """
         return str(self.backend_root / 'plugins')
 
@@ -165,7 +208,8 @@ class PluginRuntimeEnvironmentService:
         """
         获取前端项目根目录。
 
-        :return: 前端项目根目录绝对路径
+        Returns:
+            str: 前端项目根目录绝对路径
         """
         return str(self.frontend_root)
 
@@ -173,7 +217,8 @@ class PluginRuntimeEnvironmentService:
         """
         获取前端插件根目录。
 
-        :return: 前端插件根目录绝对路径
+        Returns:
+            str: 前端插件根目录绝对路径
         """
         return str(self.frontend_root / 'plugins')
 
@@ -181,7 +226,8 @@ class PluginRuntimeEnvironmentService:
         """
         获取 Python 可执行文件。
 
-        :return: Python 可执行文件路径
+        Returns:
+            str: Python 可执行文件路径
         """
         return self.python_executable
 
@@ -189,7 +235,8 @@ class PluginRuntimeEnvironmentService:
         """
         获取插件前端运行模式。
 
-        :return: 插件前端运行模式
+        Returns:
+            PluginFrontendMode: 插件前端运行模式
         """
         return self.frontend_mode
 
@@ -197,7 +244,8 @@ class PluginRuntimeEnvironmentService:
         """
         获取插件后端运行模式。
 
-        :return: 插件后端运行模式
+        Returns:
+            PluginBackendRuntimeMode: 插件后端运行模式
         """
         return self.backend_runtime_mode
 

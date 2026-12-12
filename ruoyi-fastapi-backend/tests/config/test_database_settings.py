@@ -1,9 +1,33 @@
-import json
+"""
+自动化测试：database settings。
+
+公开接口（按定义顺序）:
+    test_db_sources_json_is_parsed_and_password_is_secret: Verify db sources json is parsed and password is secret.
+    test_postgresql_uses_sqlglot_postgres_dialect: Verify postgresql uses sqlglot postgres dialect.
+    test_data_source_allows_disabling_pool_recycle: Verify data source allows disabling pool recycle.
+    test_data_source_rejects_invalid_connect_timeout: Verify data source rejects invalid connect timeout.
+    test_database_settings_rejects_empty_or_unknown_default: Verify database settings rejects empty or unknown default.
+    test_database_settings_rejects_invalid_source_name: Verify database settings rejects invalid source name.
+    test_database_settings_does_not_expose_legacy_flat_fields: Verify database settings does not expose legacy flat
+        fields.
+    test_get_source_rejects_unconfigured_name: Verify get source rejects unconfigured name.
+    test_malformed_sources_json_does_not_echo_password: Verify malformed sources json does not echo password.
+    test_invalid_source_fields_do_not_echo_password: Verify invalid source fields do not echo password.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 
 import pytest
 from pydantic import SecretStr, ValidationError
 
 from config.env import DataBaseSettings, DataSourceNotFoundException, DataSourceSettings
+
 
 DEFAULT_CONNECT_TIMEOUT = 10
 
@@ -22,6 +46,15 @@ def _source(**overrides: object) -> dict[str, object]:
 
 
 def test_db_sources_json_is_parsed_and_password_is_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify db sources json is parsed and password is secret.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setenv('DB_DEFAULT_SOURCE', 'primary')
     monkeypatch.setenv('DB_SOURCES', json.dumps({'primary': _source()}))
 
@@ -37,12 +70,24 @@ def test_db_sources_json_is_parsed_and_password_is_secret(monkeypatch: pytest.Mo
 
 
 def test_postgresql_uses_sqlglot_postgres_dialect() -> None:
+    """
+    Verify postgresql uses sqlglot postgres dialect.
+
+    Returns:
+        None: 无返回值。
+    """
     source = DataSourceSettings(**_source(db_type='postgresql', db_port=5432))
 
     assert source.sqlglot_parse_dialect == 'postgres'
 
 
 def test_data_source_allows_disabling_pool_recycle() -> None:
+    """
+    Verify data source allows disabling pool recycle.
+
+    Returns:
+        None: 无返回值。
+    """
     source = DataSourceSettings(**_source(db_pool_recycle=-1))
 
     assert source.db_pool_recycle == -1
@@ -50,6 +95,15 @@ def test_data_source_allows_disabling_pool_recycle() -> None:
 
 @pytest.mark.parametrize('db_connect_timeout', [0, -1])
 def test_data_source_rejects_invalid_connect_timeout(db_connect_timeout: int) -> None:
+    """
+    Verify data source rejects invalid connect timeout.
+
+    Args:
+        db_connect_timeout (int): Db connect timeout 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValidationError):
         DataSourceSettings(**_source(db_connect_timeout=db_connect_timeout))
 
@@ -67,6 +121,18 @@ def test_database_settings_rejects_empty_or_unknown_default(
     value: str,
     message: str,
 ) -> None:
+    """
+    Verify database settings rejects empty or unknown default.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        field (str): Field 参数。
+        value (str): 待处理的值。
+        message (str): Message 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setenv('DB_SOURCES', json.dumps({'primary': _source()}))
     monkeypatch.setenv('DB_DEFAULT_SOURCE', 'primary')
     monkeypatch.setenv(field, value)
@@ -76,6 +142,12 @@ def test_database_settings_rejects_empty_or_unknown_default(
 
 
 def test_database_settings_rejects_invalid_source_name() -> None:
+    """
+    Verify database settings rejects invalid source name.
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValidationError, match='数据源名称不合法'):
         DataBaseSettings(
             _env_file=None,
@@ -85,6 +157,12 @@ def test_database_settings_rejects_invalid_source_name() -> None:
 
 
 def test_database_settings_does_not_expose_legacy_flat_fields() -> None:
+    """
+    Verify database settings does not expose legacy flat fields.
+
+    Returns:
+        None: 无返回值。
+    """
     settings = DataBaseSettings(
         _env_file=None,
         db_sources={'primary': DataSourceSettings(**_source())},
@@ -95,6 +173,12 @@ def test_database_settings_does_not_expose_legacy_flat_fields() -> None:
 
 
 def test_get_source_rejects_unconfigured_name() -> None:
+    """
+    Verify get source rejects unconfigured name.
+
+    Returns:
+        None: 无返回值。
+    """
     settings = DataBaseSettings(
         _env_file=None,
         db_sources={'primary': DataSourceSettings(**_source())},
@@ -105,6 +189,15 @@ def test_get_source_rejects_unconfigured_name() -> None:
 
 
 def test_malformed_sources_json_does_not_echo_password(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify malformed sources json does not echo password.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     secret = 'must-not-leak'
     monkeypatch.setenv('DB_SOURCES', f'{{"primary":{{"db_password":"{secret}"')
 
@@ -115,6 +208,15 @@ def test_malformed_sources_json_does_not_echo_password(monkeypatch: pytest.Monke
 
 
 def test_invalid_source_fields_do_not_echo_password(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify invalid source fields do not echo password.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     secret = 'valid-json-secret'
     monkeypatch.setenv('DB_SOURCES', json.dumps({'primary': {'db_type': 'mysql', 'db_password': secret}}))
 

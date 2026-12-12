@@ -1,3 +1,21 @@
+"""
+自动化测试：request timezone。
+
+公开接口（按定义顺序）:
+    timezone_app: 用真实中间件、DAO日期边界和Excel导出验证请求时区链路。
+    test_parallel_requests_isolate_dates_exports_and_cache: Verify parallel requests isolate dates exports and cache.
+    test_request_timezone_fallback_validation_and_exception_cleanup: Verify request timezone fallback validation and
+        exception cleanup.
+    test_background_exports_can_select_business_timezone_explicitly: Verify background exports can select business
+        timezone explicitly.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from datetime import datetime, timezone
 from io import BytesIO
@@ -21,18 +39,51 @@ from utils.time_util import TimezoneUtil
 
 @pytest.fixture
 def timezone_app(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
-    """用真实中间件、DAO日期边界和Excel导出验证请求时区链路。"""
+    """
+    用真实中间件、DAO日期边界和Excel导出验证请求时区链路。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        FastAPI: 处理结果。
+    """
     monkeypatch.setattr(AppConfig, 'app_timezone', 'Asia/Shanghai')
     app = FastAPI()
     add_context_cleanup_middleware(app)
 
-    async def capture_query(db: object, query: object, *args: object) -> dict:
+    async def capture_query(
+        db: object,
+        query: object,
+        *args: object,
+    ) -> dict:
+        """
+        Capture query.
+
+        Args:
+            db (object): 数据库会话。
+            query (object): 查询参数。
+            *args (object): 传入的位置参数。
+
+        Returns:
+            dict: 处理结果。
+        """
         return query.compile().params
 
     monkeypatch.setattr(PageUtil, 'paginate', capture_query)
 
     @app.get('/range')
     async def date_range(request: Request, preference: str = 'auto') -> dict:
+        """
+        Date range.
+
+        Args:
+            request (Request): 当前 HTTP 请求。
+            preference (str): Preference 参数。
+
+        Returns:
+            dict: 处理结果。
+        """
         RequestContext.set_current_user(
             CurrentUserModel(permissions=[], roles=[], user=UserInfoModel(userId=1, timeZone=preference))
         )
@@ -60,6 +111,15 @@ def timezone_app(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
 
     @app.get('/failure')
     async def failure() -> None:
+        """
+        Failure.
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            RuntimeError: request failed
+        """
         raise RuntimeError('request failed')
 
     return app
@@ -67,6 +127,15 @@ def timezone_app(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
 
 @pytest.mark.asyncio
 async def test_parallel_requests_isolate_dates_exports_and_cache(timezone_app: FastAPI) -> None:
+    """
+    Verify parallel requests isolate dates exports and cache.
+
+    Args:
+        timezone_app (FastAPI): Timezone app 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     transport = httpx.ASGITransport(app=timezone_app)
     async with httpx.AsyncClient(transport=transport, base_url='http://test') as client:
         responses = await asyncio.gather(
@@ -94,6 +163,15 @@ async def test_parallel_requests_isolate_dates_exports_and_cache(timezone_app: F
 
 @pytest.mark.asyncio
 async def test_request_timezone_fallback_validation_and_exception_cleanup(timezone_app: FastAPI) -> None:
+    """
+    Verify request timezone fallback validation and exception cleanup.
+
+    Args:
+        timezone_app (FastAPI): Timezone app 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     transport = httpx.ASGITransport(app=timezone_app, raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url='http://test') as client:
         assert (await client.get('/range')).json()['zone'] == 'Asia/Shanghai'
@@ -115,6 +193,12 @@ async def test_request_timezone_fallback_validation_and_exception_cleanup(timezo
 
 
 def test_background_exports_can_select_business_timezone_explicitly() -> None:
+    """
+    Verify background exports can select business timezone explicitly.
+
+    Returns:
+        None: 无返回值。
+    """
     token = RequestContext.set_current_timezone('America/New_York')
     try:
         workbook = load_workbook(

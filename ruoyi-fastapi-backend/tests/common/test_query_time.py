@@ -1,3 +1,21 @@
+"""
+自动化测试：query time。
+
+公开接口（按定义顺序）:
+    test_invalid_timezone_is_a_model_validation_error: Verify invalid timezone is a model validation error.
+    test_http_boundaries_return_validation_errors: Verify http boundaries return validation errors.
+    test_instant_query_compares_instants_instead_of_offset_strings: Verify instant query compares instants instead of
+        offset strings.
+    test_date_query_filters_only_provided_boundaries_in_business_timezone: Verify date query filters only provided
+        boundaries in business timezone.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from datetime import datetime, timezone
 from typing import Annotated
 
@@ -18,6 +36,15 @@ from utils.time_util import TimezoneUtil
 
 @pytest.mark.parametrize('zone', ['', 'Invalid/Zone', '/etc/localtime', '../UTC', 'UTC+08:00'])
 def test_invalid_timezone_is_a_model_validation_error(zone: str) -> None:
+    """
+    Verify invalid timezone is a model validation error.
+
+    Args:
+        zone (str): Zone 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValidationError, match='IANA'):
         JobModel(timeZone=zone)
     with pytest.raises(ValidationError, match='IANA'):
@@ -27,10 +54,25 @@ def test_invalid_timezone_is_a_model_validation_error(zone: str) -> None:
 
 
 def test_http_boundaries_return_validation_errors() -> None:
+    """
+    Verify http boundaries return validation errors.
+
+    Returns:
+        None: 无返回值。
+    """
     app = FastAPI()
 
     @app.get('/query')
     def date_query(query: Annotated[ConfigPageQueryModel, Query()]) -> dict:
+        """
+        Date query.
+
+        Args:
+            query (Annotated[ConfigPageQueryModel, Query()]): 查询参数。
+
+        Returns:
+            dict: 处理结果。
+        """
         return query.model_dump()
 
     with TestClient(app, raise_server_exceptions=False) as client:
@@ -46,6 +88,12 @@ def test_http_boundaries_return_validation_errors() -> None:
 
 
 def test_instant_query_compares_instants_instead_of_offset_strings() -> None:
+    """
+    Verify instant query compares instants instead of offset strings.
+
+    Returns:
+        None: 无返回值。
+    """
     query = FileInfoQueryModel(beginTime='2026-08-28T10:00:00+08:00', endTime='2026-08-28T03:00:00Z')
     assert TimezoneUtil.rfc3339_range_to_utc(query.begin_time, query.end_time) == (
         datetime(2026, 8, 28, 2, tzinfo=timezone.utc),
@@ -66,9 +114,38 @@ def test_instant_query_compares_instants_instead_of_offset_strings() -> None:
     ids=['lower-only', 'upper-only', 'unbounded'],
 )
 async def test_date_query_filters_only_provided_boundaries_in_business_timezone(
-    monkeypatch: pytest.MonkeyPatch, boundaries: dict[str, str], expected_times: list[datetime]
+    monkeypatch: pytest.MonkeyPatch,
+    boundaries: dict[str, str],
+    expected_times: list[datetime],
 ) -> None:
-    async def capture_query(_db: object, query: Select, *args: object) -> Select:
+    """
+    Verify date query filters only provided boundaries in business timezone.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        boundaries (dict[str, str]): Boundaries 参数。
+        expected_times (list[datetime]): Expected times 参数。
+
+    Returns:
+        None: 无返回值。
+    """
+
+    async def capture_query(
+        _db: object,
+        query: Select,
+        *args: object,
+    ) -> Select:
+        """
+        Capture query.
+
+        Args:
+            _db (object): Db 参数。
+            query (Select): 查询参数。
+            *args (object): 传入的位置参数。
+
+        Returns:
+            Select: 处理结果。
+        """
         return query
 
     monkeypatch.setattr(PageUtil, 'paginate', capture_query)

@@ -1,4 +1,27 @@
-import json
+"""
+自动化测试：review regressions。
+
+公开接口（按定义顺序）:
+    seed_refresh: Seed refresh.
+    refresh: Refresh.
+    test_rotation_with_real_foreign_keys_and_replay_revocation: Verify rotation with real foreign keys and replay
+        revocation.
+    test_failed_signing_rolls_back_both_rotation_rows: Verify failed signing rolls back both rotation rows.
+    test_explicit_revocation_still_blocks_offline_refresh: Verify explicit revocation still blocks offline refresh.
+    test_real_key_list_readiness_and_client_response_are_rfc3339: Verify real key list readiness and client response are
+        rfc3339.
+    test_role_values_require_an_explicit_client_allowlist: Verify role values require an explicit client allowlist.
+    test_confirmed_logout_revokes_offline_grant_with_expired_owned_cookie: Verify confirmed logout revokes offline grant
+        with expired owned cookie.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import json  # noqa: I001
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock
 
@@ -25,11 +48,28 @@ from module_identity.service.token_service import RefreshTokenReuseDetected, Tok
 from utils.oidc_util import OidcUtil
 from utils.response_util import ResponseUtil
 
+
 NOW = datetime(2026, 9, 12, 10, 0, tzinfo=timezone.utc)
 PEPPER = 'regression-refresh-pepper-' + 'x' * 32
 
 
-async def seed_refresh(db: AsyncSession, monkeypatch: pytest.MonkeyPatch, *, expired: bool = False) -> str:
+async def seed_refresh(
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    expired: bool = False,
+) -> str:
+    """
+    Seed refresh.
+
+    Args:
+        db (AsyncSession): 数据库会话。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        expired (bool): Expired 参数。
+
+    Returns:
+        str: 处理结果。
+    """
     # 显式确认外键校验已启用，避免SQLite默认配置掩盖原有问题
     await db.execute(text('PRAGMA foreign_keys=ON'))
     assert await db.scalar(text('PRAGMA foreign_keys')) == 1
@@ -116,6 +156,16 @@ async def seed_refresh(db: AsyncSession, monkeypatch: pytest.MonkeyPatch, *, exp
 
 
 async def refresh(db: AsyncSession, token: str) -> TokenResult:
+    """
+    Refresh.
+
+    Args:
+        db (AsyncSession): 数据库会话。
+        token (str): 请求令牌。
+
+    Returns:
+        TokenResult: 处理结果。
+    """
     return await TokenService.refresh_token(
         db,
         {'grant_type': 'refresh_token', 'client_id': 'refresh-regression', 'refresh_token': token},
@@ -128,8 +178,21 @@ async def refresh(db: AsyncSession, token: str) -> TokenResult:
 @pytest.mark.asyncio
 @pytest.mark.parametrize('expired', [False, True])
 async def test_rotation_with_real_foreign_keys_and_replay_revocation(
-    data_session: AsyncSession, monkeypatch: pytest.MonkeyPatch, expired: bool
+    data_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+    expired: bool,
 ) -> None:
+    """
+    Verify rotation with real foreign keys and replay revocation.
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        expired (bool): Expired 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     old = await seed_refresh(data_session, monkeypatch, expired=expired)
     result = await refresh(data_session, old)
     await data_session.commit()
@@ -150,6 +213,16 @@ async def test_rotation_with_real_foreign_keys_and_replay_revocation(
 async def test_failed_signing_rolls_back_both_rotation_rows(
     data_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """
+    Verify failed signing rolls back both rotation rows.
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     old = await seed_refresh(data_session, monkeypatch)
     monkeypatch.setattr(TokenService, '_issue_access_token', AsyncMock(side_effect=RuntimeError('signer unavailable')))
     with pytest.raises(RuntimeError, match='signer unavailable'):
@@ -165,6 +238,16 @@ async def test_failed_signing_rolls_back_both_rotation_rows(
 async def test_explicit_revocation_still_blocks_offline_refresh(
     data_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """
+    Verify explicit revocation still blocks offline refresh.
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     old = await seed_refresh(data_session, monkeypatch, expired=True)
     assert await SsoSessionDao.revoke(
         data_session, '99010000-0000-4000-8000-000000000001', reason='rp_initiated_logout', now=NOW
@@ -176,6 +259,15 @@ async def test_explicit_revocation_still_blocks_offline_refresh(
 
 @pytest.mark.asyncio
 async def test_real_key_list_readiness_and_client_response_are_rfc3339(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Verify real key list readiness and client response are rfc3339.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(OidcConfig, 'oidc_enabled', False)
     monkeypatch.setattr(
         'module_identity.controller.oidc_key_controller.OidcKeyManagementService.list_page',
@@ -195,6 +287,12 @@ async def test_real_key_list_readiness_and_client_response_are_rfc3339(monkeypat
 
 
 def test_role_values_require_an_explicit_client_allowlist() -> None:
+    """
+    Verify role values require an explicit client allowlist.
+
+    Returns:
+        None: 无返回值。
+    """
     user = {'subject_id': 'sub-1'}
     for policy, expected in [
         ({'roles': True}, []),
@@ -214,6 +312,16 @@ def test_role_values_require_an_explicit_client_allowlist() -> None:
 async def test_confirmed_logout_revokes_offline_grant_with_expired_owned_cookie(
     data_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """
+    Verify confirmed logout revokes offline grant with expired owned cookie.
+
+    Args:
+        data_session (AsyncSession): 数据源会话。
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     old = await seed_refresh(data_session, monkeypatch, expired=True)
     monkeypatch.setattr(OidcConfig, 'oidc_enabled', True)
     sid = '99010000-0000-4000-8000-000000000001'

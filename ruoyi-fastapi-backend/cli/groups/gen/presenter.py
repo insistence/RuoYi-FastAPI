@@ -1,3 +1,20 @@
+"""
+命令行工具模块：presenter。
+
+公开接口（按定义顺序）:
+    GenCommandPresenter: 代码生成命令文本渲染器。
+        build_gen_preview_text: 将代码预览结果渲染为文本摘要。
+        build_gen_export_text: 将代码导出结果渲染为文本摘要。
+        build_gen_table_list_text: 将代码生成表列表或数据库表列表渲染为文本摘要。
+        build_gen_detail_text: 将代码生成业务表详情渲染为文本摘要。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from cli.utils import SHELL_TEXT_FORMATTER
 
 
@@ -13,8 +30,11 @@ class GenCommandPresenter:
         """
         将代码预览结果渲染为文本摘要。
 
-        :param payload: 代码预览结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 代码预览结果字典
+
+        Returns:
+            str: 文本摘要
         """
         preview_payload = payload.get('preview')
         lines = [
@@ -36,8 +56,11 @@ class GenCommandPresenter:
         """
         将代码导出结果渲染为文本摘要。
 
-        :param payload: 代码导出结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 代码导出结果字典
+
+        Returns:
+            str: 文本摘要
         """
         table_names = payload.get('tableNames')
         results = payload.get('results')
@@ -70,13 +93,21 @@ class GenCommandPresenter:
             )
         return '\n'.join(lines)
 
-    def build_gen_table_list_text(self, payload: dict[str, object], *, db_mode: bool = False) -> str:
+    def build_gen_table_list_text(
+        self,
+        payload: dict[str, object],
+        *,
+        db_mode: bool = False,
+    ) -> str:
         """
         将代码生成表列表或数据库表列表渲染为文本摘要。
 
-        :param payload: 列表结果字典
-        :param db_mode: 是否为数据库物理表列表模式
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 列表结果字典
+            db_mode (bool): 是否为数据库物理表列表模式
+
+        Returns:
+            str: 文本摘要
         """
         lines = [f'ok: {str(payload.get("ok", False)).lower()}']
         filters = payload.get('filters')
@@ -123,8 +154,11 @@ class GenCommandPresenter:
         """
         将代码生成业务表详情渲染为文本摘要。
 
-        :param payload: 详情结果字典
-        :return: 文本摘要
+        Args:
+            payload (dict[str, object]): 详情结果字典
+
+        Returns:
+            str: 文本摘要
         """
         detail = payload.get('detail')
         if not isinstance(detail, dict):
@@ -174,9 +208,12 @@ class GenCommandPresenter:
         """
         将多行文本构建为带标题的块级文本。
 
-        :param title: 块标题
-        :param value: 原始文本值
-        :return: 文本行列表
+        Args:
+            title (str): 块标题
+            value (object): 原始文本值
+
+        Returns:
+            list[str]: 文本行列表
         """
         text = '' if value is None else str(value)
         if not text.strip():
@@ -188,8 +225,11 @@ class GenCommandPresenter:
         """
         构建代码生成表过滤条件文本行。
 
-        :param filters: 过滤条件字典
-        :return: 过滤条件文本行列表
+        Args:
+            filters (dict[str, object]): 过滤条件字典
+
+        Returns:
+            list[str]: 过滤条件文本行列表
         """
         active_filters = []
         for key, value in filters.items():
@@ -205,15 +245,28 @@ class GenCommandPresenter:
         """
         构建单条代码生成表记录的文本行。
 
-        :param table_item: 代码生成表记录
-        :return: 文本行列表
+        Args:
+            table_item (dict[str, object]): 代码生成表记录
+
+        Returns:
+            list[str]: 文本行列表
         """
         return [
-            f'- [{table_item.get("tableId", "-")}] {SHELL_TEXT_FORMATTER.truncate_text(table_item.get("tableName", ""), 40) or "-"}',
+            (
+                '- ['
+                f'{table_item.get("tableId", "-")}'
+                '] '
+                f'{SHELL_TEXT_FORMATTER.truncate_text(table_item.get("tableName", ""), 40) or "-"}'
+            ),
             f'  comment: {SHELL_TEXT_FORMATTER.truncate_text(table_item.get("tableComment", ""), 60) or "-"}',
             f'  class_name: {table_item.get("className", "-")}',
             f'  tpl_category: {table_item.get("tplCategory", "-")} | module_name: {table_item.get("moduleName", "-")}',
-            f'  business_name: {table_item.get("businessName", "-")} | function_name: {table_item.get("functionName", "-")}',
+            (
+                '  business_name: '
+                f'{table_item.get("businessName", "-")}'
+                ' | function_name: '
+                f'{table_item.get("functionName", "-")}'
+            ),
         ]
 
     @staticmethod
@@ -221,8 +274,11 @@ class GenCommandPresenter:
         """
         构建单条数据库物理表记录的文本行。
 
-        :param table_item: 数据库物理表记录
-        :return: 文本行列表
+        Args:
+            table_item (dict[str, object]): 数据库物理表记录
+
+        Returns:
+            list[str]: 文本行列表
         """
         return [
             f'- {SHELL_TEXT_FORMATTER.truncate_text(table_item.get("tableName", ""), 48) or "-"}',

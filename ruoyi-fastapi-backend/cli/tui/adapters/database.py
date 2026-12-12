@@ -1,3 +1,32 @@
+"""
+命令行工具模块：database。
+
+公开接口（按定义顺序）:
+    DatabaseDetailSourcePayloads: 数据库详情页原始数据源快照。
+    DatabaseDetailSnapshotCollector: 数据库详情页数据采集器。
+        collect: 采集数据库详情页所需原始结果。
+    DatabaseSectionBuilder: 数据库详情分区构建器。
+        extract_revision_items: 从 Alembic 结果中提取修订版本列表。
+        build_revision_item_lines: 构建单条 Alembic 修订版本详情文本。
+        build_revision_section: 构建数据库迁移状态分区。
+        build_overview_section: 构建数据库页总览判断分区。
+        build_profile_section: 构建数据库连接配置分区。
+        build_check_section: 构建数据库连通性检查分区。
+        build_heads_section: 构建 Alembic heads 分区。
+        build_history_section: 构建 Alembic 历史版本分区。
+        build_upgrade_entry_section: 构建数据库升级向导入口分区。
+        build_init_entry_section: 构建数据库初始化预演入口分区。
+        build_sections: 构建数据库页全部详情分区。
+    DatabaseDetailAdapter: 数据库详情页适配器。
+        collect_snapshot: 采集数据库状态页只读快照。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 from dataclasses import dataclass
 from typing import Any
@@ -19,11 +48,12 @@ class DatabaseDetailSourcePayloads:
     """
     数据库详情页原始数据源快照。
 
-    :param revision_payload: `db current` 结果
-    :param check_payload: `db check` 结果
-    :param heads_payload: `db heads` 结果
-    :param history_payload: `db history` 结果
-    :param config_payload: `app config` 结果
+    Attributes:
+        revision_payload: `db current` 结果
+        check_payload: `db check` 结果
+        heads_payload: `db heads` 结果
+        history_payload: `db history` 结果
+        config_payload: `app config` 结果
     """
 
     revision_payload: dict[str, Any] | None
@@ -45,8 +75,11 @@ class DatabaseDetailSnapshotCollector:
         """
         初始化数据库详情页数据采集器。
 
-        :param query_service: TUI 进程内查询服务
-        :return: None
+        Args:
+            query_service (TuiRuntimeQueryService | None): TUI 进程内查询服务
+
+        Returns:
+            None: None
         """
         self.query_service = query_service or TUI_RUNTIME_QUERIES
 
@@ -54,8 +87,11 @@ class DatabaseDetailSnapshotCollector:
         """
         采集数据库详情页所需原始结果。
 
-        :param env: 当前运行环境
-        :return: 数据库详情页原始数据源快照
+        Args:
+            env (str): 当前运行环境
+
+        Returns:
+            DatabaseDetailSourcePayloads: 数据库详情页原始数据源快照
         """
         revision_payload, check_payload, heads_payload, history_payload, config_payload = await asyncio.gather(
             self.query_service.get_database_current(),
@@ -86,8 +122,11 @@ class DatabaseSectionBuilder:
         """
         从 Alembic 结果中提取修订版本列表。
 
-        :param payload: `db heads` 或 `db history` JSON 负载
-        :return: 修订版本列表
+        Args:
+            payload (dict[str, Any] | None): `db heads` 或 `db history` JSON 负载
+
+        Returns:
+            list[dict[str, Any]]: 修订版本列表
         """
         items = payload.get('items') if isinstance(payload, dict) else None
         if not isinstance(items, list):
@@ -95,14 +134,22 @@ class DatabaseSectionBuilder:
         return [item for item in items if isinstance(item, dict)]
 
     @staticmethod
-    def build_revision_item_lines(item: dict[str, Any], *, index: int, item_label: str) -> list[str]:
+    def build_revision_item_lines(
+        item: dict[str, Any],
+        *,
+        index: int,
+        item_label: str,
+    ) -> list[str]:
         """
         构建单条 Alembic 修订版本详情文本。
 
-        :param item: 修订版本字典
-        :param index: 当前索引
-        :param item_label: 条目标识名称
-        :return: 文本行列表
+        Args:
+            item (dict[str, Any]): 修订版本字典
+            index (int): 当前索引
+            item_label (str): 条目标识名称
+
+        Returns:
+            list[str]: 文本行列表
         """
         down_revisions = item.get('downRevisions')
         branch_labels = item.get('branchLabels')
@@ -121,8 +168,11 @@ class DatabaseSectionBuilder:
         """
         构建数据库迁移状态分区。
 
-        :param payload: `db current` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `db current` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         current_revision = payload.get('currentRevision', '-') if isinstance(payload, dict) else '-'
         if not isinstance(payload, dict) or not payload.get('ok', False):
@@ -155,11 +205,14 @@ class DatabaseSectionBuilder:
         """
         构建数据库页总览判断分区。
 
-        :param revision_payload: `db current` JSON 负载
-        :param check_payload: `db check` JSON 负载
-        :param heads_payload: `db heads` JSON 负载
-        :param history_payload: `db history` JSON 负载
-        :return: 分区快照
+        Args:
+            revision_payload (dict[str, Any] | None): `db current` JSON 负载
+            check_payload (dict[str, Any] | None): `db check` JSON 负载
+            heads_payload (dict[str, Any] | None): `db heads` JSON 负载
+            history_payload (dict[str, Any] | None): `db history` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         revision_ok = bool(isinstance(revision_payload, dict) and revision_payload.get('ok', False))
         check_ok = bool(isinstance(check_payload, dict) and check_payload.get('ok', False))
@@ -188,7 +241,16 @@ class DatabaseSectionBuilder:
                 f'当前 revision: {current_revision}',
                 f'连通性检查: {"正常" if check_ok else "异常"}',
                 f'Heads 数量: {len(head_items)}',
-                f'版本数量: {history_payload.get("totalCount", len(history_items)) if isinstance(history_payload, dict) else len(history_items)}',
+                (
+                    '版本数量: '
+                    f"""{
+                        (
+                            history_payload.get('totalCount', len(history_items))
+                            if isinstance(history_payload, dict)
+                            else len(history_items)
+                        )
+                    }"""
+                ),
                 '',
                 '## 建议入口',
                 '优先关注：迁移版本 / 连通性检查 / Heads 状态 / 升级入口',
@@ -200,8 +262,11 @@ class DatabaseSectionBuilder:
         """
         构建数据库连接配置分区。
 
-        :param payload: `app config` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `app config` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         config = payload.get('config') if isinstance(payload, dict) else None
         if not isinstance(config, dict):
@@ -228,8 +293,11 @@ class DatabaseSectionBuilder:
         """
         构建数据库连通性检查分区。
 
-        :param payload: `db check` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `db check` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -255,8 +323,11 @@ class DatabaseSectionBuilder:
         """
         构建 Alembic heads 分区。
 
-        :param payload: `db heads` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `db heads` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -292,8 +363,11 @@ class DatabaseSectionBuilder:
         """
         构建 Alembic 历史版本分区。
 
-        :param payload: `db history` JSON 负载
-        :return: 分区快照
+        Args:
+            payload (dict[str, Any] | None): `db history` JSON 负载
+
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         if not isinstance(payload, dict) or not payload.get('ok', False):
             return DetailSectionSnapshot(
@@ -331,13 +405,16 @@ class DatabaseSectionBuilder:
         """
         构建数据库升级向导入口分区。
 
-        :return: 分区快照
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         return DetailSectionSnapshot(
             title='升级入口',
             status='info',
             lines=TUI_COPY.build_command_hint_lines(
-                scenario='准备执行数据库升级、校验迁移路径或在生产前做升级预演时，应先通过向导确认目标版本与 dry-run 结果。',
+                scenario=(
+                    '准备执行数据库升级、校验迁移路径或在生产前做升级预演时，应先通过向导确认目标版本与 dry-run 结果。'
+                ),
                 command=TUI_COPY.build_cli_command_hint('wizard', 'db-upgrade', '--output=text'),
                 guide='向导会继续询问目标环境和目标 revision，并在真正升级前先展示预览信息。',
             ),
@@ -348,13 +425,16 @@ class DatabaseSectionBuilder:
         """
         构建数据库初始化预演入口分区。
 
-        :return: 分区快照
+        Returns:
+            DetailSectionSnapshot: 分区快照
         """
         return DetailSectionSnapshot(
             title='初始化预演入口',
             status='info',
             lines=TUI_COPY.build_command_hint_lines(
-                scenario='准备初始化新库、重建本地环境，或先确认初始化命令会执行到哪些迁移版本时，应先执行 dry-run 预演。',
+                scenario=(
+                    '准备初始化新库、重建本地环境，或先确认初始化命令会执行到哪些迁移版本时，应先执行 dry-run 预演。'
+                ),
                 command=TUI_COPY.build_cli_command_hint('db', 'init', '--dry-run', '--output=text'),
                 guide='预演只返回命令摘要与执行目录；确认无误后，再通过外部终端或向导执行真实初始化流程。',
             ),
@@ -372,12 +452,15 @@ class DatabaseSectionBuilder:
         """
         构建数据库页全部详情分区。
 
-        :param revision_payload: `db current` 结果负载
-        :param check_payload: `db check` 结果负载
-        :param heads_payload: `db heads` 结果负载
-        :param history_payload: `db history` 结果负载
-        :param config_payload: `app config` 结果负载
-        :return: 详情分区列表
+        Args:
+            revision_payload (dict[str, Any] | None): `db current` 结果负载
+            check_payload (dict[str, Any] | None): `db check` 结果负载
+            heads_payload (dict[str, Any] | None): `db heads` 结果负载
+            history_payload (dict[str, Any] | None): `db history` 结果负载
+            config_payload (dict[str, Any] | None): `app config` 结果负载
+
+        Returns:
+            list[DetailSectionSnapshot]: 详情分区列表
         """
         return [
             self.build_overview_section(revision_payload, check_payload, heads_payload, history_payload),
@@ -398,7 +481,8 @@ class DatabaseDetailAdapter(BaseDetailAdapter):
     该适配器负责采集数据库相关 CLI 结果，并组装为 TUI 详情页快照。
     页面私有的解析逻辑、分区构建逻辑和快照采集流程统一收口在该类中。
 
-    :param section_builder: 数据库详情分区构建器
+    Attributes:
+        section_builder: 数据库详情分区构建器
     """
 
     def __init__(
@@ -409,9 +493,12 @@ class DatabaseDetailAdapter(BaseDetailAdapter):
         """
         初始化数据库详情页适配器。
 
-        :param section_builder: 数据库详情分区构建器
-        :param snapshot_collector: 数据库详情页数据采集器
-        :return: None
+        Args:
+            section_builder (DatabaseSectionBuilder | None): 数据库详情分区构建器
+            snapshot_collector (DatabaseDetailSnapshotCollector | None): 数据库详情页数据采集器
+
+        Returns:
+            None: None
         """
         super().__init__(
             page_title='数据库',
@@ -430,13 +517,20 @@ class DatabaseDetailAdapter(BaseDetailAdapter):
         self.section_builder = section_builder or DatabaseSectionBuilder()
         self.snapshot_collector = snapshot_collector or DatabaseDetailSnapshotCollector()
 
-    async def collect_snapshot(self, env: str, query: str = '') -> DetailPageSnapshot:
+    async def collect_snapshot(
+        self,
+        env: str,
+        query: str = '',
+    ) -> DetailPageSnapshot:
         """
         采集数据库状态页只读快照。
 
-        :param env: 当前运行环境
-        :param query: 当前搜索词
-        :return: 页面快照
+        Args:
+            env (str): 当前运行环境
+            query (str): 当前搜索词
+
+        Returns:
+            DetailPageSnapshot: 页面快照
         """
         source_payloads = await self.snapshot_collector.collect(env)
         sections = self.section_builder.build_sections(

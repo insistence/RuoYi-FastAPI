@@ -1,20 +1,46 @@
+"""
+命令行工具模块：backend。
+
+公开接口（按定义顺序）:
+    PluginBackendScaffoldTemplateBuilder: 后端插件模板内容构建器。
+        build_manifest: 构建后端插件清单内容。
+        build_controller: 构建后端控制器模板内容。
+        build_crud_controller: 构建后端 CRUD 控制器模板内容。
+        build_service: 构建后端服务模板内容。
+        build_crud_service: 构建后端 CRUD 服务模板内容。
+        build_hooks: 构建后端生命周期钩子模板内容。
+        build_jobs: 构建后端定时任务模板内容。
+        build_migration: 构建后端 migration 模板内容。
+        build_seed: 构建后端 seed 模板内容。
+        build_test: 构建后端插件 pytest 样例。
+        build_crud_test: 构建后端插件 CRUD pytest 样例。
+        build_readme: 构建后端 README 内容。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from .naming import PluginScaffoldNaming
 from .options import PluginScaffoldOptions
 
 
 class PluginBackendScaffoldTemplateBuilder:
-    """
-    后端插件模板内容构建器。
-    """
+    """后端插件模板内容构建器。"""
 
     @staticmethod
     def build_manifest(plugin_id: str, options: PluginScaffoldOptions) -> str:
         """
         构建后端插件清单内容。
 
-        :param plugin_id: 插件ID
-        :param options: 插件模板生成选项
-        :return: 后端插件清单内容
+        Args:
+            plugin_id (str): 插件ID
+            options (PluginScaffoldOptions): 插件模板生成选项
+
+        Returns:
+            str: 后端插件清单内容
         """
         migrations = ' []' if not options.migration else '\n    - migrations/001_init.sql'
         seeds = ' []' if not options.seed else '\n    - seeds/001_seed.sql'
@@ -106,8 +132,11 @@ dependencies:
         """
         构建后端控制器模板内容。
 
-        :param plugin_id: 插件ID
-        :return: 后端控制器模板内容
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            str: 后端控制器模板内容
         """
         service_class_name = PluginScaffoldNaming.to_class_name(plugin_id)
         return f"""from common.router import APIRouterPro
@@ -127,8 +156,11 @@ async def ping() -> dict[str, str]:
         """
         构建后端 CRUD 控制器模板内容。
 
-        :param plugin_id: 插件ID
-        :return: 后端 CRUD 控制器模板内容
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            str: 后端 CRUD 控制器模板内容
         """
         service_class_name = PluginScaffoldNaming.to_class_name(plugin_id)
         return f"""from common.router import APIRouterPro
@@ -168,8 +200,11 @@ async def delete_item(item_id: int) -> dict[str, object]:
         """
         构建后端服务模板内容。
 
-        :param plugin_id: 插件ID
-        :return: 后端服务模板内容
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            str: 后端服务模板内容
         """
         service_class_name = PluginScaffoldNaming.to_class_name(plugin_id)
         return f"""class {service_class_name}Service:
@@ -192,8 +227,11 @@ async def delete_item(item_id: int) -> dict[str, object]:
         """
         构建后端 CRUD 服务模板内容。
 
-        :param plugin_id: 插件ID
-        :return: 后端 CRUD 服务模板内容
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            str: 后端 CRUD 服务模板内容
         """
         service_class_name = PluginScaffoldNaming.to_class_name(plugin_id)
         return f"""class {service_class_name}Service:
@@ -289,8 +327,11 @@ async def delete_item(item_id: int) -> dict[str, object]:
         """
         构建后端生命周期钩子模板内容。
 
-        :param plugin_id: 插件ID
-        :return: 后端生命周期钩子模板内容
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            str: 后端生命周期钩子模板内容
         """
         return f"""from plugins.core.runtime.hooks import PluginHookContext
 from utils.log_util import logger
@@ -351,8 +392,11 @@ async def on_purge(context: PluginHookContext) -> None:
         """
         构建后端定时任务模板内容。
 
-        :param plugin_id: 插件ID
-        :return: 后端定时任务模板内容
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            str: 后端定时任务模板内容
         """
         return f"""from utils.log_util import logger
 
@@ -371,8 +415,11 @@ def heartbeat() -> None:
         """
         构建后端 migration 模板内容。
 
-        :param plugin_id: 插件ID
-        :return: 后端 migration 模板内容
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            str: 后端 migration 模板内容
         """
         return f"""-- {plugin_id} plugin initial migration.
 -- Add plugin tables or schema changes here.
@@ -383,8 +430,11 @@ def heartbeat() -> None:
         """
         构建后端 seed 模板内容。
 
-        :param plugin_id: 插件ID
-        :return: 后端 seed 模板内容
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            str: 后端 seed 模板内容
         """
         return f"""-- {plugin_id} plugin initial seed.
 -- Add idempotent initialization data here.
@@ -395,8 +445,11 @@ def heartbeat() -> None:
         """
         构建后端插件 pytest 样例。
 
-        :param plugin_id: 插件ID
-        :return: 后端插件测试样例内容
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            str: 后端插件测试样例内容
         """
         service_class_name = PluginScaffoldNaming.to_class_name(plugin_id)
         return f"""from plugins.{plugin_id}.service.{plugin_id}_service import {service_class_name}Service
@@ -416,8 +469,11 @@ def test_{plugin_id}_service_ping() -> None:
         """
         构建后端插件 CRUD pytest 样例。
 
-        :param plugin_id: 插件ID
-        :return: 后端插件 CRUD 测试样例内容
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            str: 后端插件 CRUD 测试样例内容
         """
         service_class_name = PluginScaffoldNaming.to_class_name(plugin_id)
         return f"""from plugins.{plugin_id}.service.{plugin_id}_service import {service_class_name}Service
@@ -453,8 +509,11 @@ def test_{plugin_id}_service_crud_flow() -> None:
         """
         构建后端 README 内容。
 
-        :param plugin_id: 插件ID
-        :return: 后端 README 内容
+        Args:
+            plugin_id (str): 插件ID
+
+        Returns:
+            str: 后端 README 内容
         """
         return f"""# {plugin_id} backend plugin
 

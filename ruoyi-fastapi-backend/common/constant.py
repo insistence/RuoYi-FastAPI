@@ -1,3 +1,26 @@
+"""
+公共组件模块：constant。
+
+公开接口（按定义顺序）:
+    CommonConstant: 常用常量
+    HttpStatusConstant: 返回状态码
+    JobConstant: 定时任务常量
+    LockConstant: 分布式锁常量
+    OidcConstant: 统一认证中心命名空间常量。
+    OidcAuditEvent: 统一认证中心首批审计事件名称。
+    PluginRuntimeConstant: 插件运行时常量。
+    ApiNamespace: 接口注解通用命名空间常量
+    ApiGroup: 接口命名空间分组常量
+    MenuConstant: 菜单常量
+    GenConstant: 代码生成常量
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 class CommonConstant:
     """
     常用常量

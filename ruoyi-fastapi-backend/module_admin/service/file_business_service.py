@@ -1,3 +1,30 @@
+"""
+系统管理模块：file business service。
+
+公开接口（按定义顺序）:
+    FileReferenceService: 文件业务引用服务层
+        get_file_reference_list_services: 获取文件业务引用列表service
+        replace_business_file_references_services: 在调用方业务事务内全量替换文件引用service
+        remove_business_file_references_services: 在调用方业务事务内解除业务对象的全部文件引用service
+        get_file_reference_count_map_services: 获取包含兼容字段的文件业务引用数量映射service
+    FileRetentionPolicyService: 文件业务保留策略服务层
+        get_file_retention_policy_list_services: 获取文件业务保留策略列表service
+        get_enabled_file_retention_policy_services: 获取已启用的文件业务保留策略service
+        add_file_retention_policy_services: 新增文件业务保留策略service
+        edit_file_retention_policy_services: 修改文件业务保留策略service
+        delete_file_retention_policy_services: 删除文件业务保留策略service
+    FileRetentionNoticeService: 文件保留期限提醒服务层
+        scan_file_retention_notices_services: 扫描并生成文件保留期限提醒service
+        get_file_retention_notice_list_services: 获取文件保留期限提醒列表service
+        mark_file_retention_notices_read_services: 标记文件保留期限提醒为已读service
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import uuid
 from datetime import timedelta
 from typing import Any
@@ -30,9 +57,7 @@ from utils.time_util import TimezoneUtil
 
 
 class FileReferenceService:
-    """
-    文件业务引用服务层
-    """
+    """文件业务引用服务层"""
 
     MAX_REFERENCE_FILES = 100
 
@@ -46,10 +71,16 @@ class FileReferenceService:
         """
         获取文件业务引用列表service
 
-        :param query_db: orm对象
-        :param file_id: 文件ID
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :return: 文件业务引用列表
+        Args:
+            query_db (AsyncSession): orm对象
+            file_id (str): 文件ID
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+
+        Returns:
+            list[FileReferenceModel]: 文件业务引用列表
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         file_info = await FileInfoDao.get_file_management_detail_by_id(query_db, file_id, file_data_scope_sql)
         if file_info is None:
@@ -85,14 +116,20 @@ class FileReferenceService:
         """
         在调用方业务事务内全量替换文件引用service
 
-        :param query_db: orm对象
-        :param business_type: 业务类型
-        :param business_id: 业务ID
-        :param file_ids: 文件ID列表
-        :param create_by: 创建者
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :param business_name: 业务名称
-        :return: None
+        Args:
+            query_db (AsyncSession): orm对象
+            business_type (str): 业务类型
+            business_id (str): 业务ID
+            file_ids (list[str]): 文件ID列表
+            create_by (str): 创建者
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+            business_name (str | None): 业务名称
+
+        Returns:
+            None: None
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         normalized_business_type = cls._normalize_text(business_type, '业务类型', 50, required=True)
         normalized_business_id = cls._normalize_text(business_id, '业务ID', 64, required=True)
@@ -149,10 +186,13 @@ class FileReferenceService:
         """
         在调用方业务事务内解除业务对象的全部文件引用service
 
-        :param query_db: orm对象
-        :param business_type: 业务类型
-        :param business_id: 业务ID
-        :return: None
+        Args:
+            query_db (AsyncSession): orm对象
+            business_type (str): 业务类型
+            business_id (str): 业务ID
+
+        Returns:
+            None: None
         """
         await cls.replace_business_file_references_services(
             query_db,
@@ -172,9 +212,12 @@ class FileReferenceService:
         """
         获取包含兼容字段的文件业务引用数量映射service
 
-        :param query_db: orm对象
-        :param file_infos: 文件信息列表
-        :return: 文件ID和业务引用数量映射
+        Args:
+            query_db (AsyncSession): orm对象
+            file_infos (list[SysFileInfo] | list[dict]): 文件信息列表
+
+        Returns:
+            dict[str, int]: 文件ID和业务引用数量映射
         """
         file_ids = [str(cls._get_value(item, 'file_id', 'fileId')) for item in file_infos]
         reference_count_map = await FileReferenceDao.get_file_reference_count_map(query_db, file_ids)
@@ -188,7 +231,18 @@ class FileReferenceService:
 
     @classmethod
     def _normalize_file_ids(cls, file_ids: list[str]) -> list[str]:
-        """校验并标准化文件ID列表。"""
+        """
+        校验并标准化文件ID列表。
+
+        Args:
+            file_ids (list[str]): 文件标识集合。
+
+        Returns:
+            list[str]: 处理结果。
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+        """
         if len(file_ids) > cls.MAX_REFERENCE_FILES:
             raise ServiceException(message=f'单个业务对象最多引用{cls.MAX_REFERENCE_FILES}个文件')
         try:
@@ -198,8 +252,27 @@ class FileReferenceService:
         return list(dict.fromkeys(normalized_file_ids))
 
     @staticmethod
-    def _normalize_text(value: str | None, field_name: str, max_length: int, required: bool = False) -> str | None:
-        """校验并标准化业务引用文本字段。"""
+    def _normalize_text(
+        value: str | None,
+        field_name: str,
+        max_length: int,
+        required: bool = False,
+    ) -> str | None:
+        """
+        校验并标准化业务引用文本字段。
+
+        Args:
+            value (str | None): 待处理的值。
+            field_name (str): Field name 参数。
+            max_length (int): Max length 参数。
+            required (bool): Required 参数。
+
+        Returns:
+            str | None: 处理结果。
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+        """
         normalized_value = value.strip() if value else None
         if required and not normalized_value:
             raise ServiceException(message=f'{field_name}不能为空')
@@ -208,17 +281,29 @@ class FileReferenceService:
         return normalized_value
 
     @staticmethod
-    def _get_value(item: SysFileInfo | dict, snake_name: str, camel_name: str) -> Any:
-        """兼容读取ORM对象和查询字典。"""
+    def _get_value(
+        item: SysFileInfo | dict,
+        snake_name: str,
+        camel_name: str,
+    ) -> Any:
+        """
+        兼容读取ORM对象和查询字典。
+
+        Args:
+            item (SysFileInfo | dict): Item 参数。
+            snake_name (str): Snake name 参数。
+            camel_name (str): Camel name 参数。
+
+        Returns:
+            Any: 处理结果。
+        """
         if isinstance(item, dict):
             return item.get(snake_name) if snake_name in item else item.get(camel_name)
         return getattr(item, snake_name)
 
 
 class FileRetentionPolicyService:
-    """
-    文件业务保留策略服务层
-    """
+    """文件业务保留策略服务层"""
 
     @classmethod
     async def get_file_retention_policy_list_services(
@@ -228,8 +313,11 @@ class FileRetentionPolicyService:
         """
         获取文件业务保留策略列表service
 
-        :param query_db: orm对象
-        :return: 文件业务保留策略列表
+        Args:
+            query_db (AsyncSession): orm对象
+
+        Returns:
+            list[FileRetentionPolicyModel]: 文件业务保留策略列表
         """
         policy_list = await FileRetentionPolicyDao.get_file_retention_policy_list(query_db)
         return [FileRetentionPolicyModel(**CamelCaseUtil.transform_result(policy)) for policy in policy_list]
@@ -243,9 +331,12 @@ class FileRetentionPolicyService:
         """
         获取已启用的文件业务保留策略service
 
-        :param query_db: orm对象
-        :param business_type: 业务类型
-        :return: 文件业务保留策略
+        Args:
+            query_db (AsyncSession): orm对象
+            business_type (str): 业务类型
+
+        Returns:
+            FileRetentionPolicyModel | None: 文件业务保留策略
         """
         policy = await FileRetentionPolicyDao.get_file_retention_policy_by_business_type(
             query_db,
@@ -264,10 +355,16 @@ class FileRetentionPolicyService:
         """
         新增文件业务保留策略service
 
-        :param query_db: orm对象
-        :param policy: 文件业务保留策略
-        :param operator_name: 操作人名称
-        :return: 操作结果
+        Args:
+            query_db (AsyncSession): orm对象
+            policy (FileRetentionPolicyModel): 文件业务保留策略
+            operator_name (str): 操作人名称
+
+        Returns:
+            CrudResponseModel: 操作结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         cls._validate_business_type(policy.business_type)
         exists_policy = await FileRetentionPolicyDao.get_file_retention_policy_by_business_type(
@@ -306,10 +403,16 @@ class FileRetentionPolicyService:
         """
         修改文件业务保留策略service
 
-        :param query_db: orm对象
-        :param policy: 文件业务保留策略
-        :param operator_name: 操作人名称
-        :return: 操作结果
+        Args:
+            query_db (AsyncSession): orm对象
+            policy (FileRetentionPolicyModel): 文件业务保留策略
+            operator_name (str): 操作人名称
+
+        Returns:
+            CrudResponseModel: 操作结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         cls._validate_business_type(policy.business_type)
         exists_policy = await FileRetentionPolicyDao.get_file_retention_policy_by_business_type(
@@ -349,9 +452,15 @@ class FileRetentionPolicyService:
         """
         删除文件业务保留策略service
 
-        :param query_db: orm对象
-        :param business_type: 业务类型
-        :return: 操作结果
+        Args:
+            query_db (AsyncSession): orm对象
+            business_type (str): 业务类型
+
+        Returns:
+            CrudResponseModel: 操作结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         normalized_business_type = business_type.strip()
         cls._validate_business_type(normalized_business_type)
@@ -371,15 +480,24 @@ class FileRetentionPolicyService:
 
     @staticmethod
     def _validate_business_type(business_type: str) -> None:
-        """校验业务类型。"""
+        """
+        校验业务类型。
+
+        Args:
+            business_type (str): Business type 参数。
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+        """
         if not business_type.isprintable():
             raise ServiceException(message='业务类型格式错误')
 
 
 class FileRetentionNoticeService:
-    """
-    文件保留期限提醒服务层
-    """
+    """文件保留期限提醒服务层"""
 
     DEFAULT_REMIND_DAYS = 7
     MAX_REMIND_DAYS = 365
@@ -396,11 +514,14 @@ class FileRetentionNoticeService:
         """
         扫描并生成文件保留期限提醒service
 
-        :param query_db: orm对象
-        :param remind_days: 提前提醒天数
-        :param batch_size: 单类提醒单批处理数量
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :return: 扫描结果
+        Args:
+            query_db (AsyncSession): orm对象
+            remind_days (int): 提前提醒天数
+            batch_size (int): 单类提醒单批处理数量
+            file_data_scope_sql (ColumnElement | None): 文件数据权限对应的查询sql语句
+
+        Returns:
+            FileRetentionScanModel: 扫描结果
         """
         cls._validate_scan_parameters(remind_days, batch_size)
         current_time = TimezoneUtil.utc_now()
@@ -462,11 +583,14 @@ class FileRetentionNoticeService:
         """
         获取文件保留期限提醒列表service
 
-        :param query_db: orm对象
-        :param query_object: 查询参数
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :param is_page: 是否开启分页
-        :return: 文件保留期限提醒列表
+        Args:
+            query_db (AsyncSession): orm对象
+            query_object (FileRetentionNoticePageQueryModel): 查询参数
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+            is_page (bool): 是否开启分页
+
+        Returns:
+            PageModel | list[dict]: 文件保留期限提醒列表
         """
         return await FileRetentionNoticeDao.get_file_retention_notice_list(
             query_db,
@@ -486,11 +610,17 @@ class FileRetentionNoticeService:
         """
         标记文件保留期限提醒为已读service
 
-        :param query_db: orm对象
-        :param notice_ids: 提醒ID字符串
-        :param read_by: 读取者
-        :param file_data_scope_sql: 文件数据权限对应的查询sql语句
-        :return: 操作结果
+        Args:
+            query_db (AsyncSession): orm对象
+            notice_ids (str): 提醒ID字符串
+            read_by (str): 读取者
+            file_data_scope_sql (ColumnElement): 文件数据权限对应的查询sql语句
+
+        Returns:
+            CrudResponseModel: 操作结果
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
         """
         parsed_notice_ids = cls._parse_notice_ids(notice_ids)
         scoped_notice_ids = await FileRetentionNoticeDao.get_notice_ids_in_data_scope_for_update(
@@ -515,8 +645,24 @@ class FileRetentionNoticeService:
             raise
 
     @classmethod
-    def _validate_scan_parameters(cls, remind_days: int, batch_size: int) -> None:
-        """校验提醒扫描参数。"""
+    def _validate_scan_parameters(
+        cls,
+        remind_days: int,
+        batch_size: int,
+    ) -> None:
+        """
+        校验提醒扫描参数。
+
+        Args:
+            remind_days (int): Remind days 参数。
+            batch_size (int): Batch size 参数。
+
+        Returns:
+            None: 无返回值。
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+        """
         if remind_days < 1 or remind_days > cls.MAX_REMIND_DAYS:
             raise ServiceException(message=f'提前提醒天数必须在1到{cls.MAX_REMIND_DAYS}之间')
         if batch_size < 1 or batch_size > cls.MAX_BATCH_SIZE:
@@ -524,7 +670,18 @@ class FileRetentionNoticeService:
 
     @staticmethod
     def _parse_notice_ids(notice_ids: str) -> list[int]:
-        """解析并校验提醒ID。"""
+        """
+        解析并校验提醒ID。
+
+        Args:
+            notice_ids (str): notice 标识集合。
+
+        Returns:
+            list[int]: 处理结果。
+
+        Raises:
+            ServiceException: 未满足当前函数显式校验的约束时抛出。
+        """
         try:
             parsed_notice_ids = list(dict.fromkeys(int(item.strip()) for item in notice_ids.split(',') if item.strip()))
         except (AttributeError, ValueError) as exc:

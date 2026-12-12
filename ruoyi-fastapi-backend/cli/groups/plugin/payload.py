@@ -1,3 +1,17 @@
+"""
+命令行工具模块：payload。
+
+公开接口（按定义顺序）:
+    PluginCommandPayloadAdapter: 插件 CLI 输出负载适配器。
+        adapt: 生成语义明确的 CLI 输出负载。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from copy import deepcopy
 from typing import Any
 
@@ -17,21 +31,32 @@ class PluginCommandPayloadAdapter:
         """
         生成语义明确的 CLI 输出负载。
 
-        :param payload: 核心运行时负载
-        :return: CLI 输出负载
+        Args:
+            payload (dict[str, Any]): 核心运行时负载
+
+        Returns:
+            dict[str, Any]: CLI 输出负载
         """
         adapted_payload = deepcopy(payload)
         cls._adapt_node(adapted_payload)
         return adapted_payload
 
     @classmethod
-    def _adapt_node(cls, node: object, *, parent_key: str | None = None) -> None:
+    def _adapt_node(
+        cls,
+        node: object,
+        *,
+        parent_key: str | None = None,
+    ) -> None:
         """
         递归适配负载节点。
 
-        :param node: 当前负载节点
-        :param parent_key: 当前节点在父对象中的字段名
-        :return: None
+        Args:
+            node (object): 当前负载节点
+            parent_key (str | None): 当前节点在父对象中的字段名
+
+        Returns:
+            None: None
         """
         if isinstance(node, list):
             for item in node:
@@ -54,9 +79,12 @@ class PluginCommandPayloadAdapter:
         """
         将数据库启停枚举转换为语义明确的布尔字段。
 
-        :param node: 当前负载节点
-        :param parent_key: 当前节点在父对象中的字段名
-        :return: None
+        Args:
+            node (dict[str, Any]): 当前负载节点
+            parent_key (str | None): 当前节点在父对象中的字段名
+
+        Returns:
+            None: None
         """
         if parent_key != 'database' or 'enabled' not in node:
             return
@@ -68,8 +96,11 @@ class PluginCommandPayloadAdapter:
         """
         将生命周期结果中的目标启停值改为 targetEnabled。
 
-        :param node: 当前负载节点
-        :return: None
+        Args:
+            node (dict[str, Any]): 当前负载节点
+
+        Returns:
+            None: None
         """
         if node.get('operation') == 'purge' and 'enabled' in node:
             node.pop('enabled')
@@ -87,9 +118,12 @@ class PluginCommandPayloadAdapter:
         """
         将动作和清理计划项中的 enabled 改为 willRun。
 
-        :param node: 当前负载节点
-        :param parent_key: 当前节点在父对象中的字段名
-        :return: None
+        Args:
+            node (dict[str, Any]): 当前负载节点
+            parent_key (str | None): 当前节点在父对象中的字段名
+
+        Returns:
+            None: None
         """
         is_action = parent_key == 'actions' and 'name' in node
         is_purge_plan_item = parent_key == 'items' and 'destructive' in node and 'label' in node
@@ -101,9 +135,12 @@ class PluginCommandPayloadAdapter:
         """
         将批量计划项中的数据库启停枚举改为 configuredEnabled。
 
-        :param node: 当前负载节点
-        :param parent_key: 当前节点在父对象中的字段名
-        :return: None
+        Args:
+            node (dict[str, Any]): 当前负载节点
+            parent_key (str | None): 当前节点在父对象中的字段名
+
+        Returns:
+            None: None
         """
         if parent_key != 'items' or 'pluginId' not in node or 'ready' not in node or 'enabled' not in node:
             return
@@ -115,8 +152,11 @@ class PluginCommandPayloadAdapter:
         """
         将插件有效启用态改为 runtimeEnabled。
 
-        :param node: 当前负载节点
-        :return: None
+        Args:
+            node (dict[str, Any]): 当前负载节点
+
+        Returns:
+            None: None
         """
         if 'pluginId' not in node or 'status' not in node or 'enabled' not in node or 'dryRun' in node:
             return
@@ -131,9 +171,12 @@ class PluginCommandPayloadAdapter:
         """
         将 manifest 任务默认启用配置改为 defaultEnabled。
 
-        :param node: 当前负载节点
-        :param parent_key: 当前节点在父对象中的字段名
-        :return: None
+        Args:
+            node (dict[str, Any]): 当前负载节点
+            parent_key (str | None): 当前节点在父对象中的字段名
+
+        Returns:
+            None: None
         """
         if parent_key == 'jobs' and 'id' in node and isinstance(node.get('enabled'), bool):
             node['defaultEnabled'] = node.pop('enabled')
@@ -143,8 +186,11 @@ class PluginCommandPayloadAdapter:
         """
         将数据库 0/1 枚举转换为布尔值，其余值原样保留。
 
-        :param value: 原始启停值
-        :return: 规范化启停值
+        Args:
+            value (object): 原始启停值
+
+        Returns:
+            object: 规范化启停值
         """
         if isinstance(value, str) and value in {'0', '1'}:
             return value == '0'

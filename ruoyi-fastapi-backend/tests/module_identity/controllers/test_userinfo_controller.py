@@ -1,4 +1,21 @@
-from types import SimpleNamespace
+"""
+自动化测试：userinfo controller。
+
+公开接口（按定义顺序）:
+    test_userinfo_returns_only_minimal_claims: UserInfo 按当前数据库 Scope、角色和部门生成最小 Claims。
+    test_userinfo_uses_current_database_claims_not_token_claims: Token 中篡改 name/roles 不得污染按当前数据库策略重建的
+        UserInfo。
+    test_userinfo_live_state_failures_are_bearer_401: 撤销 JTI、版本/Session 失效和 Redis 异常均统一返回 401。
+    test_userinfo_disabled_is_local_not_found: OIDC 关闭时 UserInfo 返回本地 404，不进入重定向流程。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from types import SimpleNamespace  # noqa: I001
 from typing import Any
 
 import pytest
@@ -8,13 +25,22 @@ from module_identity.controller import token_controller as controller
 from module_identity.dependencies import AccessTokenContext
 from module_identity.service import token_protocol_service as service
 
+
 _OK = 200
 _NOT_FOUND = 404
 _UNAUTHORIZED = 401
 
 
 def _request(redis: object | None = None) -> SimpleNamespace:
-    """构造 UserInfo 请求替身。"""
+    """
+    构造 UserInfo 请求替身。
+
+    Args:
+        redis (object | None): Redis 客户端。
+
+    Returns:
+        SimpleNamespace: 处理结果。
+    """
     return SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(redis=redis or object())))
 
 
@@ -22,12 +48,29 @@ class _ActiveRedis:
     """模拟未命中撤销列表的 Redis。"""
 
     async def exists(self, key: str) -> bool:
+        """
+        Exists.
+
+        Args:
+            key (str): 目标键名。
+
+        Returns:
+            bool: 判断结果。
+        """
         return False
 
 
 @pytest.fixture(autouse=True)
 def _active_authorization(monkeypatch: pytest.MonkeyPatch) -> None:
-    """为 Claims 输出测试提供明确有效的授权，撤销链路由真实数据库回归覆盖。"""
+    """
+    为 Claims 输出测试提供明确有效的授权，撤销链路由真实数据库回归覆盖。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
 
     grant = SimpleNamespace(
         user_id=2,
@@ -46,7 +89,15 @@ def _active_authorization(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.asyncio
 async def test_userinfo_returns_only_minimal_claims(monkeypatch: pytest.MonkeyPatch) -> None:
-    """UserInfo 按当前数据库 Scope、角色和部门生成最小 Claims。"""
+    """
+    UserInfo 按当前数据库 Scope、角色和部门生成最小 Claims。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(controller.OidcConfig, 'oidc_enabled', True)
     client = SimpleNamespace(client_pk=1, client_id='client-1', status='0', policy_version=1)
     user = SysUser(user_id=2, user_name='alice', nick_name='数据库用户', status='0', del_flag='0')
@@ -132,7 +183,15 @@ async def test_userinfo_returns_only_minimal_claims(monkeypatch: pytest.MonkeyPa
 
 @pytest.mark.asyncio
 async def test_userinfo_uses_current_database_claims_not_token_claims(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Token 中篡改 name/roles 不得污染按当前数据库策略重建的 UserInfo。"""
+    """
+    Token 中篡改 name/roles 不得污染按当前数据库策略重建的 UserInfo。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(controller.OidcConfig, 'oidc_enabled', True)
     client = SimpleNamespace(client_pk=1, status='0', policy_version=1)
     user = SimpleNamespace(user_id=2, user_name='alice', nick_name='当前用户', status='0', del_flag='0')
@@ -193,7 +252,16 @@ async def test_userinfo_uses_current_database_claims_not_token_claims(monkeypatc
 @pytest.mark.asyncio
 @pytest.mark.parametrize('failure', ['revoked', 'version', 'session', 'redis'])
 async def test_userinfo_live_state_failures_are_bearer_401(monkeypatch: pytest.MonkeyPatch, failure: str) -> None:
-    """撤销 JTI、版本/Session 失效和 Redis 异常均统一返回 401。"""
+    """
+    撤销 JTI、版本/Session 失效和 Redis 异常均统一返回 401。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+        failure (str): Failure 参数。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(controller.OidcConfig, 'oidc_enabled', True)
     client = SimpleNamespace(client_id='client-1', status='0')
     subject = SimpleNamespace(subject_id='subject-1', user_id=2, auth_version=3)
@@ -203,7 +271,21 @@ async def test_userinfo_live_state_failures_are_bearer_401(monkeypatch: pytest.M
     monkeypatch.setattr(service.IdentityUserDao, 'get_user', lambda *args, **kwargs: _async(user))
 
     class _Redis:
+        """Redis test helper."""
+
         async def exists(self, key: str) -> bool:
+            """
+            Exists.
+
+            Args:
+                key (str): 目标键名。
+
+            Returns:
+                bool: 判断结果。
+
+            Raises:
+                RuntimeError: redis unavailable
+            """
             if failure == 'redis':
                 raise RuntimeError('redis unavailable')
             return failure == 'revoked'
@@ -231,7 +313,15 @@ async def test_userinfo_live_state_failures_are_bearer_401(monkeypatch: pytest.M
 
 @pytest.mark.asyncio
 async def test_userinfo_disabled_is_local_not_found(monkeypatch: pytest.MonkeyPatch) -> None:
-    """OIDC 关闭时 UserInfo 返回本地 404，不进入重定向流程。"""
+    """
+    OIDC 关闭时 UserInfo 返回本地 404，不进入重定向流程。
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest 属性及环境变量替换工具。
+
+    Returns:
+        None: 无返回值。
+    """
     monkeypatch.setattr(controller.OidcConfig, 'oidc_enabled', False)
     response = await controller.userinfo(_request(), SimpleNamespace(), SimpleNamespace())
     assert response.status_code == _NOT_FOUND
@@ -239,9 +329,23 @@ async def test_userinfo_disabled_is_local_not_found(monkeypatch: pytest.MonkeyPa
 
 
 def _async(value: object) -> Any:
-    """构造异步测试结果。"""
+    """
+    构造异步测试结果。
+
+    Args:
+        value (object): 待处理的值。
+
+    Returns:
+        Any: 处理结果。
+    """
 
     async def result() -> object:
+        """
+        Result.
+
+        Returns:
+            object: 处理结果。
+        """
         return value
 
     return result()

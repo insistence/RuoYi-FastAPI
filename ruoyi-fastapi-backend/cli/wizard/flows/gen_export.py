@@ -1,3 +1,25 @@
+"""
+命令行工具模块：gen export。
+
+公开接口（按定义顺序）:
+    GenExportWizardSelection: `wizard gen-export` 向导采集结果。
+    GenExportWizardFlow: `wizard gen-export` 向导流程。
+        collect_selection: 采集代码导出向导参数。
+        prepare_context: 构建代码导出向导上下文。
+        build_preview_summary: 构建代码导出预览摘要。
+        build_preview_command: 构建代码导出预览命令。
+        confirm_prompt: 返回代码导出最终确认提示。
+        build_execute_arguments: 构建代码导出内部 CLI 参数。
+        parse_table_names: 将逗号分隔的业务表名称文本解析为列表。
+    run_gen_export_wizard: 执行 `wizard gen-export` 向导。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 
 import typer
@@ -11,12 +33,13 @@ class GenExportWizardSelection:
     """
     `wizard gen-export` 向导采集结果。
 
-    :param env: 运行环境
-    :param table_names: 业务表名称列表
-    :param mode: 导出模式
-    :param output_file: zip 导出目标文件路径
-    :param dry_run: 是否演练执行
-    :param allow_prod: 是否允许生产环境执行
+    Attributes:
+        env: 运行环境
+        table_names: 业务表名称列表
+        mode: 导出模式
+        output_file: zip 导出目标文件路径
+        dry_run: 是否演练执行
+        allow_prod: 是否允许生产环境执行
     """
 
     env: str
@@ -31,11 +54,12 @@ class GenExportWizardFlow(BaseCliWizardFlow[GenExportWizardSelection]):
     """
     `wizard gen-export` 向导流程。
 
-    :param default_env: 默认环境
-    :param default_table_names: 默认业务表名称列表文本
-    :param default_mode: 默认导出模式
-    :param default_output_file: 默认 zip 导出目标文件路径
-    :param default_dry_run: 默认是否先执行 dry-run
+    Attributes:
+        default_env: 默认环境
+        default_table_names: 默认业务表名称列表文本
+        default_mode: 默认导出模式
+        default_output_file: 默认 zip 导出目标文件路径
+        default_dry_run: 默认是否先执行 dry-run
     """
 
     wizard_name = 'wizard gen-export'
@@ -54,12 +78,15 @@ class GenExportWizardFlow(BaseCliWizardFlow[GenExportWizardSelection]):
         """
         初始化代码导出向导流程。
 
-        :param default_env: 默认环境
-        :param default_table_names: 默认业务表名称列表文本
-        :param default_mode: 默认导出模式
-        :param default_output_file: 默认 zip 导出目标文件路径
-        :param default_dry_run: 默认是否先执行 dry-run
-        :return: None
+        Args:
+            default_env (str): 默认环境
+            default_table_names (str): 默认业务表名称列表文本
+            default_mode (str): 默认导出模式
+            default_output_file (str): 默认 zip 导出目标文件路径
+            default_dry_run (bool): 默认是否先执行 dry-run
+
+        Returns:
+            None: None
         """
         self.default_env = default_env
         self.default_table_names = default_table_names
@@ -71,7 +98,8 @@ class GenExportWizardFlow(BaseCliWizardFlow[GenExportWizardSelection]):
         """
         采集代码导出向导参数。
 
-        :return: 向导采集结果
+        Returns:
+            GenExportWizardSelection: 向导采集结果
         """
         env = self.prompt_service.prompt_env(self.default_env)
         raw_table_names = self.prompt_service.prompt_required_text(
@@ -109,13 +137,20 @@ class GenExportWizardFlow(BaseCliWizardFlow[GenExportWizardSelection]):
             allow_prod=allow_prod,
         )
 
-    def prepare_context(self, selection: GenExportWizardSelection, output: OutputOption) -> CliContext:
+    def prepare_context(
+        self,
+        selection: GenExportWizardSelection,
+        output: OutputOption,
+    ) -> CliContext:
         """
         构建代码导出向导上下文。
 
-        :param selection: 向导采集结果
-        :param output: 输出格式
-        :return: CLI 上下文
+        Args:
+            selection (GenExportWizardSelection): 向导采集结果
+            output (OutputOption): 输出格式
+
+        Returns:
+            CliContext: CLI 上下文
         """
         return self.build_regular_context(
             selection.env,
@@ -129,8 +164,11 @@ class GenExportWizardFlow(BaseCliWizardFlow[GenExportWizardSelection]):
         """
         构建代码导出预览摘要。
 
-        :param selection: 向导采集结果
-        :return: 预览摘要
+        Args:
+            selection (GenExportWizardSelection): 向导采集结果
+
+        Returns:
+            dict[str, str]: 预览摘要
         """
         return {
             'env': selection.env,
@@ -145,8 +183,11 @@ class GenExportWizardFlow(BaseCliWizardFlow[GenExportWizardSelection]):
         """
         构建代码导出预览命令。
 
-        :param selection: 向导采集结果
-        :return: 用户视角命令参数
+        Args:
+            selection (GenExportWizardSelection): 向导采集结果
+
+        Returns:
+            list[str]: 用户视角命令参数
         """
         command = [
             'ruoyi',
@@ -168,19 +209,29 @@ class GenExportWizardFlow(BaseCliWizardFlow[GenExportWizardSelection]):
         """
         返回代码导出最终确认提示。
 
-        :param selection: 向导采集结果
-        :return: 确认提示
+        Args:
+            selection (GenExportWizardSelection): 向导采集结果
+
+        Returns:
+            str: 确认提示
         """
         del selection
         return '确认执行代码导出向导吗'
 
-    def build_execute_arguments(self, selection: GenExportWizardSelection, output: OutputOption) -> list[str]:
+    def build_execute_arguments(
+        self,
+        selection: GenExportWizardSelection,
+        output: OutputOption,
+    ) -> list[str]:
         """
         构建代码导出内部 CLI 参数。
 
-        :param selection: 向导采集结果
-        :param output: 输出格式
-        :return: 内部 CLI 参数
+        Args:
+            selection (GenExportWizardSelection): 向导采集结果
+            output (OutputOption): 输出格式
+
+        Returns:
+            list[str]: 内部 CLI 参数
         """
         arguments = [
             'gen',
@@ -204,8 +255,11 @@ class GenExportWizardFlow(BaseCliWizardFlow[GenExportWizardSelection]):
         """
         将逗号分隔的业务表名称文本解析为列表。
 
-        :param raw_value: 原始输入文本
-        :return: 去空白后的业务表名称列表
+        Args:
+            raw_value (str): 原始输入文本
+
+        Returns:
+            list[str]: 去空白后的业务表名称列表
         """
         return [table_name.strip() for table_name in raw_value.split(',') if table_name.strip()]
 
@@ -222,13 +276,16 @@ def run_gen_export_wizard(
     """
     执行 `wizard gen-export` 向导。
 
-    :param output: 输出格式
-    :param default_env: 默认环境
-    :param default_table_names: 默认业务表名称列表文本
-    :param default_mode: 默认导出模式
-    :param default_output_file: 默认 zip 导出目标文件路径
-    :param default_dry_run: 默认是否先 dry-run
-    :return: None
+    Args:
+        output (OutputOption): 输出格式
+        default_env (str): 默认环境
+        default_table_names (str): 默认业务表名称列表文本
+        default_mode (str): 默认导出模式
+        default_output_file (str): 默认 zip 导出目标文件路径
+        default_dry_run (bool): 默认是否先 dry-run
+
+    Returns:
+        None: None
     """
     GenExportWizardFlow(
         default_env=default_env,

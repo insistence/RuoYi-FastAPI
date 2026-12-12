@@ -1,4 +1,37 @@
-import asyncio
+"""
+身份认证与授权模块：key service。
+
+公开接口（按定义顺序）:
+    KeyServiceError: 表示 OIDC 签名密钥管理错误
+    KeyService: OIDC 签名密钥模块服务层
+        load_private_key_async: 异步加载并校验签名密钥 RSA 私钥
+        load_private_key: 同步加载签名密钥 RSA 私钥
+        get_signing_key: 获取当前 active 签名密钥的 RSA 私钥
+        build_jwks: 构造发布中的签名公钥 JWKS
+        activate_key: 激活 pending 签名密钥并安排旧密钥退役
+        create_pending_key: 创建加密保存的 pending 签名密钥记录
+        bootstrap_signing_key: 幂等创建并激活首把 OIDC 签名密钥
+        retire_key: 将 active 签名密钥转为 retiring 状态
+        retire_due: 退役已结束 JWKS 保留期的签名密钥
+        activate_due: 批量激活已到签名开始时间的 pending 密钥
+        delete_key: 删除已退役且超过 JWKS 保留期的签名密钥
+    OidcKeyManagementService: OIDC 签名密钥管理模块服务层
+        view: 将签名密钥 ORM 记录转换为管理视图
+        bootstrap: 幂等创建并激活首把 OIDC 签名密钥
+        list_page: 分页查询签名密钥管理视图
+        rotate: 创建 pending 签名密钥并返回管理视图
+        activate: 激活指定签名密钥并提交事务
+        retire: 退役指定签名密钥并提交事务
+        delete: 删除指定已退役签名密钥并提交事务
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 import inspect
 import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -24,6 +57,7 @@ from utils.log_util import logger
 from utils.oidc_util import OidcUtil
 from utils.time_util import TimezoneUtil
 
+
 RS256 = 'RS256'
 _PUBLISHED_STATUSES = frozenset({'pending', 'active', 'retiring'})
 _MIN_RSA_BITS = 2048
@@ -41,15 +75,11 @@ T = TypeVar('T')
 
 
 class KeyServiceError(ValueError):
-    """
-    表示 OIDC 签名密钥管理错误
-    """
+    """表示 OIDC 签名密钥管理错误"""
 
 
 class KeyService:
-    """
-    OIDC 签名密钥模块服务层
-    """
+    """OIDC 签名密钥模块服务层"""
 
     CACHE_MAX_AGE = 300
 
@@ -58,9 +88,14 @@ class KeyService:
         """
         校验 OIDC 签名密钥功能是否可用
 
-        :param management: 是否允许管理模式
-        :return: None
-        :raises KeyServiceError: OIDC 未启用
+        Args:
+            management (bool): 是否允许管理模式
+
+        Returns:
+            None: None
+
+        Raises:
+            KeyServiceError: OIDC 未启用
         """
 
         if not OidcConfig.oidc_enabled and not management:
@@ -72,9 +107,14 @@ class KeyService:
         """
         获取密钥轮换锁
 
-        :param redis: 应用共享 Redis 客户端；离线数据库单元测试可传 ``None``
-        :return: 异步上下文管理器
-        :raises KeyServiceError: 锁已被其他实例持有
+        Args:
+            redis (Any): 应用共享 Redis 客户端；离线数据库单元测试可传 ``None``
+
+        Returns:
+            AsyncIterator[None]: 异步上下文管理器
+
+        Raises:
+            KeyServiceError: 锁已被其他实例持有
         """
 
         if redis is None:
@@ -104,10 +144,15 @@ class KeyService:
         """
         异步读取私钥材料
 
-        :param record: 数据库密钥记录
-        :param decrypt_private_key: 可同步或异步的解密回调
-        :return: PEM 编码私钥字节
-        :raises KeyServiceError: 私钥来源不合法或无法解密
+        Args:
+            record (Any): 数据库密钥记录
+            decrypt_private_key (Callable[[str], bytes | str | Awaitable[bytes | str]] | None): 可同步或异步的解密回调
+
+        Returns:
+            bytes: PEM 编码私钥字节
+
+        Raises:
+            KeyServiceError: 私钥来源不合法或无法解密
         """
 
         reference = getattr(record, 'private_key_ref', None)
@@ -151,15 +196,26 @@ class KeyService:
             raise KeyServiceError('无法读取签名私钥文件') from exc
 
     @classmethod
-    def _validate_record_window(cls, record: Any, now: datetime, *, require_active: bool = True) -> None:
+    def _validate_record_window(
+        cls,
+        record: Any,
+        now: datetime,
+        *,
+        require_active: bool = True,
+    ) -> None:
         """
         校验签名密钥状态、算法和时间窗口
 
-        :param record: 数据库密钥记录
-        :param now: 当前项目时间
-        :param require_active: 是否要求密钥处于 active 状态
-        :return: None
-        :raises KeyServiceError: 记录不能用于签名
+        Args:
+            record (Any): 数据库密钥记录
+            now (datetime): 当前项目时间
+            require_active (bool): 是否要求密钥处于 active 状态
+
+        Returns:
+            None: None
+
+        Raises:
+            KeyServiceError: 记录不能用于签名
         """
 
         expected_status = 'active' if require_active else 'pending'
@@ -187,13 +243,19 @@ class KeyService:
         """
         异步加载并校验签名密钥 RSA 私钥
 
-        :param record: 数据库中的签名密钥记录
-        :param now: 可注入的当前时间
-        :param decrypt_private_key: 解密 ciphertext 的可注入回调
-        :param require_active: 是否要求密钥处于 active 状态
-        :param management: 是否允许在 OIDC 关闭时执行管理校验
-        :return: 已验证且不会被序列化的 RSA 私钥
-        :raises KeyServiceError: 状态、来源、格式或公私钥不匹配
+        Args:
+            record (Any): 数据库中的签名密钥记录
+            now (datetime | None): 可注入的当前时间
+            decrypt_private_key (Callable[[str], bytes | str | Awaitable[bytes | str]] | None): 解密 ciphertext
+                的可注入回调
+            require_active (bool): 是否要求密钥处于 active 状态
+            management (bool): 是否允许在 OIDC 关闭时执行管理校验
+
+        Returns:
+            RSAPrivateKey: 已验证且不会被序列化的 RSA 私钥
+
+        Raises:
+            KeyServiceError: 状态、来源、格式或公私钥不匹配
         """
 
         cls._require_enabled(management=management)
@@ -228,11 +290,16 @@ class KeyService:
         """
         同步加载签名密钥 RSA 私钥
 
-        :param record: 数据库中的签名密钥记录
-        :param now: 可注入的当前时间
-        :param require_active: 是否要求密钥处于 active 状态
-        :return: 已验证的 RSA 私钥
-        :raises KeyServiceError: 私钥不合法或无法同步加载
+        Args:
+            record (Any): 数据库中的签名密钥记录
+            now (datetime | None): 可注入的当前时间
+            require_active (bool): 是否要求密钥处于 active 状态
+
+        Returns:
+            RSAPrivateKey: 已验证的 RSA 私钥
+
+        Raises:
+            KeyServiceError: 私钥不合法或无法同步加载
         """
 
         try:
@@ -252,11 +319,16 @@ class KeyService:
         """
         获取当前 active 签名密钥的 RSA 私钥
 
-        :param db: 异步数据库会话
-        :param now: 可注入当前时间
-        :param decrypt_private_key: 可注入的私钥解密回调
-        :return: 已验证 RSA 私钥
-        :raises KeyServiceError: 没有匹配的 active 密钥
+        Args:
+            db (AsyncSession): 异步数据库会话
+            now (datetime | None): 可注入当前时间
+            decrypt_private_key (Callable[[str], bytes | str | Awaitable[bytes | str]] | None): 可注入的私钥解密回调
+
+        Returns:
+            RSAPrivateKey: 已验证 RSA 私钥
+
+        Raises:
+            KeyServiceError: 没有匹配的 active 密钥
         """
 
         cls._require_enabled()
@@ -266,14 +338,24 @@ class KeyService:
         return await cls.load_private_key_async(record, now=now, decrypt_private_key=decrypt_private_key)
 
     @classmethod
-    async def build_jwks(cls, db: AsyncSession, *, now: datetime | None = None) -> dict[str, list[dict[str, str]]]:
+    async def build_jwks(
+        cls,
+        db: AsyncSession,
+        *,
+        now: datetime | None = None,
+    ) -> dict[str, list[dict[str, str]]]:
         """
         构造发布中的签名公钥 JWKS
 
-        :param db: 异步数据库会话
-        :param now: 可注入当前时间
-        :return: 标准 ``{'keys': [...]}`` JSON 结构
-        :raises KeyServiceError: OIDC 关闭或公开密钥记录不合法
+        Args:
+            db (AsyncSession): 异步数据库会话
+            now (datetime | None): 可注入当前时间
+
+        Returns:
+            dict[str, list[dict[str, str]]]: 标准 ``{'keys': [...]}`` JSON 结构
+
+        Raises:
+            KeyServiceError: OIDC 关闭或公开密钥记录不合法
         """
 
         cls._require_enabled()
@@ -313,14 +395,20 @@ class KeyService:
         """
         激活 pending 签名密钥并安排旧密钥退役
 
-        :param db: 异步数据库会话，调用方负责提交事务
-        :param kid: 待激活的 pending 密钥 kid
-        :param now: 可注入当前时间
-        :param decrypt_private_key: 可注入的私钥引用解密/加载回调
-        :param actor: 操作人标识
-        :param redis: 应用共享 Redis，用于跨实例轮换互斥；离线单元测试可省略
-        :return: 成功完成切换时返回 True
-        :raises KeyServiceError: 目标密钥未到发布时间或算法不符
+        Args:
+            db (AsyncSession): 异步数据库会话，调用方负责提交事务
+            kid (str): 待激活的 pending 密钥 kid
+            now (datetime | None): 可注入当前时间
+            decrypt_private_key (Callable[[str], bytes | str | Awaitable[bytes | str]] | None):
+                可注入的私钥引用解密/加载回调
+            actor (str): 操作人标识
+            redis (Any): 应用共享 Redis，用于跨实例轮换互斥；离线单元测试可省略
+
+        Returns:
+            bool: 成功完成切换时返回 True
+
+        Raises:
+            KeyServiceError: 目标密钥未到发布时间或算法不符
         """
 
         cls._require_enabled(management=True)
@@ -383,15 +471,20 @@ class KeyService:
         """
         创建加密保存的 pending 签名密钥记录
 
-        :param db: 异步数据库会话，提交边界由调用方控制
-        :param kid: 新密钥标识
-        :param publish_at: JWKS 发布时间
-        :param activate_at: 计划签名开始时间
-        :param actor: 管理员安全标识
-        :param remark: 管理备注
-        :param now: 可注入当前项目时间
-        :return: 不含私钥明文的数据库实体
-        :raises KeyServiceError: 配置、标识或密钥加密条件不满足
+        Args:
+            db (AsyncSession): 异步数据库会话，提交边界由调用方控制
+            kid (str): 新密钥标识
+            publish_at (datetime): JWKS 发布时间
+            activate_at (datetime | None): 计划签名开始时间
+            actor (str): 管理员安全标识
+            remark (str | None): 管理备注
+            now (datetime | None): 可注入当前项目时间
+
+        Returns:
+            SysOidcSigningKey: 不含私钥明文的数据库实体
+
+        Raises:
+            KeyServiceError: 配置、标识或密钥加密条件不满足
         """
 
         cls._require_enabled(management=True)
@@ -460,13 +553,18 @@ class KeyService:
         已存在可用 active 密钥时只校验并返回；否则在 Redis 轮换锁与
         数据库行锁保护下创建和激活密钥。事务提交由调用方统一处理。
 
-        :param db: 异步数据库会话
-        :param kid: 首把签名密钥标识
-        :param actor: 部署操作人标识
-        :param redis: 异步 Redis 客户端
-        :param now: 可注入的当前项目时间
-        :return: 签名密钥记录与本次是否创建新密钥
-        :raises KeyServiceError: 密钥配置、状态或材料不可用
+        Args:
+            db (AsyncSession): 异步数据库会话
+            kid (str): 首把签名密钥标识
+            actor (str): 部署操作人标识
+            redis (object): 异步 Redis 客户端
+            now (datetime | None): 可注入的当前项目时间
+
+        Returns:
+            tuple[SysOidcSigningKey, bool]: 签名密钥记录与本次是否创建新密钥
+
+        Raises:
+            KeyServiceError: 密钥配置、状态或材料不可用
         """
 
         current = TimezoneUtil.to_optional_utc(now or TimezoneUtil.utc_now())
@@ -529,12 +627,17 @@ class KeyService:
         """
         将 active 签名密钥转为 retiring 状态
 
-        :param db: 异步数据库会话
-        :param kid: 密钥标识
-        :param now: 当前时间
-        :param actor: 操作人标识
-        :return: 本次是否将签名密钥转为退役中状态
-        :raises KeyServiceError: 签名密钥状态、材料或配置不符合要求
+        Args:
+            db (AsyncSession): 异步数据库会话
+            kid (str): 密钥标识
+            now (datetime | None): 当前时间
+            actor (str): 操作人标识
+
+        Returns:
+            bool: 本次是否将签名密钥转为退役中状态
+
+        Raises:
+            KeyServiceError: 签名密钥状态、材料或配置不符合要求
         """
 
         cls._require_enabled(management=True)
@@ -572,8 +675,11 @@ class KeyService:
         """
         退役已结束 JWKS 保留期的签名密钥
 
-        :param db: 异步数据库会话
-        :return: 更新的记录数量
+        Args:
+            db (AsyncSession): 异步数据库会话
+
+        Returns:
+            int: 更新的记录数量
         """
 
         cls._require_enabled()
@@ -592,11 +698,14 @@ class KeyService:
         """
         批量激活已到签名开始时间的 pending 密钥
 
-        :param db: 异步数据库会话；每次状态推进由调用方提交
-        :param redis: 应用共享 Redis 轮换锁客户端
-        :param now: 可注入当前项目时间
-        :param audit_writer: 可注入的独立审计写入器，生产默认使用独立提交事务
-        :return: 本次成功激活的密钥数量
+        Args:
+            db (AsyncSession): 异步数据库会话；每次状态推进由调用方提交
+            redis (Any): 应用共享 Redis 轮换锁客户端
+            now (datetime | None): 可注入当前项目时间
+            audit_writer (Callable[..., Awaitable[Any]] | None): 可注入的独立审计写入器，生产默认使用独立提交事务
+
+        Returns:
+            int: 本次成功激活的密钥数量
         """
 
         cls._require_enabled()
@@ -644,11 +753,16 @@ class KeyService:
         """
         删除已退役且超过 JWKS 保留期的签名密钥
 
-        :param db: 异步数据库会话
-        :param kid: 待删除的 kid
-        :param actor: 操作人标识
-        :return: 删除成功时返回 True
-        :raises KeyServiceError: 密钥仍可能用于验签或不存在
+        Args:
+            db (AsyncSession): 异步数据库会话
+            kid (str): 待删除的 kid
+            actor (str): 操作人标识
+
+        Returns:
+            bool: 删除成功时返回 True
+
+        Raises:
+            KeyServiceError: 密钥仍可能用于验签或不存在
         """
 
         cls._require_enabled(management=True)
@@ -673,9 +787,7 @@ class KeyService:
 
 
 class OidcKeyManagementService:
-    """
-    OIDC 签名密钥管理模块服务层
-    """
+    """OIDC 签名密钥管理模块服务层"""
 
     _ERROR_MESSAGES = {
         '目标签名密钥不处于待激活状态': '签名密钥状态已变化，请刷新列表后重试',
@@ -688,8 +800,11 @@ class OidcKeyManagementService:
         """
         将签名密钥 ORM 记录转换为管理视图
 
-        :param row: 签名密钥 ORM 记录
-        :return: 签名密钥管理视图字段映射
+        Args:
+            row (SysOidcSigningKey): 签名密钥 ORM 记录
+
+        Returns:
+            dict[str, object]: 签名密钥管理视图字段映射
         """
 
         return OidcKeyViewModel(
@@ -721,13 +836,18 @@ class OidcKeyManagementService:
         已存在可用 active 密钥时只校验并返回；否则在 Redis 轮换锁与
         数据库行锁保护下创建、激活并提交，适合部署流水线并发调用。
 
-        :param db: 异步数据库会话
-        :param kid: 首把签名密钥标识
-        :param actor: 部署操作人标识
-        :param redis: 异步 Redis 客户端
-        :param now: 可注入的当前项目时间
-        :return: 管理视图与本次是否创建新密钥
-        :raises ServiceException: 签名密钥初始化失败
+        Args:
+            db (AsyncSession): 异步数据库会话
+            kid (str): 首把签名密钥标识
+            actor (str): 部署操作人标识
+            redis (object): 异步 Redis 客户端
+            now (datetime | None): 可注入的当前项目时间
+
+        Returns:
+            tuple[dict[str, object], bool]: 管理视图与本次是否创建新密钥
+
+        Raises:
+            ServiceException: 签名密钥初始化失败
         """
 
         row, created = await cls._execute(
@@ -755,11 +875,14 @@ class OidcKeyManagementService:
         """
         分页查询签名密钥管理视图
 
-        :param db: 异步数据库会话
-        :param status: 密钥状态筛选值
-        :param page_num: 页码
-        :param page_size: 页大小
-        :return: 管理视图列表和总数
+        Args:
+            db (AsyncSession): 异步数据库会话
+            status (Literal['pending', 'active', 'retiring', 'retired', 'compromised'] | None): 密钥状态筛选值
+            page_num (int): 页码
+            page_size (int): 页大小
+
+        Returns:
+            tuple[list[dict[str, object]], int]: 管理视图列表和总数
         """
 
         rows = await OidcKeyDao.list_admin(db, status=status, offset=(page_num - 1) * page_size, limit=page_size)
@@ -768,14 +891,21 @@ class OidcKeyManagementService:
         return [cls.view(row) for row in rows], total
 
     @staticmethod
-    async def rotate(db: AsyncSession, payload: OidcKeyRotateModel, actor: str) -> dict[str, object]:
+    async def rotate(
+        db: AsyncSession,
+        payload: OidcKeyRotateModel,
+        actor: str,
+    ) -> dict[str, object]:
         """
         创建 pending 签名密钥并返回管理视图
 
-        :param db: 异步数据库会话
-        :param payload: 签名密钥轮换参数
-        :param actor: 操作人标识
-        :return: 新建签名密钥的管理视图字段映射
+        Args:
+            db (AsyncSession): 异步数据库会话
+            payload (OidcKeyRotateModel): 签名密钥轮换参数
+            actor (str): 操作人标识
+
+        Returns:
+            dict[str, object]: 新建签名密钥的管理视图字段映射
         """
 
         result = await OidcKeyManagementService._execute(
@@ -793,16 +923,26 @@ class OidcKeyManagementService:
         return OidcKeyManagementService.view(result)
 
     @staticmethod
-    async def activate(db: AsyncSession, kid: str, actor: str, redis: object) -> bool:
+    async def activate(
+        db: AsyncSession,
+        kid: str,
+        actor: str,
+        redis: object,
+    ) -> bool:
         """
         激活指定签名密钥并提交事务
 
-        :param db: 异步数据库会话
-        :param kid: 密钥标识
-        :param actor: 操作人标识
-        :param redis: 异步 Redis 客户端
-        :return: 本次是否激活签名密钥
-        :raises ServiceException: 签名密钥无法开始使用
+        Args:
+            db (AsyncSession): 异步数据库会话
+            kid (str): 密钥标识
+            actor (str): 操作人标识
+            redis (object): 异步 Redis 客户端
+
+        Returns:
+            bool: 本次是否激活签名密钥
+
+        Raises:
+            ServiceException: 签名密钥无法开始使用
         """
 
         return await OidcKeyManagementService._execute(
@@ -810,27 +950,41 @@ class OidcKeyManagementService:
         )
 
     @staticmethod
-    async def retire(db: AsyncSession, kid: str, actor: str) -> bool:
+    async def retire(
+        db: AsyncSession,
+        kid: str,
+        actor: str,
+    ) -> bool:
         """
         退役指定签名密钥并提交事务
 
-        :param db: 异步数据库会话
-        :param kid: 密钥标识
-        :param actor: 操作人标识
-        :return: 本次是否将签名密钥转为退役中状态
+        Args:
+            db (AsyncSession): 异步数据库会话
+            kid (str): 密钥标识
+            actor (str): 操作人标识
+
+        Returns:
+            bool: 本次是否将签名密钥转为退役中状态
         """
 
         return await OidcKeyManagementService._execute(db, lambda: KeyService.retire_key(db, kid, actor=actor))
 
     @staticmethod
-    async def delete(db: AsyncSession, kid: str, actor: str) -> bool:
+    async def delete(
+        db: AsyncSession,
+        kid: str,
+        actor: str,
+    ) -> bool:
         """
         删除指定已退役签名密钥并提交事务
 
-        :param db: 异步数据库会话
-        :param kid: 密钥标识
-        :param actor: 操作人标识
-        :return: 本次是否删除签名密钥
+        Args:
+            db (AsyncSession): 异步数据库会话
+            kid (str): 密钥标识
+            actor (str): 操作人标识
+
+        Returns:
+            bool: 本次是否删除签名密钥
         """
 
         return await OidcKeyManagementService._execute(db, lambda: KeyService.delete_key(db, kid, actor=actor))
@@ -840,10 +994,15 @@ class OidcKeyManagementService:
         """
         执行签名密钥管理事务并统一处理回滚
 
-        :param db: 异步数据库会话
-        :param operation: 事务操作回调
-        :return: operation 回调的返回值
-        :raises ServiceException: 签名密钥管理事务失败时抛出
+        Args:
+            db (AsyncSession): 异步数据库会话
+            operation (Callable[[], Awaitable[T]]): 事务操作回调
+
+        Returns:
+            T: operation 回调的返回值
+
+        Raises:
+            ServiceException: 签名密钥管理事务失败时抛出
         """
 
         try:

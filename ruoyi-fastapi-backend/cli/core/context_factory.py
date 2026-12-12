@@ -1,3 +1,29 @@
+"""
+命令行工具模块：context factory。
+
+公开接口（按定义顺序）:
+    CliRuntimeState: CLI 运行期状态。
+        get_logger: 获取 CLI 使用的日志对象。
+        suppress_logs: 关闭 CLI 进程中的终端日志输出。
+        suppress_sqlalchemy_logs: 关闭 CLI 进程中的 SQLAlchemy 终端 SQL 日志输出。
+    CliLogPolicy: CLI 日志策略服务。
+        prepare_regular_command: 为普通 CLI 命令应用默认日志策略。
+    DangerousCommandContextSupport: 危险命令上下文支持服务。
+        guard_context: 对危险命令上下文执行统一保护。
+    CliContextFactory: 统一构建 CLI 命令上下文。
+        get_log_policy: 获取当前上下文工厂使用的日志策略服务。
+        get_dangerous_command_support: 获取当前上下文工厂使用的危险命令上下文支持服务。
+        build_regular: 构建普通命令上下文。
+        build_readonly: 构建只读命令上下文。
+        build_dangerous: 构建危险命令上下文并执行统一保护。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import logging
 from dataclasses import dataclass, field
 from importlib import import_module
@@ -18,7 +44,8 @@ class CliRuntimeState:
     """
     CLI 运行期状态。
 
-    :param logs_suppressed: 当前进程日志是否已切换为静默模式
+    Attributes:
+        logs_suppressed: 当前进程日志是否已切换为静默模式
     """
 
     logs_suppressed: bool = False
@@ -28,7 +55,8 @@ class CliRuntimeState:
         """
         获取 CLI 使用的日志对象。
 
-        :return: 日志对象
+        Returns:
+            Any: 日志对象
         """
         return import_module('utils.log_util').logger
 
@@ -36,7 +64,8 @@ class CliRuntimeState:
         """
         关闭 CLI 进程中的终端日志输出。
 
-        :return: None
+        Returns:
+            None: None
         """
         if self.logs_suppressed:
             return
@@ -54,7 +83,8 @@ class CliRuntimeState:
         2. 将已知 SQLAlchemy logger 级别提升到 WARNING，避免已有 logger 配置把
            `INFO sqlalchemy.engine.Engine ...` 继续打到标准输出。
 
-        :return: None
+        Returns:
+            None: None
         """
         if self.sqlalchemy_logs_suppressed:
             return
@@ -80,7 +110,8 @@ class CliLogPolicy:
     该对象负责在上下文构建前应用统一的日志输出策略，
     将“是否静默日志”这一策略从上下文工厂主体中拆出。
 
-    :param runtime_state: CLI 运行期状态对象
+    Attributes:
+        runtime_state: CLI 运行期状态对象
     """
 
     runtime_state: CliRuntimeState
@@ -89,7 +120,8 @@ class CliLogPolicy:
         """
         为普通 CLI 命令应用默认日志策略。
 
-        :return: None
+        Returns:
+            None: None
         """
         self.runtime_state.suppress_logs()
         self.runtime_state.suppress_sqlalchemy_logs()
@@ -103,22 +135,31 @@ class DangerousCommandContextSupport:
     该对象负责危险命令规则查询、保护执行与拒绝结果收口，
     让上下文工厂本体只保留装配职责。
 
-    :param dangerous_command_rule_registry: 危险命令规则注册表
-    :param dangerous_command_guard_service: 危险命令保护执行服务
-    :param output_renderer: 输出渲染器
+    Attributes:
+        dangerous_command_rule_registry: 危险命令规则注册表
+        dangerous_command_guard_service: 危险命令保护执行服务
+        output_renderer: 输出渲染器
     """
 
     dangerous_command_rule_registry: DangerousCommandRuleRegistry
     dangerous_command_guard_service: DangerousCommandGuardService
     output_renderer: OutputRenderer
 
-    def guard_context(self, ctx: CliContext, *, command_name: str) -> CliContext:
+    def guard_context(
+        self,
+        ctx: CliContext,
+        *,
+        command_name: str,
+    ) -> CliContext:
         """
         对危险命令上下文执行统一保护。
 
-        :param ctx: 已构建的 CLI 上下文
-        :param command_name: 命令唯一标识
-        :return: 通过保护后的 CLI 上下文
+        Args:
+            ctx (CliContext): 已构建的 CLI 上下文
+            command_name (str): 命令唯一标识
+
+        Returns:
+            CliContext: 通过保护后的 CLI 上下文
         """
         rule = self.dangerous_command_rule_registry.require_rule(command_name)
         guard_result = self.dangerous_command_guard_service.guard(ctx, rule=rule)
@@ -132,11 +173,12 @@ class CliContextFactory:
     """
     统一构建 CLI 命令上下文。
 
-    :param runtime_state: CLI 运行期状态对象
-    :param output_renderer: 输出渲染器
-    :param cli_context_builder: CLI 上下文构建器
-    :param dangerous_command_rule_registry: 危险命令规则注册表
-    :param dangerous_command_guard_service: 危险命令保护执行服务
+    Attributes:
+        runtime_state: CLI 运行期状态对象
+        output_renderer: 输出渲染器
+        cli_context_builder: CLI 上下文构建器
+        dangerous_command_rule_registry: 危险命令规则注册表
+        dangerous_command_guard_service: 危险命令保护执行服务
     """
 
     runtime_state: CliRuntimeState = field(default_factory=CliRuntimeState)
@@ -159,7 +201,8 @@ class CliContextFactory:
         """
         获取当前上下文工厂使用的日志策略服务。
 
-        :return: CLI 日志策略服务
+        Returns:
+            CliLogPolicy: CLI 日志策略服务
         """
         if self._log_policy is None:
             self._log_policy = CliLogPolicy(runtime_state=self.runtime_state)
@@ -169,7 +212,8 @@ class CliContextFactory:
         """
         获取当前上下文工厂使用的危险命令上下文支持服务。
 
-        :return: 危险命令上下文支持服务
+        Returns:
+            DangerousCommandContextSupport: 危险命令上下文支持服务
         """
         if self._dangerous_command_support is None:
             self._dangerous_command_support = DangerousCommandContextSupport(
@@ -190,12 +234,15 @@ class CliContextFactory:
         """
         构建普通命令上下文。
 
-        :param env: 运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否演练执行
-        :return: CLI 上下文
+        Args:
+            env (str): 运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            dry_run (bool): 是否演练执行
+
+        Returns:
+            CliContext: CLI 上下文
         """
         self.get_log_policy().prepare_regular_command()
         return self.cli_context_builder.build(env, output, allow_prod, yes, dry_run)
@@ -208,9 +255,12 @@ class CliContextFactory:
         """
         构建只读命令上下文。
 
-        :param env: 运行环境
-        :param output: 输出格式
-        :return: CLI 上下文
+        Args:
+            env (str): 运行环境
+            output (str): 输出格式
+
+        Returns:
+            CliContext: CLI 上下文
         """
         return self.build_regular(env, output, False, False, False)
 
@@ -227,13 +277,16 @@ class CliContextFactory:
         """
         构建危险命令上下文并执行统一保护。
 
-        :param env: 运行环境
-        :param output: 输出格式
-        :param allow_prod: 是否允许生产环境危险命令
-        :param yes: 是否跳过确认
-        :param dry_run: 是否演练执行
-        :param command_name: 命令唯一标识
-        :return: CLI 上下文
+        Args:
+            env (str): 运行环境
+            output (str): 输出格式
+            allow_prod (bool): 是否允许生产环境危险命令
+            yes (bool): 是否跳过确认
+            dry_run (bool): 是否演练执行
+            command_name (str): 命令唯一标识
+
+        Returns:
+            CliContext: CLI 上下文
         """
         ctx = self.build_regular(env, output, allow_prod, yes, dry_run)
         return self.get_dangerous_command_support().guard_context(ctx, command_name=command_name)

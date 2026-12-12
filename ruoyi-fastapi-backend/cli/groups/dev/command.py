@@ -1,10 +1,25 @@
-from typing import Annotated
+"""
+命令行工具模块：command。
+
+公开接口（按定义顺序）:
+    lint: 执行 Ruff 格式化与静态检查。
+    test: 执行项目测试。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import Annotated  # noqa: I001
 
 import typer
 
 from cli.context import EnvOption, OutputOption
 
 from .controller import DevCommandController
+
 
 app = typer.Typer(
     help='开发相关命令',
@@ -26,13 +41,16 @@ def lint(
     """
     执行 Ruff 格式化与静态检查。
 
-    :param targets: 待检查路径列表
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :param check_only: 是否仅检查不写回
-    :param fix: 是否自动修复可修复问题
-    :param unsafe_fixes: 是否允许不安全修复
-    :return: None
+    Args:
+        targets (Annotated[list[str] | None, typer.Argument(help='待检查路径，可传多个')]): 待检查路径列表
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+        check_only (bool): 是否仅检查不写回
+        fix (bool): 是否自动修复可修复问题
+        unsafe_fixes (bool): 是否允许不安全修复
+
+    Returns:
+        None: None
     """
     _DEV_COMMAND_CONTROLLER.lint(
         targets,
@@ -56,13 +74,16 @@ def test(
     """
     执行项目测试。
 
-    :param targets: 测试目标路径列表
-    :param env: 当前命令运行环境
-    :param output: 输出格式
-    :param keyword: pytest 关键字过滤表达式
-    :param maxfail: 最大失败数
-    :param quiet: 是否启用简洁输出
-    :return: None
+    Args:
+        targets (Annotated[list[str] | None, typer.Argument(help='待执行的测试路径，可传多个')]): 测试目标路径列表
+        env (EnvOption): 当前命令运行环境
+        output (OutputOption): 输出格式
+        keyword (str): pytest 关键字过滤表达式
+        maxfail (int): 最大失败数
+        quiet (bool): 是否启用简洁输出
+
+    Returns:
+        None: None
     """
     _DEV_COMMAND_CONTROLLER.test(
         targets,

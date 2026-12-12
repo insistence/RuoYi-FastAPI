@@ -1,4 +1,27 @@
-from typing import TYPE_CHECKING, Any
+"""
+插件模块：migration store。
+
+公开接口（按定义顺序）:
+    PluginDatabaseMigrationHistoryStore: 插件数据库 migration 历史存储。
+        with_model_gateway: 使用模型工厂网关构建 migration 历史存储。
+        get_record: 获取 migration 执行历史。
+        record_running: 记录 migration 开始执行。
+        record_success: 记录 migration 成功执行历史。
+        record_failure: 记录 migration 执行失败历史。
+    PluginMigrationHistoryGatewayStore: 插件 migration 历史查询端口适配器。
+        get_record: 获取 migration 执行历史。
+        record_running: 禁止通过预检查询适配器写入 running 历史。
+        record_success: 禁止通过预检查询适配器写入 success 历史。
+        record_failure: 禁止通过预检查询适配器写入 failed 历史。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+from typing import TYPE_CHECKING, Any  # noqa: I001
 
 from plugins.core.lifecycle.migration import PluginMigrationHistoryRecord, PluginMigrationHistoryStore
 
@@ -8,6 +31,7 @@ from .gateway import (
     PluginManagementServiceProtocol,
     PluginMigrationHistoryGateway,
 )
+
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,9 +52,12 @@ class PluginDatabaseMigrationHistoryStore(PluginMigrationHistoryStore):
         """
         初始化插件数据库 migration 历史存储。
 
-        :param plugin_service: 插件服务类
-        :param async_session_local: 独立数据库会话工厂
-        :return: None
+        Args:
+            plugin_service (type[PluginManagementServiceProtocol]): 插件服务类
+            async_session_local (AsyncSessionFactoryProtocol | None): 独立数据库会话工厂
+
+        Returns:
+            None: None
         """
         self.plugin_service = plugin_service
         self.model_gateway: PluginManagementModelGateway | None = None
@@ -46,10 +73,13 @@ class PluginDatabaseMigrationHistoryStore(PluginMigrationHistoryStore):
         """
         使用模型工厂网关构建 migration 历史存储。
 
-        :param plugin_service: 插件服务类
-        :param model_gateway: 插件管理模型工厂网关
-        :param async_session_local: 独立数据库会话工厂
-        :return: migration 历史存储
+        Args:
+            plugin_service (type[PluginManagementServiceProtocol]): 插件服务类
+            model_gateway (PluginManagementModelGateway): 插件管理模型工厂网关
+            async_session_local (AsyncSessionFactoryProtocol | None): 独立数据库会话工厂
+
+        Returns:
+            PluginDatabaseMigrationHistoryStore: migration 历史存储
         """
         store = cls(plugin_service, async_session_local)
         store.model_gateway = model_gateway
@@ -64,10 +94,13 @@ class PluginDatabaseMigrationHistoryStore(PluginMigrationHistoryStore):
         """
         获取 migration 执行历史。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :return: migration 执行历史
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+
+        Returns:
+            PluginMigrationHistoryRecord | None: migration 执行历史
         """
         plugin_migration = await self.plugin_service.get_plugin_migration_services(
             query_db,
@@ -90,13 +123,19 @@ class PluginDatabaseMigrationHistoryStore(PluginMigrationHistoryStore):
         """
         记录 migration 开始执行。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param checksum: 内容校验值
-        :param version: 执行时插件版本
-        :param statement_count: SQL 语句数量
-        :return: None
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            checksum (str): 内容校验值
+            version (str): 执行时插件版本
+            statement_count (int): SQL 语句数量
+
+        Returns:
+            None: None
+
+        Raises:
+            RuntimeError: 插件运行时缺少 migration 历史记录模型网关
         """
         if self.model_gateway is None:
             raise RuntimeError('插件运行时缺少 migration 历史记录模型网关')
@@ -124,13 +163,19 @@ class PluginDatabaseMigrationHistoryStore(PluginMigrationHistoryStore):
         """
         记录 migration 成功执行历史。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param checksum: 内容校验值
-        :param version: 执行时插件版本
-        :param statement_count: SQL 语句数量
-        :return: None
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            checksum (str): 内容校验值
+            version (str): 执行时插件版本
+            statement_count (int): SQL 语句数量
+
+        Returns:
+            None: None
+
+        Raises:
+            RuntimeError: 插件运行时缺少 migration 历史记录模型网关
         """
         if self.model_gateway is None:
             raise RuntimeError('插件运行时缺少 migration 历史记录模型网关')
@@ -158,14 +203,20 @@ class PluginDatabaseMigrationHistoryStore(PluginMigrationHistoryStore):
         """
         记录 migration 执行失败历史。
 
-        :param query_db: orm对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param checksum: 内容校验值
-        :param version: 执行时插件版本
-        :param statement_count: SQL 语句数量
-        :param error_message: 失败错误信息
-        :return: None
+        Args:
+            query_db (AsyncSession): orm对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            checksum (str): 内容校验值
+            version (str): 执行时插件版本
+            statement_count (int): SQL 语句数量
+            error_message (str): 失败错误信息
+
+        Returns:
+            None: None
+
+        Raises:
+            RuntimeError: 插件运行时缺少 migration 历史记录模型网关
         """
         if self.model_gateway is None:
             raise RuntimeError('插件运行时缺少 migration 历史记录模型网关')
@@ -182,13 +233,20 @@ class PluginDatabaseMigrationHistoryStore(PluginMigrationHistoryStore):
             ),
         )
 
-    async def _add_plugin_migration(self, query_db: 'AsyncSession', plugin_migration: object) -> None:
+    async def _add_plugin_migration(
+        self,
+        query_db: 'AsyncSession',
+        plugin_migration: object,
+    ) -> None:
         """
         写入 migration 历史，优先使用独立会话提交。
 
-        :param query_db: 当前生命周期 orm对象
-        :param plugin_migration: migration 历史模型
-        :return: None
+        Args:
+            query_db (AsyncSession): 当前生命周期 orm对象
+            plugin_migration (object): migration 历史模型
+
+        Returns:
+            None: None
         """
         if self.async_session_local is None:
             await self.plugin_service.add_plugin_migration_services(query_db, plugin_migration)
@@ -210,8 +268,11 @@ class PluginMigrationHistoryGatewayStore(PluginMigrationHistoryStore):
         """
         初始化 migration 历史查询适配器。
 
-        :param migration_history_gateway: migration 历史查询端口
-        :return: None
+        Args:
+            migration_history_gateway (PluginMigrationHistoryGateway): migration 历史查询端口
+
+        Returns:
+            None: None
         """
         self.migration_history_gateway = migration_history_gateway
 
@@ -224,10 +285,13 @@ class PluginMigrationHistoryGatewayStore(PluginMigrationHistoryStore):
         """
         获取 migration 执行历史。
 
-        :param query_db: 预检上下文占位对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :return: migration 执行历史
+        Args:
+            query_db (Any): 预检上下文占位对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+
+        Returns:
+            PluginMigrationHistoryRecord | None: migration 执行历史
         """
         plugin_migration = await self.migration_history_gateway.get_plugin_migration(plugin_id, migration_path)
         if not plugin_migration:
@@ -246,13 +310,19 @@ class PluginMigrationHistoryGatewayStore(PluginMigrationHistoryStore):
         """
         禁止通过预检查询适配器写入 running 历史。
 
-        :param query_db: 预检上下文占位对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param checksum: 内容校验值
-        :param version: 执行时插件版本
-        :param statement_count: SQL 语句数量
-        :raises RuntimeError: 该适配器不支持写入
+        Args:
+            query_db (Any): 预检上下文占位对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            checksum (str): 内容校验值
+            version (str): 执行时插件版本
+            statement_count (int): SQL 语句数量
+
+        Raises:
+            RuntimeError: 该适配器不支持写入
+
+        Returns:
+            None: 无返回值。
         """
         raise RuntimeError('migration 历史查询适配器不支持写入执行历史')
 
@@ -268,13 +338,19 @@ class PluginMigrationHistoryGatewayStore(PluginMigrationHistoryStore):
         """
         禁止通过预检查询适配器写入 success 历史。
 
-        :param query_db: 预检上下文占位对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param checksum: 内容校验值
-        :param version: 执行时插件版本
-        :param statement_count: SQL 语句数量
-        :raises RuntimeError: 该适配器不支持写入
+        Args:
+            query_db (Any): 预检上下文占位对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            checksum (str): 内容校验值
+            version (str): 执行时插件版本
+            statement_count (int): SQL 语句数量
+
+        Raises:
+            RuntimeError: 该适配器不支持写入
+
+        Returns:
+            None: 无返回值。
         """
         raise RuntimeError('migration 历史查询适配器不支持写入执行历史')
 
@@ -291,14 +367,20 @@ class PluginMigrationHistoryGatewayStore(PluginMigrationHistoryStore):
         """
         禁止通过预检查询适配器写入 failed 历史。
 
-        :param query_db: 预检上下文占位对象
-        :param plugin_id: 插件ID
-        :param migration_path: migration 相对路径
-        :param checksum: 内容校验值
-        :param version: 执行时插件版本
-        :param statement_count: SQL 语句数量
-        :param error_message: 失败错误信息
-        :raises RuntimeError: 该适配器不支持写入
+        Args:
+            query_db (Any): 预检上下文占位对象
+            plugin_id (str): 插件ID
+            migration_path (str): migration 相对路径
+            checksum (str): 内容校验值
+            version (str): 执行时插件版本
+            statement_count (int): SQL 语句数量
+            error_message (str): 失败错误信息
+
+        Raises:
+            RuntimeError: 该适配器不支持写入
+
+        Returns:
+            None: 无返回值。
         """
         raise RuntimeError('migration 历史查询适配器不支持写入执行历史')
 
@@ -307,8 +389,11 @@ def _build_migration_history_record(plugin_migration: object) -> PluginMigration
     """
     将管理层 migration 模型转换为 core runner 历史记录。
 
-    :param plugin_migration: 管理层 migration 模型
-    :return: core migration 历史记录
+    Args:
+        plugin_migration (object): 管理层 migration 模型
+
+    Returns:
+        PluginMigrationHistoryRecord: core migration 历史记录
     """
     migration_checksum = getattr(plugin_migration, 'migration_checksum', None) or getattr(
         plugin_migration,

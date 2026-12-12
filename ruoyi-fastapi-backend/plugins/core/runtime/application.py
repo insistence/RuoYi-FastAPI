@@ -1,3 +1,28 @@
+"""
+插件模块：application。
+
+公开接口（按定义顺序）:
+    PluginApplicationRuntime: 应用入口侧插件运行时适配器。
+        bind_app: 绑定插件运行时到 FastAPI app。
+        prepare_metadata: 准备插件平台自身元数据。
+        startup: 启动插件运行时。
+        requires_startup_write: 校验 ready 标记对应的数据库状态是否仍然完整。
+        shutdown: 关闭插件运行时。
+        clear_startup_ready: 清除指定代际的插件启动 ready 标记。
+        mark_startup_ready: 标记指定代际已完成插件启动写入。
+        mark_startup_failed: 标记指定插件启动代际初始化失败。
+        get_startup_state: 读取指定代际的插件启动状态。
+        resolve_startup_generation: 解析当前插件启动代际。
+        build_ready_key: 构建代际隔离的 ready key。
+    get_plugin_application_runtime: 获取应用插件运行时适配器。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import asyncio
 import json
 import time
@@ -37,15 +62,18 @@ class PluginApplicationRuntime:
         """
         初始化插件应用运行时适配器。
 
-        :param startup_manager: 插件启动协调器
-        :param ready_key: 插件启动 ready 标记 key
-        :param ready_expire_seconds: ready 标记过期时间
-        :param failed_expire_seconds: 失败标记过期时间
-        :param ready_wait_timeout_seconds: 等待 ready 超时时间
-        :param ready_wait_interval_seconds: 等待 ready 轮询间隔
-        :param lifecycle_lock: 插件生命周期全局锁
-        :param startup_generation: 测试或部署显式注入的启动代际
-        :return: None
+        Args:
+            startup_manager (PluginRuntimeStartupManager | None): 插件启动协调器
+            ready_key (str): 插件启动 ready 标记 key
+            ready_expire_seconds (int): ready 标记过期时间
+            failed_expire_seconds (int): 失败标记过期时间
+            ready_wait_timeout_seconds (int): 等待 ready 超时时间
+            ready_wait_interval_seconds (int): 等待 ready 轮询间隔
+            lifecycle_lock (PluginLifecycleLock | None): 插件生命周期全局锁
+            startup_generation (str | None): 测试或部署显式注入的启动代际
+
+        Returns:
+            None: None
         """
         self.startup_manager = startup_manager or PluginRuntimeStartupManager()
         self.ready_key = ready_key
@@ -60,8 +88,11 @@ class PluginApplicationRuntime:
         """
         绑定插件运行时到 FastAPI app。
 
-        :param app: FastAPI对象
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+
+        Returns:
+            None: None
         """
         app.state.plugin_application_runtime = self
         self.startup_manager.bind_app(app)
@@ -70,8 +101,11 @@ class PluginApplicationRuntime:
         """
         准备插件平台自身元数据。
 
-        :param app: FastAPI对象
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+
+        Returns:
+            None: None
         """
         self._ensure_bound(app)
         self.startup_manager.import_builtin_entities()
@@ -88,9 +122,15 @@ class PluginApplicationRuntime:
         同一发布代际只有一个 worker 能在全局生命周期锁内执行写入；其他 worker 等待
         当前代际 ready 后仅执行进程本地激活。插件启动不再依赖长期持有的调度器主节点锁。
 
-        :param app: FastAPI对象
-        :param create_tables: 数据库建表回调
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            create_tables (Callable[[], Awaitable[None]]): 数据库建表回调
+
+        Returns:
+            None: None
+
+        Raises:
+            TimeoutError: 未满足当前函数显式校验的约束时抛出。
         """
         self._ensure_bound(app)
         generation = self.resolve_startup_generation()
@@ -178,13 +218,19 @@ class PluginApplicationRuntime:
         """
         处理一次插件启动状态读取结果。
 
-        :param app: FastAPI对象
-        :param generation: 插件启动代际
-        :param ready_state: 当前ready状态
-        :param stale_ready_reported: 是否已记录过期ready告警
-        :param ready_message: 复用ready时的日志
-        :param failed_message: 发现failed marker时的日志
-        :return: 是否已完成reader激活、是否已记录过期ready告警
+        Args:
+            app (FastAPI): FastAPI对象
+            generation (str): 插件启动代际
+            ready_state (Mapping[str, str]): 当前ready状态
+            stale_ready_reported (bool): 是否已记录过期ready告警
+            ready_message (str): 复用ready时的日志
+            failed_message (str): 发现failed marker时的日志
+
+        Returns:
+            tuple[bool, bool]: 是否已完成reader激活、是否已记录过期ready告警
+
+        Raises:
+            RuntimeError: 未满足当前函数显式校验的约束时抛出。
         """
         ready_status = ready_state.get('status', 'missing')
         reader_logger = logger.bind(
@@ -232,7 +278,8 @@ class PluginApplicationRuntime:
         测试替身或旧适配器未实现该能力时保持原有行为；生产启动管理器会检查
         默认启用插件是否仍具备安装状态。
 
-        :return: 是否必须重新执行启动期写入
+        Returns:
+            bool: 是否必须重新执行启动期写入
         """
         checker = getattr(type(self.startup_manager), 'requires_startup_write', None)
         if checker is None:
@@ -248,10 +295,13 @@ class PluginApplicationRuntime:
         """
         执行当前代际唯一的插件启动写入。
 
-        :param app: FastAPI对象
-        :param generation: 插件启动代际
-        :param create_tables: 数据库建表回调
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            generation (str): 插件启动代际
+            create_tables (Callable[[], Awaitable[None]]): 数据库建表回调
+
+        Returns:
+            None: None
         """
         app.state.plugin_startup_write_enabled = True
         writer_logger = logger.bind(
@@ -281,13 +331,20 @@ class PluginApplicationRuntime:
         ).info('✅ 插件全局启动资源同步完成')
         self._log_startup_completed(app, generation, role='writer')
 
-    async def _activate_startup_reader(self, app: FastAPI, generation: str) -> None:
+    async def _activate_startup_reader(
+        self,
+        app: FastAPI,
+        generation: str,
+    ) -> None:
         """
         在当前 worker 执行无全局写入的本地插件激活。
 
-        :param app: FastAPI对象
-        :param generation: 插件启动代际
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            generation (str): 插件启动代际
+
+        Returns:
+            None: None
         """
         reader_logger = logger.bind(
             startup_generation=generation,
@@ -301,17 +358,25 @@ class PluginApplicationRuntime:
         self._log_startup_completed(app, generation, role='reader')
 
     @staticmethod
-    def _log_startup_completed(app: FastAPI, generation: str, *, role: str) -> None:
+    def _log_startup_completed(
+        app: FastAPI,
+        generation: str,
+        *,
+        role: str,
+    ) -> None:
         """
         为每个成功启动的worker输出一条稳定可见的插件运行时摘要。
 
         writer和reader内部过程仍按原有级别记录；该INFO摘要用于避免命中ready后
         只有DEBUG日志而表现为插件日志随机缺失。
 
-        :param app: FastAPI对象
-        :param generation: 插件启动代际
-        :param role: 当前worker的插件启动角色
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            generation (str): 插件启动代际
+            role (str): 当前worker的插件启动角色
+
+        Returns:
+            None: None
         """
         plugin_registry = getattr(app.state, 'plugin_registry', None)
         enabled_plugin_ids = (
@@ -332,31 +397,48 @@ class PluginApplicationRuntime:
         """
         关闭插件运行时。
 
-        :param app: FastAPI对象
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+
+        Returns:
+            None: None
         """
         self._ensure_bound(app)
         startup_write_enabled = bool(getattr(app.state, 'plugin_startup_write_enabled', False))
         await self.startup_manager.shutdown(app, startup_write_enabled=startup_write_enabled)
 
-    async def clear_startup_ready(self, app: FastAPI, generation: str | None = None) -> None:
+    async def clear_startup_ready(
+        self,
+        app: FastAPI,
+        generation: str | None = None,
+    ) -> None:
         """
         清除指定代际的插件启动 ready 标记。
 
-        :param app: FastAPI对象
-        :param generation: 插件启动代际
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            generation (str | None): 插件启动代际
+
+        Returns:
+            None: None
         """
         resolved_generation = generation or self.resolve_startup_generation()
         await app.state.redis.delete(self.build_ready_key(resolved_generation))
 
-    async def mark_startup_ready(self, app: FastAPI, generation: str | None = None) -> None:
+    async def mark_startup_ready(
+        self,
+        app: FastAPI,
+        generation: str | None = None,
+    ) -> None:
         """
         标记指定代际已完成插件启动写入。
 
-        :param app: FastAPI对象
-        :param generation: 插件启动代际
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            generation (str | None): 插件启动代际
+
+        Returns:
+            None: None
         """
         resolved_generation = generation or self.resolve_startup_generation()
         await app.state.redis.set(
@@ -377,14 +459,22 @@ class PluginApplicationRuntime:
             return
         writer_logger.info('✅ 插件启动资源已就绪')
 
-    async def mark_startup_failed(self, app: FastAPI, generation: str, error: Exception) -> None:
+    async def mark_startup_failed(
+        self,
+        app: FastAPI,
+        generation: str,
+        error: Exception,
+    ) -> None:
         """
         标记指定插件启动代际初始化失败。
 
-        :param app: FastAPI对象
-        :param generation: 插件启动代际
-        :param error: 启动异常
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+            generation (str): 插件启动代际
+            error (Exception): 启动异常
+
+        Returns:
+            None: None
         """
         await app.state.redis.set(
             self.build_ready_key(generation),
@@ -399,13 +489,20 @@ class PluginApplicationRuntime:
             ex=self.failed_expire_seconds,
         )
 
-    async def get_startup_state(self, app: FastAPI, generation: str) -> dict[str, str]:
+    async def get_startup_state(
+        self,
+        app: FastAPI,
+        generation: str,
+    ) -> dict[str, str]:
         """
         读取指定代际的插件启动状态。
 
-        :param app: FastAPI对象
-        :param generation: 插件启动代际
-        :return: 启动状态
+        Args:
+            app (FastAPI): FastAPI对象
+            generation (str): 插件启动代际
+
+        Returns:
+            dict[str, str]: 启动状态
         """
         raw_state = await app.state.redis.get(self.build_ready_key(generation))
         if not raw_state:
@@ -422,7 +519,8 @@ class PluginApplicationRuntime:
         """
         解析当前插件启动代际。
 
-        :return: 插件启动代际
+        Returns:
+            str: 插件启动代际
         """
         if self.startup_generation:
             return self.startup_generation
@@ -434,8 +532,11 @@ class PluginApplicationRuntime:
         """
         构建代际隔离的 ready key。
 
-        :param generation: 插件启动代际
-        :return: Redis key
+        Args:
+            generation (str): 插件启动代际
+
+        Returns:
+            str: Redis key
         """
         return f'{self.ready_key}:{generation}'
 
@@ -444,8 +545,11 @@ class PluginApplicationRuntime:
         """
         构建启动失败错误消息。
 
-        :param state: 启动状态
-        :return: 错误消息
+        Args:
+            state (Mapping[str, str]): 启动状态
+
+        Returns:
+            str: 错误消息
         """
         error_message = state.get('error') or '未知错误'
         return f'插件启动代际 {state.get("generation", "")} 初始化失败：{error_message}'
@@ -454,8 +558,11 @@ class PluginApplicationRuntime:
         """
         确保插件运行时已绑定到 app。
 
-        :param app: FastAPI对象
-        :return: None
+        Args:
+            app (FastAPI): FastAPI对象
+
+        Returns:
+            None: None
         """
         if getattr(app.state, 'plugin_application_runtime', None) is not self:
             self.bind_app(app)
@@ -466,7 +573,8 @@ def get_plugin_application_runtime() -> PluginApplicationRuntime:
     """
     获取应用插件运行时适配器。
 
-    :return: 应用插件运行时适配器
+    Returns:
+        PluginApplicationRuntime: 应用插件运行时适配器
     """
     from plugins.core.management.service.startup_gateway import (  # noqa: PLC0415
         PluginManagementRouteStateGateway,

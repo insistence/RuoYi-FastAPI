@@ -1,3 +1,20 @@
+"""
+自动化测试：runtime。
+
+公开接口（按定义顺序）:
+    test_runtime_exception_payload_serializes_recovery_context: 校验运行时异常负载可以序列化恢复上下文。
+    test_runtime_exception_payload_rejects_unknown_fields: 校验运行时异常负载拒绝未知字段。
+    test_runtime_exception_builder_rejects_unknown_extra_payload: 校验运行时异常构建器拒绝未知扩展负载。
+    test_plugin_operation_result_uses_default_message_when_missing: 校验插件操作结果在缺少消息时使用默认值。
+    test_runtime_payload_builder_combines_failure_message_and_error: 校验运行时负载构建器合并失败消息与错误详情。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 import pytest
 from pydantic import ValidationError
 
@@ -7,7 +24,12 @@ from plugins.core.runtime.support.payload.runtime import PluginRuntimeExceptionP
 
 
 def test_runtime_exception_payload_serializes_recovery_context() -> None:
-    """校验运行时异常负载可以序列化恢复上下文。"""
+    """
+    校验运行时异常负载可以序列化恢复上下文。
+
+    Returns:
+        None: 无返回值。
+    """
     payload = PluginRuntimePayloadBuilder.build_exception_payload(
         '插件安装失败',
         RuntimeError('migration failed'),
@@ -37,7 +59,12 @@ def test_runtime_exception_payload_serializes_recovery_context() -> None:
 
 
 def test_runtime_exception_payload_rejects_unknown_fields() -> None:
-    """校验运行时异常负载拒绝未知字段。"""
+    """
+    校验运行时异常负载拒绝未知字段。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValidationError):
         PluginRuntimeExceptionPayload.model_validate(
             {
@@ -50,7 +77,12 @@ def test_runtime_exception_payload_rejects_unknown_fields() -> None:
 
 
 def test_runtime_exception_builder_rejects_unknown_extra_payload() -> None:
-    """校验运行时异常构建器拒绝未知扩展负载。"""
+    """
+    校验运行时异常构建器拒绝未知扩展负载。
+
+    Returns:
+        None: 无返回值。
+    """
     with pytest.raises(ValidationError):
         PluginRuntimePayloadBuilder.build_exception_payload(
             '插件安装失败',
@@ -60,7 +92,12 @@ def test_runtime_exception_builder_rejects_unknown_extra_payload() -> None:
 
 
 def test_plugin_operation_result_uses_default_message_when_missing() -> None:
-    """校验插件操作结果在缺少消息时使用默认值。"""
+    """
+    校验插件操作结果在缺少消息时使用默认值。
+
+    Returns:
+        None: 无返回值。
+    """
     result = PluginOperationResult.from_payload({'ok': True}, default_message='操作完成')
 
     assert result.ok is True
@@ -68,7 +105,12 @@ def test_plugin_operation_result_uses_default_message_when_missing() -> None:
 
 
 def test_runtime_payload_builder_combines_failure_message_and_error() -> None:
-    """校验运行时负载构建器合并失败消息与错误详情。"""
+    """
+    校验运行时负载构建器合并失败消息与错误详情。
+
+    Returns:
+        None: 无返回值。
+    """
     message = PluginRuntimePayloadBuilder.build_failure_state_message(
         {'message': '安装失败', 'error': 'boom'},
         '插件操作失败',

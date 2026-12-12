@@ -1,3 +1,21 @@
+"""
+插件模块：precheck。
+
+公开接口（按定义顺序）:
+    PluginLifecycleScriptPrecheckResult: 插件生命周期脚本预检结果。
+        ok: 判断生命周期脚本预检是否存在阻断错误。
+        error_issues: 获取 error 级预检问题。
+        warning_issues: 获取 warning 级预检问题。
+    PluginLifecycleScriptPrechecker: 插件生命周期脚本执行前预检器。
+        check: 检查 migration 历史和 seed 执行计划。
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from dataclasses import dataclass
 
 from plugins.core.discovery.scanner import DiscoveredPlugin
@@ -8,9 +26,7 @@ from plugins.core.validation.result import PluginValidationIssue
 
 @dataclass(frozen=True)
 class PluginLifecycleScriptPrecheckResult:
-    """
-    插件生命周期脚本预检结果。
-    """
+    """插件生命周期脚本预检结果。"""
 
     issues: list[PluginValidationIssue]
 
@@ -19,7 +35,8 @@ class PluginLifecycleScriptPrecheckResult:
         """
         判断生命周期脚本预检是否存在阻断错误。
 
-        :return: 是否不存在 error 级问题
+        Returns:
+            bool: 是否不存在 error 级问题
         """
         return not self.error_issues
 
@@ -28,7 +45,8 @@ class PluginLifecycleScriptPrecheckResult:
         """
         获取 error 级预检问题。
 
-        :return: error 级问题列表
+        Returns:
+            list[PluginValidationIssue]: error 级问题列表
         """
         return [issue for issue in self.issues if issue.level == 'error']
 
@@ -37,23 +55,29 @@ class PluginLifecycleScriptPrecheckResult:
         """
         获取 warning 级预检问题。
 
-        :return: warning 级问题列表
+        Returns:
+            list[PluginValidationIssue]: warning 级问题列表
         """
         return [issue for issue in self.issues if issue.level == 'warning']
 
 
 class PluginLifecycleScriptPrechecker:
-    """
-    插件生命周期脚本执行前预检器。
-    """
+    """插件生命周期脚本执行前预检器。"""
 
-    def __init__(self, discovered_plugin: DiscoveredPlugin, migration_runner: PluginMigrationRunner) -> None:
+    def __init__(
+        self,
+        discovered_plugin: DiscoveredPlugin,
+        migration_runner: PluginMigrationRunner,
+    ) -> None:
         """
         初始化生命周期脚本预检器。
 
-        :param discovered_plugin: 已发现插件对象
-        :param migration_runner: migration 运行器
-        :return: None
+        Args:
+            discovered_plugin (DiscoveredPlugin): 已发现插件对象
+            migration_runner (PluginMigrationRunner): migration 运行器
+
+        Returns:
+            None: None
         """
         self.discovered_plugin = discovered_plugin
         self.migration_runner = migration_runner
@@ -62,8 +86,11 @@ class PluginLifecycleScriptPrechecker:
         """
         检查 migration 历史和 seed 执行计划。
 
-        :param query_db: orm对象
-        :return: 生命周期脚本预检结果
+        Args:
+            query_db (object): orm对象
+
+        Returns:
+            PluginLifecycleScriptPrecheckResult: 生命周期脚本预检结果
         """
         issues = []
         issues.extend(await self._check_migrations(query_db))
@@ -75,8 +102,11 @@ class PluginLifecycleScriptPrechecker:
         """
         检查已执行 migration 是否被修改，并输出待执行计划。
 
-        :param query_db: orm对象
-        :return: migration 预检问题列表
+        Args:
+            query_db (object): orm对象
+
+        Returns:
+            list[PluginValidationIssue]: migration 预检问题列表
         """
         issues = []
         migration_paths = PluginMigrationRunner._filter_current_database_migrations(
@@ -105,7 +135,9 @@ class PluginLifecycleScriptPrechecker:
                         category='lifecycle',
                         kind='migration_unknown_status',
                         path=f'backend.migrations.{migration_path}',
-                        message=f'插件 migration 历史状态不支持自动执行：{migration_path}，状态：{existing_record.status}',
+                        message=(
+                            f'插件 migration 历史状态不支持自动执行：{migration_path}，状态：{existing_record.status}'
+                        ),
                         suggestion='请确认数据库结构状态后手动处理迁移历史',
                     )
                 )
@@ -147,8 +179,11 @@ class PluginLifecycleScriptPrechecker:
         """
         构建 migration 状态预检问题类型。
 
-        :param existing_record: migration 历史记录
-        :return: 预检问题类型
+        Args:
+            existing_record (object | None): migration 历史记录
+
+        Returns:
+            str: 预检问题类型
         """
         status = getattr(existing_record, 'status', None)
         if status == 'success':
@@ -162,9 +197,12 @@ class PluginLifecycleScriptPrechecker:
         """
         构建 migration 待执行提示。
 
-        :param migration_path: migration 相对路径
-        :param existing_record: migration 历史记录
-        :return: 待执行提示
+        Args:
+            migration_path (str): migration 相对路径
+            existing_record (object | None): migration 历史记录
+
+        Returns:
+            str: 待执行提示
         """
         if getattr(existing_record, 'status', None) == 'failed':
             return f'插件 migration 上次执行失败，将在实际操作时重试：{migration_path}'
@@ -174,7 +212,8 @@ class PluginLifecycleScriptPrechecker:
         """
         输出 seed 执行计划提示。
 
-        :return: seed 预检问题列表
+        Returns:
+            list[PluginValidationIssue]: seed 预检问题列表
         """
         seed_paths = PluginSeedRunner._filter_current_database_seeds(self.discovered_plugin.manifest.backend.seeds)
 

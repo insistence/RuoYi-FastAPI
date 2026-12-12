@@ -1,4 +1,39 @@
-import asyncio
+"""
+自动化测试：file reconcile。
+
+公开接口（按定义顺序）:
+    make_roots: Make roots.
+    make_file_info: Make file info.
+    write_file: Write file.
+    scan: Scan.
+    test_reconcile_scan_reports_normal_storage_without_findings: Verify reconcile scan reports normal storage without
+        findings.
+    test_reconcile_scan_detects_unexpected_trash_and_orphan_file: Verify reconcile scan detects unexpected trash and
+        orphan file.
+    test_reconcile_scan_detects_wrong_root_without_duplicate_orphan: Verify reconcile scan detects wrong root without
+        duplicate orphan.
+    test_reconcile_scan_ignores_recent_orphan_during_upload_window: Verify reconcile scan ignores recent orphan during
+        upload window.
+    test_reconcile_scan_detects_size_and_hash_mismatch: Verify reconcile scan detects size and hash mismatch.
+    test_reconcile_scan_rejects_unsafe_metadata_path: Verify reconcile scan rejects unsafe metadata path.
+    test_reconcile_available_actions_follow_issue_status: Verify reconcile available actions follow issue status.
+    test_reconcile_move_rejects_existing_target: Verify reconcile move rejects existing target.
+    test_reconcile_start_creates_manual_run_with_boolean_hash_flag: Verify reconcile start creates manual run with
+        boolean hash flag.
+    test_reconcile_run_page_converts_database_field_names: Verify reconcile run page converts database field names.
+    test_reconcile_issue_page_calculates_actions_from_camel_case_rows: Verify reconcile issue page calculates actions
+        from camel case rows.
+    test_reconcile_move_is_compensated_when_database_commit_fails: Verify reconcile move is compensated when database
+        commit fails.
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 import hashlib
 import os
 from datetime import datetime, timezone
@@ -18,12 +53,22 @@ from module_admin.entity.vo.file_vo import (
 from module_admin.service.file_service import FileReconcileService
 from utils.file_util import FileReconcileScanResult, FileReconcileUtil
 
+
 FILE_ID = '11111111-1111-4111-8111-111111111111'
 STORED_NAME = 'report_20260725120000A001.txt'
 STORAGE_KEY = f'2026/07/25/{STORED_NAME}'
 
 
 def make_roots(tmp_path: Path) -> dict[str, Path]:
+    """
+    Make roots.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        dict[str, Path]: 处理结果。
+    """
     roots = {
         'public': tmp_path / 'public',
         'private': tmp_path / 'private',
@@ -36,6 +81,16 @@ def make_roots(tmp_path: Path) -> dict[str, Path]:
 
 
 def make_file_info(content: bytes, **overrides: object) -> dict[str, object]:
+    """
+    Make file info.
+
+    Args:
+        content (bytes): Content 参数。
+        **overrides (object): Overrides 参数。
+
+    Returns:
+        dict[str, object]: 处理结果。
+    """
     file_info: dict[str, object] = {
         'file_id': FILE_ID,
         'storage_type': 'local',
@@ -51,7 +106,22 @@ def make_file_info(content: bytes, **overrides: object) -> dict[str, object]:
     return file_info
 
 
-def write_file(root: Path, relative_key: str, content: bytes) -> Path:
+def write_file(
+    root: Path,
+    relative_key: str,
+    content: bytes,
+) -> Path:
+    """
+    Write file.
+
+    Args:
+        root (Path): Root 参数。
+        relative_key (str): Relative key 参数。
+        content (bytes): Content 参数。
+
+    Returns:
+        Path: 处理结果。
+    """
     target = root / Path(relative_key)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(content)
@@ -63,11 +133,31 @@ def scan(
     file_infos: list[dict[str, object]],
     check_hash: bool = False,
 ) -> FileReconcileScanResult:
+    """
+    Scan.
+
+    Args:
+        roots (dict[str, Path]): Roots 参数。
+        file_infos (list[dict[str, object]]): File infos 参数。
+        check_hash (bool): Check hash 参数。
+
+    Returns:
+        FileReconcileScanResult: 处理结果。
+    """
     with patch.object(FileReconcileUtil, 'get_storage_roots', return_value=roots):
         return FileReconcileUtil.scan_storage(file_infos, check_hash)
 
 
 def test_reconcile_scan_reports_normal_storage_without_findings(tmp_path: Path) -> None:
+    """
+    Verify reconcile scan reports normal storage without findings.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     roots = make_roots(tmp_path)
     content = b'normal file'
     write_file(roots['public'], STORAGE_KEY, content)
@@ -80,6 +170,15 @@ def test_reconcile_scan_reports_normal_storage_without_findings(tmp_path: Path) 
 
 
 def test_reconcile_scan_detects_unexpected_trash_and_orphan_file(tmp_path: Path) -> None:
+    """
+    Verify reconcile scan detects unexpected trash and orphan file.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     roots = make_roots(tmp_path)
     content = b'trash file'
     write_file(roots['trash'], f'{FILE_ID}/{STORED_NAME}', content)
@@ -94,6 +193,15 @@ def test_reconcile_scan_detects_unexpected_trash_and_orphan_file(tmp_path: Path)
 
 
 def test_reconcile_scan_detects_wrong_root_without_duplicate_orphan(tmp_path: Path) -> None:
+    """
+    Verify reconcile scan detects wrong root without duplicate orphan.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     roots = make_roots(tmp_path)
     content = b'wrong root'
     write_file(roots['private'], STORAGE_KEY, content)
@@ -106,6 +214,15 @@ def test_reconcile_scan_detects_wrong_root_without_duplicate_orphan(tmp_path: Pa
 
 
 def test_reconcile_scan_ignores_recent_orphan_during_upload_window(tmp_path: Path) -> None:
+    """
+    Verify reconcile scan ignores recent orphan during upload window.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     roots = make_roots(tmp_path)
     write_file(roots['public'], 'uploading.txt', b'uploading')
 
@@ -116,6 +233,15 @@ def test_reconcile_scan_ignores_recent_orphan_during_upload_window(tmp_path: Pat
 
 
 def test_reconcile_scan_detects_size_and_hash_mismatch(tmp_path: Path) -> None:
+    """
+    Verify reconcile scan detects size and hash mismatch.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     roots = make_roots(tmp_path)
     actual_content = b'changed content'
     write_file(roots['public'], STORAGE_KEY, actual_content)
@@ -130,6 +256,15 @@ def test_reconcile_scan_detects_size_and_hash_mismatch(tmp_path: Path) -> None:
 
 
 def test_reconcile_scan_rejects_unsafe_metadata_path(tmp_path: Path) -> None:
+    """
+    Verify reconcile scan rejects unsafe metadata path.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     roots = make_roots(tmp_path)
 
     result = scan(roots, [make_file_info(b'', storage_key='../outside.txt')])
@@ -139,6 +274,12 @@ def test_reconcile_scan_rejects_unsafe_metadata_path(tmp_path: Path) -> None:
 
 
 def test_reconcile_available_actions_follow_issue_status() -> None:
+    """
+    Verify reconcile available actions follow issue status.
+
+    Returns:
+        None: 无返回值。
+    """
     open_orphan = SimpleNamespace(
         status='open',
         issue_type='orphan_file',
@@ -164,6 +305,15 @@ def test_reconcile_available_actions_follow_issue_status() -> None:
 
 
 def test_reconcile_move_rejects_existing_target(tmp_path: Path) -> None:
+    """
+    Verify reconcile move rejects existing target.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     roots = make_roots(tmp_path)
     write_file(roots['public'], 'source.txt', b'source')
     write_file(roots['private'], 'target.txt', b'target')
@@ -176,6 +326,12 @@ def test_reconcile_move_rejects_existing_target(tmp_path: Path) -> None:
 
 
 def test_reconcile_start_creates_manual_run_with_boolean_hash_flag() -> None:
+    """
+    Verify reconcile start creates manual run with boolean hash flag.
+
+    Returns:
+        None: 无返回值。
+    """
     query_db = SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
     current_user = SimpleNamespace(user=SimpleNamespace(admin=True, user_name='admin'))
 
@@ -199,6 +355,12 @@ def test_reconcile_start_creates_manual_run_with_boolean_hash_flag() -> None:
 
 
 def test_reconcile_run_page_converts_database_field_names() -> None:
+    """
+    Verify reconcile run page converts database field names.
+
+    Returns:
+        None: 无返回值。
+    """
     current_user = SimpleNamespace(user=SimpleNamespace(admin=True, user_name='admin'))
     run_page = PageModel.model_validate(
         {
@@ -238,6 +400,12 @@ def test_reconcile_run_page_converts_database_field_names() -> None:
 
 
 def test_reconcile_issue_page_calculates_actions_from_camel_case_rows() -> None:
+    """
+    Verify reconcile issue page calculates actions from camel case rows.
+
+    Returns:
+        None: 无返回值。
+    """
     current_user = SimpleNamespace(user=SimpleNamespace(admin=True, user_name='admin'))
     current_time = datetime(2026, 7, 26, 12, 0, 0, tzinfo=timezone.utc)
     issue_page = PageModel(
@@ -283,6 +451,15 @@ def test_reconcile_issue_page_calculates_actions_from_camel_case_rows() -> None:
 
 
 def test_reconcile_move_is_compensated_when_database_commit_fails(tmp_path: Path) -> None:
+    """
+    Verify reconcile move is compensated when database commit fails.
+
+    Args:
+        tmp_path (Path): 当前测试独立的临时目录。
+
+    Returns:
+        None: 无返回值。
+    """
     roots = make_roots(tmp_path)
     trash_key = f'{FILE_ID}/{STORED_NAME}'
     source = write_file(roots['trash'], trash_key, b'content')

@@ -1,3 +1,27 @@
+"""
+身份认证与授权模块：oauth session management service。
+
+公开接口（按定义顺序）:
+    OAuthSessionManagementService: OAuth Session 管理模块服务层
+        session_view: 将 SSO Session ORM 记录转换为 SsoSessionModel
+        grant_view: 将 OAuth Grant ORM 记录转换为 GrantModel
+        list_sessions: 分页查询 SSO Session
+        get_session: 按 sid 查询 SSO Session
+        list_grants: 分页查询 OAuth Grant
+        list_access_policies: 查询独立访问策略，包含尚未授权过的用户与应用
+        get_grant: 按 grant_id 查询 OAuth Grant
+        revoke_user: 撤销用户全部在线及自然过期的 SSO Session
+        revoke_sessions: 按 sid 集合撤销 SSO Session
+        revoke_grants: 撤销选中记录所属用户对应用的全部现有授权
+        set_access: 更新用户对应用的访问策略，禁止时撤销全部授权，解除时保留撤销状态
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,17 +48,18 @@ from utils.time_util import TimezoneUtil
 
 
 class OAuthSessionManagementService:
-    """
-    OAuth Session 管理模块服务层
-    """
+    """OAuth Session 管理模块服务层"""
 
     @staticmethod
     def session_view(row: SysSsoSession) -> SsoSessionModel:
         """
         将 SSO Session ORM 记录转换为 SsoSessionModel
 
-        :param row: SSO Session ORM 记录
-        :return: Session 管理视图
+        Args:
+            row (SysSsoSession): SSO Session ORM 记录
+
+        Returns:
+            SsoSessionModel: Session 管理视图
         """
 
         status = row.status
@@ -64,14 +89,21 @@ class OAuthSessionManagementService:
         )
 
     @staticmethod
-    def grant_view(row: SysOAuthGrant, client_id: str | None, policy: SysOAuthAccessPolicy | None = None) -> GrantModel:
+    def grant_view(
+        row: SysOAuthGrant,
+        client_id: str | None,
+        policy: SysOAuthAccessPolicy | None = None,
+    ) -> GrantModel:
         """
         将 OAuth Grant ORM 记录转换为 GrantModel
 
-        :param row: OAuth Grant ORM 记录
-        :param client_id: 客户端标识
-        :param policy: 当前用户对应用的独立访问策略
-        :return: Grant 管理视图
+        Args:
+            row (SysOAuthGrant): OAuth Grant ORM 记录
+            client_id (str | None): 客户端标识
+            policy (SysOAuthAccessPolicy | None): 当前用户对应用的独立访问策略
+
+        Returns:
+            GrantModel: Grant 管理视图
         """
 
         status = row.status
@@ -105,9 +137,12 @@ class OAuthSessionManagementService:
         """
         分页查询 SSO Session
 
-        :param db: 异步数据库会话
-        :param query: Session 分页查询参数
-        :return: Session 管理视图列表和总数
+        Args:
+            db (AsyncSession): 异步数据库会话
+            query (SessionPageQueryModel): Session 分页查询参数
+
+        Returns:
+            tuple[list[SsoSessionModel], int]: Session 管理视图列表和总数
         """
 
         rows = await SsoSessionDao.list_page(
@@ -142,9 +177,12 @@ class OAuthSessionManagementService:
         """
         按 sid 查询 SSO Session
 
-        :param db: 异步数据库会话
-        :param sid: Session 标识
-        :return: Session 管理视图，不存在时返回 None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            sid (str): Session 标识
+
+        Returns:
+            SsoSessionModel | None: Session 管理视图，不存在时返回 None
         """
 
         row = await SsoSessionDao.get_by_sid(db, sid)
@@ -159,9 +197,12 @@ class OAuthSessionManagementService:
         """
         分页查询 OAuth Grant
 
-        :param db: 异步数据库会话
-        :param query: Grant 分页查询参数
-        :return: Grant 管理视图列表和总数
+        Args:
+            db (AsyncSession): 异步数据库会话
+            query (GrantPageQueryModel): Grant 分页查询参数
+
+        Returns:
+            tuple[list[GrantModel], int]: Grant 管理视图列表和总数
         """
 
         rows = await OAuthGrantDao.list_page(
@@ -197,9 +238,12 @@ class OAuthSessionManagementService:
         """
         查询独立访问策略，包含尚未授权过的用户与应用
 
-        :param db: 异步数据库会话
-        :param query: 访问策略分页查询参数
-        :return: 访问策略管理视图列表和总数
+        Args:
+            db (AsyncSession): 异步数据库会话
+            query (AccessPolicyPageQueryModel): 访问策略分页查询参数
+
+        Returns:
+            tuple[list[AccessPolicyModel], int]: 访问策略管理视图列表和总数
         """
 
         rows = await OAuthAccessPolicyDao.list_page(db, query)
@@ -223,9 +267,12 @@ class OAuthSessionManagementService:
         """
         按 grant_id 查询 OAuth Grant
 
-        :param db: 异步数据库会话
-        :param grant_id: Grant 标识
-        :return: Grant 管理视图，不存在时返回 None
+        Args:
+            db (AsyncSession): 异步数据库会话
+            grant_id (str): Grant 标识
+
+        Returns:
+            GrantModel | None: Grant 管理视图，不存在时返回 None
         """
 
         row = await OAuthGrantDao.get_by_grant_id(db, grant_id)
@@ -237,17 +284,28 @@ class OAuthSessionManagementService:
         return OAuthSessionManagementService.grant_view(row, client_id, policy)
 
     @staticmethod
-    async def revoke_user(db: AsyncSession, redis: Redis, user_id: int, actor: str, reason: str) -> int:
+    async def revoke_user(
+        db: AsyncSession,
+        redis: Redis,
+        user_id: int,
+        actor: str,
+        reason: str,
+    ) -> int:
         """
         撤销用户全部在线及自然过期的 SSO Session
 
-        :param db: 异步数据库会话
-        :param redis: SSO Session 热缓存客户端
-        :param user_id: 用户内部标识
-        :param actor: 管理操作者标识
-        :param reason: 撤销原因
-        :return: 实际发生状态变更的 Session 数量
-        :raises ServiceException: 撤销用户 Session 事务失败
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): SSO Session 热缓存客户端
+            user_id (int): 用户内部标识
+            actor (str): 管理操作者标识
+            reason (str): 撤销原因
+
+        Returns:
+            int: 实际发生状态变更的 Session 数量
+
+        Raises:
+            ServiceException: 撤销用户 Session 事务失败
         """
 
         coordinator = AfterCommitCoordinator()
@@ -267,17 +325,28 @@ class OAuthSessionManagementService:
             raise ServiceException(message='批量撤销会话失败') from exc
 
     @staticmethod
-    async def revoke_sessions(db: AsyncSession, redis: Redis, sids: list[str], actor: str, reason: str) -> int:
+    async def revoke_sessions(
+        db: AsyncSession,
+        redis: Redis,
+        sids: list[str],
+        actor: str,
+        reason: str,
+    ) -> int:
         """
         按 sid 集合撤销 SSO Session
 
-        :param db: 异步数据库会话
-        :param redis: SSO Session 热缓存客户端
-        :param sids: Session 标识列表
-        :param actor: 管理操作者标识
-        :param reason: 撤销原因
-        :return: 实际发生状态变更的 Session 数量
-        :raises ServiceException: 批量撤销指定 Session 事务失败
+        Args:
+            db (AsyncSession): 异步数据库会话
+            redis (Redis): SSO Session 热缓存客户端
+            sids (list[str]): Session 标识列表
+            actor (str): 管理操作者标识
+            reason (str): 撤销原因
+
+        Returns:
+            int: 实际发生状态变更的 Session 数量
+
+        Raises:
+            ServiceException: 批量撤销指定 Session 事务失败
         """
 
         coordinator, count = AfterCommitCoordinator(), 0
@@ -300,16 +369,26 @@ class OAuthSessionManagementService:
             raise ServiceException(message='批量撤销会话失败') from exc
 
     @staticmethod
-    async def revoke_grants(db: AsyncSession, grant_ids: list[str], actor: str, reason: str) -> int:
+    async def revoke_grants(
+        db: AsyncSession,
+        grant_ids: list[str],
+        actor: str,
+        reason: str,
+    ) -> int:
         """
         撤销选中记录所属用户对应用的全部现有授权
 
-        :param db: 异步数据库会话
-        :param grant_ids: 用于确定用户和应用的 Grant 标识集合
-        :param actor: 操作人标识
-        :param reason: 撤销原因
-        :return: 实际撤销的 Grant 数量
-        :raises ServiceException: 批量撤销 Grant 事务失败
+        Args:
+            db (AsyncSession): 异步数据库会话
+            grant_ids (list[str]): 用于确定用户和应用的 Grant 标识集合
+            actor (str): 操作人标识
+            reason (str): 撤销原因
+
+        Returns:
+            int: 实际撤销的 Grant 数量
+
+        Raises:
+            ServiceException: 批量撤销 Grant 事务失败
         """
 
         try:
@@ -336,18 +415,30 @@ class OAuthSessionManagementService:
             raise ServiceException(message='批量撤销授权失败') from exc
 
     @staticmethod
-    async def set_access(db: AsyncSession, user_id: int, client_id: str, blocked: bool, actor: str, reason: str) -> int:
+    async def set_access(
+        db: AsyncSession,
+        user_id: int,
+        client_id: str,
+        blocked: bool,
+        actor: str,
+        reason: str,
+    ) -> int:
         """
         更新用户对应用的访问策略，禁止时撤销全部授权，解除时保留撤销状态
 
-        :param db: 异步数据库会话
-        :param user_id: 用户编号
-        :param client_id: Client 公开标识
-        :param blocked: 是否禁止访问
-        :param actor: 操作人标识
-        :param reason: 操作原因
-        :return: 本次撤销的授权数量
-        :raises ServiceException: 用户或应用不存在，或事务失败
+        Args:
+            db (AsyncSession): 异步数据库会话
+            user_id (int): 用户编号
+            client_id (str): Client 公开标识
+            blocked (bool): 是否禁止访问
+            actor (str): 操作人标识
+            reason (str): 操作原因
+
+        Returns:
+            int: 本次撤销的授权数量
+
+        Raises:
+            ServiceException: 用户或应用不存在，或事务失败
         """
 
         try:

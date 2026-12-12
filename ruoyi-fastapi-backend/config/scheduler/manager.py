@@ -1,4 +1,31 @@
-import asyncio
+"""
+应用配置模块：manager。
+
+公开接口（按定义顺序）:
+    SchedulerManager: 定时任务统一入口，负责生命周期、Leader控制和跨进程同步通知
+        init_system_scheduler: 应用启动时初始化定时任务（使用分布式锁确保只有一个worker启动scheduler）
+        get_application_lock_owner_token: 获取当前进程的Application leader租约owner token。
+        is_application_leader: 判断当前进程是否仍以Application leader身份运行。
+        start_application_lock_renewal: 启动或复用当前进程的Application leader租约续期任务。
+        stop_application_lock_renewal: 停止当前进程的Application leader租约续期任务。
+        on_lock_lost: 锁丢失处理入口
+        close_system_scheduler: 应用关闭时关闭定时任务
+        request_scheduler_sync: 请求调度器同步任务状态
+        request_execution_dispatch: 唤醒 Leader 处理持久化执行请求，通知失败由周期派发恢复
+        scheduler_event_listener: 调用日志功能类记录任务执行事件
+        get_scheduler_job: 获取当前进程的调度任务
+        add_scheduler_job: 在Leader进程中注册任务
+        remove_scheduler_job: 在Leader进程中移除任务
+        execute_scheduler_job_once: 在Leader进程中注册已领取的单次执行请求
+
+修改记录:
+    2026-12-12 郑朝军：整理编码格式与文档注释，保持可执行代码不变。
+"""
+# fmt: off
+
+
+# fmt: on
+import asyncio  # noqa: I001
 import json
 import random
 import time
@@ -22,13 +49,12 @@ from module_admin.entity.vo.job_vo import JobModel
 from utils.log_util import logger
 from utils.server_util import StartupUtil, WorkerIdUtil
 
+
 scheduler = AsyncIOScheduler(timezone=timezone.utc)
 
 
 class SchedulerManager:
-    """
-    定时任务统一入口，负责生命周期、Leader控制和跨进程同步通知
-    """
+    """定时任务统一入口，负责生命周期、Leader控制和跨进程同步通知"""
 
     _scheduler: AsyncIOScheduler = scheduler
     _is_leader: bool = False
@@ -63,7 +89,8 @@ class SchedulerManager:
         """
         判断是否需要启用多 worker 的任务状态同步机制
 
-        :return: 是否开启定时同步与监听
+        Returns:
+            bool: 是否开启定时同步与监听
         """
         return not AppConfig.app_reload and AppConfig.app_workers > 1
 
@@ -72,8 +99,11 @@ class SchedulerManager:
         """
         应用启动时初始化定时任务（使用分布式锁确保只有一个worker启动scheduler）
 
-        :param redis: Redis连接对象
-        :return: None
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+
+        Returns:
+            None: None
         """
         cls._redis = redis
         cls._is_closing = False
@@ -98,7 +128,8 @@ class SchedulerManager:
         """
         获取当前进程的Application leader租约owner token。
 
-        :return: Application锁owner token
+        Returns:
+            str: Application锁owner token
         """
         cls._application_lock_owner_token = StartupUtil.get_application_lock_owner_token(cls._worker_id)
         return cls._application_lock_owner_token
@@ -108,7 +139,8 @@ class SchedulerManager:
         """
         判断当前进程是否仍以Application leader身份运行。
 
-        :return: 是否为Application leader
+        Returns:
+            bool: 是否为Application leader
         """
         return cls._is_leader
 
@@ -117,8 +149,11 @@ class SchedulerManager:
         """
         启动或复用当前进程的Application leader租约续期任务。
 
-        :param redis: Redis连接对象
-        :return: Application锁续期任务
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+
+        Returns:
+            asyncio.Task: Application锁续期任务
         """
         # server可能在Scheduler正式初始化前就获得租约；提前保存Redis以便启动失败时释放。
         cls._redis = redis
@@ -140,7 +175,8 @@ class SchedulerManager:
         """
         停止当前进程的Application leader租约续期任务。
 
-        :return: None
+        Returns:
+            None: None
         """
         renewal_task = cls._application_lock_renewal_task
         cls._application_lock_renewal_task = None
@@ -157,8 +193,11 @@ class SchedulerManager:
         """
         以 Leader 身份启动 Scheduler（内部方法，调用前需确保已持有锁）
 
-        :param redis: Redis连接对象
-        :return: None
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+
+        Returns:
+            None: None
         """
         cls._is_leader = True
         logger.info(f'🎯 Worker {cls._worker_id} 持有 Application 锁，开始启动定时任务...')
@@ -206,8 +245,11 @@ class SchedulerManager:
         Scheduler启动失败时立即停止续期并原子释放租约，避免故障worker继续占用
         Application leader身份。
 
-        :param redis: Redis连接对象
-        :return: None
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+
+        Returns:
+            None: None
         """
         cls.start_application_lock_renewal(redis)
         try:
@@ -230,7 +272,8 @@ class SchedulerManager:
         """
         锁丢失处理入口
 
-        :return: None
+        Returns:
+            None: None
         """
         if not cls._is_leader:
             return
@@ -245,7 +288,8 @@ class SchedulerManager:
         """
         处理锁丢失后的资源释放
 
-        :return: None
+        Returns:
+            None: None
         """
         if cls._sync_listener_task:
             cls._sync_listener_task.cancel()
@@ -272,7 +316,8 @@ class SchedulerManager:
         """
         启动锁重新竞争任务
 
-        :return: None
+        Returns:
+            None: None
         """
         if cls._is_closing or not cls._redis:
             return
@@ -285,7 +330,8 @@ class SchedulerManager:
         """
         获取带随机抖动的锁重新竞争间隔
 
-        :return: 重新竞争等待秒数
+        Returns:
+            float: 重新竞争等待秒数
         """
         return cls._reacquire_interval_seconds + random.uniform(0, cls._reacquire_jitter_seconds)
 
@@ -294,7 +340,8 @@ class SchedulerManager:
         """
         循环尝试重新获取锁并恢复调度器
 
-        :return: None
+        Returns:
+            None: None
         """
         try:
             while not cls._is_leader and not cls._is_closing:
@@ -330,7 +377,8 @@ class SchedulerManager:
         """
         应用关闭时关闭定时任务
 
-        :return: None
+        Returns:
+            None: None
         """
         cls._is_closing = True
         await cls.stop_application_lock_renewal()
@@ -392,9 +440,12 @@ class SchedulerManager:
         """
         请求调度器同步任务状态
 
-        :param job_ids: 指定受影响任务，None 表示完整校准
-        :param immediate: Leader 是否在返回前完成本地同步
-        :return: 已应用、待同步或失败的明确结果
+        Args:
+            job_ids (set[int] | None): 指定受影响任务，None 表示完整校准
+            immediate (bool): Leader 是否在返回前完成本地同步
+
+        Returns:
+            dict[str, Any]: 已应用、待同步或失败的明确结果
         """
         if cls._is_leader and immediate:
             async with cls._sync_lock:
@@ -428,7 +479,8 @@ class SchedulerManager:
         """
         启动同步调度任务
 
-        :return: None
+        Returns:
+            None: None
         """
         if cls._sync_task and not cls._sync_task.done():
             return
@@ -439,7 +491,8 @@ class SchedulerManager:
         """
         执行同步调度循环
 
-        :return: None
+        Returns:
+            None: None
         """
         try:
             while True:
@@ -457,7 +510,8 @@ class SchedulerManager:
         """
         按节流规则执行同步
 
-        :return: None
+        Returns:
+            None: None
         """
         async with cls._sync_lock:
             if not cls._is_leader:
@@ -480,8 +534,11 @@ class SchedulerManager:
         """
         监听同步请求通道
 
-        :param redis: Redis连接对象
-        :return: None
+        Args:
+            redis (aioredis.Redis): Redis连接对象
+
+        Returns:
+            None: None
         """
         while True:
             pubsub = redis.pubsub()
@@ -512,8 +569,11 @@ class SchedulerManager:
         """
         解析唤醒通知；实际配置和执行请求均重新从数据库读取
 
-        :param data: 同步通知数据
-        :return: None
+        Args:
+            data (str | bytes): 同步通知数据
+
+        Returns:
+            None: None
         """
         try:
             payload = json.loads(data)
@@ -533,7 +593,8 @@ class SchedulerManager:
         """
         唤醒 Leader 处理持久化执行请求，通知失败由周期派发恢复
 
-        :return: None
+        Returns:
+            None: None
         """
         try:
             if cls._is_leader:
@@ -548,20 +609,27 @@ class SchedulerManager:
         """
         配置当前调度器的任务存储、执行器和事件回调
 
-        :return: None
+        Returns:
+            None: None
         """
         cls._resources.configure(cls._scheduler, cls.scheduler_event_listener)
 
     @classmethod
     async def _sync_jobs_from_database(
-        cls, job_ids: set[int] | None = None, *, raise_errors: bool = False
+        cls,
+        job_ids: set[int] | None = None,
+        *,
+        raise_errors: bool = False,
     ) -> dict[str, Any]:
         """
         调用配置同步功能类校准数据库任务
 
-        :param job_ids: 指定任务ID，None表示完整校准
-        :param raise_errors: 是否向调用方抛出完整扫描异常
-        :return: 配置应用结果
+        Args:
+            job_ids (set[int] | None): 指定任务ID，None表示完整校准
+            raise_errors (bool): 是否向调用方抛出完整扫描异常
+
+        Returns:
+            dict[str, Any]: 配置应用结果
         """
         return await cls._synchronizer.sync_jobs(
             job_ids, is_leader=cls.is_application_leader, raise_errors=raise_errors
@@ -572,7 +640,8 @@ class SchedulerManager:
         """
         调用执行派发功能类处理已持久化的执行请求
 
-        :return: None
+        Returns:
+            None: None
         """
         await cls._dispatcher.dispatch_pending(is_leader=cls.is_application_leader)
 
@@ -581,8 +650,11 @@ class SchedulerManager:
         """
         调用日志功能类记录任务执行事件
 
-        :param event: 调度器产生的执行事件
-        :return: None
+        Args:
+            event (SchedulerEvent): 调度器产生的执行事件
+
+        Returns:
+            None: None
         """
         cls._listener.handle_event(event)
 
@@ -591,8 +663,11 @@ class SchedulerManager:
         """
         校验任务配置并构造注册参数
 
-        :param job_info: 任务配置
-        :return: 调度器任务注册参数
+        Args:
+            job_info (JobModel): 任务配置
+
+        Returns:
+            dict[str, Any]: 调度器任务注册参数
         """
         return SchedulerJobs.prepare_job(job_info)
 
@@ -601,8 +676,11 @@ class SchedulerManager:
         """
         获取当前进程的调度任务
 
-        :param job_id: 任务ID
-        :return: 调度任务，不存在时返回None
+        Args:
+            job_id (str | int): 任务ID
+
+        Returns:
+            Job | None: 调度任务，不存在时返回None
         """
         return cls._jobs.get_job(job_id)
 
@@ -611,8 +689,11 @@ class SchedulerManager:
         """
         在Leader进程中注册任务
 
-        :param job_info: 任务配置
-        :return: None
+        Args:
+            job_info (JobModel): 任务配置
+
+        Returns:
+            None: None
         """
         if cls._is_leader:
             cls._jobs.add_job(job_info)
@@ -622,21 +703,36 @@ class SchedulerManager:
         """
         在Leader进程中移除任务
 
-        :param job_id: 任务ID
-        :return: None
+        Args:
+            job_id (str | int): 任务ID
+
+        Returns:
+            None: None
         """
         if cls._is_leader:
             cls._jobs.remove_job(job_id)
 
     @classmethod
-    def execute_scheduler_job_once(cls, job_info: JobModel, *, execution_id: str, dispatch_token: str) -> None:
+    def execute_scheduler_job_once(
+        cls,
+        job_info: JobModel,
+        *,
+        execution_id: str,
+        dispatch_token: str,
+    ) -> None:
         """
         在Leader进程中注册已领取的单次执行请求
 
-        :param job_info: 任务配置
-        :param execution_id: 已持久化的执行请求ID
-        :param dispatch_token: 本次派发的领取凭据
-        :return: None
+        Args:
+            job_info (JobModel): 任务配置
+            execution_id (str): 已持久化的执行请求ID
+            dispatch_token (str): 本次派发的领取凭据
+
+        Returns:
+            None: None
+
+        Raises:
+            RuntimeError: 仅 Leader 可以派发已领取的执行请求
         """
         if not cls._is_leader:
             raise RuntimeError('仅 Leader 可以派发已领取的执行请求')
